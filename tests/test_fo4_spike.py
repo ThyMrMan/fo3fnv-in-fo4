@@ -152,7 +152,7 @@ def test_voice_job_names_the_fuz_by_plugin_voice_type_and_info(tmp_path):
     (folder / 'vfreeformg_vfreeformgoodsp_00107495_1.ogg').write_bytes(b'')
     rec = {'FormID': '00107495', 'ResponseCount': '1', 'Response[0].ResponseNumber': '1',
            'Response[0].ResponseText': '[SUCCEEDED] Of course.'}
-    jobs = V.jobs([(0x02000869, rec)], [((folder,), 'NPCMDocWeathers')], tmp_path / 'Data', 'Spike.esp')
+    jobs = V.jobs([(0x02000869, rec)], [(((0, folder),), 'NPCMDocWeathers')], tmp_path / 'Data', 'Spike.esp')
     assert [(j[1].relative_to(tmp_path).as_posix(), j[2]) for j in jobs] == [
         ('Data/Sound/Voice/Spike.esp/NPCMDocWeathers/00000869_1.fuz', ' Of course.')]
 
@@ -164,10 +164,10 @@ def test_a_dlc_line_is_found_under_the_plugin_holding_its_info(tmp_path):
     dlc.mkdir()
     (dlc / '_HEADER.txt').write_text('Master[0]=FalloutNV.esm\n')
     folders = V.fnv_folders(dlc, 'MaleUniqueJoshua')
-    assert [f.relative_to(tmp_path).as_posix() for f in folders] == [
+    assert [f.relative_to(tmp_path).as_posix() for _, f in folders] == [
         'FalloutNV.esm/sound/voice/falloutnv.esm/maleuniquejoshua',
         'HonestHearts.esm/sound/voice/honesthearts.esm/maleuniquejoshua']
-    for folder, name in zip(folders, ('a_b_000101f6_1.ogg', 'a_b_000101f6_2.ogg')):
+    for (_, folder), name in zip(folders, ('a_b_000101f6_1.ogg', 'a_b_000101f6_2.ogg')):
         folder.mkdir(parents=True)
         (folder / name).write_bytes(b'')
     assert {key: path.parent.parent.name for key, path in V.index_recordings(folders).items()} == {

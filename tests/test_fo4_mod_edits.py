@@ -22,6 +22,8 @@ from fo4_import.spike.master_forms import master_forms
 from fo4_import.spike.master_talk import scene_topics
 from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.say_topics import Said, raws
+from fo4_import.spike.skill_tags import KNAM, Tag
+from fo4_import.spike.speech_checks import CHECK_SCRIPT
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
@@ -30,6 +32,7 @@ TALK, OTHER, DIAL, SCENE = '0000A000', '0000A001', '0000B000', 0x01000C00
 #: The game's lines: said once, said in two places, and its topic's option.
 HELLO, TWICE = '00000101', '00000102'
 STAGE = C.FO4.index('GetStage')
+SCIENCE = C.FNV_AV_NAMES.index('Science')
 
 
 # ---------------------------------------------------------------------------
@@ -72,11 +75,16 @@ def _tests(conds: list) -> bytes:
 
 def _converted(rec: dict, _form_map: dict, _marked: bool, **_where) -> Said:
     """SayTopics.converted without a build: a line's texts and _tests."""
-    texts = tuple(rec[f'Response[{i}].ResponseText'] for i in range(int(rec['ResponseCount'])))
+    texts = tuple(rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0))))
     return Said(texts, (), _tests(raws(rec)), b'', (), 0)
 
 
-def _game(root) -> tuple:
+def _tag(rec: dict) -> 'Tag | None':
+    """A line's tag: a check of 30 of the skill its KNAM names."""
+    return Tag(rec[KNAM], (SCIENCE, 30), numbered=True) if KNAM in rec else None
+
+
+def _game(root, shows: str = '[Speech] Ask.') -> tuple:
     """(built game plugin, {place: INFO}, its option): HELLO answers in a scene, TWICE answers and barks, each INFO
     closed by a condition its own scene needs."""
     game = LedgerWriter(masters=['Fallout4.esm'], is_esm=True)
@@ -88,7 +96,7 @@ def _game(root) -> tuple:
     infos = [R.pack_info(fid, 0, (texts[name[:8]][0],), _tests(texts[name[:8]][1]) + scene_test, scene=SCENE, phase='Menu',
                          forced_alias=0) for name, fid in places.items() if not name.startswith('option')]
     option = places[f'option 1 {DIAL}']
-    infos.append(R.pack_info(option, 0, ('Ask.',), prompt='[Speech] Ask.'))
+    infos.append(R.pack_info(option, 0, ('Ask.',), prompt=shows))
     topic = pack_topic(pack_fo4_record('DIAL', 0x01000B00, 0, pack_subrecord('EDID', b'T\0')), 0x01000B00, infos)
     game.add_record('QUST', pack_quest(pack_fo4_record('QUST', 0x01000A00, 0, pack_subrecord('EDID', b'Q\0')), 0x01000A00,
                                        topics=[topic]))
@@ -98,22 +106,27 @@ def _game(root) -> tuple:
     return root / 'built' / GAME, places
 
 
-def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), **types) -> tuple:
-    """({place: the INFO's subrecords as the mod holding `lines` (and `types`) writes it}, its writer, its counts)."""
+def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), voiced: tuple = (), shows: str = '[Speech] Ask.',
+           **types) -> tuple:
+    """({place: the INFO's subrecords as the mod holding `lines` (and `types`) writes it}, its edits, the
+    places); the mod's build says `voiced`; the option `shows` a text."""
     game = _plugin(tmp_path, GAME, [], INFO=[_line(HELLO, 'Hello.', ('10',)), _line(TWICE, 'Twice.', ('20',))],
                    DIAL=[{'FormID': DIAL, 'FULL': 'Ask.'}], QUST=[{'FormID': TALK, 'EditorID': 'Q'}])
     mod = _plugin(tmp_path, MOD, [GAME], INFO=lines, **types)
-    path, places = _game(tmp_path)
+    path, places = _game(tmp_path, shows)
     writer = LedgerWriter(masters=['Fallout4.esm', GAME], is_esm=True)
     held = held_by([path], writer.masters)
     writer.use_master_ledgers(MasterLedgers(master_ledgers(writer.masters, (game.parent,)), hold=held))
     builder = SimpleNamespace(built=[path], export_dir=mod, writer=writer, masters=writer.masters, in_masters=held,
                               counts=Counter())
-    say = SimpleNamespace(lines={r['FormID']: r for r in lines if 'ResponseCount' in r}, outside=[], say_target=0x900,
+    say = SimpleNamespace(lines={r['FormID']: r for r in lines if 'ResponseCount' in r}, say_target=0x900,
+                          outside=[r for r in X.export_records(mod, 'INFO') if r['FormID'] not in {x['FormID'] for x in lines}],
+                          quest_conditions={r['FormID']: raws(r) for r in X.export_records(mod, 'QUST')},
+                          voiced=list(voiced), once=None, tags=SimpleNamespace(of=_tag),
                           dials={r['FormID']: r for r in X.export_records(mod, 'DIAL')}, converted=_converted,
                           vmad=lambda rec, marked: object_scripts([(f'TIF_{rec["FormID"]}', {}, {}), *marked]))
     edits = LineEdits(builder, say)
-    edits.plan(SimpleNamespace(leads=lambda rec, topic: leads), {})
+    edits.plan(SimpleNamespace(leads=lambda rec, topic: leads), {('av', SCIENCE): 0x02000040})
     names = {fid: name for name, fid in places.items()}
     return {names[fid]: subrecords(rec[24:]) for fid, rec in edits.records.items()}, edits, places
 
@@ -184,6 +197,37 @@ def test_a_line_the_mod_deletes_is_never_said(tmp_path):
     assert next(s for s in subs if s[0] == b'CTDA') == NEVER[0] and _of(subs, b'NAM1') == [b'Hello.\0']
 
 
+def test_a_quests_new_conditions_reach_the_lines_the_mod_does_not_hold(tmp_path):
+    """The mod gives the quest a condition and holds no line: each of the game's INFOs of it gets the condition after
+    its line's own, before its scene's."""
+    quest = {'FormID': TALK, 'EditorID': 'Q', 'ConditionCount': '1', 'Condition[0].Raw': '30'}
+    found, _, _ = _edits(tmp_path, [], QUST=[quest])
+    assert {name: [struct.unpack_from('<f', data, 4)[0] for data in _of(subs, b'CTDA')]
+            for name, subs in found.items()} == {
+        f'{HELLO} 1 at answer 1': [16.0, 48.0, 77.0],
+        **{f'{TWICE} 1 at {place}': [32.0, 48.0, 77.0] for place in ('answer 1', 'bark')}}
+
+
+def test_a_line_moved_to_another_topic_is_said_where_the_mod_says_it_alone(tmp_path):
+    """TWICE goes to another topic, where the mod's build has an INFO of its own; the bark it still says stays."""
+    moved = _line(TWICE, 'Twice.', ('20',), ParentDIAL='0000B001')
+    game = tmp_path / 'first'
+    game.mkdir()
+    bark = _game(game)[1][f'{TWICE} 1 at bark']
+    found, _, _ = _edits(tmp_path, [moved], voiced=((0x02000900, moved), (bark, moved)))
+    assert list(found) == [f'{TWICE} 1 at answer 1']
+    assert (b'CTDA', NEVER[0][1]) in found[f'{TWICE} 1 at answer 1']
+    (tmp_path / 'unsaid').mkdir()
+    assert not _edits(tmp_path / 'unsaid', [moved])[0]
+
+
+def test_a_skill_check_the_mod_adds_tags_the_option_and_counts_when_said(tmp_path):
+    """HELLO becomes a Science 30 check: its option shows it, its answer counts it."""
+    found, _, _ = _edits(tmp_path, [_line(HELLO, 'Hello.', ('10',), **{KNAM: 'Science'})], shows='Ask.')
+    assert _of(found[f'option 1 {DIAL}'], b'RNAM', b'NAM1') == [b'[Science 30] Ask.\0'] * 2
+    assert CHECK_SCRIPT.encode() in _of(found[f'{HELLO} 1 at answer 1'], b'VMAD')[0]
+
+
 def test_the_edits_are_written_under_the_masters_quest_and_topic(tmp_path):
     """The quest and topic the master holds the line in, as the master's own records, with the edited line alone;
     the copy the mod's build made of it goes."""
@@ -200,15 +244,15 @@ def test_the_edits_are_written_under_the_masters_quest_and_topic(tmp_path):
 
 
 def test_a_line_is_compared_with_the_last_master_not_deleting_it(tmp_path):
-    """The DLC rewords HELLO and deletes TWICE: HELLO as the DLC has it, under the quest conditions the DLC knew;
-    TWICE as the game does."""
+    """The DLC rewords HELLO and deletes TWICE: HELLO as the DLC has it, TWICE as the game does; both under the
+    quest conditions of the last master, whose build put them on every line."""
     quest = lambda raw: {'FormID': TALK, 'EditorID': 'Q', 'ConditionCount': '1', 'Condition[0].Raw': raw}
     _plugin(tmp_path, GAME, [], INFO=[_line(HELLO, 'Hello.'), _line(TWICE, 'Twice.')], QUST=[quest('10')])
     _plugin(tmp_path, 'Dlc.esm', [GAME], INFO=[_line(HELLO, 'Howdy.'), {'FormID': TWICE, 'RecordFlags': '32'}])
     _plugin(tmp_path, 'Late.esm', [GAME, 'Dlc.esm'], QUST=[quest('20')])
     mod = _plugin(tmp_path, MOD, [GAME, 'Dlc.esm', 'Late.esm'])
     found = living(mod)
-    assert found[HELLO]['Response[0].ResponseText'] == 'Howdy.' and raws(found[HELLO]) == ['10']
+    assert found[HELLO]['Response[0].ResponseText'] == 'Howdy.' and raws(found[HELLO]) == ['20']
     assert found[TWICE]['Response[0].ResponseText'] == 'Twice.'
 
 

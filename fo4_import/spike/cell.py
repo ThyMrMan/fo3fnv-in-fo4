@@ -121,6 +121,7 @@ from fo4_import.spike.build_finish import VOICE_CACHE, finish, script_folders
 from fo4_import.pipeline import master_copies
 from fo4_import.pipeline.light_choice import Choice
 from fo4_import.pipeline.converters import PLACED, base_records, placed_types
+from fo4_import.spike.edits_inside import Edits, remake
 from fo4_import.spike.held_keys import Holds
 from fo4_import.spike.line_edits import LineEdits
 from fo4_import.spike.master_forms import master_forms
@@ -1139,6 +1140,10 @@ def held_content(builder: CellBuilder, export_dir: Path) -> None:
                 builder.npcs.actor_form(rec['FormID'])
             builder.held.add(made)
             builder.counts[f'held {sig} {"made" if made else "not made"}'] += sig in PLACED or sig in ITEM_TYPES
+    if builder.built:
+        for fid, (sig, _) in builder.edits.carriers.items():
+            builder.held |= {builder.ids.held(fid), builder.items.item(fid) if sig in ITEM_TYPES else None}
+        remake(builder, builder.edits)
 
 
 def _world_pathing(builder: CellBuilder, worlds: list) -> dict:
@@ -1197,7 +1202,8 @@ def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledge
     ledgers = master_ledgers(builder.masters[:builder.writer.own_index], (data_dir, *table[1]))
     builder.writer.use_master_ledgers(MasterLedgers(ledgers, master_maps(export_dir, builder.masters),
                                                     len(builder.ids.indexes), builder.in_masters))
-    builder.writer.holds = Holds(export_dir) if builder.built else None
+    builder.edits = Edits(export_dir) if builder.built else None
+    builder.writer.holds = Holds(export_dir, builder.edits.carriers) if builder.built else None
     key_light(builder.ids, builder.writer, builder.built, builder.masters, ledgers)
     builder.writer.compare_masters = bool(builder.built)
     builder.own_refs = frozenset(r['FormID'] for sig in (*PLACED_REF_SIGS, 'PGRE')

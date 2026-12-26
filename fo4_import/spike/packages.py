@@ -300,11 +300,11 @@ class Packages:
         tests = (c for rec in recs for c in parsed(rec) if c['func'] in ABSENT_ZERO)
         for p1 in sorted({c['p1'] for c in tests if c['p1'] >= ENGINE_FORMS} - form_map.keys()):
             fnv = f'{p1:08X}'
-            made = self.package(fnv, form_map, self._runner(fnv)) if fnv in self.packs else \
+            made = self.package(fnv, form_map, self.runner(fnv)) if fnv in self.packs else \
                 npcs.actor_form(fnv) if npcs else None
             form_map.update({p1: made} if made else {})
 
-    def _runner(self, fnv: str) -> int:
+    def runner(self, fnv: str) -> int:
         """The first FNV NPC or creature (export order) listing package `fnv`; 0 for none."""
         return next(iter(self._listers().get(fnv, ())), 0)
 

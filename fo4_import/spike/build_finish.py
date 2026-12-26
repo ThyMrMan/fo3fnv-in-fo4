@@ -31,7 +31,7 @@ from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
-from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
+from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds, rerecorded,
                                script_runner, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
@@ -61,18 +61,23 @@ ANIM_INFO_LISTS = ('.animinfo.txt', '.animinfo.key')
 
 @timed('voice')
 def _voice(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
-    """The built lines' FNV recordings as .fuz under each NPC's converted voice type (voice_types), staged for
-    the Main BA2 (sound_root); files in any other folder of the plugin's voice directory are stale."""
+    """The built lines' FNV recordings as .fuz under each NPC's converted voice type (voice_types), and the masters'
+    lines the plugin records again (rerecorded), staged for the voices BA2 (sound_root); any other staged is stale."""
     voices = [(voice.fnv_folders(export_dir, fnv), fo4) for fo4, fnv in sorted(builder.npcs.voices.made.items())]
     builder.counts['loose sound files staged'] = stage_loose_sounds(data_dir, (f'Voice/{plugin}', f'FX/{SOUND_FOLDER}'))
     root, own = sound_root(data_dir), len(builder.writer.masters)
     todo = voice.jobs(voice.own_lines(builder.say.voiced, own), voices, root, plugin)
     todo += voice.silent_jobs(voice.own_lines(builder.say.silent, own), sorted({fo4 for _, fo4 in voices}), root,
                               plugin)
-    ours, cache = root / 'Sound' / 'Voice' / plugin, root / VOICE_CACHE / plugin
-    builder.counts['voice files kept aside'] = voice.remove_stale(todo, [p for p in ours.glob('*') if p.is_dir()],
-                                                                  cache)
-    builder.counts['voice files restored'] = voice.restore(todo, cache)
+    again = rerecorded.jobs(builder, export_dir, data_dir, root) if builder.built else {}
+    builder.counts["masters' lines recorded again (voice files)"] = sum(map(len, again.values()))
+    for home in (plugin, *(m for m in builder.writer.masters if builder.built and not (data_dir / m).exists())):
+        ours, cache = root / 'Sound' / 'Voice' / home, root / VOICE_CACHE / home
+        wanted = todo if home == plugin else again.get(home, [])
+        builder.counts['voice files kept aside'] += voice.remove_stale(
+            wanted, [p for p in ours.glob('*') if p.is_dir()], cache)
+        builder.counts['voice files restored'] += voice.restore(wanted, cache)
+    todo += [job for jobs in again.values() for job in jobs]
     builder.counts['voice lips redone'] = voice.relip_once(todo, root / VOICE_LIPS / f'{plugin}.txt')
     builder.counts['voice files written'] = voice.convert_new(todo, LIP_GENERATOR, root / VOICE_FAILED / f'{plugin}.json')
 
