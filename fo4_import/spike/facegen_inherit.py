@@ -18,7 +18,7 @@ from fo4_import.face import facegeom, own_facegen
 from fo4_import.pipeline.export_index import master_names, own_records
 from fo4_import.spike import facegen_skin
 from fo4_import.spike.face_fits import FIT_FIELDS
-from fo4_import.spike.fnv_npc import head_parts
+from fo4_import.spike.fnv_npc import as_drawn, head_parts
 from record_convert.base.plugin_reader import masters, subrecords, walk
 
 #: The NPC fields the faces stage patches: sliders (refine) and skin tone (skin).
@@ -40,11 +40,12 @@ def named(text: str, names: list) -> tuple:
 
 
 def authored_face(folder: str, edid: str) -> 'tuple | None':
-    """(FIT_FIELDS, FormIDs named; female; head parts) of NPC_ `edid` as export `folder`'s plugin holds it; None
-    when it holds none."""
+    """(FIT_FIELDS as FNV draws them, FormIDs named; female; head parts) of NPC_ `edid` as export `folder`'s plugin
+    holds it; None when it holds none."""
     npc = fnv_npcs(folder).get(edid)
     if npc is None:
         return None
+    npc = as_drawn(Path(folder), npc)
     names = [n.lower() for n in (*master_names(folder), plugin_name(folder))]
     fields = tuple(named(npc[k], names) if k in FORM_FIELDS and npc.get(k) else npc.get(k, '') for k in FIT_FIELDS)
     parts = tuple(head_parts(Path(folder), int(npc['FormID'], 16)))

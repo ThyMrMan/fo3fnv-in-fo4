@@ -4369,6 +4369,35 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   facial hair colour, HCLF covers both. A person with a beard and no hair
   gets the colour that draws the beard nearest FNV's (#332); before, the
   stand-in's jet black.
+- **Hair and eyes left to the race:** <a id="race-looks"></a>FNV and FO3 do
+  not draw a record's hair and eyes as they stand (`Race::BuildAppearance`,
+  FNV 0x006141f0, FO3 0x00560dd0; `IsHairValidForNPC`, FNV 0x005fdfa0):
+  - The record's own hair is used only when the race lists it (`Hair[n]`) and
+    its flags allow the sex (HAIR DATA 2 = not male, 4 = not female). Else the
+    race's default for the sex (RACE DNAM), in the person's own hair colour.
+    With no default the person is bald.
+  - With no eyes: the race's first (`Eyes[0]`), else the EYES drawn with
+    `Characters\Eyes\EyeDefault.dds`.
+  - `fnv_npc.as_drawn` gives a record those hair and eyes, and the fits, their
+    keys, the own heads and the face viewer all read people through it. Until
+    2026-12-25 (#336) a person with no hair got HumanRace's default in jet
+    black, and one with no eyes the stand-in's eyes.
+  - People with their own traits, neither children nor ghouls (each DLC's
+    count includes its game's):
+
+  | Plugin | People | Given the race's hair | Own hair replaced | Bald | Given the race's eyes |
+  |---|---|---|---|---|---|
+  | FalloutNV.esm | 2,985 | 374 | 61 | 0 | 1,013 |
+  | Fallout3.esm | 1,178 | 148 | 23 | 0 | 380 |
+  | HonestHearts.esm | 3,035 | 377 | 61 | 39 (the three tribes) | 1,030 |
+  | OldWorldBlues.esm | 3,022 | 388 | 61 | 15 (lobotomites) | 1,028 |
+  | DeadMoney.esm | 3,004 | 377 | 63 | 2 (Christine) | 1,019 |
+  | ThePitt.esm | 1,413 | 172 | 29 | 0 | 480 |
+
+  - FO4 gives a person with no hair part its race's default, so a bald one
+    needs a part. Vanilla has one such part, BoyHairNone (a hair HDPT with no
+    MODL, for boys, worn by one child); ours, `FNV_NoHair`, is a copy for
+    either sex with no race list, made once in a plugin that needs it.
 - **Brows:** FO4 brows are 17 value-only tint options (the Brows group), so
   they join the tint fit. FNV draws a brow mesh (in hair colour) over a head
   texture that already has brows; the mesh is drawn onto the target's face

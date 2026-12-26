@@ -185,7 +185,7 @@ def test_an_own_race_on_fnvs_stock_skin_keeps_the_slider_face(monkeypatch):
     heads.own = {'HAIR': set(), 'EYES': set(), 'RACE': {'R'}}
     fit = ([0.3, 0.6, 0.2], 1.0, 0.5)
     npc = {'RNAM.Race': 'R', 'FormID': '01000001', 'EditorID': 'Test'}
-    assert heads.of(npc, True, HeadChoice(), fit, _assets({})) == ({}, [], None, fit)
+    assert heads.of(npc, True, HeadChoice(hair=0x100), fit, _assets({})) == ({}, [], None, fit)
 
 
 #: FNV's eyepatch head part as worn_parts gives it.
@@ -212,7 +212,7 @@ def test_a_part_not_drawn_as_hair_is_worn_as_a_new_misc_head_part_per_sex(monkey
     its mesh worn in FaceGen Head (32) and written once, with its chargen .tri; each NPC lists its sex's."""
     monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [EYEPATCH])
     heads, derived, added, asked = _worn_heads(tmp_path)
-    worn = [heads.of({'FormID': f'0000000{i}'}, female, HeadChoice(), None, None)[1]
+    worn = [heads.of({'FormID': f'0000000{i}'}, female, HeadChoice(hair=0x100), None, None)[1]
             for i, female in ((1, False), (2, False), (3, True))]
     assert list(derived) == [(OH.SITE, 'PART 00073D56 male'), (OH.SITE, 'PART 00073D56 female')]
     assert worn == [[0x800], [0x800], [0x801]] and [a[1:] for a in asked] == [('male', (32,)), ('female', (32,))]
@@ -228,7 +228,7 @@ def test_a_worn_part_off_the_head_adds_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [EYEPATCH])
     heads, derived, added, asked = _worn_heads(tmp_path, on_head=False)
     for i in range(2):
-        assert heads.of({'FormID': f'0000000{i}'}, False, HeadChoice(), None, None)[1] == []
+        assert heads.of({'FormID': f'0000000{i}'}, False, HeadChoice(hair=0x100), None, None)[1] == []
     assert not derived and not added and len(asked) == 1
 
 

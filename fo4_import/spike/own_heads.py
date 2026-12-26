@@ -22,6 +22,7 @@ NPC using one:
   head part of the NPC's sex, its mesh worn on FO4's head (Equipment.head_worn) in its own converted texture,
   its one segment on FaceGen Head (32) as vanilla's eyes, with a chargen .tri; the NPC lists it, so FaceGen
   draws it.
+- No hair (any plugin): a hair head part with no mesh for a person FNV draws bald.
 
 Every record is new and keyed by authored data, so no FormID moves.
 See: docs/fork/fo4_facegen_plan.md#own-heads
@@ -63,6 +64,8 @@ YOUNG_FACE_SETS, YOUNG_MAPS = {True: 0x0F7E65, False: 0x16F83D}, (b'TX01', b'TX0
 CHARGEN_TRI = 2
 #: FO4 HDPT type Misc; the FO4 slot of a worn part's segment: FaceGen Head, as vanilla's eyes and mouths.
 MISC, HEAD_SLOT = 0, 32
+#: Fallout4.esm's BoyHairNone (a hair with no mesh, for boys); the ledger key of our own for any bald NPC.
+BOY_HAIR_NONE, NO_HAIR = 0x1F9AD7, 'HAIR none'
 #: Vanilla human hair materials' settings: alpha-tested at 90, two-sided, no glow.
 HAIR_MATERIAL = {'alpha_test': True, 'alpha_test_ref': 90, 'alpha_blend': False, 'two_sided': True,
                  'glowmap': False}
@@ -116,10 +119,12 @@ class OwnHeads:
 
     def of(self, npc: dict, female: bool, chosen, tinted, assets) -> tuple:
         """(head part swaps {vanilla part: own parts} and worn parts for head_parts_edit, FTST edit or None, the tint
-        fit to use) of FNV NPC `npc`, given its chosen vanilla parts and tint fit."""
+        fit to use) of FNV NPC `npc`, given its chosen vanilla parts and tint fit; one FNV draws bald wears NO_HAIR."""
+        npc = fnv_npc.as_drawn(self.export_dir, npc)
         worn = [self._worn_part(part, female, assets)
                 for part in fnv_npc.worn_parts(self.export_dir, int(npc['FormID'], 16))]
         swaps, worn = {}, [p for p in worn if p is not None]
+        worn += [self._no_hair()] if chosen.hair is None else []
         if chosen.hair is not None and self.owns('HAIR', npc.get('HNAM.Hair')):
             own = self._hair(npc, female, assets)
             swaps.update({chosen.hair: [own]} if own else {})
@@ -169,6 +174,14 @@ class OwnHeads:
         if mesh is None:
             return None
         return self._head_part(key, f'FNV_{rec["EditorID"]}_{sex}_{colour}', mesh, hair.HAIR, female, assets)
+
+    def _no_hair(self) -> int:
+        """The hair head part with no mesh, for either sex, that keeps FO4 from giving a bald NPC its race's hair.
+        See: docs/fork/fo4_spikes.md#race-looks
+        """
+        data = {b'DATA': bytes([hair.MALE | hair.FEMALE])}
+        return self._add('HDPT', NO_HAIR, lambda fid: copy_record(
+            self._fo4(BOY_HAIR_NONE), fid, 'FNV_NoHair', data, drop=frozenset({b'FULL', b'RNAM'})))
 
     def _head_part(self, key: str, edid: str, mesh: tuple, kind: int, female: bool, assets) -> int:
         """HDPT `key` named `edid`: type `kind`, of `female`'s sex, on mesh `mesh` = (path under Meshes, NIF bytes)
