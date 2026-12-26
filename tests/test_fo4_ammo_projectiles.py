@@ -23,7 +23,7 @@ def test_a_consumable_keeps_its_script():
     cons.fnv, cons.vanilla = {}, {name: (2, {}) for pair in CS.CATEGORIES.values() for name in pair if name}
     cons.addictions = SimpleNamespace(apply=lambda withdrawal, chance: b'')
     cons.poisons = cons.effects = SimpleNamespace(effects=lambda rec, item: b'', subs=lambda rec: b'')
-    cons._write = lambda sig, fnv, body: written.update({fnv: body})
+    cons._write = lambda sig, fnv, body, flags: written.update({fnv: body})
     rec = {'EditorID': 'VMS18DruggedWine', 'Model.MODL': 'wine.nif'}
     cons.alch(0x118356, {**rec, 'SCRI': '0016A9D3'})
     cons.alch(0x118357, rec)

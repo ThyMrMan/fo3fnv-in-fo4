@@ -29,6 +29,7 @@ const char *EXTENDER_SCRIPT = "F3NV_Extender";
 const UInt32 SERIAL_UID = 'F3NV';
 const UInt32 CHUNK_AUXVAR = 'JPAV';
 const UInt32 CHUNK_REFMAP = 'JPRM';
+const UInt32 CHUNK_QUEST_ITEMS = 'QITM';
 const UInt32 SERIAL_VERSION = 1;
 const UInt32 PLAYER_FORM_ID = 0x14;
 const char *PUBLIC_NS = "*";
@@ -163,6 +164,7 @@ bool ReadVal(const F4SESerializationInterface *ser, AuxVal &v) {
 }
 
 void RevertAuxVars(const F4SESerializationInterface *) {
+    RevertQuestItems();
     std::lock_guard<std::mutex> hold(g_auxLock);
     g_aux[0].clear();
     g_aux[1].clear();
@@ -173,6 +175,7 @@ void RevertAuxVars(const F4SESerializationInterface *) {
 }
 
 void SaveAuxVars(const F4SESerializationInterface *ser) {
+    SaveQuestItems(ser, CHUNK_QUEST_ITEMS, SERIAL_VERSION);
     std::lock_guard<std::mutex> hold(g_auxLock);
     if (!g_aux[0].empty() && ser->OpenRecord(CHUNK_AUXVAR, SERIAL_VERSION)) {
         UInt32 nMods = static_cast<UInt32>(g_aux[0].size());
@@ -279,6 +282,8 @@ void LoadAuxVars(const F4SESerializationInterface *ser) {
             LoadAuxVarChunk(ser);
         else if (type == CHUNK_REFMAP)
             LoadRefMapChunk(ser);
+        else if (type == CHUNK_QUEST_ITEMS)
+            LoadQuestItems(ser);
     }
 }
 

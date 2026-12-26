@@ -208,7 +208,7 @@ def test_raising_an_actor_value_takes_vanillas_constant_effect_else_a_copy(monke
 def _armor_record(fid: int, dnam: bytes) -> SimpleNamespace:
     """An FNV ARMO of FormID `fid` with DATA and `dnam`, as source_walk yields it."""
     body = pack_subrecord('DATA', struct.pack('<iif', 10, 100, 1.0)) + pack_subrecord('DNAM', dnam)
-    return SimpleNamespace(sig=b'ARMO', form_id=fid, body=body)
+    return SimpleNamespace(sig=b'ARMO', form_id=fid, body=body, flags=0)
 
 
 def test_armor_dr_is_resist_and_only_fnvs_dt_field_is_the_fo4_rating(monkeypatch):

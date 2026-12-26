@@ -96,6 +96,7 @@ here, so a later patch can close the gap. Content is never dropped. How each ope
 | Casino games | Lit 3D table scenes inside FNV's menus | A flat 2D screen of our own (F3NV_Casino.swf, FO4's font and HUD color): slots, roulette, blackjack, Caravan and Lucky Horseshoes | [slots](fo4_casino_plan.md#slots-built) |
 | Casino chips during play | Settled when you leave the table, with the item message | Settled silently after each round (a crash can't lose a win); no message | [slots](fo4_casino_plan.md#slots-built) |
 | Caravan collection | Two lists on the player, cards never in the inventory | Two FormLists the save keeps; a picked-up card appears in the inventory for a moment before FNV's own script removes it | [records](fo4_casino_plan.md#records-built) |
+| Quest items | `RemoveAllItems` unequips the ones the player wears and leaves them | They stay with the player, worn ones still worn | [quest items](fo4_pipeline.md#quest-items) |
 
 ## <a id="candidates"></a>Systems: FO4's or FNV's (decided 2026-10-08)
 
