@@ -196,7 +196,7 @@ def _worn_heads(tmp_path, on_head: bool = True) -> tuple:
     """(OwnHeads over a fake builder in `tmp_path`, {(site, key): FormID} derived, [(sig, record)] added, [head_worn
     slots asked]); head_worn gives b'NIF' when `on_head`, else None."""
     derived, added, asked = {}, [], []
-    writer = SimpleNamespace(derive_formid=lambda site, key: derived.setdefault((site, key), 0x800 + len(derived)),
+    writer = SimpleNamespace(derive_formid=lambda site, key, legacy=(): derived.setdefault((site, key), 0x800 + len(derived)),
                              add_record=lambda sig, raw: added.append((sig, raw)))
     equipment = SimpleNamespace(head_worn=lambda model, sex, slots: asked.append((model, sex, slots)) or (
         ('fnv\\characters\\hair\\eyepatch.nif', b'NIF') if on_head else None))

@@ -14,8 +14,8 @@ from types import SimpleNamespace
 import numpy as np
 
 from fo4_import.base.install import FALLOUT4_ESM, use_source
+from fo4_import.base.ledger import LedgerWriter
 from fo4_import.base.source import source_plugin
-from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.face import calibration, facegeom, hair, slider_fit, tint
 from fo4_import.face.bake import bake
 from fo4_import.face.own_facegen import FNV_PREFIX, GEOM_DIR, template_tones
@@ -93,7 +93,7 @@ class Faces(Npcs):
 
     def __init__(self, shop: 'Workshop', data_dir: Path):
         """For Workshop `shop`, its assets written to `data_dir`."""
-        writer = FO4PluginWriter(masters=['Fallout4.esm'], is_esm=False, description='Face viewer trial')
+        writer = LedgerWriter(masters=['Fallout4.esm'], is_esm=False, description='Face viewer trial')
         self.builder = SimpleNamespace(fo4=shop.fo4, counts=Counter(), writer=writer, data_dir=data_dir,
                                        export_dir=shop.export)
         self.builder.equipment = HeadMeshes(self.builder)
