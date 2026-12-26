@@ -162,18 +162,27 @@ class OwnHeads:
         write_new(path, data)
 
     def _hair(self, npc: dict, female: bool, assets) -> 'int | None':
-        """The hair head part of FNV NPC `npc`'s own hair in its colour (module notes); None when its mesh is not
-        drawn on the head."""
+        """The hair head part of FNV NPC `npc`'s own hair in its colour (module notes): NO_HAIR when its mesh draws
+        nothing; None when it is not drawn on the head.
+        See: docs/fork/fo4_spikes.md#race-looks
+        """
         rec = fnv_npc.record(self.export_dir, 'HAIR', npc['HNAM.Hair'])
         colour = ''.join(f'{int(npc[f"HCLR.{c}"]):02x}' for c in 'RGB')
         sex = 'female' if female else 'male'
         key = f'HAIR {rec["FormID"]} {sex} {colour}'
         if key in self.made:
             return self.made[key]
+        if not self._draws(rec['Model.MODL']):
+            return self._no_hair()
         mesh = self._hair_mesh(rec, sex, colour, npc, assets)
         if mesh is None:
             return None
         return self._head_part(key, f'FNV_{rec["EditorID"]}_{sex}_{colour}', mesh, hair.HAIR, female, assets)
+
+    def _draws(self, model: str) -> bool:
+        """Whether FNV mesh `model` keeps a shape once converted."""
+        static = nif_file.read(self.builder.equipment.meshes.static(model).nif)
+        return any(kind == 'BSTriShape' for kind, _ in static.blocks)
 
     def _no_hair(self) -> int:
         """The hair head part with no mesh, for either sex, that keeps FO4 from giving a bald NPC its race's hair.
