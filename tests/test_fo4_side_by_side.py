@@ -17,6 +17,7 @@ from core import heavy_lock
 from core.process_memory import process_commit
 from fo4_import.base import whole_files
 from fo4_import.pipeline import build_plan as BP
+from fo4_import.pipeline import build_steps as BS
 from fo4_import.pipeline import side_by_side as S
 from fo4_import.pipeline import work_cache as WC
 from fo4_import.spike import object_lod as OL
@@ -132,14 +133,58 @@ def test_a_current_plugin_takes_no_place(round_of):
 
 
 def test_cost_reads_the_last_builds_stamp(tmp_path):
-    """The stages' seconds and the most one held, its workers up to 2 GB; a stamp without them gives the default."""
+    """The stages' seconds and the most one held, its workers up to 2 GB; no stamp, or an unfinished one, gives
+    the default."""
     plugin = tmp_path / 'X.esm'
     stamp = BP.stamp_path(plugin)
     assert BP.cost(plugin) == (0, BP.UNKNOWN_BUILD)
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(json.dumps({'stages': {'a': {'seconds': 5, 'peak_main_gb': 2, 'peak_workers_gb': 6},
                                             'b': {'seconds': 7, 'peak_main_gb': 3, 'peak_workers_gb': 0.5}}}))
+    assert BP.cost(plugin) == (0, BP.UNKNOWN_BUILD)
+    kept = json.loads(stamp.read_text())
+    stamp.write_text(json.dumps({**kept, 'status': 'finished'}))
     assert BP.cost(plugin) == (12, 4 * GB)
+
+
+def test_a_stopped_build_keeps_the_last_finished_ones_figures(tmp_path):
+    """Two builds begun after a finished one, the second failing part way, still count as the finished one did."""
+    plugin = tmp_path / 'X.esm'
+    row = {'seconds': 7, 'peak_main_gb': 3, 'peak_workers_gb': 1}
+    BS.write_stamp(plugin, 'finished', time.time(), {'stages': {'a': row}})
+    for status, stages in (('running', {}), ('running', {}), ('failed', {'stages': {'a': {**row, 'peak_main_gb': 1}}})):
+        BS.write_stamp(plugin, status, time.time(), stages)
+        assert BP.cost(plugin) == (7, 4 * GB)
+    BS.write_stamp(plugin, 'finished', time.time(), {'stages': {'a': {**row, 'seconds': 9}}})
+    assert BP.cost(plugin) == (9, 4 * GB) and BS.LAST_STAGES not in json.loads(BS.stamp_path(plugin).read_text())
+
+
+@pytest.mark.parametrize('header, cells, need', [('', True, BP.UNKNOWN_BUILD), ('Master[0]=G.esm', True, BP.UNKNOWN_ADDON),
+                                                 ('Master[0]=G.esm', False, BP.UNKNOWN_BARE)])
+def test_a_first_build_counts_by_its_export(tmp_path, header, cells, need):
+    """A game, a mod changing cells and one without any each take their own figure, and the estimate's seconds."""
+    plugin, export = tmp_path / 'X.esm', tmp_path / 'export'
+    export.mkdir()
+    (export / '_HEADER.txt').write_text(header)
+    if cells:
+        (export / 'CELL.txt').write_text('---RECORD_BEGIN---\n' * 5)
+    BS.write_stamp(plugin, 'running', time.time(), {'argv': ['--export', str(export), '--out', str(plugin)]})
+    seconds, held = BP.cost(plugin)
+    assert held == need and seconds > 0
+
+
+def test_faces_count_by_their_last_full_run(tmp_path):
+    """A full run's stages stay through a stopped run and an overrides-only one."""
+    plugin = tmp_path / 'X.esm'
+    stages = {'faces heads': {'seconds': 5, 'peak_main_gb': 0.5, 'peak_workers_gb': 1}}
+    held = lambda: BP.most_held(BS.finished_stages(BP.facegen.faces_path(plugin)))
+    BP.facegen.write_faces_stamp(plugin, 'running', [], tmp_path)
+    assert held() == 0
+    BP.facegen.write_faces_stamp(plugin, 'finished', [], tmp_path, stages)
+    assert held() == 1.5 * GB
+    for status in ('running', 'finished'):
+        BP.facegen.write_faces_stamp(plugin, status, [], tmp_path)
+        assert held() == 1.5 * GB
 
 
 def test_builds_side_by_side_split_the_memory(monkeypatch, tmp_path):

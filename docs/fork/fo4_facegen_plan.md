@@ -2208,7 +2208,9 @@ fitted to the vertices themselves would hold 48% within the ±0.6 bound and
   `build_plan --run` silently reset them. The stage now writes
   `<plugin>.faces.json` beside the build stamp: `running` at its start,
   `finished` at its end, with the build it ran on (the build stamp's start
-  and end times) and its arguments. `facegen.faces_stale` says the faces
+  and end times), its arguments and its stages' seconds and peaks (the last
+  whole run's, through a stopped or overrides-only one).
+  `facegen.faces_stale` says the faces
   must run again when the stamp is not finished or names another build.
   `build_plan --run` runs a stale plugin's faces again with the recorded
   arguments before planning and right after each rebuild, and

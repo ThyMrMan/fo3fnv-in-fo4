@@ -34,8 +34,8 @@ from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.face import calibration, facegeom
 from fo4_import.face.tint import skin_tone_layers
 from fo4_import.nif import file as nif_file
-from fo4_import.pipeline.build_steps import stamp_path
-from fo4_import.pipeline.stage_timer import charged, report, sample
+from fo4_import.pipeline.build_steps import last_stages, stamp_path
+from fo4_import.pipeline.stage_timer import charged, records, report, sample
 from fo4_import.spike import facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
 from fo4_import.spike.imagespace import LUT_FOLDER
 from record_convert.base.plugin_reader import subrecords, walk
@@ -72,13 +72,14 @@ def base_build(plugin_path: Path) -> 'str | None':
     return f'{kept.get("started")} to {kept.get("ended")}' if kept.get('status') == 'finished' else None
 
 
-def write_faces_stamp(plugin_path: Path, status: str, argv: list, cwd: Path) -> None:
-    """The faces stamp: `status` (running, finished), the plugin build it ran on, and its arguments and folder (so
-    build_plan can run it again after a rebuild)."""
+def write_faces_stamp(plugin_path: Path, status: str, argv: list, cwd: Path, stages: dict = None) -> None:
+    """The faces stamp: `status` (running, finished), the plugin build it ran on, its arguments and folder (so
+    build_plan can run it again after a rebuild), and its `stages` (stage_timer.records), else the last_stages."""
     path = faces_path(plugin_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     body = {'status': status, 'base_build': base_build(plugin_path), 'argv': [str(a) for a in argv],
-            'cwd': str(cwd), 'ended': None if status == 'running' else time.strftime('%Y-%m-%d %H:%M:%S')}
+            'cwd': str(cwd), 'ended': None if status == 'running' else time.strftime('%Y-%m-%d %H:%M:%S'),
+            **({'stages': stages} if stages else last_stages(path))}
     path.write_text(json.dumps(body, indent=1) + '\n', encoding='utf-8')
 
 
@@ -332,7 +333,7 @@ def main():
     stop()
     for line in report():
         print(line)
-    write_faces_stamp(plugin_path, 'finished', argv, Path(os.getcwd()))
+    write_faces_stamp(plugin_path, 'finished', argv, Path(os.getcwd()), None if args.overrides_only else records())
 
 
 if __name__ == '__main__':

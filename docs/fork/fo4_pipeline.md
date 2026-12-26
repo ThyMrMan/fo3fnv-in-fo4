@@ -7722,6 +7722,8 @@ hand.
   - the commit it started from, and the files that then differed from it;
   - once it ends, each stage's seconds and peak memory, every count, and the
     resource profile ([memory per stage](fo4_build_resources.md#stage-memory));
+    until then, or when it failed, the last finished build's stages under
+    `last stages`, so a round still knows what it holds;
   - `light opt-in`: whether the plugin was built with `--light`, which locks
     its type ([light builds](#light-builds)).
 
