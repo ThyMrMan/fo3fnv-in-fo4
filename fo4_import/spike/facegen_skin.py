@@ -21,7 +21,7 @@ from core.build_resources import pool_workers
 from core.mod_sources import PLUGIN_SUFFIXES
 from core.process_job import join_pool_job
 from fo4_import.base.install import FALLOUT4_ESM, masters_of
-from fo4_import.face import face_tint, facegeom, npc_skin, own_facegen, sculpt, slider_fit, tint
+from fo4_import.face import face_tint, facegeom, npc_skin, own_facegen, reshape, sculpt, slider_fit, tint, wrap
 from fo4_import.face.bake import face_shape
 from fo4_import.pipeline import creation_kit
 from fo4_import.pipeline.build_steps import stamp_flag
@@ -42,12 +42,14 @@ _worker = {}
 
 @dataclass(frozen=True)
 class Face:
-    """A fitted NPC of the plugin: local FormID, FNV EditorID, female, own face set."""
+    """A fitted NPC of the plugin: local FormID, FNV EditorID, female, own face set, and whether its head takes FNV's
+    shape (face.wrap)."""
 
     form_id: int
     edid: str
     female: bool
     own: bool
+    reshaped: bool = False
 
 
 def fitted_faces(data_dir: Path, plugin: str, export_dir: Path, reader: str = None) -> list:
@@ -190,13 +192,15 @@ def refit_face(face: Face) -> 'tuple | None':
     return face.form_id, rows, [picked.get(k, 0.0) for k in weights], slider_fit.rms(actual - goal)
 
 
-def skin_of(face: Face) -> npc_skin.Skin:
-    """The face's npc_skin.Skin, read through the worker's Sources and export."""
+def skin_of(face: Face, laid: tuple = None) -> npc_skin.Skin:
+    """The face's npc_skin.Skin, read through the worker's Sources and export, its brows drawn on the head shape `laid`
+    (bake.face_shape; default the tint template's)."""
     src, export = _worker['src'], _worker['export']
     npc, race, female, _ = facegeom.npc_face(src, _worker['plugin'], face.form_id)
     textures = facegeom.body_textures(src, race, race, female)
     size = npc_skin.template_face(female).shape[0]
-    brows = None if face.own else brow_overlay(export, face.edid, face_shape(sculpt.load_basis(female)[2]), size)
+    laid = laid or face_shape(sculpt.load_basis(female)[2])
+    brows = None if face.own else brow_overlay(export, face.edid, laid, size)
     return npc_skin.Skin(female, fnv_face(export, face.edid), face.own, brows,
                          fnv_shine(export, face.edid) if face.own else None,
                          face_tint.neck_mask(src, race, female, size),
@@ -207,13 +211,24 @@ def skin_of(face: Face) -> npc_skin.Skin:
                          fnv_relief(export, face.edid))
 
 
+def reshaped_heads(face: Face) -> tuple:
+    """wrap.heads of the face: its head on FNV's average head, and on its own FNV head."""
+    src, plugin = _worker['src'], _worker['plugin']
+    features = wrap.Features.of(src, *facegeom.npc_face(src, plugin, face.form_id)[:3])
+    rest = facegeom.build(src, plugin, face.form_id, shaped=False)
+    return wrap.heads(rest, npc_head(_worker['export'], face.edid)[0], features)
+
+
 def skin_face(face: Face) -> tuple:
-    """Write the face's skin and FaceGeom; (FormID, QNAM RGB, report lines)."""
+    """Write the face's skin and FaceGeom, a reshaped one's in its FNV shape; (FormID, QNAM RGB, report lines).
+    See: docs/fork/fo4_facegen_plan.md#wrapped-heads
+    """
     stem, plugin = f'{face.form_id:08X}', _worker['plugin']
     folder = _worker['data'] / own_facegen.FACE_DIR / plugin
     rear = (_worker['data'] / 'Textures', f'{own_facegen.FACE_PATH}\\{plugin}\\{stem}_rear')
-    nif, qnam, lines = npc_skin.skinned(skin_of(face), nif_path(face).read_bytes(), folder, stem, rear)
-    nif_path(face).write_bytes(nif)
+    drawn, shape = reshaped_heads(face) if face.reshaped else (nif_path(face).read_bytes(), None)
+    nif, qnam, lines = npc_skin.skinned(skin_of(face, face_shape(drawn) if shape else None), drawn, folder, stem, rear)
+    nif_path(face).write_bytes(reshape.moved(nif, shape) if shape else nif)
     return face.form_id, qnam, lines
 
 
