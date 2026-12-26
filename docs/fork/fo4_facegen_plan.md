@@ -161,6 +161,27 @@ triangle and takes that projection's barycentric UV (clamped inside), so
 the race skin is sampled continuously. The rear head goes through the
 same map.
 
+### <a id="texel-facing"></a>Dark patches at the mouth corners: texels took the back of FNV's lips (#333)
+
+**Code:** `fo4_import/face/texture.py` (`facing_points`).
+
+Benny had dark red patches on the skin at both mouth corners. FNV's head
+mesh has the inside of the mouth: triangles behind the closed lips, facing
+into the head, drawn from a flat maroon strip of the head texture (about
+110, 60, 52). FO4's mouth is wider and its corners lower, so placed on FNV's
+head the skin there lay nearer to that hidden strip than to FNV's skin and
+took its colour. Everyone had the patches; they show on a face whose FaceGen
+colour is strong at the lips. Of sampled face colours, the outer mouth
+corners were off by more than 35 of 255 on 32 of 260 in FNV and 20 of 120 in
+FO3 (median 12 and 13).
+
+A texel now takes the nearest point of FNV's surface that faces its own way
+(normals less than 90 degrees apart). That moves 5,072 of 799,490 texels of
+the men's face and 5,508 of 793,317 of the women's: along the lip line, the
+edges of the eyelids and a few on the women's ears. Those reach a median 0.20
+(men) and 0.12 (women) units instead of 0.18 and 0.09. The map is worked out
+once per sex, so it costs about 0.05 s in all.
+
 ## <a id="direct"></a>Revisited: characters from their own data and assets
 
 Revisited 2026-11-10 after Willow. The phases below stay; this section
@@ -1107,7 +1128,9 @@ hair have one; FalloutNV.esm has none.
 
 ### Published face fits
 
-`FIT_VERSION` is 6: version 6 (2026-12-25) changes only the head parts, the
+`FIT_VERSION` is 7: version 7 (2026-12-25) changes the tint fits, whose FNV
+colour no longer comes from [inside the mouth](#texel-facing). Version 6
+(2026-12-25) changes only the head parts, the
 [eyes](fo4_spikes.md#eye-match) and the hair colour of a bearded person with no
 hair. People given [their race's hair or eyes](fo4_spikes.md#race-looks) (#336)
 needed no bump: the key holds the hair and eyes FNV draws, so theirs changed.
