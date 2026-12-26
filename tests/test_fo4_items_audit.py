@@ -25,7 +25,7 @@ from fo4_import.spike import items as I
 from fo4_import.spike import npcs as N
 from fo4_import.spike import replacements as RP
 from fo4_import.spike.gun_choice import Choice
-from fo4_import.spike.item_meshes import neck_slots
+from fo4_import.spike.item_meshes import SEXES, ItemMeshes, neck_slots
 from fo4_import.spike.weapon_mods import ZOOMS
 from record_convert.base.plugin_reader import subrecords
 
@@ -294,6 +294,22 @@ def test_an_armor_no_fnv_mesh_path_takes_is_counted_by_why():
     assert E._on_template({**worn, 'BMDT.BipedFlags': '1538'}) == 'headgear not on the head'
     assert E._on_template({**worn, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
     assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x20400)}) == 'other slots'
+
+
+@pytest.mark.parametrize('own', ['Male', 'Female'])
+def test_a_sex_without_a_worn_model_wears_the_others(own, tmp_path, monkeypatch):
+    """A piece with one sex's model is headgear or an outfit on both, whichever sex it is.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    meshes, both = ItemMeshes(tmp_path), dict.fromkeys(SEXES, 'x.nif')
+    monkeypatch.setattr(meshes, 'on_head', lambda model, sex: (True, None))
+    monkeypatch.setattr(meshes, 'rigid', lambda model: False)
+    monkeypatch.setattr(meshes, '_above_hair', lambda slots, models: False)
+    piece = {f'{own}.BipedModel.MODL': 'x.nif'}
+    assert meshes.headgear({**piece, 'BMDT.BipedFlags': '1538'}) == ((30, 46), False, both)
+    assert meshes.outfit({**piece, 'BMDT.BipedFlags': '4'}) == (None, both)
+    assert E._on_template({**piece, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
+    assert meshes.outfit({'BMDT.BipedFlags': '4'}) is None
 
 
 def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():
