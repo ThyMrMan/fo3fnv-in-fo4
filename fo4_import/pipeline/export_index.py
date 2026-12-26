@@ -198,6 +198,12 @@ def script_texts(export_dir) -> list:
             for key, text in rec.items() if key.endswith(ends)]
 
 
+@functools.cache
+def script_words(export_dir) -> frozenset:
+    """Every word of `export_dir`'s script_texts(), lowercase."""
+    return frozenset(word.lower() for text in script_texts(export_dir) for word in re.findall(r'\w+', text))
+
+
 def setting(export_dir, name: str, default):
     """GMST `name`'s value (masters' too), else `default`; float unless a str."""
     value = next((r.get('DATA.Value') for r in export_records(export_dir, 'GMST') if r.get('EditorID') == name), None)

@@ -11076,10 +11076,35 @@ skyline copies, though nothing else stands for them on the Strip.
   | LonesomeRoad | `NVDLC04DivideRadioTowers` | 7: 2 radio towers, 5 sandstorm sheets |
   | The Frontier (mod) | `TFregionCloudsImposter`, `TFRegionFactoryImposter` | 5: 2 cloud groups, the factory, 2 chimneys |
 
-- **Still left out in the DLC,** as seen only from outside their region: the
-  Sierra Madre from the other five Villa districts, three Old World Blues
-  canyon backdrops, two of its decals (each beside a real one), Lonesome Road's
-  three far towers and the two nuclear explosions in the wasteland.
+<a id="far-imposters"></a>**Far views with nothing behind them, and scripted effects (#319, written 2026-12-25, not built or played).**
+Leaving a far region's list out is right only when it copies something real.
+- **The rule** (`far_imposters.backdrops`): a list copies when a Visible When
+  Distant reference, or another reference of the same base, stands in the mesh
+  box of one of the things it lists (same worldspace, not itself listed). The
+  object LOD already draws that. A list for which none does has nothing behind
+  it, so all of it is kept.
+- **Measured.** The Strip's skyline lists copy: 110 of `StripImposter`'s 222
+  have a distant object in their box, 97 of 190 (Jacobstown), 91 of 195 (Black
+  Mountain), 47 of 66 (far hotels). FNV's lists with none are the night lights
+  on the casinos, kept already. Old World Blues' canyon walls and crystal copy
+  (1, 173 and 78 distant objects in their boxes), and so do two of its decals,
+  each beside another of the same base.
+- **Scripted ones** (`far_imposters.scripted`): an imposter a script names is
+  that script's own effect. All of them are only played (`PlayGroup`), never
+  enabled or disabled, so the gate does not fight a script.
+- **What comes back,** behind the same gate, by day and night:
+
+  | Plugin | Region | References |
+  |---|---|---|
+  | FalloutNV | `VMapLegateCamp` | the Fort burning, seen from Legate's Camp (`vLegateCampFortFireFX`) |
+  | DeadMoney | `NVDLC01SierraMadreVillaD`, `VillaC`, `ETS`, `WTN`, `WTS` | the Sierra Madre's exterior, 1 each |
+  | LonesomeRoad | `NVDLC04VistaRegion` | 3 far radio towers |
+  | LonesomeRoad | `vMapCanSupportPCHere` | the 2 nuclear explosions its ending plays |
+
+- **To look at in play.** The explosions' region covers most of the Mojave.
+  Their solid parts have no opacity and their particle emitters no sequence
+  until a script plays them, as in FNV, so nothing should show before the
+  ending.
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,
