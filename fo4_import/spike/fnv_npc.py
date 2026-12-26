@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from fo4_import.face import hair
+from fo4_import.face import eye_paint, hair
 from fo4_import.face.bake import align, surface
 from fo4_import.face.fnv_head import FnvHead, coefficients, head
 from fo4_import.face.texture import fnv_texture, rgb, slopes
@@ -130,6 +130,12 @@ def fnv_face(export_dir: Path, edid: str) -> tuple:
         return fnv, (skin, offset, None)
     stock = rgb(stock, skin.shape[:2])
     return fnv, (stock, offset, skin - stock)
+
+
+def bare_face(export_dir: Path, edid: str) -> tuple:
+    """fnv_face of FNV NPC `edid`, the eyes FNV paints on the skin cleared."""
+    fnv, pieces = fnv_face(export_dir, edid)
+    return fnv, eye_paint.cleared(fnv, pieces)
 
 
 def race_shade(export_dir: Path, edid: str) -> np.ndarray:

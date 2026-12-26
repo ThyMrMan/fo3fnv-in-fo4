@@ -254,7 +254,7 @@ class OwnHeads:
         colour = hashlib.sha1(npc.get('FGTS', '').encode()).hexdigest()[:12]
         name = f'{npc["RNAM.Race"]}_{"f" if female else "m"}_{colour}'.lower()
         if name not in self.made:
-            fnv, pieces = fnv_npc.fnv_face(self.export_dir, npc['EditorID'])
+            fnv, pieces = fnv_npc.bare_face(self.export_dir, npc['EditorID'])
             self.made[name] = None if pieces[2] is None else self._face_set(name, female, assets, fnv, pieces)
         return self.made[name]
 

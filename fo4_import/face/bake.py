@@ -189,8 +189,9 @@ def triangles(raw: bytes) -> np.ndarray:
     return np.frombuffer(raw, '<u2', n_tris * 3, start + count * stride).reshape(-1, 3)
 
 
-def outer_border(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
-    """Positions on a shape's largest open boundary loop, vertices welded by position (UV seams split them)."""
+def open_loops(points: np.ndarray, tris: np.ndarray) -> tuple:
+    """(per vertex its group, vertices welded by position as UV seams split them; the groups on each of the shape's
+    open boundary loops)."""
     _, weld = np.unique(np.round(points, WELD_DECIMALS), axis=0, return_inverse=True)
     weld = weld.ravel()
     welded = weld[tris]
@@ -198,14 +199,19 @@ def outer_border(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
     unique, counts = np.unique(edges, axis=0, return_counts=True)
     open_edges = unique[counts == 1]
     if not len(open_edges):
-        return np.zeros((0, 3))
+        return weld, []
     graph = coo_matrix((np.ones(len(open_edges)), (open_edges[:, 0], open_edges[:, 1])), shape=(weld.max() + 1,) * 2)
     _, label = connected_components(graph, directed=False)
     on_loop = np.unique(open_edges)
-    biggest = np.bincount(label[on_loop]).argmax()
+    return weld, [on_loop[label[on_loop] == loop] for loop in np.unique(label[on_loop])]
+
+
+def outer_border(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
+    """Positions on a shape's largest open boundary loop (open_loops)."""
+    weld, loops = open_loops(points, tris)
     where = np.zeros((weld.max() + 1, 3))
     where[weld] = points
-    return where[on_loop[label[on_loop] == biggest]]
+    return where[max(loops, key=len)] if loops else np.zeros((0, 3))
 
 
 def body_seam(face: np.ndarray, borders: list) -> np.ndarray:
