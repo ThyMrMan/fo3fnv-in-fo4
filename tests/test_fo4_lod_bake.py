@@ -54,6 +54,26 @@ def test_load_order_sorts_masters_before_dependents_and_preserves_peer_order(tmp
     assert [p.name for p in ordered] == ['Base.esm', 'DLC.esm', 'ModB.esp', 'ModA.esp']
 
 
+def test_played_order_follows_the_profiles_and_keeps_the_rest_last(tmp_path, monkeypatch):
+    """The selected profile's load order comes first, then what the fullest other profile adds, then unlisted
+    plugins as given; without an MO2 instance the order given stays."""
+    monkeypatch.delenv(LB.PROFILE_ENV, raising=False)
+    (tmp_path / 'ModOrganizer.ini').write_text('[General]\nselected_profile=@ByteArray(FO3)\n', encoding='utf-8')
+    orders = {'FO3': ['Fallout3.esm'], 'Few': ['Mod.esp', 'Patch.esm'],
+              'Most': ['Fallout4.esm', 'FalloutNV.esm', 'Patch.esm', 'Mod.esp', 'Other.esp']}
+    for name, lines in orders.items():
+        folder = tmp_path / 'profiles' / name
+        folder.mkdir(parents=True)
+        (folder / 'modlist.txt').write_text('', encoding='utf-8')
+        (folder / 'loadorder.txt').write_text('\n'.join(lines), encoding='utf-8')
+    given = [Path(n) for n in ('Loose.esp', 'FalloutNV.esm', 'mod.esp', 'Fallout3.esm', 'Patch.esm')]
+    assert [p.name for p in LB.played_order(given, tmp_path)] == ['Fallout3.esm', 'FalloutNV.esm', 'Patch.esm',
+                                                                  'mod.esp', 'Loose.esp']
+    monkeypatch.setenv(LB.PROFILE_ENV, 'Few')
+    assert [p.name for p in LB.played_order(given, tmp_path)][:2] == ['mod.esp', 'Patch.esm']
+    assert LB.played_order(given, None) == LB.played_order(given, tmp_path / 'none') == given
+
+
 def test_merge_object_rows_resolves_masters_overrides_and_tombstones(tmp_path):
     """Later plugins override master REFR rows across differing master orders; '-' tombstones delete master refs."""
     base = _plugin(tmp_path / 'base' / 'FalloutNV.esm')

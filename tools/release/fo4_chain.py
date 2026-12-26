@@ -320,7 +320,7 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
         Step('lod', py + ['-m', 'fo4_import.pipeline.lod_bake', '--out', lod_dir, '--quality',
                           getattr(args, 'lod_quality', LOD_QUALITY_DEFAULT),
                           *(['--terrain-shadows'] if getattr(args, 'lod_terrain_shadows', False) else []),
-                          '--plugins', *plugins],
+                          '--mo2', nv.parent.parent, '--plugins', *plugins],
              watch=[lod_dir]),
         Step('faces check', call=lambda: faces_check(cfg)),
         Step('preflight', py + ['-m', 'tools.validate.preflight', '--fo4', cfg.base], fatal=False, no_file=None),
