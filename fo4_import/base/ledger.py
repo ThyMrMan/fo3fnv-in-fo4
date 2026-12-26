@@ -183,12 +183,12 @@ class LedgerWriter(FO4PluginWriter):
             return master
         return self._kept(site, key, legacy)
 
-    def own_formid(self, site: str, key: str) -> int:
-        """The FormID of record `key` at `site`, one every plugin has its own of.
+    def own_formid(self, site: str, key: str, legacy=None) -> int:
+        """derive_formid for a record every plugin has its own of.
         See: docs/fork/fo4_plugin_layout.md#plugin-own-records
         """
         found = self._derived.get((site, key))
-        return found if found is not None else self._kept(site, key)
+        return found if found is not None else self._kept(site, key, legacy)
 
     def one_to_one(self, oid: int) -> int:
         """In a light build, the FormID of the source plugin's own record with object id `oid` (site ONE_TO_ONE).

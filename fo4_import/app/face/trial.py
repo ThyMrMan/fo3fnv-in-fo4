@@ -115,17 +115,9 @@ class Faces(Npcs):
         return fid & 0xFFFFFF, female
 
 
-def of_kind(src: facegeom.Sources, form_id: int, kinds: tuple) -> list:
-    """The head part records of types `kinds` on the trial's NPC `form_id`."""
-    npc, race, female, _ = facegeom.npc_face(src, PLUGIN, form_id)
-    return [p for p in facegeom.head_parts(src, npc, race, female) if facegeom.part_type(p) in kinds]
-
-
 def parts_of(src: facegeom.Sources, form_id: int, kinds: tuple) -> list:
-    """The EditorIDs of of_kind's parts and of their extras."""
-    whole = of_kind(src, form_id, kinds)
-    extras = [src.get(p, d) for p in whole for t, d in p.subs if t == b'HNAM']
-    return sorted({facegeom.zstr(p.first(b'EDID')) for p in whole + [e for e in extras if e]})
+    """part_names of types `kinds` on the trial's NPC `form_id`, sorted."""
+    return sorted(facegeom.part_names(src, *facegeom.npc_face(src, PLUGIN, form_id)[:3], kinds))
 
 
 # ---------------------------------------------------------------------------

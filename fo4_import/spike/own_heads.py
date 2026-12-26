@@ -1,16 +1,14 @@
-"""A mod's own hair, eyes and face skin carried to its FO4 NPCs as head parts and a face texture set.
+"""FNV's own hair and beards, and a mod's own eyes and face skin, carried to FO4 NPCs as head parts and a face
+texture set.
 
-A plugin with masters that authors its own HAIR, EYES or RACE record ships
-the look FNV draws from it (hair mesh and texture, eye texture, race head
-texture); the nearest vanilla FO4 part (spike.head_parts) loses it. For an
-NPC using one:
+A plugin with masters that authors its own EYES or RACE record ships the look
+FNV draws from it (eye texture, race head texture); the nearest vanilla FO4
+part (spike.head_parts) loses it. Everyone keeps the hair and beard FNV gives
+them.
 
-- Hair: the mod's hair mesh worn on FO4's head (Equipment.head_worn), split
-  for hats (nif.hair_mesh), on a copy of its material whose diffuse is its
-  texture in the NPC's FNV hair colour (fnv_npc.hair_rgb), set as vanilla
-  hair's (HAIR_MATERIAL); a new hair head part takes the chosen vanilla
-  hair's place, extras and all, with a chargen .tri (face.hair_morphs) so it
-  follows the sliders.
+- Hair and beards (any plugin): new head parts on FNV's meshes in the chosen
+  vanilla parts' place, extras and all, and a hair colour form of the
+  person's own (spike.own_hair).
 - Eyes: copies of the chosen vanilla eyes and their texture set, its
   diffuse FNV's eye texture carried across by face.eyes.
 - Face skin (own race): a copy of HumanRace's default face texture set
@@ -30,6 +28,7 @@ See: docs/fork/fo4_facegen_plan.md#own-heads
 
 import hashlib
 import struct
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -41,13 +40,11 @@ from fo4_import.face import hair, hair_morphs, sculpt, tint
 from fo4_import.face.bake import face_shape, positions, triangles, uvs
 from fo4_import.face.eyes import eye_texture
 from fo4_import.face.texture import dds_like, face_texture
-from fo4_import.nif import bgsm
-from fo4_import.nif import file as nif_file
-from fo4_import.nif.hair_mesh import HAIR_REST, as_hair, hat_field
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.export_index import export_masters, export_records
 from fo4_import.spike import fnv_npc
 from fo4_import.spike import records as R
+from fo4_import.spike.own_hair import OwnHair
 from fo4_import.spike.void_actors import copy_record
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -56,19 +53,19 @@ from record_convert.base.writer import pack_subrecord
 SITE, FOLDER = 'FNV own head', 'fnv\\own\\'
 #: The FNV record types whose own copy in a plugin with masters means that plugin ships its own look.
 OWN_TYPES = ('HAIR', 'EYES', 'RACE')
+#: HDPT DATA flag of an extra part.
+EXTRA_PART = 0x08
 #: Fallout4.esm HumanRace, and its default face texture set per sex (female?).
 HUMAN_RACE, FACE_SETS = 0x13746, {False: b'DFTM', True: b'DFTF'}
 #: Per sex (female?), Fallout4.esm's young face set, whose normal and specular maps an own face set takes.
 YOUNG_FACE_SETS, YOUNG_MAPS = {True: 0x0F7E65, False: 0x16F83D}, (b'TX01', b'TX07')
-#: HDPT NAM0 of a chargen .tri.
-CHARGEN_TRI = 2
+#: HDPT NAM0 of an expression and of a chargen .tri; per kind, the base heads its morphs come from, its name's end.
+EXPRESSION_TRI, CHARGEN_TRI = 1, 2
+TRI_HEADS = {EXPRESSION_TRI: (hair_morphs.EXPRESSION_HEADS, ''), CHARGEN_TRI: (hair_morphs.CHARGEN_HEADS, 'Chargen')}
 #: FO4 HDPT type Misc; the FO4 slot of a worn part's segment: FaceGen Head, as vanilla's eyes and mouths.
 MISC, HEAD_SLOT = 0, 32
 #: Fallout4.esm's BoyHairNone (a hair with no mesh, for boys); the ledger key of our own for any bald NPC.
 BOY_HAIR_NONE, NO_HAIR = 0x1F9AD7, 'HAIR none'
-#: Vanilla human hair materials' settings: alpha-tested at 90, two-sided, no glow.
-HAIR_MATERIAL = {'alpha_test': True, 'alpha_test_ref': 90, 'alpha_blend': False, 'two_sided': True,
-                 'glowmap': False}
 
 
 def brows_only(values: np.ndarray, female: bool) -> np.ndarray:
@@ -104,6 +101,7 @@ class OwnHeads:
         """Made for `builder`'s build of the plugin exported at `export_dir`."""
         self.builder, self.export_dir = builder, export_dir
         self.made, self.records, self.own = {}, None, None
+        self.hair = OwnHair(self)
 
     def owns(self, sig: str, form_id: 'str | None') -> bool:
         """Whether FNV record `form_id` (export hex) of type `sig` is one a plugin having masters makes: the build's or
@@ -125,9 +123,9 @@ class OwnHeads:
                 for part in fnv_npc.worn_parts(self.export_dir, int(npc['FormID'], 16))]
         swaps, worn = {}, [p for p in worn if p is not None]
         worn += [self._no_hair()] if chosen.hair is None else []
-        if chosen.hair is not None and self.owns('HAIR', npc.get('HNAM.Hair')):
-            own = self._hair(npc, female, assets)
-            swaps.update({chosen.hair: [own]} if own else {})
+        for part, make in ((chosen.hair, self.hair.hair), (chosen.facial_hair, self.hair.beard)):
+            own = make(npc, female, assets) if part is not None else None
+            swaps.update({part: [own]} if own else {})
         if chosen.eyes is not None and self.owns('EYES', npc.get('ENAM.Eyes')):
             swaps[chosen.eyes] = [self._eyes(npc, female, chosen.eyes, assets)] + assets.extras(chosen.eyes)
         own_race = tinted is not None and self.owns('RACE', npc.get('RNAM.Race'))
@@ -136,23 +134,29 @@ class OwnHeads:
             return swaps, worn, None, tinted
         return swaps, worn, R.with_face(face[0]), (brows_only(tinted[0], female), face[1], tinted[2])
 
+    def coloured(self, npc: dict, chosen, assets):
+        """`chosen` in FNV NPC `npc`'s own hair colour when it has hair or a beard."""
+        worn = chosen.hair is not None or chosen.facial_hair is not None
+        return replace(chosen, colour=self.hair.colour(npc, assets)) if worn and 'HCLR.R' in npc else chosen
+
     def _fo4(self, form_id: int):
         """Fallout4.esm's HDPT, TXST or RACE record `form_id` (indexed once)."""
         if self.records is None:
             self.records = {r.form_id: r for r, _ in walk(self.builder.fo4, b'HDPT', b'TXST', b'RACE')}
         return self.records[form_id]
 
-    def _add(self, sig: str, key: str, make, legacy: tuple = ()) -> int:
+    def add(self, sig: str, key: str, make, legacy: tuple = (), own: bool = False) -> int:
         """The FormID of record `key` (of the `legacy` keys it had before), made by `make(fid)` (its packed bytes) and
-        counted the first time."""
+        counted the first time; `own`: one every plugin has its own of."""
         if key not in self.made:
-            fid = self.builder.writer.derive_formid(SITE, key, legacy)
-            self.builder.writer.add_record(sig, make(fid))
-            self.builder.counts[f'{sig} (a mod\'s own head)'] += 1
+            writer = self.builder.writer
+            fid = (writer.own_formid if own else writer.derive_formid)(SITE, key, legacy)
+            writer.add_record(sig, make(fid))
+            self.builder.counts[f'{sig} (a person\'s own head)'] += 1
             self.made[key] = fid
         return self.made[key]
 
-    def _write_texture(self, stem: str, rgba: np.ndarray, like: bytes = None) -> None:
+    def write_texture(self, stem: str, rgba: np.ndarray, like: bytes = None) -> None:
         """RGBA uint8 `rgba` as Textures\\`stem`.dds (full mips), in the format and size of vanilla DDS `like` when
         it takes that texture's place (the CK refuses a face texture whose format differs from its race's).
         See: docs/fork/fo4_facegen_plan.md#ck-face-texture-format
@@ -161,38 +165,29 @@ class OwnHeads:
         data = dds_like(rgba, like) if like else encode_dds(Image.fromarray(rgba, 'RGBA'))
         write_new(path, data)
 
-    def _hair(self, npc: dict, female: bool, assets) -> 'int | None':
-        """The hair head part of FNV NPC `npc`'s own hair in its colour (module notes); None when its mesh is not
-        drawn on the head."""
-        rec = fnv_npc.record(self.export_dir, 'HAIR', npc['HNAM.Hair'])
-        colour = ''.join(f'{int(npc[f"HCLR.{c}"]):02x}' for c in 'RGB')
-        sex = 'female' if female else 'male'
-        key = f'HAIR {rec["FormID"]} {sex} {colour}'
-        if key in self.made:
-            return self.made[key]
-        mesh = self._hair_mesh(rec, sex, colour, npc, assets)
-        if mesh is None:
-            return None
-        return self._head_part(key, f'FNV_{rec["EditorID"]}_{sex}_{colour}', mesh, hair.HAIR, female, assets)
-
     def _no_hair(self) -> int:
         """The hair head part with no mesh, for either sex, that keeps FO4 from giving a bald NPC its race's hair.
         See: docs/fork/fo4_spikes.md#race-looks
         """
         data = {b'DATA': bytes([hair.MALE | hair.FEMALE])}
-        return self._add('HDPT', NO_HAIR, lambda fid: copy_record(
+        return self.add('HDPT', NO_HAIR, lambda fid: copy_record(
             self._fo4(BOY_HAIR_NONE), fid, 'FNV_NoHair', data, drop=frozenset({b'FULL', b'RNAM'})))
 
-    def _head_part(self, key: str, edid: str, mesh: tuple, kind: int, female: bool, assets) -> int:
+    def head_part(self, key: str, edid: str, mesh: tuple, female: bool, assets, kind: int = MISC, extras: tuple = (),
+                  extra: bool = False, moves: bool = False, legacy: tuple = (), own: bool = False) -> int:
         """HDPT `key` named `edid`: type `kind`, of `female`'s sex, on mesh `mesh` = (path under Meshes, NIF bytes)
-        with its chargen .tri."""
+        with its chargen .tri (one that `moves` with the face: its expressions' too); its `extras`, or itself an
+        `extra` of another; `legacy` and `own`: add's."""
+        flags = (hair.FEMALE if female else hair.MALE) | (EXTRA_PART if extra else 0)
         subs = (pack_subrecord('EDID', f'{edid}\0'.encode())
                 + pack_subrecord('MODL', (mesh[0] + '\0').encode())
-                + pack_subrecord('DATA', bytes([hair.FEMALE if female else hair.MALE]))
+                + pack_subrecord('DATA', bytes([flags]))
                 + pack_subrecord('PNAM', struct.pack('<I', kind))
-                + pack_subrecord('NAM0', struct.pack('<I', CHARGEN_TRI))
-                + pack_subrecord('NAM1', (self._hair_tri(mesh, female, assets) + '\0').encode()))
-        return self._add('HDPT', key, lambda fid: pack_fo4_record('HDPT', fid, 0, subs))
+                + b''.join(pack_subrecord('HNAM', struct.pack('<I', e)) for e in extras))
+        for which in (EXPRESSION_TRI, CHARGEN_TRI) if moves else (CHARGEN_TRI,):
+            subs += pack_subrecord('NAM0', struct.pack('<I', which))
+            subs += pack_subrecord('NAM1', (self._hair_tri(mesh, female, assets, which) + '\0').encode())
+        return self.add('HDPT', key, lambda fid: pack_fo4_record('HDPT', fid, 0, subs), legacy, own)
 
     def _worn_part(self, part: tuple, female: bool, assets) -> 'int | None':
         """The Misc head part wearing FNV head part `part` = (HDPT FormID, EditorID, model) on `female`'s head
@@ -207,42 +202,17 @@ class OwnHeads:
             mesh = None if worn is None else (f'{FOLDER}{edid}_{sex}.nif', worn[1])
             if mesh:
                 write_new(self.builder.data_dir / 'Meshes' / mesh[0], mesh[1])
-            self.made[key] = mesh and self._head_part(key, f'FNV_{edid}_{sex}', mesh, MISC, female, assets)
+            self.made[key] = mesh and self.head_part(key, f'FNV_{edid}_{sex}', mesh, female, assets)
         return self.made[key]
 
-    def _hair_tri(self, mesh: tuple, female: bool, assets) -> str:
-        """Write hair mesh `mesh` = (path under Meshes, NIF bytes)'s chargen .tri (hair_morphs); its path."""
+    def _hair_tri(self, mesh: tuple, female: bool, assets, which: int) -> str:
+        """Write hair mesh `mesh` = (path under Meshes, NIF bytes)'s .tri of kind `which` (hair_morphs); its path."""
         path, nif = mesh
-        out = f'{path[:-4]}Chargen.tri'
-        head = assets.archives.read('meshes\\' + hair_morphs.CHARGEN_HEADS[female])
-        write_new(self.builder.data_dir / 'Meshes' / out, hair_morphs.hair_tri(head, nif))
+        heads, suffix = TRI_HEADS[which]
+        out = f'{path[:-4]}{suffix}.tri'
+        write_new(self.builder.data_dir / 'Meshes' / out,
+                  hair_morphs.hair_tri(assets.archives.read('meshes\\' + heads[female]), nif))
         return out
-
-    def _hair_mesh(self, rec: dict, sex: str, colour: str, npc: dict, assets) -> 'tuple | None':
-        """FNV hair `rec` as an FO4 hair mesh in `colour` for `sex`, written once; (its path under Meshes,
-        bytes)."""
-        worn = self.builder.equipment.head_worn(rec['Model.MODL'], sex, (HAIR_REST,))
-        if worn is None:
-            return None
-        static, nif = worn
-        stem = f'{FOLDER}{Path(static).stem}_{colour}'
-        material = self._hair_material(nif, rec, npc, stem)
-        out, data = f'{stem}_{sex}.nif', as_hair(nif, hat_field(assets.archives), material)
-        write_new(self.builder.data_dir / 'Meshes' / out, data)
-        return out, data
-
-    def _hair_material(self, nif: bytes, rec: dict, npc: dict, stem: str) -> str:
-        """A copy of worn hair NIF `nif`'s material as HAIR_MATERIAL, its diffuse FNV hair `rec`'s texture in
-        `npc`'s colour, both written as `stem`; its path from Materials\\ on."""
-        parsed = nif_file.read(nif)
-        source = min(parsed.strings[b['name']] for kind, b in parsed.blocks if kind == 'BSLightingShaderProperty')
-        mat = bgsm.read((self.builder.data_dir / source).read_bytes())
-        drawn = fnv_npc.hair_rgb(fnv_npc.asset(self.export_dir, 'textures', rec['ICON']), npc)
-        self._write_texture(stem, np.clip(drawn, 0, 255).astype(np.uint8))
-        mat['textures'].update(diffuse=f'{stem}.dds'.replace('\\', '/'), glow='')
-        mat.update(HAIR_MATERIAL)
-        write_new(self.builder.data_dir / 'Materials' / f'{stem}.bgsm', bgsm.write(mat))
-        return f'materials\\{stem}.bgsm'
 
     def _eyes(self, npc: dict, female: bool, vanilla: int, assets) -> int:
         """A copy of vanilla eyes head part `vanilla` on a copy of its texture set wearing FNV NPC `npc`'s own eye
@@ -256,12 +226,12 @@ class OwnHeads:
             stem = f'{FOLDER}{Path(eyes["ICON"]).stem.lower()}_{vanilla:08x}'
             tnam = struct.unpack('<I', assets.parts[vanilla][b'TNAM'][0])[0]
             fo4 = _archive_dds(assets, assets.texture_sets[tnam][b'TX00'][0])
-            self._write_texture(stem, self._eye_rgba(npc, female, vanilla, fo4, eyes, assets), fo4)
-            txst = self._add('TXST', f'{key} TXST', lambda fid: copy_record(
+            self.write_texture(stem, self._eye_rgba(npc, female, vanilla, fo4, eyes, assets), fo4)
+            txst = self.add('TXST', f'{key} TXST', lambda fid: copy_record(
                 self._fo4(tnam), fid, f'FNV_{eyes["EditorID"]}_Eyes', {b'TX00': _texture_path(stem)}),
                              tuple(f'{old} TXST' for old in olds))
             data = bytes([assets.parts[vanilla][b'DATA'][0][0] & ~hair.PLAYABLE])
-            self._add('HDPT', key, lambda fid: copy_record(self._fo4(vanilla), fid, f'FNV_{eyes["EditorID"]}',
+            self.add('HDPT', key, lambda fid: copy_record(self._fo4(vanilla), fid, f'FNV_{eyes["EditorID"]}',
                                                            {b'TNAM': struct.pack('<I', txst), b'DATA': data},
                                                            drop=frozenset({b'MODT'})), tuple(olds))
         return self.made[key]
@@ -298,9 +268,9 @@ class OwnHeads:
         face = face_shape(sculpt.load_basis(female)[2])
         rgba, tone = face_texture(fo4, face, fnv, pieces, 'T2', shown_scale(fo4, face, female))
         stem = f'{FOLDER}face_{name}_d'
-        self._write_texture(stem, rgba, diffuse)
+        self.write_texture(stem, rgba, diffuse)
         young = dict(subrecords(self._fo4(YOUNG_FACE_SETS[female]).body))
         maps = {tag: young[tag] for tag in YOUNG_MAPS if tag in young}
-        fid = self._add('TXST', f'FACE {name}', lambda fid: copy_record(
+        fid = self.add('TXST', f'FACE {name}', lambda fid: copy_record(
             vanilla, fid, f'FNV_Face_{name}', {b'TX00': _texture_path(stem), **maps}))
         return fid, tone

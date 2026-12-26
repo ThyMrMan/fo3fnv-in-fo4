@@ -8,22 +8,17 @@ import struct
 from types import SimpleNamespace
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 from fo4_import.face import eyes as EY
 from fo4_import.face import hair
 from fo4_import.face import texture as TX
 from fo4_import.face.fnv_head import FnvHead
-from fo4_import.nif import convert_static as C
-from fo4_import.nif import file as F
-from fo4_import.nif import hair_mesh as HM
 from fo4_import.nif import headgear as H
 from fo4_import.spike import own_heads as OH
 from fo4_import.spike.head_parts import HeadChoice, head_parts_edit
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 from tests.test_fo4_faces_audit import uv_grid
-from tests.test_fo4_items_audit import hat_quad
 
 NO_PARENT = 0xFFFFFFFF
 
@@ -33,62 +28,6 @@ def test_two_part_segments_are_a_vanilla_hairs_trailer():
     want = struct.pack('<35I', 6050, 2, 4, 0, 0, NO_PARENT, 0, 0, 6050, NO_PARENT, 2, 0, 3820, 1, 0, 11460, 2230, 1,
                        0, 2, 4, 0, 1, 0, NO_PARENT, 0, 1, NO_PARENT, 0, 30, H.HEAD_BONE_ID, 0, 31, H.HEAD_BONE_ID, 0)
     assert H.segments([(30, 3820), (31, 2230)]) == want + struct.pack('<H', 0)
-
-
-def _fit() -> H.HeadFit:
-    """A head fit that moves nothing."""
-    return H.HeadFit(1.0, np.eye(3), np.zeros(3), (0.0, 0.0, 0.0), C.IDENTITY, np.zeros((8, 3)), np.zeros((8, 3)),
-                     np.zeros((1, 3)), np.zeros((1, 3)))
-
-
-def test_a_hair_mesh_puts_its_top_first_in_slot_30_with_vanillas_alpha_and_its_material():
-    """Of a two-triangle mesh, the field votes the second triangle into the top: it comes first, the trailer
-    names 30 then 31, the shape takes HAIR_ALPHA and the hair material."""
-    worn = H.worn(hat_quad(0.0), _fit(), (31,))
-    shape, _ = HM.sub_segments(next(raw for kind, raw in F.read(worn).blocks if kind == 'BSSubIndexTriShape'))
-    points, _, _, tris = H.shape_arrays(shape)
-    centres = points[tris].mean(1)
-    field = (cKDTree(np.repeat(centres, HM.FIELD_NEIGHBOURS, 0)), np.repeat([False, True], HM.FIELD_NEIGHBOURS))
-    nif = F.read(HM.as_hair(worn, field, 'materials\\fnv\\own\\hair.bgsm'))
-    out, subs = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
-    assert subs == [(0, 1, 30), (1, 1, 31)] and out['triangles'] == [tuple(tris[1]), tuple(tris[0])]
-    alpha = nif.blocks[out['alpha_property']]
-    assert alpha[0] == 'NiAlphaProperty' and (alpha[1]['alpha_flags'], alpha[1]['threshold']) == HM.HAIR_ALPHA
-    assert nif.strings[nif.blocks[out['shader']][1]['name']] == 'materials\\fnv\\own\\hair.bgsm'
-
-
-def _hair_pair() -> bytes:
-    """hat_quad's NIF as an FNV hair: the quad as NoHat, and as Hat 0.5 lower."""
-    nif = F.read(hat_quad(0.0))
-    no_hat = nif.blocks[1][1]
-    no_hat['name'] = nif.string('NoHat')
-    lowered = [dict(v, position=(v['position'][0], v['position'][1], v['position'][2] - 0.5)) for v in no_hat['vertices']]
-    nif.blocks.append(('BSLightingShaderProperty', dict(nif.blocks[2][1])))
-    nif.blocks.append(('BSTriShape', dict(no_hat, name=nif.string('Hat'), shader=len(nif.blocks) - 1, vertices=lowered)))
-    nif.blocks[0][1]['children'].append(len(nif.blocks) - 1)
-    return F.write(nif)
-
-
-def test_an_fnv_hair_with_a_hat_shape_hides_its_nohat_under_hats_and_shows_its_hat_shape():
-    """NoHat and Hat become one shape, NoHat's triangles slot 30 and Hat's 31, whatever the vote; Hat leaves the
-    scene, and the bounds hold both."""
-    worn = H.worn(_hair_pair(), _fit(), (31,))
-    field = (cKDTree(np.zeros((HM.FIELD_NEIGHBOURS, 3))), np.ones(HM.FIELD_NEIGHBOURS, bool))
-    nif = F.read(HM.as_hair(worn, field, 'materials\\fnv\\own\\hair.bgsm'))
-    reached = [i for i in nif.blocks[0][1]['children'] if nif.blocks[i][0] == 'BSSubIndexTriShape']
-    assert len(reached) == 1
-    out, subs = HM.sub_segments(nif.blocks[reached[0]][1])
-    assert subs == [(0, 2, 30), (2, 2, 31)] and out['triangles'][2:] == [(4, 5, 6), (4, 6, 7)]
-    points = H.shape_arrays(out)[0]
-    assert np.allclose(points[4:, 2], points[:4, 2] - 0.5, atol=0.01)
-    centre, radius = np.array(out['bound'][:3]), out['bound'][3]
-    assert (np.linalg.norm(points - centre, axis=1) <= radius + 1e-3).all()
-
-
-def test_the_enclosing_sphere_holds_both_or_keeps_the_bigger():
-    """Two unit spheres 4 apart: radius 3 midway; a sphere inside another: the outer."""
-    assert np.allclose(HM.enclosing((0, 0, 0, 1), (4, 0, 0, 1)), (2, 0, 0, 3))
-    assert HM.enclosing((0, 0, 0, 5), (1, 0, 0, 1)) == (0, 0, 0, 5)
 
 
 def test_a_sphere_centre_is_found_from_its_surface():
@@ -165,7 +104,7 @@ def test_an_own_race_face_keeps_only_its_brows_and_takes_the_face_textures_tone(
     monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [])
     heads = OH.OwnHeads(None, 'export')
     heads.own = {'HAIR': {'H'}, 'EYES': {'E'}, 'RACE': {'R'}}
-    heads._hair = lambda npc, female, assets: 0x900
+    heads.hair = SimpleNamespace(hair=lambda npc, female, assets: 0x900, beard=None)
     heads._eyes = lambda npc, female, vanilla, assets: 0x901
     heads._face = lambda npc, female, assets: (0x902, np.full(3, 1.2))
     assets = _assets({0x100: (3, [0x101]), 0x200: (2, [0x201])})
@@ -178,11 +117,13 @@ def test_an_own_race_face_keeps_only_its_brows_and_takes_the_face_textures_tone(
 
 
 def test_an_own_race_on_fnvs_stock_skin_keeps_the_slider_face(monkeypatch):
-    """A mod's race wearing FNV's stock head skin: no face set, the tint fit as it was."""
+    """A mod's race wearing FNV's stock head skin: no face set, the tint fit as it was; a hair of no mesh stays
+    the chosen one."""
     monkeypatch.setattr(OH.fnv_npc, 'fnv_face', lambda export_dir, edid: ('head', ('stock', 'offset', None)))
     monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [])
     heads = OH.OwnHeads(None, 'export')
     heads.own = {'HAIR': set(), 'EYES': set(), 'RACE': {'R'}}
+    heads.hair = SimpleNamespace(hair=lambda npc, female, assets: None, beard=lambda npc, female, assets: None)
     fit = ([0.3, 0.6, 0.2], 1.0, 0.5)
     npc = {'RNAM.Race': 'R', 'FormID': '01000001', 'EditorID': 'Test'}
     assert heads.of(npc, True, HeadChoice(hair=0x100), fit, _assets({})) == ({}, [], None, fit)
@@ -203,7 +144,8 @@ def _worn_heads(tmp_path, on_head: bool = True) -> tuple:
     builder = SimpleNamespace(writer=writer, equipment=equipment, data_dir=tmp_path, counts=collections.Counter())
     heads = OH.OwnHeads(builder, 'export')
     heads.own = {'HAIR': set(), 'EYES': set(), 'RACE': set()}
-    heads._hair_tri = lambda mesh, female, assets: mesh[0][:-4] + 'Chargen.tri'
+    heads._hair_tri = lambda mesh, female, assets, which: mesh[0][:-4] + 'Chargen.tri'
+    heads.hair = SimpleNamespace(hair=lambda npc, female, assets: None, beard=lambda npc, female, assets: None)
     return heads, derived, added, asked
 
 

@@ -19,7 +19,7 @@ from fo4_import.spike import fnv_npc
 
 #: The race's part keys after its head: mouth, lower teeth, upper teeth, tongue; left and right eye.
 MOUTH, EYES = (2, 3, 4, 5), (6, 7)
-#: Alpha under which a hair texel is not drawn (own_heads.HAIR_MATERIAL's).
+#: Alpha under which a hair texel is not drawn (hair_mesh.HAIR_ALPHA's).
 HAIR_CUT = 90
 
 

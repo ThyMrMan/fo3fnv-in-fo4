@@ -186,7 +186,7 @@ class Renderer:
             vbo, ibo = self.ctx.buffer(data.tobytes()), self.ctx.buffer(part.triangles.astype('u4').tobytes())
             vao = self.ctx.vertex_array(self.program, [(vbo, '3f 3f 2f 4f 1f', 'in_pos', 'in_nrm', 'in_uv', 'in_tan',
                                                         'in_opacity')], ibo)
-            maps = [self._texture(getattr(surface, attr)) for _, attr, _ in MAPS]
+            maps = [self._texture(getattr(surface, attr), attr != 'palette') for _, attr, _ in MAPS]
             self.draws.append((vao, [vbo, ibo], maps, surface))
         self.buffers = [d[1][0] for d in self.draws]
         self.draws.sort(key=lambda d: d[3].blend)
@@ -197,13 +197,14 @@ class Renderer:
             data[:, :3], data[:, 3:6] = part.positions, part.normals
             vbo.write(data.tobytes())
 
-    def _texture(self, texture):
-        """A moderngl texture of a materials.Texture with mipmaps; None for none."""
+    def _texture(self, texture, mipmaps: bool):
+        """A moderngl texture of a materials.Texture, with `mipmaps` or not; None for none."""
         if texture is None:
             return None
         made = self.ctx.texture((texture.width, texture.height), 4, texture.rgba)
-        made.build_mipmaps()
-        made.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
+        if mipmaps:
+            made.build_mipmaps()
+        made.filter = (moderngl.LINEAR_MIPMAP_LINEAR if mipmaps else moderngl.LINEAR, moderngl.LINEAR)
         return made
 
     def draw(self, fbo, camera: Camera) -> None:

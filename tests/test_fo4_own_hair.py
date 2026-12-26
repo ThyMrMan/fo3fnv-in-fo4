@@ -1,0 +1,209 @@
+"""FNV's own hair and beards as FO4 head parts: their one shape, their place over the skin, their colors, their records.
+
+See: docs/fork/fo4_facegen_plan.md#own-hair
+"""
+
+import collections
+import io
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from PIL import Image
+from scipy.spatial import cKDTree
+
+from fo4_import.face import hair, hair_palette as HP
+from fo4_import.face import reshape as RS
+from fo4_import.face.bake import surface
+from fo4_import.nif import convert_static as C
+from fo4_import.nif import file as F
+from fo4_import.nif import hair_mesh as HM
+from fo4_import.nif import headgear as H
+from fo4_import.nif import skin_tight as ST
+from fo4_import.spike import own_hair as OW
+
+#: A quad and its lower half's own triangle: positions, two triangles.
+QUAD = np.array([[0.0, 0.0, 9.0], [1.0, 0.0, 9.0], [1.0, 1.0, 9.0], [0.0, 1.0, 9.0]])
+TRIS = np.array([[0, 1, 2], [0, 2, 3]])
+
+
+def _shape(tris: np.ndarray, points: np.ndarray = QUAD) -> tuple:
+    """`points` and `tris` as fnv_hair gives a shape."""
+    return points, points[:, :2], np.tile([0.0, 0.0, 1.0], (len(points), 1)), np.asarray(tris)
+
+
+def _ball(radius: float, rows: int = 24) -> tuple:
+    """(positions, triangles) of a sphere about the origin."""
+    lat, lon = np.meshgrid(np.linspace(0.0, np.pi, rows), np.linspace(0, 2 * np.pi, 2 * rows), indexing='ij')
+    points = radius * np.column_stack([(np.sin(lat) * np.cos(lon)).ravel(), (np.sin(lat) * np.sin(lon)).ravel(),
+                                       np.cos(lat).ravel()])
+    across = 2 * rows
+    quads = [(r * across + c, r * across + c + 1, (r + 1) * across + c + 1, (r + 1) * across + c)
+             for r in range(rows - 1) for c in range(across - 1)]
+    return points, np.array([t for a, b, c, d in quads for t in ((a, c, b), (a, d, c))])
+
+
+def _fit() -> H.HeadFit:
+    """A head fit that moves nothing, both heads a ball of radius 8."""
+    points, tris = _ball(8.0)
+    mesh = (points, tris, surface(points, tris))
+    return H.HeadFit(1.0, np.eye(3), np.zeros(3), (0.0, 0.0, 0.0), C.IDENTITY, points, np.zeros_like(points),
+                     mesh[2][0], mesh[2][0], mesh, mesh)
+
+
+def test_a_hairs_two_shapes_become_one_with_the_triangles_both_have_once():
+    """NoHat has the quad, Hat its second triangle (from another corner): one top triangle, then Hat's."""
+    hat = _shape([[2, 3, 0]])
+    (points, _, _, tris), top = HM.one_shape({'nohat': _shape(TRIS), 'hat': hat})
+    assert top == 1 and tris.tolist() == [[0, 1, 2], [6, 7, 4]]
+    assert np.allclose(points[tris[1]], QUAD[[2, 3, 0]])
+
+
+def test_a_hair_without_the_pair_is_its_shape_and_has_no_split_of_its_own():
+    """A mesh of one shape, whatever its name, is that shape."""
+    only = _shape(TRIS)
+    assert HM.one_shape({'beard': only}) == (only, None) and HM.one_shape({'hat': only}) == (only, None)
+
+
+@pytest.mark.parametrize('shapes, slot, want', [
+    ({'nohat': _shape(TRIS), 'hat': _shape(TRIS[1:])}, None, [(0, 1, 31), (1, 1, 30)]),
+    ({'beard': _shape(TRIS)}, 48, [(0, 2, 48)]),
+    ({'hair': _shape(TRIS)}, None, [(0, 1, 31), (1, 1, 30)])])
+def test_a_head_part_hides_under_hats_what_fnv_does(monkeypatch, shapes, slot, want):
+    """A pair by its shapes, a beard whole in its slot, a hair without the pair by vanilla's vote (its second triangle
+    voted up); on the material, and its palette asked of it."""
+    centres = np.repeat(QUAD[TRIS].mean(1), HM.FIELD_NEIGHBOURS, 0)
+    field = cKDTree(centres), np.repeat([False, True], HM.FIELD_NEIGHBOURS)
+    monkeypatch.setattr(HM, 'fallout4_hat_field', lambda: (field, ''))
+    monkeypatch.setattr(HM, 'fnv_hair', lambda path: shapes)
+    mat = {'decal': False, 'cast_shadows': True, 'two_sided': False}
+    nif = F.read(HM.head_part('hair.nif', _fit(), ('materials\\hair.bgsm', mat), slot))
+    out, subs = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
+    shader, alpha = nif.blocks[out['shader']][1], nif.blocks[out['alpha_property']][1]
+    assert subs == want and nif.strings[shader['name']] == 'materials\\hair.bgsm'
+    assert shader['flags1'] & HM.TO_PALETTE and (alpha['alpha_flags'], alpha['threshold']) == HM.HAIR_ALPHA
+
+
+def test_a_head_parts_triangles_go_from_the_skin_outward(monkeypatch):
+    """Two sheets, the outer listed first: the inner is drawn first, so a blended outer one covers it."""
+    points = np.vstack([QUAD + (0, 0, 1), QUAD])
+    monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'beard': _shape(np.vstack([TRIS, TRIS + 4]), points)})
+    mat = {'decal': True, 'cast_shadows': True, 'two_sided': False}
+    nif = F.read(HM.head_part('b.nif', _fit(), ('materials/b.bgsm', mat), 48))
+    out, _ = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
+    assert [min(t) >= 4 for t in out['triangles']] == [True, True, False, False]
+
+
+def test_hair_over_fnvs_skin_is_lifted_over_a_skin_that_bulges_and_no_farther():
+    """Every spot of a cap 0.1 over FNV's ball of 8 ends about GAP over FO4's of 8.2; one inside FNV's stays."""
+    small, big = (ST.Skin.of((*ball, surface(*ball))) for ball in (_ball(8.0), _ball(8.2)))
+    points, tris = _ball(8.1)
+    up = tris[(points[tris][:, :, 2] > 0).all(1)]
+    got = ST.over_skin((points, surface(points, up), up), points, (small, big), 1.0)
+    heights = np.linalg.norm(surface(got, up)[0], axis=1) - 8.2
+    assert heights.min() > ST.GAP / 2 and heights.max() < ST.GAP + 0.1
+    inside = points * 7.5 / 8.1
+    assert np.allclose(ST.over_skin((inside, surface(inside, up), up), inside, (small, big), 1.0), inside)
+
+
+def test_doubled_hair_cards_keep_a_facing():
+    """Two triangles back to back: plain normals cancel, signed ones face as the first does."""
+    points, tris, welds = np.vstack([QUAD[:3], QUAD[:3]]), np.array([[0, 1, 2], [3, 5, 4]]), np.array([0, 1, 2, 0, 1, 2])
+    signs = RS.one_way(points, tris, welds)
+    assert np.allclose(RS.surface_normals(points, tris, welds, signs), [0.0, 0.0, 1.0])
+    single = RS.one_way(points[:3], tris[:1], welds[:3])
+    assert (single == 1).all()
+
+
+def _rows(colors: list) -> HP.Rows:
+    """Palette rows of `colors` beside a vanilla palette of a dark and a light half with a form in each."""
+    vanilla = np.zeros((512, 64, 4), np.uint8)
+    vanilla[:256] = 40
+    vanilla[256:] = 220
+    return HP.Rows(colors, vanilla, [0.25, 0.75])
+
+
+def test_a_palette_row_draws_fnvs_own_color():
+    """Each of three hair colors reads its own row, texture x 2 x HCLR, at every grey."""
+    colors = [(20, 10, 5), (22, 10, 5), (120, 100, 60)]
+    rows, full = _rows(colors), np.array([200.0, 180.0, 160.0])
+    image = np.asarray(Image.open(io.BytesIO(rows.palette(full))), float)
+    assert image.shape == (HP.HEIGHT, HP.WIDTH, 4)
+    grey = (np.arange(HP.WIDTH) + 0.5) / HP.WIDTH
+    for color in colors:
+        drawn = image[int(rows.index(color) * HP.HEIGHT), :, :3]
+        assert np.abs(drawn - np.minimum(grey[:, None] * full * 2 * color / 255, 255)).max() <= 0.51
+
+
+def test_a_colors_row_stays_by_the_vanilla_color_nearest_it():
+    """More colors than a band holds: every row within REACH of the dark form's, neighbors in place of the rest."""
+    colors = [(r, g, 8) for r in range(20) for g in range(20)]
+    rows = _rows(colors)
+    off = np.array([rows.index(c) for c in colors]) - 0.25
+    assert np.abs(off).max() <= HP.REACH + 1 / HP.HEIGHT and len(rows.rows) == 2 * HP.REACH * HP.HEIGHT
+
+
+def test_a_grey_texture_and_its_color_give_the_texture_back():
+    """One tint times grey: the grey channel times the full color is the texture, inside the palette's end texels."""
+    grey = np.linspace(0, 240, 64).round()
+    drawn = np.dstack([np.tile(grey * k, (4, 1)) for k in (1.0, 0.8, 0.6)] + [np.full((4, 64), 255.0)])
+    out, full = HP.grey_texture(drawn)
+    assert np.abs(out[..., :1] / 255 * full - drawn[..., :3]).max() < 8
+    assert out[..., 0].min() >= int(HP.EDGES[0]) and out[..., 0].max() <= round(HP.EDGES[1])
+
+
+def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
+    """(OwnHair over fakes for a race on `race_head`, the head parts asked of OwnHeads)."""
+    asked = []
+    heads = SimpleNamespace(export_dir='x/FalloutNV.esm', made={}, owns=lambda sig, form_id: owned)
+
+    def head_part(key, edid, mesh, female, assets, **look):
+        """Records the ask; the key made."""
+        asked.append((key, edid, mesh[0], look))
+        heads.made[key] = 0x800 + len(asked)
+    fit = SimpleNamespace(fit=lambda sex, model=None: (sex, model))
+    heads.head_part = head_part
+    heads.builder = SimpleNamespace(equipment=SimpleNamespace(meshes=fit), data_dir=tmp_path, counts=collections.Counter())
+    own = OW.OwnHair(heads)
+    mesh = tmp_path / 'a.nif'
+    mesh.write_bytes(b'')
+    monkeypatch.setattr(OW, 'plugin_stem', lambda export_dir: 'FalloutNV')
+    monkeypatch.setattr(OW.fnv_npc, 'npc_race', lambda e, edid: (None, {'MalePart[0].Model': race_head}, 'MalePart[0]'))
+    monkeypatch.setattr(OW.fnv_npc, 'asset', lambda *_: mesh)
+    monkeypatch.setattr(OW.fnv_npc, 'record', lambda *_: {'FormID': '01000ABC', 'EditorID': 'Mop', 'Model.MODL': 'm', 'ICON': 'i'})
+    monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot: b'NIF')
+    own._texture, own._material = lambda name: mesh, lambda *_: None
+    own.held = SimpleNamespace(row={(1, 2, 3): 5, (0, 0, 255): 4})
+    return own, asked
+
+
+def test_a_hair_is_one_part_per_head_it_is_worn_on_and_keeps_a_mods_old_ids(monkeypatch, tmp_path):
+    """An old man's hair is made on the old head and named so; a mod's own is handed its old key of every color."""
+    npc = {'EditorID': 'Man', 'HNAM.Hair': '01000ABC'}
+    young, asked = _own(monkeypatch, tmp_path, 'Characters\\Head\\HeadHuman.NIF', owned=True)
+    young.hair(npc, False, None)
+    assert asked == [('HAIR 01000ABC male', 'FNV_Mop_male', 'fnv\\own\\falloutnv\\Mop_male.nif', {
+        'moves': False, 'own': True, 'kind': hair.HAIR,
+        'legacy': ('HAIR 01000ABC male 0000ff', 'HAIR 01000ABC male 010203')})]
+    old, asked = _own(monkeypatch, tmp_path, 'Characters\\Head\\HeadOld.NIF')
+    assert old.hair(npc, False, None) == old.hair(npc, False, None) and len(asked) == 1
+    assert asked[0][0] == 'HAIR 01000ABC male_headold' and asked[0][3]['legacy'] == ()
+    mods, asked = _own(monkeypatch, tmp_path, 'Mod Race\\HeadOld.NIF')
+    assert mods.hair(npc, False, None) and asked[0][0] == 'HAIR 01000ABC male_mod_race_headold'
+
+
+def test_a_beard_and_mustache_are_one_facial_hair_with_an_extra(monkeypatch, tmp_path):
+    """Two parts: the second an extra part of the first, whose key names both; no part, no beard."""
+    own, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
+    parts = [(0x10, 'Goatee', 'g.nif'), (0x20, 'Mustache', 'm.nif')]
+    monkeypatch.setattr(OW, 'face_shape', lambda nif: (None,))
+    monkeypatch.setattr(OW.sculpt, 'load_basis', lambda female: (None, None, None))
+    monkeypatch.setattr(OW.fnv_npc, 'frame', lambda *_: None)
+    monkeypatch.setattr(OW.fnv_npc, 'facial_parts', lambda e, at: parts)
+    monkeypatch.setattr(OW.hair, 'fnv_shape', lambda mesh: (None, None, None, 'beard.dds'))
+    assert own.beard({'EditorID': 'Man'}, False, None) == 0x802
+    assert [a[0] for a in asked] == ['BEARD 00000020 male extra', 'BEARD 00000010+00000020 male']
+    assert asked[0][3] == {'moves': True, 'own': True, 'extra': True}
+    assert asked[1][3] == {'moves': True, 'own': True, 'kind': hair.FACIAL_HAIR, 'extras': (0x801,)}
+    parts.clear()
+    assert own.beard({'EditorID': 'Man'}, False, None) is None

@@ -126,11 +126,11 @@ class ItemMeshes:
                                            lambda: ground_model.not_worn(path, skin=False))
         return self.caps_of[model]
 
-    def fit(self, sex: str) -> headgear.HeadFit:
-        """headgear.head_fit() of `sex`, made once."""
-        if sex not in self.fits:
-            self.fits[sex] = headgear.head_fit(self.export_dir, sex)
-        return self.fits[sex]
+    def fit(self, sex: str, model: str = None) -> headgear.HeadFit:
+        """headgear.head_fit() of `sex` (onto FNV head mesh `model`), made once."""
+        if (sex, model) not in self.fits:
+            self.fits[sex, model] = headgear.head_fit(self.export_dir, sex, model=model)
+        return self.fits[sex, model]
 
     def body_fit(self, sex: str):
         """outfit.body_fit() of `sex`, made once."""

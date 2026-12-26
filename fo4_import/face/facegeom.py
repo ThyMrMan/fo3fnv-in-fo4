@@ -223,6 +223,12 @@ def head_parts(src: Sources, npc: Rec, race: Rec, female: bool) -> list:
     return [x for p in defaults[::-1] + own[::-1] if p.first(b'MODL') for x in _with_extras(src, p)]
 
 
+def part_names(src: Sources, npc: Rec, race: Rec, female: bool, kinds: tuple) -> frozenset:
+    """The EditorIDs of the NPC's head parts of types `kinds` and of their extras."""
+    whole = [p for p in head_parts(src, npc, race, female) if part_type(p) in kinds]
+    return frozenset(zstr(x.first(b'EDID')) for p in whole for x in _with_extras(src, p))
+
+
 def skeleton_nodes(src: Sources, race: Rec, female: bool) -> dict:
     """{bone (lowercase): position} of the race's skeleton for one sex, at its height."""
     skeleton = nif_file.read(src.read('meshes\\' + zstr(_by_sex(race, female, b'ANAM')[0])))

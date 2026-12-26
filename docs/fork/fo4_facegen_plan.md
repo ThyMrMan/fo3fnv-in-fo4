@@ -2,8 +2,8 @@
 
 Plan, written 2026-11-10; much of it is now built. Our own FaceGen heads
 are the only faces route since 2026-11-24 (commit `b98daa56`: no Creation
-Kit). A mod's own hair, eyes and face skin convert ([own heads](#own-heads));
-FNV's stock hair still takes FO4's nearest style ([today](#today)). The
+Kit). Everyone's own hair and beard convert ([own hair](#own-hair)), and a
+mod's own eyes and face skin ([own heads](#own-heads)). The
 dated sections below are the record. [Willow's diagnosis](#willow) fixed two bugs in the
 slider route and led to the [revisit](#direct) framing the plan around
 mods' own characters.
@@ -450,7 +450,7 @@ hairs: 342,286 triangles, 66% of them in the top).
 The game builds every face from the record at run time (no FaceGen files
 ship), so each part goes in through the record:
 
-- **Hair:** `Equipment.head_worn` puts the mod's hair mesh on FO4's head
+- **Hair** (replaced: [own hair](#own-hair)): `Equipment.head_worn` puts the mod's hair mesh on FO4's head
   as headgear already is (fit of FO4's base head onto FNV's, skinned to
   HEAD). Vanilla hairs split their triangles into slot 30 (the top, hidden
   under hats) and slot 31; a converted triangle takes the split of the 25
@@ -497,30 +497,131 @@ ship), so each part goes in through the record:
 Every record is new, keyed by authored data (`derive_formid`, site
 `FNV own head`): no existing FormID moves.
 
+### <a id="own-hair"></a>Everyone's own hair and beard (#350, 2026-12-25, not yet played)
+
+Code: `spike/own_hair.py`, `nif/hair_mesh.py`.
+
+Every person fitted a face wears FNV's own hair and beard, in their own hair
+color. That holds for the games, their DLC and mods. Before, only a mod's own
+hair converted, and everyone else took FO4's nearest style.
+
+- **Where it sits.** FNV draws a hair by its vertices as they stand and
+  ignores its shapes' own transforms. We applied them, which put some hairs in
+  the wrong place. `hair_mesh.fnv_hair` now reads the raw vertices.
+- **Which head it was made for.** An old race's hair is made for the old head.
+  Placed by the ordinary head, 22% of `HairBaseOld` stands under the skin; by
+  `headold.nif`, 0.8%. So a hair or beard is placed by the head mesh of its
+  wearer's race, and there is one part per head it is worn on. Master Build has
+  people on 15 head meshes other than the ordinary two.
+- **Shaved hair and stubble.** Doc Mitchell's balding hair is mostly softly
+  transparent, and the static route made it an unlit effect. Our meshes are
+  built from FNV's geometry straight away. A mostly transparent texture gets
+  vanilla shaved hair's material (`hairshaved_lgrad_8bit`), any other vanilla
+  short hair's (`hairshort_lgrad_1bit`).
+- **Beards.** The first part is a facial hair head part, and the others are its
+  extras, as vanilla's hairlines are of its beards. FNV has 70 sets of up to
+  four parts on 505 people, FO3 63 sets on 226. A beard has an expression
+  `.tri` too, so it moves with the jaw.
+- **Still used:** FO4's nearest style, when FNV's mesh or texture is missing.
+  Children and ghouls are fitted no face, so nothing changes for them.
+
+What it costs: FNV's hair has fewer polygons than FO4's, and long hair doesn't
+sway in either game's head parts.
+
+| Plugin | People | Hair parts | Beard parts | Hair colors |
+|---|---|---|---|---|
+| FalloutNV.esm | 3,724 | 48 | 91 | 681 |
+| Fallout3.esm | 1,500 | 48 | 85 | 692 |
+| ThePitt.esm | 282 | 28 | 41 | 152 |
+| HonestHearts.esm | 170 | 7 | 4 | 9 |
+| Master Build | 2,100 | 159 | 76 | 484 |
+
+These are upper counts: every person the plugin has, placed or not.
+
+### <a id="hair-palette"></a>FNV's hair colors in palettes of our own
+
+Code: `face/hair_palette.py`.
+
+FNV draws hair as texture × 2 × HCLR. FO4 looks the texture's grey up in a
+palette, in the row the hair color form names. FNV's hair textures are one tint
+times grey (off by at most 3 of 255 on average; child and ghoul hairs about
+6.6, Master Build's `coreanhair` 11), so a palette row can hold FNV's color
+exactly.
+
+- **Vanilla's palette is not enough:** its nearest color misses by a median of
+  8.3 ΔE.
+- **Baking a color into each texture is too much:** FNV has 1,245 pairs of hair
+  and color, over 1 GB.
+- **So each FNV hair texture has a palette of its own,** 32 × 8,192, with a row
+  for every hair color in the plugin and its masters. It is 1 MB raw and 65 KB
+  packed.
+- **Eyebrows and vanilla beards use the same form** in vanilla's palette. A
+  color's row therefore lies within 4 of vanilla's 512 rows of the vanilla
+  color nearest it. That leaves 128 rows a band. The fullest needs 143 in FNV,
+  148 in FO3 and 221 in Master Build; the colors past 128 share the row of the
+  one nearest.
+- **The grey stops half a texel short of each end,** so a sampler that wraps
+  can't mix black into a highlight.
+
+The face viewer has to read a palette whole. Scaled to its 1,024 limit, it
+showed one person's hair in a neighbor's color.
+
+### <a id="hair-over-skin"></a>Hair kept over the skin
+
+Code: `nif/skin_tight.py`; for reshaped heads `wrap.covered`.
+
+FNV's shaved hair and beards are coarse sheets just over a coarse head. FO4's
+skin bulges between their corners, so skin showed through in patches: 11.1% of
+`HairBaseOld`, 13.5% of the thin chin strip. Every spot that stood over FNV's
+skin is lifted until it stands as high over FO4's, 0.07 units at most, by moving
+the corners of its triangle out. Now at most 0.3% of any of the 106 hairs and
+beards of either game is under the skin. It takes up to about a second a mesh.
+
+- A corner moves 0.5 units at most, and a spot whose skin faces another way is
+  left alone. Without that, corners by the ears flew off by up to 14 units.
+- A reshaped head does the same again after it takes FNV's shape.
+- FNV doubles its hair cards, one facing each way. Their normals canceled out
+  when a reshaped head was lit again, and the hair went dark.
+  `reshape.one_way` counts each pair once.
+
+### <a id="own-hair-order"></a>Drawn from the skin outward
+
+Shaved sides with long locks over them are one mesh in FNV, and one blended
+shape here. Blended triangles are drawn in the order they are listed, so the
+scalp could be painted over the locks. Each part's triangles are now listed
+from the skin outward, the lower part before the top. Vanilla lists them that
+way too: 147 of its hair shapes have slot 31 before 30, 12 the reverse.
+
+### <a id="own-hair-ids"></a>Hair ids
+
+Every plugin has its own hair parts, beards and hair colors, its masters' styles
+included. A palette's rows are its own people's, and sharing a master's would
+tie the two builds together.
+
+- A part's key is the FNV record, the sex and, off the ordinary head, the head
+  mesh. A color's is its HCLR. All are new records in the games and their DLC,
+  so no existing id moves there.
+- A mod's own hair had one part per hair color. It is now one part, which keeps
+  the oldest of those ids. The others go: none in NVWillow (1 to 1), 46 of
+  Master Build's 63 at most.
+
 ### <a id="own-hair-hat"></a>An own hair under a hat: FNV's Hat shape
 
 FNV hair NIFs have two shapes: `NoHat`, drawn bareheaded, and `Hat`, drawn
-under a hat. The `Hat` shape is the same mesh, squashed under the brim.
-Willow's `hairwillowalita.nif` has both, with 3,232 triangles each. Its `Hat`
-leaves the vertices below about z 5.5 alone and moves the crown down by up to
-1.1 units. FO4 has no hat swap: a hat hides the hair's slot-30 sub-segment.
-The CK's FaceGeom keeps one shape per head part, so a second shape never
-reaches the game.
+under a hat. FO4 has no hat swap: a hat hides the hair's slot-30 sub-segment,
+and the CK's FaceGeom keeps one shape per head part.
 
-The vanilla-hair vote (`hat_field`) put 2,270 of `NoHat`'s 3,232 triangles in
-the top, down to the shoulders at the sides. Under her bowler hat, the cards
-were cut along a jagged line: torn strips and a bare head (in-game, 2026-11-11).
+The vanilla-hair vote (`hat_field`) alone put 2,270 of Willow's 3,232 `NoHat`
+triangles in the top, down to the shoulders at the sides. Under her bowler hat,
+the cards were cut along a jagged line: torn strips and a bare head (in-game,
+2026-11-11).
 
-`hair_mesh.as_hair` now merges the pair into one shape. `NoHat`'s triangles
-are the top (30) and `Hat`'s the rest (31), so under a hat the game draws FNV's
-`Hat` hair. Bareheaded, it draws both: `Hat` lies inside `NoHat`, and only 318
-of its 1,870 vertices sit farther out, by 0.14 units at the median and 0.28 at
-the 90th percentile. The `Hat` shape is detached from the root (unreferenced
-blocks stay in the file). A hair without the pair keeps the vote.
-
-The texture's alpha is not the cause. FNV's `hairalita.dds` alpha is 79% under
-90 and 17% at 255, ours is the same, and FNV's NIF has no NiAlphaProperty, so
-the threshold of 90 drops nothing FNV draws.
+`hair_mesh.one_shape` merges the pair. The triangles only `NoHat` has are the
+top (30), all of `Hat`'s are the rest (31), and a triangle both have is there
+once. Under a hat the game draws FNV's `Hat` hair; bareheaded, it draws both.
+Willow's `Hat` lies inside her `NoHat`: only 318 of its 1,870 vertices sit
+farther out, by 0.14 units at the median and 0.28 at the 90th percentile. A
+hair without the pair keeps the vote.
 
 ### <a id="ck-face-texture-format"></a>A face set texture must match its race's format
 
@@ -2274,8 +2375,9 @@ the rest.
   with the CK in the loop) and about 11% of its colour variation. The rest
   is shape and colour FO4's systems cannot make, which is why converted
   faces read rounder and more generic than FNV's (Sgt Kilborn, 2026-11-09).
-- Hair is chosen per NPC from FO4's own hairstyles: by name, then by style,
-  then by drawn coverage ([hair styles](fo4_spikes.md#hair-styles)).
+- Hair and beards are FNV's own ([own hair](#own-hair)). FO4's nearest style
+  ([hair styles](fo4_spikes.md#hair-styles)) is the fallback for a missing
+  mesh or texture.
 - The stage reads the MO2 profile's mod order (`F3NV_MO2_PROFILE` picks
   another profile) and runs on any OS. An NPC it fails on is listed and has
   no FaceGen; the stage still finishes.
@@ -2404,6 +2506,8 @@ compare.
   or textures are missing or older than its record.
 
 ### <a id="phase-4"></a>Phase 4: FNV's hair and beards
+
+Built, not played: [own hair](#own-hair). The plan as written:
 
 How the games differ:
 

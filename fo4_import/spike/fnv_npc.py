@@ -270,22 +270,33 @@ def sorted_parts(export_dir: Path, at: Frame) -> tuple:
     facial, brows, unmapped = [], [], []
     for edid, model in head_parts(export_dir, int(at.npc['FormID'], 16)):
         path = asset(export_dir, 'meshes', model)
-        centre = at.to_fo4(hair.fnv_shape(path)[0]).mean(0)[2] if hair_drawn(path) else None
-        if centre is None or at.eyes[0] <= centre <= at.eyes[1]:
-            unmapped.append(edid)
-        elif centre < at.eyes[0]:
-            facial.append(path)
-        else:
-            brows.append(path)
+        side = beside_eyes(path, at)
+        (facial if side < 0 else brows if side else unmapped).append(path if side else edid)
     return facial, brows, unmapped
 
 
+def beside_eyes(mesh: Path, at: Frame) -> int:
+    """-1 for a mesh drawn as hair below the eyes, 1 for one above them, else 0."""
+    centre = at.to_fo4(hair.fnv_shape(mesh)[0]).mean(0)[2] if hair_drawn(mesh) else None
+    return 0 if centre is None else -1 if centre < at.eyes[0] else int(centre > at.eyes[1])
+
+
+def facial_parts(export_dir: Path, at: Frame) -> list:
+    """The NPC's owned_parts that are facial hair (beside_eyes), by FormID."""
+    return sorted(p for p in owned_parts(export_dir, int(at.npc['FormID'], 16))
+                  if beside_eyes(asset(export_dir, 'meshes', p[2]), at) < 0)
+
+
 def hair_rgb(texture_path: Path, npc: dict) -> np.ndarray:
-    """The colours FNV draws a hair texture in for `npc` (its _hl layer and HCLR), with the texture's alpha."""
+    """The colours FNV draws a hair texture in for `npc` (drawn_hair at its HCLR)."""
+    return drawn_hair(texture_path, tuple(int(npc[f'HCLR.{c}']) for c in 'RGB'))
+
+
+def drawn_hair(texture_path: Path, hclr: tuple) -> np.ndarray:
+    """RGBA FNV draws a hair texture and its _hl layer in at `hclr`."""
     layer = texture_path.with_name(texture_path.stem + '_hl.dds')
     texture = hair.image(texture_path)
-    return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture,
-                             tuple(int(npc[f'HCLR.{c}']) for c in 'RGB'))
+    return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture, hclr)
 
 
 def mesh_texture(export_dir: Path, mesh: Path) -> Path:
