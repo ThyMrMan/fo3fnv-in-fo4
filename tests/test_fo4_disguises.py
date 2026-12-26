@@ -8,6 +8,7 @@ import collections
 import struct
 from types import SimpleNamespace
 
+from fo4_import.spike.creature_gear import CreatureGear
 from fo4_import.spike import equipment as E
 from fo4_import.spike import items as IT
 from fo4_import.spike import quest_scope as QS
@@ -42,6 +43,7 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
                               writer=_writer(written), scripts=scripts,
                               items=SimpleNamespace(writing=lambda fnv, fid: marked.append((fnv, fid))))
     eq = E.Equipment.__new__(E.Equipment)
+    eq.gear = CreatureGear(None)
     eq.builder, eq.fnv, eq.vanilla, eq.by_anim, eq.strings = builder, {}, {'BaseballBat': template}, {}, {1: b'Bat'}
     eq.table = {'WeapScripted': RP.Replacement('Fallout4.esm', 'BaseballBat', 'stats')}
     eq.routes = WeaponRoutes(eq.table, (), collections.Counter())

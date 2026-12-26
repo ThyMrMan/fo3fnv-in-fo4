@@ -8,7 +8,9 @@ arguments but the target joined by '__') and TES4Polyfill.UseWeapon runs it thro
 reference (where the actor is when that is none the build has), the weapon by its FNV EditorID (the
 template's when it does not convert), one shot per volley for the call's count, the call's four Bools, and
 the target as the actor's linked ref on the helper keyword, which the Polyfill sets from the call's target
-(a script variable as often as a placed reference). Its OnEnd (F3NV_UseWeaponPackage) takes it back out.
+(a script variable as often as a placed reference). Its OnEnd (F3NV_UseWeaponPackage) takes it back out. A
+creature's built-in weapon (creature_gear), which its stand-in does not carry, is also the script's Gun, which the
+Polyfill gives the actor first: neither game has an actor use a weapon it lacks.
 
 See: docs/fork/fo4_pipeline.md#script-use-weapon
 """
@@ -46,8 +48,9 @@ def use_weapon_package(packages, prop: str, reference) -> int:
         inputs = {SHOT_INPUT: struct.pack('<iIi', TARGET_LINKED, keyword, 0)}
         item = builder.items.by_name(weapon)
         inputs.update({WEAPON_INPUT: struct.pack('<iIi', TARGET_OBJECT, item, 0)} if item else {})
+        gun = {'Gun': item} if item in builder.items.gear.values() else {}
         vmad = pack_subrecord('VMAD', package_fragments(SCRIPT, ON_END, {'Packages': quest_id(builder),
-                                                                         'TargetLink': keyword}))
+                                                                         'TargetLink': keyword, **gun}))
         builder.writer.add_record('PACK', pack_package(fid, {'EditorID': prop[len('TES4'):]},
                                                         packages.vanilla['UseWeapon'], place, b'', vmad,
                                                         _values(packages.slots['UseWeapon'], rest), inputs))

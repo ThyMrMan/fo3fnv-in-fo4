@@ -3666,8 +3666,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   FNV EditorID, the target as that linked ref, single shots for the
   call's volley count, and the call's Bools. Its OnEnd
   (`F3NV_UseWeaponPackage`) removes the package and clears the link.
-  Archimedes' receiver is a marker, not an actor, so the Polyfill does
-  nothing there, which matches FNV.
+  Archimedes' receiver, `ARCHIMEDESMarkerREF2`, is a hidden turret (ACRE
+  000E07DD), so it fires as FNV's does. An actor whose stand-in lacks the
+  weapon is given it first
+  ([built-in weapons](fo4_weapon_routes_plan.md#creature-gear)).
 - <a id="follow-distance"></a>**Follow distance (built 2026-10-19, not yet
   played).** FNV's Follow and Accompany keep their distance in PTDT's
   count (125 of 132 Follows and all 14 Accompanies set one, 50 to 768).

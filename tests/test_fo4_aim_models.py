@@ -8,6 +8,7 @@ import pytest
 
 from asset_convert.havok.clip_retarget import quat_wxyz_to_mat
 from fo4_import.havok import gun_layers as L
+from fo4_import.spike.creature_gear import CreatureGear
 from fo4_import.spike import aim_models as A
 from fo4_import.spike import equipment as EQ
 from fo4_import.spike import guns
@@ -74,6 +75,7 @@ def test_a_gun_copy_loses_no_damage_out_of_range():
     See: docs/fork/fo4_pipeline.md#no-falloff
     """
     equip = EQ.Equipment.__new__(EQ.Equipment)
+    equip.gear = CreatureGear(None)
     equip.creature_guns, equip.fnv, equip.weapon_ammo = {}, {0x10: {}}, {}
     dnam = bytearray(80)
     struct.pack_into('<f', dnam, EQ.DNAM_OUT_OF_RANGE, 0.1)
