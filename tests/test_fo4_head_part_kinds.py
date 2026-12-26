@@ -33,7 +33,7 @@ def test_a_part_not_drawn_as_hair_is_unmapped_wherever_it_sits(monkeypatch):
 def test_only_the_eyepatch_of_the_game_head_parts_is_not_drawn_as_hair():
     """Of FalloutNV.esm's head part meshes, every beard and brow names a hair layer; the eyepatch alone does not."""
     _, parts = fnv_npc._head_chain(str(EXPORT))
-    meshes = {model.lower(): edid for edid, model in parts.values() if model}
+    meshes = {model.lower(): edid for edid, model, _ in parts.values() if model}
     plain = sorted(edid for model, edid in meshes.items()
                    if not fnv_npc.hair_drawn(fnv_npc.asset(EXPORT, 'meshes', model)))
     assert plain == ['Eyepatch'] and len(meshes) > 15

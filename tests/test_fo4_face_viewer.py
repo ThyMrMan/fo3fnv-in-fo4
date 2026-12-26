@@ -1,18 +1,20 @@
 """fo4_import.app.face and face.reshape: stored normals following a shape, the measures, and what each head shows."""
 
+import io
 import json
 from dataclasses import asdict
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from fo4_import.app.face import measure as M
 from fo4_import.app.face.session import FNV, Session, drawn
 from fo4_import.app.face.trial import GEOM_DIR, KEPT, LOOKS, PLUGIN, UNSHAPED, Trial
 from fo4_import.app.files import key
 from fo4_import.app.preview import render as RD
-from fo4_import.app.preview.materials import Materials, Surface, Texture
+from fo4_import.app.preview.materials import MAX_SIZE, Materials, Surface, Texture, decode
 from fo4_import.app.preview.scene import Part
 from fo4_import.face import reshape as RS
 from fo4_import.nif import blocks as K
@@ -164,11 +166,18 @@ def test_a_faces_own_texture_paths_are_found():
 
 def test_a_parts_own_palette_row_and_tint_are_used(monkeypatch):
     """With no material file, hair takes the shader's palette row and skin its tint."""
-    monkeypatch.setattr(Materials, 'texture', lambda self, path: Texture(1, 1, bytes((100, 100, 100, 255))))
+    monkeypatch.setattr(Materials, 'texture', lambda self, path, whole=False: Texture(1, 1, bytes((100, 100, 100, 255))))
     hair = Materials(None).surface(_part('Hair', textures=['a', '', '', 'pal'], palette_row=0.4))
     skin = Materials(None).surface(_part('Skin', textures=['a'], tint=(1.0, 0.2, 0.2, 1.0)))
     assert hair.palette is not None and hair.palette_row == 0.4 and skin.palette is None
     assert skin.diffuse.rgba[0] > skin.diffuse.rgba[1]
+
+
+def test_a_palette_keeps_every_row_and_a_map_is_scaled():
+    """A tall image is scaled down, but not a palette: its rows are colors."""
+    out = io.BytesIO()
+    Image.new('RGBA', (4, 8 * MAX_SIZE)).save(out, 'DDS')
+    assert decode(out.getvalue()).height == MAX_SIZE and decode(out.getvalue(), whole=True).height == 8 * MAX_SIZE
 
 
 def test_camera_about_holds_the_view_and_light_swings_alone():

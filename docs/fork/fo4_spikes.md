@@ -4415,7 +4415,7 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
     of its races) has one shape, marked hidden, and The Frontier's
     `TFAfricanHair` none at all; no other hair or head part we export does. A mod's
     own hair like that gives our hair part with no mesh too
-    (`own_heads.OwnHeads._hair`). Before, the YUP build stopped on it.
+    (`own_hair.OwnHair.hair`). Before, the YUP build stopped on it.
   - With no eyes: the race's first (`Eyes[0]`), else the EYES drawn with
     `Characters\Eyes\EyeDefault.dds`.
   - `fnv_npc.as_drawn` gives a record those hair and eyes, and the fits, their

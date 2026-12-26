@@ -3,6 +3,7 @@
 See: docs/fork/fo4_spikes.md#eye-match
 """
 
+import collections
 from types import SimpleNamespace
 
 import numpy as np
@@ -75,8 +76,8 @@ def test_a_mods_own_eyes_hand_the_ledger_every_key_they_had(monkeypatch):
     for picked in (0x10, 0x20):
         heads = object.__new__(OH.OwnHeads)
         heads.made, heads.export_dir = {}, None
-        heads.builder = SimpleNamespace(writer=writer, counts={"HDPT (a mod's own head)": 0, "TXST (a mod's own head)": 0})
-        heads._write_texture = heads._eye_rgba = heads._fo4 = lambda *_: None
+        heads.builder = SimpleNamespace(writer=writer, counts=collections.Counter())
+        heads.write_texture = heads._eye_rgba = heads._fo4 = lambda *_: None
         heads._eyes({'ENAM.Eyes': '01000ABC', 'RNAM.Race': '00000019'}, True, picked, assets)
     assert asked[:2] == asked[2:]
     old = ('EYES 01000ABC 00000019 00000010', 'EYES 01000ABC 00000019 00000020')

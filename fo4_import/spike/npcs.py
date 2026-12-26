@@ -816,7 +816,8 @@ class Npcs:
         self.builder.counts['face fitted'] += 1
         swaps, worn, face, tinted = self.own_heads.of(npc, female, chosen, tinted, self.assets)
         return (sculpted or (b'',))[0], composed(_tint_edit(tinted, female, self.tone_layers), _preset_edit(sculpted),
-                                                 head_parts_edit(chosen, self.assets, swaps, worn),
+                                                 head_parts_edit(self.own_heads.coloured(npc, chosen, self.assets),
+                                                                 self.assets, swaps, worn),
                                                  self._aged(npc, female), face)
 
     def _aged(self, npc: dict, female: bool):

@@ -83,17 +83,32 @@ def welded(points: np.ndarray) -> np.ndarray:
     return connected_components(graph, directed=False)[1]
 
 
-def surface_normals(points: np.ndarray, tris: np.ndarray, welds: np.ndarray) -> np.ndarray:
-    """Per point, the unit normal of the surface about it, points of one `welds` group sharing theirs."""
+def one_way(points: np.ndarray, tris: np.ndarray, welds: np.ndarray) -> np.ndarray:
+    """[triangle, corner] the sign to count each triangle with in surface_normals so that hair cards, whose every
+    triangle has a twin facing the other way, do not cancel out: a twinned one as its corner's first twin faces.
+    See: docs/fork/fo4_facegen_plan.md#hair-over-skin
+    """
+    signs, corners = np.ones(tris.shape), welds[tris]
+    _, same, count = np.unique(np.sort(corners, 1), axis=0, return_inverse=True, return_counts=True)
+    twins = np.nonzero(count[same.reshape(-1)] > 1)[0]
+    face = np.cross(points[tris[:, 1]] - points[tris[:, 0]], points[tris[:, 2]] - points[tris[:, 0]])[twins]
+    _, first, at = np.unique(corners[twins], return_index=True, return_inverse=True)
+    signs[twins] = np.where((face[:, None] * face[first // 3][at.reshape(-1, 3)]).sum(-1) < 0, -1.0, 1.0)
+    return signs
+
+
+def surface_normals(points: np.ndarray, tris: np.ndarray, welds: np.ndarray, signs: np.ndarray = None) -> np.ndarray:
+    """Per point, the unit normal of the surface about it, points of one `welds` group sharing theirs; `signs`: each
+    triangle's at its corners (one_way)."""
     face = np.cross(points[tris[:, 1]] - points[tris[:, 0]], points[tris[:, 2]] - points[tris[:, 0]])
     out = np.zeros((welds.max() + 1, 3))
     for k in range(3):
-        np.add.at(out, welds[tris[:, k]], face)
+        np.add.at(out, welds[tris[:, k]], face if signs is None else face * signs[:, k, None])
     out = out[welds]
     return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
 
 
-def _whole(nif, parts: list) -> tuple:
+def whole(nif, parts: list) -> tuple:
     """(every vertex of blocks `parts`, their triangles numbered through)."""
     points, tris, at = [], [], 0
     for i in parts:
@@ -139,9 +154,10 @@ def relit(nif_bytes: bytes, unshaped: bytes) -> bytes:
     """FaceGeom NIF `nif_bytes` with its stored normals, tangents and bitangents turned as its surface did from the
     `unshaped` head's they were made for; vertices together in that head turn together, across parts too."""
     nif, rest, parts = _pair(nif_bytes, unshaped)
-    (now, tris), (then, _) = _whole(nif, parts), _whole(rest, parts)
+    (now, tris), (then, _) = whole(nif, parts), whole(rest, parts)
     welds = welded(then)
-    before, after, at = surface_normals(then, tris, welds), surface_normals(now, tris, welds), 0
+    signs, at = one_way(then, tris, welds), 0
+    before, after = (surface_normals(points, tris, welds, signs) for points in (then, now))
     for i in parts:
         kind, raw = nif.blocks[i]
         own, at = slice(at, at + vertex_layout(raw)[2]), at + vertex_layout(raw)[2]

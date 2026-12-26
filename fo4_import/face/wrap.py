@@ -18,8 +18,9 @@ from scipy.spatial import cKDTree
 from fo4_import.face import bake, chargen, facegeom
 from fo4_import.face.fnv_head import FnvHead
 from fo4_import.face.memo import by_content
-from fo4_import.face.reshape import relit, surface_normals, welded
+from fo4_import.face.reshape import relit, surface_normals, welded, whole
 from fo4_import.nif import file as nif_file
+from fo4_import.nif.skin_tight import Skin, over_skin
 
 #: How stiffly the mesh holds together, loosened step by step, and the rounds of matching at each.
 STIFFNESS, ROUNDS = (30.0, 10.0, 3.0, 1.0), 8
@@ -39,6 +40,8 @@ BLINK = ('luprliddn', 'ruprliddn')
 MEET, GIVE = 0.15, 0.5
 #: Head units the teeth and gums go deeper, behind cheeks flatter than Fallout 4's, so a smile hides them.
 DEEPER = 0.3
+#: HDPT types of hair and beards, and of the skin they lie on: the face, the head's rear.
+HAIRS, SKIN = (3, 4), (1, 9)
 #: Surface samples a part's vertex moves with.
 NEAR = 6
 
@@ -118,11 +121,14 @@ def wrapped(points: np.ndarray, tris: np.ndarray, eyes: np.ndarray, fnv: FnvHead
 
 @dataclass(frozen=True)
 class Features:
-    """What a head's other parts need: the shape names of its `eyes` and `mouth` (None without one), and what closing
-    both eyes adds to its face's vertices (`blink`, as many as its expressions list)."""
+    """What a head's other parts need: the shape names of its `eyes` and `mouth` (None without one), what closing
+    both eyes adds to its face's vertices (`blink`, as many as its expressions list), and the shape names of its
+    `hairs` (hair and beards, their extras too) and of the `skin` they lie on."""
     eyes: str
     mouth: 'str | None'
     blink: np.ndarray
+    hairs: frozenset = frozenset()
+    skin: frozenset = frozenset()
 
     @classmethod
     def of(cls, src: facegeom.Sources, npc: facegeom.Rec, race: facegeom.Rec, female: bool) -> 'Features':
@@ -131,7 +137,8 @@ class Features:
         names = [facegeom.zstr(kinds[k].first(b'EDID')) if k in kinds else None
                  for k in (facegeom.EYES_PART, facegeom.TEETH_PART)]
         morphs = src.tri_morphs(chargen.part_tri(kinds[facegeom.FACE_PART], chargen.EXPRESSIONS))
-        return cls(*names, sum(morphs[lid] for lid in BLINK))
+        return cls(*names, sum(morphs[lid] for lid in BLINK), facegeom.part_names(src, npc, race, female, HAIRS),
+                   facegeom.part_names(src, npc, race, female, SKIN))
 
 
 def carried(points: np.ndarray, head: tuple, moves: np.ndarray) -> np.ndarray:
@@ -200,6 +207,22 @@ def _reshaped(rest: bytes, moves: np.ndarray, features: Features) -> bytes:
     return nif_file.write(nif)
 
 
+def covered(rest: bytes, shaped: bytes, features: Features) -> bytes:
+    """FaceGeom NIF `shaped` with its hair and beards over its skin wherever they are on the head `rest`.
+    See: docs/fork/fo4_facegen_plan.md#hair-over-skin
+    """
+    was, nif = nif_file.read(rest), nif_file.read(shaped)
+    named = {i: bake.shape_name(nif, i) for i in bake.head_shapes(nif)[0]}
+    skins = tuple(Skin.of((points, tris, bake.surface(points, tris))) for points, tris in (
+        whole(n, [i for i, name in named.items() if name in features.skin]) for n in (was, nif)))
+    for i in (i for i, name in named.items() if name in features.hairs):
+        kind, raw = nif.blocks[i]
+        there, tris = bake.positions(was.blocks[i][1]), bake.triangles(raw).astype(np.int64)
+        points = over_skin((there, bake.surface(there, tris), tris), bake.positions(raw), skins, 1.0)
+        nif.blocks[i] = kind, bake.with_positions(raw, points)
+    return nif_file.write(nif)
+
+
 def heads(rest: bytes, fnv: FnvHead, features: Features) -> tuple:
     """(FaceGeom NIF `rest`, a head no slider moved, on FNV's average head; the same on the NPC's FNV head, lit by
     its shape). A texture drawn on the first fits the second."""
@@ -207,4 +230,4 @@ def heads(rest: bytes, fnv: FnvHead, features: Features) -> tuple:
     points, _, tris = bake.face_shape(rest)
     average, own = wrapped(points, tris.astype(np.int64), bake.eye_centre(nif, features.eyes), fnv)
     first, second = (_reshaped(rest, to - points, features) for to in (average, own))
-    return first, relit(second, rest)
+    return first, relit(covered(rest, second, features), rest)

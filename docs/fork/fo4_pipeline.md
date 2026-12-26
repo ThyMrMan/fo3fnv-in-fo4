@@ -9755,6 +9755,10 @@ building and dialogue are above ([ledger](#formid-ledger),
   the one before, so only the last mesh counted. It now matches one FO4 beard
   against all of them drawn together. Mustache plus goatee now gives BigBeard19
   and mustache plus chin strip gives Beard09, in either order.
+  A part with no mesh of its own stands for its extra parts (`HNAM`): both
+  games have 15 `BeardMix...` parts like that, and no other. `owned_parts`
+  gives the extras in its place, each once. Until #380 it dropped them, and
+  those people were clean-shaven.
 - *The CK FaceGen timeout* was 2 s per NPC_ record, at least 900 s (the
   region measured 0.43 s per record). No build runs the CK's FaceGen since
   2026-11-24 (`b98daa56`).

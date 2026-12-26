@@ -3,7 +3,8 @@
 A lit part's BGSM (fo4_import.nif.bgsm) names its maps (diffuse, normal, smooth_spec) and its alpha test, blend
 and two-sidedness; without one, the NIF's texture set is used (slot 0 diffuse, 1 normal, 7 specular). An effect
 part's BGEM (fo4_import.nif.bgem) names a base and a normal map. Files come through fo4_import.app.files; maps
-are decoded by Pillow (BC1-BC7) and scaled down to MAX_SIZE for the preview.
+are decoded by Pillow (BC1-BC7) and scaled down to MAX_SIZE for the preview,
+palettes kept whole: each of their rows is a color.
 
 See: docs/fork/fo4_gui.md#preview
 """
@@ -61,14 +62,14 @@ class Materials:
         made = Surface(*(self.texture(p) for p in paths), alpha_test, blend, two_sided)
         material = self._material(part.material)
         if material and material.get('grayscale_to_palette') and material['textures'].get('greyscale'):
-            made.palette = self.texture(material['textures']['greyscale'])
+            made.palette = self.texture(material['textures']['greyscale'], whole=True)
             made.palette_row = float(material.get('grayscale_scale', 0.0))
         return made if material else self._shaded(part, made)
 
     def _shaded(self, part, made: Surface) -> Surface:
         """`made` with what a part of no material file (a FaceGen head's) has in its shader: palette, skin tint."""
         if part.palette_row is not None and len(part.textures) > SET_PALETTE:
-            made.palette, made.palette_row = self.texture(part.textures[SET_PALETTE]), part.palette_row
+            made.palette, made.palette_row = self.texture(part.textures[SET_PALETTE], whole=True), part.palette_row
         if part.tint and made.diffuse:
             made.diffuse = skin(made.diffuse, part.tint)
         return made
@@ -97,13 +98,14 @@ class Materials:
             self.materials[path] = _parsed(name, self.files.read(path))
         return self.materials[path]
 
-    def texture(self, path: str) -> 'Texture | None':
-        """The map at `path` (with or without `textures\\`), decoded and scaled once; None if missing or unreadable."""
+    def texture(self, path: str, whole: bool = False) -> 'Texture | None':
+        """The map at `path` (with or without `textures\\`), decoded and, unless `whole`, scaled once; None if
+        missing or unreadable."""
         if not path:
             return None
         wanted = key(path) if key(path).startswith('textures\\') else f'textures\\{key(path)}'
         if wanted not in self.images:
-            self.images[wanted] = decode(self.files.read(wanted))
+            self.images[wanted] = decode(self.files.read(wanted), whole)
         return self.images[wanted]
 
 
@@ -125,8 +127,9 @@ def _parsed(name: str, raw: 'bytes | None') -> 'dict | None':
         return None
 
 
-def decode(raw: 'bytes | None') -> 'Texture | None':
-    """A DDS (or any image Pillow reads) as an RGBA Texture no larger than MAX_SIZE; None if it does not decode."""
+def decode(raw: 'bytes | None', whole: bool = False) -> 'Texture | None':
+    """A DDS (or any image Pillow reads) as an RGBA Texture, no larger than MAX_SIZE unless `whole`; None if it does
+    not decode."""
     if not raw:
         return None
     try:
@@ -135,5 +138,6 @@ def decode(raw: 'bytes | None') -> 'Texture | None':
     except (OSError, ValueError, NotImplementedError):
         return None
     image = image.convert('RGBA')
-    image.thumbnail((MAX_SIZE, MAX_SIZE))
+    if not whole:
+        image.thumbnail((MAX_SIZE, MAX_SIZE))
     return Texture(image.width, image.height, image.tobytes())

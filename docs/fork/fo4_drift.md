@@ -72,7 +72,7 @@ here, so a later patch can close the gap. Content is never dropped. How each ope
 | An NPC's hello when the player talks | The player's activation cuts the NPC's HELLO line ("Hey.", "Hello.", "Howdy.") and the talk opens | The same, through F3NV.dll (2026-12-12; not yet played by hand). Without the DLL, or on a game version it does not support, FO4 ignores the press until the line ends | [hello cut](fo4_pipeline.md#hello-cut) |
 | Quest objectives in conditions | Engine condition functions | Mirror globals the converted scripts set | [vcg01](fo4_spikes.md#spike-2-vcg01) |
 | Race menu (Reflectron) | FNV's race/face menu | FO4's full LooksMenu, as the vault exit elevator | [vcg01](fo4_spikes.md#spike-2-vcg01) |
-| Faces | FaceGen shape and texture | FO4 sculpt regions fitted to FNV (about 70% of the shape), matched hair and eyes | [sculpt](fo4_spikes.md#spike-2-sculpt) |
+| Faces | FaceGen shape and texture | FO4 sculpt regions fitted to FNV (about 70% of the shape), FNV's own hair and beards ([built, not played](fo4_facegen_plan.md#own-hair)), matched eyes | [sculpt](fo4_spikes.md#spike-2-sculpt) |
 | Cell grading | Imagespace values | One LUT baked from FNV's grading | [imagespace](fo4_spikes.md#spike-2-imagespace) |
 | Glass and blended surfaces | Alpha-blended lit surfaces | Decals, effect materials or cut-outs | [transparency](fo4_spikes.md#spike-2-transparency) |
 | Collision | FNV Havok | Rebuilt as Fallout 4 hknp physics by our own writer ([writer](fo4_hknp_writer.md)) | [collision](fo4_spikes.md#spike-2-collision) |

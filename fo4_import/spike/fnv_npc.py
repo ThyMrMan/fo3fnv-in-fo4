@@ -188,18 +188,25 @@ def relief_between(own: Path, stock: Path) -> np.ndarray:
     return slopes(relief / 127.5 - 1.0) - slopes(rgb(stock, relief.shape[:2]) / 127.5 - 1.0)
 
 
+def _forms(subs: list, tag: bytes) -> list:
+    """The FormID each `tag` of `subs` holds."""
+    return [struct.unpack('<I', d)[0] for t, d in subs if t == tag]
+
+
 @cache
 def _esm_records(esm_path: Path, mapping: tuple, game: str) -> tuple:
-    """({NPC: [PNAM head parts]}, {HDPT: (EditorID, model)}) of an FNV plugin, FormIDs through `mapping`."""
+    """({NPC: [PNAM head parts]}, {HDPT: (EditorID, model, [HNAM extra parts])}) of an FNV plugin, FormIDs through
+    `mapping`."""
     npcs, parts, raw = {}, {}, Path(esm_path).read_bytes()
     for rec, _ in walk(renumbered(raw, mapping, game) if mapping and not identity(mapping) else raw, b'NPC_', b'HDPT'):
         subs = list(subrecords(rec.body))
         if rec.sig == b'NPC_':
-            npcs[rec.form_id] = [struct.unpack('<I', d)[0] for t, d in subs if t == b'PNAM']
+            npcs[rec.form_id] = _forms(subs, b'PNAM')
         else:
             fields = dict(subs)
             parts[rec.form_id] = (fields[b'EDID'].rstrip(b'\0').decode(),
-                                  fields[b'MODL'].rstrip(b'\0').decode() if b'MODL' in fields else '')
+                                  fields[b'MODL'].rstrip(b'\0').decode() if b'MODL' in fields else '',
+                                  _forms(subs, b'HNAM'))
     return npcs, parts
 
 
@@ -218,20 +225,25 @@ def worn_parts(export_dir: Path, form_id: int) -> list:
 
 
 def owned_parts(export_dir: Path, form_id: int) -> list:
-    """[(HDPT FormID, EditorID, model)] of FNV NPC `form_id`'s head parts (PNAM) that have a model, in PNAM order,
-    from the newest plugin of `export_dir`'s master chain holding it (a DLC build fits its masters' NPCs too), its
-    parts from any of them. FNV draws them as a set.
+    """[(HDPT FormID, EditorID, model)] of FNV NPC `form_id`'s head parts (PNAM) and their extra parts (HNAM) that have
+    a model, each once, in PNAM order, from the newest plugin of `export_dir`'s master chain holding it (a DLC build
+    fits its masters' NPCs too), its parts from any of them. FNV draws them as a set.
     See: docs/fork/fo4_pipeline.md#face-fit-head-parts
     """
     chain, parts = _head_chain(str(export_dir))
-    owned = next((npcs[form_id] for npcs in chain if form_id in npcs), [])
-    return [(p, *parts[p]) for p in owned if parts.get(p, ('', ''))[1]]
+    left, owned = list(next((npcs[form_id] for npcs in chain if form_id in npcs), [])), {}
+    while left:
+        part = left.pop(0)
+        if part in parts and part not in owned:
+            owned[part] = parts[part][:2]
+            left = parts[part][2] + left
+    return [(p, edid, model) for p, (edid, model) in owned.items() if model]
 
 
 @cache
 def _head_chain(export_dir: str) -> tuple:
-    """([{NPC: [PNAM head parts]}] of `export_dir`'s master chain, newest first; {HDPT: (EditorID, model)} of the
-    chain, the newest plugin's winning), once per process.
+    """([{NPC: [PNAM head parts]}] of `export_dir`'s master chain, newest first; {HDPT: (EditorID, model, [extra
+    parts])} of the chain, the newest plugin's winning), once per process.
     See: docs/fork/fo4_build_speed.md#staged-first
     """
     chain = [_esm_records(*source) for source in plugin_sources(export_dir)]
@@ -270,22 +282,33 @@ def sorted_parts(export_dir: Path, at: Frame) -> tuple:
     facial, brows, unmapped = [], [], []
     for edid, model in head_parts(export_dir, int(at.npc['FormID'], 16)):
         path = asset(export_dir, 'meshes', model)
-        centre = at.to_fo4(hair.fnv_shape(path)[0]).mean(0)[2] if hair_drawn(path) else None
-        if centre is None or at.eyes[0] <= centre <= at.eyes[1]:
-            unmapped.append(edid)
-        elif centre < at.eyes[0]:
-            facial.append(path)
-        else:
-            brows.append(path)
+        side = beside_eyes(path, at)
+        (facial if side < 0 else brows if side else unmapped).append(path if side else edid)
     return facial, brows, unmapped
 
 
+def beside_eyes(mesh: Path, at: Frame) -> int:
+    """-1 for a mesh drawn as hair below the eyes, 1 for one above them, else 0."""
+    centre = at.to_fo4(hair.fnv_shape(mesh)[0]).mean(0)[2] if hair_drawn(mesh) else None
+    return 0 if centre is None else -1 if centre < at.eyes[0] else int(centre > at.eyes[1])
+
+
+def facial_parts(export_dir: Path, at: Frame) -> list:
+    """The NPC's owned_parts that are facial hair (beside_eyes), by FormID."""
+    return sorted(p for p in owned_parts(export_dir, int(at.npc['FormID'], 16))
+                  if beside_eyes(asset(export_dir, 'meshes', p[2]), at) < 0)
+
+
 def hair_rgb(texture_path: Path, npc: dict) -> np.ndarray:
-    """The colours FNV draws a hair texture in for `npc` (its _hl layer and HCLR), with the texture's alpha."""
+    """The colours FNV draws a hair texture in for `npc` (drawn_hair at its HCLR)."""
+    return drawn_hair(texture_path, tuple(int(npc[f'HCLR.{c}']) for c in 'RGB'))
+
+
+def drawn_hair(texture_path: Path, hclr: tuple) -> np.ndarray:
+    """RGBA FNV draws a hair texture and its _hl layer in at `hclr`."""
     layer = texture_path.with_name(texture_path.stem + '_hl.dds')
     texture = hair.image(texture_path)
-    return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture,
-                             tuple(int(npc[f'HCLR.{c}']) for c in 'RGB'))
+    return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture, hclr)
 
 
 def mesh_texture(export_dir: Path, mesh: Path) -> Path:
