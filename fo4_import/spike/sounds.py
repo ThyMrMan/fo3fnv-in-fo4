@@ -63,7 +63,7 @@ LOOP_FIELDS = {b'STAT': b'RNAM', b'MSTT': b'SNAM'}
 
 @functools.cache
 def looping_sounds() -> dict:
-    """{FNV STAT or MSTT FormID: its looping SOUN} of FalloutNV.esm's (the export drops the field)."""
+    """{FNV STAT or MSTT FormID: its looping SOUN} of the source plugins' (the export drops the field)."""
     out = {}
     for rec, _ in source_walk(*LOOP_FIELDS):
         value = dict(subrecords(rec.body)).get(LOOP_FIELDS[rec.sig])

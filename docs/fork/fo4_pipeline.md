@@ -8219,7 +8219,7 @@ movable statics (SNAM), lights (SNAM, after FNAM) and doors (BNAM), not on
 statics. A static with a loop is written as a movable static on the same
 FormID with the loop, as vanilla's humming and whirring objects are. The
 export drops STAT RNAM and MSTT SNAM, so `sounds.looping_sounds` reads them
-from FalloutNV.esm. The light and door loops come from the export.
+from the source plugins. The light and door loops come from the export.
 
 Region: 256 statics now movable statics with their loop, 13 movable
 statics, 6 lights, 3 doors. Each loop plays at FNV's own volume and reach
@@ -8229,6 +8229,42 @@ steam-pipe template's, and the casino's hums were far too loud.
 Also fixed: two FNV sounds naming the same file queued the same converted
 file twice, and the second copy failed on itself (`voice.convert`). Region
 sounds were the first to share files.
+
+<a id="source-first"></a>**Every other plugin read FalloutNV.esm's (#385, fixed 2026-12-26, not built or played).**
+`install.use_source` names the plugin a build reads, FalloutNV.esm until then.
+`cell.build` called it, but two tables are read before that and kept for the
+whole run: `sounds.looping_sounds` (`scope_models`, by way of
+`master_bases.takes`) and `regions.imposters` (`exteriors`). So a build of
+Fallout 3 or of any DLC had New Vegas's. `run.build_all` now names the source
+before its first step.
+- **Loops lost,** as bases with a loop of their own and the references placing
+  them. New Vegas itself was right.
+
+  | Plugin | Bases | References | What |
+  |---|---|---|---|
+  | Fallout3 | 7 | 243 | steam wisps, ceiling fans, consoles, sconce fires |
+  | Anchorage | 7 | 322 | |
+  | ThePitt | 7 | 271 | |
+  | BrokenSteel | 8 | 409 | |
+  | PointLookout | 9 | 284 | |
+  | Zeta | 9 | 305 | |
+  | DeadMoney | 12 | 76 | toxic clouds |
+  | HonestHearts | 76 | 950 | trees |
+  | OldWorldBlues | 95 | 2,049 | big pipes |
+  | LonesomeRoad | 31 | 261 | |
+
+- **Loops that were not theirs.** Fallout 3 and its DLC also gave 11 bases (about
+  1,257 references: a sconce fire, stasis pods, industrial machines, office
+  lights) a loop only New Vegas authors.
+- **Record types change, ids do not.** A static with a loop is a movable static on
+  the same FormID.
+- **Imposters:** the DLC's lists were never seen, so the rules of
+  [near imposters](#near-imposters) and [far imposters](#far-imposters) reached
+  no DLC. The gate now also covers 7 references in Dead Money, 15 in Old World
+  Blues and 12 in Lonesome Road, and 5 of Old World Blues' that copy something
+  real are left out (`NVDLC03X8Decal01`, `NVDLC03X2Decal01`,
+  `NVDLC03imposterCanyon01`, `NVDLC03imposterCanyon02`, `NVDLC03imposterCrystal`).
+  Fallout 3 and its DLC list no imposter.
 
 ## <a id="remove-me"></a>RemoveMe on an item in an inventory (2026-11-04, after play)
 

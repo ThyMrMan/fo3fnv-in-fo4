@@ -292,9 +292,14 @@ def test_the_stamp_says_running_then_finished_or_failed(tmp_path, monkeypatch):
     assert json.loads(stamp.read_text())['status'] == 'failed'
 
 
-def test_a_build_with_scripts_converts_them_first(monkeypatch):
-    """--scripts converts the export's scripts into that folder before anything else runs."""
+def test_a_build_names_its_source_then_converts_its_scripts(monkeypatch):
+    """build_all names the source plugin (use_source) and converts the --scripts before any other step reads them.
+    See: docs/fork/fo4_pipeline.md#source-first
+    """
     calls = []
+    monkeypatch.setattr(RUN, 'plugin_sources', lambda export: ((f'{export}.esm', (), 'fnv'), 'master'))
+    monkeypatch.setattr(RUN, 'use_source', lambda *source: calls.append(source))
+    monkeypatch.setattr(RUN.player_body, 'choose', lambda export, mods: calls.append('body') or [])
     monkeypatch.setattr(RUN, 'convert_scripts', lambda export, scripts: calls.append((export, scripts)))
 
     def stop(args):
@@ -302,10 +307,10 @@ def test_a_build_with_scripts_converts_them_first(monkeypatch):
         raise SystemExit
     monkeypatch.setattr(RUN, 'exteriors', stop)
     try:
-        RUN.build_all(SimpleNamespace(scripts='s', export='e'), 0.0)
+        RUN.build_all(SimpleNamespace(scripts='s', export='e', mod_sources=()), 0.0)
     except SystemExit:
         pass
-    assert calls == [('e', 's')]
+    assert calls == [('e.esm', ('master',)), 'body', ('e', 's')]
 
 
 def test_the_first_world_takes_the_rectangle_and_the_rest_are_whole(monkeypatch):
