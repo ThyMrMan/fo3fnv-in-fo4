@@ -266,6 +266,12 @@ built. The cell argument is the DLC's own interior.
   INFOs (`voice.own_lines`); the master INFOs its builder carries are the game
   build's. Without that filter the first Honest Hearts build re-converted about
   180,000 of the game's lines under `Voice/HonestHearts.esm`.
+  A plugin can record a master's line again by shipping a file in the
+  master's folder, whether it holds the INFO or not: YUP has 23 for
+  FalloutNV.esm (it holds 4 of those lines) and 19 for DeadMoney.esm, Goodies
+  33, Broken Steel 1 (Three Dog). `spike/rerecorded.py` converts these for
+  each of the master's INFOs saying the line, under `Voice/<master>/` in the
+  plugin's own voices archive, which loads after the master's (#262).
 - <a id="dlc-dialogue"></a>**Dialogue: only the DLC's lines.** A DLC build
   builds the lines its plugin holds (`say_topics.dlc_lines`): its own INFOs,
   and its overrides of game INFOs that change more than `PNAM` (the line
@@ -802,7 +808,7 @@ line's own conditions, the result script, the flags, the prompt, where the
 talk goes on. What the master's build added for the place (a scene's test, a
 Say Once marker, the links) stays. What changed is found by converting the
 line twice, as its masters last held it (`living`, with the quest conditions
-that master knew) and as the mod does.
+the last master has) and as the mod does.
 
 - **A line leading elsewhere** starts the scene of the new step: the
   master's when a master plays that step (`spike/master_talk.py`), else one
@@ -812,6 +818,17 @@ that master knew) and as the mod does.
   line. Fallout 4's own DLC delete placed references, cells and navmeshes of
   the game but never an INFO.
 - **A renamed topic or prompt** renames the master's options of it.
+- **A changed skill check** (#262) rewrites the `[Speech 50]` tag baked in the
+  answer and its option (`LineEdits.labels`), and the script counting it.
+- **A quest's dialogue conditions** close each of its lines, so a plugin that
+  changes them changes every line of that quest its masters hold
+  (`LineEdits._retested`), not only those it holds itself. A DLC does this too
+  (Old World Blues on `GenericFeralGhoul`), so a mod compares with the quest
+  as the last master has it.
+- **A line moved to another topic** is said there by an INFO of the mod's own,
+  so the master's INFO at the old place gets the never-passing condition. It
+  stays where the mod's build still says it, and wherever the new place's
+  line could not be made.
 - The mod's quest override holds only the edited INFOs, under the master's
   quest and topic. An override keeps its place in the topic
   ([order](research/fo4_dialogue_robustness.md#pairing)).
@@ -821,8 +838,9 @@ built** (`spike/master_forms.py`). A build maps the forms it makes, so a line
 testing a voice type, an activator, a quest or a quest variable's mirror that
 the mod does not make read as never true and was left out: 961 of YUP's
 edited conditions. Every form a line's conditions name is now looked up in
-the built masters too. A DLC quest's variables have no mirror in the DLC's
-own build, so those still read as before.
+the built masters too. A DLC quest's variables have no mirror; its lines read
+them from the quest's script with `GetVMQuestVariable`, 895 times in Dead
+Money and 1,114 in Broken Steel, and no line is left out for it.
 
 Measured by building only the dialogue in memory, nothing written
 (2026-12-24):
@@ -840,15 +858,33 @@ Of YUP's edited lines, 6,646 INFOs changed, 432 options were reworded and
 or a field with no place in FO4). 21 kept the master's conditions because
 the mod's do not convert.
 
-Not covered:
+<a id="edits-inside"></a>**An edit the mod does not hold the user of**
+(`spike/edits_inside.py`, #262 and #286). Two kinds of edit were still
+dropped:
 
-- An edit to a record we write inside another one (an enchantment or effect
-  on a gun the mod does not hold) is still dropped.
-- A mod's new recording of a master's line is not shipped
-  ([voice files](#dlc-voice)).
-- A mod's change to a quest's dialogue conditions reaches only the lines the
-  mod holds.
-- A line the mod moves to another topic is edited where it was.
+- **A record we write inside another one.** Our build writes an enchantment's
+  effects into each gun's own on-hit enchantment, and an ammo effect into the
+  round's mod. In FO3/FNV a mod changing the enchantment changes every gun on
+  it. `Edits.carriers` follows those fields (`CARRIES`) from the records the
+  mod changes to the master records it does not hold, and `Holds` and
+  `builder.held` count these as the mod's edit too. Only the records written
+  under their names: a gun firing a changed projectile is made again
+  (`shooters`) so the projectile's copy is, but stays the master's.
+- **A record made only when something uses it.** A package is made with its
+  actor, a water type with its cell, a message with the script showing it. A
+  mod editing just that record reached no maker. `remake` makes messages,
+  packages, leveled actor lists, spells, combat styles, water types and
+  explosions again, each only where a built master made it.
+
+Only an edit that says something else counts: YUP holds many records just as
+the game does.
+
+The mod needs an export from 2026-12-26 or later: an older one has no name for a
+master's magic effect ([why](../commentary/fo3fnv_export_records.md#master-effects)),
+and an enchantment, spell or chem left nameless that way is not taken as an edit.
+
+Not covered: an edited idle (YUP has 4; each sits in a tree of ambient idles
+that a single remade one would break), and a region's areas.
 
 ### <a id="changed-scripts"></a>A mod's changed scripts (#259, reworked 2026-12-25, not played)
 

@@ -20,7 +20,7 @@ from asset_convert import paths as data_paths
 from asset_convert.sources import bsa_extract, mod_ingest, source_registry
 from core import game_dirs
 from core.heavy_lock import hold_heavy_lock
-from core.plugin_masters import topological_order
+from core.plugin_masters import get_masters_from_binary, topological_order
 from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo3fnv_export import mods
@@ -61,13 +61,24 @@ def in_order(names: list, data_dir: str) -> list:
 #  Exporting one plugin
 # ---------------------------------------------------------------------------
 
-def export_records(name: str, source: str) -> bool:
+def master_files(name: str, source: str, data_dir: str) -> dict:
+    """{master file name: its path} of plugin `name`'s binary `source`; a master no source has is named and left out."""
+    paths = {master: plugin_path(master, data_dir) for master in get_masters_from_binary(source)}
+    missing = [master for master, path in paths.items() if not path]
+    if missing:
+        print(f'[{name}] WARNING: not found: {", ".join(missing)}; the magic effects and landscape textures '
+              f'{name} takes from there export without a name')
+    return {master: path for master, path in paths.items() if path}
+
+
+def export_records(name: str, source: str, data_dir: str) -> bool:
     """Dump every record of `name`'s binary `source` to its export folder; False when there is no binary."""
     if not source:
         print(f'[{name}] ERROR: not found in any Data folder; name its folder with --data-dir')
         return False
     print(f'[{name}] Exporting {source}')
-    export_plugin(source, str(record_dir(str(data_paths.EXPORT), name)))
+    export_plugin(source, str(record_dir(str(data_paths.EXPORT), name)),
+                  master_files(name, source, data_dir))
     return True
 
 
@@ -94,7 +105,7 @@ def export_all(args: argparse.Namespace) -> int:
         source_registry.claim_home(str(data_paths.EXPORT), name)
         source = plugin_path(name, args.data_dir)
         records = not args.archives_only and not is_asset_only(name, str(data_paths.EXPORT))
-        if records and not export_records(name, source):
+        if records and not export_records(name, source, args.data_dir):
             failed.append(name)
         elif not args.records_only and not extract_archives(name, source, args.data_dir):
             failed.append(name)

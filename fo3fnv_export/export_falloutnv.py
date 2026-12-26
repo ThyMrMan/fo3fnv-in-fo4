@@ -27,6 +27,9 @@ _TEXTURE_SETS = {}
 #: Source path whose TXST records this process has already indexed.
 _INDEXED_SOURCE = [None]
 
+#: {master file name, lowercase: its path} for masters not beside the source (use_masters).
+MASTER_FILES = {}
+
 #: TES4-layout CSTY keys; FO3/FNV lay CSTD and CSAD out differently, so they would be misread.
 _TES4_COMBAT_STYLE_KEYS = ("CSTD.", "CSAD.")
 
@@ -65,8 +68,25 @@ def export_lines(rec: Record) -> list:
     return lines
 
 
+def use_masters(paths: dict) -> None:
+    """Read a master not beside its plugin from `paths` ({file name: path}); a pool gives its workers the same.
+
+    See: docs/commentary/fo3fnv_export_records.md#master-effects
+    """
+    found = {name.lower(): path for name, path in paths.items()}
+    MASTER_FILES.clear()
+    MASTER_FILES.update(found)
+    _INDEXED_SOURCE[0] = None
+
+
+def _master_file(name: str, source_path: str) -> str:
+    """The path of master `name`: beside the source, else MASTER_FILES'."""
+    beside = os.path.join(os.path.dirname(source_path), name)
+    return beside if os.path.isfile(beside) else MASTER_FILES.get(name.lower(), beside)
+
+
 def prepare_source(mm, size: int, hdr_size: int, source_path: str) -> None:
-    """Index this file's TXST and MGEF records, and its masters' (read beside it), once per process.
+    """Index this file's TXST and MGEF records, and its masters' (_master_file), once per process.
 
     Export workers are spawned with no initializer and never receive the
     parent's globals, so each builds the index itself.  An FO3/FNV effect
@@ -78,7 +98,7 @@ def prepare_source(mm, size: int, hdr_size: int, source_path: str) -> None:
     _TEXTURE_SETS.clear()
     MGEF_EDITOR_IDS.clear()
     for index, name in enumerate(_masters(mm, size, hdr_size)):
-        path = os.path.join(os.path.dirname(source_path), name)
+        path = _master_file(name, source_path)
         if os.path.isfile(path):
             with open(path, 'rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as master:
                 _index(master, len(master), hdr_size, lambda fid, i=index, own=len(_masters(

@@ -3,7 +3,7 @@
 A mod holding a master's gun, person or armor changes that record, so in game its version wins over the master's,
 as any plugin lower in the load order does. Our build makes further records of the same source (the person's NPC_,
 the gun's mods and keywords) under generated ids. Those are the mod's edit too: a generated record is held when its
-ledger key names a record the plugin holds, by FormID or EditorID. Dialogue is not judged here: a line's edits are
+ledger key names a record the plugin holds, or one carrying its edit (edits_inside), by FormID or EditorID. Dialogue is not judged here: a line's edits are
 put on the master's own copy of it (line_edits), and a quest's topics and scenes hold no text of their own.
 
 See: docs/fork/fo4_plugin_layout.md#mod-edits
@@ -24,11 +24,11 @@ WORD = re.compile(r'\w{4,}')
 class Holds:
     """Whether a master's generated record comes of a record the plugin overrides: Holds(site, key)."""
 
-    def __init__(self, export_dir):
-        """The masters' records the plugin exported at `export_dir` holds."""
+    def __init__(self, export_dir, carriers: 'dict | None' = None):
+        """The masters' records the plugin exported at `export_dir` holds, and `carriers` (edits_inside.Edits)."""
         own = len(export_masters(str(export_dir)))
         held = [rec for sig in held_types(export_dir) for rec in own_records(export_dir, sig)
-                if int(rec['FormID'], 16) >> 24 < own]
+                if int(rec['FormID'], 16) >> 24 < own] + [rec for _, rec in (carriers or {}).values()]
         self.ids = frozenset(int(rec['FormID'], 16) for rec in held)
         self.names = frozenset(rec['EditorID'].lower() for rec in held if rec.get('EditorID'))
 

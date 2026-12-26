@@ -15,6 +15,7 @@ from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_maste
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record, pack_quest, pack_topic
 from fo4_import.spike import list_adds
 from fo4_import.spike.cell import COPY_SITE, CellBuilder, held_content
+from fo4_import.spike.edits_inside import Edits
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE
 from fo4_import.spike.say_once import SayOnce
 from script_convert.pipeline import pack_wstring
@@ -257,7 +258,7 @@ def test_a_game_actor_the_dlc_overrides_is_held_at_the_id_the_games_ledger_gave_
     (export / 'ACRE.txt').write_text('---RECORD_BEGIN---\nSignature=ACRE\nFormID=0003E492\nRecordFlags=1024\n'
                                      'NAME=0003A6FB\n---RECORD_END---\n', encoding='utf-8')
     builder = SimpleNamespace(built=['FalloutNV.esm'], ids=SourceIds(['FalloutNV.esm'], FO4_MASTERS, dlc.own_index),
-                              writer=dlc, bases={}, counts=collections.Counter())
+                              writer=dlc, bases={}, counts=collections.Counter(), edits=Edits(export))
     held_content(builder, export)
     assert builder.held == {0x03 << 24 | actor & 0xFFFFFF, None}
 

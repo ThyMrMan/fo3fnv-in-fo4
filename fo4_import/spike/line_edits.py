@@ -6,7 +6,9 @@ the master's ledger by the line and the place. So each edited line changes each 
 is taken as built, and only what the edit changes is replaced (the texts, the conditions, the result script, the
 flags, the prompt, where the talk goes on). Everything the master's build put there for its own scenes stays.
 A line the mod deletes stays as the master's with a condition that never passes (NEVER), as Fallout4.esm's own DLC
-delete no INFO; a mod restoring it takes that off.
+delete no INFO; a mod restoring it takes that off. A line it moves to another topic is said there by the mod's own
+INFO, and no more where the master says it. A quest's dialogue conditions close each of its lines, so a mod changing
+them changes the masters' lines of that quest it does not hold too.
 
 What changed is judged by converting the line twice, as its masters hold it and as the plugin does. A part that
 converts the same is left alone, so an edit FO4 has no place for writes nothing.
@@ -32,6 +34,8 @@ from fo4_import.spike.conversation import GOODBYE, part
 from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.say_topics import MANAGED, PARTS, masters_own, raws, with_conditions, with_quest
+from fo4_import.spike.skill_tags import tagged
+from fo4_import.spike.speech_checks import CHECK_SCRIPT, helpers
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -41,11 +45,16 @@ LINE_KEY = re.compile(r'INFO ([0-9A-F]{8}) (\d+)(?: via ([0-9A-F]{8}))?(?: at (.
 OPTION_KEY = re.compile(r'INFO option .* ([0-9A-F]{8})$')
 #: The places whose line leads the player's talk on: an answer, a scene's step, a greeting, a talk.
 LEADS = re.compile(r"answer|\('(?:line|part)'|\S+ (?:greeting$|talk )")
-#: An INFO's subrecords by part: the responses, the conditions, the scene it starts.
+#: An INFO's subrecords by part: an option's texts, the responses, the conditions, the scene it starts.
+OPTION_TEXTS = (b'RNAM', b'NAM1')
 RESPONSES = frozenset({b'TRDA', b'NAM1', b'NAM2', b'NAM3', b'NAM4', b'SNAM', b'LNAM'})
 CONDITIONS, SCENE = frozenset({b'CTDA', b'CIS1', b'CIS2'}), frozenset({b'TSCE', b'INTV', b'ALFA'})
 #: The FNV fields that decide what follows a line, its Goodbye flag aside, and those of its result scripts.
 FOLLOWS, RESULTS = ('FollowUp', 'Choice', 'ResponseCount'), ('ResultScript', 'AddTopic[')
+#: How the place of an answer line is keyed (conversation._answers): the one that carries speech_checks.helpers.
+ANSWER = 'answer'
+#: The keys of an FNV line its conditions need, by their start.
+TESTED = ('FormID', 'ParentDIAL', 'QSTI.Quest', 'Condition')
 SCENE_FLAGS = R.INFO_START_ON_END | R.INFO_END_SCENE
 #: The condition of a line the plugin deletes: GetRandomPercent < 0.
 NEVER = subrecords(R.pack_ctda(0x80, 0.0, FO4.index('GetRandomPercent')))
@@ -60,7 +69,19 @@ class LineEdits:
         self.builder, self.say, self.records, self.homes, self.made = builder, say, {}, {}, frozenset()
         theirs = living(builder.export_dir) if builder.built else {}
         self.gone = {rec['FormID'].upper() for rec in own_records(builder.export_dir, 'INFO') if deleted(rec)} & theirs.keys()
-        self.edits = {fid: (theirs[fid], rec) for fid, rec in say.lines.items() if fid in theirs}
+        self.edits = {**self._retested(theirs), **{fid: (theirs[fid], rec) for fid, rec in say.lines.items() if fid in theirs}}
+        self.moved, self.said = frozenset(), frozenset()
+
+    def _retested(self, theirs: dict) -> dict:
+        """`edits` of the lines the plugin leaves its masters (`theirs`: living) in quests whose dialogue conditions it
+        changes, each cut to its conditions."""
+        out, quests = {}, self.say.quest_conditions
+        for rec in self.say.outside:
+            fid = rec['FormID'].upper()
+            new = with_quest(rec, quests.get(rec.get('QSTI.Quest', '').upper(), []))
+            if fid in theirs and raws(new) != raws(theirs[fid]):
+                out[fid] = tuple({k: v for k, v in line.items() if k.startswith(TESTED)} for line in (theirs[fid], new))
+        return out
 
     def tested(self) -> list:
         """The lines whose conditions the build must map: both versions of each edit, and the masters' lines a line of
@@ -78,55 +99,71 @@ class LineEdits:
         prompts = self._prompts()
         found = self._places(prompts)
         self.made = frozenset(fid for fid, (line, _, _) in found.items() if line)
+        self._moves()
         held = master_records(self.builder.built, {fid: b'INFO' for fid in found}, self.builder.masters)
         counts = self.builder.counts
         self.homes = homes(self.builder, frozenset(held)) if held else {}
         for fid in sorted(held):
             subs = subrecords(held[fid][1])
             line, place, option = found[fid]
-            merged = _reworded(subs, prompts.get(option, {})) if option else Merge(
-                self, talks, form_map, self.homes[fid][1]).of(subs, line, place)
+            merged = _reworded(subs, prompts.get(option, ()), OPTION_TEXTS) if option else Merge(
+                self, talks, form_map, self.homes[fid][1]).of(subs, line, place, self._silenced(fid, line))
             if merged != subs:
                 body = b''.join(pack_subrecord(tag.decode('latin-1'), data) for tag, data in merged)
                 self.records[fid] = pack_fo4_record('INFO', fid, held[fid][0], body)
             counts['master options reworded' if option and merged != subs else 'master lines edited' if merged != subs
                    else 'master lines whose edit changes nothing here'] += 1
 
+    def _moves(self) -> None:
+        """`said`: the INFOs this build says lines with; `moved`: the lines the plugin puts in another topic that an
+        INFO of its own says."""
+        own = self.builder.writer.own_index
+        self.said = frozenset(fid for fid, _ in self.say.voiced)
+        anew = {rec['FormID'].upper() for fid, rec in self.say.voiced if fid >> 24 == own}
+        self.moved = frozenset(fid for fid in anew & self.edits.keys()
+                               if len({rec['ParentDIAL'].upper() for rec in self.edits[fid]}) > 1)
+
+    def _silenced(self, fid: int, line) -> bool:
+        """Whether the master's INFO `fid` of key `line` (LINE_KEY) is said no more."""
+        if not self.gone.isdisjoint((line[1], line[3])):
+            return True
+        return line[1] in self.moved and fid not in self.said
+
     def _places(self, topics: dict) -> dict:
         """{INFO: (its line key's match, its place, None)} of the masters' INFOs saying an edited line, as the last to
         load numbers them; {INFO: (None, '', topic)} of their options on one of `topics` (_prompts)."""
-        masters, out = self.builder.writer.master_ledgers, {}
-        for index, ledger in sorted(masters.ledgers.items()):
-            for text, oid in ledger.sites.get((ID, MADE_SITE), {}).items():
-                fid = index << 24 | oid
-                if not text.startswith(("'INFO ", '"INFO ')) or fid not in self.builder.in_masters:
-                    continue
-                key = masters.given(index, text[1:-1])
-                line, option = LINE_KEY.match(key), OPTION_KEY.match(key)
-                if line and not (self.edits.keys() | self.gone).isdisjoint((line[1], line[3])):
-                    out[fid] = line, line[4] or '', None
-                elif option and option[1] in topics:
-                    out[fid] = None, '', option[1]
+        out, edited = {}, self.edits.keys() | self.gone
+        for fid, key in master_infos(self.builder):
+            line, option = LINE_KEY.match(key), OPTION_KEY.match(key)
+            if line and not edited.isdisjoint((line[1], line[3])):
+                out[fid] = line, line[4] or '', None
+            elif option and option[1] in topics:
+                out[fid] = None, '', option[1]
         return out
 
     def _prompts(self) -> dict:
-        """{FNV topic: {prompt a master shows: the plugin's}} of the prompts and topic names the plugin changes."""
-        out, dials = collections.defaultdict(dict), masters_own(self.builder.export_dir, 'DIAL') if self.edits else {}
+        """{FNV topic: [(prompt a master shows, the plugin's, whether that is all it shows)]} of the prompts, tags
+        and topic names the plugin changes (labels)."""
+        out, dials = collections.defaultdict(list), masters_own(self.builder.export_dir, 'DIAL') if self.edits else {}
         for fid, rec in self.say.dials.items():
             old = dials.get(fid.upper(), {}).get('FULL')
             if old and rec.get('FULL') and rec['FULL'] != old:
-                out[fid.upper()][R.shown(old)] = R.shown(rec['FULL'])
+                out[fid.upper()].append((R.shown(old), R.shown(rec['FULL']), False))
         for old, new in self.edits.values():
-            before, after = self.prompts(old, new, dials)
-            if before and after and before != after:
-                out[old['ParentDIAL'].upper()][before] = after
+            if changed := self.labels(old, new, dials):
+                out[old['ParentDIAL'].upper()][:0] = changed
         return out
 
-    def prompts(self, old: dict, new: dict, dials: 'dict | None' = None) -> tuple:
-        """The prompts of a line `old` and as edited, `new`: its own, or its topic's."""
+    def labels(self, old: dict, new: dict, dials: 'dict | None' = None) -> list:
+        """[(shown for a line `old`, for it as edited, `new`, whether that is the whole text)] where they differ:
+        its prompt, or its topic's, led by its skill tag; then the prompt behind any other tag."""
         name = self.say.dials.get(new['ParentDIAL'], {}).get('FULL', '')
         was = (dials or {}).get(old['ParentDIAL'].upper(), {}).get('FULL', name)
-        return tuple(R.shown(text) if text else '' for text in (old.get('Prompt') or was, new.get('Prompt') or name))
+        before, after = old.get('Prompt') or was, new.get('Prompt') or name
+        if not before or not after:
+            return []
+        whole = (R.shown(tagged(text, self.say.tags.of(rec))) for text, rec in ((before, old), (after, new)))
+        return [row for row in ((*whole, True), (R.shown(before), R.shown(after), False)) if row[0] != row[1]]
 
     def apply(self) -> set:
         """Put `records` in the writer's quests, under the masters' quests and topics, in place of what the build made
@@ -159,22 +196,23 @@ class Merge:
         """`topic`: the INFO's own."""
         self.edits, self.say, self.talks, self.form_map, self.topic = edits, edits.say, talks, form_map, topic
 
-    def of(self, subs: list, line, place: str) -> list:
-        """INFO `subs` ([(tag, data)]) of ledger key `line` (LINE_KEY) at `place`, edited: a deleted line, or a failure
-        copy of a deleted challenge line, never said."""
+    def of(self, subs: list, line, place: str, silenced: bool) -> list:
+        """INFO `subs` ([(tag, data)]) of ledger key `line` (LINE_KEY) at `place`, edited; never said when `silenced`.
+        A failure copy passes on its challenge line's conditions, then its own."""
         subs = [s for s in subs if s != NEVER[0]]
-        if not self.edits.gone.isdisjoint((line[1], line[3])):
+        if silenced:
             return _spliced(subs, [], NEVER, 0)
-        pair = self.edits.edits.get(line[1])
+        pair, challenge, number = self.edits.edits.get(line[1]), self.edits.edits.get(line[3]), int(line[2])
+        subs = self._conditions(subs, *challenge) if challenge and number == 1 else subs
         if pair is None:
-            return self._conditions(subs, *self.edits.edits[line[3]])
-        number = int(line[2])
-        old, new = (part(rec, number) if number <= _parts(rec) else None for rec in pair)
+            return subs
+        old, new = (part(rec, number) if number <= parts(rec) else None for rec in pair)
         if old is None or new is None:
             return subs
         subs = self._conditions(subs, old, new) if number == 1 else subs
         subs = self._said(subs, old, new)
-        subs = _suffixed(subs, *self.edits.prompts(old, new))
+        subs = _reworded(subs, self.edits.labels(old, new))
+        subs = self._counted(subs, old, new) if number == 1 and place.startswith(ANSWER) else subs
         return self._led(subs, new, *pair) if LEADS.match(place) else subs
 
     def _conditions(self, subs: list, old: dict, new: dict) -> list:
@@ -207,12 +245,22 @@ class Merge:
         return subs
 
     def _scripted(self, subs: list, new: dict, said, ran: bool) -> list:
-        """`subs` with `new`'s helper scripts (`said`) for the ones a line manages, and its fragments when `ran`."""
+        """`subs` with `new`'s helper scripts (`said`), and its fragments when `ran`."""
         runs = ran and any(new.get(k) for k in _results(new))
         ours = self.say.vmad(new, list(said.scripts)) if runs else object_scripts(list(said.scripts))
+        return self._with_scripts(subs, ours, MANAGED, ran)
+
+    def _counted(self, subs: list, old: dict, new: dict) -> list:
+        """Answer `subs` with the check script of `new` where `old`'s differs."""
+        was, now = (helpers(self.edits.builder, rec, self.say.tags.of(rec), self.form_map, self.say.once)
+                    for rec in (old, new))
+        return subs if was == now else self._with_scripts(subs, object_scripts(now), frozenset({CHECK_SCRIPT}), False)
+
+    def _with_scripts(self, subs: list, ours: bytes, managed: frozenset, ran: bool) -> list:
+        """`subs` with VMAD `ours` in place of its `managed` scripts, and of its fragments when `ran` (info_with)."""
         kept = next((data for tag, data in subs if tag == b'VMAD'), b'')
         try:
-            vmad = info_with(kept, ours, MANAGED, ran)
+            vmad = info_with(kept, ours, managed, ran)
         except Unsupported:
             self.edits.builder.counts['master line scripts replaced whole (property not read)'] += 1
             vmad = ours or kept
@@ -234,6 +282,15 @@ class Merge:
         return out[:at] + [s for s in leads if s[0] in SCENE] + out[at:]
 
 
+def master_infos(builder):
+    """(INFO, its ledger key as the build numbers FormIDs) of each INFO the built masters hold."""
+    masters = builder.writer.master_ledgers
+    for index, ledger in sorted(masters.ledgers.items()):
+        for text, oid in ledger.sites.get((ID, MADE_SITE), {}).items():
+            if text.startswith(("'INFO ", '"INFO ')) and index << 24 | oid in builder.in_masters:
+                yield index << 24 | oid, masters.given(index, text[1:-1])
+
+
 def homes(builder, fids: frozenset) -> dict:
     """{INFO: (quest, topic)} of the masters' INFOs `fids`, where the first master holds each."""
     out = {}
@@ -251,14 +308,12 @@ def deleted(rec: dict) -> bool:
 
 
 def living(export_dir) -> dict:
-    """{FNV line: as the last master not deleting it holds it}, with its quest's conditions as that master, and
-    those before it, had them: what the masters' builds made the line of."""
-    quests, out = {}, {}
-    for folder in export_masters(str(export_dir)):
-        quests.update({r['FormID'].upper(): raws(r) for r in exported(str(export_dir), folder, 'QUST')})
-        out.update({r['FormID'].upper(): with_quest(r, quests.get(r.get('QSTI.Quest', '').upper(), []))
-                    for r in exported(str(export_dir), folder, 'INFO') if not deleted(r)})
-    return out
+    """{FNV line: as the last master not deleting it holds it}, with its quest's conditions as the last master holds
+    them: what the masters' builds made the line of."""
+    folders = export_masters(str(export_dir))
+    quests = {r['FormID'].upper(): raws(r) for folder in folders for r in exported(str(export_dir), folder, 'QUST')}
+    return {r['FormID'].upper(): with_quest(r, quests.get(r.get('QSTI.Quest', '').upper(), []))
+            for folder in folders for r in exported(str(export_dir), folder, 'INFO') if not deleted(r)}
 
 
 def _listed(rec: dict, key: str) -> list:
@@ -271,14 +326,14 @@ def _results(rec: dict) -> list:
     return [key for key in rec if key.startswith(RESULTS)]
 
 
-def _parts(rec: dict) -> int:
+def parts(rec: dict) -> int:
     """How many FO4 lines FNV line `rec` splits into (part)."""
     return part(rec, 1).get(PARTS, 1)
 
 
 def _way(rec: dict) -> tuple:
     """What FNV line `rec` authors of where the talk goes after it."""
-    count = {'ResponseCount': str(_parts(rec))}
+    count = {'ResponseCount': str(parts(rec))}
     return int(rec.get('DATA.Flags', 0) or 0) & GOODBYE, *(_listed(rec, k) if k not in count else count[k] for k in FOLLOWS)
 
 
@@ -316,19 +371,14 @@ def _flagged(subs: list, old: int, new: int) -> list:
             else (tag, data) for tag, data in subs]
 
 
-def _reworded(subs: list, prompts: dict) -> list:
-    """Option `subs` with its text as `prompts` ({old: new}) reword it, its tag kept."""
-    for old, new in prompts.items():
-        changed = _suffixed(subs, old, new, (b'RNAM', b'NAM1'))
-        if changed != subs:
-            return changed
-    return subs
+def _reworded(subs: list, labels: 'list | tuple', tags: tuple = (b'RNAM',)) -> list:
+    """`subs` with each of its `tags` texts as the first of `labels` (LineEdits.labels) naming it rewords it: a whole
+    text, or a prompt alone or behind its `[tag] `, which stays."""
+    packed = [(*(utf8(text.encode('cp1252', errors='replace')) + b'\0' for text in (old, new)), whole)
+              for old, new, whole in labels]
 
-
-def _suffixed(subs: list, old: str, new: str, tags: tuple = (b'RNAM',)) -> list:
-    """`subs` with prompt `old` of its `tags` texts, behind a `[tag] ` or alone, as `new`."""
-    was, now = (utf8(text.encode('cp1252', errors='replace')) + b'\0' for text in (old, new))
-    if not old or not new or old == new:
-        return subs
-    return [(tag, data[:-len(was)] + now) if tag in tags and (data == was or data.endswith(b'] ' + was)) else (tag, data)
-            for tag, data in subs]
+    def text(data: bytes) -> bytes:
+        """Text `data` reworded."""
+        return next((data[:-len(old)] + new for old, new, whole in packed
+                     if data == old or not whole and data.endswith(b'] ' + old)), data)
+    return [(tag, text(data) if tag in tags else data) for tag, data in subs]
