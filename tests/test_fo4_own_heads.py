@@ -188,6 +188,26 @@ def test_an_own_race_on_fnvs_stock_skin_keeps_the_slider_face(monkeypatch):
     assert heads.of(npc, True, HeadChoice(hair=0x100), fit, _assets({})) == ({}, [], None, fit)
 
 
+def test_an_own_hair_that_draws_nothing_leaves_the_person_bald(monkeypatch):
+    """YUP's HairNone: no shape left once converted, so the hair part with no mesh takes the picked hair's place."""
+    monkeypatch.setattr(OH.fnv_npc, 'as_drawn', lambda export_dir, npc: npc)
+    monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [])
+    monkeypatch.setattr(OH.fnv_npc, 'record', lambda export_dir, sig, form_id: {
+        'FormID': form_id, 'EditorID': form_id, 'Model.MODL': form_id})
+    monkeypatch.setattr(OH.nif_file, 'read', lambda model: SimpleNamespace(
+        blocks=[('BSFadeNode', {})] + [('BSTriShape', {})] * (model == 'LONG')))
+    static = SimpleNamespace(static=lambda model: SimpleNamespace(nif=model))
+    heads = OH.OwnHeads(SimpleNamespace(equipment=SimpleNamespace(meshes=static)), 'export')
+    heads.own = {'HAIR': {'NONE', 'LONG'}, 'EYES': set(), 'RACE': set()}
+    heads._no_hair = lambda: 0x900
+    heads._hair_mesh = lambda rec, sex, colour, npc, assets: ('long.nif', b'')
+    heads._head_part = lambda key, edid, mesh, kind, female, assets: 0x901
+    npc = {'FormID': '01000001', 'HCLR.R': '1', 'HCLR.G': '2', 'HCLR.B': '3'}
+    swaps = [heads.of({**npc, 'HNAM.Hair': own}, False, HeadChoice(hair=0x100), None, _assets({}))[0]
+             for own in ('NONE', 'LONG')]
+    assert swaps == [{0x100: [0x900]}, {0x100: [0x901]}]
+
+
 #: FNV's eyepatch head part as worn_parts gives it.
 EYEPATCH = (0x73D56, 'Eyepatch', 'Characters\\Hair\\Eyepatch.NIF')
 
