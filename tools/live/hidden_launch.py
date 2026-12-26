@@ -85,6 +85,8 @@ _U32.CloseDesktop.argtypes = (wintypes.HANDLE,)
 _G32 = ctypes.WinDLL('gdi32')
 DESKTOP_READOBJECTS_ENUMERATE = 0x0041
 PW_RENDERFULLCONTENT = 2
+#: How long a window may take to answer before a picture of it is given up: PrintWindow has no limit of its own.
+ANSWER_MS, WM_NULL, SMTO_BLOCK = 30000, 0, 1
 #: Window sizes in real pixels: without it a scaled display halves them and the image is a corner of the window.
 DPI_PER_MONITOR_V2 = ctypes.c_void_p(-4)
 _ENUM_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -98,6 +100,9 @@ _U32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
 _U32.SetThreadDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
 _U32.GetForegroundWindow.restype = wintypes.HWND
 _U32.PrintWindow.argtypes = (wintypes.HWND, wintypes.HANDLE, wintypes.UINT)
+_U32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+_U32.SendMessageTimeoutW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM, wintypes.UINT,
+                                     wintypes.UINT, ctypes.c_void_p)
 _G32.CreateCompatibleDC.restype = wintypes.HANDLE
 _G32.CreateCompatibleDC.argtypes = (wintypes.HANDLE,)
 _G32.CreateCompatibleBitmap.restype = wintypes.HANDLE
@@ -128,8 +133,8 @@ def _find_window(desk, window_class: str) -> int:
 def capture(desktop: str, window_class: str):
     """An image of the `window_class` window on `desktop`, or None when there is none.
 
-    The desktop stays open throughout: once this process closes its handle,
-    the window's handle stops being valid here.
+    TimeoutError when the window does not answer. The desktop stays open throughout: once this process closes its
+    handle, the window's handle stops being valid here.
     """
     desk = _U32.OpenDesktopW(desktop, 0, False, DESKTOP_READOBJECTS_ENUMERATE)
     if not desk:
@@ -192,7 +197,9 @@ def bring_to_front(desktop: str, window_class: str) -> bool:
 
 
 def _capture_window(hwnd: int) -> Image.Image:
-    """An image of `hwnd` drawn by PrintWindow, which works on a hidden desktop."""
+    """An image of `hwnd` drawn by PrintWindow, which works on a hidden desktop; TimeoutError when it is frozen."""
+    if not _U32.SendMessageTimeoutW(hwnd, WM_NULL, 0, 0, SMTO_BLOCK, ANSWER_MS, None):
+        raise TimeoutError('the window did not answer in %d s' % (ANSWER_MS // 1000))
     rect = wintypes.RECT()
     _U32.GetWindowRect(hwnd, ctypes.byref(rect))
     width, height = rect.right - rect.left, rect.bottom - rect.top

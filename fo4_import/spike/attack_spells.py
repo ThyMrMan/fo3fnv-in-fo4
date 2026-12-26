@@ -82,9 +82,11 @@ class AttackSpells:
         self.unarmed = unarmed_effects(None)
 
     def of(self, rec: dict) -> int:
-        """The FO4 attack spell of FNV creature `rec`'s unarmed attack effect (`rec` being its Spells chain's
-        record); 0 without one or when none of its effects converts."""
-        fnv = self.unarmed.get(int(rec['FormID'], 16))
+        """attack() of creature `rec`'s unarmed attack effect."""
+        return self.attack(self.unarmed.get(int(rec['FormID'], 16)))
+
+    def attack(self, fnv: 'int | None') -> int:
+        """FNV spell `fnv` as an FO4 attack spell; 0: none, or none converts."""
         if fnv and fnv not in self.made:
             self.made[fnv] = self._spell(self.builder.perks.spells.get(fnv))
         return self.made.get(fnv, 0)

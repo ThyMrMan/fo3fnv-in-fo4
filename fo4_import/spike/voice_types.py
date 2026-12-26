@@ -35,6 +35,11 @@ def fnv_voice_types() -> dict:
     return out
 
 
+def fo4_name(edid: str) -> str:
+    """The FO4 EditorID of FNV voice type `edid`."""
+    return PLAYER_VOICES[edid][0] if edid in PLAYER_VOICES else f'FNV_{edid}'
+
+
 class VoiceTypes:
     """FO4 voice types for FNV ones, each written once; `made` maps each FO4 EditorID to FNV's."""
 
@@ -43,7 +48,7 @@ class VoiceTypes:
         self.builder, self.ids, self.made = builder, {}, {}
         for fnv, (edid, _) in fnv_voice_types().items():
             if edid in PLAYER_VOICES:
-                self.made[PLAYER_VOICES[edid][0]], self.ids[fnv] = edid, PLAYER_VOICES[edid][1]
+                self.made[fo4_name(edid)], self.ids[fnv] = edid, PLAYER_VOICES[edid][1]
 
     def of(self, fnv: int) -> 'int | None':
         """The FO4 voice type for FNV voice type `fnv` (written once); None when FNV has none such."""
@@ -54,7 +59,7 @@ class VoiceTypes:
 
     def _write(self, fnv: int, edid: str, flags: int) -> int:
         """Write FNV voice type `fnv` (EditorID `edid`, DNAM `flags`); its FO4 FormID."""
-        fid, name = self.builder.fnv_id(f'{fnv:08X}'), f'FNV_{edid}'
+        fid, name = self.builder.fnv_id(f'{fnv:08X}'), fo4_name(edid)
         subs = pack_subrecord('EDID', name.encode() + b'\0') + pack_subrecord('DNAM', struct.pack('<B', flags))
         self.builder.writer.add_record('VTYP', pack_fo4_record('VTYP', fid, 0, subs))
         self.builder.counts['VTYP'] += 1

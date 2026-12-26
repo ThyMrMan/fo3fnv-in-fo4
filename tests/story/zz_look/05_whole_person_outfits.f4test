@@ -161,6 +161,7 @@ wait 2
 
 run tm
 run set timescale to 30
+run tgm
 report
 end
 
@@ -290,5 +291,6 @@ wait 2
 
 run tm
 run set timescale to 30
+run tgm
 report
 end

@@ -161,4 +161,5 @@ run tcl
 run fov
 run set timescale to 30
 run player.setangle x 0
+run tgm
 end

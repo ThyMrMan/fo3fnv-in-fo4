@@ -1075,10 +1075,19 @@ The MGEF index (and the TXST one LTEX reads) held only the exported plugin's
 own records, so a DLC effect naming FalloutNV.esm's `RestoreHealth` exported
 `EFID=` blank: Gun Runners' Arsenal's and the Classic Pack's (the Vault 13
 canteen's heal) among them, and the FO4 build could not convert those
-spells. The index now reads each master beside the source file first, its
+spells. The index now reads each master first, its
 own records renumbered to the master's index in the plugin's MAST list (a
 FNV DLC's one master reads as 00, as its records name it); the plugin's own
 records are indexed last and win.
+
+A master is read beside the source file, else where the command finds that
+plugin (`__main__.master_files`, the lookup `-f` uses). Until 2026-12-26 only
+beside: a mod imported into its own folder has no master there, so every one
+of its effects naming a master's MGEF exported blank. YUP had 208 of 221 chem,
+100 of 120 spell and 115 of 121 enchantment effects blank, Agua Fria 290 of
+294, 10 of 10 and 66 of 69, and the FO4 build dropped them. A mod exported
+before then needs exporting again. What is still blank is a MGEF with no
+EditorID of its own (15 of FalloutNV.esm's 614 chem effects).
 
 ### A CTDA belongs to the effect it follows
 

@@ -20,8 +20,8 @@ LOG_BYTES = 32 << 20
 LOGS = ('Logs/Script/Papyrus.0.log', 'F4SE/F3NV.log', 'F4SE/F3NVTest.log', 'F4SE/F3NVTest_telemetry.json',
         'F4SE/f4se.log', 'F4SE/CleanroomUI.log', 'F4SE/CleanroomDialogue.log')
 CRASH_LOGS = 'F4SE/crash-*.log'
-#: The bridge's codes for a game that runs but does not answer.
-FROZEN = ('E_LOADING', 'E_TIMEOUT')
+#: The bridge's codes for a game that may run and not answer: a timeout closes the pipe, which may not open again.
+FROZEN = ('E_LOADING', 'E_TIMEOUT', 'E_NO_PIPE', 'E_TRANSPORT')
 RESULTS = 'results.json'
 
 
@@ -42,10 +42,10 @@ def message_box(bridge) -> 'dict | None':
 
 
 def keep_end(src: Path, dst: Path) -> None:
-    """Copies log `src` (its last LOG_BYTES) to `dst`; nothing when it is missing or unreadable."""
+    """Copies log `src` (its last LOG_BYTES; a dump whole) to `dst`; nothing when it is missing or unreadable."""
     try:
         with open(src, 'rb') as f:
-            f.seek(max(src.stat().st_size - LOG_BYTES, 0))
+            f.seek(0 if src.suffix == '.dmp' else max(src.stat().st_size - LOG_BYTES, 0))
             dst.write_bytes(f.read())
     except OSError:
         return
@@ -107,16 +107,21 @@ class Evidence:
             print('    no screenshot: %s' % err, flush=True)
 
     def frozen(self) -> None:
-        """Writes where every thread of a game that does not answer is (`hang.txt`).
+        """Writes where every thread of a game that does not answer is (`hang.txt`), and a small dump (`hang.dmp`).
         See: docs/fork/fo4_story_tests.md#hang
         """
         try:
-            threads = thread_sample.sample(T.running_pid(self.inst))
+            pid = T.running_pid(self.inst)
+            threads = thread_sample.sample(pid)
         except OSError as err:
             print('    no thread sample: %s' % err, flush=True)
             return
         (self.game / 'hang.txt').write_text(thread_sample.report(threads), encoding='utf-8')
         print('    the game does not answer: its threads are in hang.txt', flush=True)
+        try:
+            thread_sample.dump(pid, self.game / 'hang.dmp')
+        except OSError as err:
+            print('    no dump: %s' % err, flush=True)
 
     def ended(self) -> None:
         """Copies the game's logs and its crash logs into its folder."""

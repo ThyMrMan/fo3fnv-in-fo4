@@ -32,6 +32,8 @@ settle 2
 wait 1
 shot fnv_quest_item_barter
 check call BarterMenu sendXButton | issue 314 control: the trade is accepted
+wait 1
+press Enter
 check until 10 player.GetItemCount {FalloutNV.esm:043E94} == 0 | issue 314 control: an ordinary item is sold
 check expect player.GetItemCount {FalloutNV.esm:10417F} == 1 | issue 314 a quest item cannot be sold
 settle 2

@@ -18,11 +18,6 @@ from fo4_import.base.build_files import BOOKS
 EXTENSIONS = ('.esp', '.esm', '.esl')
 
 
-def is_master(plugin: str) -> bool:
-    """Whether plugin file name `plugin` is a master (.esm)."""
-    return Path(plugin).suffix.lower() == '.esm'
-
-
 def old_names(plugin: str) -> list:
     """The file names `plugin` had under another extension."""
     stem, suffix = Path(plugin).stem, Path(plugin).suffix.lower()

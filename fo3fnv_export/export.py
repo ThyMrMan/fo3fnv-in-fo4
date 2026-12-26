@@ -361,7 +361,8 @@ def _export_per_type_parallel(by_type: dict, output_dir: str, source_path: str):
         results = map(_format_chunk_worker, jobs)
         _write_format_results(by_type, output_dir, job_sigs, results)
     else:
-        with ProcessPoolExecutor(max_workers=workers) as ex:
+        with ProcessPoolExecutor(max_workers=workers, initializer=export_falloutnv.use_masters,
+                                 initargs=(export_falloutnv.MASTER_FILES,)) as ex:
             results = ex.map(_format_chunk_worker, jobs)
             _write_format_results(by_type, output_dir, job_sigs, results)
 
@@ -424,9 +425,11 @@ def export_header(header: Record, output_dir: str):
     print(f"    Wrote {filepath}")
 
 
-def export_plugin(source: str, output_dir: str) -> None:
-    """Dump every record of the plugin binary `source` into `output_dir`, with its `_HEADER.txt`."""
+def export_plugin(source: str, output_dir: str, masters: dict) -> None:
+    """Dump every record of the plugin binary `source` into `output_dir`, with its `_HEADER.txt`; `masters`
+    ({file name: path}) says where a master not beside `source` is."""
     started = time.time()
+    export_falloutnv.use_masters(masters)
     header, records = read_file(source, parse_subs=False)
     print(f"  Scanned {len(records)} records in {time.time() - started:.2f}s")
     os.makedirs(output_dir, exist_ok=True)

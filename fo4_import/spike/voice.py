@@ -60,31 +60,47 @@ ARGUMENT_CHARS = 80
 
 
 def fnv_folders(export_dir: Path, voice_type: str) -> tuple:
-    """`voice_type`'s recordings folder in each export plugin, in master-byte order.
+    """((master byte, folder), ...) of `voice_type`'s recordings, in load order.
     See: docs/fork/fo4_plugin_layout.md#dlc-voice
     """
-    return tuple(root / voice_type.lower() for root in _voice_roots(str(export_dir)))
+    return tuple((byte, root / voice_type.lower()) for byte, root in _voice_roots(str(export_dir)))
 
 
 @functools.cache
 def _voice_roots(export_dir: str) -> tuple:
-    """Each export plugin's sound/voice/<plugin> folder, master-byte order.
+    """((master byte, sound/voice/<that plugin>), ...) each export plugin has, in load order: of its own lines, and
+    of its masters' lines it records again.
     See: docs/fork/fo4_build_speed.md#staged-first
     """
     plugins = (*map(Path, export_masters(export_dir)), Path(export_dir))
-    return tuple(asset_dirs(p)[-1] / 'sound' / 'voice' / plugin_name(p).lower() for p in plugins)
+    names = [plugin_name(p).lower() for p in plugins]
+    found = ((i, byte, asset_dirs(p)[-1] / 'sound' / 'voice' / name) for i, p in enumerate(plugins)
+             for byte, name in enumerate(names[:i + 1]))
+    return tuple((byte, root) for i, byte, root in found if i == byte or root.is_dir())
+
+
+def own_again(export_dir: Path) -> dict:
+    """{FNV voice type (lower case): ((master byte, folder), ...)} of the masters' lines the export's own plugin
+    records again."""
+    ours, out = asset_dirs(export_dir)[-1] / 'sound' / 'voice', {}
+    last = len(export_masters(str(export_dir)))
+    for byte, root in _voice_roots(str(export_dir)):
+        if byte < last and root.parent == ours:
+            for folder in sorted(root.iterdir()):
+                out[folder.name.lower()] = (*out.get(folder.name.lower(), ()), (byte, folder))
+    return out
 
 
 def recorded(folders: tuple) -> bool:
     """Whether any of fnv_folders()'s `folders` exists."""
-    return any(folder.is_dir() for folder in folders)
+    return any(folder.is_dir() for _, folder in folders)
 
 
 def index_recordings(folders: tuple) -> dict:
-    """{(FNV INFO FormID, response number): path} over fnv_folders()'s `folders`, each folder's index its
-    master byte (a file names its INFO with byte 0)."""
+    """{(FNV INFO FormID, response number): path} over fnv_folders()'s `folders` (a file names its INFO with master
+    byte 0), the last holding one winning."""
     out = {}
-    for byte, folder in enumerate(folders):
+    for byte, folder in folders:
         for path in folder.glob('*.ogg'):
             m = _FILE_RE.search(path.name)
             if m:
