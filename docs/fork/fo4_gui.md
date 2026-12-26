@@ -457,6 +457,7 @@ sets them and Setup edits them later.
 | Replacement file | In the work folder (`replacements/<source>.json`), inside the output folder, or any path |
 | Work folder: export, caches, run logs, scripts | `F3NV Work` beside the app folder (default) or a folder the user picks; about 100 GB for New Vegas ([below](#work-folder)) |
 | Replacement profile | `vanilla-fo4`, `fnv-look`, or a modlist's ([profiles](#replacement-data)) |
+| Women's body, per source game | Fallout 4's own (default), or CBBE when a mod source holds it ([body choice](fo4_bodies_cbbe.md#body-choice)) |
 | External tools | Wine or Proton prefix (macOS, Linux); NifSkope path (optional) |
 | How much of the PC a build uses | Low, Balanced (default) or Full ([resources](fo4_build_resources.md#profiles)) |
 

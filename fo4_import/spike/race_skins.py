@@ -36,6 +36,8 @@ DIRTY = 'SkinNakedDirty'
 PARTS = ('MalePart[0]', 'MalePart[1]', 'FemalePart[0]', 'FemalePart[1]')
 #: An addon's texture set subrecord per sex (female?).
 SEX_SET = {False: b'NAM0', True: b'NAM1'}
+#: A sex's name (female?).
+SEX_OF = {False: 'male', True: 'female'}
 #: The folder under Textures and Materials the copies go in, and the diffuses' version (in their staging signature).
 FOLDER, VERSION = 'FNV\\Skin', 1
 
@@ -129,7 +131,7 @@ def _part(addon) -> int:
     return 0 if struct.unpack_from('<I', dict(subrecords(addon.body))[b'BOD2'])[0] & BODY_SLOT else 1
 
 
-def _copy_path(fnv_texture: str, suffix: str) -> str:
+def copy_path(fnv_texture: str, suffix: str) -> str:
     """The copy's path (under Textures or Materials) for FNV texture `fnv_texture`."""
     return f'{FOLDER}\\{Path(fnv_texture).with_suffix("").as_posix().replace("/", chr(92))}{suffix}'
 
@@ -190,7 +192,7 @@ class RaceSkins:
         clean, at = self.vanilla.records[_form(addon, SEX_SET[female])], part_at(female, _part(addon))
         if key[at] is None:
             return clean.form_id
-        rel = _copy_path(key[at], '_d.dds')
+        rel = copy_path(key[at], '_d.dds')
         stage_texture(self.builder.data_dir, rel, functools.partial(self._plan, name, key, at, clean))
         values = {b'TX00': rel.encode('cp1252') + b'\0'}
         if _text(clean, b'MNAM'):
@@ -204,23 +206,28 @@ class RaceSkins:
         """Write a copy of texture set `clean_set`'s material drawing `diffuse`; its path under Materials."""
         mat = bgsm.read(game_archives().read('materials\\' + _text(clean_set, b'MNAM')))
         mat['textures']['diffuse'] = diffuse.replace('\\', '/')
-        rel = _copy_path(fnv_texture, '.bgsm')
+        rel = copy_path(fnv_texture, '.bgsm')
         target = self.builder.data_dir / 'Materials' / rel.replace('\\', '/')
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(bgsm.write(mat))
         return rel
 
-    def _clean_diffuse(self, txst) -> bytes:
-        """Texture set `txst`'s diffuse DDS: its own (TX00), else its material's."""
+    def _clean_path(self, txst) -> str:
+        """Texture set `txst`'s diffuse Data path: its own (TX00), else its material's."""
         path = _text(txst, b'TX00') or bgsm.read(game_archives().read('materials\\' + _text(txst, b'MNAM')))[
             'textures']['diffuse']
-        return game_archives().read('textures\\' + path.replace('/', '\\'))
+        return 'textures\\' + path.replace('/', '\\')
+
+    def _clean_diffuse(self, txst) -> bytes:
+        """Texture set `txst`'s diffuse DDS, of the body outfits are fitted to."""
+        return self.builder.equipment.meshes.files.read(self._clean_path(txst))
 
     def _plan(self, name: str, key: tuple, at: int, clean_set) -> tuple:
         """stage_texture's (signature, writer) of part `at`'s diffuse."""
         sources = [asset(self.export_dir, 'textures', p) for p in (key[at], KINDS[PLAIN].stock[at])]
         stamp = ' '.join(f'{p.name} {p.stat().st_size} {p.stat().st_mtime_ns}' for p in sources if p.is_file())
-        return f'race skin {VERSION} {key[at]} {stamp}', functools.partial(self._diffuse, name, key, at, clean_set)
+        body = self.builder.equipment.meshes.files.stamp(SEX_OF[at >= 2], self._clean_path(clean_set))
+        return f'race skin {VERSION} {key[at]} {stamp}{" ".join(body)}', functools.partial(self._diffuse, name, key, at, clean_set)
 
     def _diffuse(self, name: str, key: tuple, at: int, clean_set, target: Path) -> None:
         """Write part `at`'s diffuse (race_body.drawn_dirt) at `target`, in clean set `clean_set`'s format; another
@@ -252,7 +259,7 @@ class RaceSkins:
         """(the body's dirt carried onto FO4's body, ones on the stock body; its fade at the neck; the skin tint;
         the race shade, fnv_npc.body_shade, or ones) for kind `name`, `key` and sex `female`. A fitted kind's tint
         is a T1-tone face's (the template's neck times the shade); another's is its body NPC's own QNAM."""
-        at, sex, kind = part_at(female, 0), 'female' if female else 'male', KINDS[name]
+        at, sex, kind = part_at(female, 0), SEX_OF[female], KINDS[name]
         paths = [asset(self.export_dir, 'textures', p) for p in (key[at], KINDS[PLAIN].stock[at])] if key[at] else []
         shade = body_shade(*paths) if paths and kind.fitted else np.ones(3)
         fit = self.builder.equipment.meshes.body_fit(sex)

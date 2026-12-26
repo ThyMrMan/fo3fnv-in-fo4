@@ -45,6 +45,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import headgear, outfit, weapon
 from fo4_import.pipeline.elric_cache import mesh_bytes, write_new
 from fo4_import.pipeline.work_cache import cached
+from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
 from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, ItemMeshes, accessory_slots,
                                           biped_flags, runner)
@@ -271,7 +272,7 @@ class Equipment:
     def __init__(self, builder):
         """Index the Fallout4.esm templates the table names, their strings and FNV's dropped fields."""
         self.builder, self.fnv, self.strings, self.table = builder, _fnv_fields(), strings.fallout4(), builder.table
-        self.meshes, self.statics, self.poses, self.worn_paths = ItemMeshes(builder.export_dir), {}, {}, {}
+        self.meshes, self.statics, self.poses, self.worn_paths = ItemMeshes(builder.export_dir, player_body.files()), {}, {}, {}
         self.ahead = set()
         self.guns = Guns(builder, self.strings)
         self.melee = MeleeAnims(builder, self.guns)
@@ -406,7 +407,7 @@ class Equipment:
         """
         if sig not in self.ahead:
             self.ahead.add(sig)
-            sent = fill(jobs(), self.meshes.prepare, (runner, (self.builder.export_dir,)), sig)
+            sent = fill(jobs(), self.meshes.prepare, (runner, (self.builder.export_dir, self.meshes.files)), sig)
             self.builder.counts[f'{sig} whose meshes were made in the pool'] += sent
 
     def _armor_jobs(self) -> list:

@@ -7729,6 +7729,9 @@ it rewrites `modlist.txt` on exit). `--only <text>` limits it to meshes whose
 path holds that text. Untick the test mod once a real build carries the
 change, or its stale meshes keep winning.
 
+With `--cbbe` it instead writes the women's outfits and race skins fitted to
+CBBE, a patch over a finished build ([CBBE patch](fo4_bodies_cbbe.md#cbbe-patch)).
+
 ## <a id="formid-ledger"></a>FormID ledger (built 2026-10-17)
 
 Generated FormIDs are hashed from authored keys (`derive_formid`), and a

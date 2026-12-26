@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QLa
                                QVBoxLayout, QWidget)
 
 from fo4_import.app import settings as S
-from fo4_import.app.stages import GAMES
+from fo4_import.app.stages import GAMES, body_state
 from fo4_import.app.widgets import ModSourcesTable, PathRow
 
 GAME_LABELS = {'fallout4': 'Fallout 4', **{source: game['label'] for source, game in GAMES.items()}}
@@ -26,6 +26,10 @@ LOD_QUALITY_LABELS = {
     'high': 'High (default): 1024 terrain diffuse, micro-normals, 4096 object atlas',
     'ultra': 'Ultra: 2048 terrain diffuse, 8192 object atlas (sharpest horizon, +300-700 MB VRAM)',
 }
+
+BODY_LABELS = {'vanilla': "Fallout 4's own body (default)", 'cbbe': "CBBE (Caliente's Beautiful Bodies Enhancer)"}
+BODY_TIP = ("The body converted women's outfits are fitted to. Pick CBBE if you play with it: it lays out skin its own "
+            'way, so outfits fitted to the vanilla body show scrambled bare skin. Convert again after a change.')
 
 LOD_SHADOWS_LABEL = 'Terrain shadow maps (for Community Shaders)'
 LOD_SHADOWS_TIP = ('Hills cast shadows at a low sun. Needs Community Shaders for Fallout 4 with its Terrain Shadows '
@@ -58,6 +62,10 @@ class SetupView(QWidget):
                                 "command line's temp/fo4_scripts/FalloutNV.esm) to reuse its scripts.")
         self.profile = QLineEdit()
         self.profile.setPlaceholderText('none (the converter defaults)')
+        self.body, self.body_note = _combo(BODY_LABELS), QLabel()
+        self.body.setToolTip(BODY_TIP)
+        self.body.activated.connect(lambda _index: self.show_body())
+        self.body_note.setWordWrap(True)
         self.work, self.nifskope = PathRow(), PathRow(file_filter='NifSkope (*.exe);;All files (*)')
         self.resources, self.lod_quality = _combo(RESOURCE_LABELS), _combo(LOD_QUALITY_LABELS)
         self.lod_objects = QCheckBox('Include object and tree LOD (buildings, landmarks, trees)')
@@ -81,7 +89,8 @@ class SetupView(QWidget):
         box.addWidget(self._group('This game\'s files', [
             ('Output', self.output_kind), ('Output folder', self.output), ('Scripts folder', self.scripts),
             ('Replacement file', self.place),
-            ('Custom replacement file', self.replacements), ('Replacement profile', self.profile)]))
+            ('Custom replacement file', self.replacements), ('Replacement profile', self.profile),
+            ("Women's body", self.body), ('', self.body_note)]))
         box.addWidget(self._group('Other', [('Work folder (caches, default scripts)', self.work),
                                             ('How much of the PC a build uses', self.resources),
                                             ('Distant LOD quality', self.lod_quality),
@@ -137,6 +146,17 @@ class SetupView(QWidget):
         self.place.setCurrentIndex(list(PLACE_LABELS).index(block['replacements']['where']))
         self.replacements.set_text(block['replacements']['path'])
         self.profile.setText(block['profile'])
+        self.body.setCurrentIndex(list(BODY_LABELS).index(S.female_body(self.settings, source)))
+        self.show_body()
+
+    def show_body(self) -> None:
+        """CBBE pickable where a mod holds it, and the note: where it was found, or a mismatch with the game's body."""
+        found, why = body_state(self.collect(), self.shown_source)
+        chosen = self.body.currentData() == 'cbbe'
+        self.body.model().item(list(BODY_LABELS).index('cbbe')).setEnabled(bool(found) or chosen)
+        where = f'CBBE found in {found.parents[4].name}.' if found else \
+            'CBBE is not in the mod sources above (save after adding one).'
+        self.body_note.setText(f'Warning: {why}' if why else where)
 
     def choose_source(self, source: str) -> None:
         """Show game `source` as chosen, with its own fields (the Convert screen's pick)."""
@@ -161,6 +181,7 @@ class SetupView(QWidget):
         block['replacements'] = {'where': self.place.currentData(), 'path': self.replacements.text()}
         block['scripts'] = self.scripts.text()
         block['profile'] = self.profile.text().strip()
+        block['female_body'] = self.body.currentData()
 
     def collect(self) -> dict:
         """The settings with every field written back."""

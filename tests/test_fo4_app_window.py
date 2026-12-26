@@ -11,6 +11,7 @@ from fo4_import.app import texture_packs_view as TV
 from fo4_import.app import window as W
 from fo4_import.app.setup_view import SetupView
 from fo4_import.app.wizard import FirstRunWizard
+from fo4_import.pipeline.player_body import REFERENCE
 
 
 @pytest.fixture(scope='module')
@@ -36,6 +37,24 @@ def test_setup_keeps_each_games_own_fields(app, tmp_path):
     assert got['per_source']['falloutnv']['profile'] == 'look'
     assert got['per_source']['fallout3']['output']['path'] == str(tmp_path / 'fo3')
     assert got['mod_sources'] == s['mod_sources']
+
+
+def test_setup_offers_cbbe_only_where_a_mod_holds_it(app, tmp_path):
+    """The Women's body row: CBBE greyed out until a mod source holds it, and kept per game."""
+    s, view = S.defaults(), SetupView()
+    s['mod_sources'] = [{'folder': str(tmp_path), 'kind': 'flat', 'profile': '', 'enabled': True}]
+    view.load(s, 'x', False)
+    assert view.body.currentData() == 'vanilla' and not view.body.model().item(1).isEnabled()
+    reference = tmp_path / REFERENCE
+    reference.parent.mkdir(parents=True)
+    reference.write_bytes(b'')
+    view.show_body()
+    assert view.body.model().item(1).isEnabled() and tmp_path.name in view.body_note.text()
+    view.body.setCurrentIndex(1)
+    view.source.setCurrentIndex(1)
+    assert view.body.currentData() == 'vanilla'
+    got = view.collect()
+    assert (S.female_body(got, 'falloutnv'), S.female_body(got, 'fallout3')) == ('cbbe', 'vanilla')
 
 
 def test_saving_moves_the_file_between_places(app, tmp_path, monkeypatch):

@@ -4,7 +4,7 @@ and how much of FO4's head and hands (drawn beside an outfit) shows through it.
     py -3.14 -m tools.nif.outfit_pose_check [--sex male|female] [--mod DIR] [--all] [--worst N] [mesh ...]
 
 A mesh is a path in Fallout 4's archives, in --mod DIR's '* - Main.ba2', or a loose .nif. --all checks every worn
-outfit under meshes\\fnv\\armor in --mod, one summary line each. Per pose: edge stretch against the rest pose (p99,
+outfit under meshes\\fnv in --mod, one summary line each. Per pose: edge stretch against the rest pose (p99,
 max, edges past TORN), and head and hand vertices that lay behind a cloth triangle at rest and stand in front of it.
 FO4's helper bones (`_skin`, ribs) only follow their parents here, so compare against FO4's body and vanilla
 outfits, not zero.
@@ -43,7 +43,7 @@ POSES = {'arm up': (('LArm_UpperArm', Y_AXIS, 90.0),),
          'head down': (('Neck', X_AXIS, -25.0),)}
 SEP = chr(92)
 #: Folder of the converted outfits --all checks, and the suffix of a worn outfit's first-person twin.
-OUTFITS, FIRST_PERSON = f'meshes{SEP}fnv{SEP}armor{SEP}', '_1stperson.nif'
+OUTFITS, FIRST_PERSON = f'meshes{SEP}fnv{SEP}', '_1stperson.nif'
 
 
 def rotation(axis: np.ndarray, degrees: float) -> np.ndarray:
@@ -266,7 +266,7 @@ def main(argv: list = None) -> int:
     ap.add_argument('meshes', nargs='*')
     ap.add_argument('--sex', choices=('male', 'female'), default='male')
     ap.add_argument('--mod', type=Path, help="an output mod folder whose '* - Main.ba2' holds converted meshes")
-    ap.add_argument('--all', action='store_true', help='every worn outfit under meshes\\fnv\\armor in --mod')
+    ap.add_argument('--all', action='store_true', help='every worn outfit under meshes\\fnv in --mod')
     ap.add_argument('--worst', type=int, default=0, help='with --all, only the N worst by p99 stretch')
     args = ap.parse_args(argv)
     game = Archives(FALLOUT4_DIR / 'Data')

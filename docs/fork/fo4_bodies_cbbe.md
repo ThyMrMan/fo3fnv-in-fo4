@@ -27,9 +27,10 @@ the detail behind option C of
   The underwear painted onto skin is **Fallout 4's** (bra and briefs on
   the female body texture, briefs on the male). It shows wherever an FNV
   outfit shows skin, because that skin is drawn with FO4's body texture.
-- **CBBE active today breaks converted bare skin.** CBBE uses its own UV
-  layout; our outfits' skin uses vanilla's UVs on the same texture path.
-  The user has CBBE enabled in the `Replacements` profile.
+- **CBBE needs its own fit.** CBBE uses its own UV layout, so outfits fitted
+  to vanilla's body show scrambled bare skin on it. The app's "Women's body"
+  choice fits them to CBBE instead ([as built](#body-choice)), or a
+  [patch](#cbbe-patch) does over a finished build.
 - **Plan.** A Body choice per sex: vanilla FO4 by default, or a BodySlide
   body found in the player's mods (CBBE; for men BodyTalk, A-Body or SHB).
   Route 1: our existing fitting code targets the chosen body's NIF (shape,
@@ -103,15 +104,14 @@ From [outfits](fo4_spikes.md#spike-4-outfits),
   vest and boxers for FO4's briefs.
 - **Outfits are FNV's meshes moved onto FO4's body.** Each FNV outfit is
   retargeted from FNV's skeleton to FO4's, conformed to FO4's body by the
-  smoothed offsets between FNV's and FO4's bodies, seamed to FO4's wrist
-  and neck edges, and skinned with FO4's body weights at each vertex's
-  nearest surface point (`BodyFit`, `worn()`). Segments by strongest bone;
-  no dismemberment cut data. Written per sex as `<static>[_female].nif`
-  and `_1stperson.nif` (`equipment._body_worn`).
+  smoothed offsets between FNV's and FO4's bodies, and seamed to FO4's wrist
+  and neck edges (`BodyFit`, `worn()`). Weights and cuts are as in the
+  [outfit rework](fo4_outfit_rework_plan.md). Written per sex as
+  `<static>[_female].nif` and `_1stperson.nif` (`equipment._body_worn`).
 - **Bare skin inside an outfit** keeps FNV's skin mesh but is drawn with
   FO4's body shader, material and texture; each vertex takes the UV of the
-  nearest point on FO4's body. The FO4 body is always read from the
-  vanilla archive, so the UVs are vanilla's.
+  nearest point on FO4's body: vanilla's, or for women CBBE's when that is
+  the [chosen body](#body-choice).
 - **Planned (A, 2026-11-02):** FNV's own weights for clothes, a tapered
   forearm at the wrist, dismemberment segments. Option C (CBBE with
   BodySlide) kept as an opt-in.
@@ -130,7 +130,7 @@ From [outfits](fo4_spikes.md#spike-4-outfits),
 | **Shine** too strong | same | Fixed |
 | **Body shape:** outfits fit vanilla FO4's shape only; no body-weight morphs, no body presets | not recorded before this doc | New, below |
 
-### A new finding: CBBE breaks today's bare skin
+### A new finding: CBBE breaks bare skin fitted to vanilla's body
 
 Checked 2026-11-07 against the user's installed CBBE 2.7.2 (MO2 mod
 `Caliente's Beautiful Bodies Enhancer -CBBE-`, enabled in the
@@ -178,14 +178,15 @@ and a one-off probe:
   `.ssf` (no dismemberment cuts, [human clothing](fo4_build_next.md#human-clothing)
   step 3). CBBE also ships its own `FemaleHands.nif` and hand textures.
 
-**Fix: fit to the body the game draws.** `outfit.body_fit()` now takes the
-body NIF (`body_nif`); the skin then takes that body's UVs, shape and
-edges. Measured on the lingerie, a prostitute outfit and the female vault
-suit:
+**Fix: fit to the body the game draws.** `outfit.body_fit()` takes the files
+to read the body from (`player_body.BodyFiles`); the skin then takes that
+body's UVs, shape and edges. Measured with the outfit code of 2026-11-12 on
+the lingerie, a prostitute outfit and the female vault suit (today's numbers
+are [below](#body-choice)):
 
 | Fit to | Skin UV error on CBBE's texture (median / p90) | Outfit gap to its body, p90 |
 |---|---|---|
-| Vanilla (today) | 0.25 / 0.76-0.80 | 1.2-3.3 |
+| Vanilla | 0.25 / 0.76-0.80 | 1.2-3.3 |
 | Installed CBBE `FemaleBody.nif` (10,729 vertices) | 0.0002 / 0.18-0.22 | 1.8-5.6 |
 | CBBE's reference `ShapeData\CBBE\CBBEBody.nif` (22,708, zero sliders) | 0.003-0.005 / 0.19-0.32 | 1.0-3.4 |
 
@@ -195,6 +196,94 @@ shape: it is the zero-slider base BodySlide adds presets to (a fit to a
 preset-built `FemaleBody.nif` would get the preset twice), it fits more
 closely, and its UV layout is the installed body's. The installed body
 is still read, to detect which UV layout wins.
+
+### <a id="body-choice"></a>The body choice as built (2026-12-25)
+
+Steps 1 and 2 of the [plan](#plan), for women. Checked offline and with
+tests; not built or played.
+
+- **The setting.** Setup's "Women's body" row, per source game: Fallout 4's
+  own (default) or CBBE, which can be picked once an enabled mod source
+  holds `Tools/BodySlide/ShapeData/CBBE/CBBEBody.nif`. It is stored as
+  `per_source.<game>.female_body` (`vanilla` or `cbbe`) in the app's
+  settings file. A build reads it from that file (`--mod-sources`), so a
+  game's DLC and mods follow the game's choice.
+- **What a build with CBBE changes** (`fo4_import/pipeline/player_body.py`):
+  women's worn outfits, both views, are fitted to CBBE's reference shape,
+  with the mod's own hands for the wrist, and women's
+  [race skins](fo4_look_races_plan.md#body) are drawn on CBBE's UVs over its
+  clean texture. Men, ground models, materials, records and FormIDs are the
+  same. CBBE's files are only read, never copied into the output.
+- **Cache keys.** The SHA-1 of the reference and the hands joins the worn
+  mesh's key, and with the diffuse's the race skin's. A vanilla build's keys
+  and bytes are what they were: 12 worn NIFs of 4 outfits compared.
+- **Rebuilds.** The build logs the choice as a question it asked, so another
+  choice, or CBBE leaving the mods, makes the plugin stale for "Rebuild what
+  changed".
+- **The warning.** The app (Setup, and the Convert screen's next step) and
+  the build log (`body warning:`) say so when the body the game will draw is
+  laid out unlike the one outfits are fitted to: median UV distance at the
+  same points over 0.05 (CBBE against vanilla: 0.14). CBBE chosen with no
+  CBBE in the mods stops the build. Only a loose `FemaleBody.nif` is seen,
+  which is how BodySlide writes it; one packed in a BA2 is not.
+- **Stretched triangles.** CBBE's 22,708-vertex shape has a few tiny
+  triangles stretched up to 7.6 times its median, which let our skin smear
+  across UV islands. The limit is now at most 2.5 times the median
+  (`outfit.STRETCH_CAP`); the vanilla bodies reach 2.23, so they keep theirs.
+
+**Measured.** Skin is drawn on the installed CBBE's texture; "off" is the
+share of skin over 0.05 away from the body's UV at the same point. The gap is
+to the body the outfit is fitted to. Fitted to vanilla and drawn on vanilla,
+11-15% is off (points across a UV seam), so CBBE's remainder is mostly that.
+
+| Outfit | View | UV error, vanilla fit (median / p90, off) | UV error, CBBE fit | Gap, vanilla to CBBE fit (median / p90) |
+|---|---|---|---|---|
+| Lingerie | 3rd | 0.2605 / 0.799, 89% | 0.0032 / 0.202, 20% | 0.52 / 1.60 to 0.46 / 1.75 |
+| | 1st | 0.1718 / 0.232 | 0.0015 / 0.180 | 0.38 / 0.93 to 0.29 / 0.67 |
+| Prostitute 01 | 3rd | 0.2527 / 0.763, 90% | 0.0047 / 0.286, 23% | 0.55 / 1.48 to 0.52 / 1.45 |
+| | 1st | 0.1718 | 0.0015 | 0.42 / 1.36 to 0.33 / 1.13 |
+| FO3 raider armor 01 (two skin shapes) | 3rd | 0.119 / 0.548; 0.2075 / 0.274 | 0.0052 / 0.190; 0.0002 / 0.177 | 0.76 / 2.16 to 0.79 / 2.26 |
+| | 1st | 0.0572; 0.2075 | 0.0018; 0.0002 | 0.53 / 2.14 to 0.46 / 2.18 |
+| Vault suit (no bare skin) | 3rd | - | - | 0.71 / 2.23 to 0.68 / 2.27 |
+| | 1st | - | - | 0.57 / 3.59 to 0.54 / 3.67 |
+
+- **Neck.** CBBE's neck edge is within 0.009 of vanilla's head; the fitted
+  outfits' is within 0.012.
+- **Wrists.** CBBE's body meets CBBE's own hands exactly but sits 0.58 from
+  vanilla's. CBBE installs its hands (third and first person), so the fit
+  uses those, and the outfits' wrists are within 0.018 of them. A player who
+  keeps vanilla's hands under CBBE gets that gap from CBBE itself.
+- **First person.** CBBE's first-person body has the same wrist edges and UV
+  layout as its third-person one.
+- **Race skin.** The FNV raider woman's diffuse drawn for CBBE follows CBBE's
+  texture (correlation 0.81) and not vanilla's (-0.11).
+- **Outfits it changes** (women's worn models, two NIFs each): New Vegas and
+  its DLC 183 (129 in the base game), Fallout 3 and its DLC 89 (55).
+- **Time.** 2-4 s a mesh against 0.6 s for vanilla, made once and kept.
+
+### <a id="cbbe-patch"></a>CBBE outfits as a patch over a finished build
+
+Only women's worn NIFs and race skin textures differ between the two
+choices, at the same paths, and no record does. So a mod of loose files
+loading over an already built plugin gives the same result as a rebuild:
+
+    py -3.14 -m tools.nif.outfit_test_mod <MO2 instance folder> --cbbe
+
+It finds CBBE in the instance's `mods` folder and reads each built
+`F3NV - *` mod's export from its build stamp. It writes `F3NV - CBBE Outfits`
+(New Vegas and its DLC and mods) and `F3NV - Fallout 3 CBBE Outfits` (both
+games ship outfits of the same names, so each has its own mod). `--game fnv`
+or `--game fo3` makes one, `--only <text>` a few outfits. It waits for a
+running build.
+
+- Turn on each game's mod only in that game's profile, below every other
+  F3NV mod in MO2's list, so it wins.
+- Set "Women's body" to CBBE as well, so later builds are fitted. Delete the
+  patch once a build has been made with it, or its files keep winning.
+- The files carry CBBE's shape: do not share them ([licensing](#licensing)).
+
+Checked on a made-up instance of 4 outfits and 2 race skins: the outfits are
+byte-identical to the fits measured above. Not run on the whole game.
 
 ## <a id="offer"></a>2. What CBBE and BodySlide offer
 
@@ -447,7 +536,7 @@ mod ([required mods](fo4_gui.md#required-mods)).
 | Body shape | vanilla, fixed | the player's BodySlide preset, via BodySlide projects |
 | Naked NPCs | FO4's painted underwear (drift from FNV, below) | the body's own (nude, or its underwear option); FNV underwear armor recommended |
 | Weights | A's: FNV's own, blended to the body's near the skin | same, with the chosen body's weights near the skin |
-| Seams | to vanilla's wrist and neck edges | to the chosen body's edges (CBBE keeps vanilla's hands; check) |
+| Seams | to vanilla's wrist and neck edges | to the chosen body's edges (CBBE brings its own hands) |
 
 ### Converting outfits to the chosen body
 
@@ -602,7 +691,7 @@ Fallout 4; an all-worlds profile loads both, so one character can travel
 
 Branch `claude/fo4-cbbe-bodyslide-152c33`; nothing deployed or played.
 
-- **Code:** `outfit.body_fit(..., body_nif=)` (fit to any body NIF);
+- **Code:** `outfit.body_fit()` on any body NIF;
   `fo4_import/nif/bodyslide.py` (`.osd` read/write, reference template
   reader, `conform`, `.osp` and group writers); tool
   `tools/nif/fo4_body_fit_check.py` (fit, write, measure, and optionally
@@ -640,7 +729,8 @@ picks the Body in the app, and keeps or picks a preset. The app can run
 BodySlide's command line for them; otherwise the Finished screen says
 which group to batch-build.
 
-1. **Know which body the game will draw (S).** A resolver that finds the
+1. **Know which body the game will draw (S). Built 2026-12-25
+   ([as built](#body-choice)).** A resolver that finds the
    body NIF and texture that win in the player's setup: the mod sources'
    loose files over the archive, in source order (the app's existing
    resolver, `fo4_import/app/files.py`). Record the result and its file
@@ -649,8 +739,8 @@ which group to batch-build.
    UV layout (CBBE), warn in the app and the build log: today that
    scrambles bare skin. Test: a fake mod folder holding a body NIF with
    moved UVs flips the warning.
-2. **Route 1: fit to the chosen body (M; the hook is built).**
-   `body_fit(body_nif=)` exists; wire it: the equipment stage passes the
+2. **Route 1: fit to the chosen body (M). Built 2026-12-25 for women
+   ([as built](#body-choice)), not played.** The equipment stage passes the
    chosen body's reference shape (for CBBE the `CBBE Body` template's
    `ShapeData\CBBE\CBBEBody.nif`, read from the player's install), and the
    body file's hash joins `body_reads` (the worn cache key). This alone
@@ -681,7 +771,7 @@ which group to batch-build.
    within float error). Then a curvy preset, with "Build Morphs" for
    LooksMenu. Play: a converted woman in an FNV outfit with a non-zero
    preset; a LooksMenu body morph on an NPC moves the outfit with the body.
-6. **The app (S-M).** The Body row, detection, Required mods entry, the
+6. **The app (S-M). The women's Body row and detection are built.** The Body row, detection, Required mods entry, the
    optional BodySlide run, and the Finished screen's instructions
    ([how the app offers it](#approach)). Test off screen, as the other
    screens are.
@@ -704,10 +794,8 @@ which group to batch-build.
   13 units off) may pull oddly under big sliders. Outfit Studio's usual fix
   is masking or brushing per outfit; ours would be a reduced conform
   weight with distance from the body. Measure on the dress and duster.
-- **Bare skin seams.** CBBE's neck differs from vanilla's (CBBE.esp
-  patches the player's head texture seam); whether CBBE's hands and wrist
-  edge match vanilla's is unverified. Route 1 seams to the chosen body's
-  edges, so FO4's own hands must match that body.
+- **Bare skin seams.** Measured ([as built](#body-choice)): CBBE's neck meets
+  vanilla's head, and its wrists meet its own hands, not vanilla's.
 - **Body updates.** A new CBBE version can change the body or sliders; the
   cache key on the body file's hash makes the converter refit, and the app
   should say "CBBE changed since the last build".
@@ -726,8 +814,8 @@ which group to batch-build.
    CBBE may be shared (for a future Wabbajack list).
 2. Does FO4's bone-scale weight (`MWGT`) move our outfits with the body?
    Check in play on a heavy and a thin converted NPC, vanilla body.
-3. CBBE's hands and wrist edge against vanilla's: measure (read-only)
-   before step 2.
+3. ~~CBBE's hands and wrist edge against vanilla's~~ Measured: 0.58 apart;
+   the fit uses CBBE's own hands ([as built](#body-choice)).
 4. Which underwear slot for FNV's underwear addon, so it neither hides
    nor is hidden by FO4 and mod items (checked against vanilla's slot use).
 5. The player's own body: the player's skin comes from FO4's race, which
@@ -739,8 +827,8 @@ which group to batch-build.
    is chosen, and 5.9.1's command-line build of our projects works.
 8. Does the reference-shape fit's remaining gap at the chest show in play
    (lingerie top, [results](#poc))?
-9. CBBE ships its own hands; does the wrist seam (fitted to CBBE's body
-   edge) meet them in play?
+9. The wrist seam meets CBBE's own hands within 0.018 on the meshes; does it
+   look right in play?
 10. Should one Body choice cover both sexes' defaults (CBBE plus vanilla
    men) as a preset in the app, to keep Setup short?
 

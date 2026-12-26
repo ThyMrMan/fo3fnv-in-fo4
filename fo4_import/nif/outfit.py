@@ -35,8 +35,8 @@ wrist shown past it (`pipboyon`: the player always wears one).
 Skin shapes (FNV's FaceGen shader flag) are drawn with FO4's body shader,
 material and textures, each vertex on the body texture at its nearest body
 point, so skin matches FO4's hands and head. A triangle stretched on the
-texture past the body's own most stretched one (its corners on distant
-parts of the texture) takes the UV mapping of the body triangle nearest
+texture past the body's own most stretched one, or past STRETCH_CAP (its
+corners on distant parts of the texture), takes the UV mapping of the body triangle nearest
 its centre instead. (FO4's own body in their place, as vanilla outfits draw
 bare skin, was tried and dropped: FNV's clothes are cut for FNV's body.)
 The first-person model is the arm
@@ -135,6 +135,8 @@ SEAM_REACH = 0.5
 LOOP_REACH = 2.0
 #: FO4 units over which a seam's move fades out inward (face.bake's neck blend).
 SEAM_BLEND = 3.0
+#: Most UV stretch taken as a body's own, over its median: vanilla's most stretched triangle is 2.23, CBBE's tiniest 7.6.
+STRETCH_CAP = 2.5
 #: Decimals positions are welded at when finding open edges (vertices split along UV seams).
 WELD_DECIMALS = 3
 #: Vanilla body segments (MaleBody.nif): left arm, torso, right arm, left leg, right leg; first person has five.
@@ -418,13 +420,13 @@ def strongest(dense: np.ndarray) -> tuple:
     return w / np.maximum(w.sum(1, keepdims=True), 1e-9), top
 
 
-def body_fit(export_dir: Path, sex: str, archives: Archives = None, body_nif: bytes = None) -> BodyFit:
-    """The fit of FNV's skeleton and body of `sex` onto FO4's, or onto body NIF `body_nif` (a body mod's, such as
-    CBBE's: its shape, UVs and edges).
+def body_fit(export_dir: Path, sex: str, archives: Archives = None) -> BodyFit:
+    """The fit of FNV's skeleton and body of `sex` onto FO4's body as `archives` give it (default the game's; a body
+    mod's shape, UVs, edges and hands: player_body.BodyFiles).
     See: docs/fork/fo4_bodies_cbbe.md#bare-skin
     """
     archives = archives or game_archives()
-    body = nif_file.read(body_nif or archives.read(FO4_BODIES[sex]))
+    body = nif_file.read(archives.read(FO4_BODIES[sex]))
     raw = next(b for kind, b in body.blocks if kind == 'BSSubIndexTriShape')
     shape = read_tri_shape(Reader(raw))
     nodes, data = shape_bones(body, shape)
@@ -447,7 +449,8 @@ def body_fit(export_dir: Path, sex: str, archives: Archives = None, body_nif: by
     samples = surface(points, tris)
     fit = BodyFit(moves, np.zeros((0, 3)), np.zeros((0, 3)), body, bones, nodes, bind, weights, samples, tris,
                   shape['shader'], np.array([v['uv'] for v in shape['vertices']], float), points)
-    fit.stretch = float(uv_stretch(points, fit.uv, tris).max())
+    stretch = uv_stretch(points, fit.uv, tris)
+    fit.stretch = min(float(stretch.max()), STRETCH_CAP * float(np.median(stretch)))
     fit.targets = bone_targets(HUMAN, parents, bones)
     fit.skin_surface = [with_parts(points, tris, weights, hands)] + [
         _neck_surface(part, bones, below(skeleton_nif, HEAD_BONE)) for part in heads]

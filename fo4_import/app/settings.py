@@ -25,6 +25,8 @@ SOURCES = {'falloutnv': 'FalloutNV', 'fallout3': 'Fallout3'}
 MOD_TAGS = {'falloutnv': 'FNV', 'fallout3': 'FO3'}
 GAMES = ('fallout4', 'falloutnv', 'fallout3')
 OUTPUT_KINDS = ('folder', 'zip')
+#: The bodies women's outfits can be fitted to, the default first (female_body).
+FEMALE_BODIES = ('vanilla', 'cbbe')
 #: Where a source's replacement file lives: in the work folder, in its output folder, or a path of the user's.
 REPLACEMENT_PLACES = ('work', 'output', 'custom')
 #: The work folder when none is chosen: beside the app folder, so a new release unpacked next to it finds it.
@@ -186,6 +188,16 @@ def texture_packs(settings: dict, source: str) -> list:
     See: docs/fork/fo4_gui.md#texture-packs
     """
     return [Path(pack['folder']) for pack in pack_entries(settings) if source in pack['games']]
+
+
+def female_body(settings: dict, source: str) -> str:
+    """The body `source`'s women's outfits are fitted to (FEMALE_BODIES); kept out of defaults() and check().
+    See: docs/fork/fo4_bodies_cbbe.md#body-choice
+    """
+    chosen = settings['per_source'][source].get('female_body', FEMALE_BODIES[0])
+    if chosen not in FEMALE_BODIES:
+        raise ValueError(f"{source}: women's body {chosen!r} is not one of {FEMALE_BODIES}")
+    return chosen
 
 
 def mod_sources(settings: dict) -> list:

@@ -17,10 +17,10 @@ from core.process_job import CpuWatch
 from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.app.stages import REPO
 from fo4_import.base import release
-from fo4_import.pipeline import eta
+from fo4_import.pipeline import eta, player_body
 
-#: Output lines worth repeating on the Finished screen: replacement fallbacks and errors.
-WARNING_MARKS = ('replacements:', 'Traceback', 'Error', 'ERROR', 'FAILED')
+#: Output lines worth repeating on the Finished screen: replacement fallbacks, a body mismatch and errors.
+WARNING_MARKS = ('replacements:', player_body.WARNING, 'Traceback', 'Error', 'ERROR', 'FAILED')
 #: Seconds without a log line before the activity line counts the quiet; cores below IDLE_CORES count as idle.
 QUIET_SECONDS, IDLE_CORES = 5, 0.05
 
