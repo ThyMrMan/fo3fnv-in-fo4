@@ -67,35 +67,39 @@ def written(paths, data_dir: Path) -> dict:
 
 
 def skin_face(face: facegen_skin.Face) -> tuple:
-    """facegen_skin.skin_face's (FormID, QNAM RGB, report lines) and why the work cache could not give it ('' when
-    it did): its files written from there when an entry for its inputs is current, else drawn and kept."""
+    """facegen_skin.skin_face's (FormID, QNAM RGB, report lines, normal maps) and why the work cache could not give it
+    ('' when it did): its files written from there when an entry for its inputs is current, else drawn and kept."""
     worker = facegen_skin.shared()
     src, data_dir, inputs = worker['src'], worker['data'], face_inputs(face)
     kept = work_cache.lookup(SITE, __name__, inputs)
     why = miss_reason(src, SITE, inputs, kept) or moved(kept[1])
     if not why:
-        files, qnam, lines = kept[2:]
+        files, qnam, lines, normals = kept[2:]
         for rel, data in files.items():
             (data_dir / rel).parent.mkdir(parents=True, exist_ok=True)
             (data_dir / rel).write_bytes(data)
-        return face.form_id, np.array(qnam), lines, ''
+        return face.form_id, np.array(qnam), lines, normals, ''
     make = functools.partial(file_access.opened, functools.partial(ran_while, functools.partial(
         facegen_skin.skin_face, face)))
-    (((form_id, qnam, lines), ran), reads, writes), records = reading(src, make)
-    value = (records, outside(reads, src), written(writes, data_dir), np.asarray(qnam).tolist(), lines)
+    (((form_id, qnam, lines, normals), ran), reads, writes), records = reading(src, make)
+    value = (records, outside(reads, src), written(writes, data_dir), np.asarray(qnam).tolist(), lines, normals)
     work_cache.store_latest(SITE, __name__, (inputs[0], face.form_id), inputs, value, ran)
-    return form_id, qnam, lines, why
+    return form_id, qnam, lines, normals, why
 
 
 def skin(job: tuple, faces: list) -> list:
-    """Write every face's skin, FaceGeom and skin tone (skin_face; tones patched into the plugin); report lines.
+    """Write every face's skin, FaceGeom and skin tone (skin_face; tones patched into the plugin), then the normal maps
+    they share, each once; report lines.
     Faces with their own face set come last: a worker's entries also list the code its earlier faces ran.
     See: docs/fork/fo4_facegen_plan.md#skin-misses
     """
     done = facegen_skin.pool(job, skin_face, sorted(faces, key=lambda face: face.own))
     edits = {fid: facegen_skin.tone_edit(qnam, job[3]) for fid, qnam, *_ in done}
     facegen_skin.patch(job[1] / facegen_skin.reader(job), facegen_skin.full_ids(job, edits))
+    normals = {name: region for *_, shared, _ in done for name, region in shared.items()}
+    if normals:
+        facegen_skin.write_normals(facegen_skin.sources(job[1] / facegen_skin.reader(job), job[1]), job[1], normals)
     misses = collections.Counter(why for *_, why in done if why)
-    return ([f'{fid:08X} {line}' for fid, _, lines, _ in done for line in lines]
+    return ([f'{fid:08X} {line}' for fid, _, lines, *_ in done for line in lines]
             + [f'faces skinned: {len(done)} ({len(done) - misses.total()} from the work cache)']
             + [f'  work cache missed {count}: {why}' for why, count in misses.most_common()])

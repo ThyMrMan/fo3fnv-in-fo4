@@ -25,7 +25,7 @@ from fo4_import.spike import items as I
 from fo4_import.spike import npcs as N
 from fo4_import.spike import replacements as RP
 from fo4_import.spike.gun_choice import Choice
-from fo4_import.spike.item_meshes import neck_slots
+from fo4_import.spike.item_meshes import SEXES, ItemMeshes, neck_slots
 from fo4_import.spike.weapon_mods import ZOOMS
 from record_convert.base.plugin_reader import subrecords
 
@@ -294,6 +294,47 @@ def test_an_armor_no_fnv_mesh_path_takes_is_counted_by_why():
     assert E._on_template({**worn, 'BMDT.BipedFlags': '1538'}) == 'headgear not on the head'
     assert E._on_template({**worn, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
     assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x20400)}) == 'other slots'
+
+
+@pytest.mark.parametrize('own', ['Male', 'Female'])
+def test_a_sex_without_a_worn_model_wears_the_others(own, tmp_path, monkeypatch):
+    """A piece with one sex's model is headgear or an outfit on both, whichever sex it is.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    meshes, both = ItemMeshes(tmp_path), dict.fromkeys(SEXES, 'x.nif')
+    monkeypatch.setattr(meshes, 'on_head', lambda model, sex: (True, None))
+    monkeypatch.setattr(meshes, 'rigid', lambda model: False)
+    monkeypatch.setattr(meshes, '_above_hair', lambda slots, models: False)
+    piece = {f'{own}.BipedModel.MODL': 'x.nif'}
+    assert meshes.headgear({**piece, 'BMDT.BipedFlags': '1538'}) == ((30, 46), False, both)
+    assert meshes.outfit({**piece, 'BMDT.BipedFlags': '4'}) == (None, both)
+    assert E._on_template({**piece, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
+    assert meshes.outfit({'BMDT.BipedFlags': '4'}) is None
+
+
+@pytest.mark.parametrize('own, sig', [('male', b'MODS'), ('female', b'MO3S')])
+def test_a_borrowed_model_brings_its_alternate_textures(own, sig, tmp_path, monkeypatch):
+    """Both sexes and the ground model of a piece with one sex's model take that sex's swap, one record written.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    written, model = [], tmp_path / 'x.nif'
+    write_new(model, b'nif')
+    monkeypatch.setattr(E, 'cached', lambda *a: {0: 'materials\\plain.bgsm'})
+    monkeypatch.setattr(E, 'swapped_material', lambda *a: f'materials\\{a[3]}.bgsm')
+    eq = E.Equipment.__new__(E.Equipment)
+    eq.swaps, eq.fnv = set(), {1: {'alternates': {sig: [(0, 'outcast')]}}}
+    eq.meshes, eq._static = SimpleNamespace(path=lambda m: model), lambda m: (m, b'static')
+    eq.builder = SimpleNamespace(
+        export_dir=tmp_path, data_dir=tmp_path, counts=collections.Counter(), ground_mesh=lambda m: ('g.nif', None),
+        writer=SimpleNamespace(derive_formid=lambda site, key: {'00000001 ' + sig.decode(): 0x0300F00D}[key],
+                               add_record=lambda *a: written.append(a)))
+    write_new(tmp_path / 'Meshes' / 'g.nif', b'ground')
+    rec = {'EditorID': 'Helm', f'{own.title()}.BipedModel.MODL': 'x.nif'}
+    assert eq._worn_swaps(1, rec, dict.fromkeys(SEXES, 'x.nif')) == [0x0300F00D] * 2
+    assert eq._world_model(1, rec)[b'MO2S'] == struct.pack('<I', 0x0300F00D) and len(written) == 1
+    both = {f'{sex.title()}.BipedModel.MODL': 'x.nif' for sex in SEXES}
+    assert eq._worn_swaps(1, both, dict.fromkeys(SEXES, 'x.nif')) == [
+        0x0300F00D if sex == own else None for sex in SEXES]
 
 
 def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():

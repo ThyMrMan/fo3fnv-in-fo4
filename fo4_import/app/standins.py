@@ -17,6 +17,7 @@ from fo4_import.nif.convert_static import PREFIX
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.creatures import skeleton_folder
 from fo4_import.spike.equipment import default_entry
+from fo4_import.spike.item_meshes import SEXES, worn_models
 from fo4_import.spike.replacements import creature_entry
 from fo4_import.spike.weapon_routes import attack_gear, own_gun
 
@@ -81,9 +82,9 @@ def source_forms(export_dir: Path, category: str, placed: Counter) -> list:
 
 
 def source_model(rec: dict) -> str:
-    """A record's model: an armor's male worn (else world) model, else MODL."""
+    """A record's model: an armor's worn (else world) model, else MODL."""
     if rec.get('Signature') == 'ARMO':
-        return rec.get('Male.BipedModel.MODL') or rec.get('Male.WorldModel.MODL', '')
+        return worn_models(rec)[SEXES[0]] or rec.get('Male.WorldModel.MODL', '')
     return rec.get('Model.MODL', '')
 
 

@@ -4,9 +4,11 @@ patches and hair morph copying."""
 import struct
 
 import numpy as np
+from PIL import Image
 
 from asset_convert.character.facegen_tri import TriFile
-from fo4_import.face import hair_morphs, npc_skin, presets, proportions, slider_fit
+from asset_convert.texture.image_transcode import encode_dds
+from fo4_import.face import hair, hair_morphs, npc_skin, presets, proportions, slider_fit
 from fo4_import.spike import facegen_skin
 from fo4_import.spike.face_fit import record_subrecords
 from record_convert.base.plugin_reader import subrecords
@@ -98,6 +100,21 @@ def test_the_rear_head_island_holds_its_uvs_and_moves_them_into_the_cut():
     assert (moved > 0).all() and (moved < 1).all()
     crop = npc_skin.cut(np.zeros((2048, 2048, 4), np.uint8), (lo, hi))
     assert crop.shape[0] == crop.shape[1] == round((hi - lo)[0] * 2048)
+
+
+def test_the_rear_heads_normal_map_is_the_bodys_own_region(tmp_path):
+    """The cut normal map holds the body map's region, resized; its name is one for a path however it is written,
+    and another for another region."""
+    box = (0.5, 0.5), (0.75, 0.75)
+    body = np.zeros((1024, 1024, 4), np.uint8)
+    body[512:768, 512:768] = 200
+    name = npc_skin.shared_normal('Actors/Body_n.dds', box, 'face\\P.esp')
+    assert name == npc_skin.shared_normal('actors\\body_N.DDS', box, 'face\\P.esp')
+    assert name != npc_skin.shared_normal('Actors/Body_n.dds', ((0.0, 0.0), (0.25, 0.25)), 'face\\P.esp')
+    assert name.startswith(f'face\\P.esp\\{npc_skin.SHARED_REAR}')
+    npc_skin.write_normals(lambda path: encode_dds(Image.fromarray(body, 'RGBA')), tmp_path, {name: ('body', box)})
+    out = hair.image((tmp_path / name.replace('\\', '/')).read_bytes())
+    assert out.shape[:2] == (npc_skin.REAR_SIZE,) * 2 and abs(out[..., :2].astype(int) - 200).max() <= 8
 
 
 def _record(*pairs) -> bytearray:

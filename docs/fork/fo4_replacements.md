@@ -309,11 +309,30 @@ An armor FNV gives no world model takes one from its worn mesh
 (`nif/ground_model.py`): the static conversion in bind pose, without caps,
 bare skin or the Pip-Boy wrist, stood on the origin, in a convex box on the
 body settings of `armor\raiderarmor04\hatgo.nif` (both games ship it).
-Alternate worn textures go on it. The two FNV pieces with no worn model
-either (`OutfitCass`, `CassHat`; Dead Money has two such hologram outfits)
-keep the template's. Over FO3, FNV and their DLCs, 52 pieces have a worn mesh
-and no world model; 11 have neither. `stats`-mode pieces (children's) keep the template's as
+Alternate worn textures go on it. Over FO3, FNV and their DLCs, 56 pieces have
+a worn mesh and no world model (4 of them a [women's one](#one-sex-armor)
+only); 7 have neither and keep the template's. `stats`-mode pieces (children's) keep the template's as
 everything else of theirs is.
+
+<a id="one-sex-armor"></a>**Armor with one sex's model (#353, not played).**
+FNV gives most hats and suits a men's worn model only, and draws women in it
+(`TESBipedModelForm::SetBipedModel`). Five pieces have a women's only:
+`OutfitCass`, `CassHat`, and Dead Money's `nvdlc01starletHologramoutfit`,
+`nvdlc01Scarlethologramoutfit` and `nvdlc01starletSkeleton`. They counted as
+having no worn model, so Cass and Vera Keyes wore the template's Fallout 4
+clothes. `item_meshes.worn_models` now gives either sex the other's model when
+it has none, fitted to its own body, and the ground model comes from it too.
+FNV shows a man nothing in such a piece; no man in either game wears one.
+
+The borrowed model brings its alternate textures (#357, not played): FNV hands
+over the whole `TESModelTextureSwap`, so `item_meshes.model_sexes` says whose
+model and textures each sex wears. Before, women got the men's mesh in its
+plain colors. In the games and their DLC 27 pieces change (FO3 13, Operation
+Anchorage 6, Mothership Zeta 1, FNV 6, Dead Money 1): Outcast power armor and
+helmets, the T-51b, Tesla and Talon helmets, three head wraps and Three Dog's,
+the NCR MP helmet. Two of FO3's are worn by nobody and not built; YUP has 2 more. Both sexes and
+the ground model name one MSWP, now written once: the child's police hat had
+its record twice in FalloutNV.esm and in Fallout3.esm, with the same content.
 
 Measured over all 695 FO3/FNV armor pieces: 17 newly convert, 0 others
 change rule, headgear, body path or fallback. Their look: FNV's mesh on the

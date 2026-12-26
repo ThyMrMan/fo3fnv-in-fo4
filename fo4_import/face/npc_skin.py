@@ -11,7 +11,8 @@
 - Rear head: its own texture of FNV's colour (skin_seams.rear_texture) on the
   race skin's body (clean, as under an outfit), cut to the part's UV island at
   REAR_SIZE, the shape's UVs moved onto it, drawn with the skin tone; only the
-  FaceGeom names it.
+  FaceGeom names it. Its normal map is the race skin's own, cut the same way:
+  one file (SHARED_REAR) for everyone with that skin and part.
 - Shine (own face sets): face and rear head specular maps from FNV's skin
   (skin_seams.shine_texture).
 - Relief (a race with its own head normal map): the race's relief over the stock
@@ -21,6 +22,7 @@ See: docs/fork/fo4_facegen_plan.md#build-faces
 """
 
 import functools
+import hashlib
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,8 +38,10 @@ from fo4_import.nif import file as nif_file
 
 #: The rear head texture's size: its UV island (268 x 375 texels of the 2048 body texture) at about 1.5 x.
 REAR_SIZE = 512
-#: The texture set slot of the specular map.
-SPECULAR = 7
+#: The texture set slots of the normal and specular maps.
+NORMAL, SPECULAR = 1, 7
+#: How the names of the rear head normal maps start, which a plugin's NPCs share; an NPC's own files start with its id.
+SHARED_REAR = 'rear_'
 
 
 @dataclass
@@ -141,7 +145,8 @@ def face_relief(skin: Skin, normal: Path, face_geo: tuple, seam) -> str:
 
 def skinned(skin: Skin, nif_bytes: bytes, folder: Path, stem: str, rear_name: tuple) -> tuple:
     """Write the NPC's skin (module doc): its face textures `folder`/`stem`_* in place, its rear head's at
-    `rear_name` = (Textures folder, path under it without the `_d.dds`); (FaceGeom NIF bytes, QNAM RGB, lines)."""
+    `rear_name` = (Textures folder, path under it without the `_d.dds`); (FaceGeom NIF bytes, QNAM RGB, lines,
+    rear_head's normal maps)."""
     face_geo, seam = face_shape(nif_bytes), seam_tree(nif_bytes)
     diffuse = folder / f'{stem}_d.dds'
     if skin.own:
@@ -153,8 +158,8 @@ def skinned(skin: Skin, nif_bytes: bytes, folder: Path, stem: str, rear_name: tu
     lines = [] if shine_neck is None else [face_shine(skin, folder / f'{stem}_s.dds', face_geo, shine_neck)]
     lines += [] if skin.relief is None else [face_relief(skin, folder / f'{stem}_msn.dds', face_geo, seam)]
     neck = (seam, (skin.template, qnam), None if skin.own else (face_geo[1], skin.neck))
-    nif = rear_head(skin, nif_bytes, (face_geo[0], neck, whole, shine_neck), rear_name)
-    return nif, qnam, lines
+    nif, normals = rear_head(skin, nif_bytes, (face_geo[0], neck, whole, shine_neck), rear_name)
+    return nif, qnam, lines, normals
 
 
 def island(uv: np.ndarray, size: int) -> tuple:
@@ -168,7 +173,7 @@ def island(uv: np.ndarray, size: int) -> tuple:
 
 def cut(rgba: np.ndarray, box: tuple) -> np.ndarray:
     """`rgba`'s (square) region `box`."""
-    (c0, r0), (c1, r1) = (np.round(corner * rgba.shape[0]).astype(int) for corner in box)
+    (c0, r0), (c1, r1) = (np.round(np.multiply(corner, rgba.shape[0])).astype(int) for corner in box)
     return rgba[r0:r1, c0:c1]
 
 
@@ -181,13 +186,28 @@ def write_rear(rgba: np.ndarray, like: bytes, where: tuple) -> str:
     return name
 
 
-def rear_head(skin: Skin, nif_bytes: bytes, place: tuple, rear_name: tuple) -> bytes:
-    """The FaceGeom with each skin-tint part (the rear head) on its own textures, cut to its UV island, and drawn
-    with the skin tone. `place` = (face points, neck as rear_texture takes it, whole scale or None, the neck as
+def shared_normal(path: str, box: tuple, folder: str) -> str:
+    """The name of region `box` of normal map `path` under `folder`.
+    See: docs/fork/fo4_facegen_plan.md#rear-relief
+    """
+    key = f'{path.lower().replace("/", chr(92))} {np.round(box, 6).tolist()}'
+    return f'{folder}\\{SHARED_REAR}{hashlib.sha1(key.encode()).hexdigest()[:8]}_n.dds'
+
+
+def write_normals(read, root: Path, normals: dict) -> None:
+    """Write rear_head's `normals` under `root`; `read`(path) gives the body's."""
+    for name, (path, box) in normals.items():
+        body = read(path)
+        write_rear(cut(hair.image(body), box), body, (root, name))
+
+
+def rear_head(skin: Skin, nif_bytes: bytes, place: tuple, rear_name: tuple) -> tuple:
+    """(The FaceGeom with each skin-tint part (the rear head) on its own textures, cut to its UV island, and drawn
+    with the skin tone; {its normal map's path: (the body's, region)}, for write_normals). `place` = (face points, neck as rear_texture takes it, whole scale or None, the neck as
     shine_texture takes it or None to copy the race skin's specular map)."""
     frame, neck, whole, shine_neck = place
     root, name = rear_name
-    nif = nif_file.read(nif_bytes)
+    nif, normals = nif_file.read(nif_bytes), {}
     for i, (kind, raw) in enumerate(list(nif.blocks)):
         sh = nif.blocks[hair.shader_index(raw)][1] if kind in facegeom.SHAPES and isinstance(raw, bytes) else None
         if not isinstance(sh, dict) or sh.get('skin_tint') is None:
@@ -201,9 +221,11 @@ def rear_head(skin: Skin, nif_bytes: bytes, place: tuple, rear_name: tuple) -> b
         if shine_neck is not None:
             spec = skin_seams.shine_texture(spec, part, frame, skin.colour[0], skin.shine, shine_neck)
         textures[SPECULAR] = write_rear(spec, skin.rear[1], (root, f'{name}_s.dds'))
+        shared = shared_normal(textures[NORMAL], box, name.rpartition('\\')[0])
+        normals[shared], textures[NORMAL] = (textures[NORMAL], tuple(map(tuple, box))), shared
         nif.blocks[i] = (kind, with_uvs(raw, part[1]))
         sh['skin_tint'] = (*(np.round(neck[1][1] * 255) / 255).tolist(), sh['skin_tint'][3])
-    return nif_file.write(nif)
+    return nif_file.write(nif), normals
 
 
 def tone_scale(qnam: np.ndarray, current: bytes) -> np.ndarray:

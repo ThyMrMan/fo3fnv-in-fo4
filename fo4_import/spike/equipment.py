@@ -48,11 +48,12 @@ from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
 from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, ItemMeshes, accessory_slots,
-                                          biped_flags, runner)
+                                          biped_flags, model_sexes, runner, worn_models)
 from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
                                          paced)
 from fo4_import.spike.weapon_checks import WeaponChecks
 from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear, own_gun
+from fo4_import.spike.creature_gear import ROUTE as GEAR_ROUTE, CreatureGear
 from fo4_import.spike.aim_models import AimModels
 from fo4_import.spike.weapon_vats import WeaponVats
 from fo4_import.spike.fists import Fists
@@ -117,7 +118,7 @@ HANDS = 0x8 | 0x10
 #: FO4 armor addon model subrecords: third person male, female; first person male, female.
 THIRD_PERSON, FIRST_PERSON = (b'MOD2', b'MOD3'), (b'MOD4', b'MOD5')
 #: FNV ARMO alternate textures: male worn, male world, female worn model.
-FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP = b'MODS', b'MO2S', b'MO3S'
+FNV_WORLD_SWAP, FNV_WORN_SWAP = b'MO2S', dict(zip(SEXES, (b'MODS', b'MO3S')))
 #: FO4 model subrecord -> the material swap subrecord after it.
 SWAP_OF = {b'MOD2': b'MO2S', b'MOD3': b'MO3S', b'MOD4': b'MO4S', b'MOD5': b'MO5S'}
 #: Localized subrecords: Fallout4.esm stores a string ID, a copy the text.
@@ -151,7 +152,7 @@ def _on_template(rec: dict) -> str:
     """Why no FNV-mesh path takes FNV armor `rec`: no worn model, headgear not drawn on the head, a rigid upper
     body, or slots neither headgear nor upper body."""
     flags = int(rec.get('BMDT.BipedFlags', 0))
-    if not rec.get('Male.BipedModel.MODL'):
+    if not worn_models(rec)[SEXES[0]]:
         return 'no FNV worn model'
     if headgear.slots(flags):
         return 'headgear not on the head'
@@ -216,7 +217,7 @@ def _fnv_fields() -> dict:
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
                                 **record_flags(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
-                                               for sig in (FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP)
+                                               for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values())
                                                if first_sub(rec.body, sig)}}
     return out
 
@@ -282,17 +283,18 @@ class Equipment:
         """Index the Fallout4.esm templates the table names, their strings and FNV's dropped fields."""
         self.builder, self.fnv, self.strings, self.table = builder, _fnv_fields(), strings.fallout4(), builder.table
         self.meshes, self.statics, self.poses, self.worn_paths = ItemMeshes(builder.export_dir, player_body.files()), {}, {}, {}
-        self.ahead = set()
+        self.ahead, self.gear = set(), CreatureGear(self._write_gear)
         self.guns = Guns(builder, self.strings)
         self.melee = MeleeAnims(builder, self.guns)
         self.fists = Fists(builder.export_dir, builder.data_dir, lambda *made: self.meshes.worn_body(*made, SEXES[0], False))
         self.weapon_mods = WeaponMods(builder, self.guns.mods)
         self.by_anim = {kind: set() for kind in WEAPON_ANIM_LISTS}
-        self.weapon_ammo, self.creature_guns, self.fired = {}, {}, {}
+        self.weapon_ammo, self.creature_guns, self.fired, self.swaps = {}, {}, {}, set()
         rules = self.table.rules
         wanted = {r.edid for r in [*self.table.values(), *(e for _, e in rules.armor), *rules.weapon.values()]
                   if r.base and r.mode != 'item'}
-        self.routes = WeaponRoutes(self.table, export_records(builder.export_dir, 'WEAP'), builder.counts)
+        self.routes = WeaponRoutes(self.table, export_records(builder.export_dir, 'WEAP'), builder.counts,
+                                   self.fists.models)
         self.checks = WeaponChecks(self.guns)
         self.vanilla, self.addons = {}, {}
         for rec, _ in walk(builder.fo4, b'WEAP', b'ARMO', b'ARMA'):
@@ -301,6 +303,8 @@ class Equipment:
                 self.addons[rec.form_id] = subs
             elif _edid(subs) in wanted:
                 self.vanilla[_edid(subs)] = subs
+            if rec.sig == b'WEAP' and rec.flags & NON_PLAYABLE_RECORD:
+                self.vanilla[_edid(subs)], self.gear.names[rec.form_id] = subs, _edid(subs)
         self.ammo_mods = AmmoMods(builder)
         self.condition = Condition(builder, self.weapon_mods.condition_marks, self.weapon_mods.regen_marks)
         self.vats, self.aims = WeaponVats(builder), AimModels(builder)
@@ -443,12 +447,22 @@ class Equipment:
         return list({repr(job): job for job in jobs}.values())
 
     def weap(self, fnv: int, rec: dict) -> 'int | None':
-        """The FO4 weapon for FNV WEAP `rec` (_weapon), listed under its FNV animation type (anim_lists)."""
+        """The FO4 weapon for FNV WEAP `rec` (_weapon), listed under its FNV animation type (anim_lists); None for a
+        creature's built-in one, which `gear` keeps for scripts and lists (Items.form)."""
+        if self.routes.gear(rec):
+            fid = self.builder.items.gear[fnv] = self.builder.writer.derive_formid(SITES['WEAP'], fnv)
+            self.gear.keep(fnv, rec, fid, self.builder)
+            return None
         self._make_ahead('WEAP', self._weapon_jobs)
         fid = self._weapon(fnv, rec)
         if fid is not None and int(rec.get('DNAM.FalloutAnimType', -1)) in self.by_anim:
             self.by_anim[int(rec['DNAM.FalloutAnimType'])].add(fid)
         return fid
+
+    def _write_gear(self, fnv: int, rec: dict, entry: Replacement) -> None:
+        """Write creature gear `rec` (FormID `fnv`) on `entry`."""
+        self.routes.decided[fnv] = entry
+        self._weapon(fnv, rec)
 
     def anim_list(self, name: str) -> 'int | None':
         """Weapon list `name`'s FormID (WEAPON_ANIM_LISTS); None for another name."""
@@ -475,10 +489,9 @@ class Equipment:
         See: docs/fork/fo4_weapon_routes_plan.md#order
         """
         entry, found = self._entry(rec), self.routes.listed(rec)
-        how = found[1] if found else 'type rule'
+        how = found[1] if found else GEAR_ROUTE if int(rec['FormID'], 16) in self.gear.made else 'type rule'
         if not own_gun(rec) or (entry is not None and entry.mode != 'fnv'):
-            self.routes.note(rec, how if entry else 'left out (attack gear)' if attack_gear(rec) else 'no rule',
-                             entry.edid if entry else '')
+            self.routes.note(rec, how if entry else 'no rule', entry.edid if entry else '')
             return entry, None
         chosen = self.guns.choose(rec, entry.edid if entry else None, entry.mods if entry else ())
         if chosen is None:
@@ -541,7 +554,7 @@ class Equipment:
             copy = self._hit_effect(rec, self._copy(rec, data, [], OWN_MODEL_DROPPED))
             return self._write('WEAP', fnv, with_keywords(copy, marks))
         templates = (self.guns.templates(fnv, rec, chosen[0], source, chosen[2], own is not None) if chosen
-                     else self.guns.with_mods(source, entry.mods) if entry.mods
+                     else [] if fnv in self.gear.made else self.guns.with_mods(source, entry.mods) if entry.mods
                      else self.guns.default_only(source))
         templates = self.guns.own_projectile(fnv, rec, templates) if own is not None and templates else templates
         data.update({**self.guns.anim_keywords(fnv, source), **self.guns.body(fnv)} if chosen else {})
@@ -551,18 +564,22 @@ class Equipment:
     def _gun(self, fnv: int, rec: dict, template: dict, dnam: bytearray) -> tuple:
         """({sig: body}, FO4 projectile or None) of gun copy `dnam` (filled in): FNV's magazine, ammo, projectile.
         A creature gun (its template not playable) keeps its magazine, 0 in every vanilla one (it never reloads), and
-        takes FNV's min/max range; its equip slot is kept in `creature_guns`. No gun loses damage out of range.
+        takes FNV's min/max range; its equip slot is kept in `creature_guns`, but not `gear`'s, which takes FNV's
+        projectile and the template's ammo. No gun loses damage out of range.
         See: docs/fork/fo4_pipeline.md#no-falloff"""
-        data, own = {}, None
+        data, own, gear = {}, None, fnv in self.gear.made
         struct.pack_into('<f', dnam, DNAM_OUT_OF_RANGE, NO_FALLOFF)
-        if not struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & FO4_NOT_PLAYABLE:
+        creature = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & FO4_NOT_PLAYABLE
+        if not creature:
             struct.pack_into('<H', dnam, DNAM_CAPACITY, magazine_shots(rec))
-            if b'FNAM' in template:
-                own, data[b'FNAM'] = self.builder.projectiles.gun(rec), self.builder.projectiles.fnam(template[b'FNAM'], rec)
-        else:
+        elif 'ranges' in self.fnv.get(fnv, {}):
+            struct.pack_into('<2f', dnam, DNAM_RANGES, *self.fnv[fnv]['ranges'])
+        if b'FNAM' in template and (gear or not creature):
+            own, data[b'FNAM'] = self.builder.projectiles.gun(rec), self.builder.projectiles.fnam(template[b'FNAM'], rec)
+        if gear:
+            return data, own
+        if creature:
             self.creature_guns[fnv] = struct.unpack('<I', template.get(b'ETYP', bytes(4)))[0]
-            if 'ranges' in self.fnv.get(fnv, {}):
-                struct.pack_into('<2f', dnam, DNAM_RANGES, *self.fnv[fnv]['ranges'])
         ammo = self.fnv.get(fnv, {}).get('ammo')
         made = self.builder.items.item(ammo) if ammo else None
         if made is not None and fnv in self.creature_guns:
@@ -709,9 +726,9 @@ class Equipment:
         return {b'BOD2': _bod2(slots), **self._world(fnv, rec, addon)}
 
     def _worn_swaps(self, fnv: int, rec: dict, models: dict) -> list:
-        """Per sex, _swap() of `rec`'s worn alternates on `models` {sex: FNV model}."""
-        return [self._swap(fnv, rec, sig, self._static(models[sex])[1], models[sex])
-                for sex, sig in zip(SEXES, (FNV_MALE_SWAP, FNV_FEMALE_SWAP))]
+        """Per sex, _swap() of the alternates of `rec` on its model in `models`."""
+        return [self._swap(fnv, rec, FNV_WORN_SWAP[whose], self._static(models[sex])[1], models[sex])
+                for sex, whose in model_sexes(rec).items()]
 
     def _world(self, fnv: int, rec: dict, addon: int) -> dict:
         """Addon `addon` and _world_model() (none: the template's stays, counted)."""
@@ -727,9 +744,9 @@ class Equipment:
         """
         world, sig, out = rec.get('Male.WorldModel.MODL'), FNV_WORLD_SWAP, {}
         path, bounds = self.builder.mesh(world) if world else ('', None)
-        worn = rec.get('Male.BipedModel.MODL')
+        worn = worn_models(rec)[SEXES[0]]
         if not world and worn:
-            world, sig = worn, FNV_MALE_SWAP
+            world, sig = worn, FNV_WORN_SWAP[model_sexes(rec)[SEXES[0]]]
             path, bounds = self.builder.ground_mesh(worn)
             self.builder.counts["ARMO on a ground model from FNV's worn mesh"] += bool(path)
         if not path:
@@ -788,7 +805,7 @@ class Equipment:
         return {b'BOD2': bod2, **world} if neck else world
 
     def _swap(self, fnv: int, rec: dict, sig: bytes, static: bytes, model: str) -> 'int | None':
-        """The MSWP (made once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
+        """The MSWP (written once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
         static NIF `static`): each listed shape's material to a copy with the texture set's maps; None without."""
         alternates = self.fnv.get(fnv, {}).get('alternates', {}).get(sig)
         fnv_path = self.meshes.path(model)
@@ -800,8 +817,10 @@ class Equipment:
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITES['MSWP'], f'{fnv:08X} {sig.decode()}')
-        self.builder.writer.add_record('MSWP', R.pack_mswp(fid, f'FNV_MS_{rec["EditorID"]}_{sig.decode()}', pairs))
-        self.builder.counts['MSWP'] += 1
+        if fid not in self.swaps:
+            self.swaps.add(fid)
+            self.builder.writer.add_record('MSWP', R.pack_mswp(fid, f'FNV_MS_{rec["EditorID"]}_{sig.decode()}', pairs))
+            self.builder.counts['MSWP'] += 1
         return fid
 
     def _body_worn(self, model: str, sex: str) -> tuple:
@@ -848,7 +867,7 @@ class Equipment:
         """Add a `sig` record of `subs` on its hashed FormID, Non-Playable as its FNV item (playability); the FormID."""
         fid, fields = self.builder.writer.derive_formid(SITES[sig], fnv), self.fnv.get(fnv, {})
         if sig == 'WEAP':
-            subs = self.condition.wire(fnv, fid, self.ammo_mods.wire(fnv, subs))
+            subs = subs if fnv in self.gear.made else self.condition.wire(fnv, fid, self.ammo_mods.wire(fnv, subs))
             fnam = dict(subs).get(b'FNAM', b'')
             self.fired.update({fid: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]}
                               if len(fnam) >= FNAM_OVERRIDE + 4 else {})

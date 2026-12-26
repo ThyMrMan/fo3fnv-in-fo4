@@ -227,7 +227,7 @@ def _draw(face) -> tuple:
     export = facegen_skin.shared()['export']
     (export / 'sources.json').read_text(encoding='utf-8')
     facegen_skin.nif_path(face).write_bytes((export / 'head.egt').read_bytes() + (_shine() if face.own else b''))
-    return face.form_id, np.ones(3), []
+    return face.form_id, np.ones(3), [], {}
 
 
 def _shine() -> bytes:
@@ -266,6 +266,24 @@ def test_code_only_a_face_set_runs_leaves_the_other_skins(tmp_path, monkeypatch)
     monkeypatch.setattr(work_cache, 'changed', lambda ran: next((k for k in ran if k.endswith('_shine')), None))
     assert run(*faces) == ['faces skinned: 2 (1 from the work cache)',
                            '  work cache missed 1: code changed (tests/test_fo4_facegen_own.py::_shine)']
+
+
+def test_normal_maps_faces_share_are_written_once_a_run_kept_skins_included(tmp_path, monkeypatch):
+    """Two faces naming one shared normal map have it written once, after the pool; so do the same faces when both
+    skins come from the work cache.
+
+    See: docs/fork/fo4_facegen_plan.md#rear-relief
+    """
+    run, export, wrote = _skin_runs(tmp_path, monkeypatch), tmp_path / 'export', []
+    (export / 'sources.json').write_text('{}', encoding='utf-8')
+    (export / 'head.egt').write_bytes(b'one')
+    shared = {'face\\rear_1_n.dds': ('body_n.dds', ((0.0, 0.0), (0.5, 0.5)))}
+    monkeypatch.setattr(facegen_skin, 'skin_face', lambda face: (*_draw(face)[:3], shared))
+    monkeypatch.setattr(facegen_skin, 'sources', lambda plugin_path, data_dir: 'src')
+    monkeypatch.setattr(facegen_skin, 'write_normals', lambda *args: wrote.append(args))
+    faces = [facegen_skin.Face(0x800, 'a', False, False), facegen_skin.Face(0x801, 'b', False, False)]
+    assert [run(*faces)[0] for _ in range(2)] == [f'faces skinned: 2 ({n} from the work cache)' for n in (0, 2)]
+    assert wrote == [('src', tmp_path / 'mod', shared)] * 2
 
 
 def test_another_plugin_in_the_load_order_keeps_the_face(tmp_path, monkeypatch):

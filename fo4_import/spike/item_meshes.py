@@ -48,9 +48,21 @@ def biped_flags(rec: dict) -> int:
     return int(rec.get('BMDT.BipedFlags', 0))
 
 
+def _model_of(rec: dict, sex: str) -> 'str | None':
+    """The worn model armor `rec` lists for `sex`."""
+    return rec.get(f'{sex.title()}.BipedModel.MODL')
+
+
+def model_sexes(rec: dict) -> dict:
+    """{sex: whose worn model and textures of armor `rec` it wears: its own first}.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    return {sex: next((s for s in (sex, *SEXES) if _model_of(rec, s)), sex) for sex in SEXES}
+
+
 def worn_models(rec: dict) -> dict:
-    """{sex: the FNV model armor `rec` wears}, the male one for a sex without its own."""
-    return {sex: rec.get(f'{sex.title()}.BipedModel.MODL') or rec.get('Male.BipedModel.MODL') for sex in SEXES}
+    """{sex: the FNV model it wears of armor `rec` (model_sexes), or None}."""
+    return {sex: _model_of(rec, whose) for sex, whose in model_sexes(rec).items()}
 
 
 def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
@@ -216,7 +228,7 @@ class ItemMeshes:
 
     def _lying(self, rec: dict) -> None:
         """Armor `rec`'s world model, else the ground model of its worn mesh."""
-        world, worn = rec.get('Male.WorldModel.MODL'), rec.get('Male.BipedModel.MODL')
+        world, worn = rec.get('Male.WorldModel.MODL'), worn_models(rec)[SEXES[0]]
         if world:
             files_of(self.path(world), self.export_dir)
         elif worn:

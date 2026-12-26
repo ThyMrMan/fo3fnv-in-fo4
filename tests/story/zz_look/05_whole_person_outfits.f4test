@@ -1,0 +1,294 @@
+# Issue 358: outfits that replace the whole person. Their FNV mesh has its own head (the hologram ones its own hands
+# too) and their FNV slots cover the head, so nothing of the wearer's should show there.
+# How it is checked: Fallout 4 takes off whatever shares a slot with what is put on. The broken power armor helmet
+# sits on the head slots (30, 31, 32, 46 to 49) and no body slot, so putting it on takes such an outfit off exactly
+# when the outfit covers the head. Plain clothes stay on: the control.
+# Until 358 is fixed the "covers the head" checks fail, and only those should.
+# The pictures: `_whole` for two pairs of hands, `_head` for a second face or hair through the outfit's own. Slots alone
+# do not prove that part, and nothing in either game sits on the hands alone, so the hands are judged by eye.
+# Vera Keyes's, Scarlet's and the skeleton (353) are in builds made after 25 December 2026; an older build shows
+# Fallout 4 clothes there. Run with --size 1920x1080.
+
+case whole_person_outfits_man
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:0D7779} 1
+
+# plain clothes
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:0EF1CE} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0EF1CE}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0EF1CE} == 1 | issue 358 control: plain clothes is on
+run player.moveto {FalloutNV.esm:104C79} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 3
+shot whole_man_plain_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot whole_man_plain_head
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over plain clothes
+wait 2
+check expect {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0EF1CE} == 1 | issue 358 control: plain clothes stay on under the helmet
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0EF1CE}
+run {FalloutNV.esm:104C79}.removeitem {FalloutNV.esm:0EF1CE} 1
+wait 2
+
+# the Enclave scientist suit
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:13F3A6} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:13F3A6}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:13F3A6} == 1 | issue 358 control: the Enclave scientist suit is on
+run player.moveto {FalloutNV.esm:104C79} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 3
+shot whole_man_enclave_scientist_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot whole_man_enclave_scientist_head
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over the Enclave scientist suit
+wait 2
+check expect {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:13F3A6} == 0 | issue 358 the Enclave scientist suit covers the head
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:13F3A6}
+run {FalloutNV.esm:104C79}.removeitem {FalloutNV.esm:13F3A6} 1
+wait 2
+
+# Dean Domino's hologram
+run {FalloutNV.esm:104C79}.additem {DeadMoney.esm:0101067F} 1
+run {FalloutNV.esm:104C79}.equipitem {DeadMoney.esm:0101067F}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {DeadMoney.esm:0101067F} == 1 | issue 358 control: Dean Domino's hologram is on
+run player.moveto {FalloutNV.esm:104C79} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 3
+shot whole_man_dean_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot whole_man_dean_head
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over Dean Domino's hologram
+wait 2
+check expect {FalloutNV.esm:104C79}.GetEquipped {DeadMoney.esm:0101067F} == 0 | issue 358 Dean Domino's hologram covers the head
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C79}.unequipitem {DeadMoney.esm:0101067F}
+run {FalloutNV.esm:104C79}.removeitem {DeadMoney.esm:0101067F} 1
+wait 2
+
+# the Sierra Madre hologram
+run {FalloutNV.esm:104C79}.additem {DeadMoney.esm:0100307B} 1
+run {FalloutNV.esm:104C79}.equipitem {DeadMoney.esm:0100307B}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {DeadMoney.esm:0100307B} == 1 | issue 358 control: the Sierra Madre hologram is on
+run player.moveto {FalloutNV.esm:104C79} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 3
+shot whole_man_sierra_madre_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot whole_man_sierra_madre_head
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over the Sierra Madre hologram
+wait 2
+check expect {FalloutNV.esm:104C79}.GetEquipped {DeadMoney.esm:0100307B} == 0 | issue 358 the Sierra Madre hologram covers the head
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C79}.unequipitem {DeadMoney.esm:0100307B}
+run {FalloutNV.esm:104C79}.removeitem {DeadMoney.esm:0100307B} 1
+wait 2
+
+# the Big MT hologram
+run {FalloutNV.esm:104C79}.additem {OldWorldBlues.esm:01012031} 1
+run {FalloutNV.esm:104C79}.equipitem {OldWorldBlues.esm:01012031}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {OldWorldBlues.esm:01012031} == 1 | issue 358 control: the Big MT hologram is on
+run player.moveto {FalloutNV.esm:104C79} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 3
+shot whole_man_big_mt_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot whole_man_big_mt_head
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over the Big MT hologram
+wait 2
+check expect {FalloutNV.esm:104C79}.GetEquipped {OldWorldBlues.esm:01012031} == 0 | issue 358 the Big MT hologram covers the head
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C79}.unequipitem {OldWorldBlues.esm:01012031}
+run {FalloutNV.esm:104C79}.removeitem {OldWorldBlues.esm:01012031} 1
+wait 2
+
+run tm
+run set timescale to 30
+report
+end
+
+case whole_person_outfits_woman
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C6D}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C6D}.additem {FalloutNV.esm:0D7779} 1
+
+# plain clothes
+run {FalloutNV.esm:104C6D}.additem {FalloutNV.esm:0EF1CB} 1
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0EF1CB}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0EF1CB} == 1 | issue 358 control: plain clothes is on
+run player.moveto {FalloutNV.esm:104C6D} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+wait 3
+shot whole_woman_plain_whole
+run player.moveto {FalloutNV.esm:104C6D} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+run player.setangle x 0
+wait 2
+shot whole_woman_plain_head
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over plain clothes
+wait 2
+check expect {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0EF1CB} == 1 | issue 358 control: plain clothes stay on under the helmet
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:0EF1CB}
+run {FalloutNV.esm:104C6D}.removeitem {FalloutNV.esm:0EF1CB} 1
+wait 2
+
+# Vera Keyes's hologram
+run {FalloutNV.esm:104C6D}.additem {DeadMoney.esm:0100EF18} 1
+run {FalloutNV.esm:104C6D}.equipitem {DeadMoney.esm:0100EF18}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:0100EF18} == 1 | issue 358 control: Vera Keyes's hologram is on
+run player.moveto {FalloutNV.esm:104C6D} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+wait 3
+shot whole_woman_vera_whole
+run player.moveto {FalloutNV.esm:104C6D} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+run player.setangle x 0
+wait 2
+shot whole_woman_vera_head
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over Vera Keyes's hologram
+wait 2
+check expect {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:0100EF18} == 0 | issue 358 Vera Keyes's hologram covers the head
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C6D}.unequipitem {DeadMoney.esm:0100EF18}
+run {FalloutNV.esm:104C6D}.removeitem {DeadMoney.esm:0100EF18} 1
+wait 2
+
+# Scarlet's hologram
+run {FalloutNV.esm:104C6D}.additem {DeadMoney.esm:01006ED8} 1
+run {FalloutNV.esm:104C6D}.equipitem {DeadMoney.esm:01006ED8}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:01006ED8} == 1 | issue 358 control: Scarlet's hologram is on
+run player.moveto {FalloutNV.esm:104C6D} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+wait 3
+shot whole_woman_scarlet_whole
+run player.moveto {FalloutNV.esm:104C6D} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+run player.setangle x 0
+wait 2
+shot whole_woman_scarlet_head
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over Scarlet's hologram
+wait 2
+check expect {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:01006ED8} == 0 | issue 358 Scarlet's hologram covers the head
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C6D}.unequipitem {DeadMoney.esm:01006ED8}
+run {FalloutNV.esm:104C6D}.removeitem {DeadMoney.esm:01006ED8} 1
+wait 2
+
+# Vera Keyes's skeleton
+run {FalloutNV.esm:104C6D}.additem {DeadMoney.esm:01013531} 1
+run {FalloutNV.esm:104C6D}.equipitem {DeadMoney.esm:01013531}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:01013531} == 1 | issue 358 control: Vera Keyes's skeleton is on
+run player.moveto {FalloutNV.esm:104C6D} 0 130 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+wait 3
+shot whole_woman_skeleton_whole
+run player.moveto {FalloutNV.esm:104C6D} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+run player.setangle x 0
+wait 2
+shot whole_woman_skeleton_head
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0D7779}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:0D7779} == 1 | issue 358 control: the helmet goes on over Vera Keyes's skeleton
+wait 2
+check expect {FalloutNV.esm:104C6D}.GetEquipped {DeadMoney.esm:01013531} == 0 | issue 358 Vera Keyes's skeleton covers the head
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:0D7779}
+run {FalloutNV.esm:104C6D}.unequipitem {DeadMoney.esm:01013531}
+run {FalloutNV.esm:104C6D}.removeitem {DeadMoney.esm:01013531} 1
+wait 2
+
+run tm
+run set timescale to 30
+report
+end

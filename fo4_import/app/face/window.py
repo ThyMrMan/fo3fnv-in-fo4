@@ -22,8 +22,6 @@ from fo4_import.app.stages import REPO
 
 #: The yaw the heads start at (from the front), and how far the light swings to either side, in degrees.
 FRONT, SWING = 90, 85
-#: The heads shown at first.
-FIRST = (FNV, 'Today', 'Reshaped, relit')
 
 
 class HeadView(PreviewWidget):
@@ -76,7 +74,7 @@ class FaceWindow(QWidget):
         self.light.setRange(-SWING, SWING)
         self.said.setWordWrap(True)
         self.find.setPlaceholderText('Filter')
-        for box in (self.hair, self.colors, *(self.picks[name] for name in FIRST)):
+        for box in (self.hair, self.colors, *(self.picks[name] for name in HEADS)):
             box.setChecked(True)
 
     def _connect(self) -> None:

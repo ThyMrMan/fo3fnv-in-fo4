@@ -5,7 +5,7 @@
 3. its own mesh on the FO4 gun spike.gun_choice picks, when it passes the checks (weapon_checks);
 4. that gun's own mesh (`stats`), when it fails one;
 5. the stand-in of its animation type (`_rules.weapon`), for anything else but a creature's modelless attack gear
-   (attack_gear), which is left out: the creature fights with its stand-in's.
+   (gear): the creature fights with its stand-in's, and creature_gear keeps a copy for scripts and form lists.
 
 Every weapon's route goes in the build's `<plugin>.weapons.tsv` (EditorID, FormID, route, target, why, checks).
 
@@ -36,7 +36,7 @@ def anim_type(rec: dict) -> int:
 
 
 def attack_gear(rec: dict) -> bool:
-    """Whether WEAP `rec` is modelless creature attack gear (left out)."""
+    """Whether WEAP `rec` is modelless attack gear."""
     return not model_key(rec) and fnv_gear('WEAP', rec)
 
 
@@ -64,10 +64,10 @@ class Row:
 class WeaponRoutes:
     """One build's weapon routes: the listed and same-model entries, the stand-ins, what each weapon took."""
 
-    def __init__(self, table, records, counts):
+    def __init__(self, table, records, counts, worn=()):
         """`table` (replacements.Table); the models of the listed weapons it copies, from WEAP export `records`
-        (the plugin's and its masters')."""
-        self.table, self.counts, self.rows, self.decided = table, counts, {}, {}
+        (the plugin's and its masters'); `worn`: the FormIDs of those a person wears on the hand (fists.models)."""
+        self.table, self.counts, self.rows, self.decided, self.worn = table, counts, {}, {}, worn
         self.models = {}
         for rec in sorted(records, key=lambda r: r.get('EditorID', '')):
             entry = table.get(rec.get('EditorID'))
@@ -86,6 +86,12 @@ class WeaponRoutes:
         """The `_rules.weapon` entry of `rec`'s animation type; None."""
         return self.table.rules.weapon.get(anim_type(rec))
 
+    def gear(self, rec: dict) -> bool:
+        """Whether WEAP `rec` is built into a creature: neither listed nor `worn`.
+        See: docs/fork/fo4_weapon_routes_plan.md#creature-gear
+        """
+        return attack_gear(rec) and int(rec['FormID'], 16) not in self.worn and self.listed(rec) is None
+
     def entry(self, rec: dict) -> 'Replacement | None':
         """The entry WEAP `rec` is written on: the one decided for it, else listed(), else (not a gun on its own
         mesh) its stand-in."""
@@ -93,7 +99,7 @@ class WeaponRoutes:
         if fnv in self.decided:
             return self.decided[fnv]
         found = self.listed(rec)
-        return found[0] if found else (None if own_gun(rec) or attack_gear(rec) else self.stand_in(rec))
+        return found[0] if found else (None if own_gun(rec) or self.gear(rec) else self.stand_in(rec))
 
     def decide(self, rec: dict, entry: 'Replacement | None', route: str, why: str = '', checks: dict = None):
         """Record `rec`'s route (its entry, when one other than entry() is used from here on); `entry`."""

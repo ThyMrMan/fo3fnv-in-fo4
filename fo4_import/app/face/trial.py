@@ -1,9 +1,10 @@
 """One FNV NPC's face made as a build and its faces stage make it, without either: the NPC on a plugin of its own in a
-trial folder, its FaceGen head and textures, and the same head in the other shapes (LOOKS) the viewer compares.
+trial folder, its FaceGen head and textures, and the same in FNV's head shape (LOOKS).
 
 See: docs/fork/fo4_face_viewer.md#trial
 """
 
+import dataclasses
 import json
 import struct
 from collections import Counter
@@ -16,32 +17,24 @@ import numpy as np
 from fo4_import.base.install import FALLOUT4_ESM, use_source
 from fo4_import.base.ledger import LedgerWriter
 from fo4_import.base.source import source_plugin
-from fo4_import.face import calibration, facegeom, hair, slider_fit, tint
-from fo4_import.face.bake import bake
+from fo4_import.face import calibration, facegeom, hair, tint
 from fo4_import.face.own_facegen import FNV_PREFIX, GEOM_DIR, template_tones
-from fo4_import.face.reshape import moved, relit
 from fo4_import.face.sculpt import FACE_FIELDS
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import facegen_own, facegen_skin, replacements
 from fo4_import.spike import records as R
 from fo4_import.spike.equipment import Equipment
-from fo4_import.spike.fnv_npc import npc_head
 from fo4_import.spike.item_meshes import ItemMeshes
 from fo4_import.spike.npcs import BODY_TIES, CHILD_RACE, USE_TRAITS, Npcs, bodies, composed, old_races
 from fo4_import.spike.own_heads import OwnHeads
 from fo4_import.spike.race_skins import RaceSkins
-from record_convert.base.plugin_reader import subrecords
-from record_convert.base.writer import pack_subrecord
 
 #: A trial's plugin and the file telling what it holds.
 PLUGIN, KEPT = 'Face.esp', 'face.json'
-#: derive_formid site of a trial's two NPCs, and what the unshaped one's name ends in.
-SITE, PLAIN = 'FACE VIEW', '_Unshaped'
-#: The NPC_ subrecords holding its face's shape: the presets, then the sculpt regions.
-SHAPE_FIELDS = (b'MSDK', b'MSDV', b'FMRI', b'FMRS')
-#: Our head's looks and their files: as built, that relit (reshape.relit), baked to FNV's shape, and that relit.
-LOOKS = (('Today', 'today.nif'), ('Today, relit', 'today_relit.nif'), ('Reshaped', 'reshaped.nif'),
-         ('Reshaped, relit', 'reshaped_relit.nif'))
+#: derive_formid site of a trial's NPC.
+SITE = 'FACE VIEW'
+#: Our head's looks and the folders under the trial's holding their files: as built, and in FNV's shape (--reshape).
+LOOKS = (('Today', '.'), ('Reshaped', 'reshaped'))
 #: HDPT types: hair and facial hair; a cut neck's gore.
 HAIRS, CUTS = (hair.HAIR, hair.FACIAL_HAIR), (7,)
 #: The head no slider moved, which the others are measured from.
@@ -67,13 +60,14 @@ class Trial:
 
     @classmethod
     def load(cls, out: Path, edid: str) -> 'Trial | None':
-        """NPC `edid`'s trial under folder `out`, None without one."""
+        """NPC `edid`'s trial under folder `out`, None without one holding every look."""
         path = out / edid / KEPT
-        return cls(**json.loads(path.read_text(encoding='utf-8'))) if path.is_file() else None
+        whole = path.is_file() and all((out / edid / under / GEOM_DIR / PLUGIN).is_dir() for _, under in LOOKS)
+        return cls(**json.loads(path.read_text(encoding='utf-8'))) if whole else None
 
-    def nif(self, out: Path, file: str) -> bytes:
-        """The head kept as `file` (LOOKS, UNSHAPED)."""
-        return (out / self.edid / file).read_bytes()
+    def nif(self, out: Path, folder: str) -> bytes:
+        """The head of the look in `folder` (LOOKS)."""
+        return next((out / self.edid / folder / GEOM_DIR / PLUGIN).glob('*.nif')).read_bytes()
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +98,7 @@ class Faces(Npcs):
         self.own_heads, self.tone_layers = OwnHeads(self.builder, shop.export), shop.layers
 
     def write(self, npc: dict) -> tuple:
-        """Write FNV NPC `npc` and the same without its sliders; (their local FormIDs, whether it is female)."""
+        """Write FNV NPC `npc`; its local FormID, and whether it is female."""
         traits = self.source(int(npc['FormID'], 16), USE_TRAITS)
         if traits is None:
             raise ValueError('its face comes from a leveled list')
@@ -112,19 +106,13 @@ class Faces(Npcs):
         if not face:
             raise ValueError(f'the build fits no face to a {kind} body')
         (morphs, edit), skin = self._face(traits, female), self._skin(traits, kind)
-        body, ids = self.bodies[kind], []
-        for name, last in ((npc['EditorID'], None), (npc['EditorID'] + PLAIN, without_shape)):
-            ids.append(self.builder.writer.derive_formid(SITE, name))
-            self.builder.writer.add_record('NPC_', R.clone_npc(
-                ids[-1], body.body, body.flags, FNV_PREFIX + name, npc.get('FULL', ''), FACE_FIELDS | BODY_TIES,
-                morphs, composed(edit, skin, last)))
+        body, name = self.bodies[kind], npc['EditorID']
+        fid = self.builder.writer.derive_formid(SITE, name)
+        self.builder.writer.add_record('NPC_', R.clone_npc(
+            fid, body.body, body.flags, FNV_PREFIX + name, npc.get('FULL', ''), FACE_FIELDS | BODY_TIES, morphs,
+            composed(edit, skin)))
         self.builder.writer.write(str(self.builder.data_dir / PLUGIN))
-        return [fid & 0xFFFFFF for fid in ids], female
-
-
-def without_shape(subs: bytes) -> bytes:
-    """NPC_ subrecords `subs` without SHAPE_FIELDS."""
-    return b''.join(pack_subrecord(t.decode(), d) for t, d in subrecords(subs) if t not in SHAPE_FIELDS)
+        return fid & 0xFFFFFF, female
 
 
 def of_kind(src: facegeom.Sources, form_id: int, kinds: tuple) -> list:
@@ -175,45 +163,38 @@ class Workshop:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / KEPT).unlink(missing_ok=True)
         faces = Faces(self, folder)
-        (own, plain), female = faces.write(npc)
+        own, female = faces.write(npc)
         self.assets = faces.assets
         face = next(f for f in facegen_skin.fitted_npcs(folder / PLUGIN, self.export) if f.form_id == own)
         miss = self.staged(folder, face)
-        head = facegen_skin.nif_path(face).read_bytes()
         src = facegen_skin.shared()['src']
-        rest = moved(head, facegeom.build(src, PLUGIN, plain))
-        self.looks(folder, edid, (head, rest), of_kind(src, own, (facegeom.EYES_PART,))[0])
+        (folder / UNSHAPED).write_bytes(facegeom.build(src, PLUGIN, own, shaped=False))
         made = Trial(edid, npc.get('FULL', ''), female, face.own, round(miss, 4), parts_of(src, own, HAIRS), parts_of(src, own, CUTS))
         (folder / KEPT).write_text(json.dumps(asdict(made), indent=1), encoding='utf-8')
         return made
 
     def staged(self, folder: Path, face: facegen_skin.Face) -> float:
-        """Run the faces stage on `face` of `folder`'s plugin: head, refit, head again, textures, skin; the first
-        head's miss."""
+        """Run the faces stage on `face` of `folder`'s plugin: head, refit, head again, textures, then each look's skin
+        in its own folder (LOOKS); the first head's miss."""
         plugin, state = folder / PLUGIN, facegen_skin.shared()
         state.update(export=self.export, data=folder, plugin=PLUGIN, reader=PLUGIN, templates=self.templates,
                      src=facegeom.Sources(plugin, [folder]))
-        path = folder / GEOM_DIR / PLUGIN / f'{face.form_id:08X}.nif'
+        path = facegen_skin.nif_path(face)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(facegeom.build(state['src'], PLUGIN, face.form_id))
         _, rows, weights, miss = facegen_skin.refit_face(face)
         facegen_skin.patch(plugin, {0x01000000 | face.form_id: facegen_skin.slider_edit(rows, weights)})
         state['src'] = facegeom.Sources(plugin, [folder])
         kinds = facegen_own.drawn_kinds(face.form_id, True, frozenset() if face.own else frozenset({face.form_id}))
-        for rel, data in facegen_own.face_files(state['src'], PLUGIN, face.form_id, kinds).items():
-            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
-            (folder / rel).write_bytes(data)
-        facegen_skin.skin_face(face)
+        files = facegen_own.face_files(state['src'], PLUGIN, face.form_id, kinds)
+        for look, under in LOOKS:
+            state['data'] = folder / under
+            for rel, data in files.items():
+                (state['data'] / rel).parent.mkdir(parents=True, exist_ok=True)
+                (state['data'] / rel).write_bytes(data)
+            *_, normals = facegen_skin.skin_face(dataclasses.replace(face, reshaped=look == 'Reshaped'))
+            facegen_skin.write_normals(state['src'], state['data'], normals)
         return miss
-
-    def looks(self, folder: Path, edid: str, heads: tuple, eyes: facegeom.Rec) -> None:
-        """Write in `folder` every LOOKS file of NPC `edid`, `heads` its skinned head and that no slider moved, and
-        `eyes` its eyes part."""
-        head, rest = heads
-        shape = bake(rest, npc_head(self.export, edid)[0], slider_fit.SHAPE, facegeom.zstr(eyes.first(b'EDID')))
-        files = [file for _, file in LOOKS] + [UNSHAPED]
-        for file, data in zip(files, (head, relit(head, rest), shape, relit(shape, rest), rest)):
-            (folder / file).write_bytes(data)
 
     def people(self) -> dict:
         """{EditorID: what to call it} of the NPCs with a face of their own whose race the build may fit one to."""
