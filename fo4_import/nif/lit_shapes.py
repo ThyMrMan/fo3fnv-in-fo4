@@ -46,13 +46,13 @@ def glows(geom, props: dict) -> bool:
     return bool(shader.shader_flags.sf_external_emittance) or color * float(getattr(material, 'emit_multi', 1.0)) >= GLOW_MIN
 
 
-def _corners(geom, root) -> np.ndarray:
+def corners(geom, root) -> np.ndarray:
     """The (low, high) corners of shape `geom` in `root`'s space."""
     points = np.array([(v.x, v.y, v.z, 1.0) for v in geom.data.vertices]) @ np.array(geom.get_transform(root).as_list())
     return np.array([points[:, :3].min(0), points[:, :3].max(0)])
 
 
-def _bounds(boxes: list) -> tuple:
+def bounds(boxes: list) -> tuple:
     """(low, high) corners around `boxes`."""
     return np.min([b[0] for b in boxes], 0), np.max([b[1] for b in boxes], 0)
 
@@ -66,10 +66,10 @@ def lit_box(path) -> 'tuple | None':
             if not isinstance(geom, NifFormat.NiTriBasedGeom) or geom.flags & 1 or geom.data is None \
                     or not geom.data.num_vertices or geom.name.lower().startswith(b'editormarker'):
                 continue
-            props, box = _properties(geom), _corners(geom, root)
+            props, box = _properties(geom), corners(geom, root)
             solid = 'BSShaderPPLightingProperty' in props and not _blended(props)
             body += [box] * solid
             lit += [box] * glows(geom, props)
-    if not body or not lit or sorted(np.subtract(*_bounds(body)[::-1]))[1] > BODY_MAX:
+    if not body or not lit or sorted(np.subtract(*bounds(body)[::-1]))[1] > BODY_MAX:
         return None
-    return _bounds(lit)
+    return bounds(lit)
