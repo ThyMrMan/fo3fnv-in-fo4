@@ -50,7 +50,7 @@ from fo4_import.spike.activators import Activators
 from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
 from fo4_import.spike.crafting import Crafting
-from fo4_import.spike.glow_cards import kept_imposters
+from fo4_import.spike.glow_cards import kept_imposters, unshadowed_bases
 from fo4_import.spike.light_roles import ShadowLights
 from fo4_import.spike.imposter_gate import ImposterGate
 from fo4_import.spike import character, facegen, new_game, quest_item_releases, replacements
@@ -361,6 +361,13 @@ class CellBuilder:
         """(FO4 model path, bounds) of an FNV model, converted once (_asset)."""
         return self._asset(model, write_assets, self.export_dir, model, self.data_dir)
 
+    def base_mesh(self, rec: dict) -> tuple:
+        """mesh() of FNV base `rec`'s model, its unshadowed copy for one of unshadowed_bases(); ('', None) without."""
+        model = world_model(rec)
+        if not model or int(rec['FormID'], 16) not in unshadowed_bases(self.export_dir):
+            return self.mesh(model) if model else ('', None)
+        return self._asset(f'{model}#unshadowed', write_assets, self.export_dir, model, self.data_dir, shadows=False)
+
     def weapon_mesh(self, model: str, pose: dict) -> tuple:
         """mesh() of an FNV weapon model in its held `pose` as its own `<name>_weapon.nif`, dressed as a weapon after
         its physics (nif.weapon); the model placed as a static keeps its own file."""
@@ -458,7 +465,7 @@ class CellBuilder:
         """Converter: `rec`'s FO4 record (_make); None for no mesh, light or script, or a model no export layer
         holds (counted: Classic Pack's statics name mod-variant meshes FNV never shipped) or with a source fault; a
         light or activator with such a model is made without it (Honest Hearts' hot plate wears Dead Money's)."""
-        lost = self._lost(world_model(rec)) if world_model(rec) else ''
+        lost = self._lost(rec) if world_model(rec) else ''
         if lost:
             kept = sig in ('LIGH', 'ACTI')
             self.counts[f'{sig} {"made without" if kept else "left out for"} its mesh ({lost})'] += 1
@@ -467,11 +474,11 @@ class CellBuilder:
             return None
         return self._make(sig, rec, self.fnv_id(fnv_fid)) if sig in ('LIGH', 'ACTI') or world_model(rec) else None
 
-    def _lost(self, model: str) -> str:
-        """Why FNV `model` cannot be placed ('' when mesh() made it)."""
-        if not export_file(self.export_dir, 'meshes', model.replace('/', '\\').lower()).is_file():
+    def _lost(self, rec: dict) -> str:
+        """Why FNV base `rec`'s model cannot be placed ('' when base_mesh() made it)."""
+        if not export_file(self.export_dir, 'meshes', world_model(rec).replace('/', '\\').lower()).is_file():
             return 'in no archive'
-        return '' if self.mesh(model)[0] else 'a source fault'
+        return '' if self.base_mesh(rec)[0] else 'a source fault'
 
     def tree(self, fnv_fid: int, _sig, rec: dict) -> int:
         """Converter: the FO4 static for FNV TREE `rec`, its mesh generated from its SpeedTree and its billboard
@@ -495,7 +502,7 @@ class CellBuilder:
         """Write the FO4 record for FNV base `rec` of type `sig` on FormID `fid`; its FormID. FNV furniture whose
         mesh has no markers, which nothing can use, is a static."""
         edid = f'FNV_{rec["EditorID"]}'
-        model, bounds = self.mesh(world_model(rec)) if world_model(rec) else ('', None)
+        model, bounds = self.base_mesh(rec)
         bounds = bounds or _bounds(rec)
         if sig == 'LIGH':
             record = R.pack_ligh(fid, edid, _bounds(rec), model, light_data(rec), float(rec.get('FNAM.Fade', 1.0)),

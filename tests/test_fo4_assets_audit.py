@@ -19,12 +19,14 @@ from fo4_import.base.ba2 import Archive
 from fo4_import.base.ba2_textures import dds_info, expand_bgr, write_textures
 from fo4_import.base.ba2_write import entry_names, write_general
 from fo4_import.base.install import game_language
+from fo4_import.nif import bgsm
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import elric as E
 from fo4_import.nif import file as F
 from fo4_import.nif import hknp_write as W
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.file import NifFile
+from fo4_import.nif.hair_mesh import CAST_SHADOWS
 from fo4_import.pipeline import code_tag as CT
 from fo4_import.pipeline import elric_cache as EC
 from fo4_import.pipeline import mesh_cache as MC
@@ -437,7 +439,28 @@ def test_write_assets_names_a_weapon_mesh_apart_and_keeps_load_doors(tmp_path, m
     ST.write_assets(tmp_path, 'Weapons\\Knife.nif', tmp_path, {}, animated=False, suffix='_weapon')
     ST.write_assets(tmp_path, 'Doors\\Door.nif', tmp_path, load=True)
     ST.write_assets(tmp_path, 'Clutter\\Cup.nif', tmp_path)
-    assert names == ['weapons\\knife_weapon.nif', 'doors\\doorload.nif', 'clutter\\cup.nif']
+    monkeypatch.setattr(ST, 'unshadowed', lambda files: files)
+    ST.write_assets(tmp_path, 'Strip\\Sign.nif', tmp_path, shadows=False)
+    assert names == ['weapons\\knife_weapon.nif', 'doors\\doorload.nif', 'clutter\\cup.nif', 'strip\\sign_unshadowed.nif']
+
+
+def test_an_unshadowed_mesh_casts_no_shadow_and_leaves_the_plain_materials_alone():
+    """Each lit shape loses Cast Shadows and names a copy of its material without it; a black fill names none; an
+    effect material stays."""
+    nif = NifFile()
+    names = 'materials\\fnv\\sign.bgsm', C.BLACK_FLAT, ''
+    nif.blocks = [('NiNode', _node(nif))]
+    nif.blocks += [('BSLightingShaderProperty', C.lighting_shader(nif, name, -1, 0)) for name in names]
+    plain = MC.mesh_files(C.Converted(nif, materials={names[0]: dict(_lit(), root_material='')}))
+    files = ST.unshadowed(plain._replace(materials=(*plain.materials, ('materials\\fnv\\beam.bgem', b'glow'))))
+    made = F.read(files.nif)
+    lit = [b for kind, b in made.blocks if kind == 'BSLightingShaderProperty']
+    copy = 'materials\\fnv\\sign_unshadowed.bgsm'
+    assert [made.strings[b['name']] if b['name'] >= 0 else '' for b in lit] == [copy, '', '']
+    assert not any(b['flags1'] & CAST_SHADOWS for b in lit)
+    assert [path for path, _ in files.materials] == [copy, 'materials\\fnv\\beam.bgem']
+    before, after = (bgsm.read(m.materials[0][1]) for m in (plain, files))
+    assert before == {**after, 'cast_shadows': True} and not after['cast_shadows']
 
 
 def _cup() -> C.Converted:
