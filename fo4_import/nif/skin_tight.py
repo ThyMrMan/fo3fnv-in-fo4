@@ -54,18 +54,21 @@ class Skin:
 
 def lifted(points: np.ndarray, spots: tuple, wanted: np.ndarray, skin: Skin) -> np.ndarray:
     """The corners `points` of a sheet moved out of `skin` until its `spots` (each one's three corners, its weights of
-    them) stand `wanted` over it, or as near as PASSES bring them."""
+    them) stand `wanted` over it, or as near as PASSES bring them. A pass looks up only spots the last one moved."""
     corners, weights = spots
     way, lift = skin.outward(points), np.zeros(len(points))
     share, spot_way = weights / (weights ** 2).sum(1, keepdims=True), (way[corners] * weights[:, :, None]).sum(1)
+    height, facing, moved = np.zeros(len(corners)), np.zeros((len(corners), 3)), np.ones(len(corners), bool)
     for _ in range(PASSES):
-        height, facing = skin.height(((points + lift[:, None] * way)[corners] * weights[:, :, None]).sum(1))
+        at = (points + lift[:, None] * way)[corners[moved]] * weights[moved][:, :, None]
+        height[moved], facing[moved] = skin.height(at.sum(1))
         short = np.where((wanted - height > DEEPEST) | ((facing * spot_way).sum(1) < ALIKE), 0.0, wanted - height)
         if short.max(initial=0.0) < CLOSE:
             break
         more = np.zeros(len(points))
         np.maximum.at(more, corners.ravel(), (np.maximum(short, 0.0)[:, None] * share).ravel())
-        lift = np.minimum(lift + more, MOST)
+        before, lift = lift, np.minimum(lift + more, MOST)
+        moved = (lift != before)[corners].any(1)
     return points + lift[:, None] * way
 
 

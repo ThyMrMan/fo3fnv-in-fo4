@@ -576,7 +576,14 @@ skin bulges between their corners, so skin showed through in patches: 11.1% of
 `HairBaseOld`, 13.5% of the thin chin strip. Every spot that stood over FNV's
 skin is lifted until it stands as high over FO4's, 0.07 units at most, by moving
 the corners of its triangle out. Now at most 0.3% of any of the 106 hairs and
-beards of either game is under the skin. It takes up to about a second a mesh.
+beards of either game is under the skin.
+
+A finished mesh is kept in the work cache (`hair_part`), under everything it is
+made from but the plugin's name. A mod or DLC so reuses the hair its game's
+build made, and FO3 and FNV share theirs. New Vegas's 78 hairs and beards took
+60 s to make in every build. They now take 16 s the first time (a pass over the
+skin looks up only the spots the last one moved, with the same result) and 1 s
+after that. Master Build's 93 take 35 s the first time.
 
 - A corner moves 0.5 units at most, and a spot whose skin faces another way is
   left alone. Without that, corners by the ears flew off by up to 14 units.
