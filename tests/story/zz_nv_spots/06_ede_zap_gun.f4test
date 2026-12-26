@@ -29,6 +29,7 @@ wait 3
 check until 15 {FalloutNV.esm:1732D1}.GetDisabled == 0 | issue 341 control: ED-E is there
 look {FalloutNV.esm:1732D1}
 shot nv_ede_idle
+detection on
 run {FalloutNV.esm:104C79}.setav health 5000
 run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
 wait 2
