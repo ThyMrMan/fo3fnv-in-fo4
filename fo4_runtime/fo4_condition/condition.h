@@ -273,7 +273,8 @@ bool IsItem(const TESForm *form);
 // Whether `form` is an item flagged as FO3/FNV's quest item: not dropped, sold or stored, and weighing nothing.
 bool IsQuestItem(const TESForm *form);
 
-// Point four of the game's quest object tests at that flag too, through g_branchTrampoline (set up); false when not all.
+// Point four of the game's quest object tests at that flag too, and keep flagged items when RemoveAllItems clears the
+// player's inventory, through g_branchTrampoline (set up); false when not all.
 bool HookQuestItems();
 
 // What SetQuestObject changed, in the co-save: undone, saved as record `chunk`, and read back.

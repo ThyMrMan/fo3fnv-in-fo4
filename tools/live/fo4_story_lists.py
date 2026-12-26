@@ -12,9 +12,10 @@ from tools.live.game_bridge import Bridge
 NOT_YET = ('E_NOMENU', 'E_LOADING', 'E_NOPATH')
 #: The item card's value line in ContainerMenu's and BarterMenu's ItemCardInfoList (Fallout4 - Interface.ba2).
 VALUE = '$val'
-#: Menu -> its list of the player's items, and the call its own button makes to give one of row `{row}` away.
-GIVE = 'BGSCodeObj.transferItem {row} 1 0'
-OFFERS = {'PipboyMenu': ('CurrentPage.List_mc', 'BGSCodeObj.ItemDrop {row} 1'),
+#: Menu -> its list of the player's items, and the calls that give one of row `{row}` away as its own button does.
+GIVE = ('BGSCodeObj.transferItem {row} 1 0',)
+OFFERS = {'PipboyMenu': ('CurrentPage.List_mc', ('CurrentPage.List_mc.selectedIndex={row}',
+                                                 'CurrentPage.ProcessUserEvent XButton 0')),
           'ContainerMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE),
           'BarterMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE)}
 
@@ -40,10 +41,10 @@ def offer(bridge: Bridge, menu: str, words: str) -> tuple:
     names listed). The game may still refuse it.
     See: docs/fork/fo4_story_tests.md#offer
     """
-    rows, call = OFFERS[menu]
+    rows, calls = OFFERS[menu]
     listed = names(bridge, menu, rows)
     row = row_of(listed, words)
-    if row >= 0:
+    for call in calls if row >= 0 else ():
         read(bridge, menu, call.format(row=row))
     return row >= 0, listed
 

@@ -42,7 +42,7 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb & FO3 crit calls,
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
 // compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub,
-// quest_items.cpp's four calls:
+// quest_items.cpp's five calls:
 // ~70 calls and eleven stubs.
 const size_t TRAMPOLINE_SIZE = 4096;
 
