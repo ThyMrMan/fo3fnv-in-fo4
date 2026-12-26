@@ -199,7 +199,7 @@ def test_each_faces_step_is_charged_to_its_stage(tmp_path, monkeypatch):
 
 def test_prune_keeps_only_faces_of_the_plugins_npcs_from_the_last_export(tmp_path, monkeypatch):
     """A FaceGeom NIF of an NPC_ the plugin dropped goes with its textures; a texture an older export left (no NIF)
-    goes, loose or staged; a current NPC_'s face stays."""
+    goes, loose or staged; a current NPC_'s face stays, and the normal map the rear heads share."""
     geom, loose = (tmp_path / folder / 'Spike.esp' for folder in FG.FACEGEN_DIRS)
     monkeypatch.setattr(ba2_pack, 'STAGING_CACHE', tmp_path / 'cache')
     staged = ba2_pack.staging_root(tmp_path) / FG.FACEGEN_DIRS[1] / 'Spike.esp'
@@ -209,11 +209,12 @@ def test_prune_keeps_only_faces_of_the_plugins_npcs_from_the_last_export(tmp_pat
         (geom / f'{stem}.NIF').write_bytes(b'nif')
     for folder, stem in ((loose, '00000801'), (staged, '00000801'), (staged, '00000802'), (staged, '00000803')):
         (folder / f'{stem}_d.dds').write_bytes(b'dds')
+    (staged / 'rear_0a1b2c3d_n.dds').write_bytes(b'dds')
     assert FG.prune('Spike.esp', tmp_path, [0x03000801]) == 3
     faces = (p for p in tmp_path.rglob('*') if p.is_file() and p.name != ba2_pack.DATA_RECORD)
     assert sorted(p.relative_to(tmp_path).as_posix() for p in faces) == sorted(
         p.relative_to(tmp_path).as_posix() for p in (geom / '00000801.NIF', loose / '00000801_d.dds',
-                                                     staged / '00000801_d.dds'))
+                                                     staged / '00000801_d.dds', staged / 'rear_0a1b2c3d_n.dds'))
 
 
 def test_a_texture_taking_a_vanilla_ones_place_keeps_its_format_size_and_mips():

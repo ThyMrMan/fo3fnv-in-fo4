@@ -33,7 +33,7 @@ from fo4_import.base.ba2_pack import (archived, drop_packed, pack_main, pack_tex
 from fo4_import.base.build_files import all_moved_in
 from fo4_import.base.install import FALLOUT4_ESM, masters_of
 from fo4_import.classic_look import CLASSIC_FOLDER
-from fo4_import.face import calibration, facegeom
+from fo4_import.face import calibration, facegeom, npc_skin
 from fo4_import.face.tint import skin_tone_layers
 from fo4_import.nif import file as nif_file
 from fo4_import.pipeline.build_steps import last_stages, stamp_path
@@ -152,13 +152,14 @@ def clear(plugin: str, data_dir: Path, staged: bool = False) -> None:
 def prune(plugin: str, data_dir: Path, npcs) -> int:
     """Delete `plugin`'s FaceGen it no longer uses: a FaceGeom NIF naming no NPC_ in `npcs` (FormIDs), and a face
     texture, loose or staged for the BA2, whose FaceGeom NIF is gone (an export writes both for every face and
-    clears the NIFs first); how many files went."""
+    clears the NIFs first), but those its faces share (npc_skin.SHARED_REAR); how many files went."""
     names = {f'{fid & 0xFFFFFF:08X}' for fid in npcs}
     nifs = list((data_dir / FACEGEN_DIRS[0] / plugin).glob('*'))
     stale = [p for p in nifs if p.stem.upper() not in names]
     faces = {p.stem.upper() for p in nifs} & names
     for folder in (data_dir / FACEGEN_DIRS[1] / plugin, staging_root(data_dir) / FACEGEN_DIRS[1] / plugin):
-        stale += [p for p in folder.glob('*') if p.name[:8].upper() not in faces]
+        stale += [p for p in folder.glob('*') if p.name[:8].upper() not in faces
+                  and not p.name.startswith(npc_skin.SHARED_REAR)]
     for path in stale:
         path.unlink()
     return len(stale)

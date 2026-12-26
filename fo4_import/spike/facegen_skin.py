@@ -220,16 +220,23 @@ def reshaped_heads(face: Face) -> tuple:
 
 
 def skin_face(face: Face) -> tuple:
-    """Write the face's skin and FaceGeom, a reshaped one's in its FNV shape; (FormID, QNAM RGB, report lines).
+    """Write the face's skin and FaceGeom, a reshaped one's in its FNV shape; (FormID, QNAM RGB, report lines, the
+    rear head normal maps it names, for write_normals).
     See: docs/fork/fo4_facegen_plan.md#wrapped-heads
     """
     stem, plugin = f'{face.form_id:08X}', _worker['plugin']
     folder = _worker['data'] / own_facegen.FACE_DIR / plugin
     rear = (_worker['data'] / 'Textures', f'{own_facegen.FACE_PATH}\\{plugin}\\{stem}_rear')
     drawn, shape = reshaped_heads(face) if face.reshaped else (nif_path(face).read_bytes(), None)
-    nif, qnam, lines = npc_skin.skinned(skin_of(face, face_shape(drawn) if shape else None), drawn, folder, stem, rear)
+    laid = face_shape(drawn) if shape else None
+    nif, qnam, lines, normals = npc_skin.skinned(skin_of(face, laid), drawn, folder, stem, rear)
     nif_path(face).write_bytes(reshape.moved(nif, shape) if shape else nif)
-    return face.form_id, qnam, lines
+    return face.form_id, qnam, lines, normals
+
+
+def write_normals(src: facegeom.Sources, data_dir: Path, normals: dict) -> None:
+    """Write skin_face's normal maps `normals` into `data_dir`, read through `src`."""
+    npc_skin.write_normals(lambda path: src.read('textures\\' + path), data_dir / 'Textures', normals)
 
 
 def patch(plugin_path: Path, edits: dict) -> None:

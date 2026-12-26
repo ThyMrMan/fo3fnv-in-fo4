@@ -1109,6 +1109,18 @@ Mitchell: the crop draws the same as the uncropped texture (float difference
 0). The shipped 512 BC1 file is within 1.1 of 255 (median), 4.5 (p95) at the
 rear head's vertices. The rear `_d` is 174,904 bytes, against 2.8 MB at 2048.
 
+<a id="rear-relief"></a>**The rear head's normal map is cut too** (#351,
+2026-12-25). Until then only the color and shine maps were cut. The shape's
+moved UVs still read the whole `BaseMaleBody_n`, so the back and shoulders'
+bumps lay over the scalp, and a bald head looked dented along its middle.
+Everyone fitted had it from `a0ca2853` (2026-11-12) on. The cut is the body's
+own map, the same for everyone with that skin and rear head part, so they share
+one `rear_<hash>_n.dds` (350 KB) in the plugin's FaceCustomization folder. About
+7 cover every person converted, where one each would add 1 GB to FalloutNV.esm.
+The hash is of the body map's path and the region. A face's
+[cache entry](#skin-cache) names its cut, and the stage writes each one once
+after the pool, since eight workers would write the same file at once.
+
 No new records come from this: the own face set TXSTs and own hair HDPTs
 already exist (hashed FormIDs) and only gain fields. No existing FormID moves.
 
