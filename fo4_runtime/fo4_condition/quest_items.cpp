@@ -8,8 +8,10 @@
 //   0x347F28  the Pip-Boy: dropping, and its sorting (quest items first)
 //   0xA4F2C1  the barter menu's list of the player's items
 //   0x103E211 the container menu, putting an item in ("You cannot remove Quest Items from your inventory")
-//   0x505F44  RemoveAllItems on the player
-// Its other calls are left alone. One of them (0x34D87A) keeps a used chem in the inventory, while FNV uses up a quest
+//   0x505F44  RemoveAllItems on the player, into a container
+// RemoveAllItems with no container (0x505E40) asks nothing: it clears the whole inventory (0x34DB50). That call, 0x505EBA,
+// is redirected too, and a player holding a flagged item loses the rest item by item instead.
+// The test's other calls are left alone. One of them (0x34D87A) keeps a used chem in the inventory, while FNV uses up a quest
 // chem like any other. No item weighs anything for the player while flagged (weight.cpp).
 //
 // The game's save drops the flag (its mask for an item's flags, 0x10860, lacks it), so what SetQuestObject changed is in
@@ -26,6 +28,7 @@
 
 #include <mutex>
 #include <unordered_map>
+#include <vector>
 
 namespace condition {
 
@@ -37,6 +40,32 @@ using IsQuestObjectFn = bool (*)(BGSInventoryItem *, UInt32);
 RelocAddr<IsQuestObjectFn> IsQuestObject(0x34A020);
 RelocAddr<uintptr_t> QUEST_OBJECT_CALLS[] = {0x347F28, 0xA4F2C1, 0x103E211, 0x505F44};
 const UInt32 QUEST_ITEM = 0x400;
+
+using ClearInventoryFn = void (*)(BGSInventoryList *);
+RelocAddr<ClearInventoryFn> ClearInventory(0x34DB50);
+RelocAddr<uintptr_t> CLEAR_INVENTORY_CALL(0x505EBA);
+
+// What TESObjectREFR::RemoveItem takes, as RemoveAllItems (0x505E40) fills it: every stack of `item`, to nobody.
+struct RemoveItemData {
+    UInt32 stackFlags = 0x80000000;  // 00 - a BSTSmallArray<UInt32, 4> of stack numbers, empty and inline
+    UInt32 pad04 = 0;
+    UInt64 stacks[2] = {};       // 08
+    UInt32 stackCount = 0;       // 18
+    UInt32 pad1C = 0;
+    TESForm *item = nullptr;     // 20
+    SInt32 count = 0x7FFFFFFF;   // 28
+    UInt32 reason = 0;           // 2C
+    TESObjectREFR *to = nullptr; // 30
+    void *dropAt = nullptr;      // 38
+    void *dropTurned = nullptr;  // 40
+};
+STATIC_ASSERT(sizeof(RemoveItemData) == 0x48);
+// Frees that array when it no longer is inline.
+RelocAddr<void (*)(RemoveItemData *)> FreeStacks(0x165A840);
+
+using PlayableFn = bool (*)(const TESForm *, const void *instance);
+using RemoveItemFn = UInt32 *(*)(TESObjectREFR *, UInt32 *handleOut, RemoveItemData *);
+const size_t PLAYABLE_SLOT = 0xE8, REMOVE_ITEM_SLOT = 0x368;
 
 std::mutex g_questLock;
 // Items SetQuestItem was called on in this game, by FormID: the state each had when the plugins loaded.
@@ -52,6 +81,45 @@ void Flag(TESForm *form, bool quest) {
 
 bool QuestObject(BGSInventoryItem *item, UInt32 stack) {
     return IsQuestObject(item, stack) || IsQuestItem(item->form);
+}
+
+template <typename Fn>
+Fn VirtualAt(const void *object, size_t offset) {
+    return *reinterpret_cast<Fn *>(*static_cast<const uintptr_t *>(object) + offset);
+}
+
+bool HoldsQuestItem(BGSInventoryList *list) {
+    bool held = false;
+    list->inventoryLock.LockForRead();
+    for (UInt32 i = 0; i < list->items.count && !held; ++i) held = IsQuestItem(list->items.entries[i].form);
+    list->inventoryLock.UnlockRead();
+    return held;
+}
+
+// The forms in `list` that RemoveAllItems takes from the player: not a quest item, nor, as in FO3/FNV, one that is not
+// playable.
+std::vector<TESForm *> TakenForms(BGSInventoryList *list) {
+    std::vector<TESForm *> taken;
+    list->inventoryLock.LockForRead();
+    for (UInt32 i = 0; i < list->items.count; ++i) {
+        TESForm *form = list->items.entries[i].form;
+        if (form && !IsQuestItem(form) && VirtualAt<PlayableFn>(form, PLAYABLE_SLOT)(form, nullptr)) taken.push_back(form);
+    }
+    list->inventoryLock.UnlockRead();
+    return taken;
+}
+
+// RemoveAllItems with no container: a player holding a quest item loses the rest item by item.
+void ClearButQuestItems(BGSInventoryList *list) {
+    TESObjectREFR *player = *g_player;
+    if (!player || list != player->inventoryList || !HoldsQuestItem(list)) return ClearInventory(list);
+    for (TESForm *form : TakenForms(list)) {
+        RemoveItemData data;
+        UInt32 handle = 0;
+        data.item = form;
+        VirtualAt<RemoveItemFn>(player, REMOVE_ITEM_SLOT)(player, &handle, &data);
+        FreeStacks(&data);
+    }
 }
 
 // `form`, or its base when it is a reference.
@@ -134,7 +202,10 @@ bool HookQuestItems() {
         uintptr_t site = call.GetUIntPtr();
         hooked += CallsTarget(site, IsQuestObject.GetUIntPtr()) && g_branchTrampoline.Write5Call(site, uintptr_t(QuestObject));
     }
-    const size_t count = sizeof(QUEST_OBJECT_CALLS) / sizeof(QUEST_OBJECT_CALLS[0]);
+    uintptr_t clear = CLEAR_INVENTORY_CALL.GetUIntPtr();
+    hooked += CallsTarget(clear, ClearInventory.GetUIntPtr()) &&
+              g_branchTrampoline.Write5Call(clear, uintptr_t(ClearButQuestItems));
+    const size_t count = sizeof(QUEST_OBJECT_CALLS) / sizeof(QUEST_OBJECT_CALLS[0]) + 1;
     _MESSAGE("quest items: %u of %u calls hooked", static_cast<UInt32>(hooked), static_cast<UInt32>(count));
     return hooked == count;
 }

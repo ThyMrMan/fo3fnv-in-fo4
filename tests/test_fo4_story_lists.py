@@ -78,13 +78,14 @@ class Inventory:
         return {'result': None}
 
 
-@pytest.mark.parametrize('menu, call', [('PipboyMenu', 'ItemDrop 1 1'), ('ContainerMenu', 'transferItem 1 1 0'),
-                                        ('BarterMenu', 'transferItem 1 1 0')])
-def test_offer_gives_away_the_named_row_as_the_menus_button_does(menu, call):
-    """One call, naming the row."""
+@pytest.mark.parametrize('menu, calls', [
+    ('PipboyMenu', ['CurrentPage.List_mc.selectedIndex=1', 'CurrentPage.ProcessUserEvent XButton 0']),
+    ('ContainerMenu', ['BGSCodeObj.transferItem 1 1 0']), ('BarterMenu', ['BGSCodeObj.transferItem 1 1 0'])])
+def test_offer_gives_away_the_named_row_as_the_menus_button_does(menu, calls):
+    """The Pip-Boy: the row selected, then its page drops; the others: one call."""
     bridge = Inventory(['Stealth Boy', 'Sonic Emitter'])
     C.offer(bridge, menu + ' Sonic Emitter')
-    assert bridge.calls == ['%s BGSCodeObj.%s' % (menu, call)]
+    assert bridge.calls == ['%s %s' % (menu, call) for call in calls]
 
 
 def test_offer_only_says_an_item_is_not_listed(monkeypatch, capsys):

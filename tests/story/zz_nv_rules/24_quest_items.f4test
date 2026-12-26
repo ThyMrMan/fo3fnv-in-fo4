@@ -1,7 +1,7 @@
 # Issue #314 (docs/fork/fo4_pipeline.md#quest-items): an item the source marks as a quest item cannot be sold,
-# dropped or stored, RemoveAllItems leaves it and it weighs nothing; once a script releases it, it is ordinary.
-# Each refusal has a control: an ordinary item given away in the same menu. Needs F3NV.dll of 25 December 2026 or
-# later: with an older one every quest item check fails and the controls pass.
+# dropped or stored, and RemoveAllItems leaves it; once a script releases it, it is ordinary. Its weight is not checked:
+# the console has no value for it. Each refusal has a control: an ordinary item given away in the same menu. Needs
+# F3NV.dll of 26 December 2026 or later: the one before lets RemoveAllItems with no container take the quest item.
 
 case quest_items_fnv
 load f3nvtest_vcg02_trudy_male
@@ -76,17 +76,23 @@ settle 2
 close 10 ContainerMenu
 closed 20 ContainerMenu
 
-# RemoveAllItems leaves it, and it weighs nothing
+# RemoveAllItems leaves it, with no container and into one
 run player.removeitem {FalloutNV.esm:043E94} 100
 run player.additem {FalloutNV.esm:043E94} 1
 run player.removeallitems
 check until 10 player.GetItemCount {FalloutNV.esm:043E94} == 0 | issue 314 control: RemoveAllItems takes an ordinary item
 check expect player.GetItemCount {FalloutNV.esm:10417F} == 1 | issue 314 RemoveAllItems leaves a quest item
-check until 10 player.GetAV InventoryWeight == 0 | issue 314 a quest item weighs nothing
+run player.removeitem {FalloutNV.esm:10417F} 100
+run player.additem {FalloutNV.esm:10417F} 1
+run player.additem {FalloutNV.esm:043E94} 1
+run player.removeallitems {FalloutNV.esm:103E37}
+check until 10 player.GetItemCount {FalloutNV.esm:043E94} == 0 | issue 314 control: RemoveAllItems into a container takes an ordinary item
+check expect player.GetItemCount {FalloutNV.esm:10417F} == 1 | issue 314 RemoveAllItems into a container leaves a quest item
 
 # released, as SetQuestObject does; the release is kept by a save
+run player.removeitem {FalloutNV.esm:10417F} 100
+run player.additem {FalloutNV.esm:10417F} 1
 run cgf "F3NV_Extender.SetQuestItem" {FalloutNV.esm:10417F} 0
-check until 10 player.GetAV InventoryWeight >= 5 | issue 314 a released item has its weight again
 run save f3nvtest_quest_item
 wait 5
 load f3nvtest_quest_item

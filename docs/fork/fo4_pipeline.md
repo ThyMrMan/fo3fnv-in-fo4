@@ -9528,7 +9528,7 @@ The data:
   Fallout4.esm's (`replacements.json`), already Non-Playable.
 - <a id="quest-items"></a>**Quest items stay with the player
   ([#314](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/314), 2026-12-25;
-  not built or played).** FO3/FNV mark the item itself, with record flag
+  selling and storing refused in both games on the 2026-12-26 build).** FO3/FNV mark the item itself, with record flag
   0x400: the player cannot drop, sell or store it, `RemoveAllItems` and
   `RemoveAllTypedItems` leave it, and it weighs nothing. A quest chem is still
   used up. `SetQuestObject` changes the flag in play.
@@ -9545,6 +9545,15 @@ The data:
     answers yes: the Pip-Boy's drop (`0x347F28`), the barter list
     (`0xA4F2C1`), putting into a container (`0x103E211`) and `RemoveAllItems`
     on the player (`0x505F44`). The refusal is the game's own message.
+  - <a id="quest-items-remove-all"></a>**`RemoveAllItems` with no container (2026-12-26, compiled, not played).**
+    `0x505E40` asks the test only when it has a container to move things into. With none
+    it calls `0x34DB50`, which clears the whole inventory, so the first build lost the
+    quest item in both games. That call (`0x505EBA`) is redirected: a player holding a
+    flagged item loses the rest one by one, through the reference's own `RemoveItem`
+    (vtable +0x368), and keeps, as in FNV (`0x4CE380`), quest items and items that are not
+    playable. A player holding none is cleared by the game as before. 11 script lines
+    empty the player this way: 4 in FalloutNV.esm, 5 in Fallout3.esm, 2 in
+    Anchorage.esm. The three other callers of `0x34DB50` are left alone.
   - **The test itself is not detoured:** the game asks it after using a chem
     too (`0x34D860`), and Old World Blues' quest chem `Implant GRX` would
     never run out.
