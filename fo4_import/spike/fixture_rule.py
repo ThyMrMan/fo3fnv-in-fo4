@@ -10,15 +10,13 @@ See: docs/fork/fo4_look.md#fixture-lights
 """
 
 import collections
-import functools
-import re
 from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 from fo4_import.nif.lit_shapes import lit_box
-from fo4_import.pipeline.export_index import export_file, export_records, script_texts
+from fo4_import.pipeline.export_index import export_file, export_records, script_words
 from fo4_import.spike.placement import place
 from fo4_import.spike.scol import rotation
 
@@ -37,7 +35,6 @@ RADIUS_MAX = 244.0
 UNSTEADY = 0x4 | 0x8 | 0x20 | 0x40 | 0x80 | 0x100
 #: Base record types that are fixtures, and the reference flag Initially Disabled.
 FIXTURES, DISABLED = ('STAT', 'MSTT', 'ACTI', 'FURN'), 0x800
-WORD = re.compile(r'\w+')
 
 
 @dataclass(frozen=True)
@@ -156,11 +153,6 @@ class FixtureLights:
         world = self.cells[ref['ParentCELL']].get('ParentWRLD')
         return (world, '') if world else ('', ref['ParentCELL'])
 
-    @functools.cached_property
-    def scripted(self) -> frozenset:
-        """Every word of the export's scripts, lowercase."""
-        return frozenset(word.lower() for text in script_texts(self.export_dir) for word in WORD.findall(text))
-
     def _lamps(self, refs: list) -> dict:
         """{model: its placed Lamps} of the models with a lit box and enough interior placements to judge."""
         by_model = collections.defaultdict(list)
@@ -214,7 +206,7 @@ class FixtureLights:
         if int(ref['RecordFlags']) & DISABLED:
             return 'placed disabled'
         if self.bases[ref['NAME']].get('SCRI') or ref['FormID'] in self.linked or \
-                ref.get('EditorID', '').lower() in self.scripted:
+                ref.get('EditorID', '').lower() in script_words(self.export_dir):
             return 'may be switched by a script'
         return 'lit by daylight' if emittance and emittance not in self.lights else ''
 

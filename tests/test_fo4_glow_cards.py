@@ -39,6 +39,8 @@ def test_a_region_holding_a_thing_it_lists_keeps_its_whole_list(monkeypatch, tmp
                                                   4: frozenset({0xC})})
     monkeypatch.setattr(GC, 'export_records', lambda _dir, sig: records[sig])
     monkeypatch.setattr(GC, 'glow_cards', lambda _dir: frozenset({3}))
+    monkeypatch.setattr(GC, 'backdrops', lambda _dir: frozenset())
+    monkeypatch.setattr(GC, 'scripted', lambda _dir: frozenset())
     GC.near_imposters.cache_clear()
     assert GC.near_imposters(tmp_path) == {1, 2} and GC.kept_imposters(tmp_path) == {1, 2, 3}
     GC.near_imposters.cache_clear()

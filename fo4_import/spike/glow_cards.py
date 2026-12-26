@@ -2,11 +2,12 @@
 
 FNV shows a region imposter only from inside the regions listing it, and
 the converter leaves imposters out (regions.imposters) because each copies
-a real object nearby. Two kinds copy nothing. The Strip's night glow over
+a real object nearby. Some copy nothing. The Strip's night glow over
 the Mojave and the lit windows, tubes and beams of its casinos give light,
 and their base runs a script lighting them by the hour (glow_cards). A
 region holding a thing it lists shows its own surroundings, not a far view
-(near_imposters): the Strip's signs. Both are kept, persistent and Is Full
+(near_imposters): the Strip's signs. Far views with nothing behind them and
+scripted effects are far_imposters'. All are kept, persistent and Is Full
 LOD, as Fallout4.esm's GSCraterClouds01 glow is, behind imposter_gate.
 
 See: docs/fork/fo4_look.md#route-horizon
@@ -17,12 +18,11 @@ import functools
 from fo4_import.nif.convert_static import NifFormat, material_fades
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file, export_records
+from fo4_import.spike.far_imposters import BASES, backdrops, scripted
 from fo4_import.spike.locations import inside
 from fo4_import.spike.region_watch import polygons
 from fo4_import.spike.regions import imposters
 
-#: Base record types an imposter reference places.
-BASES = ('STAT', 'ACTI', 'MSTT')
 #: The FNV script function a light's script reads the hour with, lower case.
 HOUR = 'getcurrenttime'
 #: A BSShaderTextureSet's glow map slot.
@@ -89,4 +89,4 @@ def near_imposters(export_dir) -> frozenset:
 
 def kept_imposters(export_dir) -> frozenset:
     """FNV FormIDs of the imposter references the build places, behind imposter_gate."""
-    return glow_cards(export_dir) | near_imposters(export_dir)
+    return glow_cards(export_dir) | near_imposters(export_dir) | backdrops(export_dir) | scripted(export_dir)
