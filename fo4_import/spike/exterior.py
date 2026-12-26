@@ -418,11 +418,26 @@ def ltex_normal_rel(export_dir: Path, diffuse_rel: str) -> 'str | None':
     return next((c for c in candidates if export_file(export_dir, c.replace('\\', '/')).is_file()), None)
 
 
+def ground_spec(rec: dict, normal_rel: str) -> str:
+    """The specular map (spec_map_path) of LTEX `rec` on normal map `normal_rel`."""
+    return spec_map_path(normal_rel, float(rec.get('SNAM.Specular', 30)))
+
+
+def ground_specs(export_dir: Path) -> set:
+    """The ground_spec() of every LTEX of `export_dir` and its masters, lowercase with forward slashes."""
+    out = set()
+    for rec in export_records(export_dir, 'LTEX'):
+        rel = ltex_diffuse_rel(export_dir, rec['ICON']) if rec.get('ICON') else None
+        normal_rel = ltex_normal_rel(export_dir, rel) if rel else None
+        out |= {ground_spec(rec, normal_rel).lower().replace('\\', '/')} if normal_rel else set()
+    return out
+
+
 def landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
     """(diffuse, normal, specular) texture paths of an FNV LTEX under FO4's Textures; '' where FNV has none.
 
-    The specular map is named for the LTEX's glossiness (spec_map_path), its red ground_red(); every texture goes
-    through statics.copy_texture and stage_spec (once per run, not while the staged copy is current).
+    The specular map is ground_spec(), its red ground_red(); every texture goes through statics.copy_texture and
+    stage_spec (once per run, not while the staged copy is current).
     """
     rel = ltex_diffuse_rel(export_dir, rec['ICON'])
     if rel is None:
@@ -432,7 +447,7 @@ def landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
     if normal_rel is None:
         return fo4_texture(rel), '', ''
     copy_texture(export_dir, data_dir, normal_rel)
-    specular = spec_map_path(normal_rel, float(rec.get('SNAM.Specular', 30)))
+    specular = ground_spec(rec, normal_rel)
     normal = export_file(export_dir, normal_rel.replace('\\', '/'))
     stage_spec(export_dir, data_dir, specular, normal_rel, ground_red(normal))
     return fo4_texture(rel), fo4_texture(normal_rel), specular

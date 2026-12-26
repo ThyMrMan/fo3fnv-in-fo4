@@ -203,12 +203,39 @@ def test_a_packs_height_map_reaches_the_shine_map(export, tmp_path):
     assert np.abs(_pixels(_staged(args.out, spec))[..., 3] - heights.astype(int)).mean() < 6
 
 
+def _ground(export: Path, args: argparse.Namespace, *names: str) -> list:
+    """Textures `names` made ground of the built game (an LTEX each); their shine maps, which it ships."""
+    records = [f'---RECORD_BEGIN---\nSignature=LTEX\nFormID=0000010{i}\nICON=a\\\\{name}.dds\nSNAM.Specular=30\n'
+               '---RECORD_END---\n' for i, name in enumerate(names)]
+    (export / 'LTEX.txt').write_text('\n'.join(records), encoding='utf-8')
+    specs = [C.spec_map_path(f'textures\\a\\{name}_n.dds', 30.0) for name in names]
+    with list_path(args.built[0]).open('a', encoding='utf-8') as f:
+        f.write(''.join('\ntextures/' + spec.replace('\\', '/') for spec in specs))
+    return specs
+
+
 def test_remade_ground_stays_dim(export, tmp_path):
     """Ground shares a texture with a DXT1 normal map: its remade shine map keeps the dim red the build gave it."""
     args, source = _built(export, tmp_path), export / 'textures' / 'a' / 'dull_n.dds'
     assert source.read_bytes()[84:88] == b'DXT1'
-    ground = C.spec_map_path('textures\\a\\dull_n.dds', 30.0)
-    with list_path(args.built[0]).open('a', encoding='utf-8') as f:
-        f.write('\ntextures/' + ground.replace('\\', '/'))
+    ground, = _ground(export, args, 'dull')
     OV.overlay(args, tmp_path / 'unpacked')
     assert np.abs(_pixels(_staged(args.out, ground))[..., 0] - statics.ground_red(source)).max() <= 1
+
+
+def test_a_packs_plain_normal_map_leaves_ground_dim(export, tmp_path):
+    """A pack's DXT1 normal map gives ground the build's dim red, whether the game's own had a mask or not; the shine
+    map a mesh has of the same texture is made as before."""
+    args = _built(export, tmp_path)
+    args.height_maps, args.mods = False, [tmp_path / 'pack']
+    dull, plain = _ground(export, args, 'dull', 'plain')
+    folder = tmp_path / 'pack' / 'textures' / 'a'
+    folder.mkdir(parents=True)
+    for name in ('dull', 'plain'):
+        (folder / f'{name}_n.dds').write_bytes(_dds(np.full((SIZE, SIZE, 3), 120, np.uint8)))
+    OV.overlay(args, tmp_path / 'unpacked')
+    red = statics.ground_red(folder / 'dull_n.dds')
+    for spec in (dull, plain):
+        assert np.abs(_pixels(_staged(args.out, spec))[..., 0] - red).max() <= 1
+    mesh = C.spec_map_path('textures\\a\\plain_n.dds', 0.0)
+    assert _pixels(_staged(args.out, mesh))[..., 0].min() > 200

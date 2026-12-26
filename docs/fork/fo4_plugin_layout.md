@@ -988,6 +988,8 @@ it is the [Texture packs screen](fo4_gui.md#texture-packs), one folder per game
   meshes shipped under their plain or load-door name converted with their
   materials and collision. Meshes shipped only as another variant (a posed
   weapon, a prop, a terminal, a creature part) stay as built.
+- Ground whose new normal map has no shine mask (DXT1) gets the same dim, even
+  shine map a build gives it (`exterior.ground_specs`, #323).
 - A pack's height map (`x_p.dds`) goes into the shine map of the texture beside
   it, or a new one its material then names. `--height-maps` does that with the
   game's own height maps, with or without a pack
