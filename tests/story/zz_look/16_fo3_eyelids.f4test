@@ -1,0 +1,144 @@
+# Issue #354: the upper eyelids with the eyes lowered and shut, as in 15_fnv_eyelids_and_cap. Judge by eye: the lids have
+# the color of the skin round them. Run with --size 1920x1080.
+
+case eyelids_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# Moira Brown
+run {Fallout3.esm:02D2BC}.enable
+run {Fallout3.esm:02D2BC}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:02D2BC}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:02D2BC}.GetDisabled == 0 | issue 354 control: Moira Brown is there
+run {Fallout3.esm:02D2BC}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:02D2BC} 0 60 0
+wait 1
+turn {Fallout3.esm:02D2BC} player
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_front
+run {Fallout3.esm:02D2BC}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {Fallout3.esm:02D2BC} 0 50 -45
+wait 1
+turn {Fallout3.esm:02D2BC} player
+look {Fallout3.esm:02D2BC}
+run player.setangle x -40
+wait 3
+shot fo3_moira_lowered
+run {Fallout3.esm:02D2BC}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {Fallout3.esm:02D2BC} 0 45 0
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 10
+wait 2
+shot fo3_moira_shut
+run player.moveto {Fallout3.esm:02D2BC} 0 150 0
+wait 1
+run {Fallout3.esm:02D2BC}.disable
+wait 1
+run tcl
+
+# Lucas Simms
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:003B46}.GetDisabled == 0 | issue 354 control: Lucas Simms is there
+run {Fallout3.esm:003B46}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:003B46} 0 60 0
+wait 1
+turn {Fallout3.esm:003B46} player
+look {Fallout3.esm:003B46}
+run player.setangle x 0
+wait 2
+shot fo3_simms_front
+run {Fallout3.esm:003B46}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {Fallout3.esm:003B46} 0 50 -45
+wait 1
+turn {Fallout3.esm:003B46} player
+look {Fallout3.esm:003B46}
+run player.setangle x -40
+wait 3
+shot fo3_simms_lowered
+run {Fallout3.esm:003B46}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {Fallout3.esm:003B46} 0 45 0
+wait 1
+look {Fallout3.esm:003B46}
+run player.setangle x 10
+wait 2
+shot fo3_simms_shut
+run player.moveto {Fallout3.esm:003B46} 0 150 0
+wait 1
+run {Fallout3.esm:003B46}.disable
+wait 1
+run tcl
+
+# a Point Lookout tribal
+run {PointLookout.esm:01010906}.enable
+run {PointLookout.esm:01010906}.moveto player 0 150 0
+wait 3
+run {PointLookout.esm:01010906}.cf "Actor.SetRestrained" true
+check until 15 {PointLookout.esm:01010906}.GetDisabled == 0 | issue 354 control: a Point Lookout tribal is there
+run {PointLookout.esm:01010906}.unequipall
+wait 2
+run player.moveto {PointLookout.esm:01010906} 0 60 0
+wait 1
+turn {PointLookout.esm:01010906} player
+look {PointLookout.esm:01010906}
+run player.setangle x 0
+wait 2
+shot fo3_tribal_front
+run {PointLookout.esm:01010906}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {PointLookout.esm:01010906} 0 50 -45
+wait 1
+turn {PointLookout.esm:01010906} player
+look {PointLookout.esm:01010906}
+run player.setangle x -40
+wait 3
+shot fo3_tribal_lowered
+run {PointLookout.esm:01010906}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {PointLookout.esm:01010906} 0 45 0
+wait 1
+look {PointLookout.esm:01010906}
+run player.setangle x 10
+wait 2
+shot fo3_tribal_shut
+run player.moveto {PointLookout.esm:01010906} 0 150 0
+wait 1
+run {PointLookout.esm:01010906}.disable
+wait 1
+run tcl
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

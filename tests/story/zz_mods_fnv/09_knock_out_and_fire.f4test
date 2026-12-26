@@ -1,0 +1,77 @@
+# Issue #393: YUP's cattle prod (and boxing tape) knock a person out. The weapon had lost its hit effect with YUP
+# installed. Each hit takes 50 Fatigue (TES4Fatigue), YUP's as New Vegas's; at 0 or below the person is knocked out
+# and comes round at 1 a second.
+# Issue #394: Goodies' fire handler was called for every magic effect. The script errors are counted after food, chems, hits
+# and fire; the waiting `GoodiesOnFireEffectUDF` calls are listed in Papyrus.0.log at each save (none expected).
+case vnv_knock_out_weapons
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run player.unequipall
+# Chet stays in reach without SetRestrained, which holds a person up.
+run {FalloutNV.esm:104C79}.moveto player 0 80 0
+wait 3
+run {FalloutNV.esm:104C79}.setav speedmult 0
+run {FalloutNV.esm:104C79}.modav carryweight 1
+run {FalloutNV.esm:104C79}.modav carryweight -1
+run {FalloutNV.esm:104C79}.setav health 5000
+run {FalloutNV.esm:104C79}.restoreav health 5000
+run {FalloutNV.esm:104C79}.setav TES4Fatigue 120
+wait 1
+check until 10 {FalloutNV.esm:104C79}.GetAV TES4Fatigue == 120 | issue 393 control: Chet has 120 Fatigue
+check expect {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 393 control: Chet is awake
+# 1. The cattle prod.
+run player.additem {FalloutNV.esm:13316D} 1
+run player.equipitem {FalloutNV.esm:13316D}
+wait 2
+check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:13316D} | issue 393 control: the cattle prod hits Chet
+unmet expect {FalloutNV.esm:104C79}.GetAV TES4Fatigue < -9999 | diagnostic: Chet's Fatigue after the first hit
+check until 10 {FalloutNV.esm:104C79}.GetAV TES4Fatigue <= 70 | issue 393 YUP's cattle prod takes 50 Fatigue
+check swing 2 {FalloutNV.esm:104C79} {FalloutNV.esm:13316D} | issue 393 control: the cattle prod hits Chet twice more
+check until 10 {FalloutNV.esm:104C79}.GetUnconscious == 1 | issue 393 YUP's cattle prod knocks Chet out
+shot vnv_cattle_prod_knock_out
+check until 150 {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 393 Chet comes round
+# 2. The boxing tape.
+run {FalloutNV.esm:104C79}.setav TES4Fatigue 40
+run {FalloutNV.esm:104C79}.restoreav TES4Fatigue 500
+run {FalloutNV.esm:104C79}.restoreav health 5000
+wait 3
+unmet expect {FalloutNV.esm:104C79}.GetAV TES4Fatigue < -9999 | diagnostic: Chet's Fatigue before the boxing tape
+run player.additem {FalloutNV.esm:12D852} 1
+run player.equipitem {FalloutNV.esm:12D852}
+wait 2
+check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:12D852} | issue 393 control: the boxing tape hits Chet
+check until 10 {FalloutNV.esm:104C79}.GetUnconscious == 1 | issue 393 YUP's boxing tape knocks Chet out
+check errors 5 | issue 393 the hits raise no script errors
+end
+
+# Issue #394: effects that are no fire, then real fire, then a save, which lists every waiting call in the log.
+case vnv_goodies_fire
+run {FalloutNV.esm:104C79}.setav TES4Fatigue 200
+run {FalloutNV.esm:104C79}.restoreav TES4Fatigue 500
+run {FalloutNV.esm:104C79}.restoreav health 5000
+run player.additem {FalloutNV.esm:015165} 3
+run player.additem {FalloutNV.esm:015169} 3
+run player.equipitem {FalloutNV.esm:015165}
+wait 2
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+check until 150 {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 394 control: Chet is awake for the fire
+run player.additem {FalloutNV.esm:029371} 200
+run player.additem {FalloutNV.esm:00432D} 1
+run player.equipitem {FalloutNV.esm:00432D}
+wait 3
+check shoot 1 {FalloutNV.esm:104C79} {FalloutNV.esm:00432D} | issue 394 control: the flamer hits Chet
+shot vnv_flamer_hit
+check errors 8 | issue 394 chems, hits and fire raise no script errors
+settle 5
+run save f3nvtest_vnv_goodies_fire
+wait 8
+check errors 5 @plugin:Goodies.esp @extender | issue 394 Goodies raises no errors after the save
+end

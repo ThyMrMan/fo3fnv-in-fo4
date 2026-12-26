@@ -1,0 +1,26 @@
+# Issue #294: the Long 15's kill triggers (LonesomeRoad.esm 0100899B) asked loose objects lying in them whether they were
+# dead, about ten times a second: 2,760 script errors in one short visit. The player stays by the dead ranger, outside
+# every trigger, with the ones round it loaded and running.
+case long15_kill_trigger
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set gamehour to 12
+run cow FNV_NVDLC04NukeNCR 2 2
+ready 120
+settle 5
+run tcl
+run player.moveto {LonesomeRoad.esm:0100C004} 0 0 350
+wait 3
+check expect {LonesomeRoad.esm:0100C004}.GetDead == 1 | issue 294 control: the Long 15 is loaded
+check errors 60 | issue 294 the kill triggers raise no script errors in a minute
+check expect player.GetDead == 0 | issue 294 control: the player stood outside the triggers
+shot long15_ranger
+run tcl
+run tgm
+report
+end

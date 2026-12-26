@@ -1,0 +1,221 @@
+# Issue #354: the upper eyelids with the eyes lowered and shut. `_front` looks straight at the face; `_lowered` is taken
+# from below, the person watching the player; `_shut` is the person knocked out. On a good picture the lids have the
+# color of the skin round them: no dark, orange or white blocks.
+# Issue #396: General Oliver's cap sits on his head, upright, from every side.
+# Judge by eye. Run with --size 1920x1080.
+
+case eyelids_and_cap_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# General Oliver
+run {FalloutNV.esm:134DB4}.enable
+run {FalloutNV.esm:134DB4}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:134DB4}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:134DB4}.GetDisabled == 0 | issue 396 control: General Oliver is there
+run tcl
+run player.moveto {FalloutNV.esm:134DB4} 0 70 0
+wait 1
+turn {FalloutNV.esm:134DB4} player
+run player.moveto {FalloutNV.esm:134DB4} 0 70 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_front
+run player.moveto {FalloutNV.esm:134DB4} -70 0 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_left
+run player.moveto {FalloutNV.esm:134DB4} 70 0 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_right
+run player.moveto {FalloutNV.esm:134DB4} 0 -70 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_back
+run player.moveto {FalloutNV.esm:134DB4} 0 150 0
+wait 1
+run {FalloutNV.esm:134DB4}.disable
+wait 1
+run tcl
+
+# Sunny Smiles
+run {FalloutNV.esm:104E85}.enable
+run {FalloutNV.esm:104E85}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104E85}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:104E85}.GetDisabled == 0 | issue 354 control: Sunny Smiles is there
+run {FalloutNV.esm:104E85}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:104E85} 0 60 0
+wait 1
+turn {FalloutNV.esm:104E85} player
+look {FalloutNV.esm:104E85}
+run player.setangle x 0
+wait 2
+shot nv_sunny_front
+run {FalloutNV.esm:104E85}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {FalloutNV.esm:104E85} 0 50 -45
+wait 1
+turn {FalloutNV.esm:104E85} player
+look {FalloutNV.esm:104E85}
+run player.setangle x -40
+wait 3
+shot nv_sunny_lowered
+run {FalloutNV.esm:104E85}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {FalloutNV.esm:104E85} 0 45 0
+wait 1
+look {FalloutNV.esm:104E85}
+run player.setangle x 10
+wait 2
+shot nv_sunny_shut
+run player.moveto {FalloutNV.esm:104E85} 0 150 0
+wait 1
+run {FalloutNV.esm:104E85}.disable
+wait 1
+run tcl
+
+# Veronica
+run {FalloutNV.esm:0E32A9}.enable
+run {FalloutNV.esm:0E32A9}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0E32A9}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0E32A9}.GetDisabled == 0 | issue 354 control: Veronica is there
+run {FalloutNV.esm:0E32A9}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0E32A9} 0 60 0
+wait 1
+turn {FalloutNV.esm:0E32A9} player
+look {FalloutNV.esm:0E32A9}
+run player.setangle x 0
+wait 2
+shot nv_veronica_front
+run {FalloutNV.esm:0E32A9}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {FalloutNV.esm:0E32A9} 0 50 -45
+wait 1
+turn {FalloutNV.esm:0E32A9} player
+look {FalloutNV.esm:0E32A9}
+run player.setangle x -40
+wait 3
+shot nv_veronica_lowered
+run {FalloutNV.esm:0E32A9}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {FalloutNV.esm:0E32A9} 0 45 0
+wait 1
+look {FalloutNV.esm:0E32A9}
+run player.setangle x 10
+wait 2
+shot nv_veronica_shut
+run player.moveto {FalloutNV.esm:0E32A9} 0 150 0
+wait 1
+run {FalloutNV.esm:0E32A9}.disable
+wait 1
+run tcl
+
+# Chet
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:104C79}.GetDisabled == 0 | issue 354 control: Chet is there
+run {FalloutNV.esm:104C79}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_chet_front
+run {FalloutNV.esm:104C79}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {FalloutNV.esm:104C79} 0 50 -45
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x -40
+wait 3
+shot nv_chet_lowered
+run {FalloutNV.esm:104C79}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {FalloutNV.esm:104C79} 0 45 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 10
+wait 2
+shot nv_chet_shut
+run player.moveto {FalloutNV.esm:104C79} 0 150 0
+wait 1
+run {FalloutNV.esm:104C79}.disable
+wait 1
+run tcl
+
+# a White Legs tribal
+run {HonestHearts.esm:0100A2EF}.enable
+run {HonestHearts.esm:0100A2EF}.moveto player 0 150 0
+wait 3
+run {HonestHearts.esm:0100A2EF}.cf "Actor.SetRestrained" true
+check until 15 {HonestHearts.esm:0100A2EF}.GetDisabled == 0 | issue 354 control: a White Legs tribal is there
+run {HonestHearts.esm:0100A2EF}.unequipall
+wait 2
+run player.moveto {HonestHearts.esm:0100A2EF} 0 60 0
+wait 1
+turn {HonestHearts.esm:0100A2EF} player
+look {HonestHearts.esm:0100A2EF}
+run player.setangle x 0
+wait 2
+shot nv_white_leg_front
+run {HonestHearts.esm:0100A2EF}.cf "Actor.SetLookAt" player
+run tcl
+run player.moveto {HonestHearts.esm:0100A2EF} 0 50 -45
+wait 1
+turn {HonestHearts.esm:0100A2EF} player
+look {HonestHearts.esm:0100A2EF}
+run player.setangle x -40
+wait 3
+shot nv_white_leg_lowered
+run {HonestHearts.esm:0100A2EF}.cf "Actor.SetUnconscious" true
+wait 5
+run player.moveto {HonestHearts.esm:0100A2EF} 0 45 0
+wait 1
+look {HonestHearts.esm:0100A2EF}
+run player.setangle x 10
+wait 2
+shot nv_white_leg_shut
+run player.moveto {HonestHearts.esm:0100A2EF} 0 150 0
+wait 1
+run {HonestHearts.esm:0100A2EF}.disable
+wait 1
+run tcl
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end
