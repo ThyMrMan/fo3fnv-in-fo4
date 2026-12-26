@@ -40,13 +40,13 @@ from fo4_import.base import pinned_zlib
 from fo4_import.face import presets, sculpt, tint
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.pipeline.work_cache import lookup_versioned, store_versioned, versioned
-from fo4_import.spike.fnv_npc import head_parts
+from fo4_import.spike.fnv_npc import as_drawn, head_parts
 from fo4_import.spike.head_parts import HeadChoice
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
 #: The face fits' version, of FIT_SITES' entries and the published file: bump it when any fit's result changes.
-FIT_VERSION = 5
+FIT_VERSION = 7
 #: The FNV NPC fields a face fit reads; with its head parts and its sex's basis hash, its inputs (fit_key).
 FIT_FIELDS = ('FGGS', 'FGGA', 'FGTS', 'RNAM.Race', 'HNAM.Hair', 'ENAM.Eyes', 'HCLR.R', 'HCLR.G', 'HCLR.B',
               'LNAM.HairLength')
@@ -65,15 +65,15 @@ HEAD_FORMS = ('hair', 'facial_hair', 'eyes', 'colour')
 
 
 def fit_key(export_dir: Path, npc: dict, female: bool) -> 'tuple | None':
-    """The work-cache inputs of FNV NPC `npc`'s face fits: its FIT_FIELDS values, its head parts as `export_dir`
-    resolves them (fnv_npc.head_parts) and its sex's basis hash; None uncalibrated.
+    """The work-cache inputs of FNV NPC `npc`'s face fits: its FIT_FIELDS values as FNV draws it (fnv_npc.as_drawn),
+    its head parts as `export_dir` resolves them (fnv_npc.head_parts) and its sex's basis hash; None uncalibrated.
     See: docs/fork/fo4_pipeline.md#face-fit-head-parts
     """
     basis = basis_hash(female)
     if basis is None:
         return None
-    parts = tuple(head_parts(export_dir, int(npc['FormID'], 16)))
-    return tuple(npc.get(k, '') for k in FIT_FIELDS) + (parts, basis)
+    parts, drawn = tuple(head_parts(export_dir, int(npc['FormID'], 16))), as_drawn(export_dir, npc)
+    return tuple(drawn.get(k, '') for k in FIT_FIELDS) + (parts, basis)
 
 
 def face_id(key: tuple) -> str:

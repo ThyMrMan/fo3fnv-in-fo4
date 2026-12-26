@@ -27,7 +27,7 @@ from fo4_import.spike.land_layers import land_textures
 from fo4_import.spike.navmesh import grid_parent
 from fo4_import.spike.exterior_spaces import ExteriorSpaces
 from fo4_import.spike.music import music_of
-from fo4_import.spike.glow_cards import glow_cards
+from fo4_import.spike.glow_cards import kept_imposters
 from fo4_import.spike.regions import imposters, regions_of
 from fo4_import.spike.weather_imagespace import world_imagespace
 from fo4_import.spike.weathers import climate
@@ -116,7 +116,7 @@ class Exterior:
                       if _within(*grid, lo, hi) or grid in extra}
         self.own = own = {r['FormID']: grid for grid, r in self.cells.items()}
         self.by_cell = {grid: [] for grid in self.cells}
-        self.persistent, shown_far = [], imposters() - glow_cards(export_dir)
+        self.persistent, shown_far = [], imposters().keys() - kept_imposters(export_dir)
         for ref in all_refs:
             if int(ref['FormID'], 16) in shown_far:
                 continue

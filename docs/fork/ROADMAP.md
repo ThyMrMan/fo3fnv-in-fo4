@@ -75,7 +75,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
 | Lights, neon and glow | Built, not played | The saloon window is too yellow | [neon](fo4_look.md#route-neon) |
 | Reflections (metal, chrome, shiny paint) | Partial | Played on both games (15 of 18 subjects fine); lit windows and guns losing their glow map, and too strong a highlight, fixed in code, not built [#235](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/235) | [reflections](fo4_pipeline.md#reflections) |
-| Distant lights at night | Partial | The Lucky 38, the Tops, the Ultra-Luxe and the Freeside sign light up from afar, built, not played; Hoover Dam, Megaton and Rivet City [need a decision](fo4_distant_glow_plan.md) [#280](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/280) | [distant lights](fo4_pipeline.md#distant-lights) |
+| Distant lights at night | Partial | The Lucky 38, the Tops, the Ultra-Luxe and the Freeside sign light up from afar, built, not played; six of the Strip's own signs and lights shown again ([#292](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/292)), not built; Hoover Dam, Megaton and Rivet City [need a decision](fo4_distant_glow_plan.md) [#280](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/280) | [distant lights](fo4_pipeline.md#distant-lights) |
 | Terrain shadows | Built, not played | An option of the LOD bake, off by default, writes the height maps Community Shaders needs for hills to cast shadows [#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281) | [shadow maps](fo4_terrain_lod_plan.md#shadow-maps) |
 | Projector slides and shading overlays | Built, not played | | [slides](fo4_pipeline.md#slide-strips) |
 | Color tone | Built, not played | | [FO4 route](fo4_look.md#fo4-route) |
@@ -365,6 +365,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_script_compile.md](fo4_script_compile.md) | Converted scripts that failed to compile, and why each now does |
 | [fo4_furniture_viewer.md](fo4_furniture_viewer.md) | The furniture and idle viewer: where a converted NPC lands on each FNV furniture and in each idle, beside FNV's own, without a build |
 | [fo4_creature_viewer.md](fo4_creature_viewer.md) | The creature viewer: any own-rig creature posed beside FNV's original and checked clip by clip, without a build |
+| [fo4_face_viewer.md](fo4_face_viewer.md) | The face viewer: any converted person's face, as built and in other shapes, beside FNV's own, without a build |
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |

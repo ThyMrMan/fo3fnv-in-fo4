@@ -1,5 +1,5 @@
 """Distant trees of the LOD bake: every placed tree's distant mesh replaced by three crossed cards drawn from its built
-FO4 model, one picture per plane, each card cut to its picture's outline.
+FO4 model, one picture per plane, thinned where the cards together would hide more than the tree, each cut to its outline.
 
 A row whose model lies in a `trees` folder is a tree. One generated from a
 SpeedTree (root BSLeafAnimNode) under TREE_MIN_HEIGHT is a shrub, kept only
@@ -49,6 +49,12 @@ CARD_ALPHA = SimpleNamespace(flags=0x12EC, threshold=SOLID)
 ALPHA_TEST = 0x200
 #: The turn about Z (degrees) of each card of a tree; at 0 a card runs along X, seen toward +Y.
 PLANES = (0, 60, 120)
+#: The most a tree's crossed cards cover, as a share of what the tree does, over looks from every VIEW_STEP degrees.
+MOST_COVER, VIEW_STEP = 1.05, 15
+#: The least of a picture's solid texels thinned() keeps, and the halvings it takes to find how many.
+LEAST_KEPT, HALVINGS = 0.5, 7
+#: The cosine of a card's turn from the look under which it is seen edge on and covers nothing.
+EDGE_ON = 0.02
 
 
 def is_tree(model: str) -> bool:
@@ -161,6 +167,47 @@ def _spans(shapes: list) -> tuple:
     return max(low, -ROOTS * high), high, [(float(a.min()), float(a.max())) for a in across]
 
 
+def crossed(solids: list, lefts: list, turn: float) -> int:
+    """Texels covered by the crossed cards seen along `turn`: `solids`, each card's solid texels, its left edge
+    `lefts` texels from the tree's axis."""
+    reach = max(max(abs(left), abs(left + solid.shape[1])) for left, solid in zip(lefts, solids))
+    across = np.arange(-np.ceil(reach), np.ceil(reach)) + 0.5
+    seen = np.zeros((len(solids[0]), len(across)), bool)
+    for plane, solid, left in zip(PLANES, solids, lefts):
+        facing = np.cos(np.radians(turn - plane))
+        if abs(facing) < EDGE_ON:
+            continue
+        columns = np.floor(across / facing - left).astype(int)
+        inside = (columns >= 0) & (columns < solid.shape[1])
+        seen[:, inside] |= solid[:, columns[inside]]
+    return int(seen.sum())
+
+
+def thinned(pictures: list, lefts: list) -> list:
+    """A tree's `pictures` (`lefts`: crossed) with the faintest texels of each cleared, the same share in all, until the
+    crossed cards cover at most MOST_COVER of the tree's mean area in them: the cards fill each other's gaps.
+    See: docs/fork/fo4_terrain_lod_plan.md#tree-card-cover
+    """
+    shares = [float((p[..., 3] >= SOLID).mean()) for p in pictures]
+    most = MOST_COVER * np.mean([share * p[..., 3].size for share, p in zip(shares, pictures)])
+
+    def kept(part: float) -> list:
+        """The pictures with `part` of their solid texels."""
+        return [np.dstack([p[..., :3], keep_share(p[..., 3], share * part)]) for p, share in zip(pictures, shares)]
+
+    def fits(drawn: list) -> bool:
+        """Whether the crossed cards of pictures `drawn` cover no more than `most`."""
+        solids = [p[..., 3] >= SOLID for p in drawn]
+        return np.mean([crossed(solids, lefts, turn) for turn in range(0, 180, VIEW_STEP)]) <= most
+    if fits(pictures):
+        return pictures
+    low, high = LEAST_KEPT, 1.0
+    for _ in range(HALVINGS):
+        middle = (low + high) / 2
+        low, high = (middle, high) if fits(kept(middle)) else (low, middle)
+    return kept(low)
+
+
 def draw(shapes: list, images: dict, limits: tuple) -> 'tuple | None':
     """(sheet DDS bytes, [(corner points, UVs, normal)] per card) of `shapes`: a picture for each of PLANES, side by
     side in a sheet of at most `limits` (height, width) texels; None when one shows nothing."""
@@ -171,6 +218,7 @@ def draw(shapes: list, images: dict, limits: tuple) -> 'tuple | None':
     rim, pictures = MARGIN * unit, []
     for turn, (low, high) in zip(PLANES, spans):
         pictures.append(picture(shapes, images, turn, (low - rim, top + rim, unit), (cell(high - low), cell(tall))))
+    pictures = thinned(pictures, [low / unit - MARGIN for low, _ in spans])
     sheet, planes, start = np.concatenate(pictures, axis=1), [], 0
     for turn, (low, _), drawn in zip(PLANES, spans, pictures):
         solid = drawn[..., 3] >= SOLID

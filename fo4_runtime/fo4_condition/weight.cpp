@@ -7,6 +7,7 @@
 // PlayerCharacter's vtable slot 0x79 (0x256CD00, Actor::AdjustItemWeight 0xC792C0) adjusts every inventory item's
 // weight for carry weight and UI menus. Patching that slot applies active weight rules registered by perk abilities
 // (F3NV_WeightMod via F3NV_Combat.SetWeightRule / ClearWeightRule) and invalidates cachedWeight (+0x70).
+// A quest item weighs nothing, as in FO3/FNV (quest_items.cpp).
 #include "condition.h"
 
 #include "f4se/GameForms.h"
@@ -40,17 +41,13 @@ struct WeightRule {
 std::mutex g_weightLock;
 std::unordered_map<UInt32, WeightRule> g_weightRules;
 
-void InvalidatePlayerWeight() {
-    Actor *player = *g_player;
-    if (!player) return;
-    auto *inv = *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(player) + INV_LIST_OFFSET);
-    if (inv) *reinterpret_cast<float *>(inv + INV_CACHED_WEIGHT) = -1.0f;
-    GetInventoryWeight(player);
-}
-
 float AdjustPlayerItemWeight(Actor *actor, TESForm *item, void *stack, float weight, UInt8 *allInStack) {
     float w = AdjustWeightOrig(actor, item, stack, weight, allInStack);
     if (w <= 0.0f || !item) return w;
+    if (IsQuestItem(item)) {
+        if (allInStack) *allInStack = 1;
+        return 0.0f;
+    }
     bool scaled = false;
     {
         std::lock_guard<std::mutex> hold(g_weightLock);
@@ -73,7 +70,7 @@ void SetWeightRule(StaticFunctionTag *, TESForm *key, float minWeight, float max
         std::lock_guard<std::mutex> hold(g_weightLock);
         g_weightRules[key->formID] = {minWeight, maxWeight, mult, weaponsOnly};
     }
-    InvalidatePlayerWeight();
+    RefreshPlayerWeight();
 }
 
 void ClearWeightRule(StaticFunctionTag *, TESForm *key) {
@@ -82,10 +79,18 @@ void ClearWeightRule(StaticFunctionTag *, TESForm *key) {
         std::lock_guard<std::mutex> hold(g_weightLock);
         g_weightRules.erase(key->formID);
     }
-    InvalidatePlayerWeight();
+    RefreshPlayerWeight();
 }
 
 }  // namespace
+
+void RefreshPlayerWeight() {
+    Actor *player = *g_player;
+    if (!player) return;
+    auto *inv = *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(player) + INV_LIST_OFFSET);
+    if (inv) *reinterpret_cast<float *>(inv + INV_CACHED_WEIGHT) = -1.0f;
+    GetInventoryWeight(player);
+}
 
 bool HookItemWeight() {
     uintptr_t slot = PLAYER_ADJUST_WEIGHT_SLOT.GetUIntPtr();

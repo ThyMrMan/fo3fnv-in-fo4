@@ -376,6 +376,18 @@ Int Function SoldCount(Form akItem) Global Native
 
 ; ---- Texts (texts.cpp) ----
 
+Bool Function IsQuestItem(Form akItem) Global Native
+{xNVSE IsQuestItem: True when the item, or a placed item's base, is a quest item. See docs/fork/fo4_pipeline.md#quest-items}
+
+Bool Function SetQuestItem(Form akItem, Bool abQuest) Global Native
+{FO3/FNV SetQuestObject: whether the player is kept from dropping, selling and storing akItem, which then weighs nothing. Kept in the save; False when akItem is not an item.}
+
+Bool Function ReleaseQuestItem(Form akItem) Global Native
+{Let the player drop akItem, whose quest already released it in a game saved before SetQuestItem; not an item SetQuestItem was called on. True when released. See docs/fork/fo4_pipeline.md#quest-item-releases}
+
+Form[] Function QuestItems(ObjectReference akHolder) Global Native
+{The quest items akHolder has when it is the player; empty for anyone else.}
+
 Bool Function SetFormDescription(Form akForm, String asText) Global Native
 {JIP LN SetFormDescription: what the game shows as akForm's description until it closes; False when it has none.
 See: docs/fork/nvse_script_language.md#texts}

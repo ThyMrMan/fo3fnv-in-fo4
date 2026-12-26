@@ -37,9 +37,10 @@ from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import Ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
-from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, player_body, replay_manifest
+from fo4_import.pipeline import (build_args, creation_kit, eta, eta_inputs, master_files, mod_dirs, player_body,
+                                  replay_manifest)
 from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
-from fo4_import.pipeline.build_steps import stamp_flag, stamp_path
+from fo4_import.pipeline.build_steps import finished_stages, stamp_flag, stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
@@ -72,8 +73,10 @@ MULTI_PATH_FLAGS = frozenset({'--built', '--mods', '--plugin-dirs'})
 TEXT_FLAGS = frozenset({'--name'})
 #: The file suffixes of a plugin.
 PLUGIN_FILES = ('.esm', '.esp', '.esl')
-#: What a build holds when no build says, the most its workers are counted for, what a faces stage holds.
-UNKNOWN_BUILD, WORKERS_LEAST, FACES_BYTES = 9 << 30, 2 << 30, 4 << 30
+#: What a build holds when none finished yet: a game's, one with masters and cells, one with masters and no cell.
+UNKNOWN_BUILD, UNKNOWN_ADDON, UNKNOWN_BARE = 9 << 30, 5 << 30, 5 << 29
+#: The most a build's workers are counted for, and what a faces stage holds when none finished yet.
+WORKERS_LEAST, FACES_BYTES = 2 << 30, 3 << 30
 #: Master walks (about 50 MB each) kept during a plan: more than a plugin's masters.
 WALKS = 12
 
@@ -721,14 +724,33 @@ def run(plugins: list, roots: dict = None, side: int = 0) -> int:
     return 0
 
 
-def cost(plugin: Path) -> tuple:
-    """(seconds, the most bytes a stage held) of `plugin`'s last finished build, by its stamp's stages, its workers
-    counted up to WORKERS_LEAST: more run only where there is room; (0, UNKNOWN_BUILD) when it says neither."""
-    kept = json.loads(stamp_path(plugin).read_text(encoding='utf-8')) if stamp_path(plugin).is_file() else {}
-    stages = (kept.get('stages') or {}).values()
+def most_held(stages: dict) -> int:
+    """The most bytes one of `stages` held, its workers up to WORKERS_LEAST."""
     held = max((s.get('peak_main_gb', 0) + min(s.get('peak_workers_gb', 0), WORKERS_LEAST / build_resources.GB)
-                for s in stages), default=0)
-    return sum(s.get('seconds', 0) for s in stages), int(held * build_resources.GB) or UNKNOWN_BUILD
+                for s in stages.values()), default=0)
+    return int(held * build_resources.GB)
+
+
+def cost(plugin: Path) -> tuple:
+    """(seconds, most_held) of `plugin`'s last finished build, else first_cost."""
+    stages = finished_stages(stamp_path(plugin))
+    held = most_held(stages)
+    return (sum(s.get('seconds', 0) for s in stages.values()), held) if held else first_cost(plugin)
+
+
+def first_cost(plugin: Path) -> tuple:
+    """(seconds, bytes) `plugin`'s first whole build should take, by the export its stamp names: the time estimate,
+    and the UNKNOWN_ figure of its kind; (0, UNKNOWN_BUILD) without that export.
+    See: docs/fork/fo4_build_resources.md#first-build-memory
+    """
+    export = Path(next(iter(stamp_flag(plugin, '--export')), ''))
+    if not (export / '_HEADER.txt').is_file():
+        return 0, UNKNOWN_BUILD
+    model = eta.load()
+    seconds = sum(eta.predict(model, eta.target_features(export, model)[0], True).values())
+    if not eta_inputs.has_masters(export):
+        return seconds, UNKNOWN_BUILD
+    return seconds, UNKNOWN_ADDON if (export / 'CELL.txt').is_file() else UNKNOWN_BARE
 
 
 class Round:
@@ -820,7 +842,7 @@ class Round:
         reason, argv, cwd = due
         print(f'faces of {plugin.name}: {reason}', flush=True)
         self.waiting.append(Job(plugin, 'faces of', [[sys.executable, '-m', 'fo4_import.spike.facegen', *argv]], cwd,
-                                FACES_BYTES))
+                                most_held(finished_stages(facegen.faces_path(plugin))) or FACES_BYTES))
 
     def ended(self, job: Job, code: int, took: float) -> None:
         """Take in `job`'s end: its plugin's faces after a build, the plugin done after its faces, or failed."""

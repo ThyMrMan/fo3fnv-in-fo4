@@ -4331,10 +4331,34 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   Facial hair is compared without its `_Hairline` extra part, a stubble
   decal that FNV carries in the face texture; with it every beard scored
   about 0.95.
-- **Eyes:** the mean Lab colour of the iris ring, 12-28° off each eyeball's
-  forward axis, with a sphere fitted to the eye mesh (FO4's eye mesh is only
-  the front cap), sampled from each game's texture. The layouts differ, so
-  no fixed texture region works.
+- **Eyes:** <a id="eye-match"></a>the iris's mean Lab colour and how red the
+  white is, read straight off each game's eye texture. Each game lays every
+  eye texture out alike (all 20 FO4 candidates, and FNV's and The Pitt's),
+  so one pupil place and pair of rings per game does (`FNV_EYE`, `FO4_EYE`),
+  lower half only, as lids shade the top.
+  - Until 2026-12-25 (#331) a ring 12-28° off the eyeball's forward axis was
+    sampled in both games. FNV's iris ends near 17° and neither game's iris
+    is centred on that axis, so the ring read mostly white and lid: from 24°
+    out FNV's green, blue and dark brown eyes gave one colour. Every woman
+    on the game's own eyes got brown ones.
+  - FNV's irises have about a third of the colourfulness of FO4's (median
+    chroma 3.9 against 12) and a narrower range of lightness, so `FNV_IRIS`
+    stretches them to FO4's range; unstretched, FNV's green lands on hazel
+    blue. The white tells bloodshot eyes: its Lab a is 11 or more in FO4's
+    bloodshot eyes and FNV's raiders', 6.4 or less in every other.
+
+  | FNV's | Before, men / women | Now |
+  |---|---|---|
+  | EyeDarkBrown | Brown / Brown | Brown |
+  | EyeDefault (light brown) | BlueBloodshot / Brown | Amber |
+  | EyeBlue | Blue / Brown | Blue |
+  | EyeGreen | Blue / Brown | Green |
+  | EyeRaider (blue-gray, bloodshot) | Brown / Brown | BlueBloodshot |
+
+  - A mod's own eyes are copies ([own heads](fo4_facegen_plan.md#own-heads))
+    whose ids were keyed on the eyes picked for them. They are keyed on the
+    sex now, with every old key handed to the ledger, so an installed
+    plugin's ids stay.
 - **Hair colour:** FNV's hair pixel shader (`SM3002` in
   `shaderpackage019.sdp`, disassembled with `d3dcompiler_47`) draws
   `lerp(base, _hl, _hl.a) x (1 + green x (2 HairTint - 1))`, so 2 x HCLR at
@@ -4342,7 +4366,38 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   `haircolor_lgrad_d.dds` (64 x 512, 32 bands of 16 rows): the CLFM's CNAM is
   the row, the grey x `grayscale_scale` the column. Hair colours are CLFMs
   with FNAM playable and remap-index bits; no vanilla NPC has a separate
-  facial hair colour, HCLF covers both.
+  facial hair colour, HCLF covers both. A person with a beard and no hair
+  gets the colour that draws the beard nearest FNV's (#332); before, the
+  stand-in's jet black.
+- **Hair and eyes left to the race:** <a id="race-looks"></a>FNV and FO3 do
+  not draw a record's hair and eyes as they stand (`Race::BuildAppearance`,
+  FNV 0x006141f0, FO3 0x00560dd0; `IsHairValidForNPC`, FNV 0x005fdfa0):
+  - The record's own hair is used only when the race lists it (`Hair[n]`) and
+    its flags allow the sex (HAIR DATA 2 = not male, 4 = not female). Else the
+    race's default for the sex (RACE DNAM), in the person's own hair colour.
+    With no default the person is bald.
+  - With no eyes: the race's first (`Eyes[0]`), else the EYES drawn with
+    `Characters\Eyes\EyeDefault.dds`.
+  - `fnv_npc.as_drawn` gives a record those hair and eyes, and the fits, their
+    keys, the own heads and the face viewer all read people through it. Until
+    2026-12-25 (#336) a person with no hair got HumanRace's default in jet
+    black, and one with no eyes the stand-in's eyes.
+  - People with their own traits, neither children nor ghouls (each DLC's
+    count includes its game's):
+
+  | Plugin | People | Given the race's hair | Own hair replaced | Bald | Given the race's eyes |
+  |---|---|---|---|---|---|
+  | FalloutNV.esm | 2,985 | 374 | 61 | 0 | 1,013 |
+  | Fallout3.esm | 1,178 | 148 | 23 | 0 | 380 |
+  | HonestHearts.esm | 3,035 | 377 | 61 | 39 (the three tribes) | 1,030 |
+  | OldWorldBlues.esm | 3,022 | 388 | 61 | 15 (lobotomites) | 1,028 |
+  | DeadMoney.esm | 3,004 | 377 | 63 | 2 (Christine) | 1,019 |
+  | ThePitt.esm | 1,413 | 172 | 29 | 0 | 480 |
+
+  - FO4 gives a person with no hair part its race's default, so a bald one
+    needs a part. Vanilla has one such part, BoyHairNone (a hair HDPT with no
+    MODL, for boys, worn by one child); ours, `FNV_NoHair`, is a copy for
+    either sex with no race list, made once in a plugin that needs it.
 - **Brows:** FO4 brows are 17 value-only tint options (the Brows group), so
   they join the tint fit. FNV draws a brow mesh (in hair colour) over a head
   texture that already has brows; the mesh is drawn onto the target's face

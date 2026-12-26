@@ -10,8 +10,8 @@ meshes moved there by the face alignment):
   whose coverage, pooled to POOL-pixel blocks, differs least overall wins.
   Facial hair is compared without its hairline extra part (a stubble decal;
   FNV carries that in its face texture).
-- Eyes: the mean Lab colour of the iris ring (IRIS_RING degrees off each
-  fitted eyeball's forward axis), from each game's eye mesh and texture.
+- Eyes: the iris's mean Lab colour and how red the white is, read off each
+  game's eye texture at its own layout, FNV's iris brought to FO4's range.
 - Hair colour: FNV draws hair as texture x FNV_HAIR_TINT x HCLR; FO4 reads a
   colour form's gradient row (CLFM CNAM) at the texture's grey. The nearest
   mean Lab colour wins.
@@ -45,8 +45,14 @@ GRID, HALF, DENSITY, POOL = 112, 14.0, 80.0, 4
 DEPTH_SLACK = 1.0
 #: Views as (image right, image up, toward the viewer): signed 1-based axes of x right, y forward, z up.
 VIEWS = ((1, 3, 2), (-1, 3, -2), (2, 3, 1), (-2, 3, -1), (1, 2, 3))
-#: Degrees off an eyeball's forward axis that bound its iris ring, and surface samples per eye mesh.
-IRIS_RING, IRIS_SAMPLES = (12.0, 28.0), 200000
+#: An eye texture's layout: its pupil's UV, then the radii in UV that bound its iris and a ring of its white.
+FNV_EYE, FO4_EYE = ((0.5, 0.44), (0.085, 0.17), (0.23, 0.30)), ((0.5, 0.75), (0.065, 0.135), (0.17, 0.22))
+#: What brings an FNV iris's Lab to FO4's range (times, plus): FNV's are a third as colourful and nearer one lightness.
+FNV_IRIS = (1.3, 3.0, 3.0), (-8.5, 0.0, 0.0)
+#: How much the white's redness counts beside the iris: enough that only bloodshot eyes take bloodshot ones.
+WHITE_WEIGHT = 2.0
+#: Surface samples per eye mesh.
+IRIS_SAMPLES = 200000
 #: FNV's hair pixel shader: texture x (1 + vertex green x (2 HairTint - 1)), 2 x HairTint at full green.
 FNV_HAIR_TINT = 2.0
 HAIR_GRADIENT = 'textures/actors/character/hair/haircolor_lgrad_d.dds'
@@ -225,40 +231,43 @@ def best_part(assets: Fo4Assets, kind: int, female: bool, target: np.ndarray, de
     return fid, distance
 
 
-def iris_colour(points: np.ndarray, tris: np.ndarray, uv: np.ndarray, img: np.ndarray) -> np.ndarray:
-    """Mean Lab colour of the iris ring of each eyeball in a mesh (eyes split by x sign, spheres fitted)."""
-    spread, spread_uv = samples(points, tris, uv, IRIS_SAMPLES)
-    ring = np.cos(np.radians(IRIS_RING))
-    picked = []
-    for side in (points[:, 0] < 0, points[:, 0] >= 0):
-        if side.sum() < 4:
-            continue
-        v = points[side]
-        centre = np.linalg.lstsq(np.c_[2 * v, np.ones(len(v))], (v ** 2).sum(1), rcond=None)[0][:3]
-        near = (spread[:, 0] < 0) == (v[0, 0] < 0)
-        d = spread[near] - centre
-        forward = d[:, 1] / np.linalg.norm(d, axis=1)
-        picked.append(texels(img, spread_uv[near][(forward < ring[0]) & (forward > ring[1])])[:, :3])
-    return lab(np.vstack(picked)).mean(0)
+def eye_ring(img: np.ndarray, pupil: tuple, radii: tuple) -> np.ndarray:
+    """Mean Lab of eye texture `img` in the lower half (unshaded) of a ring."""
+    out, turn = np.meshgrid(np.linspace(*radii, 24), np.linspace(0.0, np.pi, 96))
+    uv = np.column_stack([(pupil[0] + out * np.cos(turn)).ravel(), (pupil[1] + out * np.sin(turn)).ravel()])
+    return lab(texels(img, uv)[:, :3]).mean(0)
 
 
-def eye_colours(assets: Fo4Assets, female: bool) -> list:
-    """[(iris Lab colour, FormID)] of the playable eye head parts for one sex; worked out once per `assets`."""
+def eye_look(img: np.ndarray, layout: tuple) -> np.ndarray:
+    """Eye texture `img`'s iris Lab, then its white's weighted redness."""
+    pupil, iris, white = layout
+    return np.append(eye_ring(img, pupil, iris), WHITE_WEIGHT * eye_ring(img, pupil, white)[1])
+
+
+def fnv_eye_look(img: np.ndarray) -> np.ndarray:
+    """eye_look of an FNV eye texture, its iris in FO4's range.
+    See: docs/fork/fo4_spikes.md#eye-match
+    """
+    look = eye_look(img, FNV_EYE)
+    look[:3] = look[:3] * FNV_IRIS[0] + FNV_IRIS[1]
+    return look
+
+
+def eye_looks(assets: Fo4Assets, female: bool) -> list:
+    """[(eye_look, FormID)] of the playable eye head parts for one sex; worked out once per `assets`."""
     def make() -> list:
-        """Every candidate's iris colour."""
+        """Every candidate's look."""
         out = []
         for fid in assets.candidates(EYES, female):
             texture_set = assets.texture_sets[struct.unpack('<I', assets.parts[fid][b'TNAM'][0])[0]]
-            raw = next(r for r, _ in assets.shapes(fid))
-            img = assets.texture(texture_set[b'TX00'][0].rstrip(b'\0').decode())
-            out.append((iris_colour(positions(raw), triangles(raw), uvs(raw), img), fid))
+            out.append((eye_look(assets.texture(texture_set[b'TX00'][0].rstrip(b'\0').decode()), FO4_EYE), fid))
         return out
     return assets.kept_value(('eyes', female), make)
 
 
 def best_eyes(assets: Fo4Assets, female: bool, target: np.ndarray) -> int:
-    """The playable eye head part whose iris colour is nearest `target` (Lab)."""
-    return min((float(np.linalg.norm(colour - target)), fid) for colour, fid in eye_colours(assets, female))[1]
+    """The playable eye head part whose look is nearest `target` (fnv_eye_look)."""
+    return min((float(np.linalg.norm(look - target)), fid) for look, fid in eye_looks(assets, female))[1]
 
 
 @cache

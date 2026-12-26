@@ -41,7 +41,8 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // barks.cpp's call, wait_travel.cpp's five calls, companion.cpp's aggressive call and stub, barter.cpp's restock call,
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb & FO3 crit calls,
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
-// compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub:
+// compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub,
+// quest_items.cpp's four calls:
 // ~70 calls and eleven stubs.
 const size_t TRAMPOLINE_SIZE = 4096;
 
@@ -85,6 +86,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
         if (msg->type == F4SEMessagingInterface::kMessage_NewGame) ResetWaitPackages();
         ApplyLodToggleFlags();
         OnExtenderGameLoaded(msg->type == F4SEMessagingInterface::kMessage_NewGame);
+        RefreshPlayerWeight();
         return;
     }
     if (msg->type != F4SEMessagingInterface::kMessage_GameLoaded) return;
@@ -111,6 +113,7 @@ bool Register(VirtualMachine *vm) {
     RegisterExtenderIO(vm);
     RegisterEngineEvents(vm);
     RegisterTexts(vm);
+    RegisterQuestItems(vm);
     RegisterAuxVars(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
@@ -122,7 +125,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    18,
+    19,
     "F3NV",
     "fo3fnv-in-fo4",
     0,
@@ -152,7 +155,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
-        HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions();
+        HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

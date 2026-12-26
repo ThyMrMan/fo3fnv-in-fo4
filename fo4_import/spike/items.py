@@ -210,7 +210,8 @@ class Items:
         """Add the record `record_of(FormID)` of type `sig` made from FNV `rec`; its FormID (FNV's)."""
         fid = self.builder.fnv_id(rec['FormID'])
         self.writing(int(rec['FormID'], 16), fid)
-        self.builder.writer.add_record(sig, record_of(fid))
+        flags = R.quest_item(rec) if sig in ('MISC', 'KEYM') else 0
+        self.builder.writer.add_record(sig, R.with_flags(record_of(fid), flags))
         self.builder.counts[sig] += 1
         return fid
 

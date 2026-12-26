@@ -393,8 +393,13 @@ class Conversations:
         return R.INFO_START_ON_END, self.scene(nxt)
 
     def _whole(self, step: tuple) -> bool:
-        """Whether `step` says the masters' lines too: none of them plays it."""
-        return self.hub.masters is not None and self._master_place(step) is None
+        """Whether `step` says the masters' lines too: none of them plays it, and it is no chat of a quest the plugin
+        adds, whose follow-up to a topic everyone shares (GOODBYE) would take every master's line of it.
+        See: docs/fork/fo4_pipeline.md#actor-dialogue-own-lines
+        """
+        if self.hub.masters is None or not self.hub.outside or self._master_place(step) is not None:
+            return False
+        return step[0] != 'chat' or not self.say.builder.ids.is_own(int(self.quest['FormID'], 16))
 
     def _key(self, step: tuple) -> str:
         """The FormID key of `step`, from what FNV authored: the topic list's; a labelled talk's or a chat's under

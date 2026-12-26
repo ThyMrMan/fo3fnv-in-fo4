@@ -284,7 +284,7 @@ _EXTENDER = {
     'sv_regexmatch': Cmd('(F3NV_Extender.StrRegex(0, {a0}, {a1}, "") != "")', flags='bare_bool cmp_bool'),
     'getformflag': Cmd('(F3NV_Extender.FormFlags({a0}, 6, {i1}) != 0)', flags='bare_bool cmp_bool'),
     'ispersistent': Cmd('(F3NV_Extender.FormFlags({ref}, 6, 1024) != 0)', OBJREF, flags='bare_bool cmp_bool zero_arg'),
-    'isquestitem': Cmd('(F3NV_Extender.FormFlags({ref}, 6, 1024) != 0)', OBJREF, flags='bare_bool cmp_bool zero_arg'),
+    'isquestitem': Cmd('F3NV_Extender.IsQuestItem({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
     'hasinisetting': Cmd('F3NV_Extender.HasINISetting({a0}, {a1}, "")', defaults={1: '""'}, flags='bare_bool cmp_bool'),
     'hasinisetting_cached': Cmd('F3NV_Extender.HasINISetting({a0}, {a1}, "")', defaults={1: '""'}, flags='bare_bool cmp_bool'),
     'removeinikey': Cmd('F3NV_Extender.RemoveINIKey({a0}, {a1}, "")', defaults={1: '""'}, flags='bare_bool cmp_bool'),

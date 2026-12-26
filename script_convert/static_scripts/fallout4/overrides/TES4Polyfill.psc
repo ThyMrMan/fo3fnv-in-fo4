@@ -1910,18 +1910,24 @@ EndFunction
 
 ; fallout4: new
 Function RemoveAllTypedItems(ObjectReference akFrom, ObjectReference akTo, Bool abKeepOwner, Bool abSilent, Int aiType, FormList akType, FormList akExcept) Global
-  {FNV RemoveAllTypedItems: akFrom's items of type code aiType (akType, the build's list of that type's items; type 0 is every item) move to akTo, or are destroyed without one, except akExcept's. The ownership flag holds only for type 0 (FO4's RemoveItem has none). An empty akType is skipped: FO4's RemoveItem errors on an empty list.}
+  {FNV RemoveAllTypedItems: akFrom's items of type code aiType (akType, the build's list of that type's items; type 0 is every item) move to akTo, or are destroyed without one, except akExcept's and, from the player, quest items. The ownership flag holds only for type 0 (FO4's RemoveItem has none). An empty akType is skipped: FO4's RemoveItem errors on an empty list.}
   If akFrom == None || (aiType != 0 && akType == None)
     Return
   EndIf
-  Int n = 0
-  If akExcept
-    n = Math.Min(akExcept.GetSize(), 128) as Int
+  Form[] kept = F3NV_Extender.QuestItems(akFrom)
+  If !kept
+    kept = new Form[0]
   EndIf
-  Int[] held = new Int[n]
   Int i = 0
+  While akExcept && i < akExcept.GetSize() && kept.Length < 128
+    kept.Add(akExcept.GetAt(i))
+    i += 1
+  EndWhile
+  Int n = Math.Min(kept.Length, 128) as Int
+  Int[] held = new Int[n]
+  i = 0
   While i < n
-    held[i] = akFrom.GetItemCount(akExcept.GetAt(i))
+    held[i] = akFrom.GetItemCount(kept[i])
     i += 1
   EndWhile
   If aiType == 0
@@ -1934,12 +1940,11 @@ Function RemoveAllTypedItems(ObjectReference akFrom, ObjectReference akTo, Bool 
   EndIf
   i = 0
   While i < n
-    Form kept = akExcept.GetAt(i)
-    Int taken = held[i] - akFrom.GetItemCount(kept)
+    Int taken = held[i] - akFrom.GetItemCount(kept[i])
     If taken > 0 && akTo
-      akTo.RemoveItem(kept, taken, True, akFrom)
+      akTo.RemoveItem(kept[i], taken, True, akFrom)
     ElseIf taken > 0
-      akFrom.AddItem(kept, taken, True)
+      akFrom.AddItem(kept[i], taken, True)
     EndIf
     i += 1
   EndWhile

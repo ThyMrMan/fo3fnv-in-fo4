@@ -379,6 +379,29 @@ def test_a_chat_says_another_quests_line_naming_one_of_its_speakers():
     assert [step[2] for step in one.labels] == [('line', ('L1', 'L2'))]
 
 
+def test_a_chat_of_the_plugins_own_quest_leaves_the_masters_lines_out():
+    """Broken Steel's water chat ends on GOODBYE: it says the DLC's own farewell alone. A chat of a master's quest the
+    plugin edits, and a player conversation, say the masters' lines too; no step does where a master plays it.
+    See: docs/fork/fo4_pipeline.md#actor-dialogue-own-lines
+    """
+    say = _say([_said('0100275A', SAY.GOODBYE_TOPIC, '')], {SAY.GOODBYE_TOPIC: {'DATA.Type': '1'}})
+    say.builder.ids = SimpleNamespace(is_own=lambda fid: fid >> 24 == 1)
+    menu, played = ('menu', (SAY.GOODBYE_TOPIC,)), set()
+
+    def said(quest: str, step: tuple) -> list:
+        """The lines `step` of FNV `quest` says beside one of the masters'."""
+        talk = _quest(say)
+        talk.quest = {'FormID': quest, 'EditorID': 'One'}
+        talk.hub.outside['00003138'] = theirs = _said('00003138', SAY.GOODBYE_TOPIC, '')
+        talk.hub.outside_topics[SAY.GOODBYE_TOPIC] = [(1, theirs['FormID'])]
+        talk.hub.masters = SimpleNamespace(place=lambda key: (1, 'Phase0', 0) if played else None)
+        return [rec['FormID'] for rec in talk._members(step, talk._whole(step))]
+    assert said('010011AB', ('chat', 0, menu)) == ['0100275A']
+    assert said('00014E91', ('chat', 0, menu)) == said('010011AB', menu) == ['0100275A', '00003138']
+    played.add(1)
+    assert said('00014E91', ('chat', 0, menu)) == ['0100275A']
+
+
 def test_leave_says_the_hubs_goodbye_line_before_the_silent_one():
     """[Leave]'s answer holds the Hub's GOODBYE line first (FNV says it as the player leaves, its result run), then
     the silent line; each ends the scene. GOODBYE (a Conversation topic) is not listed."""

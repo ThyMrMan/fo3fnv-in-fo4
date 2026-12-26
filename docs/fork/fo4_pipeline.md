@@ -1712,6 +1712,18 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   chats that copied Fallout 3's lines of each topic into every chat: 3,007
   `INFO` became 8,463 in Anchorage, with 5,840 more voice files, and the same
   in Broken Steel, The Pitt and Zeta (built once, 2026-12-24).
+  - **A package's chat too, when the plugin adds its quest** (#258, not yet
+    built; `Conversations._whole`). Broken Steel's `DLC03EncounterTPTopic`
+    ends on GOODBYE, which 88 Fallout 3 quests share: each of its two GOODBYE
+    steps held 634 of Fallout 3's `INFO` beside 53 of the plugin's. The
+    raider's authored line is Broken Steel's own `0100275A` ("Come on, boys!
+    Let's get 'em!"); 13 of Fallout 3's (such as "Bye.") pass for her too and
+    could play instead.
+  - A chat of a **master's** quest a plugin edits still says the masters'
+    lines. They may lie in another of the masters' quests (`00018569` says
+    lines of `00018576`), so the test is whose the chat's quest is, not the
+    line's. Census of the 26 built plugins: 47 such `INFO` in Broken Steel and
+    4 in Goodies, all kept; only the two steps above change.
 - **The node.** One quest node `FNV_ActorDialogueNode` under Fallout4.esm's
   ADIA event node 00021E65, after its last child (RandomConversations
   00021E66), tries the quests highest FNV priority first and starts one
@@ -7649,8 +7661,8 @@ Papyrus log into a timeline.
   `F3NV_CombatTrace` (FalloutHelpers.esl 0x904, start-game) writes the
   `nearby` lines around the player every 2 s while the player is in combat
   (`TraceCombat`), so a fight no script starts (Sunny's well geckos) shows
-  where everyone stood. A save made before this build may not start the new
-  quest; a new game does.
+  where everyone stood. A save made before this build starts the new quest as
+  it loads ([start-game quests](#new-quest-old-save)).
 - **Trace points** (`script_convert/trace_points.py`, TES4Polyfill
   `Trace*`):
   - every converted SetStage: the quest, the stage asked, whether it was
@@ -7712,6 +7724,8 @@ hand.
   - the commit it started from, and the files that then differed from it;
   - once it ends, each stage's seconds and peak memory, every count, and the
     resource profile ([memory per stage](fo4_build_resources.md#stage-memory));
+    until then, or when it failed, the last finished build's stages under
+    `last stages`, so a round still knows what it holds;
   - `light opt-in`: whether the plugin was built with `--light`, which locks
     its type ([light builds](#light-builds)).
 
@@ -9474,6 +9488,69 @@ The data:
   robot ammo among them); FalloutNV.esm 55, 74, 16, written 48, 40 and 10
   (companions' outfits and weapons, `AmmoCompanion`, the Dam war armors). Fallout3.esm's `PipBoy` itself is a stand-in for
   Fallout4.esm's (`replacements.json`), already Non-Playable.
+- <a id="quest-items"></a>**Quest items stay with the player
+  ([#314](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/314), 2026-12-25;
+  not built or played).** FO3/FNV mark the item itself, with record flag
+  0x400: the player cannot drop, sell or store it, `RemoveAllItems` and
+  `RemoveAllTypedItems` leave it, and it weighs nothing. A quest chem is still
+  used up. `SetQuestObject` changes the flag in play.
+  - **Which:** FalloutNV.esm marks 252 (179 MISC, 52 KEYM, 9 ARMO, 8 WEAP,
+    3 ALCH, 1 BOOK), Fallout3.esm 87 (57 MISC, 21 KEYM, 5 WEAP, 3 ARMO,
+    1 BOOK); the DLC and mods have more (The Frontier 228).
+  - **Fallout 4** has the same rules for an item a quest alias holds, and
+    asks `BGSInventoryItem::IsQuestObject` (`0x34A020`, 14 callers). None of
+    its own ~4,000 items has bit 0x400 and xEdit names no meaning for it, but
+    the record loader (`0x2F8EC0`) copies it into `TESForm::flags`.
+  - **Built:** the converter writes 0x400 on WEAP, ARMO, MISC, KEYM, BOOK and
+    ALCH (`records.quest_item`; `equipment.record_flags`), and `F3NV.dll`
+    (`quest_items.cpp`) redirects four calls of that test, so a flagged item
+    answers yes: the Pip-Boy's drop (`0x347F28`), the barter list
+    (`0xA4F2C1`), putting into a container (`0x103E211`) and `RemoveAllItems`
+    on the player (`0x505F44`). The refusal is the game's own message.
+  - **The test itself is not detoured:** the game asks it after using a chem
+    too (`0x34D860`), and Old World Blues' quest chem `Implant GRX` would
+    never run out.
+  - **In play:** `SetQuestObject` is `F3NV_Extender.SetQuestItem`. The game's
+    save keeps only bits 0x10860 of an item's flags, so the change goes in our
+    co-save (record `QITM`). `IsQuestItem` reads the same flag; it used to
+    read a placed reference's Persistent bit. On an actor (NVWillow's 31
+    calls, YUP's 6) the flag means something else and the call stays a note.
+    All 34 of Fallout 3's calls and New Vegas's 7 name items.
+  - **Limits:** a scripted `RemoveItem` takes a quest item, as in FNV. A
+    weapon or armor workbench does not ask the test, so scrapping there is not
+    blocked.
+  - <a id="quest-item-releases"></a>**Games saved before this.** There
+    `SetQuestObject <item> 0` did nothing, and its script does not run again,
+    so the item would stay undroppable. `spike/quest_item_releases.py` finds,
+    for each such call, what a save still shows once it has run: the stage
+    whose result script it is; the quest its branch needs completed; the dead
+    actor of an `OnDeath`; else a stage, completed objective or variable (of a
+    quest or a persistent reference) the same pass sets and that no script of
+    the plugin or its masters sets without releasing the item. Each plugin
+    gets a start-game quest (`F3NV_QuestItemReleases`) that checks its rows on
+    every load and calls `F3NV_Extender.ReleaseQuestItem`, which leaves alone
+    any item `SetQuestItem` was called on (the co-save has its state). An item
+    some script makes a quest item again gets rows only when that line can not
+    come after the release (Moira's library holotapes: her line needs
+    `MS03c3` 0, the release sets 4).
+    - <a id="new-quest-old-save"></a>**A start-game quest an update adds
+      starts in an existing save.** Loading a save (`0xC00AB0`) runs
+      `0x800230` over every quest: one with Start Game Enabled (flags `0xF4`,
+      bit 0x10) and no change record in that save (`0xBECA40`) is started. It
+      asks quest by quest, not whether the plugin is new. From the
+      disassembly; not seen in play.
+    - **Count.** Of 165 item calls in the ten sources compared, 159 release
+      (6 set 1). 122 leave a lasting proof. 8 leave a variable that later
+      moves on, so a save made after that shows it only through the item's
+      other calls: The Pitt's concealed pistol and switchblade (4, taken from
+      the player by the same script), the Van Graff armor (New Vegas and
+      Goodies; stage 100 or 200 ends that quest) and the two Bitter Springs
+      books (YUP; the quest's completion releases them). 29 leave nothing: 21
+      buttons of NVWillow's menus (press the button again), the same Pitt
+      items in 2 more scripts (4, taken from the player too), two of the eight
+      endings with the android component (stage 200 releases it when the quest
+      closes), the Soil Stradivarius when Agatha dies before her quest
+      starts, and Caleb McCaffery's hat (YUP). Those items stay quest items.
 - <a id="npc-fists"></a>**NPC fists hit as FO3/FNV's (2026-11-24, after
   play: the Vault 101 officers put their batons away and fought with
   fists; not yet built).** FO4 rates an NPC's weapons by damage, and a
@@ -10983,8 +11060,9 @@ from inside a region that lists it: region data type 8 (Imposter), an
 how the Strip's skyline shows from Black Mountain without doubling up
 close. FO4 has no region-gated references, so `regions.imposters()` reads
 the lists from FalloutNV.esm and `Exterior` leaves those references out;
-the distant skyline is object LOD's job. The exception is the lights
-([distant lights](#distant-lights)).
+the distant skyline is object LOD's job. The exceptions are the lights
+([distant lights](#distant-lights)) and the things that stand where they
+show ([near imposters](#near-imposters)).
 
 <a id="distant-lights"></a>**Distant lights at night (built 2026-11-09, widened 2026-12-24 for #280, not played).**
 - **How FNV lights its landmarks from afar.** Not through LOD: none of
@@ -11009,12 +11087,9 @@ the distant skyline is object LOD's job. The exception is the lights
 - **Cost,** in the busiest region (`StripImposter`, at night): 12 references
   for 9, 32 shapes for 14, 29,417 triangles for 10,818, 1.54 MB of FNV's
   textures for 0.35. By day the group is disabled.
-- **Kept out:** 213 skyline copies (no light); the explosion `SecAnimFX2`;
-  and six of the Strip's own near signs and lights, listed by the region
-  `TheStripLights` but not a distant view: three have solid tubes that
-  stay by day (`TheTopsSignLights`, `Vault21SignLights`,
-  `Lucky38SignGlow`), three are lit all day (`TopsCasinoLights`,
-  `GomorrahLightsAlwaysOn`, `UltraLuxeGlows`).
+- **Kept out:** 213 skyline copies (no light) and the explosion
+  `SecAnimFX2`. Six of the Strip's own signs and lights were left out too
+  until #292 ([near imposters](#near-imposters)).
 - **Showing them:** persistent, Is Full LOD (REFR 0x10000), starting
   disabled, switched by the [gate](fo4_look.md#route-horizon). The Lucky
   38's have an enable parent, `StripSteamActivate` (the plain lights, or
@@ -11023,19 +11098,17 @@ the distant skyline is object LOD's job. The exception is the lights
   without XESP; the script of their group's Show effect reads the parent
   as the effect starts and every 5 s while it lasts (built 2026-12-25, not
   played).
-  - **What failed first.** Until 2026-12-25 the ability's conditions ran
-    `GetDisabled` on the parent. In game the tower stayed dark while the
-    Tops, Gomorrah and the Ultra-Luxe lit, in the same regions, on
-    abilities that differ only by that condition. Neither the lights with
-    power nor the `02` set without it showed, though one of the two always
-    should.
-  - **Why, as far as it is known.** Fallout4.esm has no such condition: in
-    its SPEL, MGEF and ENCH records all 48 conditions run on a named
-    reference name the player, and its 26 `GetDisabled` ones are all in
-    terminals. The game turns the reference into a handle when the
-    condition's owner is set up, and a condition without a valid handle is
-    false whichever way it compares. That the handle is missing here is
-    inferred, not measured.
+  - **What failed.** The Tops, Gomorrah and the Ultra-Luxe lit and the tower
+    stayed dark, on two builds: first with `GetDisabled` on the parent as a
+    condition, then with the script. The test save was from 2026-12-19, older
+    than the tower's abilities, and [never got them](#alias-abilities). With
+    the gate quest stopped and started in that same save, all nine light
+    checks pass in Freeside and on Black Mountain, with and without the
+    tower's power (played 2026-12-25).
+  - **So the conditions were never shown to be at fault.** Fallout4.esm has
+    none like them: in its SPEL, MGEF and ENCH records all 48 conditions run
+    on a named reference name the player, and its 26 `GetDisabled` ones are
+    all in terminals. The script stays, being the one that has played.
   - **Nothing else does it.** Of all built plugins, only this gate's 32
     conditions ran on a placed reference in a SPEL, MGEF, ENCH or ALCH.
   - **Why not a global kept by the [region watch](fo4_regions.md#built).**
@@ -11044,6 +11117,95 @@ the distant skyline is object LOD's job. The exception is the lights
 - **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
   and were dark from afar in the old games; what lighting them would take is
   in the [plan](fo4_distant_glow_plan.md).
+
+<a id="alias-abilities"></a>**Abilities given by a quest alias, in an older save (built 2026-12-25, not played).**
+- **The gap.** An alias's spells (ALSP) are given as the alias fills, once,
+  when its quest starts. A quest already running in a save keeps its filled
+  alias, so a spell added to the record later never reaches the player.
+  Measured in a save from 2026-12-19: `HasSpell` is 1 for an ability of that
+  time and 0 for one added on 2026-12-24, and 1 once the quest is stopped and
+  started.
+- **What it reached.** Of all built plugins, one quest gives spells this way:
+  the [region imposter gate](fo4_look.md#route-horizon) in FalloutNV.esm, 32
+  abilities, 12 of them from before 2026-12-24. The
+  [near imposters](#near-imposters) add more there and a gate in three DLC.
+- **Built.** The gate writes a second start-game quest,
+  `FNV_ImposterAbilities_<plugin>`, with the same abilities. A quest a save has
+  never seen starts in it. Its script (`F3NV_PlayerAbilities`) gives the player
+  each ability they lack, 5 seconds after it starts, so that a new game's alias
+  gives them first, and on every load, so abilities added later arrive too.
+- A new quest that gives the player abilities by alias needs the same.
+- **Both quests are the plugin's [own](fo4_plugin_layout.md#plugin-own-records).** A DLC
+  that asked its masters got FalloutNV.esm's gate quest, and its groups would have had no
+  quest of their own. FalloutNV.esm's id is the same either way.
+
+<a id="near-imposters"></a>**Imposters that are the thing itself (#292, written 2026-12-25, not built or played).**
+FNV's region `TheStripLights` lists 12 lights standing on the Strip. Six were
+kept as night lights; `TheTopsSignLights`, `Vault21SignLights` and
+`Lucky38SignGlow` (solid tubes that stay by day), and `TopsCasinoLights`,
+`GomorrahLightsAlwaysOn` and `UltraLuxeGlows` (lit all day) were left out as
+skyline copies, though nothing else stands for them on the Strip.
+- **When FNV shows an imposter.** While the player is in a region listing it,
+  near or far, at any hour: the engine hides the lists of the regions left and
+  shows those of the regions entered (`0x0094CAE0`, `SetImposterVisible`
+  `0x004F24E0`). The hour is only ever the base's script. `TheStripLights` is
+  one square over the whole playable Strip (`TheStripWorldNew`, FNV's only
+  Strip worldspace), so there the six always show. The wasteland, Freeside and
+  the Gomorrah courtyard have copies of their own under other regions, none of
+  these six; the courtyard's own Tops sign (`001201B6`) is no imposter.
+- **The rule** (`glow_cards.near_imposters`): a region in which one of the
+  references it lists stands (position inside its polygons, same worldspace)
+  shows its own surroundings, so its whole list is kept. A region holding none
+  of its list shows a view from outside. It splits cleanly in FNV: every
+  region holds all its list or none of it, but for the Gomorrah courtyard
+  (2 of 6, all night lights already). The skyline regions hold 0 of 222, 195,
+  190 and 66.
+- **Showing them:** the same [gate](fo4_look.md#route-horizon), with no hour
+  (ability `FNV_ImposterGate_<regions>_Always`: Show and Hide, no Day). The
+  night groups keep their keys, so no FormID moves.
+- **No doubles.** The kept copies for the wasteland, Freeside and courtyard
+  stand in other worldspaces, and a kept imposter starts disabled without FNV's
+  distant flag, so it gets no object LOD row.
+- **What changes,** by plugin (FO3, its DLC and the other New Vegas DLC have no
+  region of this kind that qualifies):
+
+  | Plugin | Region | References |
+  |---|---|---|
+  | FalloutNV | `TheStripLights` | the six |
+  | DeadMoney | `NVDLC01SierraMadreVilla`, `NVDLC01SierraMadreETN` | the Sierra Madre's exterior, 1 each |
+  | OldWorldBlues | `NVDLC03imposter02` | 15: 6 + 6 light beams, 2 circles, `NVDLC03X13Decal01` |
+  | LonesomeRoad | `NVDLC04DivideRadioTowers` | 7: 2 radio towers, 5 sandstorm sheets |
+  | The Frontier (mod) | `TFregionCloudsImposter`, `TFRegionFactoryImposter` | 5: 2 cloud groups, the factory, 2 chimneys |
+
+<a id="far-imposters"></a>**Far views with nothing behind them, and scripted effects (#319, written 2026-12-25, not built or played).**
+Leaving a far region's list out is right only when it copies something real.
+- **The rule** (`far_imposters.backdrops`): a list copies when a Visible When
+  Distant reference, or another reference of the same base, stands in the mesh
+  box of one of the things it lists (same worldspace, not itself listed). The
+  object LOD already draws that. A list for which none does has nothing behind
+  it, so all of it is kept.
+- **Measured.** The Strip's skyline lists copy: 110 of `StripImposter`'s 222
+  have a distant object in their box, 97 of 190 (Jacobstown), 91 of 195 (Black
+  Mountain), 47 of 66 (far hotels). FNV's lists with none are the night lights
+  on the casinos, kept already. Old World Blues' canyon walls and crystal copy
+  (1, 173 and 78 distant objects in their boxes), and so do two of its decals,
+  each beside another of the same base.
+- **Scripted ones** (`far_imposters.scripted`): an imposter a script names is
+  that script's own effect. All of them are only played (`PlayGroup`), never
+  enabled or disabled, so the gate does not fight a script.
+- **What comes back,** behind the same gate, by day and night:
+
+  | Plugin | Region | References |
+  |---|---|---|
+  | FalloutNV | `VMapLegateCamp` | the Fort burning, seen from Legate's Camp (`vLegateCampFortFireFX`) |
+  | DeadMoney | `NVDLC01SierraMadreVillaD`, `VillaC`, `ETS`, `WTN`, `WTS` | the Sierra Madre's exterior, 1 each |
+  | LonesomeRoad | `NVDLC04VistaRegion` | 3 far radio towers |
+  | LonesomeRoad | `vMapCanSupportPCHere` | the 2 nuclear explosions its ending plays |
+
+- **To look at in play.** The explosions' region covers most of the Mojave.
+  Their solid parts have no opacity and their particle emitters no sequence
+  until a script plays them, as in FNV, so nothing should show before the
+  ending.
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,

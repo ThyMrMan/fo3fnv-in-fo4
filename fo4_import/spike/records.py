@@ -21,6 +21,8 @@ _DIRECTION = re.compile(r"{[^}]*}")
 SILENT_LINE = ''
 #: Record flag Initially Disabled, the same bit in FO3/FNV and FO4.
 INITIALLY_DISABLED = 0x800
+#: Item record flag Quest Item of FO3/FNV; FO4 gives the bit no meaning, F3NV.dll does.
+QUEST_ITEM = 0x400
 #: REFR record flag Is Full LOD: drawn at any distance (Fallout4.esm's GSCraterClouds01 glow).
 FULL_LOD = 0x10000
 #: Door REFR record flag Inaccessible, the same bit in FO3/FNV and FO4; FO4's XLOC lock level Inaccessible.
@@ -399,6 +401,18 @@ def pack_fnv_quest(fid: int, edid: str, name: str, priority: int, vmad: bytes, s
     subs += pack_u32('ANAM', max((alias[0] for alias in aliases), default=-1) + 1)
     subs += b''.join(_alias(*alias) for alias in aliases)
     return pack_fo4_record('QUST', fid, 0, subs)
+
+
+def quest_item(rec: dict) -> int:
+    """FNV item `rec`'s Quest Item record flag; 0 without it.
+    See: docs/fork/fo4_pipeline.md#quest-items
+    """
+    return int(rec.get('RecordFlags', 0) or 0) & QUEST_ITEM
+
+
+def with_flags(record: bytes, flags: int) -> bytes:
+    """Packed `record` with `flags` added to its record flags."""
+    return record[:8] + struct.pack('<I', struct.unpack_from('<I', record, 8)[0] | flags) + record[12:]
 
 
 def pack_misc(fid: int, edid: str, name: str, model: str, bounds: tuple, value: int, weight: float,

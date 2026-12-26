@@ -49,10 +49,10 @@ from fo4_import.spike.activators import Activators
 from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
 from fo4_import.spike.crafting import Crafting
-from fo4_import.spike.glow_cards import glow_cards
+from fo4_import.spike.glow_cards import kept_imposters
 from fo4_import.spike.light_roles import ShadowLights
 from fo4_import.spike.imposter_gate import ImposterGate
-from fo4_import.spike import character, facegen, new_game, replacements
+from fo4_import.spike import character, facegen, new_game, quest_item_releases, replacements
 from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.conversation import Conversations, Hub, hub, opener_forms, outside_lines
 from fo4_import.spike.furniture import enter_motions, furniture, furniture_idles, markers
@@ -664,8 +664,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
             builder.counts['rooms and portals left out (a portal to no room)'] += 1
             continue
         fnv_ref = int(ref['FormID'], 16)
-        card = fnv_ref in glow_cards(builder.export_dir)
-        gated = card and builder.imposter_gate.gated(fnv_ref)
+        gated = fnv_ref in kept_imposters(builder.export_dir)
         keep = _persistent(ref) or ref['FormID'] in teleports or builder.radio.keeps(ref) or gated
         radius = float(ref['XRDS.Radius']) if 'XRDS.Radius' in ref and builder.bases.get(
             int(ref['NAME'], 16), ('',))[0] == 'LIGH' else None
@@ -677,7 +676,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
                              starts_disabled(ref, builder.ref_ids) or gated,
                              builder.ref_ids.get(ref.get('XLKR.LinkedRef'), 0),
                              door_link=builder.door_links.get(ids[ref['FormID']]), sig=ref['Signature'], vmad=lock_vmad(builder, ref),
-                             full_lod=card, shut=inaccessible(builder, ref))
+                             full_lod=gated, shut=inaccessible(builder, ref))
         made = record + hum_ref(builder, ref, ids[ref['FormID']], place(ref)[0], keep)
         persistent, temporary = (persistent + made, temporary) if keep else (persistent, temporary + made)
         if gated:
@@ -1213,9 +1212,10 @@ def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledge
 
 @timed('gameplay')
 def _gameplay(builder: CellBuilder, export_dir: Path, quests: dict) -> None:
-    """Crafting, the companion wheel, the new game quest."""
+    """Crafting, the companion wheel, the released quest items, the new game quest."""
     builder.crafting.build()
     builder.companion_wheel.build()
+    quest_item_releases.write(builder)
     new_game.build(builder, export_dir, quests)
 
 

@@ -171,6 +171,7 @@ relabel issues without asking.
 |---|---|
 | A gun held wrong in third person; also before and after a gun clip change | [`py -3.14 -m fo4_import.app.hold`](docs/fork/fo4_gun_hold_viewer.md#when) |
 | A creature on its own rig looks or moves wrong | [`py -3.14 -m fo4_import.app.creature`](docs/fork/fo4_creature_viewer.md#when) |
+| A person's face looks unlike FNV's | [`py -3.14 -m fo4_import.app.face`](docs/fork/fo4_face_viewer.md#when) |
 | An NPC floating or misplaced on furniture or in an idle | [`py -3.14 -m fo4_import.app.furniture`](docs/fork/fo4_furniture_viewer.md#when) |
 
 <a id="when-an-idea-isnt-working"></a>**When an idea isn't working:**

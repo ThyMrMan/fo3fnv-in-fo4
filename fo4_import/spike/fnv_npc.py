@@ -37,6 +37,10 @@ STOCK_SKIN = {'MalePart[0]': 'characters\\male\\headhuman.dds', 'FemalePart[0]':
 #: Per race body part key, the body texture FNV's playable races share: what race_shade measures a race against.
 STOCK_BODY = {'MalePart[0]': 'characters\\male\\upperbodymale.dds',
               'FemalePart[0]': 'characters\\female\\upperbodyfemale.dds'}
+#: HAIR DATA flags barring a sex, by whether it is female: Not Male, Not Female.
+HAIR_BARRED = {False: 0x2, True: 0x4}
+#: The eyes (EYES ICON, lower case) FNV gives anyone whose race lists none.
+DEFAULT_EYES = 'characters\\eyes\\eyedefault.dds'
 #: A stock texel no brighter than this in every channel is padding outside the UV islands, not skin.
 PADDING_LEVEL = 16
 
@@ -62,14 +66,44 @@ def record(export_dir: Path, kind: str, form_id: str) -> dict:
     return next(r for r in export_records(export_dir, kind) if r['FormID'] == form_id)
 
 
+@cache
+def _by_id(export_dir: str, kind: str) -> dict:
+    """{FormID: record} of an export's `kind` records."""
+    return {r['FormID']: r for r in export_records(export_dir, kind)}
+
+
+def as_drawn(export_dir: Path, npc: dict) -> dict:
+    """FNV NPC_ `npc` with the HNAM.Hair and ENAM.Eyes FNV draws it in: its own hair if its race lists it for its sex,
+    else the race's default for the sex; its own eyes, else the race's first, else DEFAULT_EYES. A field is left out
+    where FNV draws none.
+    See: docs/fork/fo4_spikes.md#race-looks
+    """
+    race = _by_id(str(export_dir), 'RACE').get(npc.get('RNAM.Race'))
+    if race is None:
+        return npc
+    hairs, eyes = _by_id(str(export_dir), 'HAIR'), _by_id(str(export_dir), 'EYES')
+    female = bool(int(npc.get('ACBS.Flags', 0)) & 1)
+    hair_id, eyes_id = npc.get('HNAM.Hair'), npc.get('ENAM.Eyes')
+    listed = {race.get(f'Hair[{i}]') for i in range(int(race.get('HairCount', 0)))}
+    if hair_id not in listed & set(hairs) or int(hairs[hair_id].get('DATA.Flags', 0)) & HAIR_BARRED[female]:
+        hair_id = race.get('DNAM.FemaleHair' if female else 'DNAM.MaleHair')
+    if eyes_id not in eyes:
+        fallback = next((f for f, r in eyes.items() if r.get('ICON', '').lower() == DEFAULT_EYES), None)
+        eyes_id = race.get('Eyes[0]', fallback)
+    drawn = {k: v for k, v in npc.items() if k not in ('HNAM.Hair', 'ENAM.Eyes')}
+    drawn.update({'HNAM.Hair': hair_id} if hair_id in hairs else {})
+    drawn.update({'ENAM.Eyes': eyes_id} if eyes_id in eyes else {})
+    return drawn
+
+
 def asset(export_dir: Path, folder: str, rel: str) -> Path:
     """An exported asset's path (lower case, forward slashes) under `folder`."""
     return export_file(export_dir, folder, rel.replace(chr(92), '/').lower())
 
 
 def npc_race(export_dir: Path, edid: str) -> tuple:
-    """(NPC record, race record, race head part key) of FNV NPC `edid`."""
-    npc = next(r for r in export_records(export_dir, 'NPC_') if r.get('EditorID') == edid)
+    """(NPC record as_drawn, race record, race head part key) of FNV NPC `edid`."""
+    npc = as_drawn(export_dir, next(r for r in export_records(export_dir, 'NPC_') if r.get('EditorID') == edid))
     race = record(export_dir, 'RACE', npc['RNAM.Race'])
     return npc, race, 'FemalePart[0]' if int(npc.get('ACBS.Flags', 0)) & 1 else 'MalePart[0]'
 

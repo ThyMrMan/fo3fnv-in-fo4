@@ -454,18 +454,15 @@ script is written; eight others name it.
 `OnHit`, `OnDeath`), `GetSoldItemInvRef`, `GetMenuTargetRef` and `GetType`;
 [texts](../nvse_script_language.md#texts) (`SetFormDescription`,
 `SetObjectiveText`, `SetMessageDisabled`), `GetOptionalPatch`, and
-`SetCellFlag` for a public cell.
+`SetCellFlag` for a public cell. Also
+[quest items](../fo4_pipeline.md#quest-items): `SetQuestObject` (the game's
+own; 127 calls in 6 mods) and `IsQuestItem`.
 
 **Commands worth adding next,** by mods using them (The Frontier included):
 
 | Command | Mods | Calls |
 |---|---:|---:|
-| `SetQuestObject` (the game's own) | 6 | 127 |
 | `SetEventHandler` for ShowOff's quest and objective events | 3 | 5 |
-
-`SetQuestObject` needs the authored flag first: 251 New Vegas and 87 Fallout 3
-items are marked quest items (record flag `0x400`), Fallout 4 has no such item
-flag, and nearly every call only clears it.
 
 One-mod commands that decide whether that mod works: `SetImageSpaceModTrait`
 (Sunshine, 172 calls), `ToggleCreatureModel` (ExtraGoodies),

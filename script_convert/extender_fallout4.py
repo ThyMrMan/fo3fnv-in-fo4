@@ -69,11 +69,13 @@ _ARMOR_INT_OPS = {
 }
 #: JIP SetCellFlag's bit for a public cell, the one a mod changes (Fallout 4: Cell.SetPublic).
 _PUBLIC_CELL = '5'
+#: Records SetQuestObject marks whose flag FO4 has no use for (an actor's update priority): the call stays a note.
+_QUEST_ACTORS = ('NPC_', 'CREA')
 #: Form flags helpers -> (FormFlags op, needs_value_arg).
 _FORM_FLAG_OPS = {
     'getflagslow': (0, False), 'getflagshigh': (1, False),
     'setflagslow': (2, True), 'setflagshigh': (3, True),
-    'getformflag': (6, True), 'ispersistent': (6, False), 'isquestitem': (6, False),
+    'getformflag': (6, True), 'ispersistent': (6, False),
 }
 #: JIP AuxVar command (full + alias) -> (F3NV_Extender name, value args before idx, default idx or None).
 _AUXVAR_SPECS = {
@@ -440,7 +442,7 @@ def form_flag_call(ctx, call):
         op = '7' if len(call) and call.source(0).strip() != '0' else '8'
         return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 1)}, {op}, 1024)' if len(call) else None
     op, has_val = _FORM_FLAG_OPS[low]
-    if low in ('ispersistent', 'isquestitem'):
+    if low == 'ispersistent':
         return f'(F3NV_Extender.FormFlags({_subject_form(ctx, call, 0)}, 6, 1024) != 0)'
     if low == 'getformflag':
         return f'(F3NV_Extender.FormFlags({call.arg(0)}, 6, {ctx._cast(call.arg(1), "Int")}) != 0)' if len(call) >= 2 else None
@@ -565,6 +567,20 @@ def set_cell_flag(ctx, call):
     return f'{_typed_property(ctx, call, 0, "Cell")}.SetPublic({_bool_arg(call, 2)})'
 
 
+def quest_item(ctx, call):
+    """`SetQuestObject <item> <0|1>` and xNVSE `[ref.]IsQuestItem [item]`: F3NV.dll's quest items; an actor's is a note.
+    See: docs/fork/fo4_pipeline.md#quest-items
+    """
+    if not is_fallout4():
+        return None
+    if call.name == 'isquestitem':
+        return f'F3NV_Extender.IsQuestItem({_subject_form(ctx, call, 0)})'
+    fid = ctx.xref.edid_to_formid.get(call.source(0).strip().lower(), '') if ctx.xref and len(call) else ''
+    if not len(call) or ctx.xref.record_type.get(fid, '') in _QUEST_ACTORS:
+        return ctx.note(call.written())
+    return f'F3NV_Extender.SetQuestItem({call.arg(0)}, {_bool_arg(call, 1, "true")})'
+
+
 def form_type(ctx, call):
     """xNVSE `[ref.]GetType [form]`: the FNV type code of the form or base."""
     return f'F3NV_Extender.GetFormType({_subject_form(ctx, call, 0)})' if is_fallout4() else None
@@ -627,6 +643,8 @@ EXTENDER_HANDLERS = {
     'setformdescription': text_call,
     'setobjectivetext': text_call,
     'setcellflag': set_cell_flag,
+    'setquestobject': quest_item,
+    'isquestitem': quest_item,
     'gettype': form_type,
     'isinlist': is_in_list,
     'getsolditeminvref': sold_item,

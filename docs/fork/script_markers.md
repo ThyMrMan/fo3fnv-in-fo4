@@ -206,7 +206,8 @@ Tests: `tests/test_script_markers_falloutnv.py`.
 `[from.]RemoveAllTypedItems <to> [keepOwner] [silent] [type] [except]` moves
 every item of one form type from the caller to `<to>` (none: destroyed),
 except the items in a FormList. The third argument suppresses the
-"item added" message (the GECK wiki); it is not a quest-item flag. With no
+"item added" message (the GECK wiki); it is not a quest-item flag: the player keeps
+[quest items](fo4_pipeline.md#quest-items) whatever it says. With no
 type code FNV moves everything: the Fort strips the player with
 `player.RemoveAllTypedItems FortPlayerEquipmentContainerRef` and gives it back
 the same way.
