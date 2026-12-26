@@ -40,8 +40,14 @@ def gate_builder(ref_ids: dict) -> tuple:
             vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast, vmad)) or len(effects),
             ability=lambda edid, pairs: spells.append((edid, pairs)) or 0x0A000200 + len(spells))),
         region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get),
-        writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A000300, own_formid=lambda site, key: 0x0A000301,
+        writer=SimpleNamespace(own_formid=lambda site, key: {'quest': 0x0A000300, 'catch up': 0x0A000301}[key],
                                add_record=lambda sig, rec: records.append(rec))), records, effects, spells
+
+
+def lists(monkeypatch, regions: dict, hourly: 'frozenset | None' = None) -> None:
+    """List `regions` {ref: its regions}, the `hourly` (None: all) lit by the hour."""
+    monkeypatch.setattr(G, 'imposters', lambda: regions)
+    monkeypatch.setattr(G, 'glow_cards', lambda _dir: frozenset(regions) if hourly is None else hourly)
 
 
 def only_on_globals(pairs: bytes) -> bool:
@@ -61,8 +67,8 @@ def test_a_card_with_an_enable_parent_follows_it_through_its_show_effects_script
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0x13743F, int(fnv == 0x174250)))
     builder, _, effects, spells = gate_builder({'0013743F': 0x0A00743F})
     gate = G.ImposterGate(builder)
-    gate.regions = {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})}
-    for fnv in gate.regions:
+    lists(monkeypatch, {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})})
+    for fnv in (0x16ADE8, 0x174250):
         gate.add(fnv, 0x0A000000 | fnv & 0xFFFF)
     gate.write()
     assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4_13743F_0', 'FNV_ImposterGate_16ACA4_13743F_1']
@@ -80,8 +86,8 @@ def test_a_card_whose_parent_is_not_built_keeps_its_starting_state(monkeypatch):
     monkeypatch.setattr(G, 'disabled_at_start', lambda fnv: fnv == 0x16ADE8)
     builder, _, effects, spells = gate_builder({})
     gate = G.ImposterGate(builder)
-    gate.regions = {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})}
-    for fnv in gate.regions:
+    lists(monkeypatch, {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})})
+    for fnv in (0x16ADE8, 0x174250):
         gate.add(fnv, fnv)
     gate.write()
     assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4_13743F_1']
@@ -94,7 +100,7 @@ def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_giv
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0, 0))
     builder, records, effects, _ = gate_builder({})
     gate = G.ImposterGate(builder)
-    gate.regions = {0x1711BB: frozenset({CLOSE}), 0x1711BC: frozenset({CLOSE}), 0x1730BD: frozenset({CLOSE, MINI})}
+    lists(monkeypatch, {0x1711BB: frozenset({CLOSE}), 0x1711BC: frozenset({CLOSE}), 0x1730BD: frozenset({CLOSE, MINI})})
     for fnv, fid in CARDS.items():
         gate.add(fnv, fid)
     gate.write()
@@ -103,9 +109,26 @@ def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_giv
     assert {cast for _, cast, _ in effects} == {G.CONSTANT} and builder.scripts.used == [G.CATCH_UP, G.SCRIPT]
     alias = [struct.unpack('<I', data)[0] for tag, data in subrecords(records[0][24:]) if tag == b'ALSP']
     assert alias == [0x0A000201, 0x0A000202]
+    assert [struct.unpack_from('<I', rec, 12)[0] for rec in records] == [0x0A000300, 0x0A000301]
     late = dict(subrecords(records[1][24:]))
     assert late[b'EDID'] == b'FNV_ImposterAbilities_FalloutNV\0' and struct.unpack_from('<H', late[b'DNAM'])[0] & 1
     assert late[b'VMAD'] == quest_fragments('', [], scripts=[(G.CATCH_UP, {}, {'Abilities': ('objects', alias)})])
+
+
+def test_a_thing_not_lit_by_the_hour_shows_day_and_night_in_its_region(monkeypatch):
+    """Beside a night light of the same region: its own ability, with no Day effect and no test of the hour."""
+    monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0, 0))
+    builder, _, effects, spells = gate_builder({})
+    lists(monkeypatch, {0x1711BB: frozenset({CLOSE}), 0x13B7F1: frozenset({CLOSE})}, frozenset({0x1711BB}))
+    gate = G.ImposterGate(builder)
+    for fnv in (0x1711BB, 0x13B7F1):
+        gate.add(fnv, fnv)
+    gate.write()
+    assert [e for e, _, _ in effects] == [f'FNV_ImposterGate_16ACA4_{name}' for name in ('Always_Show', 'Always_Hide',
+                                                                                        'Show', 'Hide', 'Day')]
+    tested = [data for tag, data in subrecords(spells[0][1]) if tag == b'CTDA']
+    assert ctdas(b''.join(struct.pack('<4sH', b'CTDA', len(c)) + c for c in tested)) == [(0, 1.0, CLOSE_GLOBAL),
+                                                                                         (0, 0.0, CLOSE_GLOBAL)]
 
 
 def test_a_gated_card_is_written_without_its_enable_parent(monkeypatch):

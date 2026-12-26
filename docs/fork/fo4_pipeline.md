@@ -10978,8 +10978,9 @@ from inside a region that lists it: region data type 8 (Imposter), an
 how the Strip's skyline shows from Black Mountain without doubling up
 close. FO4 has no region-gated references, so `regions.imposters()` reads
 the lists from FalloutNV.esm and `Exterior` leaves those references out;
-the distant skyline is object LOD's job. The exception is the lights
-([distant lights](#distant-lights)).
+the distant skyline is object LOD's job. The exceptions are the lights
+([distant lights](#distant-lights)) and the things that stand where they
+show ([near imposters](#near-imposters)).
 
 <a id="distant-lights"></a>**Distant lights at night (built 2026-11-09, widened 2026-12-24 for #280, not played).**
 - **How FNV lights its landmarks from afar.** Not through LOD: none of
@@ -11004,12 +11005,9 @@ the distant skyline is object LOD's job. The exception is the lights
 - **Cost,** in the busiest region (`StripImposter`, at night): 12 references
   for 9, 32 shapes for 14, 29,417 triangles for 10,818, 1.54 MB of FNV's
   textures for 0.35. By day the group is disabled.
-- **Kept out:** 213 skyline copies (no light); the explosion `SecAnimFX2`;
-  and six of the Strip's own near signs and lights, listed by the region
-  `TheStripLights` but not a distant view: three have solid tubes that
-  stay by day (`TheTopsSignLights`, `Vault21SignLights`,
-  `Lucky38SignGlow`), three are lit all day (`TopsCasinoLights`,
-  `GomorrahLightsAlwaysOn`, `UltraLuxeGlows`).
+- **Kept out:** 213 skyline copies (no light) and the explosion
+  `SecAnimFX2`. Six of the Strip's own signs and lights were left out too
+  until #292 ([near imposters](#near-imposters)).
 - **Showing them:** persistent, Is Full LOD (REFR 0x10000), starting
   disabled, switched by the [gate](fo4_look.md#route-horizon). The Lucky
   38's have an enable parent, `StripSteamActivate` (the plain lights, or
@@ -11047,13 +11045,60 @@ the distant skyline is object LOD's job. The exception is the lights
   started.
 - **What it reached.** Of all built plugins, one quest gives spells this way:
   the [region imposter gate](fo4_look.md#route-horizon) in FalloutNV.esm, 32
-  abilities, 12 of them from before 2026-12-24.
+  abilities, 12 of them from before 2026-12-24. The
+  [near imposters](#near-imposters) add more there and a gate in three DLC.
 - **Built.** The gate writes a second start-game quest,
   `FNV_ImposterAbilities_<plugin>`, with the same abilities. A quest a save has
   never seen starts in it. Its script (`F3NV_PlayerAbilities`) gives the player
   each ability they lack, 5 seconds after it starts, so that a new game's alias
   gives them first, and on every load, so abilities added later arrive too.
 - A new quest that gives the player abilities by alias needs the same.
+- **Both quests are the plugin's [own](fo4_plugin_layout.md#plugin-own-records).** A DLC
+  that asked its masters got FalloutNV.esm's gate quest, and its groups would have had no
+  quest of their own. FalloutNV.esm's id is the same either way.
+
+<a id="near-imposters"></a>**Imposters that are the thing itself (#292, written 2026-12-25, not built or played).**
+FNV's region `TheStripLights` lists 12 lights standing on the Strip. Six were
+kept as night lights; `TheTopsSignLights`, `Vault21SignLights` and
+`Lucky38SignGlow` (solid tubes that stay by day), and `TopsCasinoLights`,
+`GomorrahLightsAlwaysOn` and `UltraLuxeGlows` (lit all day) were left out as
+skyline copies, though nothing else stands for them on the Strip.
+- **When FNV shows an imposter.** While the player is in a region listing it,
+  near or far, at any hour: the engine hides the lists of the regions left and
+  shows those of the regions entered (`0x0094CAE0`, `SetImposterVisible`
+  `0x004F24E0`). The hour is only ever the base's script. `TheStripLights` is
+  one square over the whole playable Strip (`TheStripWorldNew`, FNV's only
+  Strip worldspace), so there the six always show. The wasteland, Freeside and
+  the Gomorrah courtyard have copies of their own under other regions, none of
+  these six; the courtyard's own Tops sign (`001201B6`) is no imposter.
+- **The rule** (`glow_cards.near_imposters`): a region in which one of the
+  references it lists stands (position inside its polygons, same worldspace)
+  shows its own surroundings, so its whole list is kept. A region holding none
+  of its list shows a view from outside. It splits cleanly in FNV: every
+  region holds all its list or none of it, but for the Gomorrah courtyard
+  (2 of 6, all night lights already). The skyline regions hold 0 of 222, 195,
+  190 and 66.
+- **Showing them:** the same [gate](fo4_look.md#route-horizon), with no hour
+  (ability `FNV_ImposterGate_<regions>_Always`: Show and Hide, no Day). The
+  night groups keep their keys, so no FormID moves.
+- **No doubles.** The kept copies for the wasteland, Freeside and courtyard
+  stand in other worldspaces, and a kept imposter starts disabled without FNV's
+  distant flag, so it gets no object LOD row.
+- **What changes,** by plugin (FO3, its DLC and the other New Vegas DLC have no
+  region of this kind that qualifies):
+
+  | Plugin | Region | References |
+  |---|---|---|
+  | FalloutNV | `TheStripLights` | the six |
+  | DeadMoney | `NVDLC01SierraMadreVilla`, `NVDLC01SierraMadreETN` | the Sierra Madre's exterior, 1 each |
+  | OldWorldBlues | `NVDLC03imposter02` | 15: 6 + 6 light beams, 2 circles, `NVDLC03X13Decal01` |
+  | LonesomeRoad | `NVDLC04DivideRadioTowers` | 7: 2 radio towers, 5 sandstorm sheets |
+  | The Frontier (mod) | `TFregionCloudsImposter`, `TFRegionFactoryImposter` | 5: 2 cloud groups, the factory, 2 chimneys |
+
+- **Still left out in the DLC,** as seen only from outside their region: the
+  Sierra Madre from the other five Villa districts, three Old World Blues
+  canyon backdrops, two of its decals (each beside a real one), Lonesome Road's
+  three far towers and the two nuclear explosions in the wasteland.
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,

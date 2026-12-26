@@ -83,9 +83,5 @@ bake. This adds a look neither game had, so it is a choice, not a fix.
 
 ## <a id="near-signs"></a>Found on the way
 
-Six lights on the Strip itself are left out of the build as imposters,
-because the region `TheStripLights` lists them: `TheTopsSignLights`,
-`Vault21SignLights`, `Lucky38SignGlow`, `TopsCasinoLights`,
-`GomorrahLightsAlwaysOn` and `UltraLuxeGlows`. They are near objects, lit
-through the day or with solid tubes, so the night gate does not suit them.
-They need the region gate without the hour.
+Six lights on the Strip itself were left out of the build as imposters.
+Fixed in #292 ([near imposters](fo4_pipeline.md#near-imposters)).
