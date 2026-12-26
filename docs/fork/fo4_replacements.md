@@ -304,6 +304,25 @@ mixed with neck or face-jewelry bits take both games' slots (surgical mask
 Bip01 Neck1) takes the outfit path on 46 and 50. Dismemberment caps
 (`MeatCapNeckHead`) no longer show on any worn headgear.
 
+<a id="whole-person"></a>**Outfits that cover more than the body (#358, not
+played).** An upper-body outfit used to take the template clothes' slots
+whatever else FNV said it covers, so the wearer's own head and hands showed
+beside the outfit's. `headgear.outfit_slots` now adds, on the armor and its
+addon, FO4's slots for the outfit's FNV head bits (as for headgear above; any
+hat bit also hides the hair top) and, when it covers the head and both hands,
+the hands (34, 35). In FNV, FO3 and their DLCs:
+
+| FNV flags | Pieces | Now also covers |
+|---|---|---|
+| `0x1f`, `0xffff` | Dead Money's holograms (used by Old World Blues), Vera's skeleton | the head and the hands |
+| `0x7` | `DamWarEnclaveScientist` | the head |
+| `0x6` | `OutfitMysteriousStranger` | the hair top (its mesh has the hat) |
+| `0x4e04` | the radiation, Enclave scientist, environment and Chinese stealth suits | hair top, hats, glasses, masks |
+
+Such a person's own hands are fitted without the push that keeps gloves outside
+FO4's hands, in a mesh of its own (`_whole`). Outfits with the hand bits but not
+the head (`0x1c`, `0x14`) keep FO4's hands under their gloves.
+
 <a id="ground-models"></a>**Ground models (built 2026-11-30, not played).**
 An armor FNV gives no world model takes one from its worn mesh
 (`nif/ground_model.py`): the static conversion in bind pose, without caps,

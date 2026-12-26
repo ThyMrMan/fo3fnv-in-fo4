@@ -28,7 +28,7 @@ from fo4_import.pipeline import creation_kit
 from fo4_import.pipeline.build_steps import stamp_flag
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.face_fit import brow_overlay, record_subrecords
-from fo4_import.spike.fnv_npc import fnv_face, fnv_relief, fnv_shine, npc_head, race_shade
+from fo4_import.spike.fnv_npc import bare_face, fnv_relief, fnv_shine, npc_head, race_shade
 from record_convert.base.plugin_reader import subrecords, walk
 
 #: How every FaceGen test plugin's description starts, so the stage reads past them.
@@ -197,7 +197,7 @@ def skin_of(face: Face, laid: tuple = None) -> npc_skin.Skin:
     size = npc_skin.template_face(female).shape[0]
     laid = laid or face_shape(sculpt.load_basis(female)[2])
     brows = None if face.own else brow_overlay(export, face.edid, laid, size)
-    return npc_skin.Skin(female, fnv_face(export, face.edid), face.own, brows,
+    return npc_skin.Skin(female, bare_face(export, face.edid), face.own, brows,
                          fnv_shine(export, face.edid) if face.own else None,
                          face_tint.neck_mask(src, race, female, size),
                          np.array(struct.unpack('<4f', npc.first(b'QNAM'))[:3]),

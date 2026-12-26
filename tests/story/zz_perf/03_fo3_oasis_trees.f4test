@@ -1,0 +1,275 @@
+# Issue #305: what the leaves cost at the Oasis. The same view with nothing hidden, then without its bushes, its
+# elms and its wall of trees, one more each time. `tt` does not hide converted trees, so each is disabled by name.
+# Run with --size 1920x1080 --uncap.
+case perf_fo3_oasis_trees
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 12
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_Oasis -3 28
+ready 120
+run fw {Fallout3.esm:064609} 1
+settle 4
+run player.setpos x -9519
+run player.setpos y 116010
+run player.setpos z 18154
+run player.setangle x 25
+run player.setangle z 45
+wait 4
+shot oasis_all
+fps oasis_all 12
+fps oasis_all_turn 16 pan
+
+run {Fallout3.esm:0A7922}.disable
+run {Fallout3.esm:0A7921}.disable
+run {Fallout3.esm:0ABCDE}.disable
+run {Fallout3.esm:0ABCDF}.disable
+run {Fallout3.esm:0ABCB4}.disable
+run {Fallout3.esm:0ABC65}.disable
+run {Fallout3.esm:0A792E}.disable
+run {Fallout3.esm:0ABC64}.disable
+run {Fallout3.esm:0ABCDC}.disable
+run {Fallout3.esm:0ABCB9}.disable
+run {Fallout3.esm:0ABCB5}.disable
+run {Fallout3.esm:0ABCDD}.disable
+run {Fallout3.esm:0ABCBA}.disable
+run {Fallout3.esm:0ABCDB}.disable
+run {Fallout3.esm:0ABC5E}.disable
+run {Fallout3.esm:0ABC5C}.disable
+run {Fallout3.esm:0ABC5D}.disable
+run {Fallout3.esm:0ABCB7}.disable
+run {Fallout3.esm:0ABCB8}.disable
+run {Fallout3.esm:0ABC5F}.disable
+run {Fallout3.esm:0ABCB6}.disable
+run {Fallout3.esm:0ABCE2}.disable
+run {Fallout3.esm:0A0D4A}.disable
+run {Fallout3.esm:0ABC62}.disable
+run {Fallout3.esm:0ABC61}.disable
+run {Fallout3.esm:0ABCCF}.disable
+run {Fallout3.esm:0A7932}.disable
+wait 4
+run player.setpos x -9519
+run player.setpos y 116010
+run player.setpos z 18154
+run player.setangle x 25
+run player.setangle z 45
+wait 4
+shot oasis_no_bushes
+fps oasis_no_bushes 12
+fps oasis_no_bushes_turn 16 pan
+
+run {Fallout3.esm:0A790E}.disable
+run {Fallout3.esm:0A78B1}.disable
+run {Fallout3.esm:0AA134}.disable
+run {Fallout3.esm:0A0D01}.disable
+run {Fallout3.esm:0A0D03}.disable
+run {Fallout3.esm:0A0D1E}.disable
+run {Fallout3.esm:0A0D29}.disable
+run {Fallout3.esm:0A78B2}.disable
+run {Fallout3.esm:0A78B0}.disable
+run {Fallout3.esm:0A0D0F}.disable
+run {Fallout3.esm:0A0D20}.disable
+run {Fallout3.esm:0A78AE}.disable
+run {Fallout3.esm:0A0D21}.disable
+run {Fallout3.esm:0A78AD}.disable
+run {Fallout3.esm:0A0D14}.disable
+run {Fallout3.esm:0A0D02}.disable
+run {Fallout3.esm:0A0D1F}.disable
+run {Fallout3.esm:0A790F}.disable
+run {Fallout3.esm:0A0D22}.disable
+run {Fallout3.esm:0A78EE}.disable
+run {Fallout3.esm:0A78F4}.disable
+run {Fallout3.esm:0A0D45}.disable
+run {Fallout3.esm:0A0DBF}.disable
+run {Fallout3.esm:0A0DE2}.disable
+run {Fallout3.esm:0A0DBC}.disable
+run {Fallout3.esm:0A78AF}.disable
+run {Fallout3.esm:0A0DD2}.disable
+run {Fallout3.esm:0A78DD}.disable
+run {Fallout3.esm:0A7893}.disable
+run {Fallout3.esm:0A0D19}.disable
+run {Fallout3.esm:0A7892}.disable
+run {Fallout3.esm:0A791F}.disable
+run {Fallout3.esm:0A0CDA}.disable
+run {Fallout3.esm:0A7931}.disable
+run {Fallout3.esm:0A78DC}.disable
+run {Fallout3.esm:0A0D46}.disable
+run {Fallout3.esm:0A7894}.disable
+run {Fallout3.esm:0A78F5}.disable
+run {Fallout3.esm:0A7946}.disable
+run {Fallout3.esm:0A0CDD}.disable
+run {Fallout3.esm:0A7907}.disable
+run {Fallout3.esm:0A78F7}.disable
+run {Fallout3.esm:0A7929}.disable
+run {Fallout3.esm:0A78E1}.disable
+run {Fallout3.esm:0A78DE}.disable
+run {Fallout3.esm:0A78DF}.disable
+run {Fallout3.esm:0A7920}.disable
+run {Fallout3.esm:0A78FA}.disable
+run {Fallout3.esm:0A792B}.disable
+run {Fallout3.esm:0A7916}.disable
+run {Fallout3.esm:0A7917}.disable
+run {Fallout3.esm:0A78F9}.disable
+run {Fallout3.esm:0A7943}.disable
+run {Fallout3.esm:0A78E3}.disable
+run {Fallout3.esm:0A7945}.disable
+run {Fallout3.esm:0A791A}.disable
+run {Fallout3.esm:0A78F8}.disable
+run {Fallout3.esm:0A78E0}.disable
+run {Fallout3.esm:0A78E2}.disable
+run {Fallout3.esm:0A7940}.disable
+run {Fallout3.esm:0A793D}.disable
+run {Fallout3.esm:0A7935}.disable
+wait 4
+run player.setpos x -9519
+run player.setpos y 116010
+run player.setpos z 18154
+run player.setangle x 25
+run player.setangle z 45
+wait 4
+shot oasis_no_elms
+fps oasis_no_elms 12
+fps oasis_no_elms_turn 16 pan
+
+run {Fallout3.esm:0A78A7}.disable
+run {Fallout3.esm:0A78A8}.disable
+run {Fallout3.esm:0A78AA}.disable
+run {Fallout3.esm:0A78A9}.disable
+run {Fallout3.esm:0A790A}.disable
+run {Fallout3.esm:0A78A6}.disable
+run {Fallout3.esm:0A789E}.disable
+run {Fallout3.esm:0A0D09}.disable
+run {Fallout3.esm:0A78AB}.disable
+run {Fallout3.esm:0A0D0A}.disable
+run {Fallout3.esm:0A0CF9}.disable
+run {Fallout3.esm:0A0D0B}.disable
+run {Fallout3.esm:0A789D}.disable
+run {Fallout3.esm:0A0CFD}.disable
+run {Fallout3.esm:0A0D0D}.disable
+run {Fallout3.esm:0A78AC}.disable
+run {Fallout3.esm:0A0D23}.disable
+run {Fallout3.esm:0A0D1B}.disable
+run {Fallout3.esm:0A789F}.disable
+run {Fallout3.esm:0A0D07}.disable
+run {Fallout3.esm:0A78A2}.disable
+run {Fallout3.esm:0A789C}.disable
+run {Fallout3.esm:0A78A3}.disable
+run {Fallout3.esm:0A0D24}.disable
+run {Fallout3.esm:0A7910}.disable
+run {Fallout3.esm:0A78B6}.disable
+run {Fallout3.esm:0A78A4}.disable
+run {Fallout3.esm:0A0DEB}.disable
+run {Fallout3.esm:0A78B5}.disable
+run {Fallout3.esm:0A78A0}.disable
+run {Fallout3.esm:0A0D26}.disable
+run {Fallout3.esm:0A0D0C}.disable
+run {Fallout3.esm:0A78EF}.disable
+run {Fallout3.esm:0A78E7}.disable
+run {Fallout3.esm:0A78A1}.disable
+run {Fallout3.esm:0A7911}.disable
+run {Fallout3.esm:0A78A5}.disable
+run {Fallout3.esm:0A0CFE}.disable
+run {Fallout3.esm:0A789B}.disable
+run {Fallout3.esm:0A0D18}.disable
+run {Fallout3.esm:0A0D1A}.disable
+run {Fallout3.esm:0A0DEF}.disable
+run {Fallout3.esm:0A0DE6}.disable
+run {Fallout3.esm:0A0DF1}.disable
+run {Fallout3.esm:0A0D04}.disable
+run {Fallout3.esm:0A789A}.disable
+run {Fallout3.esm:0A788C}.disable
+run {Fallout3.esm:0A7899}.disable
+run {Fallout3.esm:0A788D}.disable
+run {Fallout3.esm:0A78B8}.disable
+run {Fallout3.esm:0A788F}.disable
+run {Fallout3.esm:0A78C8}.disable
+run {Fallout3.esm:0A0D05}.disable
+run {Fallout3.esm:0A0DC4}.disable
+run {Fallout3.esm:0A78F0}.disable
+run {Fallout3.esm:0A78C9}.disable
+run {Fallout3.esm:0A78EA}.disable
+run {Fallout3.esm:0A78E8}.disable
+run {Fallout3.esm:0A7891}.disable
+run {Fallout3.esm:0A7903}.disable
+run {Fallout3.esm:0A0CE1}.disable
+run {Fallout3.esm:0A7930}.disable
+run {Fallout3.esm:0A792F}.disable
+run {Fallout3.esm:0A7890}.disable
+run {Fallout3.esm:0A78B9}.disable
+run {Fallout3.esm:0A0CDE}.disable
+run {Fallout3.esm:0A78BC}.disable
+run {Fallout3.esm:0A7925}.disable
+run {Fallout3.esm:0A0CDC}.disable
+run {Fallout3.esm:0A7904}.disable
+run {Fallout3.esm:0A7906}.disable
+run {Fallout3.esm:0A78F1}.disable
+run {Fallout3.esm:0A7927}.disable
+run {Fallout3.esm:0A78E9}.disable
+run {Fallout3.esm:0A7905}.disable
+run {Fallout3.esm:0A78C5}.disable
+run {Fallout3.esm:0A78EB}.disable
+run {Fallout3.esm:0A78C7}.disable
+run {Fallout3.esm:0A7912}.disable
+run {Fallout3.esm:0A78BB}.disable
+run {Fallout3.esm:0A78BD}.disable
+run {Fallout3.esm:0A78C3}.disable
+run {Fallout3.esm:0A78C4}.disable
+run {Fallout3.esm:0A7928}.disable
+run {Fallout3.esm:0A78C6}.disable
+run {Fallout3.esm:0A792C}.disable
+run {Fallout3.esm:0A78EC}.disable
+run {Fallout3.esm:0A78ED}.disable
+run {Fallout3.esm:0A78BE}.disable
+run {Fallout3.esm:0A7915}.disable
+run {Fallout3.esm:0A7913}.disable
+run {Fallout3.esm:0A792D}.disable
+run {Fallout3.esm:0A792A}.disable
+run {Fallout3.esm:0A7914}.disable
+run {Fallout3.esm:0A78F2}.disable
+run {Fallout3.esm:0A7942}.disable
+run {Fallout3.esm:0A7918}.disable
+run {Fallout3.esm:0A7919}.disable
+run {Fallout3.esm:0A791C}.disable
+run {Fallout3.esm:0A78C2}.disable
+run {Fallout3.esm:0A78BF}.disable
+run {Fallout3.esm:0A7944}.disable
+run {Fallout3.esm:0A78F3}.disable
+run {Fallout3.esm:0A7941}.disable
+run {Fallout3.esm:0A791B}.disable
+run {Fallout3.esm:0A78C1}.disable
+run {Fallout3.esm:0A78C0}.disable
+run {Fallout3.esm:0A793C}.disable
+run {Fallout3.esm:0A793B}.disable
+run {Fallout3.esm:0A793E}.disable
+run {Fallout3.esm:0A7934}.disable
+run {Fallout3.esm:0A7933}.disable
+wait 4
+run player.setpos x -9519
+run player.setpos y 116010
+run player.setpos z 18154
+run player.setangle x 25
+run player.setangle z 45
+wait 4
+shot oasis_no_tree_wall
+fps oasis_no_tree_wall 12
+fps oasis_no_tree_wall_turn 16 pan
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+run tgm
+end

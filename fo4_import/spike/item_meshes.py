@@ -25,7 +25,9 @@ ACCESSORY_SLOTS = {0x100: 50, 0x8000: 50, 0x8: 51, 0x10: 51, 0x80: 54, 0x40: 55,
                    0x80000: 58, 0x20: 58, 0x1000: 59, 0x2000: 59}
 #: FNV biped bits of face jewelry (nose ring, earrings: ItemMeshes.headgear) and of the neck (necklace, choker).
 FACE, NECK = 0x1000 | 0x2000, 0x100 | 0x8000
-#: prepare()'s jobs: an armor's record; an outfit's (model, sex); a weapon's (model, pose); a fist's (worn, own, pose).
+#: A worn mesh's file name suffix for an outfit with its own hands (headgear.whole_person).
+WHOLE = '_whole'
+#: prepare()'s jobs: armor's record; outfit's (model, sex[, own hands]); weapon's (model, pose); fist's (worn, own, pose).
 ARMOR, OUTFIT, WEAPON, FIST = 'armor', 'outfit', 'weapon', 'fist'
 
 
@@ -65,9 +67,9 @@ def worn_models(rec: dict) -> dict:
     return {sex: _model_of(rec, whose) for sex, whose in model_sexes(rec).items()}
 
 
-def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
-    """A worker's prepare() over `export_dir` and `files`, its converted statics dropped after each job (work_pool)."""
-    meshes = ItemMeshes(export_dir, files)
+def runner(export_dir, files: 'BodyFiles | None' = None, hung: frozenset = frozenset()) -> 'callable':
+    """A worker's prepare() over ItemMeshes' arguments, its converted statics dropped after each job (work_pool)."""
+    meshes = ItemMeshes(export_dir, files, hung)
 
     def run(job: tuple) -> None:
         """Prepare one job."""
@@ -79,9 +81,9 @@ def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
 class ItemMeshes:
     """One build's (or worker's) item meshes, FO4's head and body fits made once."""
 
-    def __init__(self, export_dir, files: 'BodyFiles | None' = None):
-        """Meshes of export `export_dir` (and its masters'), on the body `files` hold."""
-        self.export_dir, self.files = export_dir, files or BodyFiles()
+    def __init__(self, export_dir, files: 'BodyFiles | None' = None, hung: frozenset = frozenset()):
+        """Meshes of `export_dir`, on the body of `files`; `hung`: equipment.unfitted."""
+        self.export_dir, self.files, self.hung = export_dir, files or BodyFiles(), hung
         self.statics, self.frames, self.caps_of, self.fits, self.body_reads, self.bodies = {}, {}, {}, {}, {}, {}
 
     def path(self, model: str) -> Path:
@@ -110,13 +112,21 @@ class ItemMeshes:
 
     def _on_head(self, model: str, sex: str) -> tuple:
         """(whether FNV headgear `model` is drawn on `sex`'s head: rigid, or skinned to its head bone; the matrix
-        moving a skinned one into the head's frame: headgear.head_frame)."""
+        moving a skinned one, or one hung from the bone (_hangs), into the head's frame: headgear.head_frame,
+        headgear.bone_frame)."""
         if self.rigid(model):
-            return True, None
+            return True, headgear.bone_frame(self.path(headgear.FNV_HEADS[sex])) if self._hangs(model) else None
         path, head = self.path(model), self.path(headgear.FNV_HEADS[sex])
         frame = cached('head_frame', headgear.__name__, (path.read_bytes(), head.read_bytes()),
                        lambda: headgear.head_frame(path, head))
         return frame is not None, frame
+
+    def _hangs(self, model: str) -> bool:
+        """Whether FNV hangs rigid headgear `model` from the head bone.
+        See: docs/fork/fo4_spikes.md#hung-headgear
+        """
+        shapes = str(Path(model.replace('\\', '/').lower()).with_suffix('.egm'))
+        return model.lower() in self.hung and not export_file(self.export_dir, 'meshes', shapes).is_file()
 
     def caps(self, model: str) -> frozenset:
         """Names of FNV worn `model`'s shapes shown only once a limb is cut."""
@@ -187,22 +197,23 @@ class ItemMeshes:
             return None
         return neck, models
 
-    def worn_body(self, static: bytes, fnv_path: Path, sex: str, first: bool, read: bool = True) -> 'bytes | None':
+    def worn_body(self, static: bytes, fnv_path: Path, sex: str, first: bool, own_hands: bool = False,
+                  read: bool = True) -> 'bytes | None':
         """outfit.worn() of converted `static` (of FNV `fnv_path`) on `sex`'s body; `read` False: only kept."""
         if sex not in self.body_reads:
             self.body_reads[sex] = outfit.body_reads(self.export_dir, sex) + self.files.stamp(sex)
         return versioned(outfit.WORN_SITE, outfit.OUTFIT_VERSION,
-                         outfit.worn_key(static, fnv_path, sex, first, self.body_reads[sex]),
-                         lambda: outfit.worn(static, fnv_path, self.body_fit(sex), first), read)
+                         outfit.worn_key(static, fnv_path, sex, first, self.body_reads[sex], own_hands),
+                         lambda: outfit.worn(static, fnv_path, self.body_fit(sex), first, own_hands), read)
 
     def prepare(self, job: tuple) -> None:
         """Have every mesh `job` (kind, *its parts: ARMOR and the rest) needs kept."""
         {ARMOR: self._armor, OUTFIT: self._worn, WEAPON: self._weapon, FIST: self._fist}[job[0]](*job[1:])
 
-    def _worn(self, model: str, sex: str) -> None:
+    def _worn(self, model: str, sex: str, own_hands: bool = False) -> None:
         """Outfit `model` on `sex`'s body, in both views."""
         for first in (False, True):
-            self.worn_body(self.static(model).nif, self.path(model), sex, first, read=False)
+            self.worn_body(self.static(model).nif, self.path(model), sex, first, own_hands, read=False)
 
     def _weapon(self, model: str, pose: 'dict | None') -> None:
         """Weapon `model`, converted in `pose`."""
@@ -222,7 +233,7 @@ class ItemMeshes:
         for sex, model in (head[2] if head else {}).items():
             self.worn_head(model, sex, head[0], read=False)
         for sex, model in (body[1] if body else {}).items():
-            self._worn(model, sex)
+            self._worn(model, sex, headgear.whole_person(biped_flags(rec)))
         if head or body or accessory_slots(biped_flags(rec)):
             self._lying(rec)
 

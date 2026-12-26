@@ -182,6 +182,32 @@ edges of the eyelids and a few on the women's ears. Those reach a median 0.20
 (men) and 0.12 (women) units instead of 0.18 and 0.09. The map is worked out
 once per sex, so it costs about 0.05 s in all.
 
+### <a id="eye-paint"></a>Dark upper eyelids: FNV paints the eyes on the skin (#354)
+
+**Code:** `fo4_import/face/eye_paint.py`, called by `fnv_npc.bare_face`.
+
+Women's upper eyelids carried dark blocks, seen on a blink or a downward
+look; men had smaller dark, orange or white patches along the lash line.
+FNV's head texture is painted with the eyes open: the lash line, the lid's
+edge and the eye slit cover the three rows of triangles round each eye hole
+(on women the outermost holds eye shadow). FO4's upper lid is folded away
+while the eye is open, so placed on FNV's head all of its skin lay nearest
+that strip. Near-black texels also make the FaceGen color's ratio to the stock
+skin meaningless, hence the odd colors.
+
+FO4's own face texture and lash meshes already draw lashes and lid edges, so
+only the skin color is wanted: the three rows and the hole they surround are
+filled smoothly from the skin round them, in the stock skin, the FaceGen color
+and the race's skin alike. It fills 5,064 of a 1024 texture's texels and
+changes 10,389 of 793,317 texels of the women's face and 9,371 of 799,490 of
+the men's, all at the eyes. The face viewer's FNV side keeps the paint
+(`fnv_npc.fnv_face`).
+
+Tried first and dropped: matching lid to lid with both heads blinking (FNV's
+`.tri` BlinkLeft/BlinkRight, FO4's LUprLidDn/RUprLidDn). The dark blocks went,
+but the lash edges still met the painted rows, and leaving those rows out left
+ragged steps where the upper lid met the lower.
+
 ## <a id="direct"></a>Revisited: characters from their own data and assets
 
 Revisited 2026-11-10 after Willow. The phases below stay; this section
@@ -1291,7 +1317,9 @@ hair have one; FalloutNV.esm has none.
 
 ### Published face fits
 
-`FIT_VERSION` is 10: version 10 (2026-12-25) changes only the head parts, the
+`FIT_VERSION` is 11: version 11 (2026-12-26) changes the tint fits, whose FNV
+color no longer holds the [eyes FNV paints](#eye-paint). Version 10
+(2026-12-25) changes only the head parts, the
 [beards](fo4_spikes.md#beard-shapes) and a few hairs (8 and 9 were tries, never
 published). Version 7 (2026-12-25) changes the tint fits, whose FNV
 colour no longer comes from [inside the mouth](#texel-facing). Version 6

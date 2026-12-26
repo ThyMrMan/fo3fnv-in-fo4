@@ -17,7 +17,7 @@ from fo4_import.face import hair, sculpt, slider_fit, tint
 from fo4_import.face.bake import face_shape
 from fo4_import.face.texture import face_colours
 from fo4_import.spike import fnv_npc
-from fo4_import.spike.fnv_npc import fnv_face, npc_head
+from fo4_import.spike.fnv_npc import bare_face, npc_head
 from record_convert.base.plugin_reader import REC_HDR, SUB_HDR
 
 
@@ -59,7 +59,7 @@ def tint_target(export_dir: Path, edid: str, female: bool = False) -> tuple:
     """
     face = face_shape(sculpt.load_basis(female)[2])
     base = tint.reduced(tint.load_basis(female)[2])
-    fnv, pieces = fnv_face(export_dir, edid)
+    fnv, pieces = bare_face(export_dir, edid)
     colour, tone, _ = face_colours(base, face, fnv, pieces, 'T1')
     brows = brow_overlay(export_dir, edid, face)
     alpha = brows[..., 3:] / 255
