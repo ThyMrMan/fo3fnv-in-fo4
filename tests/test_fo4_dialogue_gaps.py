@@ -95,7 +95,7 @@ def test_a_form_list_entry_that_is_an_actor_base_is_made_on_demand():
     asked = []
     items = Items.__new__(Items)
     items.messages, items.builder = {}, SimpleNamespace(
-        fnv_types={0x2E032: 'NPC_', 0x1234: 'GLOB'}, scripts=None,
+        fnv_types={0x2E032: 'NPC_', 0x1234: 'GLOB'}, scripts=None, in_masters=None,
         npcs=SimpleNamespace(actor_form=lambda fid: asked.append(fid) or 0x0A02E032))
     assert items._built(0x2E032) == 0x0A02E032 and items._built(0x1234) is None and asked == ['0002E032']
     assert 'IsWeaponInList' in CF.ITEM_TESTS

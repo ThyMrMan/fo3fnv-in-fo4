@@ -268,8 +268,14 @@ used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
 | `OnSell` | `TESContainerChangedEvent` | the item | the player |
 
 A filter passes when it is the event's form, that reference's base, or a
-FormList with either. A match starts `TES4Polyfill.EngineEvent`, which calls
-the script's `TES4On_<event>_<handler>`. As in xNVSE, listeners last until the
+FormList with either. An FNV magic effect in a FormList becomes the family
+keyword (`TES4FX_<effect>`) that every converted copy of the effect carries, and
+an effect passes when the list has one of its keywords. A filter naming a record
+the build did not make registers nothing: `None` is no filter, so Goodies' fire
+handler once ran for every effect in the game, and up to 983 calls waited at once
+([#394](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/394)). A filter in a
+script variable is passed as it is; empty, it is no filter in xNVSE either. A
+match starts `TES4Polyfill.EngineEvent`, which calls the script's `TES4On_<event>_<handler>`. As in xNVSE, listeners last until the
 game closes. Differences: the handler runs a moment after the event instead of
 inside it, and `Ar_List` filters stay a note.
 

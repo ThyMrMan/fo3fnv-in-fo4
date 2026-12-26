@@ -11,8 +11,8 @@ ammunition are made by consumables.Consumables, weapons and armor by
 equipment.Equipment. A form list keeps the entries the build makes: items
 (made now), and the forms the cell builder has already made (BUILT_MAPS:
 placed bases, actors and their bases, globals, factions; its creatures) or
-converts on demand (messages); each other entry is dropped and counted by
-type, and a list whose every entry is dropped is not made (a script property
+converts on demand (messages, magic effects by their family keyword); each
+other entry is dropped and counted by type, and a list whose every entry is dropped is not made (a script property
 naming it stays unfilled; one FNV leaves empty is made empty). Any other type
 is skipped and counted.
 
@@ -354,8 +354,8 @@ class Items:
 
     def _built(self, fid: int) -> 'int | None':
         """The FO4 form the cell builder has made for FNV non-item `fid` (BUILT_MAPS, its creatures), else the
-        actor base made now (Npcs.actor_form, as a line testing it does), else the FNV message `fid` converted
-        (attach.ObjectScripts.message); None.
+        actor base made now (Npcs.actor_form, as a line testing it does), the family keyword of a magic effect
+        (ScriptEffects.family_of) or the FNV message `fid` converted (attach.ObjectScripts.message); None.
         See: docs/fork/fo4_pipeline.md#line-actors
         """
         maps = [getattr(self.builder, name, {}) for name in BUILT_MAPS]
@@ -375,7 +375,9 @@ class Items:
             return None
         if self.messages is None:
             self.messages = {int(r['FormID'], 16): edid for edid, r in scripts.messages.items()}
-        return scripts.message(self.messages[fid]) if fid in self.messages else None
+        if fid in self.messages:
+            return scripts.message(self.messages[fid])
+        return scripts.effects.family_of(fid)
 
     def _type(self, fid: int) -> str:
         """FNV form `fid`'s record type (the builder's index of the source plugin)."""

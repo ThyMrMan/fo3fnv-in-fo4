@@ -328,7 +328,8 @@ def _one_sender(ctx, event, filters) -> bool:
 
 
 def _engine_event_handler(ctx, call, filters, register: bool):
-    """`SetEventHandler` / `RemoveEventHandler` for an ENGINE_EVENTS event of any reference, via F3NV_Extender.
+    """`SetEventHandler` / `RemoveEventHandler` for an ENGINE_EVENTS event of any reference, via F3NV_Extender; none
+    when a record it filters by was not made, as None is no filter.
     See: docs/fork/nvse_script_language.md#engine-events
     """
     name, hname = call.source(0, '').strip('"').lower(), call.source(1, '').strip()
@@ -344,8 +345,10 @@ def _engine_event_handler(ctx, call, filters, register: bool):
              for i in (0, 1)]
     script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
     api = 'ListenForEvent' if register else 'StopListening'
-    return (f'F3NV_Extender.{api}({papyrus_quoted(name)}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, '
+    line = (f'F3NV_Extender.{api}({papyrus_quoted(name)}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, '
             f'{", ".join(forms)})')
+    named = [forms[i] for i in sorted(filters) if filters[i].lower() not in ('player', 'playerref', *ctx.sc.var_types)]
+    return '\n'.join([f'If {" && ".join(named)}', f'  {line}', 'EndIf']) if named else line
 
 
 def _custom_event_handler(ctx, call, register: bool):

@@ -1204,6 +1204,23 @@ def test_an_event_without_one_reference_listens_through_the_dll(fo4_convert):
     assert 'FormList Property MyList Auto Const' in got
 
 
+def test_a_filter_that_was_not_made_listens_to_nothing(fo4_convert):
+    """A record named as a filter guards the call, as None is no filter; the player and a script variable do not."""
+    got = fo4_convert(_block(
+        'ref rWho\n'
+        'SetEventHandler "OnMagicEffectHit" MyUDF "second"::MyList\n'
+        'SetEventHandler "OnHit" MyUDF "first"::MyItem "second"::MyList\n'
+        'SetEventHandler "OnStartCombat" MyUDF "second"::PlayerRef\n'
+        'SetEventHandler "OnSell" MyUDF "first"::rWho'))
+
+    def before(event):
+        at = next(i for i, line in enumerate(got) if f'ListenForEvent("{event}"' in line)
+        return got[at - 1]
+    assert before('onmagiceffecthit') == 'If MyList'
+    assert before('onhit') == 'If MyItem && MyList'
+    assert not before('onstartcombat').startswith('If ') and not before('onsell').startswith('If ')
+
+
 def test_every_engine_event_is_one_the_dll_sends():
     """events.cpp names each ENGINE_EVENTS event, and TES4Polyfill has the function it calls."""
     kinds = re.search(r'KINDS\[kKinds\] = \{(.*?)\}', EVENTS_CPP)[1]

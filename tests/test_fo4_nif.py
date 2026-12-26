@@ -32,6 +32,7 @@ from fo4_import.nif import tree as T
 from fo4_import.nif import weapon as W
 from fo4_import.pipeline import work_cache
 from fo4_import.pipeline.elric_cache import mesh_bytes
+from tests.test_fo4_items_audit import head_rig
 from fo4_import.spike.statics import write_assets
 
 SHELF = Path('export/FalloutNV.esm/meshes/furniture/shelveswoodenhalf02.nif')
@@ -151,8 +152,8 @@ def test_headgear_slots_follow_vanillas_hats_glasses_and_masks():
 def test_worn_headgear_is_skinned_to_head_in_the_fitted_frame():
     """The fit's inverse moves the vertices; one HEAD bone takes every weight; the trailer is vanilla's pattern."""
     rot = (0.0, 0.0, -1.0, 0.065, 0.998, 0.0, 0.998, -0.065, 0.0)
-    fit = H.HeadFit(2.0, np.eye(3), np.array([0.0, 1.0, 0.0]), (0.0, -0.88, 120.84), rot,
-                    np.zeros((8, 3)), np.zeros((8, 3)), _sphere(1000.0), _sphere(0.1))
+    fit = H.HeadFit(2.0, np.eye(3), np.array([0.0, 1.0, 0.0]), rot, np.zeros((8, 3)), np.zeros((8, 3)),
+                    _sphere(1000.0), _sphere(0.1), **head_rig(rot))
     back = F.read(H.worn(F.write(_quad_nif()), fit, (47,)))
     kinds = [k for k, _ in back.blocks]
     shape = back.blocks[kinds.index('BSSubIndexTriShape')][1]
@@ -189,7 +190,7 @@ def test_hat_hiding_hair_tips_back_to_the_hair_line_about_its_front_brim():
 def test_cleared_keeps_fnvs_clearance_from_fo4s_head():
     """A point 1 outside FNV's head (radius 5) but inside FO4's (radius 7) ends 1 outside FO4's; one placed
     further out than its FNV clearance stays."""
-    fit = H.HeadFit(1.0, np.eye(3), np.zeros(3), (0.0,) * 3, C.IDENTITY, np.zeros((8, 3)), np.zeros((8, 3)),
+    fit = H.HeadFit(1.0, np.eye(3), np.zeros(3), C.IDENTITY, np.zeros((8, 3)), np.zeros((8, 3)),
                     _sphere(5.0), _sphere(7.0))
     fnv, placed = np.array([(0.0, -6.0, 0.0), (0.0, 0.0, 6.0)]), np.array([(0.0, -6.0, 0.0), (0.0, 0.0, 9.0)])
     out = fit.cleared(fnv, placed)

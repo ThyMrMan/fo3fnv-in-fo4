@@ -137,7 +137,7 @@ def align(fo4_head: np.ndarray, fnv_mean: np.ndarray, surface: tuple) -> tuple:
     return s, r, t
 
 
-def _interpolate(values: np.ndarray, triangles: np.ndarray, surface: tuple, idx: np.ndarray) -> np.ndarray:
+def interpolate(values: np.ndarray, triangles: np.ndarray, surface: tuple, idx: np.ndarray) -> np.ndarray:
     """Per-vertex `values` at surface samples `idx`, barycentrically."""
     _, owner, bary = surface
     return (bary[idx][:, :, None] * values[triangles[owner[idx]]]).sum(1)
@@ -172,7 +172,7 @@ def head_displacement(fo4_head: np.ndarray, fnv: FnvHead, variant: str, eyes=Non
     placed = s * fo4_head @ r.T + t
     if variant == 'C1':
         _, idx = cKDTree(mean_surface[0]).query(placed)
-        moved = _interpolate(fnv.npc - fnv.mean, fnv.triangles, mean_surface, idx)
+        moved = interpolate(fnv.npc - fnv.mean, fnv.triangles, mean_surface, idx)
     elif variant == 'C2':
         npc_surface = surface(fnv.npc, fnv.triangles)
         _, idx = cKDTree(npc_surface[0]).query(placed)

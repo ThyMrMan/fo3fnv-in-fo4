@@ -45,11 +45,22 @@ def _ball(radius: float, rows: int = 24) -> tuple:
 
 
 def _fit() -> H.HeadFit:
-    """A head fit that moves nothing, both heads a ball of radius 8."""
+    """A head fit that moves nothing, both heads a ball of radius 8: its back on Head_skin, the rest on HEAD, all
+    under -4 on the neck."""
     points, tris = _ball(8.0)
     mesh = (points, tris, surface(points, tris))
-    return H.HeadFit(1.0, np.eye(3), np.zeros(3), (0.0, 0.0, 0.0), C.IDENTITY, points, np.zeros_like(points),
-                     mesh[2][0], mesh[2][0], mesh, mesh)
+    node = {'flags': 0xE, 'translation': (0.0, 0.0, 120.0), 'rotation': C.IDENTITY, 'scale': 1.0}
+    neck, back = points[:, 2] < -4, points[:, 1] < 0
+    return H.HeadFit(1.0, np.eye(3), np.zeros(3), C.IDENTITY, points, np.zeros_like(points), mesh[2][0], mesh[2][0],
+                     mesh, mesh, {name: (node, np.eye(3), np.zeros(3)) for name in ('HEAD', 'Head_skin', 'Neck_skin', 'Neck')},
+                     np.column_stack([~neck & ~back, ~neck & back, neck, neck & False]).astype(float))
+
+
+def test_hair_follows_the_skin_under_it_and_headgear_the_skull_alone():
+    """Spots over the front, the back and the neck."""
+    spots, fit = np.array([(0.0, 8.5, 0.0), (0.0, -8.5, 0.0), (0.0, -4.0, -8.0)]), _fit()
+    assert np.allclose(fit.weights(spots, neck=True), np.eye(3, 4), atol=1e-9)
+    assert np.allclose(fit.weights(spots, neck=False), [(1, 0, 0, 0), (0, 1, 0, 0), (1, 0, 0, 0)], atol=1e-9)
 
 
 def test_a_hairs_two_shapes_become_one_with_the_triangles_both_have_once():
