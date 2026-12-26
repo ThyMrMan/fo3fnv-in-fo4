@@ -40,6 +40,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
 from script_convert.emit import script as _script
 from script_convert.say_to_done import held_says
 from script_convert.topic_lookup import topic_property
+from script_convert.trigger_objects import guarded
 from script_convert.source import nodes as N
 
 
@@ -69,7 +70,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     body = block_activation(conv, tree, extends, body)
     body = held_says(_adds.own_reads(_trace.items(_trace.trigger(_trace.actor(fall_damage(conv, extends, body),
                                                                                  extends), extends))))
-    body += _lambdas.hoisted(conv, extends)
+    body = guarded(body) + _lambdas.hoisted(conv, extends)
     body += helpers(conv)
     body += chargen_latch(conv)
     body += stage_latches(conv)
