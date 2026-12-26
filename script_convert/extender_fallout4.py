@@ -538,6 +538,25 @@ def set_base_karma(ctx, call):
     return f'F3NV_Extender.SetBaseKarma({npc}, {ctx._cast(call.arg(0), "Int")})'
 
 
+def base_karma(ctx, call):
+    """JIP LN `GetBaseKarma <npc>` of a named actor on FO4, which keeps no karma: its record's; else declines.
+    See: docs/fork/nvse_script_language.md#base-karma
+    """
+    fid = ctx.xref.edid_to_formid.get(call.source(0).strip().lower(), '') if ctx.xref and len(call) else ''
+    karma = ctx.xref.actor_karma.get(fid) if fid else None
+    return str(karma) if is_fallout4() and karma is not None else None
+
+
+def pipboy_radio(ctx, call):
+    """`PipBoyRadio <0|1|tune> [station]` on FO4: the Pip-Boy radio off, or on (at the station's frequency)."""
+    if not is_fallout4() or not len(call):
+        return None
+    if call.source(0).strip() == '0':
+        return 'Game.TurnPlayerRadioOn(false)'
+    station = _typed_property(ctx, call, 1, 'ObjectReference') if len(call) > 1 else 'None'
+    return f'TES4Polyfill.PlayerRadioOn({station})'
+
+
 def _typed_property(ctx, call, index: int, kind: str) -> str:
     """Argument `index`: a script variable, else a declared property of type `kind`."""
     raw = call.source(index).strip()
@@ -640,6 +659,8 @@ EXTENDER_HANDLERS = {
     'debugprint': debug_trace_call,
     'readfromjson': read_json_call,
     'setbasekarma': set_base_karma,
+    'getbasekarma': base_karma,
+    'pipboyradio': pipboy_radio,
     'setformdescription': text_call,
     'setobjectivetext': text_call,
     'setcellflag': set_cell_flag,
