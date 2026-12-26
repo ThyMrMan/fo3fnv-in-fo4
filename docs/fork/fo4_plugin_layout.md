@@ -879,6 +879,10 @@ dropped:
 Only an edit that says something else counts: YUP holds many records just as
 the game does.
 
+The mod needs an export from 2026-12-26 or later: an older one has no name for a
+master's magic effect ([why](../commentary/fo3fnv_export_records.md#master-effects)),
+and an enchantment, spell or chem left nameless that way is not taken as an edit.
+
 Not covered: an edited idle (YUP has 4; each sits in a tree of ambient idles
 that a single remade one would break), and a region's areas.
 

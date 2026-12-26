@@ -51,6 +51,16 @@ def test_a_changed_effect_reaches_the_guns_the_mod_does_not_hold(tmp_path):
     assert {fid: sig for fid, (sig, _) in edits.carriers.items()} == {0x20: 'ENCH', 0x30: 'WEAP'}
 
 
+def test_an_enchantment_exported_without_its_effects_name_is_no_edit(tmp_path):
+    """An old export's blank effect leaves the gun as its master has it; the same change with the name reaches it."""
+    name = 'Effect[0].EFID'
+    _plugin(tmp_path, GAME, [], WEAP=[_rec('00000030', 'Burner', EITM='00000020')], MGEF=[_rec('00000010', 'Fire')],
+            ENCH=[_rec('00000020', 'Burn', **{name: 'Fire', 'Effect[0].Magnitude': '5'})])
+    for mod, effect, found in (('Old.esp', '', []), ('New.esp', 'Fire', [0x30])):
+        ench = _rec('00000020', 'Burn', **{name: effect, 'Effect[0].Magnitude': '9'})
+        assert list(Edits(_plugin(tmp_path, mod, [GAME], ENCH=[ench])).carriers) == found
+
+
 def test_a_changed_projectile_makes_the_guns_firing_it_again(tmp_path):
     """By the gun's own projectile, and by its round's; the guns are made, not taken as the mod's edit."""
     _plugin(tmp_path, GAME, [], PROJ=[_rec('00000040', 'Shot', Speed='1')],

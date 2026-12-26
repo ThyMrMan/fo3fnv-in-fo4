@@ -33,10 +33,18 @@ def content(rec: dict) -> dict:
     return {key: value for key, value in rec.items() if value != '' and key not in BOOKKEEPING}
 
 
+def unnamed(rec: dict, below: dict) -> bool:
+    """Whether `rec`'s export lost an effect name its master's copy `below` has.
+    See: docs/commentary/fo3fnv_export_records.md#master-effects
+    """
+    return any(value == '' and key.endswith('.EFID') and below.get(key) for key, value in rec.items())
+
+
 class Edits:
     """What the plugin exported at `export_dir` changes in its masters' records: `changed` {type: {FormID: record}}
-    of those it holds and says otherwise (of the types this module names), `carriers` {FormID: (type, record)} of those it does not hold that have a
-    changed one written inside them, `shooters` the weapons that make its changed projectiles and rounds."""
+    of those it holds and says otherwise (of the types this module names), `carriers` {FormID: (type, record)} of
+    those it does not hold that have a changed one written inside them, `shooters` the weapons that make its changed
+    projectiles and rounds."""
 
     def __init__(self, export_dir):
         """Compare the plugin's overrides with the newest master's copy, then find what carries them."""
@@ -52,7 +60,8 @@ class Edits:
         below = {}
         for folder in self.masters if any(fid >> 24 < len(self.masters) for fid in own) else ():
             below.update((int(rec['FormID'], 16), rec) for rec in master_records(str(self.dir), folder, sig))
-        return {fid: rec for fid, rec in own.items() if fid in below and content(rec) != content(below[fid])}
+        return {fid: rec for fid, rec in own.items() if fid in below and content(rec) != content(below[fid])
+                and not unnamed(rec, below[fid])}
 
     def _names(self, recs) -> set:
         """What a field naming one of `recs` can hold: its FormID, its EditorID (EFID)."""
@@ -98,7 +107,8 @@ def remake(builder, edits: Edits) -> None:
         for fid, rec in sorted(edits.of(*sigs).items()):
             builder.counts[f'edits remade ({rec["Signature"]})'] += bool(make(builder, fid, rec))
     for fid in sorted(edits.shooters):
-        builder.items.item(fid)
+        if _theirs(builder, fid):
+            builder.items.item(fid)
 
 
 def _theirs(builder, fid: int) -> bool:
