@@ -90,7 +90,7 @@ def copy_edit(master: list, missed: list, form_id: int):
 def overridden(data_dir: Path, plugin: str, export_dir: Path) -> list:
     """[(FormID, master's name, master's subrecords, FNV EditorID, changes the face)] of every converted face
     (FMRI) the plugin overrides of an FNV master's (module doc)."""
-    data, dirs = (data_dir / plugin).read_bytes(), facegen_skin.profile_dirs(data_dir)[0]
+    data, dirs = (data_dir / plugin).read_bytes(), facegen_skin.profile_dirs(data_dir)
     own, fnv, out = masters(data), {n.lower() for n in master_names(export_dir)}, []
     for rec, _ in walk(data, b'NPC_'):
         owner, subs = (own + [None])[min(rec.form_id >> 24, len(own))], list(subrecords(rec.body))

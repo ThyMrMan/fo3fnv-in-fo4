@@ -6,6 +6,7 @@ See: docs/fork/fo4_facegen_plan.md#own-stage
 import json
 import struct
 from concurrent.futures.process import BrokenProcessPool
+from pathlib import Path
 
 import numpy as np
 
@@ -87,13 +88,30 @@ def test_only_a_face_set_of_the_plugins_own_marks_an_own_skin(tmp_path, monkeypa
     assert [f.own for f in facegen_skin.fitted_faces(tmp_path, 'p.esp', tmp_path)] == [False, True]
 
 
-def test_a_face_a_later_plugin_overrides_is_not_refitted(monkeypatch):
-    """refit_face leaves an NPC whose winning record is another plugin's: its sliders are not ours to patch."""
-    monkeypatch.setitem(facegen_skin.shared(), 'plugin', 'p.esp')
-    monkeypatch.setitem(facegen_skin.shared(), 'src', None)
-    monkeypatch.setattr(facegen_skin.slider_fit, 'problem', lambda female: None)
-    monkeypatch.setattr(facegen_skin.facegeom, 'npc_face', lambda *_: (Rec('mod.esp', b'NPC_', []),))
-    assert facegen_skin.refit_face(facegen_skin.Face(0x800, 'x', False, False)) is None
+def _npc_plugin(path: Path, masters: list, form_id: int, edid: str) -> None:
+    """Write a plugin of one NPC_ to `path`."""
+    writer = FO4PluginWriter(masters=masters, is_esm=True)
+    writer.add_record('NPC_', pack_fo4_record('NPC_', form_id, 0, pack_subrecord('EDID', edid.encode() + b'\0')))
+    path.parent.mkdir(exist_ok=True)
+    writer.write(str(path))
+
+
+def test_a_face_is_read_from_its_plugin_not_a_dlc_of_it(tmp_path, monkeypatch):
+    """With a DLC overriding the person enabled in the profile, the game's faces read the game's record and the DLC's
+    the DLC's.
+    See: docs/fork/fo4_facegen_plan.md#own-records
+    """
+    game, dlc = tmp_path / 'game', tmp_path / 'dlc'
+    _npc_plugin(game / 'Game.esm', [], 0x800, 'silver')
+    _npc_plugin(dlc / 'DLC.esm', ['Game.esm'], 0x800, 'black')
+    monkeypatch.setattr(facegen_skin.own_facegen, 'profile_order',
+                        lambda *_: ([game, dlc], ['Game.esm', 'DLC.esm']))
+
+    def seen(folder: Path, name: str) -> str:
+        """The EditorID of the person's record as that plugin's faces read it."""
+        rec = facegen_skin.sources(folder / name, folder).record('game.esm', 0x800)
+        return facegen_skin.facegeom.zstr(rec.first(b'EDID'))
+    assert (seen(game, 'Game.esm'), seen(dlc, 'DLC.esm')) == ('silver', 'black')
 
 
 def test_masters_are_found_where_the_plugins_build_found_them(tmp_path, monkeypatch):
@@ -106,8 +124,8 @@ def test_masters_are_found_where_the_plugins_build_found_them(tmp_path, monkeypa
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(json.dumps({'argv': ['--out', 'x', '--plugin-dirs', str(game), '--resources', 'y']}))
     monkeypatch.setattr(facegen_skin.own_facegen, 'profile_order', lambda *_: ([other], ['DLC.esm']))
-    monkeypatch.setattr(facegen_skin, 'without_tests', lambda dirs, order: (dirs, order))
-    assert facegen_skin.profile_dirs(mod) == ([game, other], ['DLC.esm'])
+    monkeypatch.setattr(facegen_skin, 'without_tests', lambda dirs, order: dirs)
+    assert facegen_skin.profile_dirs(mod) == [game, other]
 
 
 def test_a_failing_npc_is_reported_not_raised(monkeypatch):
