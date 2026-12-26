@@ -324,6 +324,16 @@ clothes. `item_meshes.worn_models` now gives either sex the other's model when
 it has none, fitted to its own body, and the ground model comes from it too.
 FNV shows a man nothing in such a piece; no man in either game wears one.
 
+The borrowed model brings its alternate textures (#357, not played): FNV hands
+over the whole `TESModelTextureSwap`, so `item_meshes.model_sexes` says whose
+model and textures each sex wears. Before, women got the men's mesh in its
+plain colors. In the games and their DLC 27 pieces change (FO3 13, Operation
+Anchorage 6, Mothership Zeta 1, FNV 6, Dead Money 1): Outcast power armor and
+helmets, the T-51b, Tesla and Talon helmets, three head wraps and Three Dog's,
+the NCR MP helmet. Two of FO3's are worn by nobody and not built; YUP has 2 more. Both sexes and
+the ground model name one MSWP, now written once: the child's police hat had
+its record twice in FalloutNV.esm and in Fallout3.esm, with the same content.
+
 Measured over all 695 FO3/FNV armor pieces: 17 newly convert, 0 others
 change rule, headgear, body path or fallback. Their look: FNV's mesh on the
 body for the two Pip-Boy gloves, the metro car and steamboat armors (51) and

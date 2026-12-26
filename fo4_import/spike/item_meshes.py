@@ -48,12 +48,21 @@ def biped_flags(rec: dict) -> int:
     return int(rec.get('BMDT.BipedFlags', 0))
 
 
-def worn_models(rec: dict) -> dict:
-    """{sex: the FNV model armor `rec` wears, else the other sex's, else None}.
+def _model_of(rec: dict, sex: str) -> 'str | None':
+    """The worn model armor `rec` lists for `sex`."""
+    return rec.get(f'{sex.title()}.BipedModel.MODL')
+
+
+def model_sexes(rec: dict) -> dict:
+    """{sex: whose worn model and textures of armor `rec` it wears: its own first}.
     See: docs/fork/fo4_replacements.md#one-sex-armor
     """
-    own = {sex: rec.get(f'{sex.title()}.BipedModel.MODL') for sex in SEXES}
-    return {sex: own[sex] or own[SEXES[0]] or own[SEXES[1]] for sex in SEXES}
+    return {sex: next((s for s in (sex, *SEXES) if _model_of(rec, s)), sex) for sex in SEXES}
+
+
+def worn_models(rec: dict) -> dict:
+    """{sex: the FNV model it wears of armor `rec` (model_sexes), or None}."""
+    return {sex: _model_of(rec, whose) for sex, whose in model_sexes(rec).items()}
 
 
 def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
