@@ -289,10 +289,11 @@ materials are read when a cell loads.
        XLIG. Doc's globes have FNV emissive white but convert with
        emissive black, so the globe outside the flicker sequence stays
        dark.
-   - **Later, separately:** a small non-shadow light at glowing objects
-     with no light of their own (vending machines, neon signs; Fallout 34
-     does the machines by hand), and FO4's fire add-on effects for FNV's
-     flame cards and particles.
+   - **Later, separately:** FO4's fire add-on effects for FNV's flame
+     cards and particles. Lamps with no light of their own have
+     [their own plugin](#fixture-lights); vending machines and other glowing
+     things the games never light do not (Fallout 34 does the machines by
+     hand).
    - **The switch (built):** `py -3.14 -m fo4_import.classic_look
      --plugin <built FalloutNV.esm> --out <folder>` writes
      `FalloutNV - Classic Look.esl`, also the converter app's optional
@@ -318,6 +319,74 @@ materials are read when a cell loads.
    stays.
 6. The "flat New Vegas" look as a player choice is the Classic switch in
    [step 4](#route-lights).
+
+## <a id="fixture-lights"></a>Lamps with no light
+
+In code, tested on a small made-up plugin; not yet run on a real build or played
+([#316](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/316)).
+`py -3.14 -m fo4_import.fixture_lights --export export/FalloutNV.esm
+--plugin <built FalloutNV.esm> --out <folder>` writes the optional
+`FalloutNV - Fixture Lights.esl`: a small shadowless light at each lit lamp or
+sign the makers left without one. The same command makes one for Fallout3.esm
+and for each DLC, from its own export and built plugin.
+
+**How common it is.** Most lit fixtures without a light are not lamps: vault
+walls, consoles, screens and Zeta's panels glow and were never meant to light a
+room. Placements whose mesh is lit (`nif/lit_shapes.py`), and those with a light
+within 128 units:
+
+| | Interior | with a light | Exterior | with a light | Added |
+|---|---|---|---|---|---|
+| FalloutNV.esm | 11,226 | 5,266 (47%) | 378 | 110 | 188 |
+| Fallout3.esm | 10,972 | 5,696 (52%) | 624 | 3 | 196 |
+| Zeta.esm | 7,035 | 1,399 (20%) | 0 | 0 | 11 |
+| Fallout4.esm (bases with a lit material and glow map) | 4,174 | 3,389 (81%) | 3,202 | 937 (29%) | |
+
+The other DLC gain 3 to 44: ThePitt 44, BrokenSteel 22, OldWorldBlues 12,
+Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
+
+**The rule** (`spike/fixture_rule.py`), from the lights the makers placed:
+
+- **Lit** is the mesh's emissive color, not its name or glow map: `metlight01b`
+  (on) has a bright bulb, `metlight01` (the same lamp, off) has none.
+- **A lamp** is a model with a light at one spot in its own space (within 64
+  units) in at least half of its interior placements, 10 or more; with 5 to 9
+  such placements, three quarters. That leaves 42 models in FalloutNV and 51 in
+  Fallout3, 77% and 69% of whose interior placements have a light. On
+  Fallout4.esm the same test picks 51 models, all lit lamps and signs, none of
+  their Off or Broken copies.
+- **No light is added** when one is within 128 units of the lamp's lit part,
+  when the spot already gets half or more of another light's strength, or when 5
+  lights reach it (the median at Fallout4.esm's interior lamps). In FalloutNV
+  829 lamps without their own light stand in another one, in Fallout3 1,400.
+- **State.** The light copies the lamp's enable parent, so both go out together.
+  A lamp placed disabled, with a script, linked by another reference or named in
+  a script gets none, nor does one lit by a region's daylight.
+- **The light** is the nearest lit twin's in the same cell, else the model's
+  commonest steady one, at the twins' spot and median radius, at most 244 (the
+  75th percentile at Fallout4.esm's lamps; the median is 163).
+
+**Where.** FalloutNV: 147 inside, 41 outside, 60 cells. The largest groups are
+cave fungus stalks (57), the casino sign `nv_casding03_cleanb_on` (15) and office and metro
+lamps; `Lucky38positionb` and `SLCavernFireRootINT` gain 20 each. Fallout3: 168
+inside, 28 outside, 77 cells; office lamps (53) and emergency lights (18);
+`MetroCenter01` gains 16.
+
+**<a id="fixture-lights-plugin"></a>Why its own plugin.** It is made from a
+finished build and can be ticked on or off. Its masters are the built plugin's
+then the plugin. It holds copies of the cells it adds to and the new lights; it
+edits no other record and moves no FormID. Its own ids are hashed from the lamp's
+source FormID and kept in its ledger, so making it again keeps them.
+
+- **Load it right after its plugin, before the DLC and mods,** so their edits of
+  those cells win. Make it again after rebuilding that plugin.
+- A light is no part of a precombined mesh and no existing reference changes, so
+  precombines or previs should stay valid. Ours are not built yet; the copied
+  cells carry whatever the built plugin's cells say, so make this plugin after
+  them.
+- Moved into the main plugin later, the lights would get new ids there. Nothing
+  refers to them and they keep no state in a save, so that costs nothing.
+- **Not looked at:** lamps inside static collections (SCOL).
 
 ## <a id="grass"></a>Part A: grass
 
