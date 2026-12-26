@@ -23,8 +23,12 @@ UPPER_BODY = 0x4
 #: FNV accessory biped bit -> FO4 slot. See: docs/fork/fo4_replacements.md#armor-rules
 ACCESSORY_SLOTS = {0x100: 50, 0x8000: 50, 0x8: 51, 0x10: 51, 0x80: 54, 0x40: 55, 0x20000: 56, 0x40000: 57,
                    0x80000: 58, 0x20: 58, 0x1000: 59, 0x2000: 59}
+#: The biped bit (PipBoy) an armor with none counts as covering. See: docs/fork/fo4_replacements.md#slotless-armor
+SLOTLESS = 0x40
 #: FNV biped bits of face jewelry (nose ring, earrings: ItemMeshes.headgear) and of the neck (necklace, choker).
 FACE, NECK = 0x1000 | 0x2000, 0x100 | 0x8000
+#: FNV Body AddOn bits: a piece in them alone is headgear when its mesh is on the head alone (headgear.head_only).
+ADDONS = 0x20000 | 0x40000 | 0x80000
 #: prepare()'s jobs: an armor's record; an outfit's (model, sex); a weapon's (model, pose); a fist's (worn, own, pose).
 ARMOR, OUTFIT, WEAPON, FIST = 'armor', 'outfit', 'weapon', 'fist'
 
@@ -44,8 +48,8 @@ def neck_slots(flags: int) -> 'tuple | None':
 
 
 def biped_flags(rec: dict) -> int:
-    """FNV ARMO `rec`'s biped flags."""
-    return int(rec.get('BMDT.BipedFlags', 0))
+    """FNV ARMO `rec`'s biped flags, SLOTLESS for none."""
+    return int(rec.get('BMDT.BipedFlags', 0)) or SLOTLESS
 
 
 def _model_of(rec: dict, sex: str) -> 'str | None':
@@ -140,13 +144,19 @@ class ItemMeshes:
 
     def headgear(self, rec: dict) -> 'tuple | None':
         """(FO4 slots, whether the hair top is left out of them (_above_hair), {sex: FNV model}) of FNV headgear `rec`
-        (or face jewelry alone: FACE); None when it is not headgear drawn on every sex's head."""
+        (or face jewelry alone: FACE, or a Body AddOn's on the head alone); None when it is not headgear drawn on
+        every sex's head."""
         flags, models = biped_flags(rec), worn_models(rec)
-        slots = headgear.slots(flags) or (accessory_slots(flags) if flags and not flags & ~FACE else None)
+        alone = not flags & ~FACE or not flags & ~ADDONS and self._head_only(models)
+        slots = headgear.slots(flags) or (accessory_slots(flags) if alone else None)
         if not slots or not models[SEXES[0]] or not all([self.on_head(models[sex], sex)[0] for sex in SEXES]):
             return None
         above = self._above_hair(slots, models)
         return tuple(s for s in slots if s != headgear.HAIR_SLOT) if above else slots, above, models
+
+    def _head_only(self, models: dict) -> bool:
+        """Whether each of worn `models` is headgear.head_only()."""
+        return all(model and headgear.head_only(self.path(model)) for model in models.values())
 
     def _above_hair(self, slots: tuple, models: dict) -> bool:
         """Whether a hat in `slots` hiding the hair top sits on the hair on every sex (hair_mesh.sits_on_hair).
@@ -180,10 +190,12 @@ class ItemMeshes:
 
     def outfit(self, rec: dict) -> 'tuple | None':
         """(FO4 slots of an accessory or None (neck_slots), {sex: FNV model}) of FNV outfit `rec` (upper body, or
-        accessories only; skinned); None when it is not one."""
+        accessories only; skinned); None when it is not one, or has no biped slot (FNV draws it nowhere)."""
         flags, models = biped_flags(rec), worn_models(rec)
         neck = neck_slots(flags)
-        if not (flags & UPPER_BODY or neck) or not models[SEXES[0]] or self.rigid(models[SEXES[0]]):
+        if not int(rec.get('BMDT.BipedFlags', 0)) or not (flags & UPPER_BODY or neck):
+            return None
+        if not models[SEXES[0]] or self.rigid(models[SEXES[0]]):
             return None
         return neck, models
 

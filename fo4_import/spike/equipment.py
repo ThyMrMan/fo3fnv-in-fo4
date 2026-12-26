@@ -125,7 +125,7 @@ SWAP_OF = {b'MOD2': b'MO2S', b'MOD3': b'MO3S', b'MOD4': b'MO4S', b'MOD5': b'MO5S
 LOCALIZED = (b'FULL', b'DESC')
 #: FNV ARMO DNAM: DR (int16, times DR_SCALE) at 0, DT (float) at DT_AT when it is that long.
 DR_SCALE, DT_AT = 100, 4
-#: FNV ARMO BMDT offset of its General Flags (after the uint32 biped flags; the export reads TES4's offset 2).
+#: FNV ARMO BMDT offset of its General Flags (after the uint32 biped flags).
 BMDT_GENERAL_AT = 4
 
 
@@ -139,7 +139,7 @@ def default_entry(rec: dict, rules: Rules) -> 'Replacement | None':
     gun with a model (spike.gun_choice builds those first) or creature attack gear (weapon_routes); else None."""
     if rec.get('Signature') == 'WEAP':
         return None if own_gun(rec) or attack_gear(rec) else rules.weapon.get(anim_type(rec))
-    covers = int(rec.get('BMDT.BipedFlags', 0)) if rec.get('Signature') == 'ARMO' else 0
+    covers = biped_flags(rec) if rec.get('Signature') == 'ARMO' else 0
     return next((entry for bits, entry in rules.armor if covers & bits), None)
 
 

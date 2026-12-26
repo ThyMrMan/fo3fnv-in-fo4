@@ -60,13 +60,15 @@ BONE = 'HEAD'
 SKULL_BONES = (BONE, 'Head_skin')
 #: FNV's head bone, which skinned headgear and the race head mesh are skinned to.
 FNV_BONE = b'Bip01 Head'
+#: Bones a piece of headgear hangs on beside FNV_BONE (the Legion helmets' Spine2): on any other it is clothing.
+NECK_BONES = {b'Bip01 Neck', b'Bip01 Neck1', b'Bip01 Spine2'}
 #: Vanilla head items' last segment's bone ID (Raider02MaskM.nif, FCaptainsHat.nif).
 HEAD_BONE_ID = 0x86B72980
 NO_PARENT = 0xFFFFFFFF
-#: FNV biped bit (hair, headband, hat, eyeglasses, mask) -> FO4 slots (30, HairTop, hides FO4's hair top).
-SLOTS = {0: (30, 31, 32), 1: (30,), 9: (46,), 10: (46,), 11: (47,), 14: (48, 49)}
-#: FNV neck and face-jewelry bits a headgear piece may cover too -> FO4 slots (equipment.ACCESSORY_SLOTS).
-BESIDE = {8: (50,), 12: (59,), 13: (59,), 15: (50,)}
+#: FNV biped bit (hair, headband, hat, eyeglasses, mask, mouth object) -> FO4 slots (30, HairTop, hides the hair top).
+SLOTS = {0: (30, 31, 32), 1: (30,), 9: (46,), 10: (46,), 11: (47,), 14: (48, 49), 16: (49,)}
+#: FNV neck, face-jewelry and Body AddOn bits a headgear piece may cover too -> FO4 slots (ACCESSORY_SLOTS).
+BESIDE = {8: (50,), 12: (59,), 13: (59,), 15: (50,), 17: (56,), 18: (57,), 19: (58,)}
 #: FO4's face slot: hidden, as under FNV's Head bit. See: docs/fork/fo4_replacements.md#full-helmets
 FACE_SLOT = 32
 #: FNV's hat and mask bits: a hat that is no mask also covers 30, as vanilla's hats do (slots()).
@@ -89,6 +91,13 @@ def rigid(path: Path) -> bool:
     """Whether the FNV mesh at `path` has no skinned shape (drawn in the head's frame)."""
     data = fnv_file.read(path)
     return not any(isinstance(b, NifFormat.NiGeometry) and b.skin_instance for b in data.blocks)
+
+
+def head_only(path: Path) -> bool:
+    """Whether the FNV mesh at `path` is skinned to FNV_BONE and at most NECK_BONES."""
+    skins = [b.skin_instance for b in fnv_file.read(path).blocks if isinstance(b, NifFormat.NiGeometry)]
+    bones = {bone.name for skin in skins if skin for bone in skin.bones if bone}
+    return FNV_BONE in bones and bones <= {FNV_BONE} | NECK_BONES
 
 
 def _head_skin(path: Path) -> 'tuple | None':

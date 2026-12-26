@@ -9533,9 +9533,9 @@ The data:
   (Fallout4.esm's `Pipboy` 0x21B3B has it, as 237 of its 688 ARMO do); its
   WEAP and AMMO pair it with a DNAM flag (WEAP 0x100000 at 48, all 158;
   AMMO 0x2 after the projectile, all 33). We wrote every copy with record
-  flags 0, and the export cannot tell: `fo3fnv_export` reads BMDT in TES4's
-  layout (uint16 biped flags, General Flags at offset 2), so FO3/FNV's
-  `BMDT.GeneralFlags` is biped bits 16-23 and the Non-Playable bit is lost.
+  flags 0, and the export could not tell: `fo3fnv_export` read BMDT in TES4's
+  layout (uint16 biped flags, General Flags at offset 2; since fixed, see
+  [slotless armor](fo4_replacements.md#slotless-armor)).
   `equipment.non_playable` reads the bit from the source plugin
   (`_fnv_fields`, beside the other fields the export drops) and
   `equipment.playability` sets record flag 0x4 (a weapon's DNAM flag too)

@@ -276,8 +276,35 @@ gets its own FO4 slot per FNV slot, never one a vanilla human item uses:
 FO4 slot 60 is the player's Pip-Boy, so an FNV Pip-Boy item never takes it:
 equipping one would take the real Pip-Boy off. Weapon, Body AddOn 3 and the
 two face slots share a slot because FO4 has seven free ones for nine FNV
-slots, and none of the 695 FO3/FNV pieces uses Weapon, Earrings or any Body
-AddOn.
+slots, and none of the FO3/FNV pieces uses Weapon or Earrings.
+
+<a id="slotless-armor"></a>**Armor that looked slotless (not built or
+played).** FNV's biped flags are 32 bits; the export kept the low 16, so
+Mouth Object and Body AddOn 1-3 were lost. A piece worn in those alone had no
+slot, matched no rule and was never made. Read from the plugins:
+
+- FO3: `ArmorTeslaPowerFX`. FNV: that, `DamWarFaceMask`, `DamWarLegionHelm`
+  and `NVLegionExplorerAuraToken`. Dead Money: `nvdlc01starletSkelDress`. All
+  Body AddOn 1. NVWillow has 5 on Body AddOn 1-3 (two jackets, an outfit, a
+  badge, a bracelet), Essential DLC Enhancements 1.
+- `MS03SurgicalMask` and `DLC03SurgicalMask` also have Mouth Object. It is FO4's
+  slot 49, which Mask already takes, so they keep their slots. A hat may cover
+  a Body AddOn too (YUP's `DamWarLegionHelm`).
+- A Body AddOn piece is headgear when its mesh is skinned to the head (and neck
+  or Spine2) alone, as `DamWarFaceMask` and `DamWarLegionHelm` are
+  (`headgear.head_only`), so it is fitted to FO4's head. The other seven checked
+  also use arm, spine or leg bones and are drawn on the body.
+- The Hoover Dam battle's soldiers wear both: FNV's NPC records name the mask 149
+  times and the helm 26. Builds before this have them bareheaded.
+
+A piece that truly has no slot is a mod's: NVWillow's radio, combat menu,
+points checker, tracker, baseball and weapon token, which the player equips to
+run a script. FNV draws a piece in each slot it has
+(`tesbipedmodelform.cpp`, `flags & (1 << slot)`), so in none it never shows, and
+ours has no worn model. FO4 has no armor without a slot, so they take the PipBoy bit's
+slot 55 (`item_meshes.SLOTLESS`): nothing the player wears is there, so using
+one takes no clothing off. Their type keywords stay FNV's (none). Two such
+items cannot be worn at once, as they can in FNV.
 
 How it is drawn:
 - Skinned, not face jewelry: the [neck-item](fo4_pipeline.md#neck-items)

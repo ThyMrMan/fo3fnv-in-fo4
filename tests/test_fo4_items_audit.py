@@ -299,12 +299,12 @@ def test_an_armor_fnv_gives_no_world_model_lies_on_the_ground_as_its_worn_mesh(m
 
 
 def test_an_armor_no_fnv_mesh_path_takes_is_counted_by_why():
-    """No worn model, headgear off the head, a rigid upper body, other slots (a hat with a body add-on)."""
+    """No worn model, headgear off the head, a rigid upper body, other slots (a hat with a glove)."""
     assert E._on_template({'BMDT.BipedFlags': '1538'}) == 'no FNV worn model'
     worn = {'Male.BipedModel.MODL': 'x.nif'}
     assert E._on_template({**worn, 'BMDT.BipedFlags': '1538'}) == 'headgear not on the head'
     assert E._on_template({**worn, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
-    assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x20400)}) == 'other slots'
+    assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x410)}) == 'other slots'
 
 
 @pytest.mark.parametrize('own', ['Male', 'Female'])
@@ -353,7 +353,7 @@ def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():
     See: docs/fork/fo4_replacements.md#full-helmets
     """
     assert H.slots(0x4E03) == (30, 31, 32, 46, 47, 48, 49) and H.slots(0x1) == (30, 31, 32)
-    assert H.slots(0x5000) == (48, 49, 59) and H.slots(0x100) is None and H.slots(0x20400) is None
+    assert H.slots(0x5000) == (48, 49, 59) and H.slots(0x100) is None and H.slots(0x410) is None
     assert neck_slots(0x8200) == (46, 50) and neck_slots(0x600) is None and neck_slots(0x1000) is None
 
 
