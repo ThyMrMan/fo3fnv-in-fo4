@@ -75,6 +75,31 @@ def test_each_card_shows_the_tree_from_its_own_side():
         assert 1 - tips.mean() / len(part) == pytest.approx(height, abs=0.03)
 
 
+def test_crossed_cards_cover_what_shows_from_each_side():
+    """Three full cards 40 texels wide: 40 square on to one, 40 cos 30 between two; one card edge on covers nothing."""
+    solids, lefts = [np.ones((10, 40), bool)] * 3, [-20.0] * 3
+    assert [T.crossed(solids, lefts, turn) / 10 for turn in (0, 60, 30)] == pytest.approx([40, 40, 34.6], abs=2)
+    alone = [solids[0], np.zeros((10, 40), bool), np.zeros((10, 40), bool)]
+    assert T.crossed(alone, lefts, 90) == 0 and T.crossed(alone, [-5.0] * 3, 180) == 400
+
+
+def test_cards_filling_each_others_gaps_are_thinned_to_what_the_tree_covers():
+    """Scattered twigs cover too much crossed: the faintest go, to MOST_COVER; full cards stay as they are."""
+    rng, lefts = np.random.default_rng(1), [-32.0] * 3
+    twigs = [np.dstack([np.full((64, 64, 3), 90, np.uint8), np.where(rng.random((64, 64)) < 0.3,
+             rng.integers(T.SOLID, 256, (64, 64)), 0).astype(np.uint8)]) for _ in T.PLANES]
+    solid = lambda drawn: [p[..., 3] >= T.SOLID for p in drawn]
+    cover = lambda drawn: np.mean([T.crossed(solid(drawn), lefts, turn) for turn in range(0, 180, T.VIEW_STEP)])
+    tree, thin = np.mean([s.sum() for s in solid(twigs)]), T.thinned(twigs, lefts)
+    assert cover(twigs) > 1.4 * tree and 0.95 < cover(thin) / tree <= T.MOST_COVER
+    for before, after in zip(twigs, thin):
+        gone = solid([before])[0] & ~solid([after])[0]
+        assert gone.any() and before[gone, 3].max() <= before[solid([after])[0], 3].min()
+        assert (after[..., :3] == before[..., :3]).all()
+    full = [np.full((8, 8, 4), 255, np.uint8)] * 3
+    assert T.thinned(full, [-4.0] * 3) is full
+
+
 def test_an_outline_holds_every_solid_texel_in_at_most_eight_corners():
     """Round, triangular and slanted blobs: nothing outside, well under their box; a full box stays one."""
     y, x = np.mgrid[0:64, 0:48]

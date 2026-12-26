@@ -399,8 +399,30 @@ conifers), Fallout 3's cards and the earlier drawn ones.
   | Shrubs (62,268) | 0.75 / 0.88 | 0.89 / 0.95 | 4.5 / 3.0% |
 
   Shrubs gain the most, so they have three too. Some bare trees are up to 0.5 points further off with three (the
-  commonest, `treewastelandevergreen03`, 3.3 to 3.8%): a third picture of thin branches adds a little too much.
+  commonest, `treewastelandevergreen03`, 3.3 to 3.8%): a third picture of thin branches adds too much, which [thinning](#tree-card-cover) takes out.
   **Known limit:** the least width is still about 0.85.
+- <a id="tree-card-cover"></a>**Thinned where the cards cover too much** (`thinned`). Each card holds the whole tree's
+  outline and the cards fill each other's gaps, so seen in game bare trees were solid dark clumps, Point Lookout's worst.
+  The faintest texels of the three pictures are cleared, the same share in each, until the crossed cards cover at most
+  1.05 (`MOST_COVER`) of the tree's own area, averaged over looks all the way round. No sorting into bare and leafy: a
+  tree already under it is left as drawn, so all shrubs are, and leafy trees change little. By number placed, over six
+  angles, `high`:
+
+  | Trees | Area covered, before / now | Difference from the full tree | Least width |
+  |---|---|---|---|
+  | Bare (32,293) | 1.21 / 1.07 | 44.0 / 39.9% | 0.90 / 0.87 |
+  | Swamp trees, two Joshua trees (5,514) | 1.19 / 1.05 | 39.9 / 41.0% | 0.90 / 0.87 |
+  | Leafy (4,372) | 1.11 / 1.04 | 27.1 / 27.9% | 0.89 / 0.88 |
+  | Shrubs (62,268) | 1.02 / 1.02 | 20.9 / 20.9% | 0.87 / 0.87 |
+
+  Here the difference is a share of the tree's own area, not of the picture as in the other tables. 41,690 of 104,447
+  placed plants change (81 of 95 different models), most leafy ones by a few texels. All the way round, the main bare
+  trees go from 1.13 to 1.38 down to 1.01 to 1.08: `dlc04swamptree01` 1.28 to 1.01, `nvsassafrasdead01` 1.30 to 1.05,
+  `treewastelandevergreen03` (the commonest, 8,089) 1.18 to 1.08.
+  - **Two cards for bare trees** cover as little (1.02) but differ more (44.7%, against 38.5% for thinned ones at a
+    limit of 1.0) and are narrower from the diagonal (0.79 against 0.83). A limit of 1.0 would thin the shrubs too.
+  - **The smaller mips add nothing:** drawn as the game samples them, the cards cover the same share or less at each
+    of the first four.
 - **The three pictures share the sheet two had.** Most trees are limited by its height, so they lose no sharpness: a
   sheet half as wide again measured the same (4.80 against 4.81%). Up to half as much more of a sheet is filled.
 - <a id="atlas-packing"></a>**The atlas fills its gaps** (`lod_atlas.pack`: each texture goes in the free space it leaves
