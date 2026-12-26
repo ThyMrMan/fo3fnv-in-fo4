@@ -13,7 +13,6 @@ See: docs/fork/fo4_bodies_cbbe.md#cbbe-patch
 """
 import argparse
 import collections
-import json
 import shutil
 import tempfile
 import types
@@ -24,8 +23,10 @@ from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing
 from fo4_import.app.files import loose_file
 from fo4_import.base.ba2 import Archives
+from fo4_import.base.build_files import BOOKS
 from fo4_import.base.install import fallout4_esm
 from fo4_import.nif import outfit
+from fo4_import.pipeline.build_steps import STAMP_SUFFIX, stamp_flag
 from fo4_import.pipeline.export_index import export_file, export_masters, export_records, source_game
 from fo4_import.pipeline.player_body import REFERENCE, BodyFiles
 from fo4_import.pipeline.work_pool import fill
@@ -42,11 +43,10 @@ CBBE_MODS = {'fnv': 'F3NV - CBBE Outfits', 'fo3': 'F3NV - Fallout 3 CBBE Outfits
 
 
 def export_of(mod_dir: Path) -> 'Path | None':
-    """The export folder a built mod was made from (its build stamp's --export); None when it has no stamp."""
-    for stamp in sorted((mod_dir / 'F3NV_Build.mohidden').glob('*.build.json')):
-        argv = json.loads(stamp.read_text(encoding='utf-8'))['argv']
-        return Path(argv[argv.index('--export') + 1])
-    return None
+    """The export a built mod was made from (its build stamp); None without one."""
+    stamps = sorted((mod_dir / BOOKS).glob(f'*{STAMP_SUFFIX}'))
+    named = [stamp_flag(mod_dir / stamp.name.removesuffix(STAMP_SUFFIX), '--export') for stamp in stamps]
+    return next((Path(values[0]) for values in named if values), None)
 
 
 def built_mods(mods: Path) -> list:
