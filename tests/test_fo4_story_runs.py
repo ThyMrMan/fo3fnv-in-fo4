@@ -309,7 +309,18 @@ def test_a_frozen_games_threads_are_kept(tmp_path, monkeypatch):
         child.kill()
     text = (kept.folder / 'game_1' / 'hang.txt').read_text(encoding='utf-8')
     assert ' 1 busy' in text.splitlines()[0] and 'python' in text.splitlines()[2]
+    assert (kept.folder / 'game_1' / 'hang.dmp').read_bytes()[:4] == b'MDMP'
     assert (kept.folder / 'game_1' / 'failure.json').is_file()
+
+
+def test_a_dump_is_copied_whole(tmp_path, monkeypatch):
+    """A log keeps its end only; a dump cut short could not be read."""
+    monkeypatch.setattr(E, 'LOG_BYTES', 4)
+    for name in ('run.log', 'hang.dmp'):
+        (tmp_path / name).write_bytes(b'0123456789')
+        E.keep_end(tmp_path / name, tmp_path / ('kept_' + name))
+    assert (tmp_path / 'kept_run.log').read_bytes() == b'6789'
+    assert (tmp_path / 'kept_hang.dmp').read_bytes() == b'0123456789'
 
 
 def test_a_process_that_cannot_be_read_costs_only_the_sample(tmp_path, monkeypatch, capsys):

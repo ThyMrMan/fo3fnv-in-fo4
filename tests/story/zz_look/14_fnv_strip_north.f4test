@@ -1,0 +1,118 @@
+# Issue #379: the game froze twice when the camera jumped from the south end of the Strip to its north end, looking
+# at Gomorrah. These tell the jump, the place and the view apart: arrive there, jump looking away, jump as it froze.
+# Run with --keep-going --size 1920x1080; a freeze leaves hang.txt and hang.dmp.
+
+case strip_north_arrival
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 21
+run tcl
+run tm
+run cow FNV_TheStripWorldNew -1 1
+ready 120
+settle 8
+run fw {FalloutNV.esm:173564} 1
+wait 6
+run player.setpos x -100
+run player.setpos y 5000
+run player.setpos z 1700
+run player.setangle x -12
+run player.setangle z 315
+wait 5
+shot nv_strip_north_arrival
+check expect player.GetDead == 0 | issue 379 the game answers: Gomorrah without a jump
+run tm
+run tcl
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end
+
+case strip_north_jump_away
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 21
+run tcl
+run tm
+run cow FNV_TheStripWorldNew 0 0
+ready 120
+settle 8
+run fw {FalloutNV.esm:173564} 1
+wait 6
+run player.setpos x 0
+run player.setpos y -1200
+run player.setpos z 1500
+run player.setangle x -9
+run player.setangle z 220
+wait 5
+shot nv_strip_south_before
+check expect player.GetDead == 0 | issue 379 the game answers: the south end
+run player.setpos x -100
+run player.setpos y 5000
+run player.setpos z 1700
+run player.setangle x -12
+run player.setangle z 135
+wait 5
+shot nv_strip_north_jump_away
+check expect player.GetDead == 0 | issue 379 the game answers: the jump north, looking away from Gomorrah
+run tm
+run tcl
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end
+
+case strip_north_jump
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 21
+run tcl
+run tm
+run cow FNV_TheStripWorldNew 0 0
+ready 120
+settle 8
+run fw {FalloutNV.esm:173564} 1
+wait 6
+run player.setpos x 0
+run player.setpos y -1200
+run player.setpos z 1500
+run player.setangle x -9
+run player.setangle z 220
+wait 5
+shot nv_strip_south_again
+check expect player.GetDead == 0 | issue 379 the game answers: the south end
+run player.setpos x -100
+run player.setpos y 5000
+run player.setpos z 1700
+run player.setangle x -12
+run player.setangle z 315
+wait 5
+shot nv_strip_north_jump
+check expect player.GetDead == 0 | issue 379 the game answers: the jump north, looking at Gomorrah
+run tm
+run tcl
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end

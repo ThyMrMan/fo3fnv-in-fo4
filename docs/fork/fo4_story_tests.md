@@ -601,7 +601,11 @@ folder.
 also leaves `hang.txt`: every thread's CPU use over 2 seconds, its position
 as module+RVA (12 readings for a busy one) and the return addresses on its
 stack (`tools/live/thread_sample.py`, also usable by hand with a pid). It
-suspends each thread only while reading it and needs no debugger. Three
+suspends each thread only while reading it and needs no debugger. Beside it
+`hang.dmp` is a small minidump: every stack and the memory it points at, not
+the whole heap. A `shot` of a frozen window is given up after 30 s; before
+that fix it waited in `PrintWindow` until the 25-minute limit, and the two
+freezes on the Strip (#379) left no thread list. Three
 freezes ([D65](fo4_found_differences.md#d65),
 [D85](fo4_found_differences.md#d85), batch 15) left nothing but a log that
 stops. If the buffer heap's loop caused them
