@@ -920,8 +920,9 @@ Essential DLC Enhancements beside YUP 20, The Living Desert beside YUP 6,
 and Dead Money's crafting oven beside Honest Hearts' campfire script.
 
 YUP's links found with the build's own code on scratch copies: 1,404
-looked up, 73 with no form. Of those on scripts its installed records
-attach, 1,126 name the form the records hold; the 88 others are items,
+looked up, 73 with no form (the installed build fills 32 of them, 28 are
+empty there too, 13 are on scripts no record of it attaches). Of the links
+on scripts its installed records attach, 1,126 name the form the records hold; the 88 others are items,
 which the check stood in ids for, and 4 topics that read old master
 scripts. All 890 changed scripts compile (8 s).
 
