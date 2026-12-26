@@ -11183,6 +11183,38 @@ skyline copies, though nothing else stands for them on the Strip.
   | LonesomeRoad | `NVDLC04DivideRadioTowers` | 7: 2 radio towers, 5 sandstorm sheets |
   | The Frontier (mod) | `TFregionCloudsImposter`, `TFRegionFactoryImposter` | 5: 2 cloud groups, the factory, 2 chimneys |
 
+<a id="far-shadows"></a>**Kept imposters cast no shadow, or the game hangs (#379, written 2026-12-26, not built or played).**
+The Strip froze for good five times on the laptop, each time the player was moved
+north to Gomorrah, whichever way the camera looked.
+- **What hangs.** The render thread, in `Fallout4.exe+0x221F620` (1.11.240),
+  drawing the shadow map of one of our outdoor omni shadow lights
+  (`FNV_StripLightKeyNeutral_Shadow`). A shadow map's shapes are kept in linked
+  lists filled from the front (`0x2221EA0`), and one list's last shape pointed
+  back at its first, so it had no end. The shapes were the Tops sign's.
+- **Why.** Such a light gathers its casters from a list of cells
+  (`light+0x1B8`). In all three lists read in the hung game the persistent
+  cell stands twice (places 1 and 27), every other cell once. What hangs from
+  that cell is what is flagged Is Full LOD, so every caster in it is added
+  twice, and the second time closes the loop. This is Fallout 4's own fault.
+  Vanilla hardly meets it: Fallout4.esm has 7 outdoor omni shadow lights, and
+  its Is Full LOD references near them are clouds, mist and glows.
+- **Distance does not help.** The sign's shapes stood 836 to 2,136
+  units past the lamp's radius of 325. A rule on lamps near signs would have
+  missed it.
+- **What casts** (`0x217B8F0`): a lit shape with Cast Shadows, flags1 bit 9. A
+  shape without it is never added. Effect shapes never are.
+- **The rule** (`glow_cards.unshadowed_bases`, `statics.unshadowed`): a base a
+  kept imposter places gets its mesh as `<name>_unshadowed.nif`, on copies of
+  its materials that cast no shadow.
+- **What changes:** 45 lit shapes in 13 meshes. FalloutNV 35 (the Tops sign 9,
+  the Lucky 38 sign 11, the Vault 21 sign 7, the rest window quads and the
+  Freeside sign), LonesomeRoad 6 (the radio towers), DeadMoney 3 (the Sierra
+  Madre), OldWorldBlues 1 (a decal). FO3 and its DLC keep no imposter. No
+  FormID moves. Four of these bases also stand as ordinary references, 26 in
+  all: the courtyard's Tops sign, three sky glows and 22 sandstorm sheets.
+- **Dead Money would have been next:** its villa has 113 such lights, and the
+  Sierra Madre is to stand over it Is Full LOD ([#319](#far-imposters)).
+
 <a id="far-imposters"></a>**Far views with nothing behind them, and scripted effects (#319, written 2026-12-25, not built or played).**
 Leaving a far region's list out is right only when it copies something real.
 - **The rule** (`far_imposters.backdrops`): a list copies when a Visible When

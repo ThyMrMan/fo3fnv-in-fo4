@@ -88,6 +88,16 @@ def test_a_mesh_is_light_only_with_a_light_and_no_solid_shape(monkeypatch, tmp_p
     GC.light_only.cache_clear()
 
 
+def test_the_bases_kept_imposters_place_are_unshadowed(monkeypatch, tmp_path):
+    """Only the base of a kept reference counts, once."""
+    refs = [{'FormID': f'0{i}', 'NAME': base} for i, base in ((1, '0A'), (2, '0A'), (3, '0B'))]
+    monkeypatch.setattr(GC, 'kept_imposters', lambda _dir: frozenset({1, 2}))
+    monkeypatch.setattr(GC, 'export_records', lambda _dir, sig: refs)
+    GC.unshadowed_bases.cache_clear()
+    assert GC.unshadowed_bases(tmp_path) == {0xA}
+    GC.unshadowed_bases.cache_clear()
+
+
 def test_a_full_lod_reference_carries_the_flag_beside_persistent():
     """pack_refr's full_lod sets 0x10000; persistent keeps 0x400."""
     flags = struct.unpack_from('<I', R.pack_refr(0x10, 0x20, (0, 0, 0), (0, 0, 0), full_lod=True), 8)[0]

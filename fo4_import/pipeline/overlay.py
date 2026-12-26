@@ -36,13 +36,13 @@ from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.stale_files import list_path, made as files_made, prune
 from fo4_import.pipeline.texture_packs import OTHER, open_pack, other_exports, other_pictures
 from fo4_import.spike.exterior import ground_specs
-from fo4_import.spike.statics import copy_texture, ground_red, stage_spec, write_assets
+from fo4_import.spike.statics import UNSHADOWED, copy_texture, ground_red, stage_spec, write_assets
 from asset_convert import paths as data_paths
 
 #: A shipped specular map derived from an FNV normal map (spec_map_path) or mask (mask_map_path): its path before `_s`.
 SPEC = re.compile(r'^textures/fnv/(.+)_s(_g[^/]*)?\.dds$')
-#: The mesh names a build ships a model under that the overlay converts: (suffix, load door).
-VARIANTS = (('', False), ('load', True))
+#: The mesh names a build ships a model under that the overlay converts: {suffix: write_assets arguments}.
+VARIANTS = {'': {}, 'load': {'load': True}, UNSHADOWED: {'shadows': False}}
 
 
 def shipped(plugin: Path) -> set:
@@ -75,7 +75,7 @@ def replaceable(ships: set) -> set:
     out = {f'textures/{rel}' for rel in derived(ships)}
     out |= {height.beside(path.replace('/fnv/', '/', 1)) for path in ships if path.startswith('textures/fnv/')} - {''}
     out |= {path.replace('/fnv/', '/', 1) for path in ships if path.startswith(('textures/fnv/', 'meshes/fnv/'))}
-    return out | {f'{path[:-len(suffix) - 4]}.nif' for path in out for suffix, _ in VARIANTS
+    return out | {f'{path[:-len(suffix) - 4]}.nif' for path in out for suffix in VARIANTS
                   if suffix and path.endswith(f'{suffix}.nif')}
 
 
@@ -177,10 +177,10 @@ def search(packs: list) -> None:
 def meshes(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: int) -> list:
     """Convert each of mesh paths `rels` that `ships` holds under a VARIANTS name, with its materials and
     textures; the written meshes' paths. One with a source fault is left out, counted."""
-    todo = [(rel, suffix, load) for rel in sorted(rels) for suffix, load in VARIANTS
+    todo = [(rel, how) for rel in sorted(rels) for suffix, how in VARIANTS.items()
             if f'meshes/fnv/{rel[:-4]}{suffix}.nif' in ships]
-    warm(sorted({export_file(export_dir, 'meshes', rel) for rel, _, _ in todo}), export_dir, workers)
-    made = (without_fault(write_assets, export_dir, rel, data_dir, load=load) for rel, _, load in todo)
+    warm(sorted({export_file(export_dir, 'meshes', rel) for rel, _ in todo}), export_dir, workers)
+    made = (without_fault(write_assets, export_dir, rel, data_dir, **how) for rel, how in todo)
     return [data_dir / 'Meshes' / files[0] for files in made if files]
 
 

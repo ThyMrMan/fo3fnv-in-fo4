@@ -25,6 +25,7 @@ from fo4_import.base.ba2_pack import stage_texture, staged
 from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, elric, ground_model
 from fo4_import.nif import file as nif_file
+from fo4_import.nif.hair_mesh import CAST_SHADOWS
 from asset_convert.texture import spec_mask
 from asset_convert.texture.landscape_normals import SPECULAR_ALPHA
 from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, height_only, no_specular, retextured,
@@ -44,18 +45,37 @@ from record_convert.base.text_reader import parse_export_file
 MASTERS = ['Fallout4.esm']
 #: First placement in QASmoke (beside the dialogue spike's speakers) and the spacing along X.
 START, SPACING = (-1700.0, -1484.0, 0.0), 300.0
+#: The name suffix of a mesh, and of its materials, that cast no shadow (unshadowed).
+UNSHADOWED = '_unshadowed'
 
 
 def write_assets(export_dir: Path, model: str, data_dir: Path, pose: dict = None, animated: bool = True,
-                 load: bool = False, suffix: str = '') -> 'tuple | None':
+                 load: bool = False, suffix: str = '', shadows: bool = True) -> 'tuple | None':
     """write_files() of FNV `model` converted (cached_files()) as `<name><suffix>.nif` (a posed weapon's
     `_weapon`); a `load` door's static, as `<name>load.nif` (vanilla load door meshes' naming), or None when the
-    mesh has no animation (the plain one serves)."""
+    mesh has no animation (the plain one serves); without `shadows`, unshadowed() as `<name>_unshadowed.nif`."""
     rel = model.replace('/', '\\').lower()
     files = cached_files(export_file(export_dir, 'meshes', rel), export_dir, pose, animated and not load)
     if load and not files.animatable:
         return None
+    if not shadows:
+        files, suffix = unshadowed(files), UNSHADOWED
     return write_files(export_dir, files, rel[:-4] + ('load' if load else suffix) + '.nif', data_dir)
+
+
+def unshadowed(files: MeshFiles) -> MeshFiles:
+    """`files` with no shape casting a shadow: each lit shape on a copy of its material, named apart, that casts none;
+    one on a vanilla material (a black fill) on its shader's own values.
+    See: docs/fork/fo4_pipeline.md#far-shadows
+    """
+    lit = {path: path[:-5] + UNSHADOWED + '.bgsm' for path, _ in files.materials if path.endswith('.bgsm')}
+    nif = nif_file.read(files.nif)
+    for _, shader in (b for b in nif.blocks if b[0] == 'BSLightingShaderProperty'):
+        shader['flags1'] &= ~CAST_SHADOWS
+        shader['name'] = nif.string(lit.get(nif.strings[shader['name']], '')) if shader['name'] >= 0 else -1
+    materials = [(lit[path], bgsm.write({**bgsm.read(data), 'cast_shadows': False})) if path in lit else (path, data)
+                 for path, data in files.materials]
+    return files._replace(nif=nif_file.write(nif), materials=tuple(materials))
 
 
 def prop_assets(export_dir: Path, model: str, data_dir: Path, pose: dict, bone: str) -> tuple:

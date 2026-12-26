@@ -87,6 +87,15 @@ def near_imposters(export_dir) -> frozenset:
     return frozenset(ref for ref, regions in listed.items() if regions & near)
 
 
+@functools.cache
+def unshadowed_bases(export_dir) -> frozenset:
+    """FNV FormIDs of the bases kept_imposters() place; their meshes cast none.
+    See: docs/fork/fo4_pipeline.md#far-shadows
+    """
+    kept = kept_imposters(export_dir)
+    return frozenset(int(r['NAME'], 16) for r in export_records(export_dir, 'REFR') if int(r['FormID'], 16) in kept)
+
+
 def kept_imposters(export_dir) -> frozenset:
     """FNV FormIDs of the imposter references the build places, behind imposter_gate."""
     return glow_cards(export_dir) | near_imposters(export_dir) | backdrops(export_dir) | scripted(export_dir)
