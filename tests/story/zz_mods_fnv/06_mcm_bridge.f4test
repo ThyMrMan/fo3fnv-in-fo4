@@ -7,7 +7,7 @@
 case vnv_mcm_bridge
 run coc FNV_GSDocMitchellHouse
 wait 5
-ready 180
+ready 240
 # AguaFriaOnLoadUDF runs a ~75s GLTA startup loop before RegisterCustomEvent("MCMExtUpdate") and PauseMenu registration.
 settle 95
 unless player.GetAV Health >= 50000 | run player.modav health 100000

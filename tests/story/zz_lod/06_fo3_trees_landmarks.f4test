@@ -1,0 +1,69 @@
+# Issue #111: Megaton before and after the bomb, switched live by its enable parent
+# (MS11MegatonToggle) from over 2 cells off, then the distant trees of
+# Point Lookout and Operation: Anchorage, zoomed in.
+case lod_fo3_trees_landmarks
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_Wasteland -4 -4
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run fov 35 35
+run player.setpos x -13878
+run player.setpos y -13979
+run player.setpos z 15480
+run player.setangle x 8
+run player.setangle z 136
+wait 5
+shot fo3_megaton_1_start
+run {Fallout3.esm:06D4AE}.disable
+wait 6
+shot fo3_megaton_2_parent_off
+run {Fallout3.esm:06D4AE}.enable
+wait 6
+shot fo3_megaton_3_parent_on
+
+run cow FNV_DLC4Pointlookout 3 5
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 13013
+run player.setpos y 22352
+run player.setpos z 1200
+run player.setangle x 5
+run player.setangle z 197
+wait 6
+shot dlc_pointlookout_trees
+
+run cow FNV_DLC02AnchorageBattle 3 2
+ready 120
+settle 4
+run fw {Anchorage.esm:010022E4} 1
+run player.setpos x 2000
+run player.setpos y -4000
+run player.setpos z 15500
+run player.setangle x 13
+run player.setangle z 20
+wait 6
+shot dlc_anchorage_trees
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

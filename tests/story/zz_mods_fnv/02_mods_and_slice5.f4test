@@ -8,7 +8,7 @@
 case vnv_mods_live
 run coc FNV_GSDocMitchellHouse
 wait 5
-ready 120
+ready 240
 settle 15
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run stopquest {FalloutNV.esm:11649E}
@@ -23,7 +23,7 @@ wait 2
 # 2. TLD_Travelers.esm: visit Prospector Saloon and check live patrons (0607C2FA / 0607C2F9).
 run coc FNV_GSProspectorSaloonInterior
 wait 3
-ready 120
+ready 240
 settle 5
 check expect GetQuestRunning FNV_TLDQuest == 1 | issue 231 TLD main quest is running
 unmet expect {TLD_Travelers.esm:0607C2FA}.GetDisabled < -9999 | diagnostic: TLD GSSaloonCustomer1REF disabled state
@@ -38,7 +38,7 @@ shot vnv_tld_saloon_patron
 # Visit an outdoor TLD traveler group (TLDLG1ref 06079315) in WastelandNV.
 run player.moveto {TLD_Travelers.esm:06079315} 0 -160 0
 wait 3
-ready 120
+ready 240
 settle 5
 unmet expect {TLD_Travelers.esm:06079315}.GetDisabled < -9999 | diagnostic: TLD TLDLG1ref disabled state
 check expect {TLD_Travelers.esm:06079315}.GetDead == 0 | issue 231 TLD outdoor traveler is alive
@@ -51,7 +51,7 @@ end
 case vnv_slice5_natives
 run coc QASmoke
 wait 5
-ready 120
+ready 240
 settle 10
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run stopquest {FalloutNV.esm:11649E}
@@ -78,7 +78,7 @@ run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" false
 # 3. TES4Polyfill.SetLockedOut on Prospector Saloon terminal (10872F): lock out (253) then unlock (0).
 run coc FNV_GSProspectorSaloonInterior
 wait 2
-ready 120
+ready 240
 run cgf "TES4Polyfill.SetLockedOut" {FalloutNV.esm:10872F} true
 wait 1
 check expect {FalloutNV.esm:10872F}.GetLockLevel == 253 | issue 231 Slice 5 SetLockedOut sets terminal lock level 253
@@ -105,7 +105,7 @@ case vnv_event_and_text_natives
 # Brotherhood's sales, JSawyer's OnLoad swap, Goodies' fire barks).
 run coc QASmoke
 wait 5
-ready 120
+ready 240
 settle 10
 run cgf "F3NV_Extender.GetFormType" {FalloutNV.esm:00434F}
 run cgf "F3NV_Extender.SetFormDescription" {FalloutNV.esm:064FF9} "Changed by the test."

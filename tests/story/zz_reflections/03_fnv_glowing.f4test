@@ -1,0 +1,136 @@
+# Issue #235 (docs/fork/fo4_pipeline.md#reflections-glow): New Vegas surfaces whose mesh has both
+# environment mapping and a glow map. Fallout 4 draws one or the other, so each keeps its glow and must not be
+# one flat color. Run with --size 1920x1080 and judge by eye.
+case glowing_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_WastelandNV 4 0
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+wait 15
+run player.setpos x 18574
+run player.setpos y 2600
+run player.setpos z 5680
+run player.setangle x 24
+run player.setangle z 0
+run player.additem {FalloutNV.esm:004344} 1
+run player.equipitem {FalloutNV.esm:004344}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot nv_held_plasma_rifle_a
+run player.setangle z 60
+wait 3
+shot nv_held_plasma_rifle_b
+run player.unequipitem {FalloutNV.esm:004344}
+wait 1
+run player.additem {FalloutNV.esm:004336} 1
+run player.equipitem {FalloutNV.esm:004336}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot nv_held_laser_rifle_a
+run player.setangle z 60
+wait 3
+shot nv_held_laser_rifle_b
+run player.unequipitem {FalloutNV.esm:004336}
+wait 1
+run player.additem {FalloutNV.esm:004343} 1
+run player.equipitem {FalloutNV.esm:004343}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot nv_held_plasma_pistol_a
+run player.setangle z 60
+wait 3
+shot nv_held_plasma_pistol_b
+run player.unequipitem {FalloutNV.esm:004343}
+wait 1
+
+run coc FNV_Vault3a
+ready 120
+settle 4
+wait 3
+run player.setpos x 1220
+run player.setpos y 2802
+run player.setpos z 6660
+run player.setangle x 3
+run player.setangle z 180
+wait 4
+shot nv_mainframe_small_a
+run player.setpos x 1420
+run player.setpos y 2602
+run player.setpos z 6660
+run player.setangle x 3
+run player.setangle z 270
+wait 4
+shot nv_mainframe_small_b
+run player.setpos x 1220
+run player.setpos y 2402
+run player.setpos z 6660
+run player.setangle x 3
+run player.setangle z 0
+wait 4
+shot nv_mainframe_small_c
+run player.setpos x 1020
+run player.setpos y 2602
+run player.setpos z 6660
+run player.setangle x 3
+run player.setangle z 90
+wait 4
+shot nv_mainframe_small_d
+
+run coc FNV_HELIOSOneDeck
+ready 120
+settle 4
+wait 3
+run player.setpos x 509
+run player.setpos y 2009
+run player.setpos z 7810
+run player.setangle x 4
+run player.setangle z 180
+wait 4
+shot nv_mainframe_large_a
+run player.setpos x 769
+run player.setpos y 1749
+run player.setpos z 7810
+run player.setangle x 4
+run player.setangle z 270
+wait 4
+shot nv_mainframe_large_b
+run player.setpos x 509
+run player.setpos y 1489
+run player.setpos z 7810
+run player.setangle x 4
+run player.setangle z 360
+wait 4
+shot nv_mainframe_large_c
+run player.setpos x 249
+run player.setpos y 1749
+run player.setpos z 7810
+run player.setangle x 4
+run player.setangle z 90
+wait 4
+shot nv_mainframe_large_d
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

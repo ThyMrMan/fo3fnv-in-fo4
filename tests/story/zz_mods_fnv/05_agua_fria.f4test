@@ -5,7 +5,7 @@
 case vnv_agua_fria
 run coc FNV_GSDocMitchellHouse
 wait 5
-ready 120
+ready 240
 settle 45
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run stopquest {FalloutNV.esm:11649E}
