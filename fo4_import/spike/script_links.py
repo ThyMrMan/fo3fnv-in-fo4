@@ -4,7 +4,8 @@ A source with masters may change a master's SCPT (YUP's follower quest script). 
 master's name, on every record attaching it: the master's, and any other mod's copy, all filled for the master's
 version. FO3/FNV keep a script's references in the script; Fallout 4 keeps them on the record. So a link only the
 dependent's version has is looked up by the script (lookup: its id and file), and one it dropped stays declared, as
-the records still fill it. No record is written for the script, so whichever mod's record wins, it works.
+the records still fill it. No record is written for the script, so whichever mod's record wins, it works. A quest no
+master holds (a courier pack's, defined in FalloutNV.esm's id range) is looked up by its editor name.
 
 See: docs/fork/fo4_plugin_layout.md#changed-scripts
 """
@@ -14,19 +15,22 @@ from pathlib import Path
 
 from fo4_import.pipeline.export_index import Layered, own_records
 from fo4_import.spike.script import prefix
-from script_convert.constants import papyrus_script_name
+from script_convert.constants import papyrus_script_name, source_name
 from script_convert.topic_lookup import FILE, ID, TopicForm, topic_property
 
 #: A property a record fills: (its line, its name).
 _FILLED = re.compile(r'^(\w+\s+Property\s+(\w+)\s+Auto\s+Const)\s*$', re.I | re.M)
 #: The name of a lookup() property.
-_LOOKUP = re.compile(r'^\w+\s+Property\s+(\w+)\s+Hidden\n.*\n\s*Return Game\.GetFormFromFile\(0x', re.I | re.M)
+_LOOKUP = re.compile(r'^\w+\s+Property\s+(\w+)\s+Hidden\n.*\n\s*Return '
+                     r'(?:Game\.GetFormFromFile\(0x|F3NV_Extender\.QuestNamed\()', re.I | re.M)
+#: A Quest property a record fills: its name.
+_QUEST = re.compile(r'^Quest\s+Property\s+(\w+)\s+Auto\s+Const\s*$', re.I | re.M)
 
 
-def lookup(kind: str, name: str, oid: int, file: str) -> str:
-    """Property `name` of type `kind`: the form with object id `oid` in plugin `file`."""
-    return '\n'.join([f'{kind} Property {name} Hidden', f'  {kind} Function Get()',
-                      f'    Return Game.GetFormFromFile(0x{oid:06X}, "{file}") as {kind}',
+def lookup(kind: str, name: str, oid: 'int | None', file: str) -> str:
+    """Property `name`: form `oid` of plugin `file`; `oid` None: quest `file`."""
+    found = f'F3NV_Extender.QuestNamed("{file}")' if oid is None else f'Game.GetFormFromFile(0x{oid:06X}, "{file}")'
+    return '\n'.join([f'{kind} Property {name} Hidden', f'  {kind} Function Get()', f'    Return {found} as {kind}',
                       '  EndFunction', 'EndProperty'])
 
 
@@ -50,8 +54,8 @@ def differing(mine: str, theirs: str) -> tuple:
 
 
 def linked(text: str, links: dict) -> str:
-    """Converted script `text` with `links`: {'held': {property: [object id, file]}, 'kept': [declaration]}; a kept
-    one whose name the script uses otherwise is left out."""
+    """Converted script `text` with `links`: {'held': {property: lookup()'s [object id, file]}, 'kept':
+    [declaration]}; a kept one whose name the script uses otherwise is left out."""
     for name, at in links['held'].items():
         text = text.replace(topic_property(name), lookup('Topic', name, *at))
         text = re.sub(rf'^(\w+)[ \t]+Property[ \t]+{name}[ \t]+Auto[ \t]+Const[ \t]*$',
@@ -109,6 +113,11 @@ class ScriptLinks:
             new, kept = self.differing(script)
             held = {name: [form & 0xFFFFFF, form.file if isinstance(form, TopicForm) else scripts.owner_file(form)]
                     for name, form in sorted(self.forms[script].items())}
+            text = (self.folders[0] / f'{script}.psc').read_text(encoding='utf-8')
+            named = {name: [None, f'FNV_{source_name(name)}'] for name in _QUEST.findall(text)
+                     if name in new and name not in held}
+            held.update(named)
+            counts['quests changed master scripts look up by name'] += len(named)
             out[script] = {'held': held, 'kept': kept}
             scripts.used += [script] if script not in scripts.used else []
             counts['links changed master scripts look up'] += len(held)

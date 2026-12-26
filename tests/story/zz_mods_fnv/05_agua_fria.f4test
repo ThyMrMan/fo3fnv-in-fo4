@@ -23,6 +23,11 @@ run player.additem {AguaFria.esm:06004FBC} 1
 check until 15 player.GetItemCount {AguaFria.esm:001046F8} >= 1 | issue 231 AguaFria TES4Host OnItemAdded swapped AguaFriaMountedVaultSuit21Armored into MS03VaultSuit21Armored
 check expect player.GetItemCount {AguaFria.esm:06004FBC} == 0 | issue 231 AguaFria TES4Host OnItemAdded removed AguaFriaMountedVaultSuit21Armored
 check errors 5 @plugin:AguaFria.esm @extender | issue 231 zero extender or AguaFria script errors on initial load
+# Issue #398: its changed courier pack scripts stop their own quests, which no master of Agua Fria holds.
+check until 60 GetQuestRunning FNV_VPreorderCaravan == 0 | issue 398 the Caravan Pack's quest stops
+check until 60 GetQuestRunning FNV_VPreorderClassic == 0 | issue 398 the Classic Pack's quest stops
+check until 60 GetQuestRunning FNV_VPreorderMercenary == 0 | issue 398 the Mercenary Pack's quest stops
+check until 60 GetQuestRunning FNV_VPreorderTribal == 0 | issue 398 the Tribal Pack's quest stops
 # 4. Save/reload round-trip verifies OnExtenderGameLoaded re-arm and zero errors on reload.
 settle 5
 run save f3nvtest_vnv_aguafria_rt

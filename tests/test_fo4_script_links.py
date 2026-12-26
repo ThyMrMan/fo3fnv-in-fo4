@@ -98,6 +98,20 @@ def test_a_link_with_no_form_yet_is_asked_for_again(tmp_path):
     assert scripts.builder.counts['links changed master scripts add, not found'] == 1
 
 
+def test_a_quest_no_master_holds_is_looked_up_by_its_name(tmp_path):
+    """Agua Fria stops the Caravan Pack's quest without having the pack as a master: the script asks the running
+    game for it, and a later mod sees that lookup as one."""
+    scripts = _scripts(tmp_path)
+    path = tmp_path / 'mod' / f'{SCRIPT}.psc'
+    path.write_text(MINE + 'Quest Property VPreorderCaravan Auto Const\n', encoding='utf-8')
+    links = scripts.links.write()
+    assert links[SCRIPT]['held']['VPreorderCaravan'] == [None, 'FNV_VPreorderCaravan']
+    text = path.read_text(encoding='utf-8')
+    assert 'Return F3NV_Extender.QuestNamed("FNV_VPreorderCaravan") as Quest' in text
+    assert 'vpreordercaravan' in SL.looked_up(text) and 'Quest Property vms18 Auto Const' in text
+    assert scripts.builder.counts['links changed master scripts add, not found'] == 0
+
+
 def test_scripts_converted_again_get_the_same_links(tmp_path):
     """A replay or a hotfix converts the script anew and relinks it to what the build compiled; a script gone from
     the folder is passed over."""
