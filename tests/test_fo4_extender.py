@@ -25,6 +25,7 @@ EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').r
 EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
+QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
 EXTENDER_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Extender.psc').read_text(encoding='utf-8')
 HARDCORE_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Hardcore.psc').read_text(encoding='utf-8')
@@ -83,26 +84,28 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """The extender files, events.cpp, texts.cpp and auxvar.cpp register every F3NV_Extender native."""
+    """The extender files, events.cpp, texts.cpp, quest_items.cpp and auxvar.cpp register every F3NV_Extender native."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
-                ' texts.cpp '):
+                ' texts.cpp ', ' quest_items.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
     assert 'RegisterAuxVars(vm)' in PLUGIN_CPP and 'InitAuxVarSerialization(' in PLUGIN_CPP
     assert 'RegisterEngineEvents(vm)' in PLUGIN_CPP and 'RegisterTexts(vm)' in PLUGIN_CPP
     assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
+    assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
-                            EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 132
+                            EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
+                            + QUEST_ITEMS_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 135
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.
 GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarma', 'AddNewEffect', 'RemoveNthEffect',
                'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
                'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon',
-               'SetObjectiveText', 'MenuReference'}
+               'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'QuestItems'}
 
 
 def test_only_thread_safe_natives_skip_the_frame_wait():
@@ -1267,3 +1270,19 @@ def test_form_type_codes_are_fnvs():
     codes = dict(re.findall(r'case (\d+): +return kFormType_(\w+);', EXTENDER_IO_CPP))
     want = {'8': 'FACT', '16': 'MGEF', '24': 'ARMO', '40': 'WEAP', '41': 'AMMO', '42': 'NPC_', '85': 'FLST', '86': 'PERK'}
     assert {code: codes.get(code) for code in want} == want and len(set(codes.values())) == len(codes)
+
+
+def test_quest_items_are_set_and_read_through_f3nv(fo4_convert):
+    """SetQuestObject and IsQuestItem call F3NV.dll's quest items, an item variable included."""
+    got = fo4_convert(_block('SetQuestObject MyKey 0\nSetQuestObject MyKey 1\nSetQuestObject rItem n\n'
+                             'if IsQuestItem MyKey\n  set n to 1\nendif\n', 'ref rItem\nint n\n'))
+    for want in ('F3NV_Extender.SetQuestItem(MyKey, false)', 'F3NV_Extender.SetQuestItem(MyKey, true)',
+                 'F3NV_Extender.SetQuestItem(rItem, (n != 0))', 'If F3NV_Extender.IsQuestItem(MyKey)'):
+        assert any(want in ln for ln in got), (want, got)
+    assert 'FormFlags' not in ''.join(got)
+
+
+def test_quest_item_changes_are_in_the_co_save():
+    """auxvar.cpp's co-save callbacks revert, save and load quest_items.cpp's changes."""
+    for call in ('RevertQuestItems()', 'SaveQuestItems(ser, CHUNK_QUEST_ITEMS', 'LoadQuestItems(ser)'):
+        assert call in AUXVAR_CPP

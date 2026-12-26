@@ -9469,6 +9469,38 @@ The data:
   robot ammo among them); FalloutNV.esm 55, 74, 16, written 48, 40 and 10
   (companions' outfits and weapons, `AmmoCompanion`, the Dam war armors). Fallout3.esm's `PipBoy` itself is a stand-in for
   Fallout4.esm's (`replacements.json`), already Non-Playable.
+- <a id="quest-items"></a>**Quest items stay with the player
+  ([#314](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/314), 2026-12-25;
+  not built or played).** FO3/FNV mark the item itself, with record flag
+  0x400: the player cannot drop, sell or store it, `RemoveAllItems` and
+  `RemoveAllTypedItems` leave it, and it weighs nothing. A quest chem is still
+  used up. `SetQuestObject` changes the flag in play.
+  - **Which:** FalloutNV.esm marks 252 (179 MISC, 52 KEYM, 9 ARMO, 8 WEAP,
+    3 ALCH, 1 BOOK), Fallout3.esm 87 (57 MISC, 21 KEYM, 5 WEAP, 3 ARMO,
+    1 BOOK); the DLC and mods have more (The Frontier 228).
+  - **Fallout 4** has the same rules for an item a quest alias holds, and
+    asks `BGSInventoryItem::IsQuestObject` (`0x34A020`, 14 callers). None of
+    its own ~4,000 items has bit 0x400 and xEdit names no meaning for it, but
+    the record loader (`0x2F8EC0`) copies it into `TESForm::flags`.
+  - **Built:** the converter writes 0x400 on WEAP, ARMO, MISC, KEYM, BOOK and
+    ALCH (`records.quest_item`; `equipment.record_flags`), and `F3NV.dll`
+    (`quest_items.cpp`) redirects four calls of that test, so a flagged item
+    answers yes: the Pip-Boy's drop (`0x347F28`), the barter list
+    (`0xA4F2C1`), putting into a container (`0x103E211`) and `RemoveAllItems`
+    on the player (`0x505F44`). The refusal is the game's own message.
+  - **The test itself is not detoured:** the game asks it after using a chem
+    too (`0x34D860`), and Old World Blues' quest chem `Implant GRX` would
+    never run out.
+  - **In play:** `SetQuestObject` is `F3NV_Extender.SetQuestItem`. The game's
+    save keeps only bits 0x10860 of an item's flags, so the change goes in our
+    co-save (record `QITM`). `IsQuestItem` reads the same flag; it used to
+    read a placed reference's Persistent bit. On an actor (NVWillow's 31
+    calls, YUP's 6) the flag means something else and the call stays a note.
+    All 34 of Fallout 3's calls and New Vegas's 7 name items.
+  - **Limits:** a scripted `RemoveItem` takes a quest item, as in FNV. A
+    weapon or armor workbench does not ask the test, so scrapping there is not
+    blocked. A game saved before this keeps an item undroppable if the script
+    that clears its flag has already run.
 - <a id="npc-fists"></a>**NPC fists hit as FO3/FNV's (2026-11-24, after
   play: the Vault 101 officers put their batons away and fought with
   fists; not yet built).** FO4 rates an NPC's weapons by damage, and a

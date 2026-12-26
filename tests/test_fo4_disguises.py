@@ -64,7 +64,7 @@ def test_an_item_s_own_script_names_the_item_while_it_is_written():
     written, seen = [], []
     builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written), fnv_id=lambda fid: 0x0200002A)
     items = IT.Items(builder, {0x2A: ('MISC', {'EditorID': 'Pin', 'FormID': '0000002A'})}, {})
-    items.makers = {'MISC': lambda fnv, rec: items._write('MISC', lambda fid: seen.append(items.item(0x2A)), rec)}
+    items.makers = {'MISC': lambda fnv, rec: items._write('MISC', lambda fid: seen.append(items.item(0x2A)) or bytes(24), rec)}
     assert items.item(0x2A) == 0x0200002A and seen == [0x0200002A]
 
 

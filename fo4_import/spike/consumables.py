@@ -23,7 +23,7 @@ from fo4_import.spike.consumable_effects import WANTED, Effects, effect_value, v
 from fo4_import.spike.creatures import FNV_AMMO_NON_PLAYABLE
 from fo4_import.spike.gun_choice import NON_PLAYABLE_RECORD
 from fo4_import.spike.healing_skills import flag_keywords
-from fo4_import.spike.records import pack_keywords
+from fo4_import.spike.records import pack_keywords, quest_item
 from fo4_import.spike.weapon_poisons import WeaponPoisons
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -107,7 +107,7 @@ class Consumables:
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))
         body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction + sound)
         body += self.poisons.effects(rec, item) or self.effects.subs(rec)
-        return self._write('ALCH', fnv, body)
+        return self._write('ALCH', fnv, body, quest_item(rec))
 
     def ammo(self, fnv: int, rec: dict) -> 'int | None':
         """The FormID of the FO4 ammunition for FNV AMMO `rec` (FormID `fnv`) on FO4's 5.56 round, with FNV's

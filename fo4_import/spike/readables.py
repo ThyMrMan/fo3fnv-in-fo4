@@ -93,7 +93,7 @@ class Readables:
     def _write(self, rec: dict, record_of) -> int:
         """Add the BOOK `record_of(FormID)` made from FNV `rec`; its FormID (FNV's)."""
         fid = self.builder.fnv_id(rec['FormID'])
-        self.builder.writer.add_record('BOOK', record_of(fid))
+        self.builder.writer.add_record('BOOK', R.with_flags(record_of(fid), R.quest_item(rec)))
         self.builder.counts['BOOK'] += 1
         return fid
 

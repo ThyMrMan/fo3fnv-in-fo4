@@ -25,6 +25,7 @@
 #include <vector>
 
 struct ModInfo;
+struct F4SESerializationInterface;
 
 namespace condition {
 
@@ -260,6 +261,28 @@ bool HookItemWeight();
 
 // Register F3NV_Combat's natives SetWeightRule and ClearWeightRule.
 void RegisterWeight(VirtualMachine *vm);
+
+// Weigh the player's inventory again.
+void RefreshPlayerWeight();
+
+// ---- FO3/FNV quest items (quest_items.cpp; docs/fork/fo4_pipeline.md#quest-items) ----
+
+// Whether `form` is an item an inventory holds.
+bool IsItem(const TESForm *form);
+
+// Whether `form` is an item flagged as FO3/FNV's quest item: not dropped, sold or stored, and weighing nothing.
+bool IsQuestItem(const TESForm *form);
+
+// Point four of the game's quest object tests at that flag too, through g_branchTrampoline (set up); false when not all.
+bool HookQuestItems();
+
+// What SetQuestObject changed, in the co-save: undone, saved as record `chunk`, and read back.
+void RevertQuestItems();
+void SaveQuestItems(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version);
+void LoadQuestItems(const F4SESerializationInterface *ser);
+
+// Register F3NV_Extender's natives IsQuestItem, SetQuestItem and QuestItems.
+void RegisterQuestItems(VirtualMachine *vm);
 
 // ---- Hit-bark shared cooldown (barks.cpp; issue #71) ----
 

@@ -201,7 +201,7 @@ def _fnv_fields() -> dict:
         if rec.sig == b'WEAP':
             fid = struct.unpack('<I', ammo)[0] if ammo else None
             fields = {'ammo': struct.unpack('<I', lists[fid])[0] if lists.get(fid) else fid} if ammo else {}
-            fields.update(non_playable(rec))
+            fields.update(record_flags(rec))
             if dnam and len(dnam) >= FNV_DNAM_RANGES + 8:
                 fields['ranges'] = struct.unpack_from('<2f', dnam, FNV_DNAM_RANGES)
             out.update({rec.form_id: fields} if fields else {})
@@ -213,7 +213,7 @@ def _fnv_fields() -> dict:
             out[rec.form_id] = {'value': value, 'weight': weight, 'dt': dt, 'rating': dt if fnv else dr,
                                 'class': body_armor_keyword(struct.unpack_from('<I', bmdt)[0], bmdt[BMDT_GENERAL_AT]),
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
-                                **non_playable(rec),
+                                **record_flags(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
                                                for sig in (FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP)
                                                if first_sub(rec.body, sig)}}
@@ -228,14 +228,23 @@ def non_playable(rec) -> dict:
     return {'non_playable': True} if len(body) > at and body[at] & bit else {}
 
 
+def record_flags(rec) -> dict:
+    """The _fnv_fields of source `rec` that become record flags.
+    See: docs/fork/fo4_pipeline.md#quest-items
+    """
+    return {**non_playable(rec), **({'quest_item': R.QUEST_ITEM} if rec.flags & R.QUEST_ITEM else {})}
+
+
 def playability(sig: str, subs: list, fields: dict) -> tuple:
     """(record flags, `subs`) of a `sig` copy of an FNV item with `fields` (_fnv_fields): a WEAP or ARMO is Non-Playable
-    when the FNV item is (hidden from loot and barter), a weapon in its DNAM too, as Fallout4.esm pairs them.
+    when the FNV item is (hidden from loot and barter), a weapon in its DNAM too, as Fallout4.esm pairs them; and a
+    quest item when the FNV item is.
     See: docs/fork/fo4_pipeline.md#non-playable-items
     """
+    quest = fields.get('quest_item', 0) if sig in ('WEAP', 'ARMO') else 0
     if sig not in ('WEAP', 'ARMO') or not fields.get('non_playable'):
-        return 0, subs
-    return NON_PLAYABLE_RECORD, [(s, _not_playable(b) if sig == 'WEAP' and s == b'DNAM' else b) for s, b in subs]
+        return quest, subs
+    return NON_PLAYABLE_RECORD | quest, [(s, _not_playable(b) if sig == 'WEAP' and s == b'DNAM' else b) for s, b in subs]
 
 
 def melee_reach(dnam: bytearray, rec: dict, scale: float) -> None:

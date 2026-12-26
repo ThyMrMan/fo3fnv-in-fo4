@@ -216,7 +216,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IsIdlePlaying | 1 | 2 | Phase 5's PlayGroup record, as IsAnimPlaying |
 | ResetInventory | 17 | 3 | `RemoveAllItems`, then a build-written list of the base's inventory |
 | SetActorFullName | 17 | 1 | **Built:** F4SE's `Form.SetName` on the reference's base with the message's title (`GetName`); FNV renames the base too |
-| SetQuestObject | 7 | 3 | The holding alias's Quest Object flag, written at build |
+| SetQuestObject | 7 | 3 | Built: the item's own flag, through `F3NV.dll` ([quest items](fo4_pipeline.md#quest-items)) |
 | ShowRecipeMenu | 5 | 3 | **Built (compiled, not played):** `TES4RecipeMenu.Show(<category keyword>)` opens our own recipe menu (`F3NV_RecipeMenu`; [recipe menu](fo4_crafting_plan.md#built)) |
 | sgtm, SetGlobalTimeMultiplier | 5, 2 | 3 | A build-made slow-time spell cast on the player (sgtm is the short name) |
 | AddAchievement | 111 | 4 | No FNV achievements on Fallout 4 |
