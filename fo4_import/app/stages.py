@@ -24,7 +24,7 @@ from fo4_import.base import release, source as export_source
 from asset_convert.sources import source_registry
 from fo4_import.classic_look import plugin_name
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
-from fo4_import.pipeline import build_plan, eta, eta_inputs, texture_packs
+from fo4_import.pipeline import build_plan, eta, eta_inputs, player_body, texture_packs
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.lod_bake import LOD_PLUGIN
 from fo4_import.spike.facegen import faces_stale, faces_stamp, stale_in
@@ -315,6 +315,27 @@ def master_problem(settings: dict, source: str, stage: str) -> str:
             '(Rebuild what changed runs them)') if stale else ''
 
 
+def body_state(settings: dict, source: str) -> tuple:
+    """(CBBE's reference body among the mods or None, why `source`'s women's outfits do not fit the game's body: CBBE
+    chosen but not found, player_body.warning(), mods that cannot be read; '')."""
+    try:
+        found = player_body.installed(settings)
+        lost = player_body.answer(settings, source) == player_body.MISSING
+        return found, ("the women's body is set to CBBE (Setup screen), but none of your mods holds it" if lost
+                       else player_body.warning(settings, source))
+    except OSError as e:
+        return None, f'your mods cannot be read: {e}'
+
+
+def build_problem(settings: dict, source: str, stage: str) -> str:
+    """Why `stage` (BUILDS) cannot run: CBBE chosen but not found, master_problem() of an add-on, update_problem()."""
+    found, why = body_state(settings, source)
+    if S.female_body(settings, source) != 'vanilla' and found is None:
+        return why
+    waits = '' if target(settings, source).game else master_problem(settings, source, stage)
+    return waits or (update_problem(settings, source) if stage == 'update' else '')
+
+
 def unavailable(settings: dict, source: str, stage: str, platform: str = sys.platform) -> str:
     """Why `stage` cannot run for `source` here, or '' when it can."""
     chosen = target(settings, source)
@@ -330,10 +351,8 @@ def unavailable(settings: dict, source: str, stage: str, platform: str = sys.pla
         return f'needs {WINDOWS_TOOLS[stage]}, which runs only on Windows'
     if stage == 'export' and not chosen.mod and not _has_data(settings, source):
         return f"{GAMES[source]['master']}'s game folder is not set, or has no Data folder"
-    if stage in ('build', 'update') and not chosen.game and master_problem(settings, source, stage):
-        return master_problem(settings, source, stage)
-    if stage == 'update' and update_problem(settings, source):
-        return update_problem(settings, source)
+    if stage in BUILDS and build_problem(settings, source, stage):
+        return build_problem(settings, source, stage)
     if stage in ('helpers', 'build', 'update', 'lod', 'packs', 'check', 'fo4edit') and not _has_data(settings, 'fallout4'):
         return "Fallout 4's game folder is not set, or has no Data folder"
     return ''
@@ -356,9 +375,15 @@ def row_state(settings: dict, source: str, plugin: str) -> str:
 
 
 def next_step(settings: dict, source: str) -> str:
-    """What the user does next for the chosen target, in one sentence or two.
+    """What the user does next for the target, and any body mismatch (body_state).
     See: docs/fork/fo4_gui.md#convert-screen
     """
+    said, warned = _next_step(settings, source), body_state(settings, source)[1]
+    return f'{said}\nWarning: {warned}' if warned else said
+
+
+def _next_step(settings: dict, source: str) -> str:
+    """What the user does next for the chosen target, in one sentence or two."""
     chosen, master = target(settings, source), GAMES[source]['master']
     name, missing = (master, '') if chosen.game else (chosen.plugin, missing_master(settings, source))
     if not _has_data(settings, 'fallout4'):

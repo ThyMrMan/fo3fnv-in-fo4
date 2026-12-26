@@ -81,6 +81,7 @@ class MainWindow(QMainWindow):
         self.settings_file = save_settings(settings, self.setup.portable.isChecked())
         workspace.use(settings)
         self.setup.saved_at.setText(f'Settings file: {self.settings_file}')
+        self.setup.show_body()
         return settings, self.settings_file
 
     def _tab_changed(self, index: int) -> None:

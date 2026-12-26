@@ -13,6 +13,7 @@ from fo4_import.base.source_fault import SourceFault
 from fo4_import.nif import ground_model, hair_mesh, headgear, outfit
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import MeshFiles, files_of
+from fo4_import.pipeline.player_body import BodyFiles
 from fo4_import.pipeline.work_cache import cached, standing, versioned
 from fo4_import.spike.statics import ground_files
 
@@ -24,8 +25,8 @@ ACCESSORY_SLOTS = {0x100: 50, 0x8000: 50, 0x8: 51, 0x10: 51, 0x80: 54, 0x40: 55,
                    0x80000: 58, 0x20: 58, 0x1000: 59, 0x2000: 59}
 #: FNV biped bits of face jewelry (nose ring, earrings: ItemMeshes.headgear) and of the neck (necklace, choker).
 FACE, NECK = 0x1000 | 0x2000, 0x100 | 0x8000
-#: prepare()'s kinds of job: an armor's record; a weapon's (model, pose); a fist's (addon, its own rigid part, pose).
-ARMOR, WEAPON, FIST = 'armor', 'weapon', 'fist'
+#: prepare()'s jobs: an armor's record; an outfit's (model, sex); a weapon's (model, pose); a fist's (worn, own, pose).
+ARMOR, OUTFIT, WEAPON, FIST = 'armor', 'outfit', 'weapon', 'fist'
 
 
 def accessory_slots(flags: int) -> 'tuple | None':
@@ -52,9 +53,9 @@ def worn_models(rec: dict) -> dict:
     return {sex: rec.get(f'{sex.title()}.BipedModel.MODL') or rec.get('Male.BipedModel.MODL') for sex in SEXES}
 
 
-def runner(export_dir) -> 'callable':
-    """A worker's prepare() over `export_dir`, its converted statics dropped after each job (work_pool)."""
-    meshes = ItemMeshes(export_dir)
+def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
+    """A worker's prepare() over `export_dir` and `files`, its converted statics dropped after each job (work_pool)."""
+    meshes = ItemMeshes(export_dir, files)
 
     def run(job: tuple) -> None:
         """Prepare one job."""
@@ -66,9 +67,9 @@ def runner(export_dir) -> 'callable':
 class ItemMeshes:
     """One build's (or worker's) item meshes, FO4's head and body fits made once."""
 
-    def __init__(self, export_dir):
-        """Meshes of the export at `export_dir` (and its masters')."""
-        self.export_dir = export_dir
+    def __init__(self, export_dir, files: 'BodyFiles | None' = None):
+        """Meshes of export `export_dir` (and its masters'), on the body `files` hold."""
+        self.export_dir, self.files = export_dir, files or BodyFiles()
         self.statics, self.frames, self.caps_of, self.fits, self.body_reads, self.bodies = {}, {}, {}, {}, {}, {}
 
     def path(self, model: str) -> Path:
@@ -122,7 +123,7 @@ class ItemMeshes:
     def body_fit(self, sex: str):
         """outfit.body_fit() of `sex`, made once."""
         if sex not in self.bodies:
-            self.bodies[sex] = outfit.body_fit(self.export_dir, sex)
+            self.bodies[sex] = outfit.body_fit(self.export_dir, sex, self.files)
         return self.bodies[sex]
 
     def headgear(self, rec: dict) -> 'tuple | None':
@@ -177,14 +178,19 @@ class ItemMeshes:
     def worn_body(self, static: bytes, fnv_path: Path, sex: str, first: bool, read: bool = True) -> 'bytes | None':
         """outfit.worn() of converted `static` (of FNV `fnv_path`) on `sex`'s body; `read` False: only kept."""
         if sex not in self.body_reads:
-            self.body_reads[sex] = outfit.body_reads(self.export_dir, sex)
+            self.body_reads[sex] = outfit.body_reads(self.export_dir, sex) + self.files.stamp(sex)
         return versioned(outfit.WORN_SITE, outfit.OUTFIT_VERSION,
                          outfit.worn_key(static, fnv_path, sex, first, self.body_reads[sex]),
                          lambda: outfit.worn(static, fnv_path, self.body_fit(sex), first), read)
 
     def prepare(self, job: tuple) -> None:
-        """Have every mesh `job` (kind, *its parts) needs kept: ARMOR, WEAPON or FIST."""
-        {ARMOR: self._armor, WEAPON: self._weapon, FIST: self._fist}[job[0]](*job[1:])
+        """Have every mesh `job` (kind, *its parts: ARMOR and the rest) needs kept."""
+        {ARMOR: self._armor, OUTFIT: self._worn, WEAPON: self._weapon, FIST: self._fist}[job[0]](*job[1:])
+
+    def _worn(self, model: str, sex: str) -> None:
+        """Outfit `model` on `sex`'s body, in both views."""
+        for first in (False, True):
+            self.worn_body(self.static(model).nif, self.path(model), sex, first, read=False)
 
     def _weapon(self, model: str, pose: 'dict | None') -> None:
         """Weapon `model`, converted in `pose`."""
@@ -204,8 +210,7 @@ class ItemMeshes:
         for sex, model in (head[2] if head else {}).items():
             self.worn_head(model, sex, head[0], read=False)
         for sex, model in (body[1] if body else {}).items():
-            for first in (False, True):
-                self.worn_body(self.static(model).nif, self.path(model), sex, first, read=False)
+            self._worn(model, sex)
         if head or body or accessory_slots(biped_flags(rec)):
             self._lying(rec)
 

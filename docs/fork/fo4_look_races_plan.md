@@ -142,7 +142,7 @@ played: FalloutNV.esm, Fallout3.esm and 13 add-ons, 1 to 5 skins each.
   against FNV's plain human stock and drawn on Fallout 4's clean human body,
   fading to the ghoul's own clean skin at the neck: measured against FNV's
   ghoul stock it was noise. The tint is the race's own NPC's skin tone.
-- **Child races** get no skin. **Not yet:** the CBBE body below.
+- **Child races** get no skin.
 - **Which races:** every FNV/FO3 race whose body texture differs from its
   kind's stock body (the race census of the first version still holds):
 
@@ -156,9 +156,9 @@ played: FalloutNV.esm, Fallout3.esm and 13 add-ons, 1 to 5 skins each.
   | `WillowRace` | NVWillow 3 |
   | Mods' body races (Russell's `aaSandWolves`, Master Build's `TF*`) | by the rule |
 
-- **CBBE:** the transfer fits the body the player has
-  ([bare skin](fo4_bodies_cbbe.md#bare-skin)): with CBBE installed, the
-  female skins are built on CBBE's body, UVs and clean texture.
+- **CBBE:** with CBBE as the women's body
+  ([body choice](fo4_bodies_cbbe.md#body-choice)), the female skins are built
+  on CBBE's body, UVs and clean texture.
 - **FormIDs:** each skin and texture set is hashed from the FNV body texture
   paths (authored), so they are stable across builds.
 

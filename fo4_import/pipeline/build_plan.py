@@ -37,7 +37,7 @@ from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import Ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
-from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, replay_manifest
+from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, player_body, replay_manifest
 from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
 from fo4_import.pipeline.build_steps import stamp_flag, stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
@@ -157,7 +157,8 @@ def _files(rec: dict) -> 'str | None':
 def _asked(rec: dict) -> 'str | None':
     """The first question the build asked about its mods (build_inputs.asked) that now has another answer."""
     for kind, arg, answer in rec.get('asked', []):
-        asks = {mod_dirs.FOUND: mod_dirs.ask, source.ASKED: source.ask, say_topics.SAID: say_topics.said_now}
+        asks = {mod_dirs.FOUND: mod_dirs.ask, player_body.ASKED: player_body.ask, source.ASKED: source.ask,
+                say_topics.SAID: say_topics.said_now}
         if (asks[kind](arg) if kind in asks else creation_kit.ask(kind, arg)) != answer:
             return f'{kind} {arg}'.rstrip()
     return None

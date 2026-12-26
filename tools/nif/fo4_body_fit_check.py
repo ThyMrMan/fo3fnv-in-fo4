@@ -23,26 +23,14 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.face.bake import surface
 from fo4_import.nif import bodyslide, file as nif_file, outfit
 from fo4_import.nif.blocks import SHADER_SKIN_TINT, Reader, read_tri_shape
 from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.player_body import BodyFiles, body_surface
 from tools.nif.fnv_convert_check import run_static
 
 #: The BodySlide group the check's projects go in.
 GROUP = 'F3NV check'
-
-
-def body_surface(data: bytes) -> tuple:
-    """(surface points, UV per point) of a body NIF's first BSSubIndexTriShape."""
-    nif = nif_file.read(data)
-    shape = read_tri_shape(Reader(next(b for k, b in nif.blocks if k == 'BSSubIndexTriShape')))
-    points = np.array([v['position'] for v in shape['vertices']], float)
-    uv, tris = np.array([v['uv'] for v in shape['vertices']], float), np.array(shape['triangles'])
-    samples, owner, bary = surface(points, tris)
-    return samples, (bary[:, :, None] * uv[tris[owner]]).sum(1)
 
 
 def measured(worn: bytes, body: tuple, against: tuple) -> list:
@@ -99,10 +87,9 @@ def main() -> None:
     parser.add_argument('--bodyslide', help="a BodySlide folder holding the body's slider set (Tools/BodySlide)")
     parser.add_argument('--template', default='CBBE Body', help='the BodySlide reference template to conform to')
     args = parser.parse_args()
-    archives = Archives(FALLOUT4_DIR / 'Data')
-    body_nif = args.body.read_bytes() if args.body else archives.read(outfit.FO4_BODIES[args.sex])
-    fit = outfit.body_fit(args.export, args.sex, archives, body_nif)
-    body = body_surface(body_nif)
+    files = BodyFiles(args.body, args.sex)
+    fit = outfit.body_fit(args.export, args.sex, files)
+    body = body_surface(files.read(outfit.FO4_BODIES[args.sex]))
     against = body_surface(args.against.read_bytes()) if args.against else body
     worn = {}
     for model in args.models:

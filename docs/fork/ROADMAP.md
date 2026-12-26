@@ -95,7 +95,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Outfits | Partial | Full helmets and ground models from FNV's meshes built, not played; 11 armors with no worn mesh keep Fallout 4's ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
 | Race looks (raider grime, tribal paint, burns) | Partial | FNV's raiders work; the other look races not played | [plan](fo4_look_races_plan.md#body) |
-| Body choice (CBBE, BodySlide) | Partial | Researched; only the vanilla body is built | [body plan](fo4_bodies_cbbe.md) |
+| Body choice (CBBE, BodySlide) | Partial | Women's outfits fit vanilla or CBBE, not played; BodySlide presets and male bodies are not built | [body plan](fo4_bodies_cbbe.md) |
 | Super mutants and nightkin | Partial | Fallout 4's mutant body under New Vegas's armor | [super mutants](fo4_build_next.md#super-mutants) |
 | Ghouls and glowing ones | Works | | [ghouls](fo4_creature_audit.md#ghouls) |
 | Ghost People and holograms | Built, not played | | [Dead Money](fo4_spikes.md#dead-money-humans) |
@@ -249,7 +249,8 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 
 ## <a id="known-bugs"></a>Known bugs a player will see
 
-- With CBBE installed, bare skin in converted outfits looks scrambled
+- With CBBE installed, bare skin in outfits fitted to the vanilla body looks
+  scrambled; choosing CBBE as the women's body should fix it, not played
   ([body plan](fo4_bodies_cbbe.md#bare-skin), [#112](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/112)).
 - With both `Fallout3.esm` and `FalloutNV.esm` on, both openings start and
   you get stuck in Vault 101. Keep each game in its own MO2 profile

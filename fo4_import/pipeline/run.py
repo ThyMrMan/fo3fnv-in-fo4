@@ -21,7 +21,7 @@ from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo4_import.base.ba2_pack import drop_packed, restore_packed, restore_sounds, stashed
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
-from fo4_import.pipeline import build_inputs, eta, eta_inputs
+from fo4_import.pipeline import build_inputs, eta, eta_inputs, player_body
 from fo4_import.pipeline.build_args import parser
 from fo4_import.pipeline.build_steps import convert_scripts, source_state, stamp_path, write_stamp
 from fo4_import.pipeline.converters import placed_types
@@ -243,8 +243,10 @@ def profile_stamp(counts: dict) -> dict:
 
 
 def build_all(args: argparse.Namespace, started: float) -> dict:
-    """The scripts converted (with --scripts), the plugin and assets built; the counts, each stage's time and every
-    source fault (source_fault.report) printed; the counts."""
+    """The scripts converted (with --scripts), the plugin and assets built on the women's body chosen
+    (player_body); the counts, each stage's time and every source fault (source_fault.report) printed; the counts."""
+    for line in player_body.choose(args.export, args.mod_sources):
+        print(line)
     if args.scripts:
         charged('script conversion', convert_scripts, args.export, args.scripts, part=SCRIPTS)
     worlds = exteriors(args)
