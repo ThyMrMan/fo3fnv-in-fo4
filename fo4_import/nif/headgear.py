@@ -14,8 +14,8 @@ differs from FNV's near it. A hat that hides hair is tipped back about its
 front brim until its back brim is no higher than vanilla's highest (FO4
 cuts the hair under a hat just below that), and every vertex is kept at
 least as far outside FO4's head as it was outside FNV's. It is weighted
-fully to HEAD, whose skin transform is its node
-rotation transposed. Its segments are vanilla head items': an empty one,
+as FO4's head skin nearest it, so it grows with the skull (HeadFit.weights).
+Its segments are vanilla head items': an empty one,
 then one with every triangle under the item's first FO4 slot.
 
 See: docs/fork/fo4_spikes.md#spike-4-headgear
@@ -34,11 +34,11 @@ from fo4_import.base.install import game_archives
 from fo4_import.nif import fnv_file
 from scipy.spatial import cKDTree
 
-from fo4_import.face.bake import align, positions, surface, triangles
+from fo4_import.face.bake import align, interpolate, positions, surface, triangles
 from fo4_import.face.fnv_head import head
 from fo4_import.nif import file as nif_file
-from fo4_import.nif.blocks import DESC_SKINNED, NONE, SHADER_SKINNED, pack_tri_shape
-from fo4_import.nif.convert_static import IDENTITY, NifFormat, vertices
+from fo4_import.nif.blocks import NONE, SHADER_SKINNED, Reader, pack_tri_shape, read_tri_shape
+from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.elric import without_havok, without_shapes
 from fo4_import.nif.skin_tight import Skin, over_skin
 from fo4_import.pipeline.export_index import asset_root
@@ -56,6 +56,8 @@ HAIR_SLOT, HAIR_LINE, BRIM_SECTOR = 30, 4.55, 15.0
 #: The most a hat is tipped back (radians) and the bisection steps that find the angle.
 MAX_TIP, TIP_STEPS = np.radians(20.0), 40
 BONE = 'HEAD'
+#: FO4's bones that turn as HEAD does: headgear is weighted to these alone.
+SKULL_BONES = (BONE, 'Head_skin')
 #: FNV's head bone, which skinned headgear and the race head mesh are skinned to.
 FNV_BONE = b'Bip01 Head'
 #: Vanilla head items' last segment's bone ID (Raider02MaskM.nif, FCaptainsHat.nif).
@@ -114,14 +116,14 @@ def head_frame(path: Path, head_path: Path) -> 'np.ndarray | None':
 
 @dataclass
 class HeadFit:
-    """FO4 head coordinates x map onto FNV's head frame as s * R x + t; FO4's HEAD node, translation and
+    """FO4 head coordinates x map onto FNV's head frame as s * R x + t; FO4's HEAD node's
     rotation; FNV's head vertices in FO4's frame (`anchors`) and how far FO4's head surface is from each;
     points over each head's surface (FNV's in its own frame), for clearances; FO4's head and rear head
-    (positions, triangles, surface samples), which body gear is kept out of (outfit._anchors); FNV's head the same."""
+    (positions, triangles, surface samples), which body gear is kept out of (outfit._anchors); FNV's head the same;
+    the bones of FO4's (skin_rig) and each of its vertices' weights on them."""
     s: float
     r: np.ndarray
     t: np.ndarray
-    translation: tuple
     rotation: tuple
     anchors: np.ndarray
     offsets: np.ndarray
@@ -129,6 +131,8 @@ class HeadFit:
     fo4_surface: np.ndarray
     fo4_mesh: tuple = None
     fnv_mesh: tuple = None
+    bones: dict = None
+    rows: np.ndarray = None
 
     @functools.cached_property
     def skins(self) -> tuple:
@@ -138,8 +142,9 @@ class HeadFit:
     @functools.cached_property
     def digest(self) -> str:
         """A SHA-1 of what placed() and worn() read of the fit."""
-        arrays = (self.r, self.t, self.anchors, self.offsets, self.fnv_surface, self.fo4_surface)
-        numbers = repr((float(self.s), tuple(self.translation), tuple(self.rotation))).encode()
+        binds = [a for _, rot, t in self.bones.values() for a in (rot, t)]
+        arrays = (self.r, self.t, self.anchors, self.offsets, self.fnv_surface, self.fo4_surface, self.rows, *binds)
+        numbers = repr((float(self.s), tuple(self.rotation), tuple(self.bones))).encode()
         return hashlib.sha1(numbers + b''.join(np.asarray(a, float).tobytes() for a in arrays)).hexdigest()
 
     def placed(self, points: np.ndarray) -> np.ndarray:
@@ -156,6 +161,37 @@ class HeadFit:
         return points + np.maximum(short, 0.0)[:, None] * out / np.linalg.norm(out, axis=1, keepdims=True)
 
 
+    def weights(self, points: np.ndarray, neck: bool) -> np.ndarray:
+        """The weights on `bones` of FO4's head skin nearest each of `points`; not `neck`: those off SKULL_BONES on
+        BONE instead.
+        See: docs/fork/fo4_facegen_plan.md#hair-weights
+        """
+        _, tris, samples = self.fo4_mesh
+        rows = interpolate(self.rows, tris, samples, self.skins[1].tree.query(points)[1])
+        if not neck:
+            off = [i for i, name in enumerate(self.bones) if name not in SKULL_BONES]
+            rows[:, list(self.bones).index(BONE)] += rows[:, off].sum(1)
+            rows[:, off] = 0.0
+        return rows
+
+
+def skin_rig(nifs: list) -> tuple:
+    """({bone name: (its NiNode, bind rotation, bind translation)}, per vertex the weights on them) of the first
+    skinned shapes of FO4 head NIFs `nifs`, their vertices in that order. Imports outfit here: it imports this."""
+    from fo4_import.nif.outfit import bone_data, shape_bones, weight_rows
+    bones, skin = {}, []
+    for nif in nifs:
+        shape = read_tri_shape(Reader(next(b for kind, b in nif.blocks if kind == 'BSSubIndexTriShape')))
+        refs, data = shape_bones(nif, shape)
+        names = [nif.strings[nif.blocks[ref][1]['name']] for ref in refs]
+        for name, ref, (_, rot, t) in zip(names, refs, bone_data(nif.blocks[data][1])):
+            bones.setdefault(name, (nif.blocks[ref][1], rot, t))
+        index = [list(bones).index(name) for name in names]
+        skin += [([index[b] for b in v['bones']], v['weights']) for v in shape['vertices']]
+    rows = weight_rows(skin, len(bones))
+    return bones, rows / rows.sum(1, keepdims=True)
+
+
 def _clearance(points: np.ndarray, samples: np.ndarray) -> np.ndarray:
     """Each point's distance from the head's centre less its nearest head sample's."""
     center = samples.mean(0)
@@ -169,7 +205,8 @@ def head_fit(export_dir: Path, sex: str, archives: Archives = None, model: str =
     archives = archives or game_archives()
     nif = nif_file.read(archives.read(FO4_HEADS[sex]))
     face = next(b for kind, b in nif.blocks if kind == 'BSSubIndexTriShape')
-    rear = next(b for kind, b in nif_file.read(archives.read(FO4_REARS[sex])).blocks if kind == 'BSSubIndexTriShape')
+    rear_nif = nif_file.read(archives.read(FO4_REARS[sex]))
+    rear = next(b for kind, b in rear_nif.blocks if kind == 'BSSubIndexTriShape')
     fnv = head(asset_root(export_dir, 'meshes'), model or FNV_HEADS[sex], '', '')
     fnv_surface = surface(fnv.mean, fnv.triangles)
     s, r, t = align(positions(face), fnv.mean, fnv_surface)
@@ -183,8 +220,8 @@ def head_fit(export_dir: Path, sex: str, archives: Archives = None, model: str =
     for _ in range(SMOOTH_PASSES):
         offsets = offsets[near].mean(1)
     node = next(b for kind, b in nif.blocks if kind == 'NiNode' and nif.strings[b['name']] == BONE)
-    return HeadFit(s, r, t, node['translation'], node['rotation'], anchors, offsets, fnv_surface[0], samples, mesh,
-                   (fnv.mean, fnv.triangles, fnv_surface))
+    return HeadFit(s, r, t, node['rotation'], anchors, offsets, fnv_surface[0], samples, mesh,
+                   (fnv.mean, fnv.triangles, fnv_surface), *skin_rig([nif, rear_nif]))
 
 
 def _brim(points: np.ndarray, toward: float) -> float:
@@ -237,31 +274,27 @@ def segments(parts: list) -> bytes:
     return out + b''.join(struct.pack('<3I', slot, HEAD_BONE_ID, 0) for slot, _ in parts) + struct.pack('<H', 0)
 
 
-def _bone_data(points: np.ndarray, fit: HeadFit) -> bytes:
-    """BSSkin::BoneData for HEAD: the bounding sphere in bone space, the node rotation transposed."""
-    rotation = np.array(fit.rotation).reshape(3, 3).T
-    center = (points.min(0) + points.max(0)) / 2
-    radius = float(np.linalg.norm(points - center, axis=1).max())
-    return (struct.pack('<I', 1) + struct.pack('<4f', *(rotation @ center), radius)
-            + struct.pack('<9f', *rotation.ravel()) + struct.pack('<4f', 0.0, 0.0, 0.0, 1.0))
-
-
-def _skin(nif, index: int, head_node: int, fit: HeadFit, slot: int, placed: tuple) -> None:
-    """Make shape `index` a skinned BSSubIndexTriShape on `head_node` at `placed` (FO4-frame positions,
-    normals), weighted fully to it, its skin blocks appended."""
-    shape = nif.blocks[index][1]
+def _skin(nif, index: int, fit: HeadFit, slot: int, placed: tuple, neck: bool) -> None:
+    """Make shape `index` a skinned BSSubIndexTriShape at `placed` (FO4-frame positions, normals), weighted as
+    HeadFit.weights, its skin blocks appended and its bones' nodes added under the root. Imports outfit here: it
+    imports this."""
+    from fo4_import.nif.outfit import bone_skin, skinned_shape, strongest
+    shape, root = nif.blocks[index][1], nif.blocks[0][1]
     points, normals = placed
+    normals = normals / np.linalg.norm(normals, axis=1, keepdims=True)
     _, uv, _, tris = shape_arrays(shape)
-    verts = vertices(points, uv, normals / np.linalg.norm(normals, axis=1, keepdims=True), None, tris)
-    for v in verts:
-        v.update(weights=(1.0, 0.0, 0.0, 0.0), bones=(0, 0, 0, 0))
-    center = (points.min(0) + points.max(0)) / 2
-    skin = len(nif.blocks)
-    shape.update(vertices=verts, vertex_desc=DESC_SKINNED, skin=skin, translation=(0.0, 0.0, 0.0),
-                 rotation=IDENTITY, scale=1.0, collision=NONE,
-                 bound=(*map(float, center), float(np.linalg.norm(points - center, axis=1).max())))
-    nif.blocks.append(('BSSkin::Instance', struct.pack('<iiIiI', 0, skin + 1, 1, head_node, 0)))
-    nif.blocks.append(('BSSkin::BoneData', _bone_data(points, fit)))
+    made = skinned_shape((points, normals, uv), tris, strongest(fit.weights(points, neck)), [])
+    nodes = {nif.strings[b['name']]: i for i, (kind, b) in enumerate(nif.blocks) if i and kind == 'NiNode'}
+    rig = []
+    for name, (node, rot, t) in (list(fit.bones.items())[b] for b in made.used):
+        if name not in nodes:
+            nodes[name] = len(nif.blocks)
+            root['children'] = [len(nif.blocks), *root['children']]
+            nif.blocks.append(('NiNode', {**node, 'name': nif.string(name), 'extra': [], 'controller': NONE,
+                                          'collision': NONE, 'children': []}))
+        rig.append((nodes[name], rot, t))
+    shape.update({**made.fields, 'extra': shape['extra'], 'controller': shape['controller']},
+                 skin=bone_skin(nif, rig, made.points, made.local, made.weights))
     nif.blocks[shape['shader']][1]['flags1'] |= SHADER_SKINNED
     nif.blocks[index] = ('BSSubIndexTriShape', pack_tri_shape(shape) + segments([(slot, len(shape['triangles']))]))
 
@@ -294,9 +327,8 @@ def worn(static_bytes: bytes, fit: HeadFit, slots: tuple, frame: 'np.ndarray | N
     """A converted FNV headgear NIF (convert_static's, its collision and its shapes named in `caps` dropped) as
     FO4's worn mesh in `slots`: moved by `frame` into the head's frame when skinned (head_frame), placed by `fit`,
     tipped to the hair line when it hides hair (slot 30) but not the face, kept clear of FO4's head; `tight`: hair,
-    kept over its skin (skin_tight)."""
+    kept over its skin (skin_tight) and weighted to its neck too."""
     nif = without_havok(nif_file.read(static_bytes))
-    root = nif.blocks[0][1]
     shapes, arrays = _shapes(nif, frame, caps)
     tip = HAIR_SLOT in slots and FACE_SLOT not in slots
     fnv_points = np.vstack([a[0] for a in arrays])
@@ -304,11 +336,6 @@ def worn(static_bytes: bytes, fit: HeadFit, slots: tuple, frame: 'np.ndarray | N
     points = np.split(fit.cleared(fnv_points, points), np.cumsum([len(a[0]) for a in arrays])[:-1])
     if tight:
         points = [over_skin((a[0], surface(a[0], a[3]), a[3]), p, fit.skins, fit.s) for a, p in zip(arrays, points)]
-    nif.blocks.append(('NiNode', {'name': nif.string(BONE), 'extra': [], 'controller': NONE, 'flags': 0xE,
-                                  'translation': fit.translation, 'rotation': fit.rotation, 'scale': 1.0,
-                                  'collision': NONE, 'children': []}))
-    head_node = len(nif.blocks) - 1
-    root['children'] = [head_node] + root['children']
     for index, (_, _, nrm, _), placed in zip(shapes, arrays, points):
-        _skin(nif, index, head_node, fit, slots[0], (placed, nrm @ fit.r @ turn))
+        _skin(nif, index, fit, slots[0], (placed, nrm @ fit.r @ turn), tight)
     return nif_file.write(nif)

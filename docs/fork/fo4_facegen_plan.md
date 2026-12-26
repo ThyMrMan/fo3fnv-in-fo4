@@ -592,6 +592,31 @@ after that. Master Build's 93 take 35 s the first time.
   when a reshaped head was lit again, and the hair went dark.
   `reshape.one_way` counts each pair once.
 
+### <a id="hair-weights"></a>Hair and hats grow with the skull
+
+Code: `headgear.HeadFit.weights`, `skin_rig`.
+
+The human race's bone range modifiers (RACE `BMMP`/`BSMB`/`BSMS`, not the
+weight scales beside them, which are 1 for the head) let `Head_skin` grow up to
+10% in depth and width, not height. The back of the skull follows `Head_skin`
+for 95% of its weight. Hair weighted to `HEAD` alone stayed behind, so the skull
+came out through everyone's close-cropped hair as a big bald patch
+([#392](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/392)). Drawing the built
+head with the skull 5% wider and deeper gives the outline of the in-game
+pictures, down to its small islands of hair.
+
+Fallout 4's own hair, beards and headgear take the weights of the nearest head
+skin. Mean difference from them (0 the same, 1 nothing shared), within 3 units
+of the skin: 0.03 to 0.12 for hair, 0.04 to 0.11 for headgear; from `HEAD` alone
+0.50 to 0.88 and 0.11 to 0.53. So ours do too:
+
+- Hair and beards take all of the skin's bones. Over the neck, vanilla hair is
+  never wholly on the head (856 spots of 50 meshes).
+- Headgear takes the skull's two bones, the neck's share going to `HEAD`. Over
+  the neck, vanilla's stiff hats and helmets stay on the head and its soft caps
+  follow the neck, and nothing in FNV's data says which a hat is.
+- Hoods that are part of an outfit still follow `HEAD` alone (`outfit.HeadPart`).
+
 ### <a id="own-hair-order"></a>Drawn from the skin outward
 
 Shaved sides with long locks over them are one mesh in FNV, and one blended
