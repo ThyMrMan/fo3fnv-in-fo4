@@ -1043,6 +1043,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     builder.scripts.unique_actors = _unique_actors(builder, export_dir)
     builder.objectives = objective_globals(builder, quest_recs)
     builder.quest_vars = quest_var_globals(builder, export_dir, quest_recs)
+    builder.scripts.links.find()
     return quest_recs, quests
 
 

@@ -35,6 +35,7 @@ from script_convert.player_health_fallout4 import HEALTH_GAP
 from fo4_import.spike.combat_feel import PlayerRules
 from fo4_import.spike.script import base_forms, declared_properties, fill, prefix
 from fo4_import.spike.script_effects import ScriptEffects
+from fo4_import.spike.script_links import ScriptLinks, looked_up
 from fo4_import.spike import weathers
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
 from fo4_import.pipeline.converters import base_records
@@ -142,6 +143,9 @@ def _kept(_cond: dict) -> None:
 class ObjectScripts:
     """Converted scripts for the cell's records; `used` lists those attached, `named` the cell's forms by FNV name."""
 
+    #: ScriptLinks of the build's changed master scripts.
+    links = None
+
     def __init__(self, builder, export_dir: Path, scripts_dir: 'Path | None', helper_index: int):
         """Scripts from the converted `scripts_dir` (None: none attached); helpers at master `helper_index`."""
         self.builder, self.dir, self.helper_index, self.used = builder, scripts_dir, helper_index, []
@@ -157,6 +161,7 @@ class ObjectScripts:
                           if r.get('EditorID')}
         self.export_dir, self.actor_bases, self.base_names, self.unique_actors = export_dir, None, None, {}
         self.speech_needs, self.explosion_names, self.pending_actors, self.udf_hosts = None, None, {}, {}
+        self.links = ScriptLinks(builder, export_dir, scripts_dir)
 
     def name(self, scpt: int) -> 'str | None':
         """The converted script of FNV script `scpt`; None when it was not converted."""
@@ -164,15 +169,18 @@ class ObjectScripts:
         return name if self.dir and (self.dir / f'{name}.psc').exists() else None
 
     def properties(self, script: str, only: 'set | None' = None) -> dict:
-        """{property: FormID} of converted `script`'s properties the spike can fill (those named in `only`).
+        """{property: FormID} of converted `script`'s properties the spike can fill (those in `only`, else those
+        it does not look up itself: script_links).
 
         A `TES4Talk_<topic>` scene (TALK_PREFIXES) gets its FormID here, kept in `talks` for the conversation builder;
-        material swaps, imagespace modifiers and poses are made on demand (_made). A name matches the build's
+        others are made on demand (_made). A name matches the build's
         forms ignoring case (SunnyREF is the reference SunnyRef) and under a renamed word's source (source_names).
         A topic is a TopicForm.
         """
-        declared = [(kind, prop) for kind, prop in declared_properties(
-            (self.dir / f'{script}.psc').read_text(encoding='utf-8')) if only is None or prop in only]
+        text = (self.dir / f'{script}.psc').read_text(encoding='utf-8')
+        own = looked_up(text) | {name.lower() for name in self.links.differing(script)[0]} if self.links else set()
+        declared = [(kind, prop) for kind, prop in declared_properties(text)
+                    if (prop.lower() not in own if only is None else prop in only)]
         messages = {prop: self.message(prop) for kind, prop in declared if kind == 'Message' and prop in self.messages}
         props = fill(declared, {**self.forms, 'Message': messages}, self.helper_index)
         talks = {prop: self.talk(prop) for kind, prop in declared if kind == 'Scene' and prop.startswith(TALK_PREFIXES)}

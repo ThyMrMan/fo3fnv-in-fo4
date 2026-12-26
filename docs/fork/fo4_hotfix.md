@@ -17,6 +17,8 @@ py -3.14 -m tools.release.fo4_hotfix --dry-run            # list what would ship
 1. The plugin's build stamp names its export, data, script and master folders.
 2. The FNV scripts are converted as the build converts them (`build_steps.convert_scripts`), helpers and their
    Fallout 4 overrides included.
+   A mod's changed master scripts get the links its last build gave them
+   ([changed scripts](fo4_plugin_layout.md#changed-scripts)).
 3. Each converted script is compared with its copy in the script stage, the sources the plugin's last build
    compiled (`script.stage_dir`). A script that differs ships. So does a helper the stage lacks (a new
    `F3NV_` script a changed one uses). A converted FNV script the build never compiled does not: no record runs it.
