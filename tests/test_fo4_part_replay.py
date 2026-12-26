@@ -24,7 +24,7 @@ PARTS = {RC.ARCHIVES: [PACKER, RECORDS_KEY], RC.MESHES: [FINISHER], RC.RECORDS: 
          RC.SCRIPTS: [CONVERTER]}
 #: A replay manifest's scripts entry (build_finish._scripts_manifest).
 KEPT_SCRIPTS = {'export': 'export', 'dir': 'scripts', 'used': ['A'], 'built': [], 'views': {'scripts': 'v1'},
-                'overrides': {}}
+                'links': {}}
 ROOT = Path(__file__).resolve().parents[1]
 
 

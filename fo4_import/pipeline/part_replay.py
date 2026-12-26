@@ -31,8 +31,9 @@ from fo4_import.pipeline.code_identity import hashes
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import charged, report
 from fo4_import.spike import script_view
-from fo4_import.spike.build_finish import (compile_scripts, compiled_names, faces_and_textures, finish_meshes,
+from fo4_import.spike.build_finish import (compile_scripts, faces_and_textures, finish_meshes,
                                            script_folders)
+from fo4_import.spike.script_links import relink
 from record_convert.base.plugin_reader import walk
 
 
@@ -85,19 +86,18 @@ def needs_build(plugin: Path, why: str) -> int:
 
 
 def scripts(data_dir: Path, kept: dict) -> 'str | None':
-    """The scripts part again from the manifest's `kept`: the export's scripts converted, their views checked
+    """The scripts part again from the manifest's `kept`: the export's scripts converted and relinked (script_links), their views checked
     against the build's (script_view), the build's scripts compiled; why a whole build is needed, else None.
     See: docs/fork/fo4_plugin_layout.md#scripts-replay
     """
     folder = Path(kept['dir'])
     charged('script conversion', convert_scripts, Path(kept['export']), folder, part=SCRIPTS)
+    relink(folder, kept['links'])
     now = script_view.digests(script_folders(folder, kept['built']))
     moved = next((f for f, digest in now.items() if kept['views'].get(f) != digest), None)
     if moved:
         return f'what the record stages read from the converted scripts in {moved} changed'
     charged('script compile', compile_scripts, folder, data_dir, kept['used'], kept['built'], part=SCRIPTS)
-    if compiled_names(kept['overrides'], data_dir) != kept['overrides']:
-        return 'a changed master script compiles now where it did not, or the other way'
     return None
 
 

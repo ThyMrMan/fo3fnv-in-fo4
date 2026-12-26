@@ -33,6 +33,7 @@ from fo4_import.base.install import FALLOUT4_DIR, file_masters
 from fo4_import.base.vmad import Unsupported, read_entry, read_wstring
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, use_prefix
+from fo4_import.spike.script_links import looked_up
 from script_convert.topic_lookup import named_topics
 from script_convert.atomic_adds import PREFIX as ADD_PREFIX
 from record_convert.base.plugin_reader import subrecords, walk
@@ -172,8 +173,9 @@ def check_properties(plugin: Plugin, scripts: Path) -> tuple:
     for fid, script, objects in attachments(plugin):
         if script not in declared:
             text = source(scripts, script)
+            own = looked_up(text)
             declared[script] = [n for t, n in declared_properties(text) if t.lower() not in VALUE_TYPES
-                                and not t.endswith('[]') and not assigned(text, n)
+                                and not t.endswith('[]') and not assigned(text, n) and n.lower() not in own
                                 and not n.startswith(OPTIONAL_PROPERTIES)
                                 and (script.lower(), n.lower()) not in OPTIONAL_SCRIPT_PROPERTIES]
         unfilled += [(plugin.edid(fid), script, n) for n in declared[script] if n not in objects]

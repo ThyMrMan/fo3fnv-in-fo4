@@ -24,10 +24,12 @@ from types import SimpleNamespace
 from core.heavy_lock import hold_heavy_lock
 from fo4_import.base.papyrus import header_dirs
 from fo4_import.base.build_files import all_moved_in
+from fo4_import.pipeline import replay_manifest
 from fo4_import.pipeline.build_plan import stamp_options
 from fo4_import.pipeline.build_steps import STAMP_SUFFIX, convert_scripts, stamp_path
 from core.build_resources import profile_cores
 from fo4_import.spike.script import converted_prefix, stage_dir
+from fo4_import.spike.script_links import relink
 from tools.release.fo4_deploy import MOD, ROOT, game_running, hotfix_mod, install_hotfix
 from tools.script.compile_papyrus import compile_fallout4
 
@@ -129,6 +131,7 @@ def main(argv=None) -> int:
     started, options = time.time(), build_options(args.plugin)
     scripts_dir, data_dir = ROOT / options['--scripts'][0], ROOT / options['--data'][0]
     convert_scripts(ROOT / options['--export'][0], scripts_dir)
+    relink(scripts_dir, ((replay_manifest.read(args.plugin) or {}).get('scripts') or {}).get('links', {}))
     sources = changed_sources(scripts_dir, stage_dir(data_dir), converted_prefix(scripts_dir))
     print(f'{len(sources)} scripts differ from the last build of {args.plugin.name}:')
     print(''.join(f'  {p.stem}\n' for p in sources), end='')
