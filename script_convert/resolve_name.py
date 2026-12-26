@@ -34,6 +34,7 @@ from script_convert.command_rows import (
 )
 from script_convert.resolve import digit_stripped_formid
 from script_convert.target import is_fallout4
+from script_convert.weapon_hits import EFFECT
 
 #: A raw FormID operand: TES4 scripts name a form by id as readily as by
 #: EditorID (`additem 0000000f 500` is how Morrowind_ob hands out gold).  The
@@ -243,8 +244,11 @@ def _button_pressed(conv, _extends) -> str:
 
 
 def _container(conv, extends) -> str:
-    """Bare GetContainer (a comparison is answered on its BinOp): an equip event's actor, Fallout 4's native on a
-    reference script, else None with a note."""
+    """Bare GetContainer (a comparison is answered on its BinOp): who holds the weapon of a hit script (weapon_hits;
+    no other effect script asks), an equip event's actor, Fallout 4's native on a reference script, else None with
+    a note."""
+    if is_fallout4() and extends == EFFECT:
+        return 'GetCasterActor()'
     actor = conv._current_event_actor_param()
     if actor:
         return actor

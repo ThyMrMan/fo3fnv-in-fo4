@@ -39,6 +39,24 @@ def test_a_weapons_on_hit_script_becomes_an_effect_on_what_it_hits(monkeypatch):
     assert 'RegisterForHitEvent' not in out
 
 
+def test_who_holds_the_weapon_is_the_attacker(monkeypatch):
+    """YUP's hit scripts ask GetContainer: the effect's caster, not the actor hit."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    held = TAPE.replace('Ref BoxingTapeTarget\n', 'Ref BoxingTapeTarget\n\tRef Holder\n\tSet Holder to GetContainer\n')
+    extends, src = as_effect(_xref({'WEAP'}), '001489CF', held, 'ObjectReference')
+    assert 'Holder = GetCasterActor()' in ScriptConverter(CrossRefGraph()).convert_standalone('T', src, extends, 'T')
+
+
+def test_a_hit_script_with_conditional_variables_is_still_one(tmp_path):
+    """The build finds an effect script by its base, whatever flag follows; a weapon's own script is not one."""
+    equipment = EQ.Equipment.__new__(EQ.Equipment)
+    equipment.builder = SimpleNamespace(scripts=SimpleNamespace(dir=tmp_path, name=lambda fid: 'S'))
+    rec = {'Signature': 'WEAP', 'SCRI': '001489CF'}
+    for base, hit in ((f'{EFFECT}', 'S'), (f'{EFFECT} Conditional', 'S'), ('ObjectReference Conditional', None)):
+        (tmp_path / 'S.psc').write_text(f'ScriptName S extends {base}\n', encoding='utf-8')
+        assert equipment._on_hit(rec) == hit
+
+
 def test_other_scripts_and_targets_are_left_alone(monkeypatch):
     """A script also on non-weapons, one without OnHit, and any script off Fallout 4 keep their base and text."""
     monkeypatch.setenv(TARGET_ENV, FALLOUT4)
