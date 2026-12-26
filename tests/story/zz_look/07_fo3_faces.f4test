@@ -1,0 +1,252 @@
+# Issues #331, #332, #333, #336, #349 and #351: face close-ups, front and back, bareheaded, in one light.
+# Judge by eye, beside `py -3.14 -m fo4_import.app.face <EditorID>`. On every `_back` picture the scalp is smooth:
+# no groove down the middle and no folds at the nape (#351). On the `_front` ones:
+# Elder Lyons and Walter: full gray beards, not black, though they name no hair (#332, #349). Bannon: a dark beard.
+# Lucas Simms: his full beard (#349). Moira Brown: green eyes; Junders Plunkett: blue-gray eyes (#331).
+# Old Lady Palmer and Doctor Banfield name no hair: their race's own, not Fallout 4's black hair (#336).
+# Run with --size 1920x1080. The faces must be made after the plugin build.
+
+case faces_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# Elder Lyons
+run {Fallout3.esm:0210E6}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:0210E6}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:0210E6}.GetDisabled == 0 | issue 332 control: Elder Lyons is there
+run {Fallout3.esm:0210E6}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:0210E6} 0 60 0
+wait 1
+turn {Fallout3.esm:0210E6} player
+look {Fallout3.esm:0210E6}
+run player.setangle x 0
+wait 2
+shot fo3_elder_lyons_front
+run tcl
+run player.moveto {Fallout3.esm:0210E6} 0 -70 25
+wait 1
+look {Fallout3.esm:0210E6}
+run player.setangle x 18
+wait 2
+shot fo3_elder_lyons_back
+run tcl
+run player.moveto {Fallout3.esm:0210E6} 0 150 0
+wait 1
+run {Fallout3.esm:0210E6}.disable
+wait 1
+
+# Walter
+run {Fallout3.esm:003B59}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:003B59}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:003B59}.GetDisabled == 0 | issue 332 control: Walter is there
+run {Fallout3.esm:003B59}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:003B59} 0 60 0
+wait 1
+turn {Fallout3.esm:003B59} player
+look {Fallout3.esm:003B59}
+run player.setangle x 0
+wait 2
+shot fo3_walter_front
+run tcl
+run player.moveto {Fallout3.esm:003B59} 0 -70 25
+wait 1
+look {Fallout3.esm:003B59}
+run player.setangle x 18
+wait 2
+shot fo3_walter_back
+run tcl
+run player.moveto {Fallout3.esm:003B59} 0 150 0
+wait 1
+run {Fallout3.esm:003B59}.disable
+wait 1
+
+# Bannon
+run {Fallout3.esm:01E74B}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:01E74B}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:01E74B}.GetDisabled == 0 | issue 349 control: Bannon is there
+run {Fallout3.esm:01E74B}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:01E74B} 0 60 0
+wait 1
+turn {Fallout3.esm:01E74B} player
+look {Fallout3.esm:01E74B}
+run player.setangle x 0
+wait 2
+shot fo3_bannon_front
+run tcl
+run player.moveto {Fallout3.esm:01E74B} 0 -70 25
+wait 1
+look {Fallout3.esm:01E74B}
+run player.setangle x 18
+wait 2
+shot fo3_bannon_back
+run tcl
+run player.moveto {Fallout3.esm:01E74B} 0 150 0
+wait 1
+run {Fallout3.esm:01E74B}.disable
+wait 1
+
+# Lucas Simms
+run {Fallout3.esm:003B46}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:003B46}.GetDisabled == 0 | issue 349 control: Lucas Simms is there
+run {Fallout3.esm:003B46}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:003B46} 0 60 0
+wait 1
+turn {Fallout3.esm:003B46} player
+look {Fallout3.esm:003B46}
+run player.setangle x 0
+wait 2
+shot fo3_lucas_simms_front
+run tcl
+run player.moveto {Fallout3.esm:003B46} 0 -70 25
+wait 1
+look {Fallout3.esm:003B46}
+run player.setangle x 18
+wait 2
+shot fo3_lucas_simms_back
+run tcl
+run player.moveto {Fallout3.esm:003B46} 0 150 0
+wait 1
+run {Fallout3.esm:003B46}.disable
+wait 1
+
+# Moira Brown
+run {Fallout3.esm:02D2BC}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:02D2BC}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:02D2BC}.GetDisabled == 0 | issue 331 control: Moira Brown is there
+run {Fallout3.esm:02D2BC}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:02D2BC} 0 60 0
+wait 1
+turn {Fallout3.esm:02D2BC} player
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_front
+run tcl
+run player.moveto {Fallout3.esm:02D2BC} 0 -70 25
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 18
+wait 2
+shot fo3_moira_back
+run tcl
+run player.moveto {Fallout3.esm:02D2BC} 0 150 0
+wait 1
+run {Fallout3.esm:02D2BC}.disable
+wait 1
+
+# Junders Plunkett
+run {Fallout3.esm:0CAFA8}.enable
+run {Fallout3.esm:0CAFA8}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:0CAFA8}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:0CAFA8}.GetDisabled == 0 | issue 331 control: Junders Plunkett is there
+run {Fallout3.esm:0CAFA8}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:0CAFA8} 0 60 0
+wait 1
+turn {Fallout3.esm:0CAFA8} player
+look {Fallout3.esm:0CAFA8}
+run player.setangle x 0
+wait 2
+shot fo3_junders_plunkett_front
+run tcl
+run player.moveto {Fallout3.esm:0CAFA8} 0 -70 25
+wait 1
+look {Fallout3.esm:0CAFA8}
+run player.setangle x 18
+wait 2
+shot fo3_junders_plunkett_back
+run tcl
+run player.moveto {Fallout3.esm:0CAFA8} 0 150 0
+wait 1
+run {Fallout3.esm:0CAFA8}.disable
+wait 1
+
+# Old Lady Palmer
+run {Fallout3.esm:029076}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:029076}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:029076}.GetDisabled == 0 | issue 336 control: Old Lady Palmer is there
+run {Fallout3.esm:029076}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:029076} 0 60 0
+wait 1
+turn {Fallout3.esm:029076} player
+look {Fallout3.esm:029076}
+run player.setangle x 0
+wait 2
+shot fo3_old_lady_palmer_front
+run tcl
+run player.moveto {Fallout3.esm:029076} 0 -70 25
+wait 1
+look {Fallout3.esm:029076}
+run player.setangle x 18
+wait 2
+shot fo3_old_lady_palmer_back
+run tcl
+run player.moveto {Fallout3.esm:029076} 0 150 0
+wait 1
+run {Fallout3.esm:029076}.disable
+wait 1
+
+# Doctor Banfield
+run {Fallout3.esm:017A06}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:017A06}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:017A06}.GetDisabled == 0 | issue 336 control: Doctor Banfield is there
+run {Fallout3.esm:017A06}.unequipall
+wait 2
+run player.moveto {Fallout3.esm:017A06} 0 60 0
+wait 1
+turn {Fallout3.esm:017A06} player
+look {Fallout3.esm:017A06}
+run player.setangle x 0
+wait 2
+shot fo3_doctor_banfield_front
+run tcl
+run player.moveto {Fallout3.esm:017A06} 0 -70 25
+wait 1
+look {Fallout3.esm:017A06}
+run player.setangle x 18
+wait 2
+shot fo3_doctor_banfield_back
+run tcl
+run player.moveto {Fallout3.esm:017A06} 0 150 0
+wait 1
+run {Fallout3.esm:017A06}.disable
+wait 1
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

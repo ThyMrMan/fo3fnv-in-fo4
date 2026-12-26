@@ -1,5 +1,6 @@
-"""The story cases' `price` step: the value a barter or container menu's item card shows for a listed item, read
-through the test DLL's `invoke` after selecting the item's row, as the player's cursor does.
+"""The story cases' item list steps, through the test DLL's `invoke`. `price`: the value a barter or container
+menu's item card shows for a listed item, after selecting its row as the player's cursor does. `offer`: the player
+drops, stores or sells a listed item by the call the menu's own button makes.
 
 See: docs/fork/fo4_story_tests.md#cases
 """
@@ -11,6 +12,11 @@ from tools.live.game_bridge import Bridge
 NOT_YET = ('E_NOMENU', 'E_LOADING', 'E_NOPATH')
 #: The item card's value line in ContainerMenu's and BarterMenu's ItemCardInfoList (Fallout4 - Interface.ba2).
 VALUE = '$val'
+#: Menu -> its list of the player's items, and the call its own button makes to give one of row `{row}` away.
+GIVE = 'BGSCodeObj.transferItem {row} 1 0'
+OFFERS = {'PipboyMenu': ('CurrentPage.List_mc', 'BGSCodeObj.ItemDrop {row} 1'),
+          'ContainerMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE),
+          'BarterMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE)}
 
 
 def read(bridge: Bridge, menu: str, path: str):
@@ -24,13 +30,31 @@ def names(bridge: Bridge, menu: str, rows: str) -> list:
     return [str(entry.get('text', '')) if isinstance(entry, dict) else '' for entry in entries]
 
 
+def row_of(listed: list, words: str) -> int:
+    """The first row of `listed` whose name holds `words`, else -1."""
+    return next((i for i, name in enumerate(listed) if talk.holds(name, talk.plain(words))), -1)
+
+
+def offer(bridge: Bridge, menu: str, words: str) -> tuple:
+    """The player gives away one of the first item holding `words` in the open `menu`: (whether it was listed, the
+    names listed). The game may still refuse it.
+    See: docs/fork/fo4_story_tests.md#offer
+    """
+    rows, call = OFFERS[menu]
+    listed = names(bridge, menu, rows)
+    row = row_of(listed, words)
+    if row >= 0:
+        read(bridge, menu, call.format(row=row))
+    return row >= 0, listed
+
+
 def shown_value(bridge: Bridge, menu: str, rows: str, words: str) -> tuple:
     """(the `$val` the item card shows for the first row of list `rows` whose name holds `words`, the names listed);
     the value is None while no row holds them. The row is selected first, so the card is that row's.
     See: docs/fork/fo4_story_tests.md#cases
     """
     listed = names(bridge, menu, rows)
-    row = next((i for i, name in enumerate(listed) if talk.holds(name, talk.plain(words))), -1)
+    row = row_of(listed, words)
     if row < 0:
         return None, listed
     read(bridge, menu, '%s.selectedIndex=%d' % (rows, row))

@@ -9,12 +9,13 @@ from pathlib import Path
 from fo4_import.pipeline import export_index
 from fo4_import.spike import fnv_npc
 
-BROW, BEARD, DLC_BROW = 0x100, 0x101, 0x01000900
-#: {plugin: ({NPC FormID: [PNAM]}, {HDPT FormID: (EditorID, model)})} the stubbed ESMs hold.
+BROW, BEARD, DLC_BROW, MIX = 0x100, 0x101, 0x01000900, 0x01000901
+#: {plugin: ({NPC FormID: [PNAM]}, {HDPT FormID: (EditorID, model, [HNAM])})} the stubbed ESMs hold.
 ESMS = {
     'FalloutNV.esm': ({0x801: [BROW, BEARD]},
-                      {BROW: ('EyebrowM', 'brow.nif'), BEARD: ('Beard', 'beard.nif')}),
-    'DLC.esm': ({0x01000800: [DLC_BROW, BEARD], 0x802: [BEARD]}, {DLC_BROW: ('DlcBrow', 'dlcbrow.nif')}),
+                      {BROW: ('EyebrowM', 'brow.nif', []), BEARD: ('Beard', 'beard.nif', [])}),
+    'DLC.esm': ({0x01000800: [DLC_BROW, BEARD], 0x802: [BEARD]}, {
+        DLC_BROW: ('DlcBrow', 'dlcbrow.nif', []), MIX: ('BeardMix', '', [BEARD, DLC_BROW])}),
 }
 
 
@@ -44,6 +45,13 @@ def test_override_and_master_parts(tmp_path, monkeypatch):
     _, dlc = _exports(tmp_path, monkeypatch)
     assert fnv_npc.head_parts(dlc, 0x802) == [('Beard', 'beard.nif')]
     assert fnv_npc.head_parts(dlc, 0x01000800) == [('Beard', 'beard.nif'), ('DlcBrow', 'dlcbrow.nif')]
+
+
+def test_a_part_of_extra_parts_gives_them(tmp_path, monkeypatch):
+    """A mixed beard (no mesh), one part of it also the person's own: each once."""
+    _, dlc = _exports(tmp_path, monkeypatch)
+    monkeypatch.setitem(ESMS['DLC.esm'][0], 0x804, [MIX, BEARD])
+    assert fnv_npc.owned_parts(dlc, 0x804) == [(BEARD, 'Beard', 'beard.nif'), (DLC_BROW, 'DlcBrow', 'dlcbrow.nif')]
 
 
 def test_pnam_order_changes_nothing(tmp_path, monkeypatch):

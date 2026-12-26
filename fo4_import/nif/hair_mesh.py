@@ -30,6 +30,7 @@ from fo4_import.nif.convert_static import (DECAL_FLAGS, DOUBLE_SIDED, IDENTITY, 
                                            ShapeMaterial, emit)
 from fo4_import.nif.headgear import HeadFit, above_hair_line, segments, shape_arrays, worn
 from fo4_import.nif.skin_tight import Skin
+from fo4_import.nif.weapon import HIDDEN
 from fo4_import.pipeline.work_cache import standing
 
 #: Vanilla hair meshes, and names marking ones that are no head hair (FaceBones copies, hairlines, beards).
@@ -114,11 +115,12 @@ def sits_on_hair(points: np.ndarray, field: tuple) -> bool:
 
 
 def fnv_hair(path) -> dict:
-    """{shape name, lowercase: (positions, UVs, normals, triangles)} of an FNV hair mesh, its vertices as they stand.
+    """{shape name, lowercase: (positions, UVs, normals, triangles)} of an FNV hair mesh's shapes not marked hidden,
+    their vertices as they stand.
     See: docs/fork/fo4_facegen_plan.md#own-hair
     """
     out = {}
-    for geom in (b for b in fnv_file.read(path).blocks if isinstance(b, NifFormat.NiTriBasedGeom)):
+    for geom in (b for b in fnv_file.read(path).blocks if isinstance(b, NifFormat.NiTriBasedGeom) and not b.flags & HIDDEN):
         data = geom.data
         out.setdefault(geom.name.decode('cp1252').lower(), (
             np.array([(v.x, v.y, v.z) for v in data.vertices]), np.array([(c.u, c.v) for c in data.uv_sets[0]]),

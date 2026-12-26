@@ -171,6 +171,7 @@ def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
     monkeypatch.setattr(OW.fnv_npc, 'npc_race', lambda e, edid: (None, {'MalePart[0].Model': race_head}, 'MalePart[0]'))
     monkeypatch.setattr(OW.fnv_npc, 'asset', lambda *_: mesh)
     monkeypatch.setattr(OW.fnv_npc, 'record', lambda *_: {'FormID': '01000ABC', 'EditorID': 'Mop', 'Model.MODL': 'm', 'ICON': 'i'})
+    monkeypatch.setattr(OW.hair_mesh, 'fnv_hair', lambda path: {'nohat': ()})
     monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot: b'NIF')
     own._texture, own._material = lambda name: mesh, lambda *_: None
     own.held = SimpleNamespace(row={(1, 2, 3): 5, (0, 0, 255): 4})
@@ -190,6 +191,18 @@ def test_a_hair_is_one_part_per_head_it_is_worn_on_and_keeps_a_mods_old_ids(monk
     assert asked[0][0] == 'HAIR 01000ABC male_headold' and asked[0][3]['legacy'] == ()
     mods, asked = _own(monkeypatch, tmp_path, 'Mod Race\\HeadOld.NIF')
     assert mods.hair(npc, False, None) and asked[0][0] == 'HAIR 01000ABC male_mod_race_headold'
+
+
+def test_a_hair_that_draws_nothing_leaves_the_person_bald(monkeypatch, tmp_path):
+    """YUP's HairNone, one hidden shape: the hair part with no mesh, and nothing made of its own."""
+    box = HM.NifFormat.NiTriShape()
+    box.flags = 15
+    monkeypatch.setattr(HM.fnv_file, 'read', lambda path: SimpleNamespace(blocks=[box]))
+    assert HM.fnv_hair('none.nif') == {}
+    own, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
+    own.heads.no_hair = lambda: 0x900
+    monkeypatch.setattr(OW.hair_mesh, 'fnv_hair', lambda path: {})
+    assert own.hair({'EditorID': 'Man', 'HNAM.Hair': '01000ABC'}, False, None) == 0x900 and not asked
 
 
 def test_a_beard_and_mustache_are_one_facial_hair_with_an_extra(monkeypatch, tmp_path):

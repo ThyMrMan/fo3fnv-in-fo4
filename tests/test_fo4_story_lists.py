@@ -60,3 +60,45 @@ def test_price_fails_naming_the_rows_when_none_holds_the_words(monkeypatch):
     monkeypatch.setattr(C.time, 'time', lambda: next(clock))
     with pytest.raises(C.CaseFailed, match='Stimpak'):
         C.price(Barter([('Stimpak', CARD)]), '3 BarterMenu ContainerList_mc Stealth Boy == 146')
+
+
+class Inventory:
+    """Any menu listing the player's `items`; keeps the calls it gets."""
+
+    def __init__(self, items: list):
+        """`items`: their names, in order."""
+        self.items, self.calls = items, []
+
+    def request(self, cmd: str, text: str = '') -> dict:
+        """The list for `.entryList`; anything else is a call."""
+        assert cmd == 'invoke'
+        if text.endswith('.entryList'):
+            return {'result': [{'text': name} for name in self.items]}
+        self.calls.append(text)
+        return {'result': None}
+
+
+@pytest.mark.parametrize('menu, call', [('PipboyMenu', 'ItemDrop 1 1'), ('ContainerMenu', 'transferItem 1 1 0'),
+                                        ('BarterMenu', 'transferItem 1 1 0')])
+def test_offer_gives_away_the_named_row_as_the_menus_button_does(menu, call):
+    """One call, naming the row."""
+    bridge = Inventory(['Stealth Boy', 'Sonic Emitter'])
+    C.offer(bridge, menu + ' Sonic Emitter')
+    assert bridge.calls == ['%s BGSCodeObj.%s' % (menu, call)]
+
+
+def test_offer_only_says_an_item_is_not_listed(monkeypatch, capsys):
+    """The counts after it decide, so an unlisted item is no failure."""
+    clock = iter(range(100))
+    monkeypatch.setattr(C.time, 'time', lambda: next(clock))
+    bridge = Inventory(['Stealth Boy'])
+    C.offer(bridge, '3 BarterMenu Sonic Emitter')
+    assert not bridge.calls and 'not listed' in capsys.readouterr().out
+
+
+def test_offer_fails_when_the_menu_never_opens(monkeypatch):
+    """No list within the seconds: nothing was tried."""
+    clock = iter(range(100))
+    monkeypatch.setattr(C.time, 'time', lambda: next(clock))
+    with pytest.raises(C.CaseFailed, match='never showed'):
+        C.offer(Barter([], closed_for=50), '3 BarterMenu Sonic Emitter')

@@ -519,8 +519,9 @@ hair converted, and everyone else took FO4's nearest style.
   vanilla shaved hair's material (`hairshaved_lgrad_8bit`), any other vanilla
   short hair's (`hairshort_lgrad_1bit`).
 - **Beards.** The first part is a facial hair head part, and the others are its
-  extras, as vanilla's hairlines are of its beards. FNV has 70 sets of up to
-  four parts on 505 people, FO3 63 sets on 226. A beard has an expression
+  extras, as vanilla's hairlines are of its beards. FNV has 79 sets of up to
+  four parts on 567 people, FO3 70 sets on 244. That counts the mixed beards,
+  which are [lists of other parts](fo4_pipeline.md#face-fit-head-parts) (#380). A beard has an expression
   `.tri` too, so it moves with the jaw.
 - **Still used:** FO4's nearest style, when FNV's mesh or texture is missing.
   Children and ghouls are fitted no face, so nothing changes for them.
@@ -530,11 +531,11 @@ sway in either game's head parts.
 
 | Plugin | People | Hair parts | Beard parts | Hair colors |
 |---|---|---|---|---|
-| FalloutNV.esm | 3,724 | 48 | 91 | 681 |
-| Fallout3.esm | 1,500 | 48 | 85 | 692 |
-| ThePitt.esm | 282 | 28 | 41 | 152 |
+| FalloutNV.esm | 3,724 | 48 | 105 | 681 |
+| Fallout3.esm | 1,500 | 48 | 94 | 692 |
+| ThePitt.esm | 282 | 28 | 46 | 152 |
 | HonestHearts.esm | 170 | 7 | 4 | 9 |
-| Master Build | 2,100 | 159 | 76 | 484 |
+| Master Build | 2,100 | 159 | 112 | 486 |
 
 These are upper counts: every person the plugin has, placed or not.
 

@@ -122,7 +122,7 @@ class OwnHeads:
         worn = [self._worn_part(part, female, assets)
                 for part in fnv_npc.worn_parts(self.export_dir, int(npc['FormID'], 16))]
         swaps, worn = {}, [p for p in worn if p is not None]
-        worn += [self._no_hair()] if chosen.hair is None else []
+        worn += [self.no_hair()] if chosen.hair is None else []
         for part, make in ((chosen.hair, self.hair.hair), (chosen.facial_hair, self.hair.beard)):
             own = make(npc, female, assets) if part is not None else None
             swaps.update({part: [own]} if own else {})
@@ -165,7 +165,7 @@ class OwnHeads:
         data = dds_like(rgba, like) if like else encode_dds(Image.fromarray(rgba, 'RGBA'))
         write_new(path, data)
 
-    def _no_hair(self) -> int:
+    def no_hair(self) -> int:
         """The hair head part with no mesh, for either sex, that keeps FO4 from giving a bald NPC its race's hair.
         See: docs/fork/fo4_spikes.md#race-looks
         """

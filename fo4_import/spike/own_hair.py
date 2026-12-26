@@ -86,11 +86,15 @@ class OwnHair:
         return f'{sex}_{re.sub(NOT_NAMES, "_", model.removeprefix(HEADS).removesuffix(".nif"))}' if own else sex, fit
 
     def hair(self, npc: dict, female: bool, assets) -> 'int | None':
-        """The head part of FNV NPC `npc`'s hair (HNAM); None without its mesh or texture.
+        """The head part of FNV NPC `npc`'s hair (HNAM): the one with no mesh when FNV's draws nothing; None without
+        its mesh or texture.
         See: docs/fork/fo4_facegen_plan.md#own-hair-ids
         """
         rec, head = fnv_npc.record(self.export_dir, 'HAIR', npc['HNAM.Hair']), self._head(npc, female)
         key, olds = f'HAIR {rec["FormID"]} {head[0]}', ()
+        mesh = fnv_npc.asset(self.export_dir, 'meshes', rec.get('Model.MODL', ''))
+        if key not in self.heads.made and mesh.is_file() and not hair_mesh.fnv_hair(mesh):
+            return self.heads.no_hair()
         if self.heads.owns('HAIR', rec['FormID']):
             was = f'HAIR {rec["FormID"]} {"female" if female else "male"} '
             olds = tuple(was + "".join(f"{v:02x}" for v in c) for c in sorted(self.rows(assets).row))

@@ -1,0 +1,249 @@
+# Issues #331, #332, #333, #336, #349 and #351: face close-ups, front and back, bareheaded, in one light.
+# Judge by eye, beside `py -3.14 -m fo4_import.app.face <EditorID>`. On every `_back` picture the scalp is smooth:
+# no groove down the middle and no folds at the nape (#351). On the `_front` ones:
+# Doc Mitchell: a gray mustache, no stubble on cheeks or chin (#349). Benny: no dark patches beside the mouth (#333).
+# Fitz: a full brown beard, not black, though he names no hair (#332). Doc Sawbones: a thin brown mustache (#332).
+# Keller and Alice McBride: green eyes; Motor-Runner: blue-gray eyes (#331).
+# The Primm trooper names no hair and no eyes: her race's own, not Fallout 4's long black hair (#336).
+# Run with --size 1920x1080. The faces must be made after the plugin build.
+
+case faces_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# Doc Mitchell
+run {FalloutNV.esm:104C0F}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:104C0F}.GetDisabled == 0 | issue 349 control: Doc Mitchell is there
+run {FalloutNV.esm:104C0F}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:104C0F} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C0F} player
+look {FalloutNV.esm:104C0F}
+run player.setangle x 0
+wait 2
+shot nv_doc_mitchell_front
+run tcl
+run player.moveto {FalloutNV.esm:104C0F} 0 -70 25
+wait 1
+look {FalloutNV.esm:104C0F}
+run player.setangle x 18
+wait 2
+shot nv_doc_mitchell_back
+run tcl
+run player.moveto {FalloutNV.esm:104C0F} 0 150 0
+wait 1
+run {FalloutNV.esm:104C0F}.disable
+wait 1
+
+# Benny
+run {FalloutNV.esm:101CA0}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:101CA0}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:101CA0}.GetDisabled == 0 | issue 333 control: Benny is there
+run {FalloutNV.esm:101CA0}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:101CA0} 0 60 0
+wait 1
+turn {FalloutNV.esm:101CA0} player
+look {FalloutNV.esm:101CA0}
+run player.setangle x 0
+wait 2
+shot nv_benny_front
+run tcl
+run player.moveto {FalloutNV.esm:101CA0} 0 -70 25
+wait 1
+look {FalloutNV.esm:101CA0}
+run player.setangle x 18
+wait 2
+shot nv_benny_back
+run tcl
+run player.moveto {FalloutNV.esm:101CA0} 0 150 0
+wait 1
+run {FalloutNV.esm:101CA0}.disable
+wait 1
+
+# Fitz
+run {FalloutNV.esm:0F0B33}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0F0B33}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0F0B33}.GetDisabled == 0 | issue 332 control: Fitz is there
+run {FalloutNV.esm:0F0B33}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0F0B33} 0 60 0
+wait 1
+turn {FalloutNV.esm:0F0B33} player
+look {FalloutNV.esm:0F0B33}
+run player.setangle x 0
+wait 2
+shot nv_fitz_front
+run tcl
+run player.moveto {FalloutNV.esm:0F0B33} 0 -70 25
+wait 1
+look {FalloutNV.esm:0F0B33}
+run player.setangle x 18
+wait 2
+shot nv_fitz_back
+run tcl
+run player.moveto {FalloutNV.esm:0F0B33} 0 150 0
+wait 1
+run {FalloutNV.esm:0F0B33}.disable
+wait 1
+
+# Doc Sawbones
+run {FalloutNV.esm:155A04}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:155A04}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:155A04}.GetDisabled == 0 | issue 332 control: Doc Sawbones is there
+run {FalloutNV.esm:155A04}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:155A04} 0 60 0
+wait 1
+turn {FalloutNV.esm:155A04} player
+look {FalloutNV.esm:155A04}
+run player.setangle x 0
+wait 2
+shot nv_doc_sawbones_front
+run tcl
+run player.moveto {FalloutNV.esm:155A04} 0 -70 25
+wait 1
+look {FalloutNV.esm:155A04}
+run player.setangle x 18
+wait 2
+shot nv_doc_sawbones_back
+run tcl
+run player.moveto {FalloutNV.esm:155A04} 0 150 0
+wait 1
+run {FalloutNV.esm:155A04}.disable
+wait 1
+
+# Keller
+run {FalloutNV.esm:0FBC4B}.enable
+run {FalloutNV.esm:0FBC4B}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0FBC4B}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0FBC4B}.GetDisabled == 0 | issue 331 control: Keller is there
+run {FalloutNV.esm:0FBC4B}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0FBC4B} 0 60 0
+wait 1
+turn {FalloutNV.esm:0FBC4B} player
+look {FalloutNV.esm:0FBC4B}
+run player.setangle x 0
+wait 2
+shot nv_keller_front
+run tcl
+run player.moveto {FalloutNV.esm:0FBC4B} 0 -70 25
+wait 1
+look {FalloutNV.esm:0FBC4B}
+run player.setangle x 18
+wait 2
+shot nv_keller_back
+run tcl
+run player.moveto {FalloutNV.esm:0FBC4B} 0 150 0
+wait 1
+run {FalloutNV.esm:0FBC4B}.disable
+wait 1
+
+# Alice McBride
+run {FalloutNV.esm:0CCFCD}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0CCFCD}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0CCFCD}.GetDisabled == 0 | issue 331 control: Alice McBride is there
+run {FalloutNV.esm:0CCFCD}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0CCFCD} 0 60 0
+wait 1
+turn {FalloutNV.esm:0CCFCD} player
+look {FalloutNV.esm:0CCFCD}
+run player.setangle x 0
+wait 2
+shot nv_alice_front
+run tcl
+run player.moveto {FalloutNV.esm:0CCFCD} 0 -70 25
+wait 1
+look {FalloutNV.esm:0CCFCD}
+run player.setangle x 18
+wait 2
+shot nv_alice_back
+run tcl
+run player.moveto {FalloutNV.esm:0CCFCD} 0 150 0
+wait 1
+run {FalloutNV.esm:0CCFCD}.disable
+wait 1
+
+# Motor-Runner
+run {FalloutNV.esm:0EF3AD}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0EF3AD}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0EF3AD}.GetDisabled == 0 | issue 331 control: Motor-Runner is there
+run {FalloutNV.esm:0EF3AD}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0EF3AD} 0 60 0
+wait 1
+turn {FalloutNV.esm:0EF3AD} player
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 0
+wait 2
+shot nv_motor_runner_front
+run tcl
+run player.moveto {FalloutNV.esm:0EF3AD} 0 -70 25
+wait 1
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 18
+wait 2
+shot nv_motor_runner_back
+run tcl
+run player.moveto {FalloutNV.esm:0EF3AD} 0 150 0
+wait 1
+run {FalloutNV.esm:0EF3AD}.disable
+wait 1
+
+# the Primm trooper
+run {FalloutNV.esm:0A23BA}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0A23BA}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0A23BA}.GetDisabled == 0 | issue 336 control: the Primm trooper is there
+run {FalloutNV.esm:0A23BA}.unequipall
+wait 2
+run player.moveto {FalloutNV.esm:0A23BA} 0 60 0
+wait 1
+turn {FalloutNV.esm:0A23BA} player
+look {FalloutNV.esm:0A23BA}
+run player.setangle x 0
+wait 2
+shot nv_primm_trooper_front
+run tcl
+run player.moveto {FalloutNV.esm:0A23BA} 0 -70 25
+wait 1
+look {FalloutNV.esm:0A23BA}
+run player.setangle x 18
+wait 2
+shot nv_primm_trooper_back
+run tcl
+run player.moveto {FalloutNV.esm:0A23BA} 0 150 0
+wait 1
+run {FalloutNV.esm:0A23BA}.disable
+wait 1
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end
