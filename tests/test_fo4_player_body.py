@@ -162,7 +162,10 @@ def test_the_patch_draws_only_shipped_womens_looks(tmp_path, monkeypatch):
 
 
 def test_the_patch_finds_each_built_mods_export_masters_first(tmp_path, monkeypatch):
-    """Only mods with an archive and a build stamp count; a DLC comes after the game it stands on."""
+    """Only mods with an archive and a build stamp naming an export count, so not the LOD mod; a DLC comes after the
+    game it stands on."""
+    _put(tmp_path / 'F3NV - LOD', 'F3NV - LOD - Main.ba2', b'')
+    _put(tmp_path / 'F3NV - LOD', 'F3NV_Build.mohidden/F3NV - LOD.esp.build.json', b'{"status": "finished"}')
     for name, export in (('F3NV - A DLC', 'dlc'), ('F3NV - Game', 'game'), ('F3NV - Unbuilt', '')):
         folder = tmp_path / name
         _put(folder, f'{name} - Main.ba2', b'')
