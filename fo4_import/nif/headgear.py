@@ -71,6 +71,23 @@ BESIDE = {8: (50,), 12: (59,), 13: (59,), 15: (50,)}
 FACE_SLOT = 32
 #: FNV's hat and mask bits: a hat that is no mask also covers 30, as vanilla's hats do (slots()).
 HAT, MASK = 10, 14
+#: FNV biped flags of the head and both hands (an outfit covering all three is a whole person), and FO4's hand slots.
+HEAD_AND_HANDS, HAND_SLOTS = 0x1 | 0x8 | 0x10, (34, 35)
+
+
+def whole_person(biped_flags: int) -> bool:
+    """Whether an outfit of FNV `biped_flags` brings its own head and hands."""
+    return biped_flags & HEAD_AND_HANDS == HEAD_AND_HANDS
+
+
+def outfit_slots(biped_flags: int) -> tuple:
+    """The FO4 slots off the body an FNV outfit covers: its head bits' (SLOTS; any hat's hood also 30), and the
+    hands of a whole_person().
+    See: docs/fork/fo4_replacements.md#whole-person
+    """
+    found = {slot for bit, own in SLOTS.items() if biped_flags >> bit & 1 for slot in own}
+    found.update((HAIR_SLOT,) if biped_flags >> HAT & 1 else ())
+    return tuple(sorted(found.union(HAND_SLOTS if whole_person(biped_flags) else ())))
 
 
 def slots(biped_flags: int) -> 'tuple | None':
@@ -112,6 +129,13 @@ def head_frame(path: Path, head_path: Path) -> 'np.ndarray | None':
     if ours is None or head is None:
         return None
     return np.linalg.inv(ours[0]) @ ours[1] @ np.linalg.inv(head[1])
+
+
+def bone_frame(head_path: Path) -> np.ndarray:
+    """head_frame() of a mesh hung from Bip01 Head, by the head at `head_path`.
+    See: docs/fork/fo4_spikes.md#hung-headgear
+    """
+    return np.linalg.inv(_head_skin(head_path)[1])
 
 
 @dataclass

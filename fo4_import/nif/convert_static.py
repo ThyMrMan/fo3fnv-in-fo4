@@ -20,6 +20,7 @@ import math
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -126,6 +127,8 @@ CUTOUT_REF, ALPHA_TEST_BIT = 128, 0x200
 VERTEX_ALPHA_BLEND = (0x10ED, 0)
 #: NiAlphaProperty's blend factor ZERO: as the source factor, a multiply blend (no view falloff in FO4).
 BLEND_ZERO = 1
+#: NiAlphaProperty's blend factor bits.
+BLEND_FACTORS = 0x1FE
 #: Barycentric points sampled per triangle when judging its texels: corners, edge midpoints, centre.
 TRIANGLE_SAMPLES = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (1 / 3,) * 3])
 #: Lighting shader flags1 of a decal (Decal, Dynamic_Decal), as vanilla's blended decals carry them.
@@ -565,6 +568,17 @@ def multiplies(alpha) -> bool:
     return alpha is not None and bool(alpha.flags & 1) and (alpha.flags >> 1) & 0xF == BLEND_ZERO
 
 
+def _seen_through(alpha):
+    """A lit surface's NiAlphaProperty `alpha`, one that multiplies() blending by its alpha: FO4 shows nothing of a
+    lit multiply.
+    See: docs/fork/fo4_pipeline.md#lit-multiply
+    """
+    if not multiplies(alpha):
+        return alpha
+    return SimpleNamespace(flags=alpha.flags & ~BLEND_FACTORS | VERTEX_ALPHA_BLEND[0] & BLEND_FACTORS,
+                           threshold=alpha.threshold)
+
+
 def material_fades(material) -> bool:
     """Whether FNV fades a shape by `material`: alpha below 1, an NiAlphaController.
 
@@ -827,6 +841,7 @@ def _material(geom, texture_root=None, layer: bool = False) -> ShapeMaterial:
         return _unlit(props['BSShaderNoLightingProperty'], alpha, two_sided, _fades(geom), bool(geom.data.has_normals),
                       props.get('NiMaterialProperty'))
     shader, grass = props.get('BSShaderPPLightingProperty'), props.get('TallGrassShaderProperty')
+    alpha = _seen_through(alpha)
     fnv = [t.decode('cp1252') for t in shader.texture_set.textures] if shader and shader.texture_set else \
         [grass.file_name.decode('cp1252')] if grass else [_base_texture(props.get('NiTexturingProperty'))]
     if shader and shader.shader_flags.sf_refraction:

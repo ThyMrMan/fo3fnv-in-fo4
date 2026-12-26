@@ -47,7 +47,7 @@ from fo4_import.pipeline.elric_cache import mesh_bytes, write_new
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
-from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, ItemMeshes, accessory_slots,
+from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, WHOLE, ItemMeshes, accessory_slots,
                                           biped_flags, model_sexes, runner, worn_models)
 from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
                                          paced)
@@ -119,6 +119,8 @@ HANDS = 0x8 | 0x10
 THIRD_PERSON, FIRST_PERSON = (b'MOD2', b'MOD3'), (b'MOD4', b'MOD5')
 #: FNV ARMO alternate textures: male worn, male world, female worn model.
 FNV_WORLD_SWAP, FNV_WORN_SWAP = b'MO2S', dict(zip(SEXES, (b'MODS', b'MO3S')))
+#: FNV ARMO worn model (male, female) -> its FaceGen flags, and their Head bit: drawn in the head's frame.
+WORN_FLAGS, FITTED_TO_HEAD = {b'MODL': b'MODD', b'MOD3': b'MOSD'}, 0x1
 #: FO4 model subrecord -> the material swap subrecord after it.
 SWAP_OF = {b'MOD2': b'MO2S', b'MOD3': b'MO3S', b'MOD4': b'MO4S', b'MOD5': b'MO5S'}
 #: Localized subrecords: Fallout4.esm stores a string ID, a copy the text.
@@ -175,6 +177,11 @@ def _bod2(slots: tuple) -> bytes:
     return struct.pack('<I', sum(1 << (slot - 30) for slot in slots))
 
 
+def _with_slots(bod2: bytes, slots: tuple) -> bytes:
+    """`bod2` covering `slots` as well."""
+    return struct.pack('<I', struct.unpack('<I', bod2)[0] | struct.unpack('<I', _bod2(slots))[0])
+
+
 def _alternates(body: bytes, sets: dict) -> list:
     """[(shape index, (diffuse, normal))] of an FNV alternate-texture subrecord, by texture set (`sets`)."""
     n, pos, out = struct.unpack_from('<I', body)[0], 4, []
@@ -190,8 +197,8 @@ def _alternates(body: bytes, sets: dict) -> list:
 def _fnv_fields() -> dict:
     """{FNV FormID: fields the export drops}, read from FalloutNV.esm: a weapon's ammo (NAM0) and min/max range; an armor's
     value, health, weight (DATA), its DNAM's DT (dt; FO3's DNAM has none: 0) and DR (resist), its game's armor rating
-    (rating: FNV's DT, FO3's DR), object effect (ench: EITM, 0 without) and alternate textures. An ammo form list
-    (FLST) gives its first entry.
+    (rating: FNV's DT, FO3's DR), object effect (ench: EITM, 0 without), alternate textures and worn models it does
+    not fit to the head (unfitted). An ammo form list (FLST) gives its first entry.
     See: docs/fork/fo4_pipeline.md#fo3-armor-dr
     """
     lists = {rec.form_id: first_sub(rec.body, b'LNAM') for rec, _ in source_walk(b'FLST')}
@@ -215,11 +222,18 @@ def _fnv_fields() -> dict:
             out[rec.form_id] = {'value': value, 'weight': weight, 'dt': dt, 'rating': dt if fnv else dr,
                                 'class': body_armor_keyword(struct.unpack_from('<I', bmdt)[0], bmdt[BMDT_GENERAL_AT]),
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
-                                **record_flags(rec),
+                                **record_flags(rec), 'unfitted': unfitted(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
                                                for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values())
                                                if first_sub(rec.body, sig)}}
     return out
+
+
+def unfitted(rec) -> set:
+    """FNV ARMO source `rec`'s worn models not fitted to the head, lower case."""
+    worn = {model: first_sub(rec.body, model) for model in WORN_FLAGS}
+    return {path.rstrip(b'\0').decode('cp1252').lower() for model, path in worn.items()
+            if path and not (first_sub(rec.body, WORN_FLAGS[model]) or b'\0')[0] & FITTED_TO_HEAD}
 
 
 def non_playable(rec) -> dict:
@@ -282,7 +296,9 @@ class Equipment:
     def __init__(self, builder):
         """Index the Fallout4.esm templates the table names, their strings and FNV's dropped fields."""
         self.builder, self.fnv, self.strings, self.table = builder, _fnv_fields(), strings.fallout4(), builder.table
-        self.meshes, self.statics, self.poses, self.worn_paths = ItemMeshes(builder.export_dir, player_body.files()), {}, {}, {}
+        hung = frozenset().union(*(fields.get('unfitted', ()) for fields in self.fnv.values()))
+        self.meshes = ItemMeshes(builder.export_dir, player_body.files(), hung)
+        self.statics, self.poses, self.worn_paths = {}, {}, {}
         self.ahead, self.gear = set(), CreatureGear(self._write_gear)
         self.guns = Guns(builder, self.strings)
         self.melee = MeleeAnims(builder, self.guns)
@@ -420,7 +436,8 @@ class Equipment:
         """
         if sig not in self.ahead:
             self.ahead.add(sig)
-            sent = fill(jobs(), self.meshes.prepare, (runner, (self.builder.export_dir, self.meshes.files)), sig)
+            sent = fill(jobs(), self.meshes.prepare, (runner, (self.builder.export_dir, self.meshes.files, self.meshes.hung)),
+                        sig)
             self.builder.counts[f'{sig} whose meshes were made in the pool'] += sent
 
     def _armor_jobs(self) -> list:
@@ -784,8 +801,8 @@ class Equipment:
 
     def _outfit(self, fnv: int, rec: dict, template: dict) -> 'dict | None':
         """{sig: body} putting FNV outfit `rec` (upper body, or accessories only; skinned) on its own meshes moved
-        onto FO4's body and its own armor addon, with the template addon's slots (an accessory: neck_slots(), third
-        person only unless on the hands); None when it is not one (nif.outfit).
+        onto FO4's body and its own armor addon, with the template's slots and headgear.outfit_slots() (an
+        accessory: neck_slots(), third person only unless on the hands); None when it is not one (nif.outfit).
         See: docs/fork/fo4_pipeline.md#neck-items
         """
         found = self.meshes.outfit(rec)
@@ -793,16 +810,19 @@ class Equipment:
             return None
         (neck, sexes), flags, models = found, biped_flags(rec), {}
         for sex, third, first in zip(SEXES, THIRD_PERSON, FIRST_PERSON):
-            models[third], models[first] = self._body_worn(sexes[sex], sex)
+            models[third], models[first] = self._body_worn(sexes[sex], sex, headgear.whole_person(flags))
         kept = THIRD_PERSON if neck and not flags & HANDS else THIRD_PERSON + FIRST_PERSON
         models = {sig: path for sig, path in models.items() if sig in kept}
         swaps = {SWAP_OF[sig]: swap for third, first, swap in zip(THIRD_PERSON, FIRST_PERSON,
                                                                    self._worn_swaps(fnv, rec, sexes))
                  for sig in (third, first) if swap and sig in kept}
         vanilla = struct.unpack('<I', template[b'MODL'])[0]
-        bod2 = _bod2(neck) if neck else dict(self.addons[vanilla])[b'BOD2']
+        more = headgear.outfit_slots(flags)
+        bod2 = _bod2(neck) if neck else _with_slots(dict(self.addons[vanilla])[b'BOD2'], more)
         world = self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))
-        return {b'BOD2': bod2, **world} if neck else world
+        if neck:
+            return {b'BOD2': bod2, **world}
+        return {b'BOD2': _with_slots(template[b'BOD2'], more), **world} if more else world
 
     def _swap(self, fnv: int, rec: dict, sig: bytes, static: bytes, model: str) -> 'int | None':
         """The MSWP (written once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
@@ -823,19 +843,20 @@ class Equipment:
             self.builder.counts['MSWP'] += 1
         return fid
 
-    def _body_worn(self, model: str, sex: str) -> tuple:
-        """(third-, first-person path under Meshes) of FNV outfit `model` moved onto `sex`'s FO4 body."""
-        if (model, sex) in self.worn_paths:
-            return self.worn_paths[model, sex]
+    def _body_worn(self, model: str, sex: str, own_hands: bool = False) -> tuple:
+        """(third-, first-person path under Meshes) of FNV outfit `model` moved onto `sex`'s FO4 body; one with
+        `own_hands` apart from it (WHOLE)."""
+        if (model, sex, own_hands) in self.worn_paths:
+            return self.worn_paths[model, sex, own_hands]
         path, static = self._static(model)
-        stem = path[:-len('.nif')] + _sex_suffix(sex)
+        stem = path[:-len('.nif')] + (WHOLE if own_hands else '') + _sex_suffix(sex)
         fnv_path = self.meshes.path(model)
         out = []
         for name, first in ((f'{stem}.nif', False), (f'{stem}_1stperson.nif', True)):
-            write_new(self.builder.data_dir / 'Meshes' / name, self.meshes.worn_body(static, fnv_path, sex, first))
+            write_new(self.builder.data_dir / 'Meshes' / name, self.meshes.worn_body(static, fnv_path, sex, first, own_hands))
             out.append(name)
-        self.worn_paths[model, sex] = tuple(out)
-        return self.worn_paths[model, sex]
+        self.worn_paths[model, sex, own_hands] = tuple(out)
+        return self.worn_paths[model, sex, own_hands]
 
     def _addon(self, fnv: int, rec: dict, template: int, bod2: bytes, models: dict, swaps: dict = None) -> int:
         """An armor addon for FNV `rec` on `models` {MOD2..MOD5: path} and their material `swaps`

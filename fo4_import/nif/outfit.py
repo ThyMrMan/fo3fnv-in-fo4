@@ -554,9 +554,9 @@ def body_reads(export_dir: Path, sex: str) -> tuple:
                  for model, path in found.items())
 
 
-def worn_key(static: bytes, fnv_path: Path, sex: str, first_person: bool, reads: tuple) -> tuple:
+def worn_key(static: bytes, fnv_path: Path, sex: str, first_person: bool, reads: tuple, own_hands: bool = False) -> tuple:
     """worn()'s WORN_SITE work-cache inputs (`reads`: body_reads)."""
-    return static, Path(fnv_path).read_bytes(), sex, first_person, reads
+    return static, Path(fnv_path).read_bytes(), sex, first_person, reads, *(('own hands',) if own_hands else ())
 
 
 def skin_shift(bones: list, bind: list, skeleton: dict) -> np.ndarray:
@@ -1017,9 +1017,9 @@ def _wanted(geom, first_person: bool) -> bool:
                 and not geom.name.lower().startswith(hidden))
 
 
-def worn(static_bytes: bytes, fnv_path: Path, fit: BodyFit, first_person: bool = False) -> bytes:
+def worn(static_bytes: bytes, fnv_path: Path, fit: BodyFit, first_person: bool = False, own_hands: bool = False) -> bytes:
     """The FO4 worn NIF of a converted FNV outfit (convert_static's, of the FNV NIF at `fnv_path`), on `fit`'s
-    body; arms only when `first_person`."""
+    body; arms only when `first_person`; with `own_hands` its hands stay as they are, none being drawn beneath."""
     static = without_havok(nif_file.read(static_bytes))
     fnv_root = fnv_nif(fnv_path)
     root = static.blocks[0][1]
@@ -1031,10 +1031,12 @@ def worn(static_bytes: bytes, fnv_path: Path, fit: BodyFit, first_person: bool =
     for shape, geom in paired(static, fnv_root):
         if not _wanted(geom, first_person):
             continue
-        skin, source = is_skin(geom), fnv_skin(geom, fnv_root)
-        if not (skin and on_hands(source[2])):
+        source = fnv_skin(geom, fnv_root)
+        hands = on_hands(source[2])
+        skin = is_skin(geom) and not (own_hands and hands)
+        if not (skin and hands):
             parts.append((shape, skin, source, _fitted(shape, fit, (source, bind_shape(geom, fnv_root)), frame, skin)))
-    parts = _off_hands(fit, parts)
+    parts = parts if own_hands else _off_hands(fit, parts)
     for (shape, skin, source, fitted), amount in zip(parts, fit.loose([part[3][0] for part in parts])):
         made = worn_shape(fitted, fit, first_person, amount)
         if made is None:

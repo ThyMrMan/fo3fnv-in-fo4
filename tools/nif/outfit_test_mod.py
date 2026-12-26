@@ -31,7 +31,7 @@ from fo4_import.pipeline.export_index import export_file, export_masters, export
 from fo4_import.pipeline.player_body import REFERENCE, BodyFiles
 from fo4_import.pipeline.work_pool import fill
 from fo4_import.spike import replacements
-from fo4_import.spike.item_meshes import OUTFIT, SEXES, ItemMeshes, runner
+from fo4_import.spike.item_meshes import OUTFIT, SEXES, WHOLE, ItemMeshes, runner
 from fo4_import.spike.npcs import bodies
 from fo4_import.spike.race_skins import FOLDER, KINDS, RaceSkins, copy_path, race_textures
 from tools.nif.outfit_pose_check import FIRST_PERSON, OUTFITS, worn_outfits
@@ -60,7 +60,7 @@ def outfit_models(mod_dir: Path, export: Path, sex: str, only: str) -> dict:
     whose model the export lacks is printed and left out."""
     out = {}
     for name in worn_outfits(Archives(mod_dir, '* - Main.ba2'), sex):
-        model = name[len(OUTFITS):-len('.nif')].removesuffix('_female') + '.nif'
+        model = name[len(OUTFITS):-len('.nif')].removesuffix('_female').removesuffix(WHOLE) + '.nif'
         if only not in name.lower():
             continue
         if export_file(export, 'meshes', model.replace('\\', '/').lower()).is_file():
@@ -70,12 +70,18 @@ def outfit_models(mod_dir: Path, export: Path, sex: str, only: str) -> dict:
     return out
 
 
+def _own_hands(name: str) -> bool:
+    """Whether worn mesh `name` is an outfit's with its own hands."""
+    return name[:-len('.nif')].removesuffix('_female').endswith(WHOLE)
+
+
 def remake(mod_dir: Path, export: Path, out: Path, only: str) -> int:
     """Write each worn outfit of built mod `mod_dir`, made now with the current code, under `out`; how many."""
     meshes, count = ItemMeshes(export), 0
     for sex in SEXES:
         for name, model in outfit_models(mod_dir, export, sex, only).items():
-            write(out / name, outfit.worn(meshes.static(model).nif, meshes.path(model), meshes.body_fit(sex)))
+            write(out / name, outfit.worn(meshes.static(model).nif, meshes.path(model), meshes.body_fit(sex),
+                                          own_hands=_own_hands(name)))
             count += 1
             print(f'  {sex:6} {name}', flush=True)
     return count
@@ -86,10 +92,11 @@ def cbbe_patch(mod_dir: Path, export: Path, out: Path, only: str, files: BodyFil
     `out`, as a build with that body makes them (its caches, a worker pool); how many files."""
     meshes = ItemMeshes(export, files)
     models = outfit_models(mod_dir, export, 'female', only)
-    fill([(OUTFIT, model, 'female') for model in models.values()], meshes.prepare, (runner, (export, files)), 'outfit')
+    fill([(OUTFIT, model, 'female', _own_hands(name)) for name, model in models.items()], meshes.prepare, (runner, (export, files)), 'outfit')
     for name, model in models.items():
         for first, path in ((False, name), (True, name[:-len('.nif')] + FIRST_PERSON)):
-            write(out / path, meshes.worn_body(meshes.static(model).nif, meshes.path(model), 'female', first))
+            write(out / path, meshes.worn_body(meshes.static(model).nif, meshes.path(model), 'female', first,
+                                               _own_hands(name)))
     skins = 0 if only else race_skins(mod_dir, export, out, meshes)
     print(f'  {len(models)} outfits (two views each), {skins} race skin textures', flush=True)
     return 2 * len(models) + skins
