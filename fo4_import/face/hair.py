@@ -8,8 +8,9 @@ meshes moved there by the face alignment):
   (FO4: the material's diffuse alpha, alpha-tested; FNV: alpha-blended),
   drawn from VIEWS over the head, which hides what is behind it. The part
   whose coverage, pooled to POOL-pixel blocks, differs least overall wins.
-  Facial hair is compared without its hairline extra part (a stubble decal;
-  FNV carries that in its face texture).
+  FO4's opacity takes the vertex colors' alpha too, which alone tells most
+  beards and stubble parts apart. Facial hair is drawn as sheer layers,
+  and counts how far it stands off the skin: many of FO4's are painted on it.
 - Eyes: the iris's mean Lab colour and how red the white is, read off each
   game's eye texture at its own layout, FNV's iris brought to FO4's range.
 - Hair colour: FNV draws hair as texture x FNV_HAIR_TINT x HCLR; FO4 reads a
@@ -27,7 +28,7 @@ import numpy as np
 from PIL import Image, ImageCms
 from scipy.spatial import cKDTree
 
-from fo4_import.face.bake import positions, triangles, uvs
+from fo4_import.face.bake import positions, triangles, uvs, vertex_alpha
 from fo4_import.face.fnv_head import NifFormat
 from fo4_import.face.memo import digest, frozen
 from fo4_import.face.texture import shared_texel_points
@@ -43,6 +44,8 @@ PLAYABLE, MALE, FEMALE = 1, 2, 4
 GRID, HALF, DENSITY, POOL = 112, 14.0, 80.0, 4
 #: How far (head units) a sample may sit behind the head and still show (FNV's skull differs from FO4's).
 DEPTH_SLACK = 1.0
+#: What a head unit between two beards' heights off the skin counts beside coverage_distance.
+HEIGHT_WEIGHT = 0.25
 #: Views as (image right, image up, toward the viewer): signed 1-based axes of x right, y forward, z up.
 VIEWS = ((1, 3, 2), (-1, 3, -2), (2, 3, 1), (-2, 3, -1), (1, 2, 3))
 #: An eye texture's layout: its pupil's UV, then the radii in UV that bound its iris and a ring of its white.
@@ -129,14 +132,20 @@ def head_depths(head_points: np.ndarray) -> list:
     return out
 
 
-def coverage(parts: list, depths: list) -> np.ndarray:
-    """[view, block row, block column] opacity of `parts` [(points, opacity)], pooled to POOL blocks."""
+def coverage(parts: list, depths: list, sheer: bool = False) -> np.ndarray:
+    """[view, block row, block column] opacity of `parts` [(points, opacity)], pooled to POOL blocks. A pixel takes
+    its most opaque sample (locks hide locks); with `sheer` its samples' mean, part laid over part (stubble)."""
     out = np.zeros((len(VIEWS), GRID, GRID))
     for i, view in enumerate(VIEWS):
         for points, opacity in parts:
             rows, cols, near, ok = _project(points, view)
             ok &= near >= depths[i][np.clip(rows, 0, GRID - 1), np.clip(cols, 0, GRID - 1)] - DEPTH_SLACK
-            np.maximum.at(out[i], (rows[ok], cols[ok]), opacity[ok])
+            if sheer:
+                at = rows[ok] * GRID + cols[ok]
+                count, total = (np.bincount(at, w, GRID ** 2).reshape(GRID, GRID) for w in (None, opacity[ok]))
+                out[i] += (1 - out[i]) * total / np.maximum(count, 1)
+            else:
+                np.maximum.at(out[i], (rows[ok], cols[ok]), opacity[ok])
     return out.reshape(len(VIEWS), GRID // POOL, POOL, GRID // POOL, POOL).mean((2, 4))
 
 
@@ -200,26 +209,26 @@ class Fo4Assets:
 
 
 def fo4_part_samples(assets: Fo4Assets, form_id: int) -> list:
-    """[(points, opacity)] of a head part's shapes: diffuse alpha, alpha-tested where its material says."""
+    """[(points, opacity)] of a head part's shapes: diffuse alpha times vertex alpha, alpha-tested where its material
+    says."""
     out = []
     for raw, material in assets.shapes(form_id):
-        points, uv = samples(positions(raw), triangles(raw), uvs(raw))
-        alpha = texels(assets.texture(material['textures']['diffuse']), uv)[:, 3].astype(float)
+        points, spread = samples(positions(raw), triangles(raw), np.column_stack([uvs(raw), vertex_alpha(raw)]))
+        alpha = texels(assets.texture(material['textures']['diffuse']), spread[:, :2])[:, 3] * spread[:, 2]
         out.append((points, (alpha >= material['alpha_test_ref']).astype(float) if material['alpha_test']
                     else alpha / 255))
     return out
 
 
 def part_coverages(assets: Fo4Assets, kind: int, female: bool, depths: list) -> list:
-    """[(coverage, FormID)] of the playable parts of `kind` for one sex (a hair with its extra parts) drawn over
+    """[(coverage, FormID)] of the playable parts of `kind` for one sex, each with its extra parts, drawn over
     head `depths`; worked out once per `assets`."""
     def make() -> list:
         """Every candidate's coverage."""
         out = []
         for fid in assets.candidates(kind, female):
-            parts = [fid] + (assets.extras(fid) if kind == HAIR else [])
-            drawn = [s for p in parts if b'MODL' in assets.parts.get(p, {}) for s in fo4_part_samples(assets, p)]
-            out.append((coverage(drawn, depths), fid))
+            drawn = [s for p in [fid] + assets.extras(fid) if b'MODL' in assets.parts.get(p, {}) for s in fo4_part_samples(assets, p)]
+            out.append((coverage(drawn, depths, sheer=kind == FACIAL_HAIR), fid))
         return out
     return assets.kept_value(('coverage', kind, female, digest(depths)), make)
 
@@ -228,6 +237,33 @@ def best_part(assets: Fo4Assets, kind: int, female: bool, target: np.ndarray, de
     """(FormID, distance) of the part drawn most like `target`, of `among` (None: all)."""
     distance, fid = min((coverage_distance(target, drawn), fid)
                         for drawn, fid in part_coverages(assets, kind, female, depths) if among is None or fid in among)
+    return fid, distance
+
+
+def height(parts: list, skin: cKDTree) -> float:
+    """How far `parts` [(points, opacity)] stand off `skin` (a tree), by opacity."""
+    points, opacity = np.vstack([p for p, _ in parts]), np.concatenate([o for _, o in parts])
+    return float(np.average(skin.query(points)[0], weights=opacity)) if opacity.any() else 0.0
+
+
+def beard_heights(assets: Fo4Assets, skull: np.ndarray) -> dict:
+    """{FormID: height} of the playable men's facial hair off points `skull`, its extras left out; worked out once
+    per `assets`."""
+    def make() -> dict:
+        """Every beard's height."""
+        skin = cKDTree(skull)
+        return {fid: height(fo4_part_samples(assets, fid), skin) for fid in assets.candidates(FACIAL_HAIR, False)}
+    return assets.kept_value(('beard heights', digest(skull)), make)
+
+
+def best_beard(assets: Fo4Assets, target: tuple, depths: list, skull: np.ndarray) -> tuple:
+    """(FormID, coverage distance) of the men's facial hair most like `target` = (coverage, height).
+    See: docs/fork/fo4_spikes.md#beard-shapes
+    """
+    seen, tall = target
+    heights = beard_heights(assets, skull)
+    drawn = [(coverage_distance(seen, c), fid) for c, fid in part_coverages(assets, FACIAL_HAIR, False, depths)]
+    distance, fid = min(drawn, key=lambda part: (part[0] + HEIGHT_WEIGHT * abs(heights[part[1]] - tall), part[1]))
     return fid, distance
 
 

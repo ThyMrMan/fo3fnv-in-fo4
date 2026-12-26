@@ -4328,9 +4328,44 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   skull differs. Opacity is pooled to 4-pixel blocks, and the part whose
   coverage differs least overall wins. Per-pixel or per-view scoring picked
   full caps for Doc's balding hair: strand noise and small views dominated.
-  Facial hair is compared without its `_Hairline` extra part, a stubble
-  decal that FNV carries in the face texture; with it every beard scored
-  about 0.95.
+  Each part is compared with its extras, beards included.
+- <a id="beard-shapes"></a>**What makes one beard differ from another**
+  (#349, 2026-12-25). Most FO4 beards and stubble parts are the same patch of
+  chin with the same texture. The vertex colors' alpha alone cuts out the
+  shape: `BigBeard20_Hairline` is clear over 71% of its vertices, which
+  leaves a mustache.
+  - The game multiplies that alpha into the texture's wherever a shader sets
+    Vertex_Colors (Tree_Anim aside, where it is wind), whatever Vertex_Alpha
+    says. In `Fallout4 - Shaders.ba2`, 131 of the 135 skinned vertex shaders
+    with a color pass its alpha through, and the decal pixel shader's opacity
+    is texture times color.
+  - The matcher ignored it until then, so Beard02 to Beard20 all measured
+    alike, and beards were compared without their extras because with them
+    every beard scored about 0.95.
+  - A beard's pixel takes its samples' mean opacity, layer over layer, as
+    the game lays its decals. The most opaque sample, which hair keeps,
+    makes sparse stubble look solid.
+  - Height off the skin counts too (`HEIGHT_WEIGHT`). FO4's painted beards
+    stand 0.03 to 0.06 head units off it and its real ones 0.12 to 0.69;
+    FNV's stand 0.11 to 0.79. Without it a painted beard beats a full one.
+  - Bearded people whose beard changes: 262 of 502 in FalloutNV.esm, 118 of
+    198 in Fallout3.esm, 160 of 271 in ThePitt.esm. Hair changes for 66 of
+    3,045 in FNV and 90 of 1,310 in FO3, mostly near ties.
+
+  | FNV's | People | Before | Now |
+  |---|---|---|---|
+  | thin | 82 | Beard18 (chin only) | Beard23 |
+  | full | 58 | BigBeard06 | BigBeard16 |
+  | goateewide + mustache | 20 | BigBeard11 | Beard08 |
+  | goatee + mustache | 19 | BigBeard03 | BigBeard19 |
+  | muttonchops | 16 | BigBeard06 | BigBeard09 |
+  | goateewide | 15 | BigBeard11 | Beard18 |
+  | chinwide | 10 | BigBeard11 | Beard18 |
+
+  Known limits: strand color is not compared, so Beard23 has the thin beard's
+  shape in lighter strands. `BigBeard07` would suit mutton chops, but its mesh
+  is stored in a space only its bones' transforms undo, and it is measured
+  where it is stored.
 - **Eyes:** <a id="eye-match"></a>the iris's mean Lab colour and how red the
   white is, read straight off each game's eye texture. Each game lays every
   eye texture out alike (all 20 FO4 candidates, and FNV's and The Pitt's),
