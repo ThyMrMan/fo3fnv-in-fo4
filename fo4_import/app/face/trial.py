@@ -192,7 +192,8 @@ class Workshop:
             for rel, data in files.items():
                 (state['data'] / rel).parent.mkdir(parents=True, exist_ok=True)
                 (state['data'] / rel).write_bytes(data)
-            facegen_skin.skin_face(dataclasses.replace(face, reshaped=look == 'Reshaped'))
+            *_, normals = facegen_skin.skin_face(dataclasses.replace(face, reshaped=look == 'Reshaped'))
+            facegen_skin.write_normals(state['src'], state['data'], normals)
         return miss
 
     def people(self) -> dict:
