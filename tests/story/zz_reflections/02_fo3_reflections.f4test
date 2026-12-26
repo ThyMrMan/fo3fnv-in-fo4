@@ -1,0 +1,236 @@
+# Issue #235 (docs/fork/fo4_pipeline.md#reflections): close shots of Fallout 3 surfaces whose mesh switches
+# environment mapping on, each from two or three sides. Run with --size 1920x1080 before and after a build.
+# The crash site is radioactive: its poisoning box pauses the game, so each shot there heals first.
+case reflections_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_MegatonWorld -1 -6
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -3171
+run player.setpos y -23020
+run player.setpos z 13080
+run player.setangle x -5
+run player.setangle z 6
+wait 4
+shot fo3_megaton_gate_a
+run player.setpos x -2680
+run player.setpos y -22960
+run player.setpos z 13080
+run player.setangle x -5
+run player.setangle z 340
+wait 4
+shot fo3_megaton_gate_b
+run player.setpos x -3606
+run player.setpos y -22879
+run player.setpos z 13080
+run player.setangle x -5
+run player.setangle z 30
+wait 4
+shot fo3_megaton_gate_c
+
+run cow FNV_MegatonWorld -1 -7
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -2760
+run player.setpos y -25356
+run player.setpos z 11990
+run player.setangle x -4
+run player.setangle z 180
+wait 4
+shot fo3_megaton_bomb_a
+run player.setpos x -2310
+run player.setpos y -26136
+run player.setpos z 11990
+run player.setangle x -4
+run player.setangle z 300
+wait 4
+shot fo3_megaton_bomb_b
+run player.setpos x -3210
+run player.setpos y -26136
+run player.setpos z 11990
+run player.setangle x -4
+run player.setangle z 60
+wait 4
+shot fo3_megaton_bomb_c
+
+run cow FNV_Wasteland 3 22
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 15432
+run player.setpos y 92878
+run player.setpos z 13748
+run player.setangle x 29
+run player.setangle z 220
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_debris_a
+run player.setpos x 15378
+run player.setpos y 92571
+run player.setpos z 13748
+run player.setangle x 29
+run player.setangle z 340
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_debris_b
+run player.setpos x 15139
+run player.setpos y 92771
+run player.setpos z 13748
+run player.setangle x 29
+run player.setangle z 100
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_debris_c
+run player.setpos x 15784
+run player.setpos y 93801
+run player.setpos z 13720
+run player.setangle x 21
+run player.setangle z 220
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_hull_a
+run player.setpos x 15658
+run player.setpos y 93084
+run player.setpos z 13720
+run player.setangle x 21
+run player.setangle z 340
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_hull_b
+run player.setpos x 15100
+run player.setpos y 93552
+run player.setpos z 13720
+run player.setangle x 21
+run player.setangle z 100
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_ufo_hull_c
+run player.additem {Fallout3.esm:00434D} 1
+run player.equipitem {Fallout3.esm:00434D}
+run player.cf "Actor.DrawWeapon"
+wait 4
+run player.restoreav Rads 1000
+ready 30
+shot fo3_held_magnum_a
+run player.setangle z 60
+wait 3
+run player.restoreav Rads 1000
+ready 30
+shot fo3_held_magnum_b
+run player.unequipall
+
+run coc FNV_ChryslusBuilding01
+ready 120
+settle 4
+wait 3
+run player.setpos x 3134
+run player.setpos y 4821
+run player.setpos z 6728
+run player.setangle x -0
+run player.setangle z 240
+wait 4
+shot fo3_chryslus_window_no_mask_a
+run player.setpos x 3178
+run player.setpos y 4656
+run player.setpos z 6728
+run player.setangle x -0
+run player.setangle z 270
+wait 4
+shot fo3_chryslus_window_no_mask_b
+run player.setpos x 2518
+run player.setpos y 4656
+run player.setpos z 6728
+run player.setangle x -0
+run player.setangle z 90
+wait 4
+shot fo3_chryslus_window_no_mask_c
+
+run coc FNV_StatesmanHotel02
+ready 120
+settle 4
+wait 3
+run player.setpos x -894
+run player.setpos y 2428
+run player.setpos z 4310
+run player.setangle x -0
+run player.setangle z 240
+wait 4
+shot fo3_statesman_window_a
+run player.setpos x -856
+run player.setpos y 2288
+run player.setpos z 4310
+run player.setangle x -0
+run player.setangle z 270
+wait 4
+shot fo3_statesman_window_b
+run player.setpos x -894
+run player.setpos y 2148
+run player.setpos z 4310
+run player.setangle x -0
+run player.setangle z 300
+wait 4
+shot fo3_statesman_window_c
+
+run coc FNV_DLC05CryoLab01
+ready 120
+settle 4
+wait 3
+run player.setangle x 0
+run player.setangle z 0
+wait 3
+shot fo3_zeta_cryolab_a
+run player.setangle x 0
+run player.setangle z 120
+wait 3
+shot fo3_zeta_cryolab_b
+run player.setangle x 0
+run player.setangle z 240
+wait 3
+shot fo3_zeta_cryolab_c
+
+run coc FNV_DLC05EngineCore
+ready 120
+settle 4
+wait 3
+run player.setangle x 0
+run player.setangle z 0
+wait 3
+shot fo3_zeta_core_a
+run player.setangle x 0
+run player.setangle z 120
+wait 3
+shot fo3_zeta_core_b
+run player.setangle x 0
+run player.setangle z 240
+wait 3
+shot fo3_zeta_core_c
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

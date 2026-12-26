@@ -1,0 +1,185 @@
+# Issue #235 (docs/fork/fo4_pipeline.md#reflections-glow): Fallout 3 surfaces whose mesh has both
+# environment mapping and a glow map. Fallout 4 draws one or the other, so each keeps its glow and must not be
+# one flat color. Run with --size 1920x1080 and judge by eye.
+case glowing_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_Wasteland -16 -17
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -63041
+run player.setpos y -68913
+run player.setpos z 15190
+run player.setangle x 3
+run player.setangle z 330
+wait 4
+shot fo3_tenpenny_front_a
+run player.setpos x -63591
+run player.setpos y -69060
+run player.setpos z 15190
+run player.setangle x 3
+run player.setangle z 0
+wait 4
+shot fo3_tenpenny_front_b
+run player.setpos x -64141
+run player.setpos y -68913
+run player.setpos z 15190
+run player.setangle x 3
+run player.setangle z 30
+wait 4
+shot fo3_tenpenny_front_c
+run player.setpos x -63255
+run player.setpos y -69216
+run player.setpos z 16580
+run player.setangle x 4
+run player.setangle z 345
+wait 4
+shot fo3_tenpenny_upper_a
+run player.setpos x -63927
+run player.setpos y -69216
+run player.setpos z 16580
+run player.setangle x 4
+run player.setangle z 15
+wait 4
+shot fo3_tenpenny_upper_b
+run player.additem {Fallout3.esm:004344} 1
+run player.equipitem {Fallout3.esm:004344}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot fo3_held_plasma_rifle_a
+run player.setangle z 60
+wait 3
+shot fo3_held_plasma_rifle_b
+run player.unequipitem {Fallout3.esm:004344}
+wait 1
+run player.additem {Fallout3.esm:004336} 1
+run player.equipitem {Fallout3.esm:004336}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot fo3_held_laser_rifle_a
+run player.setangle z 60
+wait 3
+shot fo3_held_laser_rifle_b
+run player.unequipitem {Fallout3.esm:004336}
+wait 1
+run player.additem {Fallout3.esm:004343} 1
+run player.equipitem {Fallout3.esm:004343}
+run player.cf "Actor.DrawWeapon"
+run player.setangle x 0
+run player.setangle z 0
+wait 5
+shot fo3_held_plasma_pistol_a
+run player.setangle z 60
+wait 3
+shot fo3_held_plasma_pistol_b
+run player.unequipitem {Fallout3.esm:004343}
+wait 1
+run set gamehour to 22
+wait 6
+run player.setpos x -63041
+run player.setpos y -68913
+run player.setpos z 15190
+run player.setangle x 3
+run player.setangle z 330
+wait 4
+shot fo3_tenpenny_night_a
+run player.setpos x -64141
+run player.setpos y -68913
+run player.setpos z 15190
+run player.setangle x 3
+run player.setangle z 30
+wait 4
+shot fo3_tenpenny_night_b
+run set gamehour to 10
+
+run coc FNV_CitadelARing
+ready 120
+settle 4
+wait 3
+run player.setpos x 1485
+run player.setpos y 1021
+run player.setpos z 2180
+run player.setangle x 3
+run player.setangle z 180
+wait 4
+shot fo3_mainframe_small_a
+run player.setpos x 1685
+run player.setpos y 821
+run player.setpos z 2180
+run player.setangle x 3
+run player.setangle z 270
+wait 4
+shot fo3_mainframe_small_b
+run player.setpos x 1485
+run player.setpos y 621
+run player.setpos z 2180
+run player.setangle x 3
+run player.setangle z 0
+wait 4
+shot fo3_mainframe_small_c
+run player.setpos x 1285
+run player.setpos y 821
+run player.setpos z 2180
+run player.setangle x 3
+run player.setangle z 90
+wait 4
+shot fo3_mainframe_small_d
+
+run coc FNV_VaultTecHQ03
+ready 120
+settle 4
+wait 3
+run player.setpos x -2432
+run player.setpos y 2780
+run player.setpos z 6980
+run player.setangle x 4
+run player.setangle z 180
+wait 4
+shot fo3_mainframe_large_a
+run player.setpos x -2172
+run player.setpos y 2520
+run player.setpos z 6980
+run player.setangle x 4
+run player.setangle z 270
+wait 4
+shot fo3_mainframe_large_b
+run player.setpos x -2432
+run player.setpos y 2260
+run player.setpos z 6980
+run player.setangle x 4
+run player.setangle z 0
+wait 4
+shot fo3_mainframe_large_c
+run player.setpos x -2692
+run player.setpos y 2520
+run player.setpos z 6980
+run player.setangle x 4
+run player.setangle z 90
+wait 4
+shot fo3_mainframe_large_d
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

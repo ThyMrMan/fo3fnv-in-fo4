@@ -32,7 +32,7 @@ from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
 from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
-                               script_overrides, script_runner, script_view, skeleton, voice, weathers)
+                               script_runner, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
@@ -108,7 +108,6 @@ def _write_plugin(builder, out: Path, data_dir: Path) -> None:
     if builder.built:
         adds, edited = {}, builder.writer.edited | builder.line_edits.apply()
         builder.counts.update(drop_unchanged(builder.writer, builder.built, builder.held | edited, adds))
-        script_overrides.apply(builder, data_dir / 'Scripts')
         builder.counts['master form list entries added at run time'] = list_adds.write(builder, adds)
     builder.counts[f'plugin written {finish_flag(builder.writer)}'] = 1
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -268,11 +267,6 @@ def compile_scripts(scripts_dir: Path, data_dir: Path, used: list, built: list) 
         MASTERS.script(path)
 
 
-def compiled_names(names, data_dir: Path) -> dict:
-    """{name: whether it compiled into `data_dir`'s Scripts} of script `names`, sorted."""
-    return {name: (data_dir / 'Scripts' / f'{name}.pex').exists() for name in sorted(set(names))}
-
-
 @timed('closing records')
 def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helper: int) -> None:
     """The records written from everything made: script packages, ammo, condition (helper plugin index
@@ -338,18 +332,17 @@ def drop_game_copies(data_dir: Path, built: list) -> list:
     return gone
 
 
-def _scripts_manifest(builder, export_dir: Path, data_dir: Path, scripts_dir) -> 'dict | None':
+def _scripts_manifest(builder, export_dir: Path, scripts_dir, links: dict) -> 'dict | None':
     """What a scripts replay takes from the build: the export, the converted scripts' folder, the scripts
-    compiled, the built masters, the views and whether each changed master script compiled; None without scripts.
+    compiled, the built masters, the views and the `links` its changed master scripts look up; None without scripts.
     See: docs/fork/fo4_plugin_layout.md#scripts-replay
     """
     if scripts_dir is None:
         return None
-    planned = [entry[3] for entry in getattr(builder, 'script_overrides', {}).values()]
     return {'export': str(Path(export_dir).resolve()), 'dir': str(Path(scripts_dir).resolve()),
             'used': list(builder.scripts.used),
             'built': [str(p) for p in builder.built], 'views': builder.script_views,
-            'overrides': compiled_names(planned, data_dir)}
+            'links': links}
 
 
 @timed('ledger and cleanup')
@@ -360,7 +353,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     _collision(builder, data_dir)
     _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)
-    script_overrides.plan(builder, export_dir, scripts_dir)
+    links = builder.scripts.links.write()
     weathers.write_queued(builder)
     _compile(builder, data_dir, scripts_dir)
     _lists(builder, data_dir)
@@ -378,7 +371,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     replay_manifest.write(out, {'pre_elric': elric_cache.INPUTS, 'theirs': builder.finished_alike,
                                 'weapons': sorted(builder.weapons),
                                 'finished': [str(p) for p in finished], 'export': str(export_dir),
-                                'scripts': _scripts_manifest(builder, export_dir, data_dir, scripts_dir)})
+                                'scripts': _scripts_manifest(builder, export_dir, scripts_dir, links)})
     _main_archive(builder, data_dir, out.name)
     builder.counts['cache entries pruned (unused 14 days)'] = elric_cache.prune_caches(days=14)
     builder.counts['archive staging folders pruned (unused 14 days or Data folder gone)'] = prune_staging(14)

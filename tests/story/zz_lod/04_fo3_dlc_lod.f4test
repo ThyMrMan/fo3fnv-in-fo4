@@ -20,6 +20,7 @@ run tm
 # 1. Point Lookout highland overlook looking SSW across marsh, forest, and coastline.
 run cow FNV_DLC4Pointlookout 3 5
 ready 120
+settle 4
 run fw {PointLookout.esm:010113F0} 1
 run player.setpos x 13013
 run player.setpos y 22352
@@ -32,6 +33,7 @@ shot dlc_pointlookout_coast
 # 2. Point Lookout open coastal water SW of the pier (0 refs within 800 u, 1300 u above water -1700) looking ESE toward the lighthouse and shoreline.
 run cow FNV_DLC4Pointlookout -1 -3
 ready 120
+settle 4
 run fw {PointLookout.esm:010113F0} 1
 run player.setpos x -2500
 run player.setpos y -8500
@@ -44,6 +46,7 @@ shot dlc_pointlookout_pier
 # 3. Broken Steel Adams Air Force Base tower overlook looking S down the runway and mobile crawler.
 run cow FNV_DLC03AdamsAFB -2 2
 ready 120
+settle 4
 run fw {BrokenSteel.esm:01008A0D} 1
 run player.setpos x -4319
 run player.setpos y 9724
@@ -56,6 +59,7 @@ shot dlc_adams_afb
 # 4. The Pitt bridge overlook looking WSW across the industrial river valley and steel mill skyline.
 run cow FNV_DLC01PittWorld 0 -1
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x 1979
 run player.setpos y -1423
@@ -68,6 +72,7 @@ shot dlc_pitt_bridge
 # 5. Operation Anchorage battlefield high overlook (cow 3 2 proven to enter DLC02AnchorageBattle, then setpos over valley center 3500 u above floor) looking NNE across the snowy battlefield and mountain LOD.
 run cow FNV_DLC02AnchorageBattle 3 2
 ready 120
+settle 4
 run fw {Anchorage.esm:010022E4} 1
 run player.setpos x 2000
 run player.setpos y -4000

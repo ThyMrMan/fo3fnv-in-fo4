@@ -20,6 +20,7 @@ run tm
 # 1. Vault 101 scenic overlook looking ESE over Springvale, Megaton, and the DC skyline (multi-level terrain + objects).
 run cow FNV_Wasteland -4 -4
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x -13878
 run player.setpos y -13979
@@ -32,6 +33,7 @@ shot fo3_vault101_overlook
 # 2. Springvale seam view pitched gently across the loaded-to-L4 and L4-to-L8 transition boundary (targets FO3 diffuse).
 run cow FNV_Wasteland -2 -4
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x -7218
 run player.setpos y -13203
@@ -44,6 +46,7 @@ shot fo3_wasteland_seam
 # 3. Tenpenny Tower high overlook looking ENE across the southern Capital Wasteland horizon.
 run cow FNV_Wasteland -16 -18
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x -63562
 run player.setpos y -70106
@@ -56,6 +59,7 @@ shot fo3_tenpenny_horizon
 # 4. Potomac overlook SW of Rivet City looking NE across wide river WATER directly at Rivet City's carrier hull.
 run cow FNV_Wasteland 15 -20
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x 65500
 run player.setpos y -78500
@@ -68,6 +72,7 @@ shot fo3_rivet_potomac
 # 5. Above Washington Monument top (WashMonTop child worldspace, clear of monument roof max Z 18096) looking W across Mall.
 run cow FNV_WashMonTop 15 -10
 ready 120
+settle 4
 run fw {Fallout3.esm:064609} 1
 run player.setpos x 62800
 run player.setpos y -38977

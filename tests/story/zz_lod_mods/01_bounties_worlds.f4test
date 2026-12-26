@@ -1,0 +1,84 @@
+# Issue #111 (docs/fork/fo4_terrain_lod_plan.md): a mod's own worldspaces. New Vegas Bounties III adds Deep
+# Creek Mountains (13,000 trees on one mountain ring) and The Graveyard. Needs SomeguySeries.esm and
+# NewVegasBountiesIII.esp in the profile. Run with --size 1920x1080 and judge by eye.
+case lod_mod_bounties
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 15
+run stopquest {FalloutNV.esm:11649E}
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_aaDeepCreekMountains -5 -7
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -20000
+run player.setpos y -25000
+run player.setpos z 7480
+run player.setangle x 9
+run player.setangle z 36
+wait 8
+shot mod_deepcreek_ridge_ne
+
+run cow FNV_aaDeepCreekMountains 0 6
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 2000
+run player.setpos y 25000
+run player.setpos z 5280
+run player.setangle x 5
+run player.setangle z 188
+wait 8
+shot mod_deepcreek_north_s
+
+run cow FNV_aaDeepCreekMountains 4 -13
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 20000
+run player.setpos y -50000
+run player.setpos z 9280
+run player.setangle x 9
+run player.setangle z 323
+wait 8
+shot mod_deepcreek_southeast_nw
+
+run cow FNV_aaDeepCreekMountains -11 -6
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -42000
+run player.setpos y -24000
+run player.setpos z 7280
+run player.setangle x 12
+run player.setangle z 270
+wait 8
+shot mod_deepcreek_edge_w
+
+run cow FNV_aaGraveyard 0 -3
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 2000
+run player.setpos y -12000
+run player.setpos z 4380
+run player.setangle x 15
+run player.setangle z 0
+wait 8
+shot mod_graveyard_south_n
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

@@ -3,6 +3,7 @@
 # and compare before/after evidence folders offline with tools/lod/lod_compare.py.
 case lod_fnv_dlc
 load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
 settle 15
 ready 120
 run tgm
@@ -17,6 +18,7 @@ run tm
 # 1. Honest Hearts Zion Canyon north rim looking S down the red-rock canyon (DLC terrain textures & steep cliff normals).
 run cow FNV_NVDLC02ZionCanyon -2 5
 ready 120
+settle 4
 run fw {HonestHearts.esm:0100EEB0} 1
 run player.setpos x -5920
 run player.setpos y 24128
@@ -29,6 +31,7 @@ shot dlc_zion_valley
 # 2. Honest Hearts Zion southern valley looking N up Virgin River (water segments + near/far canyon seam).
 run cow FNV_NVDLC02ZionCanyon -2 -4
 ready 120
+settle 4
 run fw {HonestHearts.esm:0100EEB0} 1
 run player.setpos x -6989
 run player.setpos y -14211
@@ -41,6 +44,7 @@ shot dlc_zion_river
 # 3. Old World Blues Big MT crater rim (Elijah's Watch) looking WSW across the Think Tank dome & crater basin.
 run cow FNV_NVDLC03BigMT 3 0
 ready 120
+settle 4
 run fw {OldWorldBlues.esm:0100E57F} 1
 run player.setpos x 14672
 run player.setpos y 680
@@ -53,6 +57,7 @@ shot dlc_bigmt_crater
 # 4. Lonesome Road Divide (elevated above Sunstone Tower) looking W across the Divide skyline and horizon.
 run cow FNV_NVDLC04DivideWorld 5 0
 ready 120
+settle 4
 run fw {LonesomeRoad.esm:0100D1D1} 1
 run player.setpos x 21168
 run player.setpos y 3856

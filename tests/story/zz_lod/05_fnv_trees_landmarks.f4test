@@ -1,0 +1,67 @@
+# Issue #111: Jacobstown trees as rendered billboards, and canyon rubble in the Divide that a warhead clears.
+# The rubble is 3 cells off and seen from high above, so only its distant tile shows it; the camera stays
+# still while its enable parent (DivideMMWarhead01REF) is switched, so shots 1 and 3 match and 2 lacks it.
+case lod_fnv_trees_landmarks
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_WastelandNV -24 20
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run fov 40 40
+run player.setpos x -96000
+run player.setpos y 84000
+run player.setpos z 20380
+run player.setangle x 13
+run player.setangle z 315
+wait 6
+shot nv_jacobstown_trees_se
+
+run cow FNV_WastelandNV -23 23
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -94000
+run player.setpos y 98000
+run player.setpos z 26880
+run player.setangle x 36
+run player.setangle z 264
+wait 6
+shot nv_jacobstown_trees_e
+
+run cow FNV_NVDLC04DivideWorld 1 0
+ready 120
+settle 2
+run fw {LonesomeRoad.esm:0100D1D1} 1
+run fov 12 12
+run player.setpos x 6660
+run player.setpos y 440
+run player.setpos z 21050
+run player.setangle x 58
+run player.setangle z 90
+wait 4
+shot dlc_divide_rubble_1_start
+run {LonesomeRoad.esm:00897F}.disable
+wait 4
+shot dlc_divide_rubble_2_parent_off
+run {LonesomeRoad.esm:00897F}.enable
+wait 4
+shot dlc_divide_rubble_3_parent_on
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

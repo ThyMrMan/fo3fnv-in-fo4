@@ -4,7 +4,7 @@
 case vnv_extender_smoke
 run coc FNV_GSDocMitchellHouse
 wait 5
-ready 120
+ready 240
 settle 15
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off

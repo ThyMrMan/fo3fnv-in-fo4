@@ -2,6 +2,7 @@
 # 037084 -> INFO 000B16C8 "Let's travel together.") and verify SetPlayerTeammate 1 runs.
 case hire_boone_by_talk
 load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
 settle 15
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000

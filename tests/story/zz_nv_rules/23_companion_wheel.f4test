@@ -1,0 +1,53 @@
+# Issue #213 (docs/fork/fo4_pipeline.md#companion-wheel): activating a New Vegas teammate opens the companion wheel in
+# place of a talk. Boone (CraigBooneREF 096BCE) is made a teammate by the converted call, F3NV_CompanionWheel.SetTeammate,
+# not hired. Two orders are given: Wait by its key, Let's Go by the pick the movie sends (button 2, ButtonWait). Each is
+# said as the wheel closes: INFO 0B16BD "I'll sit tight.", then 0B16CA "I've got your back.", so the second also shows
+# that the first one's result set Waiting. Stimpak and Talk To follow. Judge the wheel itself by the pictures.
+case companion_wheel
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect GetQuestRunning FNV_CompanionWheel == 1 | D51 control: the wheel's quest runs
+run setpqv FNV_VNPCFollowers bBooneHired 1
+run set TES4QVar_VNPCFollowers_bBooneHired to 1
+run {FalloutNV.esm:096BCE}.enable
+run {FalloutNV.esm:096BCE}.moveto player 0 120 0
+wait 3
+run cgf "F3NV_CompanionWheel.SetTeammate" {FalloutNV.esm:096BCE} 1
+check until 10 {FalloutNV.esm:096BCE}.GetPlayerTeammate == 1 | D51 control: Boone is a teammate
+run player.removeitem {FalloutNV.esm:015169} 1000
+run player.additem {FalloutNV.esm:015169} 3
+wait 3
+activate {FalloutNV.esm:096BCE} Boone
+check menu 15 F3NV_CompanionWheel | D51 activating a teammate opens the companion wheel
+wait 2
+shot nv_companion_wheel_open
+press 3
+wait 2
+shot nv_companion_wheel_wait_picked
+press tab
+check closed 10 F3NV_CompanionWheel | D51 Tab closes the wheel
+check heard 30 Boone 000B16BD | D51 Wait: Boone says he will sit tight
+wait 5
+activate {FalloutNV.esm:096BCE} Boone
+check menu 15 F3NV_CompanionWheel | D51 the wheel opens again
+wait 2
+shot nv_companion_wheel_waiting
+run cqf FNV_CompanionWheel "F3NV_CompanionWheel.OnMenuPick" 2
+wait 1
+run cqf FNV_CompanionWheel "F3NV_CompanionWheel.OnMenuClose"
+check closed 10 F3NV_CompanionWheel | D51 the wheel closes for the second order
+check heard 30 Boone 000B16CA | D51 Let's Go: Boone follows again
+run {FalloutNV.esm:096BCE}.damageav health 60
+wait 1
+run cqf FNV_CompanionWheel "F3NV_CompanionWheel.Show" {FalloutNV.esm:096BCE}
+check menu 15 F3NV_CompanionWheel | D51 the wheel opens for the stimpak
+wait 1
+run cqf FNV_CompanionWheel "F3NV_CompanionWheel.OnMenuPick" 1
+check until 10 player.GetItemCount {FalloutNV.esm:015169} == 2 | D51 Use Stimpak takes one of the player's
+run cqf FNV_CompanionWheel "F3NV_CompanionWheel.OnMenuPick" 4
+check menu 20 DialogueMenu | D51 Talk To opens his talk
+bye
+end

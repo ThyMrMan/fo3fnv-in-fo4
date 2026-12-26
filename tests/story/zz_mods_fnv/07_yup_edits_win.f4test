@@ -1,0 +1,74 @@
+# Issues #258 and #261: YUP's edits to the game's and the DLC's own records are what plays, and a DLC person a
+# mod edits is changed in place, not made a second time beside the old one.
+# 1. Alice McBride: New Vegas lists "I just wanted to meet you.", YUP "Have you lived here a long time?" (INFO
+#    0015E13F). Two once-only lines worded the old way come first in both games, so YUP shows from the second talk.
+# 2. A dead tribal in Zion (base 0100DA47): the DLC gives him 0.9 of the level of the player, YUP level 1. His own reference
+#    at level 1 with a level 20 player is the DLC person changed in place.
+# 3. People the YUP build used to make twice on one spot, shot from straight above for the eye: two tribals (four
+#    before), one wastelander (two before), the Long 15 ranger (two before).
+# 4. Before #258 the YUP copies of the Honest Hearts quests raised about 8,600 errors in one session. Counted before
+#    the Long 15, whose own kill trigger raises thousands with or without YUP.
+case vnv_yup_edits_win
+run coc FNV_NovacMcBrideHouse
+wait 5
+ready 240
+settle 15
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run tgm
+run set gamehour to 12
+wait 2
+# 1. A dialogue line YUP rewords. Agua Fria's notice about Goodies would cover the talk.
+settle 20
+run player.moveto {FalloutNV.esm:0CCFCD} 0 90 0
+wait 2
+check talk 40 {FalloutNV.esm:0CCFCD} Alice McBride | issue 261 Alice McBride talks
+wait 4
+check choose 30 I just wanted to meet you. | issue 261 her once-only first line is listed
+check bye 30 | issue 261 her first talk ends
+wait 3
+check talk 40 {FalloutNV.esm:0CCFCD} Alice McBride | issue 261 Alice McBride talks again
+wait 4
+shot vnv_yup_alice_line
+check choose 30 Have you lived here a long time? | issue 261 the YUP wording of a New Vegas line is listed
+check bye 30 | issue 261 her second talk ends
+# 2. An Honest Hearts person YUP edits, and 3. the first two spots.
+run player.setlevel 20
+wait 3
+settle 5
+run cow FNV_NVDLC02ZionCanyon -5 -8
+ready 120
+settle 5
+run tcl
+run player.moveto {HonestHearts.esm:0100DA4F} 0 0 350
+wait 3
+run player.setangle x 89
+wait 2
+shot vnv_yup_zion_two_tribals
+check expect {HonestHearts.esm:0100DA4F}.GetDead == 1 | issue 258 the dead tribal of Honest Hearts is there
+check expect {HonestHearts.esm:0100DA4F}.GetLevel == 1 | issue 261 he has the level YUP gives him
+run cow FNV_NVDLC02ZionCanyon -4 -10
+ready 120
+settle 5
+run player.moveto {HonestHearts.esm:010108F6} 0 0 350
+wait 3
+run player.setangle x 89
+wait 2
+shot vnv_yup_zion_one_wastelander
+# 4. No flood of errors from the DLC quests.
+wait 30
+check errors 5 | issue 258 converted scripts raise no errors with YUP loaded
+# 3. The third spot.
+run cow FNV_NVDLC04NukeNCR 2 2
+ready 120
+settle 5
+run player.moveto {LonesomeRoad.esm:0100C004} 0 0 350
+wait 3
+run player.setangle x 89
+wait 2
+shot vnv_yup_ranger
+check expect {LonesomeRoad.esm:0100C004}.GetDead == 1 | issue 258 the dead ranger of Lonesome Road is there
+run tcl
+run tgm
+end

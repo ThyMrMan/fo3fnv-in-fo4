@@ -1,0 +1,226 @@
+# Issue #235 (docs/fork/fo4_pipeline.md#reflections): close shots of New Vegas surfaces whose mesh switches
+# environment mapping on. Each object is shot from two or three sides, since a reflection moves with the view.
+# Run with --size 1920x1080 before and after a build and judge by eye; tools/lod/lod_compare.py flags shine.
+case reflections_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_WastelandNV 4 0
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+wait 15
+run player.setpos x 19163
+run player.setpos y 3394
+run player.setpos z 5292
+run player.setangle x 7
+run player.setangle z 295
+wait 4
+shot nv_helios_mirrors_a
+run player.setpos x 18631
+run player.setpos y 3021
+run player.setpos z 5292
+run player.setangle x 7
+run player.setangle z 355
+wait 4
+shot nv_helios_mirrors_b
+run player.setpos x 18201
+run player.setpos y 4201
+run player.setpos z 5292
+run player.setangle x 7
+run player.setangle z 145
+wait 4
+shot nv_helios_mirrors_c
+run player.getpos x
+run player.getpos y
+run player.getangle z
+
+run cow FNV_TheStripWorldNew -1 -1
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -1828
+run player.setpos y -723
+run player.setpos z 1040
+run player.setangle x 4
+run player.setangle z 308
+wait 4
+shot nv_tops_doors_a
+run player.setpos x -2069
+run player.setpos y -820
+run player.setpos z 1040
+run player.setangle x 4
+run player.setangle z 8
+wait 4
+shot nv_tops_doors_b
+run player.setpos x -2130
+run player.setpos y -322
+run player.setpos z 1040
+run player.setangle x 4
+run player.setangle z 158
+wait 4
+shot nv_tops_doors_c
+
+run cow FNV_FreesideWorld -1 -2
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -1260
+run player.setpos y -3991
+run player.setpos z 1130
+run player.setangle x -0
+run player.setangle z 225
+wait 4
+shot nv_traffic_light_no_mask_a
+run player.setpos x -1439
+run player.setpos y -4660
+run player.setpos z 1130
+run player.setangle x -0
+run player.setangle z 345
+wait 4
+shot nv_traffic_light_no_mask_b
+run player.setpos x -1929
+run player.setpos y -4170
+run player.setpos z 1130
+run player.setangle x -0
+run player.setangle z 105
+wait 4
+shot nv_traffic_light_no_mask_c
+
+# A shop door with no planks on it (00123E1F), from left and right of straight on.
+run cow FNV_FreesideWorld -1 -1
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -3014
+run player.setpos y -3159
+run player.setpos z 1025
+run player.setangle x 5
+run player.setangle z 15
+wait 4
+shot nv_freeside_shop_door_a
+run player.setpos x -2928
+run player.setpos y -3125
+run player.setpos z 1025
+run player.setangle x 6
+run player.setangle z 352
+wait 4
+shot nv_freeside_shop_door_b
+
+run coc FNV_TOPSCasino
+ready 120
+settle 4
+wait 3
+run player.setpos x 2454
+run player.setpos y 802
+run player.setpos z 8060
+run player.setangle x 16
+run player.setangle z 180
+wait 4
+shot nv_tops_stools_a
+run player.setpos x 2601
+run player.setpos y 547
+run player.setpos z 8060
+run player.setangle x 16
+run player.setangle z 300
+wait 4
+shot nv_tops_stools_b
+run player.setpos x 2307
+run player.setpos y 547
+run player.setpos z 8060
+run player.setangle x 16
+run player.setangle z 60
+wait 4
+shot nv_tops_stools_c
+run player.additem {FalloutNV.esm:08F216} 1
+run player.equipitem {FalloutNV.esm:08F216}
+run player.cf "Actor.DrawWeapon"
+wait 4
+shot nv_held_revolver_a
+run player.setangle z 60
+wait 3
+shot nv_held_revolver_b
+run player.unequipall
+
+run coc FNV_Gomorrah01
+ready 120
+settle 4
+wait 3
+run player.setpos x 7041
+run player.setpos y 2157
+run player.setpos z 6380
+run player.setangle x 18
+run player.setangle z 180
+wait 4
+shot nv_gomorrah_table_a
+run player.setpos x 7197
+run player.setpos y 1887
+run player.setpos z 6380
+run player.setangle x 18
+run player.setangle z 300
+wait 4
+shot nv_gomorrah_table_b
+run player.setpos x 6885
+run player.setpos y 1887
+run player.setpos z 6380
+run player.setangle x 18
+run player.setangle z 60
+wait 4
+shot nv_gomorrah_table_c
+run player.setpos x 4161
+run player.setpos y 3949
+run player.setpos z 6390
+run player.setangle x 13
+run player.setangle z 180
+wait 4
+shot nv_gomorrah_bar_a
+run player.setpos x 4161
+run player.setpos y 3509
+run player.setpos z 6390
+run player.setangle x 13
+run player.setangle z 0
+wait 4
+shot nv_gomorrah_bar_b
+
+run coc FNV_HooverDamIntOliverArea
+ready 120
+settle 4
+wait 3
+run player.setpos x 927
+run player.setpos y -20434
+run player.setpos z 11780
+run player.setangle x 3
+run player.setangle z 240
+wait 4
+shot nv_dam_office_wall_a
+run player.setpos x 927
+run player.setpos y -20654
+run player.setpos z 11780
+run player.setangle x 3
+run player.setangle z 300
+wait 4
+shot nv_dam_office_wall_b
+run player.setpos x 516
+run player.setpos y -20544
+run player.setpos z 11780
+run player.setangle x 3
+run player.setangle z 90
+wait 4
+shot nv_dam_office_wall_c
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

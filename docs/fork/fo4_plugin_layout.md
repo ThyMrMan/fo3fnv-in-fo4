@@ -850,42 +850,81 @@ Not covered:
   mod holds.
 - A line the mod moves to another topic is edited where it was.
 
-### <a id="changed-scripts"></a>A mod's changed scripts on the master's records (built 2026-11-12, not played)
+### <a id="changed-scripts"></a>A mod's changed scripts (#259, reworked 2026-12-25, not played)
 
-A mod that overrides a master's SCPT but not the records attaching it
-ships its conversion under the master's name (`FALLOUTNV_...`), compiled
-into its own folder, so its `.pex` wins in game. The records stay the
-master plugin's, though, and so does their VMAD with the master version's
-property list. A property only the mod's version declares is never
-filled (None), and one it dropped logs "script no longer contains that
-property". Seen in game 2026-11-12: YUP's
-`VCG01RemoveDocCarebearModeTriggerSCRIPT` gates the eye-adjust flash
-outside Doc Mitchell's house on `GameHour`. FalloutNV.esm's VMAD on the
-trigger's base (ACTI 0011E65F) has no GameHour but still has
-CompanionSuite and the VStreet* properties. So OnTriggerEnter stopped at
-"Cannot call GetValue() on a None object" and the flash never played.
+A mod that changes a master's SCPT ships its conversion under the
+master's name (`FALLOUTNV_...`), so its `.pex` wins in game, on every
+record attaching the script. In FO3/FNV the script holds its own
+references. In Fallout 4 they are on the record, and the record that wins
+is often not this mod's: the master's, or another mod's copy filled for
+the master's version. A link only the changed version has then reads None,
+and one it dropped logs "script no longer contains that property".
 
-`spike.script_overrides` fixes this for every dependent build (any mod
-with masters, DLCs included). Before the compile, `plan` lists the master
-SCPTs the plugin holds whose conversion is in its own scripts folder. It
-then finds every top-level record of the built masters (`--plugin-dirs`,
-in the build's numbering via `built_bytes`) whose VMAD attaches one of
-them (`dangling_scripts.script_spans`: plain scripts, a fragment script,
-a quest's stage script). For each one the plugin does not hold, it
-rebuilds that script's entry:
+- YUP's `VCG01RemoveDocCarebearModeTriggerSCRIPT` gates the eye-adjust
+  flash outside Doc Mitchell's house on `GameHour`, which FalloutNV.esm's
+  trigger does not fill (seen 2026-11-12).
+- Goodies carries its own copy of quest `VNPCFollowers`, filled for New
+  Vegas' script. YUP's newer script ran on it without `VFSSimonREF` and
+  `Ammo5mmRobot`: 122 `Cannot call SimonSearched() on a None object`
+  (seen 2026-12-24).
 
-- a property both versions declare keeps the master's value, matched
-  ignoring case as Papyrus does;
-- a property the mod's version no longer declares goes;
-- a property only it declares is filled by the build
-  (`ObjectScripts.properties(only=)`, so GameHour is Fallout4.esm's).
+Until 2026-12-25 a mod's build wrote an override of every master record
+attaching such a script (885 in YUP) with that script's entry refilled.
+That mended the first case only, as a build cannot see the mods beside it,
+and each override could undo another mod's edit of the same record.
 
-A record whose entry comes out the same is left alone. Those scripts join
-the compile. After `drop_unchanged`, `apply` writes the entry: in place on
-a master record the build still writes, else on the master plugin's own
-copy of the record, kept on its FormID (no new ids, no drift). Records the
-plugin holds already get the mod's script through the normal build.
-Placed references are not scanned: FNV attaches object scripts to bases.
+**Now the script holds what the records can't** (`spike/script_links.py`,
+every dependent build, DLC included). Against the last master holding the
+script:
+
+- A link only the plugin's version declares becomes a read-only property
+  that returns `Game.GetFormFromFile(<id>, "<file>")`, as
+  [topics](fo4_pipeline.md#topic-lookup) already do. The call runs in the
+  script's own time slice (registered `SetCallableFromTasklets`, true, at
+  1.11.240 `0x1124dab`), so it costs no frame. It reaches saves that
+  already ran the script.
+- A link both declare is filled by whichever record wins, as before.
+- A link it dropped stays declared, unused, so the records that fill it
+  bind without a warning.
+- No record is written for the script, and the plugin's own records don't
+  fill the new links either. A plugin on top of this one that changes the
+  script again finds those links unfilled, and looks them up too.
+- `ScriptLinks.find` asks for the forms once the build knows its names,
+  before any record is made: a talk's scene or an item with its mesh is
+  made because a script names it. `write` puts the links in the plugin's
+  converted scripts just before the compile, and the replay manifest keeps
+  them (`links`), so a [scripts replay](#scripts-replay) and a
+  [hotfix](fo4_hotfix.md) give a script converted again the same ones
+  (`relink`).
+
+Every changed script is compiled now. Before, one whose links were the
+same joined the compile only when the plugin held a record attaching it:
+the installed YUP lacks 132 of its 372 such scripts, YUPDate 5 of 12, so
+the master's unfixed version ran.
+
+**Measured** (2026-12-25, converted scripts and installed builds):
+
+| Plugin | Master scripts changed | Adding links | Dropping links |
+|---|---|---|---|
+| YUP | 889 | 471 | 172 |
+| YUPDate | 112 | 75 | 74 |
+| JSawyer Ultimate | 16 | 9 | 5 |
+| Agua Fria | 13 | 11 | 2 |
+| Essential DLC Enhancements | 7 | 7 | 3 |
+| Dead Money | 5 | 2 | 3 |
+| Honest Hearts, Old World Blues | 1 each | 1 each | 1, 0 |
+
+Records of one plugin that attach a script another changes, with neither a
+master of the other: YUPDate beside YUP 75, JSawyer beside YUP 41,
+Essential DLC Enhancements beside YUP 20, The Living Desert beside YUP 6,
+and Dead Money's crafting oven beside Honest Hearts' campfire script.
+
+YUP's links found with the build's own code on scratch copies: 1,404
+looked up, 73 with no form (the installed build fills 32 of them, 28 are
+empty there too, 13 are on scripts no record of it attaches). Of the links
+on scripts its installed records attach, 1,126 name the form the records hold; the 88 others are items,
+which the check stood in ids for, and 4 topics that read old master
+scripts. All 890 changed scripts compile (8 s).
 
 **Census (2026-11-12, exports in `export/`, built masters in the MO2 mods
 folder).** Master SCPTs each mod overrides; master records attaching them,
@@ -905,26 +944,13 @@ by SCRI in the layered export, with how many the mod does not hold itself:
 | Russell, The Living Desert | 1 each | 1 (1) each: NPC_, ACTI |
 | Caravan, Mercenary, Tribal packs; Master Build | 1 each | 1 (0) each: QUST |
 
-The other 15 exported sources override no master SCPT. In FO4 terms the
+The other 15 exported sources override no master SCPT. In FO4 terms a
 scan of YUP's built masters (2.0 s) finds 1,488 records whose VMAD attaches
 one of its 890 scripts: NPC_ 453, MISC 388, ACTI 339, QUST 107, DOOR 95,
 ARMO 42, MGEF 29, CONT 16, TACT 6, TERM 5, WEAP 4, KEYM 3, FURN 1 (a
 creature is an NPC_ there). Those records attach 829 of the 890
 scripts; 474 of them declare a different property list (ignoring case)
 than the master's conversion.
-
-A scratch YUP build (2026-11-12, on the FalloutNV.esm built at b60c5931)
-judged 1,391 attaching records it does not hold. It overrode 885: MISC
-312, NPC_ 260, ACTI 159, DOOR 48, QUST 41, ARMO 36, MGEF 20, TACT 6,
-CONT 1, FURN 1, WEAP 1. It also set the entry in place on 3 master records
-it already wrote. The trigger's ACTI 0211E65F now binds GameHour to
-Fallout4.esm's 00000038, with CompanionSuite and the VStreet* properties
-gone. 12 of its 3,690 scripts did not compile. Two of them,
-GoodspringsRadioScript and NVDLC03StripeWildWastel, are YUP overrides
-this step attaches. Without a compiled `.pex` the master's script still
-runs, so `apply` now leaves a record alone when its script did not
-compile into the build's `Scripts` folder, counted as `changed script left
-to the master (did not compile)`. The scratch build predates that check.
 
 ### <a id="edited-cells"></a>Edited cells outside the region (built 2026-11-10, not played)
 
@@ -1748,7 +1774,7 @@ decides.
   `build_steps.master_scripts_dir` takes the `--scripts` the master's
   build stamp records, else the folder beside, for the compile, the layered
   script reads (`cell._script_dirs`) and the script overrides
-  (`script_overrides.master_source`). The stamp is left out of the
+  (`script_links.ScriptLinks`). The stamp is left out of the
   dependent's record.
 - <a id="owned-lists"></a>**Other plugins' script lists are not inputs
   (fixed 2026-11-13).** Script conversion files each plugin's list of the
@@ -2032,9 +2058,8 @@ folder now falls in the scripts part, so it is no longer a records read. Before 
 `.psc` files among its 583 `made_reads`.
 
 The replay manifest's `scripts` entry keeps what a replay needs: the export, the folder, the scripts the build
-compiled, the built masters, the digests, and whether each changed master script compiled
-([changed scripts](#changed-scripts)). A changed master script that now compiles where it did not, or the other
-way, changes which master records get overridden, so it needs a whole build.
+compiled, the built masters, the digests, and the links its changed master scripts look up
+([changed scripts](#changed-scripts)), given to the scripts converted again before the digests are compared.
 
 A master's converted scripts that changed (`masters.scripts`, the files a dependent compiled against) used to
 make the dependent build whole. Now they add the scripts part instead, and the replay writes the new SHA-1s.
