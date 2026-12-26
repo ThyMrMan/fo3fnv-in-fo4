@@ -102,6 +102,8 @@ as is vanilla's, so it lights nothing by itself.
    in the shine map's alpha, as BC3 or BC7.
 3. **The old games' own height maps** (`_p.dds`), dropped today: 21 in FalloutNV,
    17 in Fallout3, 1 in PointLookout.
-4. **Lamps and glowing fixtures with no light.** This helps without any mod too.
+4. **Lamps and glowing fixtures with no light**
+   ([an optional plugin](fo4_look.md#fixture-lights), not played). This helps
+   without any mod too.
 
 In 2 and 3 the shine map's blue has to stay 0, or ray tracing reads metal.
