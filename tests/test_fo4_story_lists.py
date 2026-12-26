@@ -82,7 +82,7 @@ class Inventory:
     ('PipboyMenu', ['CurrentPage.List_mc.selectedIndex=1', 'CurrentPage.ProcessUserEvent XButton 0']),
     ('ContainerMenu', ['BGSCodeObj.transferItem 1 1 0']), ('BarterMenu', ['BGSCodeObj.transferItem 1 1 0'])])
 def test_offer_gives_away_the_named_row_as_the_menus_button_does(menu, calls):
-    """The Pip-Boy's row is selected and its page's drop button used; the other menus take the row in one call."""
+    """The Pip-Boy: the row selected, then its page drops; the others: one call."""
     bridge = Inventory(['Stealth Boy', 'Sonic Emitter'])
     C.offer(bridge, menu + ' Sonic Emitter')
     assert bridge.calls == ['%s %s' % (menu, call) for call in calls]
