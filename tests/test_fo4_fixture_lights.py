@@ -1,0 +1,161 @@
+"""The Fixture Lights plugin: a light at each lit lamp left without one, and nothing else changed.
+
+See: docs/fork/fo4_look.md#fixture-lights
+"""
+import struct
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from fo4_import import fixture_lights as FL
+from fo4_import.base.install import masters_of
+from fo4_import.base.source_ids import is_light
+from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
+from fo4_import.nif import lit_shapes
+from fo4_import.spike import fixture_rule
+from fo4_import.spike import records as R
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_group, pack_subrecord
+
+LAMP, LIGHT, WORLD, OUTSIDE, SCRIPTED = 0x800, 0x801, 0x802, 0x803, 0x804
+#: Interior cells: ten lit lamps, a lamp alone, then one lamp each that is off, switched, beside a light, following.
+CELLS = {name: 0x900 + i for i, name in enumerate(('lit', 'dark', 'off', 'scripted', 'beside', 'follows'))}
+#: The lamp reference of each cell that has just one, and the exterior's.
+ALONE = {name: 0xA00 + i for i, name in enumerate(('dark', 'off', 'scripted', 'beside', 'follows', 'outside'))}
+PARENT = 0xB00
+
+
+def _text(sig: str, fid: int, **fields) -> str:
+    """One export record; `__` in a field name is its dot."""
+    lines = [f'Signature={sig}', f'FormID={fid:08X}', *(f"{k.replace('__', '.')}={v}" for k, v in fields.items())]
+    return '\n'.join(('---RECORD_BEGIN---', *lines, '---RECORD_END---', ''))
+
+
+def _placed(fid: int, base: int, cell: int, pos: tuple, **fields) -> str:
+    """An export REFR of `base` at `pos` in `cell`."""
+    at = {f'Pos{axis}': v for axis, v in zip('XYZ', pos)} | {f'Rot{axis}': 0.0 for axis in 'XYZ'}
+    return _text('REFR', fid, **{'RecordFlags': 0, 'NAME': f'{base:08X}', 'ParentCELL': f'{cell:08X}'} | at | fields)
+
+
+def _references() -> list:
+    """The export's references: each lamp's light hangs 50 under it."""
+    refs = []
+    for i in range(10):
+        refs += [_placed(0xC00 + i, LAMP, CELLS['lit'], (i * 2000.0, 0.0, 100.0)),
+                 _placed(0xD00 + i, LIGHT, CELLS['lit'], (i * 2000.0, 0.0, 50.0), XRDS__Radius=-300.0)]
+    extra = {'off': {'RecordFlags': 0x800}, 'follows': {'XESP__Reference': f'{PARENT:08X}'}}
+    refs += [_placed(ALONE[name], SCRIPTED if name == 'scripted' else LAMP, CELLS.get(name, OUTSIDE), (0.0, 0.0, 100.0),
+                     **extra.get(name, {})) for name in ALONE]
+    return [*refs, _placed(0xE00, LIGHT, CELLS['beside'], (0.0, 100.0, 100.0))]
+
+
+def _export(folder):
+    """A masterless export with the cells above; its folder."""
+    folder.mkdir()
+    lamp = {'Model__MODL': 'lamp.nif'}
+    files = {'LIGH': [_text('LIGH', LIGHT, EditorID='LampLight', DATA__Radius=512, DATA__Flags=0)],
+             'STAT': [_text('STAT', LAMP, **lamp)], 'ACTI': [_text('ACTI', SCRIPTED, SCRI='00000F00', **lamp)],
+             'CELL': [*(_text('CELL', fid, EditorID=name) for name, fid in CELLS.items()),
+                      _text('CELL', OUTSIDE, ParentWRLD=f'{WORLD:08X}')],
+             'REFR': _references()}
+    for sig, records in files.items():
+        (folder / f'{sig}.txt').write_text('\n'.join(records), encoding='utf-8')
+    (folder / 'meshes').mkdir()
+    (folder / 'meshes' / 'lamp.nif').write_bytes(b'')
+    return folder
+
+
+def _built_refs(name: str) -> bytes:
+    """The built plugin's lamp of cell `name`; one follows its enable parent."""
+    parent = pack_subrecord('XESP', struct.pack('<II', 0x01000000 | PARENT, 0))
+    return R.pack_refr(0x01000000 | ALONE[name], 0x01000000 | LAMP, (0.0, 0.0, 100.0), (0.0, 0.0, 0.0),
+                       persistent=name == 'follows', placement=parent if name == 'follows' else b'')
+
+
+def _built(tmp_path):
+    """The built plugin of _export(): its light, single-lamp interiors and one exterior cell; its path."""
+    writer = FO4PluginWriter(masters=['Fallout4.esm'], is_esm=False)
+    writer.add_record('LIGH', R.pack_ligh(0x01000000 | LIGHT, 'LampLight', (0,) * 6, '',
+                                          (512, (255, 200, 150), 0, 1.0, 90.0, (0.2, 0.3, 0.0)), 1.0))
+    cells = []
+    for name in (n for n in ALONE if n in CELLS):
+        fid, ref = 0x01000000 | CELLS[name], _built_refs(name)
+        cells.append((pack_fo4_record('CELL', fid, 0, pack_subrecord('EDID', name.encode() + b'\0')), fid,
+                      *((ref, b'') if name == 'follows' else (b'', ref))))
+    writer.add_raw_group('CELL', R.pack_interior_cells(cells))
+    world, cell = (struct.pack('<I', 0x01000000 | fid) for fid in (WORLD, OUTSIDE))
+    kids = pack_fo4_record('CELL', 0x01000000 | OUTSIDE, 0, b'') + pack_group(6, cell, pack_group(9, cell, _built_refs('outside')))
+    writer.add_raw_group('WRLD', pack_fo4_record('WRLD', 0x01000000 | WORLD, 0, pack_subrecord('EDID', b'World\0'))
+                         + pack_group(1, world, pack_group(4, bytes(4), pack_group(5, bytes(4), kids))))
+    writer.next_object_id = 0x1000
+    writer.write(str(tmp_path / 'FalloutNV.esm'))
+    return tmp_path / 'FalloutNV.esm'
+
+
+@pytest.fixture
+def made(tmp_path, monkeypatch):
+    """(counts, the Fixture Lights plugin's bytes, a function building it again)."""
+    monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
+    export, plugin = _export(tmp_path / 'FalloutNV'), _built(tmp_path)
+
+    def again() -> tuple:
+        """Build into the same folder."""
+        counts = FL.build(export, plugin, tmp_path / 'out')
+        return counts, (tmp_path / 'out' / 'FalloutNV - Fixture Lights.esl').read_bytes()
+
+    return SimpleNamespace(first=again(), again=again, plugin=plugin)
+
+
+def test_only_dark_steady_lamps_get_a_light(made):
+    """The lone, following and exterior lamps; not the off, scripted or lit ones."""
+    assert +made.first[0] == {'has a light beside it': 11, 'placed disabled': 1, 'may be switched by a script': 1,
+                              'added': 3, 'lights': 3}
+
+
+def test_the_plugin_holds_new_lights_in_copied_cells_and_nothing_else(made):
+    """Its masters end in the built plugin; every reference is its own; each cell and world is the built one's."""
+    data = made.first[1]
+    assert masters_of(data) == ['Fallout4.esm', 'FalloutNV.esm']
+    assert is_light(made.plugin.parent / 'out' / 'FalloutNV - Fixture Lights.esl')
+    found = [(rec.sig, rec.form_id, bytes(rec.body), stack.path()) for rec, stack in walk(data)]
+    assert {f >> 24 for sig, f, _, _ in found if sig == b'REFR'} == {2}
+    owners = {f: body for sig, f, body, _ in found if sig in (b'CELL', b'WRLD')}
+    assert set(owners) == {0x01000000 | f for f in (CELLS['dark'], CELLS['follows'], OUTSIDE, WORLD)}
+    built = {rec.form_id: bytes(rec.body) for rec, _ in walk(made.plugin.read_bytes(), b'CELL', b'WRLD')}
+    assert owners == {f: built[f] for f in owners}
+    assert {sig for sig, *_ in found} == {b'REFR', b'CELL', b'WRLD'}
+    assert [k for sig, _, _, path in found if sig == b'REFR' and path[0] == (0, b'WRLD') for k, _ in path] == [0, 1, 4, 5, 6, 9]
+
+
+def test_a_light_hangs_where_its_twins_do_and_follows_its_lamp(made):
+    """50 under the lamp, the twins' radius (512 - 300) as an offset, the lamp's enable parent and persistence."""
+    refs = [(rec, dict(subrecords(rec.body)), stack.path()[-1]) for rec, stack in walk(made.first[1], b'REFR')]
+    for _, subs, _ in refs:
+        assert struct.unpack('<I', subs[b'NAME'])[0] == 0x01000000 | LIGHT
+        assert struct.unpack_from('<3f', subs[b'DATA']) == pytest.approx((0.0, 0.0, 50.0))
+        assert struct.unpack_from('<f', subs[b'XRDS'])[0] == pytest.approx(-300.0)
+    follows = [(rec, group) for rec, subs, group in refs if b'XESP' in subs]
+    assert [(bool(rec.flags & FL.PERSISTENT), group) for rec, group in follows] == [
+        (True, (8, struct.pack('<I', 0x01000000 | CELLS['follows'])))]
+    assert struct.unpack_from('<I', first_sub(follows[0][0].body, b'XESP'))[0] == 0x01000000 | PARENT
+
+
+def test_a_second_build_is_the_same_file(made):
+    """Same FormIDs, same bytes."""
+    assert made.again()[1] == made.first[1]
+
+
+def _shape(emissive: float, strength: float = 1.0) -> tuple:
+    """(shape, properties) of a lit FNV surface of grey `emissive` colour."""
+    color = SimpleNamespace(r=emissive, g=emissive, b=emissive)
+    shader = SimpleNamespace(shader_flags=SimpleNamespace(sf_external_emittance=0))
+    return None, {'BSShaderPPLightingProperty': shader,
+                  'NiMaterialProperty': SimpleNamespace(emissive_color=color, emit_multi=strength)}
+
+
+def test_a_switched_off_bulb_does_not_glow():
+    """Emissive colour tells a lit bulb from the same lamp switched off."""
+    assert lit_shapes.glows(*_shape(0.6))
+    assert not lit_shapes.glows(*_shape(0.0))
+    assert not lit_shapes.glows(*_shape(0.6, 0.0))
