@@ -24,7 +24,7 @@ run {LonesomeRoad.esm:01009485}.setav health 1000
 wait 1
 run {LonesomeRoad.esm:01009485}.damageav health 700
 wait 3
-run {LonesomeRoad.esm:01009485}.setav Variable04 1
+run {LonesomeRoad.esm:01009485}.setav TES4Variable04 1
 check until 20 {LonesomeRoad.esm:01009485}.GetIsGhost == 1 | issue 425 it starts to burrow, immune
 look {LonesomeRoad.esm:01009485}
 shot nv_tunneler_burrows
@@ -35,7 +35,7 @@ run player.moveto {LonesomeRoad.esm:01009485} 0 300 0
 wait 1
 look {LonesomeRoad.esm:01009485}
 shot nv_tunneler_out
-check until 20 {LonesomeRoad.esm:01009485}.GetAV Aggression >= 1 | issue 425 it is hostile again
+check until 20 {LonesomeRoad.esm:01009485}.GetInFaction FNV_NVDLC04TunnelerFaction == 1 | issue 425 it is a tunneler again, set with its hostility
 check errors 5 @plugin:LonesomeRoad.esm | issue 425 no script errors
 run tgm
 report
