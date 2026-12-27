@@ -1,5 +1,5 @@
 """The faces stage's own FaceGen (--own-facegen): for each NPC the Creation Kit exports (facegeom.exported), our
-FaceGeom NIF (facegeom.build) and face _d, _msn and _s (face_tint) at vanilla's formats and sizes, written where
+FaceGeom NIF (wrap.slid) and face _d, _msn and _s (face_tint) at vanilla's formats and sizes, written where
 the CK's export lands in the mod folder, in facegen_skin's worker pool. An NPC that fails is listed with its error
 instead of stopping the run; the stage gives those NPCs the CK's export (facegen.fallback).
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from fo4_import.face import face_tint, facegeom, own_facegen
+from fo4_import.face import face_tint, facegeom, own_facegen, wrap
 from fo4_import.face.texture import VANILLA_FACE, vanilla_dds
 from fo4_import.pipeline import work_cache
 from fo4_import.pipeline.ran_code import ran_while
@@ -60,7 +60,7 @@ def face_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = 
     if not facegeom.exported(npc, race):
         return None
     stem = f'{form_id:08X}'
-    files = {(own_facegen.GEOM_DIR / plugin / f'{stem}.nif').as_posix(): facegeom.build(src, plugin, form_id)}
+    files = {(own_facegen.GEOM_DIR / plugin / f'{stem}.nif').as_posix(): wrap.slid(src, plugin, form_id)}
     for kind, rgba in face_textures(face_tint.Face(src, npc, race, female), kinds).items():
         files[(own_facegen.FACE_DIR / plugin / f'{stem}_{kind}.dds').as_posix()] = vanilla_dds(rgba, kind)
     return files

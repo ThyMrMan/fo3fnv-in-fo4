@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 
 from fo4_import.face import hair, hair_palette as HP
 from fo4_import.face import reshape as RS
+from fo4_import.face import wrap as WR
 from fo4_import.face.bake import surface
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import file as F
@@ -159,6 +160,36 @@ def test_hair_over_fnvs_skin_is_lifted_over_a_skin_that_bulges_and_no_farther():
     assert heights.min() > ST.GAP / 2 and heights.max() < ST.GAP + 0.1
     inside = points * 7.5 / 8.1
     assert np.allclose(ST.over_skin((inside, surface(inside, up), up), inside, (small, big), 1.0), inside)
+
+
+def test_hair_the_sliders_buried_comes_out_and_its_parts_stay_together(monkeypatch):
+    """A cheek grown 0.2 through a cap in two halves: both end over it, their shared rim in one place; a bare head and
+    one no slider moved are left as they are."""
+    points, tris = _ball(8.1)
+    up = tris[(points[tris][:, :, 2] > 0).all(1)]
+    left = (points[up][:, :, 0].mean(1) < 0)
+    halves = {'Hair': up[left], 'Hairline': up[~left]}
+
+    def head(radius: float) -> SimpleNamespace:
+        """A NIF of a skin of `radius` and both halves."""
+        ball = _ball(radius)
+        return SimpleNamespace(blocks=[('s', ('Skin', *ball)), *(('s', (n, points, t)) for n, t in halves.items())])
+    monkeypatch.setattr(WR.nif_file, 'read', head)
+    monkeypatch.setattr(WR.nif_file, 'write', lambda nif: nif)
+    for name, at in (('positions', 1), ('triangles', 2)):
+        monkeypatch.setattr(WR.bake, name, lambda raw, at=at: raw[at])
+        monkeypatch.setattr(RS, name, lambda raw, at=at: raw[at])
+    monkeypatch.setattr(WR.bake, 'part_shapes', lambda nif: range(3))
+    monkeypatch.setattr(WR.bake, 'shape_name', lambda nif, i: nif.blocks[i][1][0])
+    monkeypatch.setattr(WR.bake, 'with_positions', lambda raw, moved: (raw[0], moved, raw[2]))
+    hairs, skin = frozenset(halves), frozenset({'Skin'})
+    hair, line = (raw[1] for _, raw in WR.covered(8.0, 8.2, hairs, skin).blocks[1:])
+    for moved, half in ((hair, up[left]), (line, up[~left])):
+        assert np.linalg.norm(surface(moved, half)[0], axis=1).min() > 8.2
+    rim = np.intersect1d(up[left], up[~left])
+    assert len(rim) and np.allclose(hair[rim], line[rim])
+    assert WR.covered(8.0, 8.2, frozenset(), skin) == 8.2
+    assert np.allclose(WR.covered(8.0, 8.0, hairs, skin).blocks[1][1][1], points)
 
 
 def test_doubled_hair_cards_keep_a_facing():
