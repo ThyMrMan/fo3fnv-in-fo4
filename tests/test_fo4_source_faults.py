@@ -67,16 +67,31 @@ def _builder(tmp_path, monkeypatch, convert):
     return builder
 
 
-def test_a_build_meets_a_missing_model_and_an_undefined_motion_system_finishes_and_lists_both(tmp_path, monkeypatch):
-    """An item's missing model and a static whose rigid body has motion system 205 are both left out of their
-    records, counted, and listed by file; the static is left out as a base with no mesh is."""
-    builder = _builder(tmp_path, monkeypatch, lambda *_: CO._motion(205))
+def _unreadable(*_):
+    """A converter whose mesh has a fault of its own."""
+    raise SF.SourceFault(None, 'not a NIF')
+
+
+@pytest.mark.parametrize('motion, mass, want', [(7, 0.0, 7), (4, 9.0, 4), (205, 0.0, 7), (154, 24.5, 7)])
+def test_a_body_whose_motion_havok_does_not_define_is_fixed(motion, mass, want):
+    """Autumn Leaves' filled bookcases; a phantom has no motion at all.
+    See: docs/fork/fo4_pipeline.md#undefined-motion
+    """
+    body = SimpleNamespace(motion_system=motion, mass=mass, num_constraints=0, havok_col_filter=SimpleNamespace(layer=4))
+    assert CO.motion_system(body) == want and CO.moves(body) == (want == 4)
+    assert CO.motion_system(SimpleNamespace()) is None
+
+
+def test_a_build_meets_a_missing_model_and_a_bad_mesh_finishes_and_lists_both(tmp_path, monkeypatch):
+    """An item's missing model and a static whose mesh has a fault are both left out of their records, counted,
+    and listed by file; the static is left out as a base with no mesh is."""
+    builder = _builder(tmp_path, monkeypatch, _unreadable)
     assert builder.mesh('clutter\\gone.nif') == ('', None)
     assert builder.record(0x1000, 'STAT', {'FormID': '00001000', 'Model.MODL': 'bad.nif'}) is None
     assert builder.weapon_mesh('bad.nif', {}) == ('', None) and builder.weapons == set()
     lines = SF.report()
     assert any('gone.nif: missing model' in line for line in lines)
-    assert any(str(builder.export_dir / 'meshes' / 'bad.nif') in line and 'motion system 205' in line
+    assert any(str(builder.export_dir / 'meshes' / 'bad.nif') in line and 'not a NIF' in line
                for line in lines)
     assert lines[-1] == 'source faults: 2'
     assert builder.counts['STAT left out for its mesh (a source fault)'] == 1

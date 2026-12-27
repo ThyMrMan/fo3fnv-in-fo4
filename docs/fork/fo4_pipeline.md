@@ -2889,6 +2889,17 @@ FNV's Broc Flower and White Horse Nettle plants had a dynamic physics body
     an animated node.
   - A mesh whose bodies are all still drops BSX Dynamic.
 
+<a id="undefined-motion"></a>**Bodies with an undefined motion system (not built).**
+Some mods' meshes carry motion systems 154 or 205, which Havok does not define: 12 filled bookcases in Autumn
+Leaves, 118 meshes of The Frontier, one of NVMIM. We left all of them out of the game.
+- **Why.** Their `bhkRigidBody` holds one float more than FNV's, a 1.0 before the friction, in a block of the same
+  236 bytes. Every field after it sits 4 bytes late, so the motion byte is the first of the penetration depth:
+  0.15 is `9A 99 19 3E` (154) and 0.1 is `CD CC CC 3D` (205).
+- **What FNV does.** It reads the same bytes. Its loader (`0x00c8d510`) lowers a motion of 5 or more by two, and
+  the switch that gives a body its motion class (`0x00c9ce00`) has no case for the result.
+- **Ours.** `collision.motion_system` reads such a body as fixed. A fixed body uses none of the other late fields.
+  The bookcase's 100 books, which hold a mass, stay on their shelves.
+
 <a id="actors-on-the-ground"></a>**Actors on the ground (built 2026-10-16, played 2026-10-21).**
 FNV's records place some actors slightly below the landscape, and FNV set
 them on the ground as they loaded. FO4 places an actor where its record

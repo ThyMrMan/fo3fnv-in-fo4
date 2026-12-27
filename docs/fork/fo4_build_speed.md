@@ -155,7 +155,8 @@ should match that.
   report lists every fault by file. Nothing else is caught: a bug in our code
   still stops the build.
 - **Covered by it:** a missing model (Willow), a Havok motion system outside
-  the defined values (the overlay, where one mesh failed 13 GB of output),
+  the defined values (the overlay, where one mesh failed 13 GB of output;
+  read as fixed [since](fo4_pipeline.md#undefined-motion)),
   and a collision node whose name matches no node (`elric.graft`; its error
   does not name the mesh today).
 - **Assets are found the way New Vegas finds them.** The pre-order pack
@@ -1144,11 +1145,8 @@ What its builds found:
 - **Fixed:**
   - gun parts under nested nodes (`gun._shape_parents`);
   - a receiver of a radio station with no free frequency (`Radio.receiver`).
-- **Open: 118 meshes with unset Havok fields.** Their bodies carry motion
-  system 205 or 154, quality 61 and deactivators 204 (`CC`/`CD`, MSVC's fill
-  for uninitialized memory) on massless static bodies. `collision._motion`
-  faults them, so these statics are left out. The fix to try is to read a
-  massless body with an undefined motion system as fixed.
+- **Fixed (not built): 118 meshes with an undefined motion system** (205 or 154) were left out. Their bodies
+  hold one float more than FNV's, and are now fixed ([why](fo4_pipeline.md#undefined-motion)).
 - **Fixed (2026-11-11): the overlay check's memory.** On
   `tfssspacestationext.nif` (61 MB), the distance test asked for 3.88 GiB
   per 256-point chunk over its 677,436 triangles
