@@ -174,8 +174,9 @@ def record_sliders(npc: facegeom.Rec, p: slider_fit.Problem) -> tuple:
 
 def refit_face(face: Face) -> tuple:
     """(FormID, new sculpt values {region: controls}, new weights in the record's MSDK order, rms miss of the
-    export) of the face refitted to its target moved by the CK export's miss.
-    See: docs/fork/fo4_facegen_plan.md#own-stage
+    export) of the face refitted to its target moved by the CK export's miss, values rounded as the records
+    stage rounds them (slider_fit.as_stored).
+    See: docs/fork/fo4_facegen_plan.md#slider-places
     """
     p = slider_fit.problem(face.female)
     npc = facegeom.npc_face(_worker['src'], _worker['plugin'], face.form_id)[0]

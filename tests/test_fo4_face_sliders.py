@@ -2,13 +2,14 @@
 patches and hair morph copying."""
 
 import struct
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 from asset_convert.character.facegen_tri import TriFile
 from asset_convert.texture.image_transcode import encode_dds
-from fo4_import.face import hair, hair_morphs, npc_skin, presets, proportions, slider_fit
+from fo4_import.face import facegeom, hair, hair_morphs, npc_skin, presets, proportions, sculpt, slider_fit
 from fo4_import.spike import facegen_skin
 from fo4_import.spike.face_fit import record_subrecords
 from record_convert.base.plugin_reader import subrecords
@@ -135,6 +136,48 @@ def test_slider_and_tone_patches_write_in_place():
     out = dict((t, bytes(raw[a:a + n])) for t, a, n in subs)
     assert struct.unpack('<7f', out[b'FMRS'][:28]) == tuple(range(7)) and np.isclose(struct.unpack('<f', out[b'MSDV'])[0], 0.3)
     assert struct.unpack('<4f', out[b'QNAM']) == (0.25, 0.5, 1.0, 1.0) and out[b'TEND'][1:4] == bytes([50, 100, 200])
+
+
+def _refitted(monkeypatch, noise: float) -> bytes:
+    """An NPC_ record as the refit of one face patches it, its solver's answer off by `noise`."""
+    values = np.array([[0.0, 0.3, -0.2, 0.12344, 0.0, 0.59, 0.1], [0.0, 0.25, 0.0, 0.0, -0.6, 0.0, 0.0]])
+    solved = proportions.Fit(values + noise, [(11, 0, 0.3 + noise)], np.zeros(2), np.zeros(16))
+    record = _record(('MSDK', struct.pack('<2I', 11, 12)), ('MSDV', bytes(8)), ('FMRI', struct.pack('<I', 5)),
+                     ('FMRS', bytes(36)), ('FMRI', struct.pack('<I', 6)), ('FMRS', bytes(36)))
+    subs = record_subrecords(record, 0, len(record) - 24)
+    npc = facegeom.Rec('p.esp', b'NPC_', [(t, bytes(record[a:a + n])) for t, a, n in subs])
+    with monkeypatch.context() as patch:
+        for where, name, value in ((facegeom, 'npc_face', (npc,)), (facegen_skin, 'npc_head', (None,)),
+                                   (slider_fit, 'problem', _slider_problem()), (slider_fit, 'target', np.zeros(2)),
+                                   (slider_fit, 'measured', np.zeros(2)), (proportions, 'unmaxed_fit', solved)):
+            patch.setattr(where, name, lambda *_, value=value: value)
+        patch.setattr(facegen_skin, 'nif_path', lambda face: Path(__file__))
+        patch.setattr(facegen_skin, '_worker', {'src': None, 'plugin': 'p.esp', 'export': None})
+        _, rows, weights, _ = facegen_skin.refit_face(facegen_skin.Face(0x801, 'a', False, False))
+    facegen_skin.slider_edit(rows, weights)(record, subs)
+    return bytes(record)
+
+
+def test_solver_noise_never_reaches_a_refitted_record(monkeypatch):
+    """An answer off in its last places writes the exact answer's bytes.
+
+    See: docs/fork/fo4_facegen_plan.md#slider-places
+    """
+    exact = _refitted(monkeypatch, 0.0)
+    assert {_refitted(monkeypatch, noise) for noise in (5.1e-16, -5.1e-16, 1.2e-13, -1.2e-13)} == {exact}
+    assert _refitted(monkeypatch, 2e-4) != exact
+
+
+def test_the_refit_rounds_as_the_records_stage_does(monkeypatch):
+    """fit() and refit() of one solver answer hold the same values, to PLACES."""
+    solved = proportions.Fit(np.full((2, 7), -0.123456), [(11, 0, 0.234567)], np.zeros(2), np.zeros(16))
+    monkeypatch.setattr(slider_fit, 'problem', lambda female: _slider_problem())
+    monkeypatch.setattr(slider_fit, 'target', lambda p, head: np.zeros(2))
+    monkeypatch.setattr(proportions, 'unmaxed_fit', lambda *_: solved)
+    morphs, picks, _ = slider_fit.fit(False, None)
+    again = slider_fit.refit(_slider_problem(), np.zeros(2), {11})
+    assert again.sculpt[0, 0] == -0.1235 and picks == ((11, 0.2346),) == tuple((k, v) for k, _, v in again.presets)
+    assert morphs == sculpt.face_morphs([5, 6], again.sculpt)
 
 
 def test_a_part_vertex_on_a_head_point_takes_its_morph():
