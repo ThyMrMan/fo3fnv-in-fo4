@@ -448,6 +448,13 @@ built. The cell argument is the DLC's own interior.
   and 165 REFR. `FO4PluginWriter.raw_groups` and `patch_groups` let it prune
   those groups like nested records: a game cell or worldspace heading a kept
   ref stays as the game's own copy. A masterless build never calls it.
+- <a id="world-bounds"></a>**An overridden world keeps its size (#492, not
+  built).** The last plugin's world record wins, bounds (`NAM0`/`NAM9`)
+  included. Ours held the area of the cells that plugin touches, so Zeta gave
+  the Capital Wasteland one cell and Honest Hearts the Mojave one. Automatron,
+  Far Harbor, Nuka-World and Vault-Tec all repeat the Commonwealth's whole
+  -96..96. The bounds now cover every cell the world has in the layered
+  source. What play showed of the small ones is not known.
 - <a id="dlc-stale-ids"></a>**A master ledger id the master no longer holds.**
   A game ledger keeps every id an earlier game build derived, including ones
   for records it no longer writes: `FNV AMMO 1469274`

@@ -98,6 +98,15 @@ def drop_land() -> None:
     _LAND.clear()
 
 
+def _bounds(grids) -> tuple:
+    """A world's (NAM0, NAM9): the south-west and north-east corners of all its cells `grids`, built here or not.
+    See: docs/fork/fo4_plugin_layout.md#world-bounds
+    """
+    xs, ys = [x for x, _ in grids], [y for _, y in grids]
+    return (struct.pack('<2f', min(xs, default=0) * CELL_UNITS, min(ys, default=0) * CELL_UNITS),
+            struct.pack('<2f', (max(xs, default=-1) + 1) * CELL_UNITS, (max(ys, default=-1) + 1) * CELL_UNITS))
+
+
 class Exterior:
     """The FNV cells, land and references of one rectangle of a worldspace's cells (or all of them); `refs` lists
     every reference placed, `locations` its spike.locations.Locations once made."""
@@ -111,9 +120,10 @@ class Exterior:
         cells = [r for r in export_records(export_dir, 'CELL')
                  if r.get('ParentWRLD') == self.world['FormID']]
         self.persistent_cell = next(r['FormID'] for r in cells if int(r['RecordFlags']) & PERSISTENT)
-        self.cells = {grid: r for r, grid in ((r, (int(r['XCLC.X']), int(r['XCLC.Y']))) for r in cells
-                                              if 'XCLC.X' in r and not int(r['RecordFlags']) & PERSISTENT)
-                      if _within(*grid, lo, hi) or grid in extra}
+        grids = {(int(r['XCLC.X']), int(r['XCLC.Y'])): r for r in cells
+                 if 'XCLC.X' in r and not int(r['RecordFlags']) & PERSISTENT}
+        self.bounds = _bounds(grids)
+        self.cells = {grid: r for grid, r in grids.items() if _within(*grid, lo, hi) or grid in extra}
         self.own = own = {r['FormID']: grid for grid, r in self.cells.items()}
         self.by_cell = {grid: [] for grid in self.cells}
         self.persistent, shown_far = [], imposters().keys() - kept_imposters(export_dir)
@@ -223,7 +233,7 @@ class Exterior:
 
     def _world(self, builder, fid: int) -> bytes:
         """The WRLD record: FNV's name, encounter zone, location, climate (weathers.py), water types, world map
-        (_world_map) and the block's bounds, the Commonwealth's settings."""
+        (_world_map) and the whole world's bounds, the Commonwealth's settings."""
         template = next(r for r, _ in walk(builder.fo4, b'WRLD') if r.form_id == WORLD_TEMPLATE)
         kept = {t: d for t, d in subrecords(template.body) if t in WORLD_COPIED}
         fnv_climate = climate(builder, int(self.world.get('CNAM.Climate', '0'), 16))
@@ -233,9 +243,6 @@ class Exterior:
         kept.update(builder.placeable_water.world(self.world))
         kept.update(_world_map(self.world, self.export_dir, builder.data_dir))
         kept = self._parented(builder, kept)
-        xs, ys = [g[0] for g in self.cells], [g[1] for g in self.cells]
-        bounds = (struct.pack('<2f', min(xs) * CELL_UNITS, min(ys) * CELL_UNITS),
-                  struct.pack('<2f', (max(xs) + 1) * CELL_UNITS, (max(ys) + 1) * CELL_UNITS))
         subs = pack_subrecord('EDID', f'{self.fo4_edid}\0'.encode())
         subs += pack_subrecord('FULL', (self.world.get('FULL', self.world['EditorID']) + '\0').encode('cp1252'))
         zone = builder.zones.get(int(self.world.get('XEZN.EncounterZone', '0'), 16), 0)
@@ -243,8 +250,8 @@ class Exterior:
         subs += pack_subrecord('XLCN', struct.pack('<I', self.locations.root))
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in (b'WNAM', b'PNAM') if t in kept)
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in WORLD_COPIED[:-2] if t in kept)
-        subs += pack_subrecord('DATA', kept[b'DATA']) + pack_subrecord('NAM0', bounds[0])
-        subs += pack_subrecord('NAM9', bounds[1]) + pack_subrecord('ZNAM', struct.pack('<I', music_of(builder).world(int(self.world['FormID'], 16))))
+        subs += pack_subrecord('DATA', kept[b'DATA']) + pack_subrecord('NAM0', self.bounds[0])
+        subs += pack_subrecord('NAM9', self.bounds[1]) + pack_subrecord('ZNAM', struct.pack('<I', music_of(builder).world(int(self.world['FormID'], 16))))
         subs += pack_subrecord('XWEM', kept[b'XWEM']) if b'XWEM' in kept else b''
         return pack_fo4_record('WRLD', fid, 0, subs)
 
