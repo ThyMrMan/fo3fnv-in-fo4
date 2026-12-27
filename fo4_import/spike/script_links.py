@@ -13,7 +13,7 @@ See: docs/fork/fo4_plugin_layout.md#changed-scripts
 import re
 from pathlib import Path
 
-from fo4_import.pipeline.export_index import Layered, own_records
+from fo4_import.pipeline.export_index import Layered, export_records
 from fo4_import.spike.script import prefix
 from script_convert.constants import papyrus_script_name, source_name
 from script_convert.topic_lookup import FILE, ID, TopicForm, topic_property
@@ -82,7 +82,7 @@ class ScriptLinks:
         self.builder, self.compared, self.forms = builder, {}, {}
         self.folders = [Path(f) for f in scripts_dir.folders] if isinstance(scripts_dir, Layered) else []
         names = (papyrus_script_name(rec.get('EditorID', ''), prefix()) for rec in
-                 (own_records(export_dir, 'SCPT') if self.folders else ())
+                 (export_records(export_dir, 'SCPT') if self.folders else ())
                  if not builder.ids.is_own(int(rec['FormID'], 16)))
         self.changed = sorted({name for name in names if (self.folders[0] / f'{name}.psc').exists()})
 

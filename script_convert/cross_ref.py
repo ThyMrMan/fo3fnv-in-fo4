@@ -539,7 +539,7 @@ class CrossRefGraph:
                 for start in range(0, size, _SCAN_CHUNK_BYTES):
                     jobs.append((fpath, sig,
                                  start, min(start + _SCAN_CHUNK_BYTES, size)))
-                    remaps.append(rekeys.get(d))
+                    remaps.append((rekeys.get(d), d == dirs[-1]))
 
         if workers is None:
             workers = worker_count()
@@ -552,9 +552,13 @@ class CrossRefGraph:
                 self._merge_scans(ex.map(_scan_range, jobs), remaps)
 
     def _merge_scans(self, results, remaps: list) -> None:
-        """Fold the scan results in job order (last wins), master ids restated."""
-        for out, remap in zip(results, remaps):
-            self._merge_scan(_rekey_scan(out, remap) if remap else out)
+        """Fold the scan results in job order (last wins), each with its (id restatement, whether the plugin's own)."""
+        for out, (remap, is_own) in zip(results, remaps):
+            out = _rekey_scan(out, remap) if remap else out
+            if is_own:
+                self.rescripted.update({fid: self.record_scri[fid] for fid, scri in out['record_scri'].items()
+                                        if self.record_scri.get(fid, scri) != scri})
+            self._merge_scan(out)
 
     def _merge_scan(self, out: dict):
         """Fold one scan-range result (see _scan_range) into this graph."""
@@ -588,6 +592,11 @@ class CrossRefGraph:
     @functools.cached_property
     def actor_karma(self) -> dict:
         """{FO3/FNV NPC_ or CREA FormID: its record's karma}, filled by _merge_scan."""
+        return {}
+
+    @functools.cached_property
+    def rescripted(self) -> dict:
+        """{record the plugin gives another script: its masters' SCRI} (_merge_scans)."""
         return {}
 
     @functools.cached_property
@@ -1105,6 +1114,23 @@ class CrossRefGraph:
             scan(sctx)
         _scan_plugin_result_scripts(export_dir, scan)
         return found
+
+    def reads_rescripted(self, source: str) -> bool:
+        """Whether script `source` reads or writes, as `Owner.var`, a variable that both the script `rescripted` took
+        from Owner (or its base) and the one the plugin gives it declare.
+
+        See: docs/commentary/script_convert.md#rescripted-readers
+        """
+        def declared(scri: str) -> dict:
+            """The variables script `scri` declares."""
+            return self.script_all_vars.get(self.script_formid_to_edid.get(scri, '').lower(), {})
+
+        for owner, var in set(_OWNER_VAR_RE.findall(_strip_comments(source).lower())):
+            fid = self.edid_to_formid.get(owner, '')
+            host = fid if fid in self.rescripted else self.record_base.get(fid, '')
+            if host in self.rescripted and all(var in declared(scri) for scri in (self.rescripted[host], self.record_scri[host])):
+                return True
+        return False
 
     def is_remote_ref_var(self, owner_edid: str, var_name: str) -> bool:
         """Whether owner_edid's script declares `var_name` a `ref` that holds a reference."""

@@ -193,6 +193,20 @@ def chain_records(export_dir: str, by_type: dict, sigs: tuple) -> dict:
     return {sig: [*(r for m in masters for r in m[sig]), *by_type.get(sig, ())] for sig in sigs}
 
 
+def master_readers(own: list, chain: list, xref: CrossRefGraph) -> list:
+    """The masters' SCPT records, among `chain`, that the plugin (its SCPT records: `own`) does not change but that
+    read a variable of a record it gives another script; ids as the plugin numbers them.
+
+    See: docs/commentary/script_convert.md#rescripted-readers
+    """
+    if not xref.rescripted:
+        return []
+    mine = {rec.get('EditorID', '').lower() for rec in own}
+    latest = {rec.get('EditorID', '').lower(): rec for rec in chain}
+    return [{**rec, 'FormID': xref.edid_to_formid.get(name, rec['FormID'])} for name, rec in latest.items()
+            if name not in mine and xref.reads_rescripted(rec.get('SCTX', ''))]
+
+
 def service_menu_topics(by_type: dict) -> dict:
     """DIAL FormID -> service menu name: the service-typed menu topics, and on Fallout 4 the GAME_TOPICS."""
     games = GAME_TOPICS if is_fallout4() else {}
