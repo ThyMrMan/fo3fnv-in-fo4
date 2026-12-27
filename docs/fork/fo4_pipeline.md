@@ -6942,6 +6942,23 @@ base is in the same plugin, 31 start disabled: Anchorage 26 (the
 `mySelf = Self` ambushers), Point Lookout 4, FalloutNV.esm 1
 (`VHDChumScript`).
 
+<a id="maybe-unset"></a>**A ref set only inside an `If` may be None too
+([#399](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/399)).** Honest
+Hearts' `NVDLC02EncCodeHolderScript` and `NVDLC02EveCodeHolderScript` fill
+`rActor01` to `rActor09` for as many actors as the encounter has, and the
+clean-up disables all nine: 144 or 288 "Cannot call Disable() on a None
+object" lines, in 11 of 114 test runs. New Vegas is silent and runs the
+lines after it ([above](#unset-ref-engine)).
+
+So a command called through a ref that the script assigns only inside an
+`If` or a loop, and that nothing before it has set or tested, is emitted
+inside `If <ref>`. The call did nothing on None, so play is the same. A
+condition or an assignment reading through such a ref is left as it was: a
+failed read already gives 0 in Papyrus, so only its log line is left. It covers 643 commands in 102
+scripts: FalloutNV.esm 94/15, Dead Money 39/3, Honest Hearts 60/5, Old World
+Blues 43/4, Lonesome Road 164/6, Fallout3.esm 69/20, Anchorage 11/5, The Pitt
+4/1, Broken Steel 57/16, Point Lookout 1/1, Zeta 101/26. Not played.
+
 The same sweep's other start-up error: a bare `Activate` with no action
 ref. The GECK's Activate uses the caller's own action ref, and "if the
 calling reference doesn't have an ActionRef, the object won't be

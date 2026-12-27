@@ -125,3 +125,33 @@ def test_an_if_with_an_else_runs_the_else_while_the_ref_is_unset(monkeypatch, tm
     out = lines(converted(monkeypatch, graph(tmp_path), source))
     at = out.index(f'If (mySelf && {DISABLED})')
     assert out[at + 1:at + 7] == ['If mySelf', 'mySelf.Disable()', 'EndIf', 'Else', 'EnableNoWait()', 'EndIf']
+
+
+MAYBE_SET = ('scn T\nref actor1\nref actor2\nshort n\nshort done\nbegin OnTriggerEnter Player\n'
+             '  if n >= 1\n    set actor1 to GetLinkedRef\n    actor1.Enable\n  endif\n'
+             '  if n == 5\n    set n to 0\n  elseif n == 6\n    actor1.Disable\n    actor2.Disable\n    set done to 1\n'
+             '  endif\nend\n')
+
+
+def test_a_command_through_a_ref_set_only_in_an_if_is_guarded(monkeypatch, tmp_path):
+    """The clean-up's Disable waits for its ref, the lines after it run, and the call right after the Set stays as is.
+
+    See: docs/fork/fo4_pipeline.md#maybe-unset
+    """
+    out = lines(converted(monkeypatch, graph(tmp_path), MAYBE_SET))
+    at = out.index('If actor1')
+    assert out[at + 1:at + 3] == ['actor1.Disable()', 'EndIf'] and out.count('If actor1') == 1
+    assert out[at + 3] == 'actor2.Disable()'
+    assert out[at + 4].startswith('done = 1')
+
+
+def test_a_ref_already_tested_is_not_guarded_again(monkeypatch, tmp_path):
+    """A command inside an If that tests its ref keeps the script's own test."""
+    source = MAYBE_SET.replace('elseif n == 6', 'elseif actor1 != 0')
+    assert 'If actor1' not in lines(converted(monkeypatch, graph(tmp_path), source))
+
+
+def test_a_ref_set_on_every_run_is_not_guarded(monkeypatch, tmp_path):
+    """A ref some block sets outside any If keeps its calls as they are."""
+    source = MAYBE_SET.replace('  if n >= 1\n', '  set actor1 to GetSelf\n  if n >= 1\n')
+    assert 'If actor1' not in lines(converted(monkeypatch, graph(tmp_path), source))
