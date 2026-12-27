@@ -630,6 +630,16 @@ after that. Master Build's 93 take 35 s the first time.
 - A corner moves 0.5 units at most, and a spot whose skin faces another way is
   left alone. Without that, corners by the ears flew off by up to 14 units.
 - A reshaped head does the same again after it takes FNV's shape.
+- **So does a head its sliders moved** (`wrap.slid`, #421, 2026-12-26, not yet
+  played). The sliders move cheek and hair by slightly different amounts, and
+  the cheek hid the tips of Benny's sideburns. Hair that stood within 0.6 units
+  of the skin and ended up under it: Benny 5.4%, Ashur's hairline 15.4%, his
+  goatee 6.6%, Elder Lyons' beard 3.2%, now 0.2% at most.
+  In a sample of 50 heads a game, every kind of person included, more than 1%
+  was under on 8% in FNV and 18% in FO3; the worst is now 0.3%. It adds about
+  0.2 s a head, once: the finished head is kept.
+- All of a person's hair and beard parts are lifted as one, so the
+  [hairline](#own-hair-edge) stays on the hair it borders.
 - FNV doubles its hair cards, one facing each way. Their normals canceled out
   when a reshaped head was lit again, and the hair went dark.
   `reshape.one_way` counts each pair once.

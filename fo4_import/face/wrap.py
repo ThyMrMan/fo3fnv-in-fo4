@@ -207,20 +207,33 @@ def _reshaped(rest: bytes, moves: np.ndarray, features: Features) -> bytes:
     return nif_file.write(nif)
 
 
-def covered(rest: bytes, shaped: bytes, features: Features) -> bytes:
-    """FaceGeom NIF `shaped` with its hair and beards over its skin wherever they are on the head `rest`.
-    See: docs/fork/fo4_facegen_plan.md#hair-over-skin
+def covered(rest: bytes, shaped: bytes, hairs: frozenset, skin: frozenset) -> bytes:
+    """FaceGeom NIF `shaped` with its `hairs` (shape names) over its `skin` wherever they are on the head `rest`, all
+    lifted as one, so parts that meet stay together. See: docs/fork/fo4_facegen_plan.md#hair-over-skin
     """
     was, nif = nif_file.read(rest), nif_file.read(shaped)
-    named = {i: bake.shape_name(nif, i) for i in bake.head_shapes(nif)[0]}
-    skins = tuple(Skin.of((points, tris, bake.surface(points, tris))) for points, tris in (
-        whole(n, [i for i, name in named.items() if name in features.skin]) for n in (was, nif)))
-    for i in (i for i, name in named.items() if name in features.hairs):
+    named = {i: bake.shape_name(nif, i) for i in bake.part_shapes(nif)}
+    worn, under = ([i for i, name in named.items() if name in names] for names in (hairs, skin))
+    if not worn or not under:
+        return shaped
+    skins = tuple(Skin.of((points, tris, bake.surface(points, tris))) for points, tris in (whole(n, under) for n in (was, nif)))
+    (there, tris), now = whole(was, worn), whole(nif, worn)[0]
+    points, at = over_skin((there, bake.surface(there, tris), tris), now, skins, 1.0), 0
+    for i in worn:
         kind, raw = nif.blocks[i]
-        there, tris = bake.positions(was.blocks[i][1]), bake.triangles(raw).astype(np.int64)
-        points = over_skin((there, bake.surface(there, tris), tris), bake.positions(raw), skins, 1.0)
-        nif.blocks[i] = kind, bake.with_positions(raw, points)
+        count = len(bake.positions(raw))
+        nif.blocks[i], at = (kind, bake.with_positions(raw, points[at:at + count])), at + count
     return nif_file.write(nif)
+
+
+def slid(src: facegeom.Sources, plugin: str, form_id: int) -> bytes:
+    """The FaceGeom NIF of NPC `form_id` (local id) of `plugin`, its hair and beard as far over the skin as before its
+    sliders moved both. See: docs/fork/fo4_facegen_plan.md#hair-over-skin
+    """
+    npc, race, female, _ = facegeom.npc_face(src, plugin, form_id)
+    hairs, skin = (facegeom.part_names(src, npc, race, female, kinds) for kinds in (HAIRS, SKIN))
+    rest, shaped = (facegeom.build(src, plugin, form_id, moved) for moved in (False, True))
+    return covered(rest, shaped, hairs, skin)
 
 
 def heads(rest: bytes, fnv: FnvHead, features: Features) -> tuple:
@@ -230,4 +243,4 @@ def heads(rest: bytes, fnv: FnvHead, features: Features) -> tuple:
     points, _, tris = bake.face_shape(rest)
     average, own = wrapped(points, tris.astype(np.int64), bake.eye_centre(nif, features.eyes), fnv)
     first, second = (_reshaped(rest, to - points, features) for to in (average, own))
-    return first, relit(covered(rest, second, features), rest)
+    return first, relit(covered(rest, second, features.hairs, features.skin), rest)

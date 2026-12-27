@@ -241,9 +241,14 @@ def shape_name(nif, index: int) -> str:
     return nif.strings[struct.unpack_from('<i', nif.blocks[index][1], 0)[0]]
 
 
+def part_shapes(nif) -> list:
+    """The indices of a FaceGeom NIF's head part shapes."""
+    return [i for i, (kind, _) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape']
+
+
 def head_shapes(nif) -> tuple:
-    """(indices of a FaceGeom NIF's head part shapes, the face's index)."""
-    shapes = [i for i, (kind, _) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape']
+    """(part_shapes, the index of the face among them), of an adult person's head."""
+    shapes = part_shapes(nif)
     return shapes, next(i for i in shapes if shape_name(nif, i) in FACE_PARTS)
 
 
