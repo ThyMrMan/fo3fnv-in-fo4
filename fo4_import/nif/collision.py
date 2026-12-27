@@ -18,7 +18,6 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
-from fo4_import.base.source_fault import SourceFault
 from fo4_import.nif import fnv_file
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.file import NifFile
@@ -58,8 +57,8 @@ STAIRS = {0: 2519395573, 2: 1340314491, 3: 2534329404, 4: 2926148967, 5: 3236651
 STAIRS_OF = {MATERIALS[base]: pair for base, pair in STAIRS.items()}
 #: FNV motion systems as Havok 2014's, which Elric reads; keyframed is fixed unless its node keeps its animation.
 MOTIONS = {0: 0, 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 6: 5, 7: 5, 8: 6, 9: 7}
-#: FNV's keyframed motion system and Havok 2014's, for a body on a node that keeps its animation.
-FNV_KEYFRAMED, KEYFRAMED = 6, 4
+#: FNV's keyframed motion system and Havok 2014's, for a body on a node that keeps its animation; FNV's fixed one.
+FNV_KEYFRAMED, KEYFRAMED, FNV_FIXED = 6, 4, 7
 #: Havok 2014's fixed motion; FNV's collision layer that collides with nothing (NONCOLLIDABLE).
 FIXED, NONCOLLIDABLE = 5, 15
 #: FNV constraint -> (descriptor, body A's vectors then pivot, body B's, then angles), in FO4's (Havok 2010) order.
@@ -128,12 +127,20 @@ def triangle_materials(shape, n: int) -> list:
     return [material(parts[o].material.material) for o in owners]
 
 
+def motion_system(body) -> 'int | None':
+    """FNV `body`'s motion system, fixed for a value Havok does not define; None for a phantom.
+    See: docs/fork/fo4_pipeline.md#undefined-motion
+    """
+    motion = getattr(body, 'motion_system', None)
+    return motion if motion is None or motion in MOTIONS else FNV_FIXED
+
+
 def moves(body) -> bool:
     """Whether FNV body `body` moves: not still; collidable or constrained.
     See: docs/fork/fo4_pipeline.md#still-bodies
     """
     held = body.havok_col_filter.layer != NONCOLLIDABLE or body.num_constraints > 0
-    return body.motion_system not in STILL_MOTIONS and held
+    return motion_system(body) not in STILL_MOTIONS and held
 
 
 def havok_filter(f, moving: bool = False) -> bytes:
@@ -334,7 +341,7 @@ def both_sides(soup: tuple, body) -> tuple:
 
 def two_sided(body) -> bool:
     """Whether FNV `body` is fixed or keyframed: its mesh gets both sides."""
-    return getattr(body, 'motion_system', None) in STILL_MOTIONS
+    return motion_system(body) in STILL_MOTIONS
 
 
 def _tri_key(tri) -> tuple:
@@ -392,13 +399,6 @@ def _rigid_body(blocks: _Blocks, body, node) -> 'int | None':
     return None if shape is None else _body_block(blocks, shape, body, baked)
 
 
-def _motion(fnv: int) -> int:
-    """MOTIONS[`fnv`]; SourceFault for one Havok does not define."""
-    if fnv not in MOTIONS:
-        raise SourceFault(None, f'Havok motion system {fnv} is not defined')
-    return MOTIONS[fnv]
-
-
 def _body_block(blocks: _Blocks, shape: int, body, baked: bool, filt: bytes = None) -> int:
     """FNV `body` around block `shape` with the 2014 body info; lengths scaled, inertia by the square; its
     filter, or `filt`.
@@ -420,7 +420,8 @@ def _body_block(blocks: _Blocks, shape: int, body, baked: bool, filt: bytes = No
     info += struct.pack('<12f', *(t * SCALE * SCALE for t in tensor)) + struct.pack('<4f', *_vec(body.center))
     info += struct.pack('<9f', body.mass, body.linear_damping, body.angular_damping, 1.0, body.friction, 0.0,
                         body.restitution, body.max_linear_velocity, body.max_angular_velocity)
-    motion = KEYFRAMED if blocks.animated and body.motion_system == FNV_KEYFRAMED else _motion(body.motion_system)
+    fnv = motion_system(body)
+    motion = KEYFRAMED if blocks.animated and fnv == FNV_KEYFRAMED else MOTIONS[fnv]
     motion = motion if moves(body) or motion == KEYFRAMED else FIXED
     info += struct.pack('<4Bff4xBBHBBBBB3x', motion, body.deactivator_type, body.solver_deactivation, 0,
                         body.penetration_depth * SCALE, 1.0, body.collision_response, 0,
@@ -549,7 +550,7 @@ def _stair_ramps(nif: NifFile, owners: list, root_index: int, node_flags: int, f
     """
     soups, ramps = {}, []
     for index, co, node, scale in owners:
-        motion = co.body.motion_system
+        motion = motion_system(co.body)
         if not is_mesh(co.body.shape) or motion not in STILL_MOTIONS or (motion == FNV_KEYFRAMED and id(node) in kept):
             continue
         soups[id(co.body)] = soup = _mesh_soup(co.body, node, fnv_root, scale, False)
