@@ -15,7 +15,7 @@ py -3.14 -m fo3fnv_export -f FalloutNV.esm DeadMoney.esm   # records and archive
 py -3.14 -m fo3fnv_export -f FalloutNV.esm --records-only
 py -3.14 -m fo3fnv_export -f FalloutNV.esm --archives-only
 py -3.14 -m fo3fnv_export -f Fallout3.esm --data-dir "<game>/Data"
-py -3.14 -m fo3fnv_export --import-mod <archive|folder>    # register a mod
+py -3.14 -m fo3fnv_export --import-mod <archive|folder>    # register a mod; list its patches after it
 py -3.14 -m fo3fnv_export --list-mods                      # names, and what each ships
 py -3.14 -m fo3fnv_export --remove-mod <plugin>
 ```

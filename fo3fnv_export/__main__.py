@@ -2,7 +2,7 @@
 
     py -3.14 -m fo3fnv_export -f FalloutNV.esm [DeadMoney.esm ...] [--data-dir <game>/Data]
     py -3.14 -m fo3fnv_export -f FalloutNV.esm --records-only
-    py -3.14 -m fo3fnv_export --import-mod <archive|folder>
+    py -3.14 -m fo3fnv_export --import-mod <archive|folder> [its patches, in install order ...]
     py -3.14 -m fo3fnv_export --list-mods
 
 A plugin is read from its imported mod, else --data-dir, else a Data folder the registry knows, else the installed
@@ -122,7 +122,9 @@ def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(prog='python -m fo3fnv_export', description=__doc__.split('\n')[0])
     what = ap.add_mutually_exclusive_group(required=True)
     what.add_argument('-f', '--files', nargs='+', metavar='PLUGIN', help='Plugins to export')
-    what.add_argument('--import-mod', metavar='SOURCE', help='Import a mod archive (.zip/.7z/.rar) or mod folder')
+    what.add_argument('--import-mod', metavar='SOURCE', nargs='+',
+                      help='Import a mod archive (.zip/.7z/.rar) or mod folder; several: one mod in several downloads, '
+                           'in install order')
     what.add_argument('--list-mods', action='store_true', help='List the known Data folders and imported mods')
     what.add_argument('--remove-mod', metavar='PLUGIN', help="Delete an imported mod's export and registry entry")
     part = ap.add_mutually_exclusive_group()

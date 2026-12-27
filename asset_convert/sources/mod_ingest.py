@@ -193,6 +193,14 @@ def _is_simple_package(frags: list) -> bool:
     return first in DATA_DIRS
 
 
+def _is_installed(frags: list) -> bool:
+    """Whether one member is a plugin, an archive or an asset lying where the game's own Data folder has it."""
+    first = frags[0].lower()
+    if len(frags) == 1:
+        return first.endswith((*PLUGIN_EXTS, '.bsa'))
+    return first in bsa_extract.ASSET_CATEGORIES
+
+
 def _is_subpackage(frags: list) -> bool:
     """Whether one member puts its top-level folder inside a sub-package.
 
@@ -231,8 +239,12 @@ def _find_payload_root(member_paths):
 
     payload_roots is [] for "archive root", else the forward-slash prefixes
     whose contents make up the payload: one `Data` folder, or every
-    sub-package of a complex BAIN archive.
+    sub-package of a complex BAIN archive. A root that is itself an installed
+    mod wins over a `Data` folder below it.
+    See: docs/commentary/asset_convert_mod_ingest.md#payload-roots
     """
+    if any(_is_installed(path.split('/')) for path in member_paths):
+        return [], []
     candidates = {}
     for path in member_paths:
         parts = path.split('/')
@@ -809,6 +821,54 @@ def ingest(path, export_dir, plugin_members=None, keep_archive=True,
 
 
 # ---------------------------------------------------------------------------
+#  A mod's name, and a mod in several downloads
+# ---------------------------------------------------------------------------
+
+def labeled(man: ArchiveManifest, label: str) -> ArchiveManifest:
+    """`man`, its label now `label` ('' leaves it)."""
+    if label and label != man.label:
+        man.path = man.path.with_name(label if man.is_folder else label + man.path.suffix)
+    return man
+
+
+def own_label(man: ArchiveManifest, export_dir) -> str:
+    """`man`'s label, or '<label> (<first plugin>)' when that name's export folder is another mod's: one that has
+    plugins and shares none with `man`.
+    See: docs/commentary/asset_convert_mod_ingest.md#same-named-mods
+    """
+    label = man.label.lower()
+    held = {str(name).lower() for row in source_registry.load(export_dir).get('sources', {}).values()
+            if str(row.get('group_label')).lower() == label for name in row.get('group_plugins') or ()}
+    mine = [Path(p).name for p in man.plugins]
+    if not mine or not held or held & {name.lower() for name in mine}:
+        return man.label
+    return f'{man.label} ({mine[0]})'
+
+
+def ingest_stack(paths: list, export_dir, log=print, label: str = '', **options) -> dict:
+    """Import `paths`, one mod's downloads in install order, as one mod named `label` (default the first's own_label):
+    a later one's files replace an earlier one's. `options` and the answer are ingest's.
+    See: docs/commentary/asset_convert_mod_ingest.md#several-downloads
+    """
+    with tempfile.TemporaryDirectory(prefix='tesconv_stack_') as tmp:
+        merged = Path(tmp) / 'merged'
+        merged.mkdir()
+        for number, path in enumerate(paths):
+            man, layer = inspect(path), Path(tmp) / str(number)
+            label = label or man.label
+            log(f'  Layer {number + 1}: {Path(path).name}, {man.summary()}')
+            layer.mkdir()
+            _stage(path, layer, man, log)
+            _overlay(layer, merged)
+        man = labeled(inspect(merged), label)
+        results = ingest(merged, export_dir, log=log, manifest=labeled(man, own_label(man, export_dir)), **options)
+    for name in results:
+        source_registry.put(export_dir, name, {**source_registry.get(export_dir, name), 'stacked': list(map(str, paths)),
+                                               'archive_original': str(paths[0])})
+    return results
+
+
+# ---------------------------------------------------------------------------
 #  Capabilities — which pipeline steps this mod can actually run
 # ---------------------------------------------------------------------------
 
@@ -896,8 +956,11 @@ def reingest(plugin, export_dir, log=print, force=False,
     if not entry:
         raise IngestError(f'{plugin} is not an imported mod')
 
+    if entry.get('stacked'):
+        return ingest_stack(entry['stacked'], export_dir, log=log, force=force, plugin_members=entry['group_plugins'],
+                            label=entry['group_label'])
     src = _reimport_source(export_dir, plugin, entry)
-    man = inspect(src)
+    man = labeled(inspect(src), entry.get('group_label') or '')
     if subpackages is None:
         subpackages = entry.get('subpackages')
     if subpackages is not None:

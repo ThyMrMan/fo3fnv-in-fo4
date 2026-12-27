@@ -18,6 +18,7 @@ from asset_convert.sources import archive
 from asset_convert.sources import bsa_extract
 from asset_convert.sources import mod_ingest
 from asset_convert.sources import source_registry
+from fo3fnv_export import mods
 
 
 # ---------------------------------------------------------------------------
@@ -698,3 +699,53 @@ def test_a_master_inside_a_group_folder_still_resolves(tmp_path):
         assert os.path.isfile(os.path.join(root, 'sources.json')), start
         found = master_export_dir(root, 'MyMod.esp')
         assert os.path.isdir(found), f'{start}: master not found at {found}'
+
+
+# ---------------------------------------------------------------------------
+#  Several downloads of one mod, and two mods with one name
+# ---------------------------------------------------------------------------
+
+def test_an_installed_root_beats_an_option_folder(tmp_path):
+    """The files at the top are the mod, not the option folders below them."""
+    arc = _zip(tmp_path / 'mod.zip', {'textures/a.dds': b'D', 'Darker/Data/textures/a.dds': b'X'})
+    assert mod_ingest.inspect(arc).payload_root == []
+
+
+def _folder(root, files):
+    """Folder `root` holding `files` ({path: bytes})."""
+    for name, data in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes(data)
+    return root
+
+
+def test_a_patch_is_laid_over_its_main_file(tmp_path):
+    """Main file and patch import as one mod: every file kept, the patch's own winning, each by its own layout."""
+    main = _folder(tmp_path / 'Vault 691-19433-v1', {'V.esm': _tes4_plugin_bytes(), 'meshes/a.nif': b'A',
+                                                     'textures/t.dds': b'OLD'})
+    patch = _zip(tmp_path / 'Vault 691 Scrubbed-25283.zip', {
+        'Data/V.esm': _tes4_plugin_bytes(('Fallout3.esm',)), 'Data/textures/t.dds': b'NEW'})
+    exp = tmp_path / 'export'
+    mod_ingest.ingest_stack([main, patch], exp, log=lambda *a: None)
+    root = source_registry.asset_root(exp, 'V.esm')
+    assert root.name == 'Vault 691'
+    assert ((root / 'meshes/a.nif').read_bytes(), (root / 'textures/t.dds').read_bytes()) == (b'A', b'NEW')
+    assert source_registry.plugin_binary(exp, 'V.esm').read_bytes() == _tes4_plugin_bytes(('Fallout3.esm',))
+    (main / 'meshes/a.nif').write_bytes(b'AGAIN')
+    mod_ingest.reingest('V.esm', exp, log=lambda *a: None)
+    assert (root / 'meshes/a.nif').read_bytes() == b'AGAIN'
+    assert source_registry.get(exp, 'V.esm')['stacked'] == [str(main), str(patch)]
+
+
+def test_two_mods_of_one_name_keep_their_own_files(tmp_path):
+    """The second gets a folder of its own, at every import; an update sharing a plugin keeps the folder."""
+    exp = tmp_path / 'export'
+    exp.mkdir()
+    first = _folder(tmp_path / 'nv/Goodies', {'Goodies.esp': _tes4_plugin_bytes(), 'meshes/a.nif': b'NV'})
+    other = _folder(tmp_path / 'fo3/Goodies-25239', {'Goodies.esm': _tes4_plugin_bytes(), 'meshes/a.nif': b'FO3'})
+    for source in (first, other, other, first):
+        assert mods.import_source([str(source)], str(exp), None, True) == 0
+    mod_ingest.reingest('Goodies.esm', exp, log=lambda *a: None, force=True)
+    names = [source_registry.asset_root(exp, plugin) for plugin in ('Goodies.esp', 'Goodies.esm')]
+    assert [root.name for root in names] == ['Goodies', 'Goodies (Goodies.esm)']
+    assert [(root / 'meshes/a.nif').read_bytes() for root in names] == [b'NV', b'FO3']
