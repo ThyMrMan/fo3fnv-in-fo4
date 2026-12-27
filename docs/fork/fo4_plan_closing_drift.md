@@ -67,7 +67,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Gap | Kind | Group |
 |---|---|---|
 | 14 guns with no third-person animation (built 2026-11-30, not played; 8 laser guns' first person and 2 launchers' third were dead) | built | [G7](#g7) |
-| Melee and unarmed play FO4's moves; three unarmed special moves approximate (built 2026-11-30, not played) | FO4's | [G7](#g7), [G9](#g9) |
+| Melee and unarmed play FO4's moves | FNV's clips and unarmed special moves built, not played ([clips](fo4_combat_feel.md#attack-clips)); swings on the move are FO4's in third person | [G7](#g7), [G9](#g9) |
 | Weapon-out ambient idles | not converted | [G7](#g7) |
 | Super mutants wear FNV's armor over FO4's body | FO4's | [G7](#g7), last |
 | 7 creature idle markers empty (protectrons, Mr. Gutsy) | not converted | [G6](#g6) with robot rigs |
@@ -80,7 +80,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 
 | Gap | Kind | Group |
 |---|---|---|
-| About 21 perk effects: attack speed, aiming speed, Run 'n Gun, Long Haul, unarmed specials, Miss Fortune, equip speed | built 2026-11-30, not played: attack speed, Run 'n Gun, Long Haul, Miss Fortune, three unarmed moves. Left: equip speed, Scribe Counter | [G9](#g9), attack speed [G12](#g12) |
+| About 21 perk effects: attack speed, aiming speed, Run 'n Gun, Long Haul, unarmed specials, Miss Fortune, equip speed | built 2026-11-30, not played: attack speed, Run 'n Gun, Long Haul, Miss Fortune, the unarmed special moves. Left: equip speed | [G9](#g9), attack speed [G12](#g12) |
 | Defender DT perks (Stonewall, Hit the Deck) on another tab | built 2026-11-30, not played | [G10](#g10) |
 | 38 of 105 challenges: damage dealt, hits by body part, criticals, cripples, knockdowns, barter and healing totals | built 2026-11-30, not played: 36 of them (2 left: disintegrations, dismembered limbs) | [G9](#g9) (totals), [G11](#g11) (hits) |
 | Companion wheel (wait, follow distance, aggression, ranged or melee, inventory, stimpak) | FO4's | [G13](#g13) |
@@ -355,8 +355,8 @@ Planned:
   FO4's cone of fire ([spread](fo4_perks.md#move-spread)), not iron sights; Long
   Haul is FO4's own `FastTravelOverEncumbered`
   ([stat abilities](fo4_perks.md#stat-abilities));
-- three unarmed moves, approximate
-  ([moves](fo4_perks.md#unarmed-moves)); Scribe Counter left out; Miss
+- the unarmed special moves, approximate
+  ([moves](fo4_perks.md#unarmed-moves)); Miss
   Fortune is a roll on a V.A.T.S. hit
   ([Miss Fortune](fo4_pipeline.md#miss-fortune));
 - 7 total challenges ([totals](fo4_pipeline.md#challenges-totals)): barter,
@@ -539,9 +539,9 @@ in a variable, and one that returns a value.
 
 None of it is played in full. Beyond play testing:
 
-- **Not started:** [G13](#g13) companion wheel; [G7](#g7) steps 3 to 5
-  (melee and unarmed clips, weapon-out idles, super mutants' own rig; the
-  melee [holds](fo4_gun_hold_viewer.md#melee-first-run) are fixed); the
+- **Not started:** [G13](#g13) companion wheel; [G7](#g7) steps 4 and 5
+  (weapon-out idles, super mutants' own rig; step 3's
+  [clips](fo4_combat_feel.md#attack-clips) are built); the
   [crafting menu](fo4_crafting_plan.md#recommendation);
   [TTW](fo4_fo3_plan.md#ttw).
 - **Built in part:** battle music and imagespace intro sounds

@@ -6,8 +6,9 @@
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
 // player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
 // towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), XP for
-// disarming a mine (mine_xp.cpp), lockpicking, hacking and pickpocketing by skill (locks.cpp), and casino chips and
-// Caravan money skipping the Barter skill factor (barter.cpp). The item condition API, the Pip-Boy, the
+// disarming a mine (mine_xp.cpp), lockpicking, hacking and pickpocketing by skill (locks.cpp), casino chips and
+// Caravan money skipping the Barter skill factor (barter.cpp), and New Vegas's unarmed special moves shown with their
+// own animations (unarmed_moves.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -333,6 +334,18 @@ UInt32 WeaponState(const Actor *actor);
 
 // Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
 bool HookKnockdowns();
+
+// ---- Unarmed special moves (unarmed_moves.cpp; issue #109) ----
+
+// Hook hkbClipGenerator::activate (vtable 0x263DD38 slot 7 = 0x263DD70, orig 0x14AE9E0) to swap the player's
+// unarmed attack clip binding when Legion Assault, Ranger Takedown, Khan Trick or Scribe Counter applies.
+bool HookUnarmedMoves();
+
+// Resolve the four FNV unarmed special move perks from FalloutNV.esm once the game loads.
+void ResolveUnarmedMoves();
+
+// Record a blocked hit against the player for Scribe Counter's counter-attack window.
+void NotePlayerBlockHit();
 
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 

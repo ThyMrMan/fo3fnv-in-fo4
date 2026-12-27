@@ -84,12 +84,15 @@ def additive_race(edid: str, head_from: list, entries: list, target: int = SUPER
     return out
 
 
-def write_mutant_subgraphs(builder, guns) -> None:
+def write_mutant_subgraphs(builder, guns, extra: 'dict | None' = None) -> None:
     """Write the additive race mapping FNV weapons' keywords to super mutant behaviour (none without one). A DLC's
-    build maps only its own guns' keywords; the vanilla ones are the base game's (as spike.guns.write_subgraphs)."""
+    build maps only its own guns' keywords; the vanilla ones are the base game's (as spike.guns.write_subgraphs).
+    `extra`: additional {own: old} replaced keywords (e.g. converted melee/unarmed classes)."""
     writer, built = builder.writer, builder.built
     own = (lambda kw: kw >> 24 == writer.own_index) if built else (lambda kw: True)
     replaced = {new: old for made in guns.converted.values() for old, new in made.replaces.items() if own(new)}
+    if extra:
+        replaced.update({new: old for new, old in extra.items() if own(new)})
     races = {r.form_id: list(subrecords(r.body)) for r, _ in walk(builder.fo4, b'RACE')
              if r.form_id in (SUPER_MUTANT, HUMAN_SUBGRAPHS)}
     entries = mutant_entries(weapon_entries(races[SUPER_MUTANT]), keyword_classes(replaced, builder.keywords,

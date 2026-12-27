@@ -1,0 +1,153 @@
+"""Melee and unarmed clip specs, class selection, injured-folder ordering, bare unarmed, and super mutant mapping."""
+
+import collections
+import struct
+from types import SimpleNamespace
+
+import numpy as np
+
+from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from fo4_import.base.writer import pack_fo4_record
+from fo4_import.havok.melee_clips import (ANIMS, SPEC_1HM, SPEC_2HM, SPEC_H2H, SPEC_H2H_3, SPEC_H2H_5, insert_folders,
+                                          over_aim, planned_names, traded)
+from fo4_import.spike.melee_anims import KEYWORD_SITE, UNARMED_HUMAN, MeleeAnims, spec_of, swings
+from fo4_import.spike.mutant_subgraphs import keyword_classes
+from record_convert.base.plugin_reader import first_sub, walk
+from record_convert.base.writer import pack_subrecord
+
+
+def _rec(anim_type: int, attack_anim: int = 255) -> dict:
+    """Minimal FNV WEAP dict with FalloutAnimType and AttackAnim."""
+    return {'DNAM.FalloutAnimType': anim_type, 'DNAM.AttackAnim': attack_anim}
+
+
+def _plugin(records: list) -> bytes:
+    """Pack a tiny Fallout4.esm-shaped plugin holding `records` grouped by signature."""
+    by_sig = collections.defaultdict(list)
+    for sig, raw in records:
+        by_sig[sig].append(raw)
+    body = b''.join(struct.pack('<4sI4sI8x', b'GRUP', 24 + sum(len(r) for r in rs), sig.encode(), 0) + b''.join(rs)
+                    for sig, rs in by_sig.items())
+    return pack_fo4_record('TES4', 0, 0, b'') + body
+
+
+def test_spec_of_maps_every_melee_and_unarmed_class_and_excludes_rippers():
+    """1HM default swings, 2HM including Chainsaw/Thermic Lance, H2H default/gauntlet/power-fist, Rippers excluded."""
+    assert spec_of(_rec(1, 255)) is SPEC_1HM
+    assert spec_of(_rec(1, 26)) is SPEC_1HM
+    assert spec_of(_rec(1, 80)) is None and not swings(_rec(1, 80))
+    assert spec_of(_rec(2, 255)) is SPEC_2HM
+    assert spec_of(_rec(2, 80)) is SPEC_2HM
+    assert spec_of(_rec(2, 86)) is SPEC_2HM
+    assert spec_of(_rec(0, 255)) is SPEC_H2H
+    assert spec_of(_rec(0, 38)) is SPEC_H2H_3
+    assert spec_of(_rec(0, 50)) is SPEC_H2H_5
+    assert spec_of(_rec(5, 255)) is None
+
+
+def test_insert_folders_keeps_injured_folders_ahead_of_fnv_folders():
+    """Plain entries put FNV folders first; injured entries keep Injured folders ahead so crippled arms stay intact."""
+    plain = ['Actors\\Character\\Animations\\1HM', 'Actors\\Character\\Animations\\Paired']
+    assert insert_folders(plain, ['Actors\\FNV\\Character\\Animations\\1HM'])[0].endswith('\\1HM')
+    injured = ['Actors\\Character\\Animations\\1HM\\Injured\\Left', 'Actors\\Character\\Animations\\1HM']
+    out = insert_folders(injured, ['Actors\\FNV\\Character\\Animations\\1HM'])
+    assert out == ['Actors\\Character\\Animations\\1HM\\Injured\\Left', 'Actors\\FNV\\Character\\Animations\\1HM',
+                   'Actors\\Character\\Animations\\1HM']
+
+
+def test_planned_names_cover_both_views_and_inherit_base_h2h_clips():
+    """1HM/2HM/H2H map both views; H2H_3 and H2H_5 override attacks while inheriting base H2H clips."""
+    for spec in (SPEC_1HM, SPEC_2HM, SPEC_H2H):
+        third, first = planned_names(spec, 0), planned_names(spec, 1)
+        assert {'idle', 'sneakidle', 'equip', 'unequip', 'block', 'recoilright', 'attackstandinga',
+                'attackstandingpower', 'walkforward', 'walkforwardrelaxed'} <= set(third)
+        assert {'idle', 'equip', 'unequip', 'block', 'recoilright', 'attacka', 'attackb',
+                'attackpowerstanding', 'runforward'} <= set(first)
+    assert planned_names(SPEC_H2H, 0)['killmovestomp'] == 'h2hstomp'
+    assert planned_names(SPEC_H2H, 0)['attack180behind'] == 'h2hattackcustom1power'
+    assert planned_names(SPEC_H2H, 0)['attackparalyzingpalm'] == 'h2hattackcustom2power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland'] == 'h2hattackcustom4power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland2'] == 'h2hattackcustom5power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland3'] == 'h2hcounter'
+    assert planned_names(SPEC_H2H, 1)['attackonrecoil'] == 'h2hattackcustom1power'
+    assert planned_names(SPEC_H2H, 1)['attackripper'] == 'h2hattackcustom2power'
+    assert planned_names(SPEC_H2H, 1)['attackripperstart'] == 'h2hattackcustom4power'
+    assert planned_names(SPEC_H2H, 1)['attackripperstop'] == 'h2hattackcustom5power'
+    assert planned_names(SPEC_H2H, 1)['attackblockbash'] == 'h2hcounter'
+    h3_third, h5_first = planned_names(SPEC_H2H_3, 0), planned_names(SPEC_H2H_5, 1)
+    assert h3_third['attackstandinga'] == 'h2hattack3_a' and h3_third['idle'] == 'h2haim'
+    assert h5_first['attacka'] == 'h2hattack5_a' and h5_first['block'] == 'mtblockidle'
+
+
+def test_mutant_subgraphs_maps_traded_2hm_and_unarmed_keywords():
+    """FNV_Anims2hmWeapon maps to Anims2hmWideWeapon and FNV_AnimsUnarmed maps to AnimsUnarmed on SuperMutantRace."""
+    kws = {'Anims2hmWeapon': 0xA7C45, 'Anims2hmWideWeapon': 0xEB4A2, 'AnimsUnarmed': 0x2405E}
+    replaced = {0x01000801: 0xA7C45, 0x01000802: 0x2405E}
+    mapped = keyword_classes(replaced, kws, vanilla=False)
+    assert mapped[0x01000801] == 0xEB4A2
+    assert mapped[0x01000802] == 0x2405E
+
+
+def test_melee_anims_keeps_1hm_formid_key_and_overrides_bare_unarmed_only_on_base_builds():
+    """1HM keeps its derive_formid key; base builds override UnarmedHuman (0xC2C27), DLCs do not; a template without
+    the class's keyword (a sledge on Anims2hmWideWeapon) makes no record."""
+    kws = {ANIMS: 0x23465, 'Anims2hmWeapon': 0xA7C45, 'AnimsUnarmed': 0x2405E}
+    kywd_recs = [('KYWD', pack_fo4_record('KYWD', fid, 0, pack_subrecord('TNAM', struct.pack('<I', 1))))
+                 for fid in kws.values()]
+    bare = ('WEAP', pack_fo4_record('WEAP', UNARMED_HUMAN, 0,
+                                    pack_subrecord('KWDA', struct.pack('<2I', 0x2405E, 0x5240E))))
+    fo4 = _plugin(kywd_recs + [bare])
+    derived, added = [], []
+
+    class _Writer:
+        def derive_formid(self, site, key):
+            derived.append((site, key))
+            return 0x01000900 + len(derived)
+
+        def add_record(self, sig, raw):
+            added.append((sig, raw))
+
+    class _FakeClips:
+        def add(self, old, own, spec):
+            return {'idle': spec.cls}
+
+    builder = SimpleNamespace(writer=_Writer(), fo4=fo4, keywords=kws, built=False,
+                              counts=collections.Counter(), export_dir='export/FalloutNV.esm')
+    anims = MeleeAnims(builder, SimpleNamespace(gun_clips=lambda: None))
+    anims._clips = _FakeClips()
+    assert anims.keywords(_rec(2), {b'KWDA': struct.pack('<I', 0xEB4A2)}) == {} and not derived and not added
+    anims.keywords(_rec(1, 255), {b'KWDA': struct.pack('<I', 0x23465)})
+    assert derived[0] == (KEYWORD_SITE, ANIMS)
+    anims._write_bare_unarmed()
+    weaps = [raw for sig, raw in added if sig == 'WEAP']
+    assert len(weaps) == 1
+    assert struct.unpack_from('<I', weaps[0], 12)[0] == UNARMED_HUMAN
+    ids = struct.unpack('<2I', first_sub(weaps[0][24:], b'KWDA'))
+    assert ids[0] == anims.own['AnimsUnarmed'] and ids[1] == 0x5240E
+    builder.built = True
+    anims._write_bare_unarmed()
+    assert len([raw for sig, raw in added if sig == 'WEAP']) == 1
+
+
+def test_traded_replaces_target_keyword_in_place():
+    """traded() swaps old for own in matching entries and drops others."""
+    entries = [{'target': [1, 2], 'paths': ['a']}, {'target': [3], 'paths': ['b']}]
+    assert traded(entries, 2, 99) == [{'target': [1, 99], 'paths': ['a']}]
+    assert sum(1 for _ in walk(_plugin([]), b'KYWD')) == 0
+
+
+def _clip(frames: int, **bones) -> DecodedClip:
+    """A clip of `frames`, each of `bones` a track whose x counts up from the number given."""
+    times = np.arange(frames) / 30.0
+    tracks = [BoneTrack(bone=b, translations=np.array([(x + f, 0.0, 0.0) for f in range(frames)]))
+              for b, x in bones.items()]
+    return DecodedClip(name='c', duration=float(times[-1]), cycle_type=2, frequency=1.0, times=times, tracks=tracks)
+
+
+def test_a_swing_without_fingers_keeps_the_aims_grip():
+    """A bone only the aim keys is held at the aim's first pose; the swing's own bones and both sources stay."""
+    clip, aim = _clip(4, Hand=10), _clip(2, Hand=50, Finger=7)
+    made = {t.bone: t for t in over_aim(clip, aim).tracks}
+    assert made['Hand'] is clip.tracks[0] and len(clip.tracks) == 1
+    assert made['Finger'].translations[:, 0].tolist() == [7, 7, 7, 7] and made['Finger'].rotations is None
+    assert len(aim.tracks[1].translations) == 2

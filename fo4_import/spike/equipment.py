@@ -495,9 +495,9 @@ class Equipment:
             body = pack_string_subrecord('EDID', name) + b''.join(
                 pack_subrecord('LNAM', struct.pack('<I', fid)) for fid in sorted(self.by_anim[kind]))
             self.builder.writer.add_record('FLST', pack_fo4_record('FLST', self.anim_list(name), 0, body))
-        self.guns.write_subgraphs()
         self.melee.write()
-        write_mutant_subgraphs(self.builder, self.guns)
+        self.guns.write_subgraphs()
+        write_mutant_subgraphs(self.builder, self.guns, self.melee.replaced)
 
     def _weapon_route(self, rec: dict) -> tuple:
         """(entry, choose()'s answer or None) of FNV WEAP `rec` by its route (weapon_routes), recorded there: a gun
@@ -561,7 +561,7 @@ class Equipment:
         data, own = self._gun(fnv, rec, template, dnam) if is_gun else (self._thrown(rec, template, dnam), None)
         marks = self.builder.type_keywords.of(fnv) + self.weight_speed.keywords(float(rec.get('DATA.Weight', 0) or 0))
         data[b'DNAM'], data[b'CRDT'] = bytes(dnam), crdt
-        data.update(self.melee.keywords(rec, template))
+        data.update({} if fnv in self.gear.made else self.melee.keywords(rec, template))
         if dnam[DNAM_ANIM] == ANIM_GUN and len(template.get(b'WAMD', b'')) == 4:
             aim = self.aims.of(fnv, rec['EditorID'], struct.unpack('<I', template[b'WAMD'])[0])
             data[b'WAMD'] = struct.pack('<I', aim)

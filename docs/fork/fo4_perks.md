@@ -552,20 +552,20 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,
 [spread](#move-spread)), Long Haul (51, [stat abilities](#stat-abilities)),
 weapon condition (68) and casings (57). Left: equip speed (38, Quick Draw);
-Jury Rigging (48); two unarmed special attacks (63, 65; Scribe Counter's
-64; the others are [moves](#unarmed-moves)); detection and spotting (69-71,
-companion perks); V.A.T.S. helper chance (67). Miss Fortune (41) is
+Jury Rigging (48); detection and spotting (69-71,
+companion perks); V.A.T.S. helper chance (67). The unarmed special attacks
+(61, 62, 64 to 66) are [moves](#unarmed-moves); 63 has no perk. Miss Fortune (41) is
 [F3NV_Challenges'](fo4_pipeline.md#miss-fortune). Two need nothing: See
 Enemy Health (47, FO4 always shows it) and weapon strength requirements (53,
 FO4 has none).
 
 <a id="unarmed-moves"></a>**Unarmed special moves (built 2026-11-30, not
 played; approximate).** `unarmed_moves.py`. FNV swaps the power attack's
-animation for the move's. FO4 has no such animations, so the move's effect
-is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
+animation for the move's. The player gets those clips too (below); the move's
+effect is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
 weapon (FO4's `WeaponTypeUnarmed`, which the fists carry, or FNV's Unarmed
 skill keyword) power attacks while moving the move's way:
-- Legion Assault (61), forward, and Khan Trick (66), left or right: FO4's
+- Legion Assault (61), forward, and Khan Trick (65 right, 66 left): FO4's
   own stagger (`PerkStagger` 0x1D33D6);
 - Ranger Takedown (62), backward: FO4's `ParalyzeEffect` (0x18526E) for 2
   seconds, which drops the target (2 is FNV's knockdown spell duration).
@@ -574,8 +574,17 @@ skill keyword) power attacks while moving the move's way:
 `IsPowerAttacking` the power attack test: Fallout4.esm's
 `MeleeBackwardPowerAttack` (3), `MeleeRightPowerAttack` (2),
 `MeleeLeftPowerAttack__` (4), and `IronFist03`. Whether the direction still
-reads as the attack lands is the thing to check. Not built: Scribe Counter
-(64, a standard attack out of a block reaction), 63 and 65.
+reads as the attack lands is the thing to check. `havok/melee_clips.py` writes
+FNV's five special clips (`h2hattackcustom1power`, `2power`, `4power`, `5power`,
+`h2hcounter`) into unused `MeleeBehavior.hkx` slots in both views, and
+`F3NV.dll` (`unarmed_moves.cpp`) hooks `hkbClipGenerator::activate`
+(vtable `0x263DD38` slot 7) to swap the player's unarmed attack clip binding
+for Legion Assault (61), Ranger Takedown (62), Khan Trick (65/66) and Scribe
+Counter (64, within 1200 ms of a blocked hit in `hits.cpp`). Unused entry
+point 63 has no perk in FalloutNV.esm. The swap needs FalloutNV.esm loaded and
+the player to have the move's perk; without them, and with a fist weapon that
+still carries FO4's own `AnimsUnarmed`, whose folder has no such clip, the
+engine's function runs alone. NPCs never play the moves' clips.
 
 ### Where FNV tests perks
 
