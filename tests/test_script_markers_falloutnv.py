@@ -192,11 +192,48 @@ def test_anim_action_reads_the_attack_listener(converter, source, papyrus):
     assert converter.sc.uses_anim_action
 
 
+def _tree(body: str):
+    """The parsed script of one GameMode block holding `body`."""
+    return parse(f'scn X\nbegin GameMode\n{body}\nend\n', Mode.SCRIPT)
+
+
+@pytest.mark.parametrize('body, asked', [
+    ('if GetAnimAction == 2\nendif', (True, False)),
+    ('if GetAnimAction >= 2 && GetAnimAction <= 6\nendif', (True, True)),
+    ('if Target.GetAnimAction == 7\nendif', (False, True)),
+    ('if GetAnimAction != 13 || GetAnimAction == 2\nendif', (True, True)),
+    ('set n to GetAnimAction', (True, True)),
+    ('set n to 1', (False, False))])
+def test_which_actions_a_script_asks_about(body, asked):
+    """Attacks (2 to 6), other actions, or both for a range or a stored read."""
+    assert _anim.reads(_tree(body)) == asked
+
+
+def test_a_script_asking_only_for_a_block_hears_no_events(converter):
+    """Its read goes to the shared helper: nothing registered, no OnAnimationEvent."""
+    converter.sc.uses_anim_action = True
+    merged, order = {}, []
+    declared = '\n'.join(_anim.listen(converter, _tree('if Target.GetAnimAction == 7\nendif'), merged, order))
+    assert 'Return TES4Polyfill.AnimAction(akRef)' in declared
+    assert not merged and not order and 'Register' not in declared
+
+
+def test_a_played_idle_is_recorded_only_where_a_script_asks(converter, monkeypatch):
+    """PlayIdle puts its clip's length on the shared record once a script tests for 13, else stays the plain call."""
+    converter.xref.edid_to_formid['burrow'], converter.xref.record_model['00000B01'] = '00000B01', 'burrow.kf'
+    monkeypatch.setattr(_anim, 'sequence_seconds', lambda folder, model: {'burrow': 1.3333} if model else {})
+    assert 'AnimPlayed' not in _lines(converter, 'PlayIdle Burrow', 'Actor')
+    monkeypatch.setitem(_anim.anim_store.SHARED, 'idles', True)
+    played = _lines(converter, 'PlayIdle Burrow', 'Actor')
+    assert '.PlayIdle(Burrow)' in played and 'TES4Polyfill.AnimPlayed(Self, "PlayIdle", 1.3333)' in played
+    assert 'AnimPlayed' not in _lines(converter, 'PlayIdle Unknown', 'Actor')
+
+
 def test_anim_action_listener_hears_attack_events(converter):
     """The listener registers for the attack events and holds 2 from a start to a stop."""
     converter.sc.uses_anim_action = True
     merged, order = {}, []
-    declared = '\n'.join(_anim.listen(converter, merged, order))
+    declared = '\n'.join(_anim.listen(converter, _tree('if GetAnimAction == 2\nendif'), merged, order))
     heard = '\n'.join(merged[order[0]])
     assert order[0][0].startswith('Event OnAnimationEvent(')
     assert 'RegisterForAnimationEvent(akRef, "HitFrame")' in declared and 'Int Function TES4_AnimAction(' in declared

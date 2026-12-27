@@ -73,7 +73,16 @@ def test_an_animation_another_script_reads_is_shared():
     xref = SimpleNamespace(edid_to_formid={'doorref': '20'}, record_scri={'10': '1'}, record_base={'20': '10'},
                            script_formid_to_edid={'1': 'DoorSCRIPT'}, attached_records=lambda fid: [])
     got = S.find_shared({'SCPT': scripts}, xref)
-    assert got['keys'] == {'script:doorscript'} and got['scripts'] == {'doorscript', 'lever'}
+    assert got['keys'] == {'script:doorscript'} and got['scripts'] == {'doorscript', 'lever'} and not got['idles']
+
+
+def test_a_script_testing_for_a_played_idle_has_idles_recorded():
+    """`GetAnimAction == 13` in code asks for the record; an attack test or a comment does not."""
+    def idles(text: str) -> bool:
+        """The plan's idles for a plugin of one script."""
+        return S.find_shared({'SCPT': [{'EditorID': 'X', 'SCTX': text}]}, None)['idles']
+    assert idles('if (TunnelerREF.GetAnimAction == 13)\\r\\nendif') and idles('if getAnimAction != 13\\r\\nendif')
+    assert not idles('if GetAnimAction == 2\\r\\nendif') and not idles('; if GetAnimAction == 13')
 
 
 # ---------------------------------------------------------------------------

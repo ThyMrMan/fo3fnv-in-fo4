@@ -12,10 +12,11 @@ import re
 
 from fo4_import.pipeline.export_index import export_records
 
-#: This worker's shared keys and the scripts (EditorIDs, lower case) touching one.
-SHARED = {'keys': frozenset(), 'scripts': frozenset()}
+#: This worker's shared keys, the scripts (EditorIDs, lower) touching one, and whether any asks of idles scripts play.
+SHARED = {'keys': frozenset(), 'scripts': frozenset(), 'idles': False}
 _COMMENT = re.compile(r';[^\n]*')
 _USE = re.compile(r'(?:\b(\w+)\s*\.\s*)?\b(playgroup|isanimplaying)\b', re.I)
+_ASKS_IDLE = re.compile(r'\bgetanimaction\s*[=!]=\s*13\b', re.I)
 _SET = re.compile(r'\bset\s+(\w+)\s+to\s+(\w+)[ \t]*(?=\r?\n|$)', re.I)
 _READ = 'isanimplaying'
 _SELF = frozenset({'', 'self', 'this', 'getself'})
@@ -112,7 +113,7 @@ def _touched(by_type: dict, xref) -> dict:
 
 def find_shared(by_type: dict, xref) -> dict:
     """SHARED: the keys one script plays and another reads, then all a script touching one touches, so each
-    script keeps one kind of record."""
+    script keeps one kind of record; and whether a script tests GetAnimAction for ANIM_ACTION_FORCE_SCRIPT_ANIM."""
     touched = _touched(by_type, xref)
     players, readers = {}, {}
     for script, pair in touched.items():
@@ -125,7 +126,8 @@ def find_shared(by_type: dict, xref) -> dict:
         scripts |= new
         for script in new:
             keys |= touched[script][0] | touched[script][1]
-    return {'keys': frozenset(keys), 'scripts': frozenset(scripts)}
+    return {'keys': frozenset(keys), 'scripts': frozenset(scripts),
+            'idles': any(_ASKS_IDLE.search(text) for _, _, text in _script_texts(by_type))}
 
 
 def shared(ctx, ref: str) -> bool:

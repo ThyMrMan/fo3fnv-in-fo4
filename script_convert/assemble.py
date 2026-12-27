@@ -634,7 +634,7 @@ def events(conv, tree, extends: str, skip_poll: bool = False) -> list:
            + _record_last_activator(conv, merged, order)
            + _track_holder(conv, tree, merged, order)
            + _trigger_repeat(merged, order)
-           + _listen_for_fire(tree, merged, order) + _anim.listen(conv, merged, order))
+           + _listen_for_fire(tree, merged, order) + _anim.listen(conv, tree, merged, order))
     for header in order:
         opener, closer = header
         if opener == BLOCK_MAP['ontrigger'][0]:

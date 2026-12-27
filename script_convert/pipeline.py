@@ -224,7 +224,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
     _quest_vars.GLOBALS.clear()
     _quest_vars.GLOBALS.update(quest_var_globals or {})
     _adds.CALLS, _adds.OWNED = atomic_adds or ({}, {})
-    _anim_store.SHARED.update(anim_shared or {'keys': frozenset(), 'scripts': frozenset()})
+    _anim_store.SHARED.update(anim_shared or {'keys': frozenset(), 'scripts': frozenset(), 'idles': False})
     ScriptConverter.conversation_chains = conversation_chains or {}
     ScriptConverter.force_greet_slots = force_greet_slots or {}
     ScriptConverter.force_flee_slots = force_flee_slots or {}
