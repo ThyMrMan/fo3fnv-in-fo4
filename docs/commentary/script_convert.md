@@ -6645,15 +6645,22 @@ kept and `(Bombsent == )` failed to compile, losing the whole script. FNV's
 compiler kept it too (postfix `BombSent ==` with one operand); in both cases
 the operator is dropped and the condition ends at its left operand.
 
-### <a id="effect-finish-target"></a>OnEffectFinish names its target by `akTarget`
+### <a id="effect-finish-target"></a>An effect's start and finish name their people by the event's parameters
 
 By the time `OnEffectFinish` runs, the ActiveMagicEffect is already unbound: a
 `GetTargetActor()` call there logs "Unable to call GetTargetActor - no native
 object bound" and returns None. FO3's `EnclaveBroadcastEffectSCRIPT` hit it 22
 times in one run (its ScriptEffectFinish block turns the actor's Enclave Radio
-off). `assemble._finish_target` rewrites `GetTargetActor()` in that event's
-body to the event's own `akTarget` parameter, which still holds the actor.
-OnEffectStart keeps `GetTargetActor()`; it is bound there.
+off). `assemble._effect_people` rewrites `GetTargetActor()` in that event's
+body to the event's own `akTarget` parameter, which still holds the actor, and
+`GetCasterActor()` to `akCaster`.
+
+`OnEffectStart` gets the same (2026-12-26). It was thought to be always bound
+there, but an instant effect is over before Papyrus runs its start: in game
+YUP's cattle prod logged "Unable to call GetTargetActor - no native object
+bound" on every hit and took no Fatigue
+([#393](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/393)). Every weapon hit
+script is such an effect. Code that runs later (a timer) still asks the effect.
 
 ### <a id="unbound-current-scene"></a>A scene hand-off reports an unbound current scene
 
