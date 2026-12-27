@@ -21,9 +21,9 @@ from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
 from fo4_import.havok.gun_anim_text import entry_id
 from fo4_import.havok.gun_clips import (ASSEMBLY, CARRIED as LEFT_CARRIED, NORMAL, PAIRED, ROLE_WEAPON, VIEWS, GunClips,
                                         clip_names, owned, perspective)
-from fo4_import.havok.melee_clips import ANIMS, MeleeClips
+from fo4_import.havok.melee_clips import MeleeClips
 from fo4_import.nif import gun
-from fo4_import.spike.melee_anims import swings
+from fo4_import.spike.melee_anims import spec_of
 from fo4_import.spike import replacements
 from fo4_import.spike.gun_choice import DNAM_FLAGS, built_in_scope
 from fo4_import.spike.guns import Guns, gun_mesh
@@ -175,6 +175,7 @@ class Workshop:
         out.mkdir(parents=True, exist_ok=True)
         self.base, self.out = builder(export), out
         self.guns, self.clips = Guns(self.base, {}), GunClips(self.base.fo4, export / 'meshes', out)
+        self.melee_clips, self._melee = MeleeClips(self.clips), {}
         self.vanilla = set(self.clips.archives.names(f'meshes{B}actors{B}character'))
 
     @functools.cached_property
@@ -193,8 +194,9 @@ class Workshop:
             return None
         fields, grip, carried = found
         out = Trial(*fields, grip=grip)
-        ours, made = self.swings if swings(rec) and self.base.keywords[ANIMS] in carried else \
-            ([], SimpleNamespace(replaces={}, clips={}))
+        spec = spec_of(rec)
+        old = self.base.keywords.get(spec.vanilla) if spec else None
+        ours, made = self.melee_for(spec) if spec and old in carried else ([], SimpleNamespace(replaces={}, clips={}))
         for actor, names in ACTORS.items():
             view = view_of(actor)
             entries = self.entries(ours, made, {self.base.keywords[n] for n in names}, carried, view)
@@ -204,14 +206,15 @@ class Workshop:
         out.save(self.out)
         return out
 
-    @functools.cached_property
-    def swings(self) -> tuple:
-        """(the entries FNV's one-handed swings add (melee_clips), as a gun conversion gives them for entries()),
-        made once; they target Anims1hmWeapon itself, as a gun's own placeholders are shown."""
-        old, start = self.base.keywords[ANIMS], len(self.clips.added)
-        written = MeleeClips(self.clips).add(old, old)
-        ours, self.clips.added = self.clips.added[start:], self.clips.added[:start]
-        return ours, SimpleNamespace(replaces={old: old}, clips={0: written})
+    def melee_for(self, spec) -> tuple:
+        """(entries, SimpleNamespace(replaces, clips)) for MeleeSpec `spec`, built once per spec."""
+        if spec.tag not in self._melee:
+            old, start = self.base.keywords[spec.vanilla], len(self.clips.added)
+            self.melee_clips.add(old, old, spec)
+            ours, self.clips.added = self.clips.added[start:], self.clips.added[:start]
+            made = SimpleNamespace(replaces={old: old}, clips=self.melee_clips.view_clips(spec, old))
+            self._melee[spec.tag] = (ours, made)
+        return self._melee[spec.tag]
 
     def gun(self, rec: dict, only: tuple) -> 'Trial | None':
         """trial() of a gun on `only` (converted_guns)."""

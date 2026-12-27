@@ -18,8 +18,7 @@ and reuses its work folder ([work folder](fo4_gui.md#work-folder)). What
 each release changed is in the [changelog](../../CHANGELOG.md).
 
 **In progress on separate branches** (not in 0.29): New Vegas's companion
-wheel ([#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213)),
-melee/unarmed special moves ([#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109)),
+wheel ([#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213))
 and renaming the remaining Skyrim/Oblivion folder and file names
 ([#100](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/100)).
 
@@ -168,7 +167,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | S.P.E.C.I.A.L., skills, sex change | Works | | [vcg01](fo4_spikes.md#spike-2-vcg01) |
 | Tag skills | Built, not played | | [special](fo4_opening_progression_plan.md#special-built) |
 | Level-ups (our own menu, options in MCM) | Passes in test runs | Opening, cap and XP pass; the menu itself not used by hand; a crash as it opened is fixed, not proved [#81](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/81) | [our menu](fo4_level_up_plan.md#menu) |
-| Perks | Partial | Educated, Contract Killer and Lawbringer pass in test runs; some still do nothing [#40](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/40); attack speed, Run 'n Gun, Long Haul, Miss Fortune and three unarmed moves built, not played; equip speed, aiming speed and Scribe Counter left ([closing plan](fo4_plan_closing_drift.md#g9)) | [census](fo4_perks.md#census) |
+| Perks | Partial | Educated, Contract Killer and Lawbringer pass in test runs; some still do nothing [#40](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/40); attack speed, Run 'n Gun, Long Haul, Miss Fortune and the unarmed special moves built, not played; equip speed and aiming speed left ([closing plan](fo4_plan_closing_drift.md#g9)) | [census](fo4_perks.md#census) |
 | Traits | Partial | Effects not played | [drift](fo4_drift.md#recorded) |
 | Companion perks, skill books, Intense Training | Partial | Skill books (points, message, count and refusal in combat) pass in test runs; the rest not played | [books](fo4_pipeline.md#skill-books) |
 | Skill magazines | Works | | [consumables](fo4_pipeline.md#consumable-effects) |
@@ -198,7 +197,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 | Weapon poisons | Built, not played | | [poisons](fo4_pipeline.md#weapon-poisons) |
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
-| Melee and unarmed | Partial | One-handed standing swings and power attacks on FNV's clips (2026-12-05), the rest Fallout 4's; Officer Kendall still loses a fight he wins in TTW ([D1 plan](fo4_d1_kendall_plan.md#order)); holds checked 2026-11-30 and fixed, not played: blades and heads faced backward, fists showed FO4's knuckles, the Shishkebab's tank hung at the hand ([viewer](fo4_gun_hold_viewer.md#melee-first-run)); three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
+| Melee and unarmed | Built, not played | `1hm`, `2hm` and `h2h` (plus bare hands and gauntlet/power-fist variants) converted in both views (`havok/melee_clips.py`, [#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109); [D1 plan](fo4_d1_kendall_plan.md#order)); holds verified in the viewer (`WeapThermicLance` 12 → 2 flagged, 1HM and fists 0 flagged); all four FNV unarmed special moves (Legion Assault, Ranger Takedown, Khan Trick 65/66, Scribe Counter) wired in both views via `F3NV.dll` (`unarmed_moves.cpp`; needs the new F3NV.dll) | [melee](fo4_spikes.md#spike-4-melee), [clips](fo4_combat_feel.md#attack-clips) |
 | Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |

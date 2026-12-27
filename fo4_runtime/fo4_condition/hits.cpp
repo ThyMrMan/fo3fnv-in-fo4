@@ -58,7 +58,7 @@ RelocAddr<uintptr_t> DISMEMBER_CALLS[] = {0xC891C3, 0xC89281, 0xC8952B, 0xC89677
 // The body part's condition actor value (0x9924D3); the actor's IsDead slot (0xCD2E9D), its state
 // field and the knock state in it (0x59F2C1), and criticalStage (+0x378: 1..4 disintegrate/goo).
 const size_t PART_VALUE = 0x100, IS_DEAD_SLOT = 0x600 / sizeof(void *), ACTOR_STATE = 0x130, CRITICAL_STAGE = 0x378;
-const UInt32 KNOCK_STATE = 0x1E00000, CRITICAL = 0x8, PREDICTED = 0x6000;
+const UInt32 KNOCK_STATE = 0x1E00000, BLOCKED = 0x1, CRITICAL = 0x8, PREDICTED = 0x6000;
 // Milliseconds a hit waits to be seen as a knockdown, a limb may follow its hit, a floored damage its hit.
 const UInt64 KNOCK_MS = 1500, LIMB_MS = 100, FLOOR_MS = 1000;
 const size_t MOST = 128;
@@ -210,7 +210,11 @@ void OnHit(void *hit) {
     float damage = HitField<float>(hit, HIT_HEALTH);
     t_last = Last();
     if (!(flags & PREDICTED)) AlertCreatureOwner(victim, attacker);
-    if (!victim || (flags & PREDICTED) || victim == *g_player || Dead(victim)) return;
+    if (!victim || (flags & PREDICTED) || Dead(victim)) return;
+    if (victim == *g_player) {
+        if (flags & BLOCKED) NotePlayerBlockHit();
+        return;
+    }
     TESObjectWEAP *weapon = HitWeapon(hit);
     UInt64 now = GetTickCount64();
     bool mine = attacker && attacker == *g_player, follower = Teammate(victim);

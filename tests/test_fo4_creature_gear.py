@@ -44,7 +44,7 @@ def _equipment(rec: dict, worn=()) -> tuple:
     eq.gear, eq.routes = CG.CreatureGear(eq._write_gear), WeaponRoutes(RP.Table.of({}), (), Counter(), worn)
     eq.weight_speed = SimpleNamespace(keywords=lambda weight: [])
     eq.vats = SimpleNamespace(apply=lambda r, d, template: template[b'CRDT'])
-    eq.melee = SimpleNamespace(keywords=lambda r, template: {})
+    eq.melee = SimpleNamespace(keywords=lambda r, template: {b'DNAM': b'traded'})
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq._hit_effect = lambda r, subs: subs
     eq._write = lambda sig, fnv, subs: written.append((fnv, dict(subs)))
@@ -53,7 +53,7 @@ def _equipment(rec: dict, worn=()) -> tuple:
 
 def test_scripts_and_lists_get_a_creatures_gun_that_no_inventory_does():
     """item() answers None and form() the copy, written once by write(): the source's projectile and damage, the
-    template's ammunition and none of its parts, not a creature_guns entry."""
+    template's ammunition and none of its parts, not a creature_guns entry, no FNV melee keyword."""
     eq, items, written = _equipment(_gear())
     assert items.item(ZAP) is None and items.by_name('edezapgun') == items._entry(ZAP) == 0x01000000 | ZAP
     assert not written and eq.gear.write(eq.builder) == 1

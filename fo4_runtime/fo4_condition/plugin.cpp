@@ -95,6 +95,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     InstallHud(g_tasks);
     ListenForHits();
     ListenForEngineEvents();
+    ResolveUnarmedMoves();
 }
 
 bool Register(VirtualMachine *vm) {
@@ -163,6 +164,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     HookPickUp();
     HookPipboyStats();
     HookItemWeight();
+    HookUnarmedMoves();
     NoCombatSprint();
     if (!messaging || !g_tasks || !messaging->RegisterListener(g_handle, "F4SE", OnMessage))
         _MESSAGE("no Hardcore HUD (messaging %p, task %p)", messaging, g_tasks);

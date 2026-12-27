@@ -461,14 +461,13 @@ After the play test:
   - Every HumanRaceSubGraphData entry targeting it (64) is copied into the
     gun race for the new keyword (`havok/melee_clips.py`). A third-person
     copy searches `Actors\FNV\Character\Animations\1HM` first, with its
-    AnimTextData copied under the new folder list's id. First person keeps
-    vanilla's folders. PowerArmorRace's 7 entries are copied into a race of
+    AnimTextData copied under the new folder list's id. PowerArmorRace's 7 entries are copied into a race of
     their own (`FNV_PowerArmorRaceSubGraphDataAdditive`).
   - Written: AttackStandingA ← `1hmattackleft_a`, AttackStandingB ←
     `1hmattackright_a`, AttackStandingPower ← `1hmattackpower`,
     AttackForwardPower ← `1hmattackforwardpower`. The moving swings
-    (forward, left, right and back A/B) stay vanilla's, since their legs
-    walk. Each takes its vanilla clip's annotations, `HitFrame` at `Hit`
+    (forward, left, right and back A/B) are still vanilla's in third person,
+    since their legs walk. Each takes its vanilla clip's annotations, `HitFrame` at `Hit`
     and `attackWinStart` at `a:`, the rest scaled to FNV's length. The left
     swing gets `HitFrame` 0.20, `attackWinStart` 0.40, `attackStop` 0.71.
     FNV's `Sound:` keys are dropped.
@@ -476,6 +475,54 @@ After the play test:
     `weaponSwing` within 0.2 s and back-to-back swings hit 0.65 s apart
     (before: never under 1.12 s). He still swings only 2–5 times a fight,
     so the clips are not what held D1 back.
+  - **Expanded to full `1hm`, `2hm` and `h2h` sets in both views
+    ([#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109), built in
+    code, not played).** `havok/melee_clips.py` and `spike/melee_anims.py` now
+    convert all three classes in both third person (71–73 clips: standing and
+    directional power attacks, sprinting attack, stomp, idle,
+    sneak idle, equip/unequip, block, recoil, plus upper-body strides over
+    FO4's legs with the grip taken from `Idle.hkx`) and first person (11–12
+    clips: attacks, standing power, sprinting, block-bash counter, idle,
+    equip/fast equip, unequip, block, recoil, held run). Two-handed melee
+    (`2hm`) pins FO4's left hand onto FNV's Weapon-frame left hand (turned
+    180° about +Y) with two-bone arm IK. Unarmed maps bare-handed
+    `UnarmedHuman` (`0xC2C27`, base builds only) to `FNV_AnimsUnarmed`, with
+    slashing gauntlets (`AttackAnim 38`) and power fists (`AttackAnim 50`) on
+    `FNV_AnimsUnarmed_3` / `FNV_AnimsUnarmed_5` sharing the base `H2H` folder.
+    Injured folders stay ahead of ours so crippled-arm clips remain intact,
+    Power Armor copies all traded melee/unarmed entries, and
+    `mutant_subgraphs.py` maps traded 2HM/unarmed keywords onto
+    `SuperMutantRace`. Hold viewer (third person): `WeapSwitchBlade`,
+    `WeapTireIron`, `WeapPowerFist`, `WeapDeathclawGauntlet`,
+    `WeapBrassKnuckles` 0 flagged; `WeapBaseballBat` 1 of 135;
+    `WeapThermicLance` 12 → 2 of 135 (`right=0`). For FNV's four unarmed
+    special move perks (Legion Assault 61, Ranger Takedown 62, Khan Trick
+    65/66, Scribe Counter 64), `havok/melee_clips.py` writes the five FNV
+    clips into unused `MeleeBehavior.hkx` slots in both views and `F3NV.dll`
+    (`unarmed_moves.cpp`) swaps `hkbClipGenerator::m_animationBindingIndex`
+    on `*g_player` without editing any vanilla behavior graph
+    ([moves](fo4_perks.md#unarmed-moves)).
+  - A swing is laid over its class's aim (`over_aim`): a bone the clip has no
+    key for keeps the aim's first pose, as the old engine leaves it. In both
+    games the first-person `2hmattackleft_a`, `2hmattackright_a`,
+    `2hmattackpower`, `2hmattackforwardpower` and `2hmrecoil` key no fingers,
+    and without this the hands opened on the shaft in every swing. It also
+    gives the third-person `1hmblockidle` and `1hmrecoil` their fingers and the
+    first-person one-handed block, equip and unequip their left arm.
+  - A creature's modelless gear, whose record is
+    [written for scripts](fo4_weapon_routes_plan.md#creature-gear), keeps FO4's keyword.
+    The four Rippers (1HM, AttackAnim 80) keep FO4's clips. Weapons whose
+    AttackAnim is an attack of their own play their class's default swings:
+    unarmed 68 (7 in Dead Money), 62 and 144 (2 and 5 in Old World Blues) and
+    80 (1 in Lonesome Road), and the chainsaws and Thermic Lance (2HM, 80
+    and 86).
+  - Checked without a build, the melee stage alone on the real weapons: New
+    Vegas adds 341 entries, 265 clips and 70,548 AnimationFileData lines,
+    Fallout 3 341, 254 and 70,496, and every line names a file that exists.
+    Against the built ledgers no id moves or goes; each game gains four
+    keywords, its DLC none (they use the game's). Each game also overrides
+    Fallout4.esm's `UnarmedHuman`, so everyone bare-handed fights with FNV's
+    moves, FO4's own people too.
 
 - <a id="healing-skills"></a>**Stimpaks scale with Medicine, FNV food with
   Survival (built 2026-12-09, not played; D36).** Code:

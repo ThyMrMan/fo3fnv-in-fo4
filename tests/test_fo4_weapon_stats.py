@@ -111,13 +111,14 @@ def test_enhanced_sensors_sets_the_vats_sees_cloaked_value():
 
 
 def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
-    """Entry 66: FO4's stagger spell, an owner power attacking right or left, an unarmed weapon by either keyword."""
-    data, tabs, params = _perks([])._entry_point(_effect(66, 1, 1.0, {}), 'Effect[0]')
-    assert (data[0], dict(params)[b'EPFD']) == (51, struct.pack('<I', U.STAGGER))
-    funcs = [(tabs[0][6 + i * 38], struct.unpack_from('<fHxx', tabs[0], 10 + i * 38)) for i in range(3)]
-    moving = C.FO4.index('GetMovementDirection')
-    assert funcs == [(0, (1.0, C.FO4.index('IsPowerAttacking'))), (1, (2.0, moving)), (0, (4.0, moving))]
-    assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 2 * 38
+    """Entries 65 and 66: FO4's stagger spell on right and left unarmed power attacks."""
+    moving, attacking = C.FO4.index('GetMovementDirection'), C.FO4.index('IsPowerAttacking')
+    for ep, direction in ((65, 2.0), (66, 4.0)):
+        data, tabs, params = _perks([])._entry_point(_effect(ep, 1, 1.0, {}), 'Effect[0]')
+        assert (data[0], dict(params)[b'EPFD']) == (51, struct.pack('<I', U.STAGGER))
+        funcs = [(tabs[0][6 + i * 38], struct.unpack_from('<fHxx', tabs[0], 10 + i * 38)) for i in range(2)]
+        assert funcs == [(0, (1.0, attacking)), (0, (direction, moving))]
+        assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 2 * 38
 
 
 def test_the_ranger_takedown_fells_for_two_seconds():
