@@ -1069,7 +1069,7 @@ def _qust_batch(records: list, output_dir: str, xref: CrossRefGraph,
     """
     stage_reveals = stage_reveals or {}
     for rec in records:
-        edid = rec.get('EditorID', '')
+        edid = xref.parted.get(rec.get('FormID'), rec.get('EditorID', ''))
         fragments = stage_fragments(rec) if edid else []
         if not fragments:
             continue

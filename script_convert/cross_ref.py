@@ -20,6 +20,7 @@ from record_convert.base.text_reader import parse_export_file, unescape_value
 from record_convert.record_types.world_falloutnv import FALLOUT_ONLY_SIGS
 from asset_convert.game_paths import current_namespace
 from core.plugin_masters import chain_index_maps, master_chain, master_dir
+from core.shared_names import parted_names
 from core.worker_budget import worker_count
 from core.worldspace_names import converted_worldspace_edid, renames_for
 
@@ -559,6 +560,18 @@ class CrossRefGraph:
                 self.rescripted.update({fid: self.record_scri[fid] for fid, scri in out['record_scri'].items()
                                         if self.record_scri.get(fid, scri) != scri})
             self._merge_scan(out)
+        self._part_quest_names()
+
+    def _part_quest_names(self) -> None:
+        """Give a quest that repeats an older quest's EditorID its parted_names() one; the old name finds the older."""
+        quests = {fid: self.formid_to_edid[fid] for fid, sig in self.record_type.items()
+                  if sig == 'QUST' and fid in self.formid_to_edid}
+        self.parted = parted_names(quests)
+        for fid, name in self.parted.items():
+            shared = quests[fid].lower()
+            self.edid_to_formid[shared] = min(f for f, edid in quests.items() if edid.lower() == shared)
+            self.formid_to_edid[fid], self.edid_to_formid[name.lower()] = name, fid
+            self.quest_edids.add(name.lower())
 
     def _merge_scan(self, out: dict):
         """Fold one scan-range result (see _scan_range) into this graph."""
@@ -592,6 +605,11 @@ class CrossRefGraph:
     @functools.cached_property
     def actor_karma(self) -> dict:
         """{FO3/FNV NPC_ or CREA FormID: its record's karma}, filled by _merge_scan."""
+        return {}
+
+    @functools.cached_property
+    def parted(self) -> dict:
+        """{quest repeating an older one's EditorID: its own name} (_part_quest_names)."""
         return {}
 
     @functools.cached_property

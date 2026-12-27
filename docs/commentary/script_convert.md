@@ -3404,6 +3404,25 @@ post-quest dialogue quest was silently never started.
 Over both games, their DLC and 117 Fallout 3 mod plugins only those five scripts
 change what they recover.
 
+### <a id="shared-quest-names"></a>Two quests with one EditorID
+
+The Unofficial Fallout 3 Patch adds four empty quests that reuse a base quest's
+EditorID (`MS03`, `MS08`, `MS11`, `DLC01Quest02`; #485), so its new lines keep
+their voice paths. Those are the only shared quest names in 117 Fallout 3 mod
+plugins; neither game shares one with its DLC. Both quests made a script of one
+name, which stops the build, and the last one read took the name, so the
+patch's own `SetStage MS11` would have moved the empty quest.
+
+- The oldest quest (lowest FormID) keeps the name; a newer one becomes
+  `MS03_001119` in our records and scripts (`core.shared_names.parted_names`, read by
+  `CrossRefGraph` and `export_index`).
+- `StartQuest MS03` in `MS11` stage 200 does mean the new quest: its SCRO table
+  lists only that one, so the stage's text is changed to say so
+  (`scro_refs.parted_text`).
+- `DLC01Quest02` stage 200 lists both. Its text cannot say which use is which,
+  so all of them mean the old quest and the new one is never started: three
+  lines spoken after that quest stay unsaid.
+
 ### Recovery is a SET DIFFERENCE, not a positional walk
 
 `pipeline.resolve_scro_aliases()`. The compiler's emission order does **not**

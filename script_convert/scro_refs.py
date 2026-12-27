@@ -104,6 +104,18 @@ def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
     return {unresolved[0].lower(): unspelled[0]}
 
 
+def parted_text(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """`body` with a quest name two quests share changed to the newer's own, when `scros` holds only the newer.
+    See: docs/commentary/script_convert.md#shared-quest-names
+    """
+    for fid in (f for f in scros if f in xref.parted):
+        name = xref.parted[fid]
+        shared = name.rsplit('_', 1)[0]
+        if xref.edid_to_formid.get(shared.lower()) not in scros:
+            body = re.sub(rf'\b{re.escape(shared)}\b', name, body, flags=re.I)
+    return body
+
+
 def scro_list(rec: dict, prefix: str = '') -> list:
     """Return a record's SCRO FormIDs in table order (optionally a stage log's)."""
     out = []
