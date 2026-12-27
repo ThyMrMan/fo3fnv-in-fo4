@@ -3,6 +3,7 @@ masters' builds as they are now.
 
     py -3.14 -m fo4_import.pipeline.build_plan temp/profile_data/FalloutNV.esm temp/profile_data_dm/DeadMoney.esm
     py -3.14 -m fo4_import.pipeline.build_plan --run <plugins...>      # build what needs it, masters first
+    py -3.14 -m fo4_import.pipeline.build_plan <plugins...> --new "<export folder or plugin>" ...    # and new mods
     py -3.14 -m fo4_import.pipeline.build_plan --verify <plugin>       # rebuild a current plugin; same bytes?
 
 A plugin is current, needs a build (with the first changed input), or waits for a master that does. --run also
@@ -10,7 +11,8 @@ runs a plugin's faces stage when due (faces_due: never run, stale, or older than
 and before the plugins reading it, plugins that don't wait for each other side by side (Round), builds none twice,
 fails when a build flips a plugin already done (a hidden input), and refuses before anything runs a plugin whose last
 build cannot be repeated (refusal). Each plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
-built plugins beside those named that read one as a master are planned too (with_dependents), unless --only.
+built plugins beside those named that read one as a master are planned too (with_dependents), unless --only. --new
+adds mods that have only an export, each built as the app builds one first (first_build), after its masters.
 
 See: docs/fork/fo4_plugin_layout.md#build-plan
 """
@@ -39,10 +41,11 @@ from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
 from fo4_import.pipeline import (build_args, creation_kit, eta, eta_inputs, master_files, mod_dirs, player_body,
                                   replay_manifest)
-from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
+from fo4_import.pipeline.build_inputs import decides, inputs_path, listing, stamp
 from fo4_import.pipeline.build_steps import finished_stages, stamp_flag, stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.first_build import first_builds
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.side_by_side import Job, Slots
 from fo4_import.pipeline.stage_timer import clocked
@@ -50,6 +53,8 @@ from fo4_import.spike import facegen, say_topics
 from record_convert.base.plugin_reader import walk
 
 CURRENT, BUILD, AFTER = 'current', 'build', 'after'
+#: plan()'s verdicts of a first build (--new): it builds, or cannot.
+NEW, LEFT = 'new', 'left out'
 #: run()'s own exit codes (its docstring): rebuilt plugin still BUILD, one flipped later, scratch master.
 STILL_BUILD, LEAKED, SCRATCH_MASTER = 3, 4, 5
 #: run()'s exit code for a plugin whose last build cannot be repeated here (unrepeatable).
@@ -141,7 +146,7 @@ def file_stat(path: str) -> 'os.stat_result | None':
 
 def _files(rec: dict) -> 'str | None':
     """The first input file, folder, program or native extension no longer as the build saw it; the export's source
-    registry is never one (a record from before its lookups were logged lists it).
+    registry and a program that decides nothing are never one (older records list both).
     See: docs/fork/fo4_mod_builds.md#mo2-answers
     """
     for path, kept in rec['files'].items():
@@ -150,7 +155,7 @@ def _files(rec: dict) -> 'str | None':
     for path, kept in rec['dirs'].items():
         if listing(Path(path)) != kept:
             return f'folder {path}'
-    for path, kept in {**rec['programs'], **rec.get('natives', {})}.items():
+    for path, kept in {**{p: s for p, s in rec['programs'].items() if decides(p)}, **rec.get('natives', {})}.items():
         found = path if Path(path).is_absolute() else shutil.which(path)
         if kept is None or found is None or not same_file(found, kept):
             return f'program {path}'
@@ -345,45 +350,60 @@ def _masters_kept(plugin: Path, _mtime: int, _stamped: int) -> 'tuple | None':
     return None if rec is None else tuple(map(Path, rec['masters']['paths'].get('plugin', [])))
 
 
-def reads(plugin: Path, plugins: list) -> list:
-    """The masters of `plugin` its next build reads: its last build's (masters_of), or without a record those of
-    `plugins` its header names."""
+def reads(plugin: Path, plugins: list, new: dict) -> list:
+    """The masters of `plugin` its next build reads: its first build's (`new`, {plugin: FirstBuild}), else its last
+    one's (masters_of), or without a record those of `plugins` its header names."""
+    if plugin in new:
+        return list(new[plugin].masters)
     if _masters_read(plugin) is not None or not plugin.is_file() or not plugin.stat().st_size:
         return masters_of(plugin)
     names = {m.lower() for m in file_masters(plugin)}
     return [p for p in map(Path, plugins) if p.name.lower() in names]
 
 
-def ordered(plugins: list) -> list:
+def ordered(plugins: list, new: dict) -> list:
     """`plugins` with every one after the masters among them it reads (reads)."""
     left, out = [Path(p) for p in plugins], []
     while left:
         names = {p.resolve() for p in left}
-        ready = [p for p in left if not names & {m.resolve() for m in reads(p, plugins)}] or left[:1]
+        ready = [p for p in left if not names & {m.resolve() for m in reads(p, plugins, new)}] or left[:1]
         out += ready
         left = [p for p in left if p not in ready]
     return out
 
 
-def plan(plugins: list) -> list:
-    """[(plugin, verdict, reason)] for `plugins`, masters first; a plugin whose master needs a build waits (AFTER).
-    Code is read as it is now on disk, each call afresh.
+def plan(plugins: list, new: 'dict | None' = None) -> list:
+    """[(plugin, verdict, reason)] for `plugins`, masters first; a plugin whose master needs a build waits (AFTER); one
+    of `new` ({plugin: FirstBuild}) is NEW, or LEFT when it cannot be built. Code is read as it is now on disk, each
+    call afresh.
     See: docs/fork/fo4_plugin_layout.md#build-plan
     """
     rebase()
     fresh_reads()
-    out, building = [], set()
+    out, building, left, new = [], set(), set(), new or {}
     try:
-        for plugin in ordered(plugins):
-            waiting = [m for m in reads(plugin, plugins) if m.resolve() in building]
-            found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
-                     ) if waiting else verdict(plugin)
+        for plugin in ordered(plugins, new):
+            masters = reads(plugin, plugins, new)
+            waiting = [m for m in masters if m.resolve() in building]
+            if plugin in new:
+                found = _first(plugin, new[plugin].problem, waiting, [m for m in masters if m.resolve() in left])
+            else:
+                found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
+                         ) if waiting else verdict(plugin)
             if found[0] != CURRENT:
-                building.add(plugin.resolve())
+                (left if found[0] == LEFT else building).add(plugin.resolve())
             out.append((plugin, *found))
     finally:
         fresh_reads()
     return out
+
+
+def _first(plugin: Path, problem: str, waiting: list, left: list) -> tuple:
+    """plan()'s (verdict, reason) of first build `plugin`: its `problem`, its masters `left` out, or those `waiting`."""
+    if problem or left:
+        return LEFT, problem or f'its master {left[0].name} is left out'
+    after = f', after {", ".join(m.name for m in waiting)}' if waiting else ''
+    return NEW, f'first build, into {plugin.parent.name}{after}'
 
 
 def lines(rows: list) -> list:
@@ -698,17 +718,19 @@ def refusal(plugins: list, roots: dict = None) -> 'tuple | None':
     return None
 
 
-def run(plugins: list, roots: dict = None, side: int = 0) -> int:
+def run(plugins: list, roots: dict = None, side: int = 0, new: 'dict | None' = None) -> int:
     """Bring every plugin of `plugins` up to date once, from the folders in `roots` (rooted), up to `side` side by
-    side (0: as many as the machine holds): Round; the first failure's exit code, refusal()'s before anything runs,
-    STILL_BUILD when one still needs a build after its own, LEAKED when a later build made one need it again, else 0.
+    side (0: as many as the machine holds), those of `new` by their first build: Round. The first failure's exit code,
+    refusal()'s before anything runs, STILL_BUILD when one still needs a build after its own, LEAKED when a later build
+    made one need it again, else 0.
     See: docs/fork/fo4_plugin_layout.md#plan-guards
     """
-    refused = refusal(plugins, roots)
+    new = new or {}
+    refused = refusal([p for p in plugins if p not in new], roots)
     if refused:
         print(refused[1], flush=True)
         return refused[0]
-    work = Round(plugins, roots, Slots(side))
+    work = Round(plugins, roots, Slots(side), new)
     code, built = work.run(), work.built
     if code:
         return code
@@ -732,18 +754,19 @@ def most_held(stages: dict) -> int:
 
 
 def cost(plugin: Path) -> tuple:
-    """(seconds, most_held) of `plugin`'s last finished build, else first_cost."""
+    """(seconds, most_held) of `plugin`'s last finished build, else first_cost of the export its stamp names."""
     stages = finished_stages(stamp_path(plugin))
     held = most_held(stages)
-    return (sum(s.get('seconds', 0) for s in stages.values()), held) if held else first_cost(plugin)
+    if held:
+        return sum(s.get('seconds', 0) for s in stages.values()), held
+    return first_cost(Path(next(iter(stamp_flag(plugin, '--export')), '')))
 
 
-def first_cost(plugin: Path) -> tuple:
-    """(seconds, bytes) `plugin`'s first whole build should take, by the export its stamp names: the time estimate,
-    and the UNKNOWN_ figure of its kind; (0, UNKNOWN_BUILD) without that export.
+def first_cost(export: Path) -> tuple:
+    """(seconds, bytes) the first whole build of the plugin exported in `export` should take: the time estimate, and
+    the UNKNOWN_ figure of its kind; (0, UNKNOWN_BUILD) without that export.
     See: docs/fork/fo4_build_resources.md#first-build-memory
     """
-    export = Path(next(iter(stamp_flag(plugin, '--export')), ''))
     if not (export / '_HEADER.txt').is_file():
         return 0, UNKNOWN_BUILD
     model = eta.load()
@@ -760,25 +783,33 @@ class Round:
     See: docs/fork/fo4_plugin_layout.md#side-by-side
     """
 
-    def __init__(self, plugins: list, roots: 'dict | None', slots: Slots):
-        """Everything still to judge."""
-        self.plugins, self.roots, self.slots = plugins, roots, slots
-        self.todo = ordered(plugins)
+    def __init__(self, plugins: list, roots: 'dict | None', slots: Slots, new: dict):
+        """Everything still to judge; `new`: {plugin: its FirstBuild}, one with a problem failed from the start."""
+        self.plugins, self.roots, self.slots, self.new = plugins, roots, slots, new
+        self.todo = ordered(plugins, new)
         #: {plugin: those before it in the order it reads}, {plugin: cost()}, {plugin: seconds of it and all behind it}.
-        self.masters, self.costs, self.behind = {}, {p: cost(p) for p in self.todo}, {}
+        self.masters, self.costs, self.behind = {}, {p: self.cost(p) for p in self.todo}, {}
         for i, plugin in enumerate(self.todo):
-            read = {m.resolve() for m in reads(plugin, plugins)}
+            read = {m.resolve() for m in reads(plugin, plugins, new)}
             self.masters[plugin] = {p for p in self.todo[:i] if p.resolve() in read}
         for plugin in reversed(self.todo):
             readers = [self.behind[p] for p in self.behind if plugin in self.masters[p]]
             self.behind[plugin] = self.costs[plugin][0] + max(readers, default=0)
         #: Jobs waiting for a place; the plugins up to date; {plugin failed, or reading one that did: exit code}.
-        self.waiting, self.done, self.failed = [], set(), {}
+        self.waiting, self.done = [], set()
+        self.failed = {p: UNREPEATABLE for p in self.todo if p in new and new[p].problem}
+        self.todo = [p for p in self.todo if p not in self.failed]
         #: The names of the plugins built, in the order they finished.
         self.built = []
 
+    def cost(self, plugin: Path) -> tuple:
+        """(seconds, bytes) `plugin`'s build should take."""
+        return first_cost(self.new[plugin].export) if plugin in self.new else cost(plugin)
+
     def run(self) -> int:
         """Until nothing is left to start or wait for; the first failure's exit code, else 0."""
+        for plugin in self.failed:
+            print(f'{plugin.name}: left out, {self.new[plugin].problem}', flush=True)
         try:
             while self.todo or self.waiting or self.slots.running:
                 self.step()
@@ -827,8 +858,10 @@ class Round:
         if verdict != BUILD:
             self.faces(plugin)
             return
-        print(f'{plugin.name}: {reason}', flush=True)
-        commands = rebuild_commands(plugin, master_dirs(plugin, self.plugins), self.roots)
+        first = self.new.get(plugin)
+        print(f'{plugin.name}: {f"first build, into {plugin.parent}" if first else reason}', flush=True)
+        commands = [list(first.command)] if first else rebuild_commands(plugin, master_dirs(plugin, self.plugins),
+                                                                        self.roots)
         self.waiting.append(Job(plugin, 'building', commands, ROOT, self.costs[plugin][1], NEEDS_BUILD))
 
     def faces(self, plugin: Path) -> None:
@@ -888,11 +921,24 @@ def verify(plugin: Path) -> int:
     return 0 if same else 2
 
 
-def main():
-    """Print the plan, or build what needs it (--run), or verify a current plugin (--verify)."""
-    utf8_output()
+def with_new(plugins: list, found: dict, only: bool) -> tuple:
+    """(the plugins to plan, {plugin: FirstBuild}) for built `plugins` and the mods `found` (first_builds): the mods'
+    built masters are planned with them; a mod with a finished build is planned as any built plugin.
+    See: docs/fork/fo4_plugin_layout.md#new-mods
+    """
+    new = {plugin: first for plugin, first in found.items() if first}
+    masters = [m for first in new.values() for m in first.masters if m not in found and m.is_file()]
+    given = list({p.resolve(): p for p in (*plugins, *masters, *found)}.values())
+    return (given if only else with_dependents(given)), new
+
+
+def parser() -> argparse.ArgumentParser:
+    """The command line's parser."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('plugins', nargs='+', type=Path, help='Built plugins (each beside its stamp and inputs record)')
+    ap.add_argument('plugins', nargs='*', type=Path, help='Built plugins (each beside its stamp and inputs record)')
+    ap.add_argument('--new', nargs='+', default=[], metavar='MOD', help='Mods with an export and no build yet, each by '
+                    'its folder in the export folder, its plugin, or that folder\'s path: built as the app builds one '
+                    'first, after its masters, which are planned too')
     ap.add_argument('--run', action='store_true', help='Build every plugin that needs it, masters first')
     ap.add_argument('--verify', action='store_true', help='Rebuild the (current) plugin and compare its bytes')
     ap.add_argument('--export-root', help='--run: read each export from this folder, not the recorded one')
@@ -903,16 +949,30 @@ def main():
                     'after the other; default: as many as the cores and memory hold)')
     ap.add_argument('--resources', choices=sorted(build_resources.PROFILES), help='--run: the profile the round as a '
                     'whole keeps to (default: TESCONV_RESOURCES, else balanced)')
+    return ap
+
+
+def main():
+    """Print the plan, or build what needs it (--run), or verify a current plugin (--verify)."""
+    utf8_output()
+    ap = parser()
     args = ap.parse_args()
+    if not args.plugins and (args.verify or not args.new):
+        ap.error('name a built plugin' + ('' if args.verify else ', or a mod with --new'))
     if args.resources:
         os.environ[build_resources.ENV_VAR] = args.resources
     if args.verify:
         sys.exit(verify(args.plugins[0]))
-    plugins = args.plugins if args.only else with_dependents(args.plugins)
+    roots = {'--export': args.export_root, '--scripts': args.scripts_root}
+    try:
+        found = first_builds(args.new, args.plugins, roots) if args.new else {}
+    except ValueError as unknown:
+        ap.error(str(unknown))
+    plugins, new = with_new(args.plugins, found, args.only)
     if args.run:
         create_pool_job()
-        sys.exit(run(plugins, {'--export': args.export_root, '--scripts': args.scripts_root}, args.side_by_side))
-    print('\n'.join(lines(plan(plugins))))
+        sys.exit(run(plugins, roots, args.side_by_side, new))
+    print('\n'.join(lines(plan(plugins, new))))
 
 
 if __name__ == '__main__':

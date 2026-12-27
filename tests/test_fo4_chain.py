@@ -307,7 +307,7 @@ def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None
     monkeypatch.setattr(BP, 'refusal', lambda *_: None)
     monkeypatch.setattr(BP, 'rebase', lambda: None)
     monkeypatch.setattr(BP, 'verdict', lambda p: (BP.BUILD, needs[p]) if p in needs else (BP.CURRENT, ''))
-    monkeypatch.setattr(BP, 'reads', lambda p, plugins: (masters or {}).get(p, []))
+    monkeypatch.setattr(BP, 'reads', lambda p, *_: (masters or {}).get(p, []))
     monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
 
     def done(job) -> None:
@@ -344,7 +344,7 @@ def test_a_plugin_without_a_record_builds_after_the_masters_its_header_names(tmp
     o, m = tmp_path / 'O.esl', tmp_path / 'M.esp'
     o.write_bytes(b'x')
     monkeypatch.setattr(BP, 'file_masters', lambda p: ['M.esp'])
-    assert BP.reads(o, [o, m]) == [m] and BP.ordered([o, m]) == [m, o]
+    assert BP.reads(o, [o, m], {}) == [m] and BP.ordered([o, m], {}) == [m, o]
 
 
 def test_a_plugin_still_out_of_date_after_its_build_stops_the_run(tmp_path, monkeypatch, capsys):

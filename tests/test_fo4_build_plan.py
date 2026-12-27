@@ -35,6 +35,7 @@ from fo4_import.pipeline import ran_code as RC
 from fo4_import.pipeline import stage_timer as ST
 from fo4_import.pipeline import work_cache as WC
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.first_build import FirstBuild
 from fo4_import.spike import say_topics as SAY
 from record_convert.base.writer import pack_subrecord
 
@@ -507,6 +508,66 @@ def test_a_game_named_alone_brings_the_built_dlc_beside_it_that_read_it(recordin
                                        'read')
 
 
+def _first(plugin: Path, *masters: Path, problem: str = '') -> dict:
+    """{`plugin`: its first build over `masters`}."""
+    return {plugin: FirstBuild(('py', plugin.name), plugin.parent, masters, problem)}
+
+
+def test_the_plan_lists_new_mods_after_their_masters(recording):
+    """A new mod names its folder and the masters building before it, stale or new; one that cannot be built is left
+    out with why, and the one reading it."""
+    game = _game(recording / 'game' / 'Game.esm', [])
+    one, two, lost, on_lost = (recording / name / f'{name}.esp' for name in ('one', 'two', 'lost', 'on_lost'))
+    new = {**_first(two, game, one), **_first(on_lost, game, lost), **_first(lost, game, problem='no export'),
+           **_first(one, game)}
+    said = BP.lines(BP.plan([game, *new], new))
+    assert said[0].startswith('Game.esm: build') and set(said[1:]) == {
+        'one.esp: new (first build, into one, after Game.esm)',
+        'two.esp: new (first build, into two, after Game.esm, one.esp)',
+        'lost.esp: left out (no export)', 'on_lost.esp: left out (its master lost.esp is left out)'}
+    assert said.index('one.esp: new (first build, into one, after Game.esm)') < next(
+        i for i, line in enumerate(said) if line.startswith('two.esp'))
+
+
+def test_new_mods_bring_their_built_masters(recording):
+    """A mod's built masters are planned though not named, and what reads them unless --only; a named mod that has a
+    finished build is planned as built."""
+    game = _game(recording / 'game' / 'Game.esm', [('FLST', 0x01000900, b'a'), ('FLST', 0x01000901, b'b')])
+    dlc, mod = _dlc_asks(game, recording / 'dlc'), recording / 'mod' / 'Mod.esp'
+    found = _first(mod, game, recording / 'none' / 'None.esm')
+    assert BP.with_new([], found, True) == ([game, mod], found)
+    assert BP.with_new([], found, False) == ([game, mod, dlc], found)
+    assert BP.with_new([game], {dlc: None}, True) == ([game, dlc], {})
+
+
+@pytest.mark.parametrize('argv, plugins, new', [
+    (['--run', 'A.esm', 'B.esm', '--new', 'My Mod', 'x'], ['A.esm', 'B.esm'], ['My Mod', 'x']),
+    (['A.esm', '--new', 'x', '--run'], ['A.esm'], ['x']), (['--run', '--new', 'x'], [], ['x']),
+    (['--run', 'A.esm'], ['A.esm'], []), (['--new', 'x', '--run', 'A.esm'], ['A.esm'], ['x'])])
+def test_the_command_line_takes_built_plugins_and_new_mods(argv, plugins, new):
+    """Built plugins and --new mods, in either order, either alone."""
+    args = BP.parser().parse_args(argv)
+    assert (list(map(str, args.plugins)), args.new) == (plugins, new)
+
+
+def test_the_git_a_build_ran_is_no_input(recording):
+    """git labels a build: a new record leaves it out, and an old one naming another git, by name or path, is
+    current; a changed program that makes something still builds."""
+    subprocess.run(['git', '--version'], capture_output=True)
+    subprocess.run([sys.executable, '-c', ''])
+    plugin = recording / 'data' / 'Test.esm'
+    _finished(plugin)
+    path = BI.write(plugin, recording / 'data', [])
+    rec = json.loads(path.read_text(encoding='utf-8'))
+    assert list(rec['programs']) == [sys.executable]
+    old = [46480, 1, 'another git']
+    for changed, verdict in (({'git': old, 'C:\\Git\\mingw64\\bin\\GIT.exe': old, 'taskkill': None}, (BP.CURRENT, '')),
+                             ({sys.executable: old}, (BP.BUILD, f'program {sys.executable}'))):
+        path.write_text(json.dumps({**rec, 'programs': {**rec['programs'], **changed}}), encoding='utf-8')
+        os.utime(path, (len(changed), len(changed)))
+        assert BP.check(plugin) == verdict
+
+
 def test_a_plan_keeps_nothing_of_what_it_read(tmp_path, monkeypatch):
     """After plan() and check(), even one that fails, no record, walk, ledger or stat stays: the planner waits beside
     the builds."""
@@ -902,7 +963,7 @@ def test_an_overlay_records_its_inputs_and_masters(recording, monkeypatch):
     esl, news, _, _, _, argv = _recorded_overlay(recording, monkeypatch)
     assert json.loads(BS.stamp_path(esl).read_text(encoding='utf-8'))['argv'] == argv
     assert BP.masters_of(esl) == news
-    assert BP.ordered([esl, *news])[-1] == esl
+    assert BP.ordered([esl, *news], {})[-1] == esl
     assert BP.check(esl) == (BP.CURRENT, '')
 
 

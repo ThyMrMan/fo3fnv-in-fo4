@@ -4,15 +4,18 @@ mod folder, built into its own output with its masters' outputs as plugin folder
 See: docs/fork/fo4_gui.md#addons
 """
 
+import json
 import struct
+import time
 from pathlib import Path
 
 import pytest
 
-from fo4_import.app import addons
+from fo4_import.app import addons, new_mods
 from fo4_import.app import settings as S
 from fo4_import.app import stages as ST
 from fo4_import.pipeline.export_index import export_records, own_records
+from fo4_import.pipeline import build_steps as BS
 from fo4_import.pipeline import run as RUN
 from fo4_import.pipeline.run import edited_grids
 from fo4_import.spike.exterior import PERSISTENT, grid_of
@@ -107,6 +110,81 @@ def test_a_mod_folder_is_imported_then_exported(tmp_path, monkeypatch):
     built.mkdir(parents=True)
     (built / 'HonestHearts.esm.build.json').write_text('{}', encoding='utf-8')
     assert ST.master_dirs(s, 'falloutnv') == [out, built]
+
+
+@pytest.fixture
+def round_of_mods(tmp_path, monkeypatch) -> dict:
+    """The game built from `checkout/export` into `mods/Game`, its saved settings, and three mods exported there: A on
+    the game, B on it and A, C on the game and a DLC that is not converted; {name: path}."""
+    s, export = _settings(tmp_path), tmp_path / 'checkout' / 'export'
+    game = tmp_path / 'mods' / 'Game' / 'FalloutNV.esm'
+    game.parent.mkdir(parents=True)
+    game.write_bytes(b'')
+    file = S.save(s, tmp_path / 'fo4_app.json')
+    monkeypatch.setattr(S, 'settings_path', lambda: file)
+    BS.write_stamp(game, 'finished', time.time(), {'argv': [
+        '--export', str(export / 'FalloutNV.esm'), '--scripts', str(tmp_path / 'scripts' / 'FalloutNV.esm'),
+        '--mod-sources', str(file)]})
+    sources = {}
+    for name, masters in (('A', []), ('B', ['A.esp']), ('C', ['HonestHearts.esm'])):
+        folder, masters = export / f'Mod {name}', ['FalloutNV.esm', *masters]
+        (folder / '_source').mkdir(parents=True)
+        plugin(folder / '_source' / f'{name}.esp', *masters)
+        (folder / '_HEADER.txt').write_text('\n'.join(f'Master[{i}]={m}' for i, m in enumerate(masters)))
+        sources[f'{name}.esp'] = {'plugin': f'{name}.esp', 'group_dir': folder.name, 'group_label': folder.name,
+                                  'group_id': name, 'group_plugins': [f'{name}.esp']}
+    (export / 'FalloutNV.esm').mkdir()
+    (export / 'FalloutNV.esm' / '_HEADER.txt').write_text('')
+    (export / 'sources.json').write_text(json.dumps({'version': 2, 'sources': sources}), encoding='utf-8')
+    return {'game': game, 'export': export, 'settings': s, 'file': file}
+
+
+def test_a_new_mod_gets_the_build_the_app_gives_it(round_of_mods):
+    """Found by its folder, plugin or path, a mod's command is Convert's with the folders of the game's last build;
+    its masters are the game's plugin and the other new mod's."""
+    game, export, s = (round_of_mods[k] for k in ('game', 'export', 'settings'))
+    mods = game.parent.parent
+    a, b = mods / 'F3NV FNV - A' / 'A.esp', mods / 'F3NV FNV - B' / 'B.esp'
+    made = new_mods.planned([str(export / 'Mod B'), 'a.ESP'], [game], {})
+    assert list(made) == [b, a] and new_mods.planned(['Mod A'], [game], {})[a] == made[a]
+    assert not made[a].problem and made[b].masters == (game, a) and made[b].export == export / 'Mod B'
+    s['work_dir'] = str(export.parent)
+    s['per_source']['falloutnv'].update(output={'kind': 'folder', 'path': str(game.parent)}, target='B.esp',
+                                        scripts=str(export.parent.parent / 'scripts' / 'FalloutNV.esm'))
+    addons.add(s, 'falloutnv', 'B.esp', str(export / 'Mod B'))
+    app = ST.command(s, 'falloutnv', 'build', ST.Scope('world'), round_of_mods['file'])()
+    assert list(made[b].command) == app and app[app.index('--plugin-dirs') + 1:][:2] == [str(game.parent), str(a.parent)]
+
+
+def test_a_new_mod_that_cannot_be_built_says_why(round_of_mods):
+    """A master neither converted nor in the round, no export of the mod or of a master; an unknown name, or a game's,
+    is refused."""
+    game, export = round_of_mods['game'], round_of_mods['export']
+    why = lambda name: next(iter(new_mods.planned([name], [game], {}).values())).problem
+    assert why('Mod B').startswith('its master A.esp is neither converted')
+    built = game.parent.parent / 'F3NV - HH' / 'HonestHearts.esm'
+    assert why('Mod C').startswith('its master HonestHearts.esm is neither converted')
+    BS.write_stamp(built, 'finished', time.time(), {})
+    built.write_bytes(b'')
+    assert 'export its masters first' in why('Mod C')
+    (export / 'Mod A' / '_HEADER.txt').unlink()
+    assert why('Mod A').startswith('it is imported but not exported')
+    for name in ('Mod X', 'FalloutNV.esm'):
+        with pytest.raises(ValueError, match='no export named Mod X|convert it in the app first'):
+            new_mods.planned([name, 'Mod B'], [game], {})
+
+
+def test_a_new_mod_already_built_is_not_new(round_of_mods, monkeypatch):
+    """One with a finished build recorded has no first build; the round's --export-root and --scripts-root move the
+    others' folders."""
+    game, export = round_of_mods['game'], round_of_mods['export']
+    monkeypatch.setattr(new_mods.build_plan, 'record', lambda p: {} if p.name == 'A.esp' else None)
+    roots = {'--export': str(export), '--scripts': str(export.parent / 'other')}
+    made = {p.name: first for p, first in new_mods.planned(['Mod A', 'Mod B'], [game], roots).items()}
+    assert made['A.esp'] is None
+    assert made['B.esp'].command[made['B.esp'].command.index('--scripts') + 1] == str(export.parent / 'other' / 'B.esp')
+    with pytest.raises(ValueError, match='is not an export folder'):
+        new_mods.planned(['Mod A'], [game], {'--export': str(export.parent)})
 
 
 @pytest.mark.parametrize('name, want', [

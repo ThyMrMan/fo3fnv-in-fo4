@@ -11,6 +11,7 @@ See: docs/fork/fo4_gui.md#addons
 """
 
 import collections
+import copy
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,6 +86,14 @@ def target(settings: dict, source: str, master: str) -> Target:
     if chosen is None:
         return Target(master, '', S.output_dir(settings, source), True)
     return Target(chosen['plugin'], chosen['mod'], output(settings, source, chosen['plugin'], master), False)
+
+
+def retarget(settings: dict, source: str, plugin: str) -> dict:
+    """A copy of `settings` converting `plugin` ('' the game) of game `source`."""
+    out = copy.deepcopy(settings)
+    out['source'] = source
+    out['per_source'][source]['target'] = plugin
+    return out
 
 
 def dlc(data: Path, master: str) -> list:

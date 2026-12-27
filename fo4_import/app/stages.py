@@ -327,11 +327,17 @@ def body_state(settings: dict, source: str) -> tuple:
         return None, f'your mods cannot be read: {e}'
 
 
-def build_problem(settings: dict, source: str, stage: str) -> str:
-    """Why `stage` (BUILDS) cannot run: CBBE chosen but not found, master_problem() of an add-on, update_problem()."""
+def body_problem(settings: dict, source: str) -> str:
+    """Why no build of `source` can start: CBBE is chosen but not found, or ''."""
     found, why = body_state(settings, source)
-    if S.female_body(settings, source) != 'vanilla' and found is None:
-        return why
+    return why if S.female_body(settings, source) != 'vanilla' and found is None else ''
+
+
+def build_problem(settings: dict, source: str, stage: str) -> str:
+    """Why `stage` (BUILDS) cannot run: body_problem(), master_problem() of an add-on, update_problem()."""
+    lost = body_problem(settings, source)
+    if lost:
+        return lost
     waits = '' if target(settings, source).game else master_problem(settings, source, stage)
     return waits or (update_problem(settings, source) if stage == 'update' else '')
 

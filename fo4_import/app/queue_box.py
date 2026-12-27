@@ -5,13 +5,13 @@ a DLC queued behind its game builds once the game is built.
 See: docs/fork/fo4_gui.md#queue
 """
 
-import copy
 from dataclasses import dataclass, replace
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QListWidget, QPushButton, QVBoxLayout
 
 from fo4_import.app import stages
+from fo4_import.app.addons import retarget
 
 
 @dataclass(frozen=True)
@@ -29,14 +29,6 @@ class Queued:
     def text(self) -> str:
         """Its row: the plugin, its game and what the build covers."""
         return f"{self.name()} ({stages.GAMES[self.source]['label']}; {self.scope.kind})"
-
-
-def retarget(settings: dict, source: str, plugin: str) -> dict:
-    """A copy of `settings` converting `plugin` ('' the game) of game `source`."""
-    out = copy.deepcopy(settings)
-    out['source'] = source
-    out['per_source'][source]['target'] = plugin
-    return out
 
 
 def settings_for(settings: dict, item: Queued) -> dict:
