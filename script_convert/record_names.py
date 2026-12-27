@@ -11,7 +11,7 @@ See: docs/fork/fo4_fo3_plan.md#record-script-names
 
 import os
 
-from core.plugin_masters import masters_from_export_header
+from core.plugin_masters import index_order
 from script_convert.constants import papyrus_script_name
 
 #: Carries set_plugins() into spawned workers.
@@ -19,9 +19,8 @@ PLUGINS_ENV = 'F3NV_SCRIPT_PLUGINS'
 
 
 def plugins_of(export_dir) -> tuple:
-    """The plugin files `export_dir`'s FormIDs count: its masters in order, then itself."""
-    folder = os.path.normpath(str(export_dir))
-    return (*masters_from_export_header(folder), os.path.basename(folder))
+    """The plugin files `export_dir`'s FormIDs count (index_order)."""
+    return tuple(index_order(export_dir))
 
 
 def set_plugins(plugins: tuple) -> None:

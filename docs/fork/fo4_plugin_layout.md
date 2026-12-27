@@ -678,8 +678,8 @@ behind the source renumbers it.
 
 - **The map.** `master_space.byte_map`: a master's index i is the
   source's index of that master's i-th master, its own index the source's
-  index of it. A source must list its masters' masters (FNV requires it);
-  one that does not stops the build. A master on masters of its own (a mod
+  index of it. A source need not list its masters' masters
+  ([below](#unlisted-masters)). A master on masters of its own (a mod
   on YUP) composes: each export is renumbered into its child's numbering as
   it is layered. FalloutNV.esm and every DLC have one master, so their map
   is the identity and is never applied: nothing an existing build makes
@@ -767,6 +767,16 @@ behind the source renumbers it.
   18,540 in 1,210, PACK PLDT 226 and PTDA 177, WEAP OBTS 319 in 75, OMOD
   DATA 91 in 57, REFR PDTO 25, PGRE NAME 25, NOTE SNAM 11, NPC_ OBTS 12 in
   6, REGN RDSA 1; none in PACK CNAM/PDTO, SCEN HTID or TERM SNAM.
+
+- <a id="unlisted-masters"></a>**A master the source does not list** (#488).
+  Seven of 117 Fallout 3 mod plugins list the Unofficial Fallout 3 Patch and
+  not the DLC it is built on. `core.plugin_masters.index_order` gives such a
+  DLC an index after the source's own, for scripts and records alike. The
+  source cannot name its records, so the ones the patch edits are left out of
+  what the build reads (`export_index._renumbered`); a reference to one inside
+  a patch record maps to the DLC's converted plugin, which the build's FO4
+  masters already hold (`dependent_masters`). A source that lists them all is
+  numbered as before.
 
 ### <a id="mod-edits"></a>A mod's edits of its masters' records (2026-12-24, issues #258 and #261, not built)
 

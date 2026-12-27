@@ -30,13 +30,15 @@ def fo4_plugin(source: str) -> str:
 class SourceIds:
     """FO4 FormIDs of one source plugin's records, given its masters and the build's FO4 masters."""
 
-    def __init__(self, source_masters: list, fo4_masters: list, own_index: int):
-        """`source_masters`: the source plugin's master names, in its order; `fo4_masters`: the build's."""
+    def __init__(self, source_masters: list, fo4_masters: list, own_index: int, unlisted: tuple = ()):
+        """`source_masters`: the source plugin's master names, in its order; `fo4_masters`: the build's;
+        `unlisted`: the masters it only inherits, whose indexes follow its own (export_index.unlisted_masters)."""
         lower = [m.lower() for m in fo4_masters]
-        missing = [m for m in source_masters if fo4_plugin(m).lower() not in lower]
+        missing = [m for m in (*source_masters, *unlisted) if fo4_plugin(m).lower() not in lower]
         if missing:
             raise ValueError(f'the build has no FO4 master for source masters {missing}')
         self.indexes = [lower.index(fo4_plugin(m).lower()) for m in source_masters]
+        self.slots = [*self.indexes, own_index, *(lower.index(fo4_plugin(m).lower()) for m in unlisted)]
         self.own_index, self.keyed = own_index, {}
 
     def key(self, index: int, resolve) -> None:
@@ -45,13 +47,17 @@ class SourceIds:
 
     def is_own(self, fid: int) -> bool:
         """Whether source FormID `fid` is the source plugin's own record (not a master's)."""
-        return fid >> MASTER_SHIFT >= len(self.indexes)
+        return self._index(fid) == self.own_index
+
+    def _index(self, fid: int) -> int:
+        """The build's index of `fid`'s plugin; its own past the last."""
+        byte = fid >> MASTER_SHIFT
+        return self.slots[byte] if byte < len(self.slots) else self.own_index
 
     def held(self, fid: int) -> 'int | None':
         """Source FormID `fid` in FO4: its master plugin's, else the build's; through key() for a light plugin,
         None when its ledger has no id for it."""
-        byte = fid >> MASTER_SHIFT
-        index = self.indexes[byte] if byte < len(self.indexes) else self.own_index
+        index = self._index(fid)
         if index in self.keyed:
             return self.keyed[index](fid & OBJECT_ID)
         return index << MASTER_SHIFT | fid & OBJECT_ID
