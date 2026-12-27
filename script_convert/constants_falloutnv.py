@@ -132,6 +132,8 @@ FALLOUT_COMMAND_ROWS = {
     'getfoseversion': dict(emit='1', max_args=0),
     'getfoserevision': dict(emit='3', max_args=0),
     'getfosebeta': dict(emit='2', max_args=0),
+    #: Command Extender, another FOSE plugin, is not stood in for.
+    'getcommandextenderversion': dict(emit='0', max_args=0),
     #: FOSE/xNVSE/JIP commands handled on Fallout 4 (command_rows_fallout4, extender_fallout4); inert off Fallout 4.
     'getgameloaded': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)', flags='zero_arg'),
     'getinifloat': dict(emit='0', note='{f} {a} - no Papyrus INI access (read as 0)'),

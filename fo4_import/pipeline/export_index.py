@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from asset_convert import paths as data_paths
+from core.shared_names import parted_names
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, record_dir, source_plugin
 from fo4_import.pipeline.master_space import byte_map, identity, renumber_record
 from record_convert.base.text_reader import parse_export_file, parse_file_range, record_heads
@@ -60,9 +61,14 @@ def export_masters(export_dir: str) -> tuple:
 
 @functools.cache
 def _layered(export_dir: str, sig: str) -> tuple:
-    """_layer() of the plugin's own records and its masters' (master_records)."""
-    return _layer(sig, (own_records(export_dir, sig), *(master_records(export_dir, f, sig)
-                                                         for f in reversed(export_masters(export_dir)))))
+    """_layer() of the plugin's own records and its masters' (master_records), each quest with a name of its own
+    (parted_names)."""
+    recs = _layer(sig, (own_records(export_dir, sig), *(master_records(export_dir, f, sig)
+                                                        for f in reversed(export_masters(export_dir)))))
+    if sig != 'QUST':
+        return recs
+    parted = parted_names({r['FormID']: r['EditorID'] for r in recs if r.get('EditorID')})
+    return tuple({**r, 'EditorID': parted[r['FormID']]} if r['FormID'] in parted else r for r in recs)
 
 
 def _layer(sig: str, layers: tuple) -> tuple:

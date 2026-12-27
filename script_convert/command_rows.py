@@ -536,7 +536,7 @@ COMMAND_ROWS = {
     #: --- Items / Inventory ---
     'additem': Cmd('AddItem', MAP, flags='actor_only objref_shared void'),
     'removeitem': Cmd('RemoveItem', MAP, flags='actor_only objref_shared'),
-    'getitemcount': Cmd('GetItemCount', MAP, flags='actor_only objref_self objref_shared'),
+    'getitemcount': Cmd('GetItemCount', MAP, flags='actor_only objref_self objref_shared', max_args=1),
     'equipitem': Cmd('EquipItem', MAP, flags='actor_only'),
     'unequipitem': Cmd('UnequipItem', MAP, flags='actor_only'),
     'getnumitems': Cmd('GetNumItems', MAP),
@@ -584,7 +584,7 @@ COMMAND_ROWS = {
     'resurrectactor': Cmd('Resurrect', MAP, flags='actor_only drop_args'),
     'getdead': Cmd('IsDead', MAP, flags='actor_only bare_bool cmp_bool zero_arg'),
     'isdead': Cmd('IsDead', MAP, flags='actor_only bare_bool cmp_bool zero_arg'),
-    'isincombat': Cmd('IsInCombat', MAP, flags='actor_only bare_bool cmp_bool zero_arg'),
+    'isincombat': Cmd('IsInCombat', MAP, flags='actor_only bare_bool cmp_bool zero_arg', max_args=0),
     #: No engine reads a forced sneak, so live sneak state is the closest read.
     'getforcesneak': Cmd('IsSneaking', MAP, flags='actor_only bare_bool zero_arg'),
     #: TES4 knocked-down state ~ Skyrim's bleedout/recovery state.

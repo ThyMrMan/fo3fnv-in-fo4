@@ -3391,6 +3391,48 @@ relics. Oblivion's SE02 stage 15 reads `startQuest SE02FIN`, a name no record
 carries, while the SCRO binds the real quest `SE02Conv`; the Shivering Isles
 post-quest dialogue quest was silently never started.
 
+**Two Fallout 3 mods (2026-12-27)** showed what the set difference must read right:
+
+- Awesome NPCs hands out `00ANStrangeJerky`, now `00StrangeJerky`. The body scan
+  read no name starting with a digit, so every such name looked lost.
+- Butch Overhaul's stages of `MS16` read `aaaButchOverhaul`, now
+  `DMButchOverhaul`. `GetInCellParam` and `GetDeadCount` are in no command list
+  and counted as lost names too; any name called with an operand is a command
+  (`_COMMAND_CALL`). Without the recovery the mod's whole `MS16` script did not
+  compile, and the quest had no stages.
+
+Over both games, their DLC and 117 Fallout 3 mod plugins only those five scripts
+change what they recover.
+
+### <a id="shared-quest-names"></a>Two quests with one EditorID
+
+The Unofficial Fallout 3 Patch adds four empty quests that reuse a base quest's
+EditorID (`MS03`, `MS08`, `MS11`, `DLC01Quest02`; #485), so its new lines keep
+their voice paths. Those are the only shared quest names in 117 Fallout 3 mod
+plugins; neither game shares one with its DLC. Both quests made a script of one
+name, which stops the build, and the last one read took the name, so the
+patch's own `SetStage MS11` would have moved the empty quest.
+
+- The oldest quest (lowest FormID) keeps the name; a newer one becomes
+  `MS03_001119` in our records and scripts (`core.shared_names.parted_names`, read by
+  `CrossRefGraph` and `export_index`).
+- `StartQuest MS03` in `MS11` stage 200 does mean the new quest: its SCRO table
+  lists only that one, so the stage's text is changed to say so
+  (`scro_refs.parted_text`).
+- `DLC01Quest02` stage 200 lists both. Its text cannot say which use is which,
+  so all of them mean the old quest and the new one is never started: three
+  lines spoken after that quest stay unsaid.
+
+### <a id="raw-formids-in-scripts"></a>A raw FormID in a script's text
+
+Ranger Compound Redux writes `additem 01000ea7 1` for its own `06000EA7`: the
+index is the plugin's place when the line was typed, not now. Mothership Crew
+writes `additem f 75` for caps. `scro_refs.named_ids` finds the reference list's
+form with that object id and puts its EditorID in the text, in quest stages and
+dialogue results. We export no reference list for dialogue, so there only an id
+of the game itself (index `00`) is certain and replaced. A script's own variable or an EditorID of that spelling is left
+alone. Before, two of the ranger mod's quests had no working stage.
+
 ### Recovery is a SET DIFFERENCE, not a positional walk
 
 `pipeline.resolve_scro_aliases()`. The compiler's emission order does **not**

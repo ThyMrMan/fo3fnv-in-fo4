@@ -31,6 +31,11 @@ _SCRO_WALK_SKIP_KEYWORDS = frozenset({
 _OWN_NAME = re.compile(r'^[ \t]*(?:short|long|float|ref|reference|int|string_var|array_var|begin)[ \t]+(\w+)',
                        re.I | re.M)
 
+#: A name opening an expression with another name straight after it: a command and its first operand.
+_COMMAND_CALL = re.compile(r'(?:^|[(=<>&|!+*/,-]|\b(?:if|elseif|to|eval)\b)[ \t]*'
+                           r'(?!(?:if|elseif|set|let)\b)([A-Za-z_]\w*)(?=[ \t]+\d*[A-Za-z_])',
+                           re.I | re.M)
+
 
 def _scro_body_tokens(body: str) -> list:
     """Return the candidate form-reference names in a TES4 script body.
@@ -38,17 +43,17 @@ def _scro_body_tokens(body: str) -> list:
     A dotted `NDLathonREF.disable` contributes only its RECEIVER, which is the
     part that names a form.  Comments are stripped, quotes around a name are
     dropped but the name kept, numeric literals never match, and command names
-    are skipped (a command is not a form).  The result is a superset: locals and
-    unknown OBSE commands survive, which resolve_scro_aliases handles by
-    construction.
+    are skipped, listed ones and any name called with an operand (a command is
+    not a form).  The result is a superset, which resolve_scro_aliases handles
+    by construction.
     """
     lines = []
     for raw in body.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
         lines.append(raw.split(';', 1)[0])
     text = re.sub(r'"([^"]*)"', r' \1 ', '\n'.join(lines))
-    own = {name.lower() for name in _OWN_NAME.findall(text)}
+    own = {name.lower() for pattern in (_OWN_NAME, _COMMAND_CALL) for name in pattern.findall(text)}
     out = []
-    for m in re.finditer(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?',
+    for m in re.finditer(r'\b\d*[A-Za-z_]\w*(?:\.\w+)?',
                          text):
         head = m.group(0).split('.', 1)[0]
         low = head.lower()
@@ -97,6 +102,45 @@ def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
     if len(unresolved) != 1:
         return {}
     return {unresolved[0].lower(): unspelled[0]}
+
+
+#: A raw FormID as a command's operand; one of digits only has six or more and starts with 0.
+_RAW_ID = re.compile(r'(?<=[A-Za-z][ \t])(?:0\d{5,7}|(?=\d*[A-Fa-f])[0-9A-Fa-f]{1,8})(?=[ \t]*(?:$|[;\r\n\d]))', re.M)
+
+
+def named_ids(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """`body` with each raw FormID operand changed to its form's EditorID: the one of `scros` with that object id,
+    else the first master's (dialogue has no `scros`).
+    See: docs/commentary/script_convert.md#raw-formids-in-scripts
+    """
+    held = {fid[2:].upper(): xref.formid_to_edid[fid] for fid in scros if fid in xref.formid_to_edid}
+    taken = {name.lower() for name in _OWN_NAME.findall(body)}
+
+    def named(match) -> str:
+        """The EditorID, or the text as it was."""
+        raw = match.group(0)
+        if raw.lower() in taken or raw.lower() in xref.edid_to_formid:
+            return raw
+        fid = raw.upper().zfill(8)
+        return held.get(fid[2:]) or (xref.formid_to_edid.get(fid, raw) if fid.startswith('00') else raw)
+    return _RAW_ID.sub(named, body)
+
+
+def scro_text(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """named_ids, then parted_text."""
+    return parted_text(named_ids(body, scros, xref), scros, xref)
+
+
+def parted_text(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """`body` with a quest name two quests share changed to the newer's own, when `scros` holds only the newer.
+    See: docs/commentary/script_convert.md#shared-quest-names
+    """
+    for fid in (f for f in scros if f in xref.parted):
+        name = xref.parted[fid]
+        shared = name.rsplit('_', 1)[0]
+        if xref.edid_to_formid.get(shared.lower()) not in scros:
+            body = re.sub(rf'\b{re.escape(shared)}\b', name, body, flags=re.I)
+    return body
 
 
 def scro_list(rec: dict, prefix: str = '') -> list:

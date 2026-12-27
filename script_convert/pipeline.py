@@ -67,7 +67,7 @@ from script_convert.weapon_hits import as_effect
 from script_convert.say_to_done import (fragment_calls, held_says, say_to_done_hooks,
                                         say_to_done_topics, settled_says)
 from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
-                                      scro_list)
+                                      scro_list, scro_text)
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
 from script_convert.topic_lookup import split_topics
 from script_convert.emit.papyrus_blocks import Kind, classify
@@ -912,6 +912,8 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
     See: docs/commentary/script_convert.md#info-fragment-scripts
     See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
     """
+    refs = scro_list(rec)
+    rec = {**rec, **{k: scro_text(rec[k], refs, xref) for k in ('ResultScript', 'ResultScriptEnd') if rec.get(k)}}
     result_script = info_result_script(rec)
     begin_lines, body_lines, conv = [], [], None
     if result_script.strip():
@@ -1069,7 +1071,7 @@ def _qust_batch(records: list, output_dir: str, xref: CrossRefGraph,
     """
     stage_reveals = stage_reveals or {}
     for rec in records:
-        edid = rec.get('EditorID', '')
+        edid = xref.parted.get(rec.get('FormID'), rec.get('EditorID', ''))
         fragments = stage_fragments(rec) if edid else []
         if not fragments:
             continue

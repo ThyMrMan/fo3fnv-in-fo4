@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from script_convert import commands as script_commands
+from script_convert.scro_refs import resolve_scro_aliases
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.resolve import resolve_property_formid
 from script_convert.converter import ScriptConverter
@@ -1519,7 +1520,6 @@ class TestScroAliasRecovery:
 
     def test_rename_with_an_inserted_word_is_recovered(self):
         """NDArmorCuirass -> NDArmorHeavyCuirass1 is NOT a prefix relation."""
-        from script_convert.scro_refs import resolve_scro_aliases
         body = ('; quickstart\nsetstage ND02 0\nsetstage ND02 10\n'
                 'setstage ND02 60\nplayer.additem NDArmorCuirass 1\n'
                 'setstage ND03 10')
@@ -1528,7 +1528,6 @@ class TestScroAliasRecovery:
         assert aliases == {'ndarmorcuirass': 'NDArmorHeavyCuirass1'}
 
     def test_alias_binds_the_property_with_the_records_own_type(self):
-        from script_convert.scro_refs import resolve_scro_aliases
         x = self._xref()
         conv = ScriptConverter(x)
         body = 'player.additem NDArmorCuirass 1\nsetstage ND03 10'
@@ -1541,24 +1540,36 @@ class TestScroAliasRecovery:
 
     def test_a_live_editorid_is_never_redirected(self):
         """Every name resolves, so there is nothing to recover."""
-        from script_convert.scro_refs import resolve_scro_aliases
         body = 'setstage ND02 10\nsetstage ND03 10'
         assert resolve_scro_aliases(
             body, ['01002D3F', '01002D3E'], self._xref()) == {}
 
     def test_ambiguity_is_left_alone(self):
         """Two unspelled SCROs cannot be told apart — bind neither."""
-        from script_convert.scro_refs import resolve_scro_aliases
         body = 'player.additem NDArmorCuirass 1\nplayer.additem NDMystery 1'
         assert resolve_scro_aliases(
             body, ['00000014', '01000ECE', '01000FCA'], self._xref()) == {}
 
     def test_an_unnameable_scro_abandons_recovery(self):
         """A master-owned SCRO this export cannot name could be the target."""
-        from script_convert.scro_refs import resolve_scro_aliases
         body = 'player.additem NDArmorCuirass 1'
         assert resolve_scro_aliases(
             body, ['00000014', '0001BEEF'], self._xref()) == {}
+
+    def test_a_name_starting_with_a_digit_is_read(self):
+        """Such an EditorID in the body is spelled, and one that is gone is recovered."""
+        x = self._xref()
+        for fid, edid in (('01000001', '00Armor'), ('01000002', '00StrangeJerky')):
+            x.formid_to_edid[fid], x.edid_to_formid[edid.lower()] = edid, fid
+        body = 'player.additem 00Armor 1\nplayer.additem 00ANStrangeJerky 5'
+        assert resolve_scro_aliases(body, ['01000001', '01000002'], x) == {'00anstrangejerky': '00StrangeJerky'}
+
+    def test_a_command_no_list_holds_is_not_a_lost_name(self):
+        """A name called with an operand is a command, after `if` and an operator too."""
+        body = ('if GetInCellParam ND02 player == 1 && ndGone.done == 0\n'
+                '  UnknownCommand ND03 1\nendif')
+        assert resolve_scro_aliases(body, ['01002D3F', '01002D3E', '01000ECE'], self._xref()) == {
+            'ndgone': 'NDArmorHeavyCuirass1'}
 
     def test_a_quoted_editorid_counts_as_spelled(self):
         """Oblivion's parser accepts quotes around any EditorID, and the vanilla
@@ -1567,7 +1578,6 @@ class TestScroAliasRecovery:
         and that stage's `IsXBox` — an OBSE command with no FUNCTION_MAP entry —
         then looked like the rename it paired with, binding a variable to a
         statue."""
-        from script_convert.scro_refs import resolve_scro_aliases
         x = CrossRefGraph()
         for fid, edid, rtype in (
                 ('00008032', 'TG03LlathasasBust', 'STAT'),

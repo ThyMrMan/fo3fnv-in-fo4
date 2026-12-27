@@ -172,7 +172,7 @@ TES4_STEAL_BOUNTY = 100
 PAPYRUS_BOOL_FUNCTIONS = {
     'isdisabled', 'isenabled', 'isdead', 'isincombat', 'issneaking',
     'isweaponout', 'isswimming', 'isghost', 'isininterior', 'isessential',
-    'isguard', 'isactionref', 'ischildof', 'isindialoguewithplayer',
+    'isguard', 'iskiller', 'isactionref', 'ischildof', 'isindialoguewithplayer',
     'isrunning', 'isinfaction', 'isarrested', 'isbleedingout',
     'isunconscious', 'iscommanded', 'isplayerteammate', 'ishostile',
     'issprinting', 'isonmount', 'isalerted', 'isequipped', 'ismounted',
