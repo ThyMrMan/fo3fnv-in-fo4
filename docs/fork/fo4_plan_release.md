@@ -69,10 +69,11 @@ machine):
   failed stamp, the game running), `plan` (copy by size and time, list
   stale files), `listed_only` for a DLC's own file list, and
   `clear_built_hotfixes`. `MOD` is a fixed path under the MO2 instance
-  (`creation_kit.MO2`); `HOTFIX_MODS` names one hotfix mod per source game.
+  (`creation_kit.MO2`); `script_hotfix.HOTFIX_MODS` names one hotfix mod per
+  source game.
 - `tools/release/fo4_hotfix.py`: `build_options` reads the stamp's
   command, `changed_sources` compares with the last build's script stage,
-  `compile_changed` compiles, and `fo4_deploy.install_hotfix` ships into
+  `compile_changed` compiles, and `script_hotfix.install_hotfix` ships into
   the game's hotfix mod ([how it works](fo4_hotfix.md#how-it-works),
   [clearing](fo4_hotfix.md#clearing)).
 - `fo4_import/pipeline/build_plan.py`: `plan` orders plugins by masters and

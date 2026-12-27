@@ -7,6 +7,7 @@ import pytest
 
 from fo4_import.base.ba2 import Archive
 from fo4_import.base.ba2_write import write_general
+from fo4_import.pipeline.script_hotfix import HOTFIX_MODS, install_hotfix
 from tools.release import fo4_deploy as D
 
 #: A build stamp's start time (the deploy clears hotfixes older than it).
@@ -187,15 +188,15 @@ def test_packed_scripts_ship_in_the_archive_and_a_hotfix_still_wins_until_a_late
     build, mod = _folders(tmp_path)
     write_general({'Scripts/A.pex': build / 'Scripts' / 'A.pex'}, build / 'FalloutNV - Main.ba2')
     (build / 'Scripts' / 'A.pex').unlink()
-    hotfix = mod.with_name(D.HOTFIX_MODS['fnv'])
+    hotfix = mod.with_name(HOTFIX_MODS['fnv'])
     started = time.mktime(time.strptime(STARTED, '%Y-%m-%d %H:%M:%S'))
     fix = tmp_path / 'A.pex'
     fix.write_text('fix')
-    D.install_hotfix(hotfix, 'FalloutNV.esm', [fix], started + 60)
+    install_hotfix(hotfix, 'FalloutNV.esm', [fix], started + 60)
     assert _run(build, mod) == 0
     assert not (mod / 'Scripts' / 'a.pex').exists() and (mod / 'FalloutNV - Main.ba2').is_file()
     assert (hotfix / 'Scripts' / 'A.pex').read_text() == 'fix'
-    D.install_hotfix(hotfix, 'FalloutNV.esm', [fix], started - 60)
+    install_hotfix(hotfix, 'FalloutNV.esm', [fix], started - 60)
     assert _run(build, mod) == 0 and not (hotfix / 'Scripts' / 'A.pex').exists()
 
 

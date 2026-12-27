@@ -1,6 +1,6 @@
 # Script hotfixes between builds
 
-**Code:** `tools/release/fo4_hotfix.py`, `tools/release/fo4_deploy.py` (manifest, install, clearing).
+**Code:** `tools/release/fo4_hotfix.py`, `fo4_import/pipeline/script_hotfix.py` (manifest, install, clearing).
 
 A whole-map build and its DLC take about an hour (66 min on 2026-11-04: the base game 29, the DLC and packs 37).
 A play test finds a bug in about 20 minutes, so most of the cycle was the build. Most fixes found in play are
@@ -34,7 +34,7 @@ A hotfix takes the machine's build lock, so it waits for a running build instead
 folder. It refuses while Fallout 4 runs.
 
 <a id="per-game"></a>**One hotfix mod per source game (2026-11-17).** `F3NV - Hotfix` is New Vegas's (its DLC builds
-share it), `F3NV - Fallout 3 Hotfix` is Fallout 3's (`fo4_deploy.HOTFIX_MODS`, picked by `fo4_deploy.hotfix_mod`
+share it), `F3NV - Fallout 3 Hotfix` is Fallout 3's (`script_hotfix.HOTFIX_MODS`, picked by `script_hotfix.hotfix_mod`
 from the build stamp's `--export`). Both games ship scripts of the same names (`TES4Polyfill`, the `F3NV_`
 helpers), so one shared mod put one game's copy into the other's profile, and clearing one game's hotfix deleted
 files the other had listed. Each game's MO2 profile enables its own: the "Fallout 3" profile has
@@ -67,6 +67,15 @@ files already win over BA2 archives, where the builds pack their scripts since 2
 ## <a id="clearing"></a>Clearing
 
 A loose hotfix script would keep winning over the build that contains its fix, and over every later fix to the
-same script. So `fo4_deploy` clears a plugin's hotfix files once it deploys a build of that plugin that
-**began after the hotfix shipped**. A build begun before it lacks the fix, so the hotfix stays. Clearing reads
-the build stamp's `started` time and the manifest's `shipped` time.
+same script. So a plugin's hotfix files are cleared (`script_hotfix.clear_built`) once a build of that plugin that
+**began after the hotfix shipped** is in its MO2 mod. A build begun before it lacks the fix, so the hotfix stays.
+Clearing compares when the build started with the manifest's `shipped` time. Three places call it:
+
+- a finished build (`pipeline.run`), for the hotfix mod beside its own mod folder. A build made elsewhere finds no
+  hotfix mod beside it and clears nothing;
+- a finished scripts replay (`pipeline.part_replay`), the same way;
+- `fo4_deploy`, for the builds it copies into MO2.
+
+Until 2026-12-28 only `fo4_deploy` cleared. The build chain builds straight into the mod folders and never deploys,
+so the round of 2026-12-27 left 116 older scripts (78 New Vegas, 38 Fallout 3) covering its new ones
+([#444](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/444)).

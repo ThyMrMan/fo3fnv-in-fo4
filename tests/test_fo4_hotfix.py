@@ -6,7 +6,8 @@ See: docs/fork/fo4_hotfix.md#how-it-works
 
 import json
 
-from tools.release import fo4_deploy, fo4_hotfix
+from fo4_import.pipeline import script_hotfix
+from tools.release import fo4_hotfix
 
 
 def test_the_build_options_come_from_the_stamps_command(tmp_path):
@@ -55,12 +56,12 @@ def test_a_hotfix_replaces_its_last_and_a_later_build_clears_it(tmp_path):
     built.mkdir()
     for name in ('A', 'B'):
         (built / f'{name}.pex').write_bytes(name.encode())
-    fo4_deploy.install_hotfix(mod, 'FalloutNV.esm', [built / 'A.pex'], 100.0)
-    assert fo4_deploy.install_hotfix(mod, 'FalloutNV.esm', [built / 'B.pex'], 200.0) == 1
+    script_hotfix.install_hotfix(mod, 'FalloutNV.esm', [built / 'A.pex'], 100.0)
+    assert script_hotfix.install_hotfix(mod, 'FalloutNV.esm', [built / 'B.pex'], 200.0) == 1
     assert sorted(p.name for p in (mod / 'Scripts').iterdir()) == ['B.pex']
-    assert fo4_deploy.clear_hotfix(mod, 'FalloutNV.esm', 150.0) == 0
-    assert fo4_deploy.clear_hotfix(mod, 'FalloutNV.esm', 250.0) == 1
-    assert not (mod / 'Scripts' / 'B.pex').exists() and fo4_deploy.read_manifest(mod) == {}
+    assert script_hotfix.clear_hotfix(mod, 'FalloutNV.esm', 150.0) == 0
+    assert script_hotfix.clear_hotfix(mod, 'FalloutNV.esm', 250.0) == 1
+    assert not (mod / 'Scripts' / 'B.pex').exists() and script_hotfix.read_manifest(mod) == {}
 
 
 def test_a_property_a_record_would_fill_needs_a_build(tmp_path):
@@ -93,8 +94,25 @@ def test_each_source_game_has_its_own_hotfix_mod(tmp_path):
     for name in ('Fallout3.esm', 'FalloutNV.esm'):
         export = tmp_path / 'export' / name
         export.mkdir(parents=True)
-        command = f'fo4_import.pipeline.run --export {export.as_posix()} --out x'
-        (tmp_path / f'{name}.build.json').write_text(json.dumps({'command': command}))
-    assert fo4_deploy.hotfix_mod(mods, tmp_path / 'Fallout3.esm') == mods / 'F3NV - Fallout 3 Hotfix'
-    assert fo4_deploy.hotfix_mod(mods, tmp_path / 'FalloutNV.esm') == mods / 'F3NV - Hotfix'
-    assert fo4_deploy.hotfix_mod(mods, tmp_path / 'Other.esm') == mods / 'F3NV - Hotfix'
+        (tmp_path / f'{name}.build.json').write_text(json.dumps({'argv': ['--export', str(export), '--out', 'x']}))
+    assert script_hotfix.hotfix_mod(mods, tmp_path / 'Fallout3.esm') == mods / 'F3NV - Fallout 3 Hotfix'
+    assert script_hotfix.hotfix_mod(mods, tmp_path / 'FalloutNV.esm') == mods / 'F3NV - Hotfix'
+    assert script_hotfix.hotfix_mod(mods, tmp_path / 'Other.esm') == mods / 'F3NV - Hotfix'
+
+
+def test_a_build_in_its_mod_folder_clears_its_own_hotfix(tmp_path, capsys):
+    """A plugin built straight into its MO2 mod clears its scripts from the hotfix mod beside it, another plugin's
+    stay; a build outside MO2 clears nothing."""
+    plugin, mod = tmp_path / 'mods' / 'F3NV - NV' / 'FalloutNV.esm', tmp_path / 'mods' / 'F3NV - Hotfix'
+    script = tmp_path / 'A.pex'
+    script.write_bytes(b'a')
+    other = tmp_path / 'B.pex'
+    other.write_bytes(b'b')
+    script_hotfix.install_hotfix(mod, 'FalloutNV.esm', [script], 100.0)
+    script_hotfix.install_hotfix(mod, 'DeadMoney.esm', [other], 100.0)
+    script_hotfix.clear_built(tmp_path, tmp_path / 'temp' / 'FalloutNV.esm', 200.0)
+    assert capsys.readouterr().out == ''
+    script_hotfix.clear_built(plugin.parent.parent, plugin, 200.0)
+    assert capsys.readouterr().out.startswith('1 hotfix scripts of FalloutNV.esm cleared')
+    assert [p.name for p in (mod / 'Scripts').iterdir()] == ['B.pex']
+    assert list(script_hotfix.read_manifest(mod)) == ['DeadMoney.esm']

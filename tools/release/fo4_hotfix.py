@@ -5,8 +5,8 @@ built mods' archives and files once it sits last in MO2's order.
 
 Converts the plugin's FNV scripts as its build does (its stamp names the folders), compares each with the copy its
 last build compiled (the script stage), and compiles those that differ, and helper scripts that build never had,
-into the hotfix mod, replacing that plugin's earlier hotfix. The next deploy of a build that started later clears
-them (fo4_deploy.clear_hotfix). Only scripts: a fix that also needs records waits for a build, and a script that
+into the hotfix mod, replacing that plugin's earlier hotfix. The next build that started later clears them once
+it is in MO2 (script_hotfix.clear_built). Only scripts: a fix that also needs records waits for a build, and a script that
 gains a property a record would fill is refused (exit 2) for one.
 
 See: docs/fork/fo4_hotfix.md#how-it-works
@@ -27,10 +27,11 @@ from fo4_import.base.papyrus import header_dirs
 from fo4_import.pipeline import replay_manifest
 from fo4_import.pipeline.build_plan import stamp_options
 from fo4_import.pipeline.build_steps import convert_scripts, stamp_path
+from fo4_import.pipeline.script_hotfix import hotfix_mod, install_hotfix
 from core.build_resources import profile_cores
 from fo4_import.spike.script import converted_prefix, stage_dir
 from fo4_import.spike.script_links import relink
-from tools.release.fo4_deploy import MOD, ROOT, game_running, hotfix_mod, install_hotfix
+from tools.release.fo4_deploy import MOD, ROOT, game_running
 from tools.script.compile_papyrus import compile_fallout4
 
 #: The base game's build, the default plugin.

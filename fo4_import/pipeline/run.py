@@ -33,6 +33,7 @@ from fo4_import.pipeline.master_space import UNCLASSIFIED
 from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.mod_dirs import plugin_dirs
 from fo4_import.pipeline.ran_code import SCRIPTS
+from fo4_import.pipeline.script_hotfix import clear_built
 from fo4_import.pipeline.stage_timer import LISTENERS, charged, clocked, records, report, sample
 from fo4_import.spike import facegen, replacements
 from script_convert.constants import PLACED_REF_SIGS
@@ -166,7 +167,7 @@ def arguments() -> argparse.Namespace:
 def main():
     """Build the plugin and assets once any other heavy job on the machine has finished, its stamp saying
     running, then finished or failed; the loose copies of its archives' files are back for the build and gone
-    after it (but with --keep-loose).
+    after it (but with --keep-loose), as are its older script hotfixes (script_hotfix).
     See: docs/fork/fo4_pipeline.md#build-stamp
     See: docs/fork/fo4_pipeline.md#main-archive
     """
@@ -205,6 +206,7 @@ def main():
         raise
     stop_sampling()
     write_stamp(args.out, 'finished', started, {**extra, **fault_stamp(), **profile_stamp(counts)})
+    clear_built(args.out.parent.parent, args.out, started)
 
 
 def resources_line() -> str:
