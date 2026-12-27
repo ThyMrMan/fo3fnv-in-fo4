@@ -279,6 +279,10 @@ class Layered:
         """`rel` under this path, still layered."""
         return Layered(self.folders, *self.parts, rel)
 
+    def with_name(self, name: str) -> 'Layered':
+        """`name` beside this path, in whichever folder has it."""
+        return Layered(self.folders, Path(*self.parts).with_name(name))
+
     def path(self) -> Path:
         """The first folder's path that exists, else the first folder's."""
         paths = [Path(f).joinpath(*self.parts) for f in self.folders]

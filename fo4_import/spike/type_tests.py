@@ -160,6 +160,13 @@ def creature_keyword(kind: int) -> str:
     return f'{CREATURE_TYPE_PREFIX}{CREATURE_TYPES[kind]}'
 
 
+def without_keyword(subs: list, keyword: int) -> list:
+    """`subs` with `keyword` out of KSIZ/KWDA, both gone with their last one."""
+    ids = [k for t, d in subs if t == b'KWDA' for k in struct.unpack(f'<{len(d) // 4}I', d) if k != keyword]
+    new = {b'KSIZ': struct.pack('<I', len(ids)), b'KWDA': struct.pack(f'<{len(ids)}I', *ids)}
+    return [(t, new.get(t, d)) for t, d in subs if ids or t not in new]
+
+
 def with_keywords(subs: list, keywords: list, after: tuple = ()) -> list:
     """Subrecords [(tag, data)] with `keywords` added to KSIZ/KWDA, which follow the last of `after` when there
     are none; unchanged without keywords, or without a KWDA and any of `after`."""

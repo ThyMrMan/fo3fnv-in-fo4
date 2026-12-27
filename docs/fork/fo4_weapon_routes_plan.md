@@ -54,9 +54,11 @@ Each weapon takes the first route that works (`WeaponRoutes`):
 2. **A listed weapon with the same model path** (`Model.MODL`, any case or
    slash), from the plugin's and its masters' WEAP records: that weapon's entry.
    Mods mostly add variants (new stats, a texture, a unique name).
-3. **Its own mesh on the automatic template** (`gun_choice`), if it passes the
-   [checks](#checks).
-4. **That template's own mesh** (`stats`), when it fails one.
+3. **Its own mesh on the automatic template** (`gun_choice`; a
+   [heavy gun](#heavy) on the Flamer or Missile Launcher). A rifle its arms hide
+   is held as on the Assault Rifle instead ([checks](#checks)).
+4. **That template's own mesh** (`stats`), only for a gun that fires and has no
+   muzzle.
 5. **The stand-in of its animation type** (`_rules.weapon`, all 14 types) for
    anything else: a gun with no model, a gun no template takes, a thrown weapon
    or mine with no entry. Unarmed, guns, grenades and mines stand in as
@@ -117,27 +119,93 @@ own, only the biped model list (BIPL) a fist weapon is worn by, so they were
 left out too: the bone breakers' weapon list and Waking Cloud lacked them. They
 take the hand-to-hand rule now, as every other gauntlet does.
 
+## <a id="heavy"></a>Heavy guns
+
+FNV has two holds for heavy guns: by a handle on top (animation type 8, the
+minigun's) and on the shoulder (type 9, the missile launcher's). The nearest
+layout ignored that and put Esther on the 10mm, Broken Steel's Tesla Cannon
+on the Laser Gun, the Red Glare on the Assault Rifle, the K9000 on the pipe gun
+and Zeta's drone cannon on the Railway Rifle. `heavy_gun` picks what the hand
+table picks for the games' own: type 8 goes on the Flamer (18 of the table's 20),
+type 9 on the Missile Launcher (all 9), and an automatic type 9 on the Flamer,
+as the Missile Launcher fires one shot at a time.
+
+The pose is FNV's own motion on any FO4 gun (pictures on three templates are the
+same); what the FO4 gun decides is the kind of weapon the game and its perks see,
+the sounds and parts it brings, and how it reloads.
+
+**Esther's plate covers the crosshair** at the hip. It does in FNV too: its own
+clips (`2hlaim`, `2hlattackright`) put the same part (`Object01`) on the middle
+of the screen.
+
+## <a id="muzzle"></a>The muzzle's other names
+
+FO4 fires from `ProjectileNode`. Some FNV meshes spell it `##ProjectileNode` (the
+gatling lasers) or `ProjectileNode_RHandLaser` (Zeta's droid). `gun.fnv_nodes`
+takes those when the plain one is missing. Only a gun that fires needs one: the
+two detonators have no projectile, and keep their own mesh now.
+
+## <a id="frames"></a>Flickers drawn whole
+
+Zeta's drone cannons (`dlc05blastergun.nif`, `dlc05droidcannonnonplayer.nif`)
+draw their electricity as a flipbook: 189 rings, each with its own looping
+visibility track, so FNV shows a few at a time. A converted gun is a still mesh
+and showed them all. `gun.later_frames` finds the ones that start hidden, and
+the gun is made without them; the still frame left is what FNV shows first.
+Visibility tracks that play once belong to the gun's animations and are left
+alone. Of 419 weapon meshes, only those two have looping ones.
+
 ## <a id="checks"></a>Checks that stand in for looking
 
-A gun on its own mesh (step 3) is measured before anything is written
-(`WeaponChecks.failed`); a failure drops it to step 4.
+Every gun on its own mesh is measured before anything is written
+(`WeaponChecks`), the hand table's too (reported only).
 
-| Check | Measured by | Fails when |
+| Check | Measured by | When it fails |
 |---|---|---|
-| muzzle | `ProjectileNode` among the FNV mesh's nodes | absent: FO4 fires from that node, so shots would leave from the template's muzzle |
-| aim_hand | the share of FO4's right hand (its vertices) in view in the converted `WPNIdleSighted`, camera lift applied (`gun_view.Arms.hand_share`, the measure `tools/nif/gun_quick_convert.py` reports) | a rifle over `AIM_HAND_LIMIT` 0.09 |
+| muzzle | `ProjectileNode` among the FNV mesh's nodes, under [any of its names](#muzzle) | a gun that fires takes its template's own mesh: its shots would leave from the template's muzzle |
+| arms | the share of the screen FO4's arms hide in the converted `WPNIdleSighted`, the camera lift applied, the gun in front of them left out (`gun_view.Arms.cover`; `tools/nif/gun_quick_convert.py` reports it too) | a rifle over `ARMS_LIMIT` (10%) keeps its mesh and is held as on the Assault Rifle, if that hides less |
+| clips | whether its clips converted | reported (`clips=template`) |
 
-The aim limit comes from played results, not vanilla: Fallout 4's own sighted
-clips are not spline clips, so `parse_fo4_animation` reads none of the 32. The
-rifle grips played and kept measure 0–9% (the carbine at 8% played fine); the
-pipe gun at 23% blocked the view. A pistol is aimed with its whole hand in view
-(FNV's pistols measure 45–100%), so a pistol's share is reported, never failed.
-The first FNV build failed every pistol on this until the stance was added. A
-gun whose clips do not convert plays the template's, so it has nothing to fail
-(`clips=template` in the report).
+**Why a rifle no longer loses its mesh.** The first check counted how much of the
+right hand was in view, wherever it was, and a gun over the limit was replaced by
+Fallout 4's gun. So the silenced .22 SMG, the riot shotgun and the marksman carbine
+turned into pipe guns and assault rifles. But only the hold was wrong, and the hold
+comes from the template: the same gun built on the Assault Rifle keeps the arms
+out of the way. Its layout fits less well, which only moves where the hands grip.
 
-Grip, on-screen share, the graph check and a damage-per-second check stay
-[open](#open).
+The limit comes from played guns: the rifles kept measure 3–9%, the bad ones 31%.
+A pistol is aimed over the hand (11–23%) and a built-in magnified scope draws over
+everything, so those are reported and never fail.
+
+**Census (every export on disk, 688 guns, offline, 2026-12-27).** Every gun
+with a mesh keeps it but one, a fireball `Master Build` fires with no muzzle (its
+three dummies have no gun mesh at all). None falls back to `arms in view`, and none
+plays the template's clips. Beside `Master Build`, YUP and JSawyer:
+
+| Change from the built plugins | Guns |
+|---|---|
+| Fallout 4's mesh to their own, nearest hold | 39 |
+| Fallout 4's mesh to their own, Assault Rifle's hold (now 2–8%) | 30 |
+| a type stand-in to their own mesh | 5 |
+| own mesh, moved to the right [heavy gun](#heavy) | 10 |
+
+The hand table's guns are not moved: its highest rifles are the unique Varmint
+Rifle (13%) and the BB guns (11%).
+
+## <a id="template-leaks"></a>What the template keeps to itself (#474)
+
+A gun starts as a copy of a Fallout 4 gun, and two things came along that were
+that gun's own:
+
+- **`FeaturedItem`**, the keyword that makes picking an item up open the full
+  screen inspect view. Ten vanilla weapons have it (the Deliverer, Alien Blaster,
+  Junk Jet, Broadsider and Cryolator among them), so 13 converted guns (and 3 of
+  YUP's copies) opened it every time. `Equipment._write_weapon` drops it from every
+  weapon.
+- **The template's object effect (`EITM`)**: the Flamer's burn and the Railway
+  Rifle's stagger, on 24 guns that do neither in FO3 or FNV. A gun on its own
+  mesh drops it (`OWN_GUN_DROPPED`); its own FNV effect is still added
+  (`_hit_effect`), so FNV's flamers burn by FNV's.
 
 ## <a id="projectiles"></a>Projectiles by kind
 
@@ -185,10 +253,12 @@ First builds (2026-11-26), routes per plugin's own weapons:
 | FalloutNV.esm | 67 | 49 | 7 | 20 | 7 | 72 | 32 | 65 |
 | Fallout3.esm | 56 | 29 | 7 | 0 | 0 | 38 | 19 | 41 |
 
-Template-mesh drops in FalloutNV.esm: four rifles over the hand limit (riot
-shotgun 57%, silenced .22 SMG 45%, both marksman carbines 15%), Lily's carbine
-at 9% (just over 0.09), and both detonators (no `ProjectileNode`). Fallout 3's
-only new weapon is `LibertyPrimeWeapBomb` (thrown, on the frag grenade).
+Those 7 template-mesh guns keep [their own mesh](#checks) since 2026-12-27.
+Fallout 3's only new weapon is `LibertyPrimeWeapBomb` (thrown, on the frag
+grenade).
+
+Routes on their own mesh read `own mesh`, `own mesh, clear hold` (moved to the
+Assault Rifle's hold) or `own mesh, arms in view` (no hold cleared them).
 
 ## <a id="later"></a>Later: an automatic firing test
 
@@ -200,13 +270,17 @@ count dropped.
 
 Weapons keep their ids from their source FormIDs (`tests/test_fo4_weapon_ids.py`).
 A weapon that changes route changes its record's contents, not its id. A weapon
-that starts converting gets an id no save can hold.
+that starts converting gets an id no save can hold. A part copy's id is its gun and
+its slot, so no id moves when a gun changes template; a slot the new template lacks
+loses its copy (26 for the 10 re-templated heavy guns, 7 new), and a saved gun
+drops that part.
 
 ## <a id="open"></a>Open questions
 
 - **Automatic fire rate.** Count the `WeaponFire` events in vanilla's automatic
   loop, then write Speed on the receiver OMOD the copy attaches.
-- **Grip and on-screen checks**, with limits from played guns.
+- **Grip and on-screen checks**, with limits from played guns. The [hold viewer](fo4_gun_hold_viewer.md#when) measures both.
+- **NPCs' ammunition.** 355 guns keep the template's "NPC Add Ammo List" (`LNAM`).
 - **Damage-per-second check**, once both rates are carried over.
 - **Same assets by bytes.** Mods that copy a vanilla model under a new path.
 

@@ -126,7 +126,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 13
+GUN_CLIPS_VERSION = 14
 
 
 @dataclass(frozen=True)

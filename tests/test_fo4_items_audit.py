@@ -395,7 +395,8 @@ def test_choosing_a_gun_writes_none_of_its_fnv_assets_and_building_on_it_does(tm
     """choose() reads the conversion only; templates() writes the mesh with its materials, then the gun."""
     guns, written = _guns(tmp_path), []
     monkeypatch.setattr(G, 'files_of', lambda path, root, pose, animated: SimpleNamespace(nif=b'static'))
-    monkeypatch.setattr(G, 'gun', SimpleNamespace(fnv_nodes=lambda path: {}, kept_layout=lambda static, nodes: {},
+    monkeypatch.setattr(G, 'gun', SimpleNamespace(in_hand=lambda static, path, rec: static, fnv_nodes=lambda path: {},
+                                                  kept_layout=lambda static, nodes: {},
                                                   built=lambda static, nodes, receiver: (np.eye(4), b'gun')))
     monkeypatch.setattr(G, 'write_assets', lambda root, model, data, animated: written.append(model) or (
         'fnv\\weapons\\pistol.nif', None))
@@ -434,7 +435,8 @@ def _guessing_guns(tmp_path, monkeypatch, calls: collections.Counter) -> 'G.Guns
     monkeypatch.setattr(G, 'files_of', convert)
     monkeypatch.setattr(G, 'warm', lambda jobs, meshes: calls.update(jobs=len(jobs)) or 0)
     monkeypatch.setattr(G, 'gun', SimpleNamespace(
-        fnv_nodes=lambda path: {}, kept_layout=lambda static, nodes: {}, receiver_bones=lambda receiver: {},
+        in_hand=lambda static, path, rec: static, fnv_nodes=lambda path: {},
+        kept_layout=lambda static, nodes: {}, receiver_bones=lambda receiver: {},
         built=lambda static, nodes, receiver: calls.update(['built']) or (np.eye(4), b'gun'),
         kept_pieces=lambda nif: ()))
     choice = Choice('10mm', (0x10,), 0x10, 'r.nif', {})
@@ -446,14 +448,14 @@ def _guessing_guns(tmp_path, monkeypatch, calls: collections.Counter) -> 'G.Guns
 
 
 def test_a_guessed_gun_is_chosen_and_built_once_and_its_fault_counted_by_the_real_pass(tmp_path, monkeypatch):
-    """choose() and templates() take _warm_clips' guess of a gun (no second conversion, choice, build or key); a
+    """choose() and templates() take warm_clips' guess of a gun (no second conversion, choice, build or key); a
     mesh's source fault the guess met is counted by choose() alone, once."""
     calls, taken = collections.Counter(), []
     monkeypatch.setattr(SF, 'FAULTS', {})
     guns = _guessing_guns(tmp_path, monkeypatch, calls)
     good, bad = {'FormID': '1', 'EditorID': 'WeapA', 'Model.MODL': 'pistol.nif'}, {'FormID': '2', 'Model.MODL': 'bad.nif'}
     guns.predicted = lambda: [(1, good, None, ()), (2, bad, None, ())]
-    guns._warm_clips()
+    guns.warm_clips()
     assert calls == {'convert': 2, 'chosen': 1, 'built': 1, 'key': 1, 'jobs': 1} and not SF.FAULTS
     chosen = guns.choose(good)
     assert guns.choose(bad) is None and calls['convert'] == 2 and calls['chosen'] == 1

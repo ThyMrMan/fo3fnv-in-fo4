@@ -35,7 +35,7 @@ See: docs/fork/fo4_spikes.md#spike-4-outfits
 
 import struct
 
-from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords
+from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords, without_keyword
 from fo4_import.spike.ammo_mods import AmmoMods
 from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition, ammo_use
 from fo4_import.base import strings
@@ -109,6 +109,10 @@ OWN_MODEL_DROPPED = (b'MODT', b'MO2T', b'MO2S', b'MOD4', b'MO4T', b'MO4S', b'MO4
 #: An armor's world model data and swap, kept with the template's world model when FNV has none.
 WORLD_MODEL_DATA = (b'MO2T', b'MO2S')
 TEMPLATES = (b'OBTE', b'STOP')
+#: Fallout 4's keyword opening the inspect screen on pickup, on 30 of its named weapons: never a converted one's.
+FEATURED = 'FeaturedItem'
+#: What a gun on its own mesh leaves of its template's: the object effect (the Flamer's burn, the Railway Rifle's stagger).
+OWN_GUN_DROPPED = (b'EITM',)
 #: Armor addon subrecords copied from the template's: race, priorities, additional races.
 ADDON_KEPT = (b'RNAM', b'DNAM')
 #: Armor addon subrecords naming a race it draws on: the race, each additional race.
@@ -311,7 +315,7 @@ class Equipment:
                   if r.base and r.mode != 'item'}
         self.routes = WeaponRoutes(self.table, export_records(builder.export_dir, 'WEAP'), builder.counts,
                                    self.fists.models)
-        self.checks = WeaponChecks(self.guns)
+        self.checks = WeaponChecks(self.guns, self.routes.listed)
         self.vanilla, self.addons = {}, {}
         for rec, _ in walk(builder.fo4, b'WEAP', b'ARMO', b'ARMA'):
             subs = list(subrecords(rec.body))
@@ -500,9 +504,9 @@ class Equipment:
         write_mutant_subgraphs(self.builder, self.guns, self.melee.replaced)
 
     def _weapon_route(self, rec: dict) -> tuple:
-        """(entry, choose()'s answer or None) of FNV WEAP `rec` by its route (weapon_routes), recorded there: a gun
-        on its own mesh with no entry passes the checks (weapon_checks) or goes on its FO4 gun's own mesh; one no
-        FO4 gun takes goes on its type's stand-in.
+        """(entry, choose()'s answer or None) of FNV WEAP `rec` by its route (weapon_routes), recorded there with
+        what the checks measured: a gun on its own mesh with no entry is held as they settle (weapon_checks), or
+        goes on its FO4 gun's own mesh when it cannot be fired; one no FO4 gun takes goes on its type's stand-in.
         See: docs/fork/fo4_weapon_routes_plan.md#order
         """
         entry, found = self._entry(rec), self.routes.listed(rec)
@@ -516,14 +520,14 @@ class Equipment:
             route = how if entry else 'stand-in by type'
             return self.routes.decide(rec, stand_in, route, 'no FO4 gun takes its mesh'), None
         if entry is not None:
-            self.routes.note(rec, f'{how} on its own mesh', entry.edid)
+            self.routes.note(rec, f'{how} on its own mesh', entry.edid, checks=self.checks.measured(rec, chosen)[0])
             return entry, chosen
-        why, checks = self.checks.failed(rec, chosen)
-        if why:
+        settled, route, why, checks = self.checks.settled(rec, chosen)
+        if settled is None:
             self.vanilla.setdefault(chosen[0].weapon, chosen[1])
             return self.routes.demoted(rec, chosen[0].weapon, why, checks), None
-        self.routes.note(rec, 'own mesh', chosen[0].weapon, checks=checks)
-        return None, chosen
+        self.routes.note(rec, route, settled[0].weapon, why, checks)
+        return None, settled
 
     def _stats(self, rec: dict, dnam: bytes) -> bytearray:
         """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage, reach and NPC ammo use, and no stagger
@@ -568,14 +572,20 @@ class Equipment:
         models = self._own_model(fnv, rec) if entry and entry.mode == 'fnv' and not is_gun else None
         if models is not None:
             data.update(models)
-            copy = self._hit_effect(rec, self._copy(rec, data, [], OWN_MODEL_DROPPED))
-            return self._write('WEAP', fnv, with_keywords(copy, marks))
+            return self._write_weapon(fnv, rec, self._copy(rec, data, [], OWN_MODEL_DROPPED), marks)
         templates = (self.guns.templates(fnv, rec, chosen[0], source, chosen[2], own is not None) if chosen
                      else [] if fnv in self.gear.made else self.guns.with_mods(source, entry.mods) if entry.mods
                      else self.guns.default_only(source))
         templates = self.guns.own_projectile(fnv, rec, templates) if own is not None and templates else templates
         data.update({**self.guns.anim_keywords(fnv, source), **self.guns.body(fnv)} if chosen else {})
-        copy = self._hit_effect(rec, self.weapon_mods.wire(fnv, self._copy(rec, data, templates, source=source)))
+        copy = self._copy(rec, data, templates, OWN_GUN_DROPPED if chosen else (), source)
+        return self._write_weapon(fnv, rec, self.weapon_mods.wire(fnv, copy), marks)
+
+    def _write_weapon(self, fnv: int, rec: dict, copy: list, marks: list) -> int:
+        """Write `rec`'s `copy` with its hit effect and keywords `marks`, not FEATURED.
+        See: docs/fork/fo4_weapon_routes_plan.md#template-leaks
+        """
+        copy = without_keyword(self._hit_effect(rec, copy), self.builder.keywords[FEATURED])
         return self._write('WEAP', fnv, with_keywords(copy, marks))
 
     def _gun(self, fnv: int, rec: dict, template: dict, dnam: bytearray) -> tuple:

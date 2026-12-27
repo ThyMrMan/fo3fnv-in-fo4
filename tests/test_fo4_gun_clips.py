@@ -270,6 +270,10 @@ def test_a_clip_moving_no_weapon_bone_holds_it_where_its_class_equips_it(tmp_pat
         track, = KC.gun_clip(tmp_path / f'{stem}.kf').tracks
         assert track.bone == 'Weapon' and np.allclose(track.translations, [(6, 2, 3)] * 3)
     assert KC.gun_clip(tmp_path / '2hhattackloop.kf').tracks[0].translations is own
+    (tmp_path / 'dlc').mkdir()
+    (tmp_path / 'dlc' / '2hhaim.kf').write_bytes(b'')
+    dlc, = KC.gun_clip(Layered((tmp_path / 'dlc', tmp_path)) / '2hhaim.kf').tracks
+    assert dlc.bone == KC.WEAPON_BONE
     assert not KC.gun_clip(tmp_path / '2hhaim.kf').tracks[0].rotations.any()
 
 

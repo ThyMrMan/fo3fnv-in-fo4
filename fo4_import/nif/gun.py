@@ -27,6 +27,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
 from fo4_import.nif.blocks import NONE
@@ -50,6 +51,8 @@ TRIGGER_BONE, MUZZLE, MAGAZINE_BONE = 'WeaponTrigger', 'ProjectileNode', 'Weapon
 SPARE = ('WeaponExtra1', 'WeaponExtra2', 'WeaponExtra3')
 #: The FNV gun node a Hide Backpack gun wears on the character's back.
 BACKPACK = 'Backpack'
+#: The bits of a controller's flags saying how it cycles: 0, it loops.
+CYCLE_MASK = 0x6
 #: Parent connect points (BSConnectPoint::Parents) a magazine and sights attach at.
 MAG_POINT, SCOPE_POINT = 'P-Mag', 'P-Scope'
 #: The parent point a barrel attaches at, its FNV parts' stem ending, and how a skeleton's weapon bones start.
@@ -98,12 +101,34 @@ def node_worlds(nif) -> dict:
     return out
 
 
-def without(raw: bytes, part: str) -> bytes:
-    """Converted FNV gun `raw` without FNV part `part`'s shapes (named `part`:N under the root)."""
+def later_frames(path: Path) -> set:
+    """The names of an FNV gun's nodes a looping visibility track of their own starts hidden: a flicker's later
+    frames (the drone cannon's 189 rings), which FNV shows one at a time.
+    See: docs/fork/fo4_weapon_routes_plan.md#frames
+    """
+    out = set()
+    for node in fnv_file.read(path).roots[0].tree():
+        track = node.controller if isinstance(node, NifFormat.NiAVObject) else None
+        while track is not None:
+            if isinstance(track, NifFormat.NiVisController) and not track.flags & CYCLE_MASK:
+                keys = getattr(getattr(getattr(track.interpolator, 'data', None), 'data', None), 'keys', None)
+                out |= {node.name.decode('cp1252')} if keys and not keys[0].value else set()
+            track = track.next_controller
+    return out
+
+
+def in_hand(raw: bytes, path: Path, rec: dict) -> bytes:
+    """Gun `rec`'s converted NIF `raw` without its worn backpack and later_frames."""
+    hidden = later_frames(path) | ({BACKPACK} if int(rec.get('DNAM.Flags1', 0)) & FNV_BACKPACK else set())
+    return without(raw, hidden) if hidden else raw
+
+
+def without(raw: bytes, parts: set) -> bytes:
+    """Converted FNV gun `raw` without the shapes (NAME:N) of FNV `parts` under the root."""
     nif = nif_file.read(raw)
     root = nif.blocks[0][1]
     root['children'] = [c for c in root['children']
-                        if nif.blocks[c][0] != 'BSTriShape' or nif.strings[nif.blocks[c][1]['name']].split(':')[0] != part]
+                        if nif.blocks[c][0] != 'BSTriShape' or nif.strings[nif.blocks[c][1]['name']].split(':')[0] not in parts]
     return nif_file.write(nif)
 
 
@@ -140,11 +165,16 @@ def part_bone(part: str, bones, spares: dict) -> 'str | None':
 
 
 def fnv_nodes(path: Path) -> dict:
-    """{node name: world position} of an FNV gun's nodes (ProjectileNode, ##SightingNode...)."""
+    """{node name: world position} of an FNV gun's nodes (##SightingNode...), its muzzle under MUZZLE whichever way
+    the mesh spells it (##ProjectileNode on the gatling lasers, ProjectileNode_RHandLaser on Zeta's droid).
+    See: docs/fork/fo4_weapon_routes_plan.md#muzzle
+    """
     data = fnv_file.read(path)
     root = data.roots[0]
-    return {n.name.decode('cp1252'): np.array(n.get_transform(root).as_list())[3, :3]
-            for n in root.tree() if isinstance(n, NifFormat.NiNode)}
+    out = {n.name.decode('cp1252'): np.array(n.get_transform(root).as_list())[3, :3]
+           for n in root.tree() if isinstance(n, NifFormat.NiNode)}
+    spelled = next((n for n in out if n.lstrip('#').startswith(MUZZLE)), None)
+    return out if spelled is None else {MUZZLE: out[spelled], **out}
 
 
 def _trigger_top(points: np.ndarray) -> np.ndarray:
@@ -286,7 +316,7 @@ def receiver_layout(raw: bytes) -> dict:
 
 
 def _shape_parents(src) -> dict:
-    """{shape index: its parent node's world matrix} of every BSTriShape reachable from the root (node_worlds)."""
+    """{shape index: its parent node's world matrix} of the placed BSTriShapes."""
     worlds = node_worlds(src)
     return {c: world for i, world in worlds.items() for c in src.blocks[i][1].get('children', [])
             if c >= 0 and src.blocks[c][0] == 'BSTriShape'}

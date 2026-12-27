@@ -248,13 +248,15 @@ def test_strings_parse_reads_zero_terminated_and_sized_entries():
 
 
 def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
-    """FNV's name, weight, value and damage go on the FO4 template; its other FULLs and DESC become their text."""
+    """FNV's name, weight, value and damage go on the FO4 template; its other FULLs and DESC become their text, and
+    its FeaturedItem (FO4's inspect screen on pickup) goes."""
     dnam = bytearray(132)
     dnam[E.DNAM_ANIM] = 1
     template = [(b'EDID', b'BaseballBat\0'), (b'VMAD', b'x'), (b'FULL', struct.pack('<I', 1)),
+                (b'KSIZ', struct.pack('<I', 2)), (b'KWDA', struct.pack('<2I', 0x1B3FAC, 5)),
                 (b'DESC', struct.pack('<I', 2)), (b'OBTE', b''), (b'FULL', struct.pack('<I', 3)), (b'DNAM', bytes(dnam))]
     written = []
-    builder = SimpleNamespace(counts={'WEAP': 0}, type_keywords=SimpleNamespace(of=lambda fnv: []), writer=SimpleNamespace(
+    builder = SimpleNamespace(counts={'WEAP': 0}, keywords={E.FEATURED: 0x1B3FAC}, type_keywords=SimpleNamespace(of=lambda fnv: []), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x01ABCDEF, add_record=lambda sig, rec: written.append(rec)))
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
@@ -273,10 +275,21 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
            'DATA.Damage': '22'}
     assert eq.weap(0x1234, rec) == 0x01ABCDEF
     subs = list(subrecords(written[0][24:]))
-    assert [s for s, _ in subs] == [b'EDID', b'FULL', b'DESC', b'OBTE', b'FULL', b'DNAM']
+    assert [s for s, _ in subs] == [b'EDID', b'FULL', b'KSIZ', b'KWDA', b'DESC', b'OBTE', b'FULL', b'DNAM']
+    assert (dict(subs)[b'KSIZ'], dict(subs)[b'KWDA']) == (struct.pack('<I', 1), struct.pack('<I', 5))
     assert [b for s, b in subs if s in (b'EDID', b'FULL', b'DESC')] == [b'FNV_WeapBaseballBat\0', b'Bat\0',
                                                                          b'Swing it\0', b'Default\0']
     assert struct.unpack_from('<fIH', subs[-1][1], E.DNAM_WEIGHT) == (3.0, 250, 22)
+
+
+def test_a_gun_on_its_own_mesh_leaves_its_template_s_object_effect():
+    """The Flamer's burn does not go with its hold; without `drop` (its own mesh) a copy keeps it."""
+    eq = E.Equipment.__new__(E.Equipment)
+    eq.builder, eq.strings = None, {}
+    template = [(b'EDID', b'Flamer\0'), (b'EITM', bytes(4)), (b'DNAM', bytes(8))]
+    rec = {'EditorID': 'WeapNVGrenadeMachinegun'}
+    assert [s for s, _ in eq._copy(rec, {}, None, E.OWN_GUN_DROPPED, template)] == [b'EDID', b'DNAM']
+    assert [s for s, _ in eq._copy(rec, {}, None, (), template)] == [b'EDID', b'EITM', b'DNAM']
 
 
 def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
@@ -289,6 +302,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
                 (b'MOD4', b'Weapons/RollingPin/RollingPin01_1.nif\0'), (b'MO4T', b'z'), (b'DNAM', bytes(dnam))]
     written, ours = [], ('fnv/weapons/rollingpin.nif', (-2, -5, -2, 2, 39, 2))
     builder = SimpleNamespace(counts={"WEAP": 0}, weapon_mesh=lambda model, pose: ours, export_dir=Path("."),
+                              keywords={E.FEATURED: 0x1B3FAC},
                               type_keywords=SimpleNamespace(of=lambda fnv: []),
                               writer=SimpleNamespace(derive_formid=lambda site, key: 7,
                                                      add_record=lambda sig, rec: written.append(rec)))
