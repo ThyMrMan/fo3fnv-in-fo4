@@ -1952,3 +1952,82 @@ wait 2
 run {FalloutNV.esm:13AFDE}.cf "ObjectReference.PlayAnimation" "blockStop"
 run {FalloutNV.esm:13AFDE}.moveto player 0 3000 0
 end
+
+# Issue #483: a person sent at the player from 150 units away closes in and swings. Fallout 4's own bat goes first:
+# what it fails, the test gets wrong. Bare hands are left out: people without a weapon may run off instead.
+case melee_reach
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 3
+ready 120
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 1500 0
+wait 3
+run {FalloutNV.esm:104C79}.setav health 5000
+run {FalloutNV.esm:104C79}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+# chet: fo4_bat
+run {FalloutNV.esm:104C79}.stopcombat
+run {FalloutNV.esm:104C79}.removeallitems
+run {FalloutNV.esm:104C79}.additem {Fallout4.esm:08E736} 1
+run {FalloutNV.esm:104C79}.equipitem {Fallout4.esm:08E736}
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 2
+run {FalloutNV.esm:104C79}.startcombat player
+check until 25 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 483 control: Chet swings Fallout 4's bat
+check until 10 {FalloutNV.esm:104C79}.GetDistance player < 140 | issue 483 control: Chet closes in with Fallout 4's bat
+look {FalloutNV.esm:104C79}
+shot reach_chet_fo4_bat
+# chet: nv_bat
+run {FalloutNV.esm:104C79}.stopcombat
+run {FalloutNV.esm:104C79}.removeallitems
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:00421C} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:00421C}
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 2
+run {FalloutNV.esm:104C79}.startcombat player
+check until 25 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 483 claim: Chet swings New Vegas's bat
+check until 10 {FalloutNV.esm:104C79}.GetDistance player < 140 | issue 483 claim: Chet closes in with New Vegas's bat
+look {FalloutNV.esm:104C79}
+shot reach_chet_nv_bat
+run {FalloutNV.esm:104C79}.stopcombat
+run {FalloutNV.esm:104C79}.disable
+wait 1
+run {FalloutNV.esm:104C80}.enable
+run {FalloutNV.esm:104C80}.moveto player 0 1500 0
+wait 3
+run {FalloutNV.esm:104C80}.setav health 5000
+run {FalloutNV.esm:104C80}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+# pete: fo4_bat
+run {FalloutNV.esm:104C80}.stopcombat
+run {FalloutNV.esm:104C80}.removeallitems
+run {FalloutNV.esm:104C80}.additem {Fallout4.esm:08E736} 1
+run {FalloutNV.esm:104C80}.equipitem {Fallout4.esm:08E736}
+run {FalloutNV.esm:104C80}.moveto player 0 150 0
+wait 2
+run {FalloutNV.esm:104C80}.startcombat player
+check until 25 {FalloutNV.esm:104C80}.IsAttacking == 1 | issue 483 control: Easy Pete swings Fallout 4's bat
+check until 10 {FalloutNV.esm:104C80}.GetDistance player < 140 | issue 483 control: Easy Pete closes in with Fallout 4's bat
+look {FalloutNV.esm:104C80}
+shot reach_pete_fo4_bat
+# pete: nv_bat
+run {FalloutNV.esm:104C80}.stopcombat
+run {FalloutNV.esm:104C80}.removeallitems
+run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:00421C} 1
+run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:00421C}
+run {FalloutNV.esm:104C80}.moveto player 0 150 0
+wait 2
+run {FalloutNV.esm:104C80}.startcombat player
+check until 25 {FalloutNV.esm:104C80}.IsAttacking == 1 | issue 483 claim: Easy Pete swings New Vegas's bat
+check until 10 {FalloutNV.esm:104C80}.GetDistance player < 140 | issue 483 claim: Easy Pete closes in with New Vegas's bat
+look {FalloutNV.esm:104C80}
+shot reach_pete_nv_bat
+run {FalloutNV.esm:104C80}.stopcombat
+run {FalloutNV.esm:104C80}.disable
+wait 1
+end

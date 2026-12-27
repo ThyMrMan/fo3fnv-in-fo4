@@ -94,6 +94,7 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.gun import SIGHTING, bone_for, part_bone, spare_bones
 from fo4_import.pipeline.elric_cache import write_new, write_stored
 from fo4_import.pipeline.work_cache import lookup_versioned, store_bytes, store_versioned, stored_bytes
+from fo4_import.rig.assets import travel_as
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 ANIMATIONS = 'Fallout4 - Animations.ba2'
@@ -125,7 +126,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 12
+GUN_CLIPS_VERSION = 13
 
 
 @dataclass(frozen=True)
@@ -1171,7 +1172,7 @@ class GunClips:
         put = gun.pose.put_on_throw if name in THROWS else gun.pose.put_on
         put(anim, gun.pose.target(held, self.third), self.third)
         folder = gun_folder(edid, path.rsplit('\\', 1)[0])
-        self._write_clip(folder, path, anim)
+        self._write_clip(folder, path, anim, travels=True)
         return folder
 
     def _stance(self, gun: Gun, kf: Path):
@@ -1200,7 +1201,7 @@ class GunClips:
         made = clip_to_animation_data(moved, rig.dst.names, rig.pose, [(a.time, a.text) for a in anim.annotations])
         made.bone_names = [''] * len(rig.dst.names)
         folder = gun_folder(edid, path.rsplit('\\', 1)[0])
-        self._write_clip(folder, path, made)
+        self._write_clip(folder, path, made, travels=True)
         return folder
 
     @staticmethod
@@ -1324,11 +1325,14 @@ class GunClips:
             (out_dir / f'{new_id}.txt').write_bytes(('\r\n'.join(body) + '\r\n').encode('cp1252'))
             self.written.append(out_dir / f'{new_id}.txt')
 
-    def _write_clip(self, folder: str, vanilla: str, anim) -> Path:
-        """Write `anim` into `folder` under vanilla clip path `vanilla`'s file name, recorded (_recorded); the path."""
+    def _write_clip(self, folder: str, vanilla: str, anim, travels: bool = False) -> Path:
+        """Write `anim` into `folder` under vanilla clip path `vanilla`'s file name, recorded (_recorded), with that
+        clip's root motion when it `travels` as vanilla's does; the path."""
         path = self.data_dir / 'Meshes' / folder / vanilla.rsplit('\\', 1)[-1]
         path.parent.mkdir(parents=True, exist_ok=True)
         write_fo4_animation(str(path), anim)
+        if travels:
+            travel_as(path, self.archives.read('meshes\\' + vanilla.lower()))
         self.written.append(path)
         return path
 

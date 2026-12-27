@@ -317,6 +317,8 @@ every third-person entry of the gun searches first (`_with_targets`).
   (`_carried`) and the neutral additive layers stay first person only: NPCs
   aim with vanilla's layers.
 - `GUN_CLIPS_VERSION` 4: every gun's clips rebuild.
+- A stride also takes its vanilla clip's root motion
+  ([travel](fo4_combat_feel.md#travel), `GUN_CLIPS_VERSION` 13).
 
 Measured with `gun_quick_convert` on the 9mm Pistol, Assault Carbine,
 Flamer and Tesla Cannon (the Hunting Rifle is a replacement, not converted):

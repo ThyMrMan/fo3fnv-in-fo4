@@ -30,10 +30,12 @@ from external.pynifly_hkx.anim_fo4 import write_fo4_animation
 from fo4_import.havok.gun_clips import (HAND, LEFT_ARM, LEFT_HAND, VIEWS, WEAPON, GunClips, Rig, annotations,
                                         continuous, fill_from, heard, hold, perspective, share_twist)
 from fo4_import.havok.gun_third import INJURED, THIRD_FOLDER, full_tracks, stride, walk_legs
+from fo4_import.havok.human_clip import rooted
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.havok.lossless import animation
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.work_cache import cached
+from fo4_import.rig.assets import patch_motion, travel_as
 
 #: First-person root folder under Data\Meshes for converted melee/unarmed clips.
 FIRST_FOLDER = VIEWS[0].folder
@@ -213,8 +215,11 @@ def over_aim(clip, aim):
 def swing(rig: Rig, kf: Path, aim: Path, vanilla: bytes, out: Path, two_handed: bool = False,
           still: bool = False) -> bytes:
     """Retarget FNV clip `kf`, over its class's `aim`, onto FO4's skeleton with `vanilla`'s annotations and missing
-    bones, written to `out`."""
+    bones, written to `out`; in third person a clip that moves its actor does so by root motion.
+    See: docs/fork/fo4_combat_feel.md#travel
+    """
     clip, anim = over_aim(decoded(str(kf))[0], decoded(str(aim))[0]), animation(vanilla)
+    clip, travel = rooted(clip, turns=False) if rig.view.camera is None else (clip, None)
     if still:
         clip = slice_clip(clip, 0.0, float(anim.duration), hold=True)
     moved = rig.retarget(clip)
@@ -230,11 +235,14 @@ def swing(rig: Rig, kf: Path, aim: Path, vanilla: bytes, out: Path, two_handed: 
     made.bone_names = [''] * len(rig.dst.names)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_fo4_animation(str(out), made)
+    if travel is not None:
+        patch_motion(out, travel)
     return out.read_bytes()
 
 
 def melee_stride(rig: Rig, kf: Path, vanilla: bytes, idle: bytes, out: Path, two_handed: bool = False) -> bytes:
-    """Build a third-person stride: FNV `kf`'s upper body (grip from `idle`) over `vanilla`'s legs."""
+    """Build a third-person stride: FNV `kf`'s upper body (grip from `idle`) over `vanilla`'s legs and
+    travel."""
     anim, grip = animation(vanilla), animation(idle)
     if anim is None or grip is None or not full_tracks(anim, rig.dst.names):
         return b''
@@ -251,6 +259,7 @@ def melee_stride(rig: Rig, kf: Path, vanilla: bytes, idle: bytes, out: Path, two
     made.bone_names = [''] * len(rig.dst.names)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_fo4_animation(str(out), made)
+    travel_as(out, vanilla)
     return out.read_bytes()
 
 
