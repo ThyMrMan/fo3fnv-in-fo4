@@ -23,12 +23,14 @@ ALPHA_BLEND, ALPHA_TEST = 0x1, 0x200
 TO_PALETTE = 0x10
 #: Shader flags2 Vertex_Colors, whose alpha the game multiplies in, and Tree_Anim, for which it is wind instead.
 VERTEX_COLORS, TREE_ANIM = 0x20, 0x20000000
+#: Shader flags2 Double_Sided.
+DOUBLE_SIDED = 0x10
 
 
 @dataclass
 class Part:
     """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha; its shader's
-    palette row (None: it uses no palette) and skin tint; whether it only mirrors (a blended environment map); each vertex's
+    palette row (None: it uses no palette) and skin tint; whether it is drawn from behind too; whether it only mirrors (a blended environment map); each vertex's
     opacity where its colors fade it."""
     name: str
     positions: np.ndarray
@@ -42,6 +44,7 @@ class Part:
     alpha_test: int = -1
     palette_row: 'float | None' = None
     tint: 'tuple | None' = None
+    two_sided: bool = False
     mirror: bool = False
     opacity: 'np.ndarray | None' = None
 
@@ -105,6 +108,7 @@ def _shader(nif, shape: dict, part: Part) -> None:
     if isinstance(shader, dict):
         part.material = _name(nif, shader.get('name', -1))
         part.effect = kind == 'BSEffectShaderProperty'
+        part.two_sided = bool(shader['flags2'] & DOUBLE_SIDED)
         if part.effect:
             part.textures = [shader['source_texture'], shader['normal']]
         elif 0 <= shader.get('texture_set', -1) < len(nif.blocks):

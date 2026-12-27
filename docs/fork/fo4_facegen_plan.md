@@ -724,13 +724,22 @@ drawn solid, skin colors tinted like hair, and the other half not at all.
 Vanilla covers the same edge with a second head part, a blended decal: 95
 `*_hairline.nif` meshes. Ours is made from the hair itself.
 
-- **Which triangles:** those within 0.35 units of the skin with more than 2% of
-  their texels partly transparent. They leave the cut mesh, so each triangle is
-  drawn once. Loose locks stay cut: blended against the sky or a wall they
-  would be lit as if they were part of it.
+- **Which triangles:** those within 0.7 units of the skin of *FNV's* head with
+  more than 2% of their texels partly transparent. They leave the cut mesh, so
+  each triangle is drawn once. Loose locks stay cut: blended against the sky or
+  a wall they would be lit as if they were part of it.
+- **Why FNV's head (#446, 2026-12-27, not yet played):** it was 0.35 units from
+  ours. FNV's `HairDefault` has a second sheet at the nape, up to 0.62 off its
+  skin and farther off FO4's thinner neck. Its middle stayed cut: a small dark
+  square with a hard edge on Keller, Fitz and everyone in that hair.
+- **Whole sheets:** where over 80% of a connected sheet of fading triangles is
+  that near, all of it is blended. `HairDefaultF` had four triangles past 0.7,
+  a square again. At 50%, loose messy hair would be blended too. In New Vegas's
+  hairs 68% of the fading triangles are blended (was 55%), in FO3's 66% (54%).
 - **How:** an extra part of the hair, on the locks' own material but blended
-  (`alpha_blend`, `decal`, no alpha test, no shadow). It keeps the hair's
-  slots, so a hat hides what it hid before.
+  (`alpha_blend`, `decal`, no alpha test, no shadow), with
+  [an alpha of its own](#own-hair-blend). It keeps the hair's slots, so a hat
+  hides what it hid before.
 - **Who:** every hair but the shaved ones, which were blended already. Beards
   all were too.
 - **How many:** all 40 such hairs worn in New Vegas (1,640 people, placed or
@@ -742,6 +751,26 @@ Vanilla covers the same edge with a second head part, a blended decal: 95
 
 The face viewer had drawn FNV's hair cut as well, so the two looked alike. It
 now draws FNV's solid texels first and blends the rest over them.
+
+### <a id="own-hair-blend"></a>Blended hair as dense as FNV's (#421, 2026-12-27, not yet played)
+
+Code: `hair_palette.linear_alpha`, `own_hair._maps`.
+
+FNV blends in the colors as stored, FO4 in linear light. Dark hair at half
+alpha over light skin then lets far more skin through, so every blended hair
+was thinner than FNV's. On Benny's sideburn it left a pale gap in the middle.
+In the game's picture 59% of the skin's brightness showed there and 39% at the
+tip; blending his texels in linear light gives 56% and 38%, as FNV does 45% and
+33%. No skin covered it: the hair had been [lifted](#hair-over-skin) already.
+
+So the alpha of blended hair is changed to the one that looks the same in linear
+light, for hair 0.3 times as bright as the skin. Half alpha becomes 0.66. Pale
+hair is off by little, as there is little to see: at 0.6 times, 0.77 of the
+skin's brightness for FNV's 0.80.
+
+- **What takes it:** the hairlines, on a second diffuse (`*_h.dds`), and the
+  shaved hair, stubble and beards that are blended whole, on their own.
+- **What doesn't:** the cut locks, whose alpha only says where they end.
 
 ### <a id="own-hair-ids"></a>Hair ids
 

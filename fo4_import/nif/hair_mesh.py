@@ -23,6 +23,8 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import Delaunay, cKDTree
 
 from fo4_import.base.install import FALLOUT4_DIR, game_archives
@@ -53,8 +55,10 @@ NO_HAT, HAT, MAX_VERTICES = 'nohat', 'hat', 0xFFFF
 MATERIAL = 'materials\\hair.bgsm'
 #: Decimals of a corner's position by which a triangle of NoHat is one of Hat's.
 SAME_PLACE = 3
-#: How near the skin (head units) a triangle of a hair's soft edge comes, and the least share of its texels that fade.
-ON_SKIN, FADING = 0.35, 0.02
+#: How near FNV's skin (head units) a triangle of a hair's soft edge comes, and the least share of its texels that fade.
+ON_SKIN, FADING = 0.7, 0.02
+#: The share of a sheet of fading triangles on the skin past which all of it is the soft edge.
+WHOLE = 0.8
 #: Barycentric points across a triangle its fading texels are counted at.
 GRID = np.array([(i + 1 / 3, j + 1 / 3, 13 - i - j - 2 / 3) for i in range(13) for j in range(13 - i)]) / 13
 
@@ -172,12 +176,21 @@ def one_shape(shapes: dict) -> tuple:
     return (*(np.vstack([b, h]) for b, h in zip(bare[:3], hat[:3])), tris), int(top.sum())
 
 
-def on_edge(shape: dict, texture: Path, skin: Skin) -> np.ndarray:
-    """Per triangle of head part `shape`, whether it is the hair's soft edge: it lies on `skin` and its texels in FNV
-    `texture` fade out. None is when all are, or the texture has no alpha.
+def _sheets(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
+    """Per triangle, the number of the connected sheet it is of: those sharing a corner's place."""
+    place = np.unique(np.round(points, SAME_PLACE), axis=0, return_inverse=True)[1].reshape(-1)[tris]
+    count, corners = len(tris), place.max(initial=0) + 1
+    joins = coo_matrix((np.ones(place.size), (np.repeat(np.arange(count), 3), count + place.ravel())), (count + corners,) * 2)
+    return connected_components(joins, directed=False)[1][:count]
+
+
+def on_edge(geometry: tuple, texture: Path, fit: HeadFit) -> np.ndarray:
+    """Per triangle of FNV hair `geometry` (one_shape's), whether it is the hair's soft edge: its texels in FNV
+    `texture` fade out and it, or WHOLE of its sheet, lies on the skin of FNV's own head in `fit`. None is when all
+    are, or the texture has no alpha.
     See: docs/fork/fo4_facegen_plan.md#own-hair-edge
     """
-    (points, uvs, _, tris), alpha = shape_arrays(shape), texture_alpha(texture)
+    (points, uvs, _, tris), alpha = geometry, texture_alpha(texture)
     if alpha is None:
         return np.zeros(len(tris), bool)
     at = np.einsum('sk,tkd->tsd', GRID, uvs[tris])
@@ -185,7 +198,10 @@ def on_edge(shape: dict, texture: Path, skin: Skin) -> np.ndarray:
     texels = alpha[((at - across)[..., 1] * h).astype(int), ((at - across)[..., 0] * w).astype(int)]
     fades = ((texels >= SEEN_ALPHA) & (texels < SOLID_ALPHA)).mean(1) > FADING
     spots = np.einsum('sk,tkd->tsd', GRID[::6], points[tris])
-    soft = fades & (skin.height(spots.reshape(-1, 3))[0].reshape(len(tris), -1).min(1) < ON_SKIN)
+    soft = fades & (fit.skins[0].height(spots.reshape(-1, 3))[0].reshape(len(tris), -1).min(1) < ON_SKIN * fit.s)
+    if soft.any():
+        sheet = np.unique(_sheets(points, tris[fades]), return_inverse=True)[1]
+        soft[fades] |= (np.bincount(sheet, soft[fades]) / np.bincount(sheet) > WHOLE)[sheet]
     return soft & (not soft.all())
 
 
@@ -247,7 +263,7 @@ def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None', edge: 'Edge | 
     at, raw = next((i, raw) for i, (kind, raw) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape')
     shape, _ = sub_segments(raw)
     if edge is not None:
-        kept = on_edge(shape, edge.texture, fit.skins[1]) == edge.soft
+        kept = on_edge(geometry, edge.texture, fit) == edge.soft
         if not kept.any():
             return None
         top = _only(shape, kept, top)

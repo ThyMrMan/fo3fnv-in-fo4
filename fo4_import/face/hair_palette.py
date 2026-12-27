@@ -5,7 +5,8 @@ form's CNAM). FNV draws it as texture x 2 x HCLR, and FNV's hair textures are
 one tint times grey, so each has a palette of its own holding exactly that for
 every HCLR of a plugin. A colour's row lies within REACH of the vanilla row
 nearest it: brows and vanilla beards, drawn in the vanilla palette, take that
-vanilla colour from the same form.
+vanilla colour from the same form. FO4 blends in linear light, FNV in the
+colours as stored, so blended hair takes an alpha of its own (linear_alpha).
 
 See: docs/fork/fo4_facegen_plan.md#hair-palette
 """
@@ -28,6 +29,8 @@ REACH = 4 / 512
 GREYS = np.linspace(0.16, 0.47, 8)
 #: Alpha above which a hair texel counts towards its texture's tint, and the share of them its grey range holds.
 SEEN, RANGE = 20, 99.9
+#: The screen's gamma, and how bright FNV's hair is beside the skin it fades into.
+GAMMA, DARK = 2.2, 0.3
 
 
 def grey_texture(drawn: np.ndarray) -> tuple:
@@ -40,6 +43,18 @@ def grey_texture(drawn: np.ndarray) -> tuple:
     tint = (seen * grey[:, None]).sum(0) / max(float((grey ** 2).sum()), 1.0)
     level = np.clip(drawn[..., :3].mean(-1, keepdims=True) / top * 255, *EDGES)
     return np.rint(np.concatenate([np.repeat(level, 3, -1), drawn[..., 3:]], -1)).astype(np.uint8), tint * top
+
+
+def linear_alpha(alpha: np.ndarray) -> np.ndarray:
+    """The alpha (0..1) that blends in FO4 as `alpha` does in FNV.
+    See: docs/fork/fo4_facegen_plan.md#own-hair-blend
+    """
+    return (1 - (1 - alpha * (1 - DARK)) ** GAMMA) / (1 - DARK ** GAMMA)
+
+
+def blended(texture: np.ndarray) -> np.ndarray:
+    """RGBA uint8 `texture` with linear_alpha's alpha."""
+    return np.dstack([texture[..., :3], np.rint(linear_alpha(texture[..., 3] / 255) * 255).astype(np.uint8)])
 
 
 def _look(rgb: np.ndarray) -> np.ndarray:
