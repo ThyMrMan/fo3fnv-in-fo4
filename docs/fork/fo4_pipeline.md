@@ -6904,22 +6904,37 @@ guard skips the assignment and the GameMode timer logs "Cannot call
 GetValue() on a None object" about every pass (1,112 in one Point Lookout
 run). FO3 runs scripts on disabled references ("Scripts will run on
 disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
-a call on an unset ref stops the block without a message. When the ref is
-enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
-FO3. Play is the same; only the log differed, and Papyrus also carried on
-past the failed call where FO3 stops the block.
+the call logs nothing. When the ref is enabled, FO4's own OnLoad fires (FO4
+CK wiki), so `mySelf` is filled as in FO3.
 
-`load_set_refs.none_guards` now finds each `ref` variable that only OnLoad
-blocks assign. Outside OnLoad, a statement whose own expression calls
-through one (an `If`'s condition, an assignment, a command) is wrapped in
-`If <var>`, so it is skipped while the variable is None, as FO3 skips it.
-The guard covers the whole `If`, its body and else included; a call only in
-an `ElseIf` is left alone, since the guard would skip the branches before
-it. A guard is per statement: the statements after it still run, as they
-did before. It wraps 163 statements in 50 scripts: Fallout3.esm 6/18,
-FalloutNV.esm 9/22, Anchorage 9/29, Broken Steel 4/20, Point Lookout 3/6,
-The Pitt 1/1, Zeta 10/28, Dead Money 7/37, Old World Blues 1/2; none in
-Honest Hearts, Lonesome Road or the packs. Census of converted scripts
+<a id="unset-ref-engine"></a>**What FO3/FNV do with an unset ref** (#437; this
+page said until 2026-12-26 that the block stops, which is wrong). Read in
+`fnv_decomp` (`ScriptRunner::ParseOutput` 0x5e13a0, `RunScript` 0x5e0d20, the
+variable lookup 0x5ac4f0, `Script::GetValue` 0x5ac7a0) and in Fallout3.exe's own
+code (0x7b07c0, 0x786090). Only a named reference that is missing stops a script.
+Through an unset *variable*:
+
+- **a command runs on another object:** the one any copy of the script last
+  found in that variable, else the reference of the line before if that was a
+  command on one too, else the script's own object. Which one depends on play,
+  so we skip the command. Authors who expect a missing link test for it
+  (`MQ11FieldFXDaisyChainSCRIPT`: 36 of its 42 references have none);
+- **a value reads 0** and the condition goes on, `Else` included.
+
+`load_set_refs.none_guards` finds each `ref` variable that only OnLoad blocks
+assign. Outside OnLoad:
+
+- a command or an assignment that calls through one is wrapped in `If <var>`;
+- so is a whole `If` whose test fails when it reads 0 and that has no other
+  branch;
+- any other `If` keeps running, and its tests read 0 while the variable is
+  None: `(!ref || test)` when 0 passes, `(ref && test)` when it doesn't, both
+  spelled out when it depends on another variable. A test with no conversion
+  still drops out as a whole (`BinOp.guard`), never leaving a bare `ref`.
+
+It covers 50 scripts: Fallout3.esm 6, FalloutNV.esm 9, Anchorage 9, Broken
+Steel 4, Point Lookout 3, The Pitt 1, Zeta 10, Dead Money 7, Old World Blues 1;
+none in Honest Hearts, Lonesome Road or the packs. Census of converted scripts
 that set a ref only in a guarded OnLoad and call through it in the timer:
 32 (Fallout3.esm 4, FalloutNV.esm 5, Anchorage 5, Broken Steel 3, Dead Money
 3, Point Lookout 1, The Pitt 1, Zeta 10). Of their placed references whose
@@ -10354,6 +10369,19 @@ build kept a cached .pex from before the call was added.
 `caprica.caprica_imports` now gives Caprica each header copy without the
 scripts an earlier header folder has (`safe_headers(folder, shadowed)`), so
 there is one copy of each and the order no longer matters.
+
+**Two plugins' copies of one script (#429).** The same happened between a
+master's folder and the plugin's own: a script hotfix of Broken Steel, which
+replaces `MQ11Script` and others, failed 25 of its 153 changed scripts with
+Fallout3.esm's copy picked and none with its own. `caprica.one_copy` gives
+Caprica each import folder without the scripts an earlier one has (a folder of
+hard links to the rest, in the run's scratch folder; about 10 s for
+FalloutNV.esm's 18,654). The order is the plugin's own scripts, then its
+masters', the last loaded first (`script_folders`, the hotfix's
+`master_script_dirs`), since the game runs the last loaded copy. FO4's
+compiler gets the same order. With it Broken Steel's 25 and YUPDate's 223 all
+compile. The changed order voids the saved compile results of a plugin with
+several masters once.
 
 **Header hashes.** `header_digest` kept its stamp memo
 (`compile_stamps/<output folder>/headers.json`) per output folder, so each

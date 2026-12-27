@@ -652,6 +652,17 @@ after that. Master Build's 93 take 35 s the first time.
 
 - A corner moves 0.5 units at most, and a spot whose skin faces another way is
   left alone. Without that, corners by the ears flew off by up to 14 units.
+- **A spot that lifting does not free is not lifted for** (`STUCK`, #412,
+  2026-12-26, not yet played). A shaved shell passes behind the ear, and some of
+  its spots lie against the ear's front, which faces forward. Pushed sideways
+  they gained 0.01 units for every 0.08, so the corners about them went out to
+  the 0.5 limit: dark ragged pieces beside the skull of everyone in a mohawk.
+  When half of what a spot was short is still left after the last pass, the lift
+  is done again without it. `HairRaiderSpike`, `Mid` and `Sidex` stood 0.74 off
+  the skin above the ears (FNV's 0.39 at most) and now 0.49. Of 48 hairs in FNV
+  38 had a point more than 0.5 off, now 28; what is left is mostly at the nape,
+  where a woman's neck is thinner than FNV's. No more hair is under the skin than
+  before (0.53% at worst, was 0.56%).
 - A reshaped head does the same again after it takes FNV's shape.
 - **So does a head its sliders moved** (`wrap.slid`, #421, 2026-12-26, not yet
   played). The sliders move cheek and hair by slightly different amounts, and

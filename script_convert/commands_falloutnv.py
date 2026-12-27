@@ -18,7 +18,7 @@ from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPES, WEAPO
 from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_PREFIX, is_player,
                                       fallout4_screen_property, fallout4_swap_property, papyrus_script_name,
                                       safe_property_name, typed_already)
-from script_convert.anim_action_falloutnv import anim_action
+from script_convert.anim_action_falloutnv import anim_action, play_idle
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.extender_fallout4 import EXTENDER_HANDLERS, list_arg
 from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, remove_event_handler,
@@ -625,6 +625,8 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'entertrigger': enter_trigger,
                     'getanimaction': anim_action,
                     'isanimplaying': anim_playing,
+                    'playidle': play_idle,
+                    'playidleex': play_idle,
                     'getpcmovedcell': pc_moved_cell,
                     **dict.fromkeys(('callafterseconds', 'callafterframes', 'callafter',
                                      'callafter_old', 'callafterseconds_old'), call_after),

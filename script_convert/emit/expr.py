@@ -623,7 +623,8 @@ def _logical(conv, left, right, op: str, node, extends: str) -> str:
     A term's `;` note goes onto the LINE's notes, never inline; dropping a
     term widens an `&&` and narrows an `||`.  With EVERY term gone the whole
     chain follows that direction -- False for `||`, True for `&&` -- so a
-    guard whose conditions all vanished never fires.
+    guard whose conditions all vanished never fires. A `guard` node goes with
+    its right side.
     See: docs/commentary/script_convert.md#comparing-an-inert-operand
     """
     _CHAIN_DEPTH[0] += 1
@@ -632,12 +633,16 @@ def _logical(conv, left, right, op: str, node, extends: str) -> str:
         b, b_note = _split_note(_operand(conv, right, node, extends, right=True))
     finally:
         _CHAIN_DEPTH[0] -= 1
+    if node.guard and not b and _CHAIN_DEPTH[0]:
+        return f';{b_note}'
     notes = [n for n in (a_note, b_note) if n]
     if a and b:
         if notes:
             conv._line_comments.append(f';NE: {" ".join(notes)}')
         return f'{a} {op} {b}'
     conv._line_comments.append(f';NE: {op} {" ".join(notes)}')
+    if node.guard and not b:
+        return 'false'
     return a or b or ('False' if op == '||' else 'True')
 
 
@@ -666,7 +671,7 @@ def _operand(conv, child: N.Expr, parent: N.BinOp, extends: str,
     `1.5 - (GrowTimer - 13)/6`, which is a different number.
     """
     text = emit(conv, child, extends)
-    if not isinstance(child, N.BinOp):
+    if not isinstance(child, N.BinOp) or text.startswith(';'):
         return text
     if _rank(child.op) < _rank(parent.op):
         return f'({text})'

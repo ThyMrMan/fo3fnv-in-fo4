@@ -1019,6 +1019,20 @@ Int Function AnimPlaying(ObjectReference akRef, String asGroup) Global
 EndFunction
 
 ; fallout4: new
+Int Function AnimAction(ObjectReference akRef) Global
+  {FO3/FNV GetAnimAction besides attacks: 13 while an idle a script played (AnimPlayed) runs on akRef, 7 while it blocks, else -1.
+  See: docs/fork/script_markers.md#getanimaction}
+  If !akRef || !akRef.Is3DLoaded()
+    Return -1
+  ElseIf SourceState().AnimPlaying(akRef, "PlayIdle", Utility.GetCurrentRealTime()) == 1
+    Return 13
+  ElseIf akRef.GetAnimationVariableBool("IsBlocking")
+    Return 7
+  EndIf
+  Return -1
+EndFunction
+
+; fallout4: new
 Function SetPackDuration(Actor akActor, Float afMinutes) Global
   {FO3/FNV SetPackDuration: akActor's current package ends afMinutes of game time from now, when it chooses a package again (F3NV_State.TimePackage).
   See: docs/fork/fo4_plan_closing_drift.md#g16}

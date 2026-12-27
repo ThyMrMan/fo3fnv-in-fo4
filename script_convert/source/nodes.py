@@ -88,6 +88,8 @@ class BinOp(Expr):
     op: str
     left: Expr
     right: Expr
+    #: `left` only says when `right` counts, so with `right` unconvertible the whole test goes (load_set_refs).
+    guard: bool = field(default=False, kw_only=True)
 
 
 @dataclass(frozen=True)

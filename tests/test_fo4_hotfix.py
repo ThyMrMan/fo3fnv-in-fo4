@@ -20,6 +20,19 @@ def test_the_build_options_come_from_the_stamps_command(tmp_path):
                        '--scripts': ['temp/fo4_scripts/DeadMoney.esm'], '--plugin-dirs': ['temp/profile_data']}
 
 
+def test_the_last_loaded_masters_scripts_come_first(tmp_path, monkeypatch):
+    """The plugin's built masters in reverse load order whatever the --plugin-dirs order, an .esp too; the game's
+    own master and a stamped plugin that is no master are left out."""
+    for name in ('Base.esm', 'Dlc.esp', 'Other.esm'):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f'{name}.build.json').write_text(json.dumps({'command': f'run --scripts scripts/{name}'}))
+    monkeypatch.setattr(fo4_hotfix, 'ROOT', tmp_path)
+    monkeypatch.setattr(fo4_hotfix, 'file_masters', lambda plugin: ['Fallout4.esm', 'Base.esm', 'Dlc.esp'])
+    for dirs in (['Base.esm', 'Dlc.esp', 'Other.esm'], ['Other.esm', 'Dlc.esp', 'Base.esm']):
+        found = fo4_hotfix.master_script_dirs(tmp_path / 'Mod.esp', {'--plugin-dirs': dirs})
+        assert found == [tmp_path / 'scripts' / 'Dlc.esp', tmp_path / 'scripts' / 'Base.esm']
+
+
 def test_changed_scripts_and_new_helpers_ship_but_not_unused_conversions(tmp_path):
     """A script unlike its staged copy ships, an unchanged one does not; a helper the build never had ships (a
     changed helper may call it), a converted script the build never compiled does not (nothing runs it)."""

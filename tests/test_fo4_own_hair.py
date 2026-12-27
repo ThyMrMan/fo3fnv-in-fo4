@@ -162,6 +162,22 @@ def test_hair_over_fnvs_skin_is_lifted_over_a_skin_that_bulges_and_no_farther():
     assert np.allclose(ST.over_skin((inside, surface(inside, up), up), inside, (small, big), 1.0), inside)
 
 
+def test_a_corner_is_not_pushed_out_for_a_spot_that_does_not_come_free():
+    """Two spots 0.2 short: over plain skin the corner goes that far out; against an ear, whose skin goes on as far as
+    the spot is moved, not at all."""
+    out = np.array([[1.0, 0.0, 0.0]])
+
+    def skin(ear: bool) -> SimpleNamespace:
+        """Skin at x = 0.13, or never less than 0.13 over what is held to it."""
+        def height(at: np.ndarray) -> tuple:
+            """(how far over it each point is, its facing)."""
+            return np.full(len(at), -0.13) if ear else at[:, 0] - 0.13, np.repeat(out, len(at), 0)
+        return SimpleNamespace(height=height, outward=lambda points: np.repeat(out, len(points), 0))
+    corner, spots = np.zeros((1, 3)), (np.zeros((1, 3), int), np.array([[1.0, 0.0, 0.0]]))
+    assert np.allclose(ST.lifted(corner, spots, np.array([ST.GAP]), skin(False)), out * 0.2)
+    assert np.allclose(ST.lifted(corner, spots, np.array([ST.GAP]), skin(True)), corner)
+
+
 def test_hair_the_sliders_buried_comes_out_and_its_parts_stay_together(monkeypatch):
     """A cheek grown 0.2 through a cap in two halves: both end over it, their shared rim in one place; a bare head and
     one no slider moved are left as they are."""

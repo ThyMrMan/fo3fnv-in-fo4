@@ -61,6 +61,8 @@ NO_FUNCTION, BAD_CAST = (re.compile(r"Unresolved function name '(\w+)'!"),
 NEW_EVENT, EVENT_NAME = 'Non-native scripts cannot define new events.', re.compile(r'^\s*Event\s+(\w+)', re.I)
 #: Seconds one Caprica run may take: a bound, not an estimate (the whole corpus compiles in about a minute).
 TIMEOUT = 1800
+#: Threads making a folder's links (_linked).
+LINKERS = 8
 #: Caprica assembly opcodes whose result is not their first operand: {opcode: index of the result}; None for none.
 RESULT_AT = {'CALLMETHOD': 2, 'CALLSTATIC': 2, 'CALLPARENT': 1, 'PROPGET': 2, 'ARRAYFINDELEMENT': 1,
              'ARRAYRFINDELEMENT': 1, 'JUMP': None, 'JUMPT': None, 'JUMPF': None, 'RETURN': None, 'PROPSET': None,
@@ -207,16 +209,38 @@ def _errors(output: str, folder: Path) -> dict:
     return found
 
 
-def _shared(own: Path, root: Path) -> Path:
-    """`root`/own: hard links (copies where the drive has none) to folder `own`'s scripts, for _unshare to drop from."""
-    shared = root / 'own'
-    shared.mkdir(parents=True)
-    for path in own.glob('*.psc'):
-        try:
-            os.link(path, shared / path.name)
-        except OSError:
-            shutil.copy2(path, shared / path.name)
-    return shared
+def _link(path: Path, target: Path) -> None:
+    """Hard link `target` to `path`; a copy where the drive has none."""
+    try:
+        os.link(path, target)
+    except OSError:
+        shutil.copy2(path, target)
+
+
+def _linked(folder: Path, copy: Path, shadowed: frozenset = frozenset()) -> Path:
+    """New folder `copy` holding links to `folder`'s scripts but the `shadowed` (lower-case relative paths)."""
+    pairs = [(p, copy / p.relative_to(folder)) for p in folder.rglob('*.psc')
+             if str(p.relative_to(folder)).lower() not in shadowed]
+    for parent in {copy, *(target.parent for _, target in pairs)}:
+        parent.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=LINKERS) as pool:
+        list(pool.map(_link, *zip(*pairs))) if pairs else None
+    return copy
+
+
+def one_copy(folders: list, root: Path) -> list:
+    """Import `folders`, each naming a script an earlier one has replaced by links in `root` to its others, so
+    Caprica finds the first folder's copy only. HEADER_FOLDERS stay as they are (caprica_imports).
+    See: docs/fork/fo4_pipeline.md#caprica-import-order
+    """
+    known, seen, out = {f.resolve() for f in HEADER_FOLDERS}, frozenset(), []
+    for n, folder in enumerate(map(Path, folders)):
+        names = _names(folder) if folder.resolve() not in known else frozenset()
+        if names and names <= seen:
+            continue
+        out.append(str(_linked(folder, root / f'import{n}', seen) if names & seen else folder))
+        seen |= names
+    return out
 
 
 def _unshare(output: str, shared: Path, dropped: set) -> bool:
@@ -287,8 +311,8 @@ def compile_files(files: list, out_dir: Path, imports: str, workers: int = 1) ->
     for i, path in enumerate(files):
         shutil.copy2(path, folders[i % len(folders)] / path.name)
     own, _, others = imports.partition(';')
-    shared = _shared(Path(own), root)
-    rest = caprica_imports(f'{shared};{others}')
+    shared = _linked(Path(own), root / 'own')
+    rest = caprica_imports(';'.join(one_copy([shared, *filter(None, others.split(';'))], root)))
     with ThreadPoolExecutor(max_workers=len(folders)) as pool:
         results = list(pool.map(lambda folder: _drain(folder, out_dir, f'{folder};{rest}', shared), folders))
     shutil.rmtree(root, ignore_errors=True)

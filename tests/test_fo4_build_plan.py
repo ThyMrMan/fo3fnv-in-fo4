@@ -789,6 +789,13 @@ def test_the_recording_itself_is_not_recorded():
     assert not any(k.startswith('fo4_import/pipeline/build_inputs.py') for k in seen) and seen
 
 
+def test_a_builds_script_folders_are_its_own_then_the_last_loaded_masters_first(tmp_path):
+    """Of two masters the later one's folder comes first."""
+    from fo4_import.spike.build_finish import script_folders
+    folders = script_folders(tmp_path / 'Mod.esp', [tmp_path / 'data' / 'Base.esm', tmp_path / 'data' / 'Dlc.esm'])
+    assert folders == [tmp_path / 'Mod.esp', tmp_path / 'Dlc.esm', tmp_path / 'Base.esm']
+
+
 def test_master_scripts_follow_the_names_a_script_uses(tmp_path):
     """A DLC script naming a master script reaches it and what that one names; an unnamed one stays out."""
     master, own = tmp_path / 'master', tmp_path / 'own'

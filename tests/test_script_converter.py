@@ -975,6 +975,23 @@ End
         assert sorted(first) == sorted(f'Event {event}()' for event in blocked)
         assert all(lines.count(f'Event {event}()') == 1 for event in blocked)
 
+    @pytest.mark.parametrize('hosts, extra, early', [
+        (('MISC',), '', False), (('MISC', 'ACTI'), '', True), (('LIGH',), '', True), ((), '', True),
+        ((), 'Begin OnAdd\n  set used to 0\nEnd\n', False)])
+    def test_a_carried_item_is_not_blocked_before_it_is_in_the_world(self, converter, monkeypatch, hosts, extra, early):
+        """An item in a container has no object at OnInit; a script on items only, or with OnAdd, blocks in OnLoad."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        xref = converter.xref
+        xref._is_fallout = True
+        xref.edid_to_formid['cardscript'] = '000A0009'
+        for n, kind in enumerate(hosts):
+            xref.record_type[f'000A001{n}'] = kind
+            xref.record_scri[f'000A001{n}'] = '000A0009'
+        source = f'ScriptName CardScript\nshort used\nBegin OnActivate\n  set used to 1\nEnd\n{extra}'
+        got = converter.convert_standalone('CardScript', source, 'ObjectReference', 'CardScript')
+        assert 'Event OnLoad()\n  BlockActivation(true)' in got
+        assert ('Event OnInit()\n  BlockActivation(true)' in got) is early
+
     def test_a_talkers_activation_opens_its_greeting_on_fallout4(self, converter, monkeypatch):
         """An intercom's bare Activate and a trigger's `<intercom>.activate player` open the GREETING talk scene."""
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')

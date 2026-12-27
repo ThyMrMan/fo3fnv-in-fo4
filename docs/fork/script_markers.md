@@ -252,10 +252,13 @@ Tests: `tests/test_script_markers_falloutnv.py`,
 
 ### <a id="getanimaction"></a>GetAnimAction (Fallout 4 only)
 
-FNV's `GetAnimAction` reads what special action an actor is animating
-(GECK: -1 none, 0 equip, 1 unequip, 2 attack, 3 to 5 attack follow-through
-and throws, 6 block, 7 recoil, 8 reload, and more). All 5 FNV scripts use it
-to ask "is this actor attacking":
+FNV's `GetAnimAction` reads what special action an actor is animating: -1
+none, 0 equip, 1 unequip, 2 attack, 3 to 6 attack follow-through and throws, 7
+block, 8 stagger, 9 reload, 10 dodge, 11 and 12 waiting for an animation, 13 an
+idle a script plays. The list is xNVSE's (`GameProcess.h`); the GECK wiki's own
+list has no 6 for the throw's release, so it is one off from there to 9, and it
+says it is wrong in places. All 5 FalloutNV.esm scripts use it to ask "is this
+actor attacking":
 - **Nightkin.** `CrNightkinSCRIPT` and `CrNightkinCloakUntilFireScript` test
   `== 2`. `CrNightkinGunScript` tests `>= 2 && <= 6`, and in its `ElseIf`
   `< 2 || > 6`. The nightkin decloak while attacking.
@@ -312,7 +315,27 @@ lines in Papyrus logs:
 No log covers a flamer, a thrown weapon or a creature's natural attack. For
 those, the 2 s end applies when no end event comes.
 
-Drift from FNV: block (6), recoil, reload and the other actions read -1.
+<a id="anim-block-idle"></a>**Block and script-played idles
+([#425](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/425)).** A script that
+asks only about other actions hears no events: its `TES4_AnimAction` is
+`TES4Polyfill.AnimAction`.
+- **7, block.** The graph variable `IsBlocking`, which the engine's own block
+  test reads (`0xCA6820`, variable 12). YUP's boxing gloves, boxing tape and
+  cattle prod test it in 9 scripts and YUPDate in 5, to cut a blocked hit's
+  Fatigue damage to a tenth. They are hit effects, which end before the test
+  runs, so registering for events logged 6 errors a hit and answered -1.
+- **13, an idle a script plays.** Lonesome Road's tunnelers test it in 10
+  scripts: play Burrow or Emerge, go on once the action is 13, else play it
+  again. Read as -1, a burrowing tunneler stayed restrained and immune, and
+  an emerging one invisible. In a plugin whose scripts test for 13, each
+  `PlayIdle` puts its clip's length (from the FNV `.kf`) on the
+  [shared animation record](fo4_plan_closing_drift.md#g16), and 13 is read until
+  it ends. It is recorded whether or not Fallout 4 could play the idle, so a
+  tunneler whose graph refuses it moves on without the animation.
+
+Drift from FNV: stagger, reload and the other actions read -1. Point Lookout's
+`DLC04ManBaseFloorHoleSCRIPT` is the one game script that asks (9: the player
+reloads as the floor breaks); it then takes its usual path.
 Skyrim keeps the inert 0.
 
 Tests: `tests/test_script_markers_falloutnv.py`.
