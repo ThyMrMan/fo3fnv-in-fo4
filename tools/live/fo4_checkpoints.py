@@ -8,6 +8,8 @@ import json
 import time
 from pathlib import Path
 
+from fo4_import.base.install import masters_of
+from record_convert.base.plugin_reader import records
 from tools.live import fo4_test_instance as T
 from tools.live.fo4_story_moves import CaseFailed
 from tools.live.game_bridge import BridgeError
@@ -20,14 +22,25 @@ NAMED = 5
 ARCHIVE_ONLY = frozenset({'f3nv - lod.esp'})
 
 
+def only_overrides(path: Path) -> bool:
+    """Whether light plugin `path` only changes its masters' records: a save holds no FormID of its own."""
+    if path.suffix.lower() != '.esl' or not path.is_file():
+        return False
+    raw = path.read_bytes()
+    own = len(masters_of(raw))
+    return all(rec.form_id >> 24 < own for rec in records(raw, bodies=()) if rec.sig != b'TES4')
+
+
 def setup(inst: T.Instance) -> dict:
-    """The instance's enabled plugins in load order, and a hash of their sizes and times (`build`)."""
+    """The instance's enabled plugins in load order without those that are only_overrides(), and a hash of the sizes
+    and times of all (`build`)."""
     listed = inst.local_appdata / 'Fallout4' / 'Plugins.txt'
     text = listed.read_text(encoding='utf-8', errors='replace') if listed.is_file() else ''
     plugins = [line[1:].strip() for line in text.splitlines() if line.startswith('*')]
     files = [(name, (inst.data / name).stat()) for name in plugins if (inst.data / name).is_file()]
     stamp = ';'.join('%s:%d:%d' % (name.lower(), st.st_size, int(st.st_mtime)) for name, st in files)
-    return {'plugins': plugins, 'build': hashlib.sha1(stamp.encode('utf-8')).hexdigest()[:12]}
+    return {'plugins': [name for name in plugins if not only_overrides(inst.data / name)],
+            'build': hashlib.sha1(stamp.encode('utf-8')).hexdigest()[:12]}
 
 
 def difference(made: list, now: list) -> str:
@@ -48,7 +61,7 @@ class Saves:
         """Reads the instance's plugins as they are now."""
         self.folder = inst.my_games / 'Saves'
         self.stamps = inst.path('checkpoints')
-        self.setup = setup(inst)
+        self.data, self.setup = inst.data, setup(inst)
         self.warned = set()
 
     def file(self, name: str) -> Path:
@@ -66,7 +79,8 @@ class Saves:
         if not self.file(name).is_file():
             raise CaseFailed('no save %s in the sandbox; run the cases before it with --checkpoints' % name)
         made = self.stamp(name)
-        other = difference(made['plugins'], self.setup['plugins']) if made else ''
+        plugins = [p for p in made.get('plugins', ()) if not only_overrides(self.data / p)]
+        other = difference(plugins, self.setup['plugins']) if made else ''
         if other:
             raise CaseFailed('save %s was made with other plugins (this run is %s)' % (name, other))
         if made.get('build') != self.setup['build'] and name not in self.warned:

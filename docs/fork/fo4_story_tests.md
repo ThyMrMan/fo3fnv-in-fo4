@@ -296,6 +296,9 @@ runs asked for one an open terminal had kept the game from saving. Each has a st
 `_profile/checkpoints/<save>.json`: the instance's enabled plugins and a
 hash of their sizes and times. Loading one made with other plugins fails at
 once, naming them; one from another build, or unstamped, is noted and used.
+A light plugin (`.esl`) that only changes its masters' records is left out of
+the list (`only_overrides`): a save holds none of its ids, so a patch mod can
+come and go (2026-12-26, the look patches of #401).
 A case that saves by itself (`run save <name>`) is held to the same: no file,
 and the case fails. Before 2026-12-24 it went on: `vnv_extender_smoke` loaded a
 save two days old, and every mod case after it ran on that save. The game does
