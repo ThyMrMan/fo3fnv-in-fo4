@@ -1,12 +1,15 @@
-"""Ship changed scripts to the game without a rebuild: compiled into the F3NV - Hotfix MO2 mod, which wins over the
-built mods' archives and files once it sits last in MO2's order.
+"""Ship changed scripts to the game without a rebuild: compiled into a hotfix MO2 mod, which wins over the built
+mods' archives and files once it sits last in MO2's order. The game and its DLC share one, each converted mod has its
+own beside it, on in the profiles the mod is on in.
 
-    py -3.14 -m tools.release.fo4_hotfix [--plugin temp/profile_data/FalloutNV.esm] [--dry-run]
+    py -3.14 -m tools.release.fo4_hotfix [--plugin temp/profile_data/FalloutNV.esm] [--mods DIR] [--dry-run]
 
 Converts the plugin's FNV scripts as its build does (its stamp names the folders), compares each with the copy its
 last build compiled (the script stage), and compiles those that differ, and helper scripts that build never had,
-into the hotfix mod, replacing that plugin's earlier hotfix. The next build that started later clears them once
-it is in MO2 (script_hotfix.clear_built). Only scripts: a fix that also needs records waits for a build, and a script that
+into the hotfix mod, replacing that plugin's earlier hotfix. A script another mod has its own version of goes with
+that version, in that mod's hotfix mod; one a DLC has its own version of does not ship. The next build that started
+later clears them once it is in MO2 (script_hotfix.clear_built). It ends with the hotfix mods to turn on or move in
+each MO2 profile. Only scripts: a fix that also needs records waits for a build, and a script that
 gains a property a record would fill is refused (exit 2) for one.
 
 See: docs/fork/fo4_hotfix.md#how-it-works
@@ -27,11 +30,13 @@ from fo4_import.base.papyrus import header_dirs
 from fo4_import.pipeline import replay_manifest
 from fo4_import.pipeline.build_plan import stamp_options
 from fo4_import.pipeline.build_steps import convert_scripts, stamp_path
-from fo4_import.pipeline.script_hotfix import hotfix_mod, install_hotfix
+from fo4_import.pipeline.script_hotfix import hotfix_mod, replace_hotfix
+from fo4_import.pipeline.script_versions import CONVERTED, hidden, installed, outranked
 from core.build_resources import profile_cores
 from fo4_import.spike.script import converted_prefix, stage_dir
 from fo4_import.spike.script_links import relink
 from tools.release.fo4_deploy import MOD, ROOT, game_running
+from tools.release.hotfix_profiles import profile_faults
 from tools.script.compile_papyrus import compile_fallout4
 
 #: The base game's build, the default plugin.
@@ -43,8 +48,8 @@ VALUE_TYPES = frozenset({'int', 'float', 'bool', 'string', 'var'})
 #: `<type> Property <name>`, then whether an `=` default follows on the line.
 PROPERTY = re.compile(r'^\s*([\w:\[\]]+)\s+Property\s+(\w+)([^\n;]*)', re.IGNORECASE | re.MULTILINE)
 
-#: A property type naming a converted script (lower case), and the plain types plain_refs gives such a link instead.
-CONVERTED, PLAIN = re.compile(r'fallout(?:nv|3)_\w+'), frozenset({'actor', 'objectreference'})
+#: The plain types plain_refs gives a link whose type named a converted script.
+PLAIN = frozenset({'actor', 'objectreference'})
 
 
 def build_options(plugin: Path) -> dict:
@@ -124,9 +129,34 @@ def parse(argv) -> argparse.Namespace:
     """The command line."""
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--plugin', type=Path, default=BASE, help='the built plugin (default the base game build)')
-    parser.add_argument('--mod', type=Path, help="the hotfix MO2 mod folder (default the plugin's game's)")
+    parser.add_argument('--mods', type=Path, default=MOD.parent, help="the folder of MO2 mods (default MO2's)")
     parser.add_argument('--dry-run', action='store_true', help='convert and list the changed scripts; ship nothing')
     return parser.parse_args(argv)
+
+
+def ship(args: argparse.Namespace, sources: list, imports: str, lost: dict) -> int:
+    """Compile `sources` and install all but the `lost` ones; 1 when one fails to compile."""
+    pex, failed, work = compile_changed(sources, imports)
+    for name, errors in sorted(failed.items()):
+        print(f'  {name} does not compile: {"; ".join(errors)}')
+    files = [path for name, path in pex.items() if name not in lost]
+    mod = replace_hotfix(args.mods, args.plugin, files, args.started)
+    shutil.rmtree(work, ignore_errors=True)
+    print(f'{len(files)} scripts in {mod} for {args.plugin.name} ({len(failed)} failed)')
+    return 1 if failed else 0
+
+
+def report_versions(args: argparse.Namespace, names: list, lost: dict) -> None:
+    """Print which of changed scripts `names` other plugins have versions of, and what becomes of those.
+    See: docs/fork/fo4_hotfix.md#own-versions
+    """
+    for dlc in sorted(set(lost.values())):
+        mine = sorted(name for name in lost if lost[name] == dlc)
+        print(f'{len(mine)} not shipped, as {dlc} has its own version, which runs: {", ".join(mine)}')
+    shipped = {args.plugin: [name for name in names if name not in lost]}
+    for mod, own in hidden(shipped, installed(args.mods)).items():
+        print(f'{len(own)} that {mod.name} has its own version of, which goes into '
+              f'{hotfix_mod(args.mods, mod).name} (run a hotfix of it to update it too): {", ".join(sorted(own))}')
 
 
 def main(argv=None) -> int:
@@ -137,28 +167,25 @@ def main(argv=None) -> int:
     if not args.dry_run and game_running():
         sys.exit('Fallout 4 is running; close it first')
     hold_heavy_lock('tools.release.fo4_hotfix ' + str(args.plugin))
-    args.mod = args.mod or hotfix_mod(MOD.parent, args.plugin)
-    started, options = time.time(), build_options(args.plugin)
-    scripts_dir, data_dir = ROOT / options['--scripts'][0], ROOT / options['--data'][0]
+    args.started, options = time.time(), build_options(args.plugin)
+    scripts_dir, stage = ROOT / options['--scripts'][0], stage_dir(ROOT / options['--data'][0])
     convert_scripts(ROOT / options['--export'][0], scripts_dir)
     relink(scripts_dir, ((replay_manifest.read(args.plugin) or {}).get('scripts') or {}).get('links', {}))
-    sources = changed_sources(scripts_dir, stage_dir(data_dir), converted_prefix(scripts_dir))
+    sources = changed_sources(scripts_dir, stage, converted_prefix(scripts_dir))
     print(f'{len(sources)} scripts differ from the last build of {args.plugin.name}:')
     print(''.join(f'  {p.stem}\n' for p in sources), end='')
-    blockers = needs_build(sources, stage_dir(data_dir))
+    lost = outranked(args.mods, args.plugin, [p.stem for p in sources])
+    report_versions(args, [p.stem for p in sources], lost)
+    blockers = needs_build([p for p in sources if p.stem not in lost], stage)
     if blockers:
         print('needs a full build, not a hotfix:\n' + ''.join(f'  {why}\n' for why in blockers), end='')
         return 2
     if args.dry_run or not sources:
         return 0
-    imports = ';'.join([header_dirs(), str(stage_dir(data_dir)), *map(str, master_script_dirs(args.plugin, options))])
-    pex, failed, work = compile_changed(sources, imports)
-    for name, errors in sorted(failed.items()):
-        print(f'  {name} does not compile: {"; ".join(errors)}')
-    shipped = install_hotfix(args.mod, args.plugin.name, list(pex.values()), started)
-    shutil.rmtree(work, ignore_errors=True)
-    print(f'{shipped} scripts in {args.mod} for {args.plugin.name} ({len(failed)} failed)')
-    return 1 if failed else 0
+    imports = ';'.join([header_dirs(), str(stage), *map(str, master_script_dirs(args.plugin, options))])
+    code = ship(args, sources, imports, lost)
+    print(''.join(f'{line}\n' for line in profile_faults(args.mods)), end='')
+    return code
 
 
 if __name__ == '__main__':
