@@ -1,0 +1,164 @@
+# D47 (fo4_found_differences.md, issue 48): scripts pause during a conversation, Fallout 3's side of
+# zz_nv_quest_rules/01_talk_pause. FO3 runs no GameMode block while the dialogue menu is open
+# (fallout_script_timing.md#menu-mode); ours hold every poll while TES4Polyfill.Busy() says the player talks.
+# The script: MS18Radio (QUST 08A3BA, built FNV_MS18Radio, Start Game Enabled) runs MS18RadioQuestScript, whose GameMode
+# disables MS18RadioRef (REFR 08A3BC, the Ranger Emergency Frequency's transmitter) in the first pass that finds
+# Shutdown 1. So the transmitter is disabled within one pass of Shutdown, unless the pass is held. The case shortens the
+# quest's delay from 5 s to 0.1 s (TES4_Delay), so a pass falls between a talk's scenes as often as it can.
+# The talks are with Mabel Henderson, set up as 04_mabel_chat sets her up (why is written there).
+# Twelve talks, because the hold was lost in about 1 talk in 4 (#48): a talk is two scenes (the greeting, then the
+# choices) about 0.1 s apart, and a poll asking between them took the talk for over, for good. So one talk proves little;
+# twelve miss a 1 in 4 fault 3 times in 100. Each sets Shutdown while the greeting plays and looks 12 s later, when the
+# choices are up.
+case talk_pause
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+unless GetQuestRunning FNV_MQ04 == 1 | run startquest FNV_MQ04
+run setstage FNV_MQ04 5
+run setstage FNV_MQ04 10
+check until 10 GetStageDone FNV_MQ04 10 == 1 | D47 control: MQ04 stage 10 is done
+run {Fallout3.esm:025097}.disable
+run {Fallout3.esm:025091}.disable
+unless GetQuestRunning FNV_MS18Radio == 1 | run startquest FNV_MS18Radio
+check until 10 GetQuestRunning FNV_MS18Radio == 1 | D47 control: the Ranger radio quest runs
+run setpqv FNV_MS18Radio TES4_Delay 0.1
+run player.moveto {Fallout3.esm:025090}
+wait 5
+ready 120
+unmet menu 20 CRUI_LevelUp | diagnostic: D47 the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: D47 the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | D47 control: no level-up menu takes the E
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 control: the transmitter is enabled
+run setpqv FNV_MS18Radio Shutdown 1
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 control: outside a talk the script disables it
+look {Fallout3.esm:025090}
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 1 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 1 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 1 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 1: the quest script has not run through 12 s of talk
+check bye | D47 talk 1 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 1 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 2 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 2 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 2 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 2: the quest script has not run through 12 s of talk
+check bye | D47 talk 2 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 2 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 3 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 3 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 3 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 3: the quest script has not run through 12 s of talk
+check bye | D47 talk 3 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 3 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 4 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 4 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 4 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 4: the quest script has not run through 12 s of talk
+check bye | D47 talk 4 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 4 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 5 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 5 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 5 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 5: the quest script has not run through 12 s of talk
+check bye | D47 talk 5 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 5 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 6 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 6 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 6 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 6: the quest script has not run through 12 s of talk
+check bye | D47 talk 6 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 6 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 7 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 7 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 7 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 7: the quest script has not run through 12 s of talk
+check bye | D47 talk 7 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 7 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 8 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 8 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 8 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 8: the quest script has not run through 12 s of talk
+check bye | D47 talk 8 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 8 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 9 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 9 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 9 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 9: the quest script has not run through 12 s of talk
+check bye | D47 talk 9 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 9 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 10 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 10 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 10 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 10: the quest script has not run through 12 s of talk
+check bye | D47 talk 10 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 10 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 11 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 11 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 11 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 11: the quest script has not run through 12 s of talk
+check bye | D47 talk 11 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 11 control: it runs once the talk is over
+run setpqv FNV_MS18Radio Shutdown 0
+run {Fallout3.esm:08A3BC}.enable
+check until 10 {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 12 control: the transmitter is enabled again
+check talk 30 {Fallout3.esm:025090} | D47 talk 12 control: the talk with Mabel Henderson opens
+run setpqv FNV_MS18Radio Shutdown 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 12 control: the talk is still open 12 s later
+check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 12: the quest script has not run through 12 s of talk
+check bye | D47 talk 12 control: the talk closes
+check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 12 control: it runs once the talk is over
+end

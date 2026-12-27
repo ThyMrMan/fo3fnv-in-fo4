@@ -7128,9 +7128,20 @@ which sets VCG01 stage 200 (`GameHour` to 8) about 0.1 s after the talk in
 FNV, ran at 516.7 s: the player stood outside at night for seconds, then it
 turned day. Every poll waiting for a talk to end had the same delay.
 
-The Fallout 4 override also requires `UI.IsMenuOpen("DialogueMenu")`, as
-`ShowBarterMenu` already does. A goodbye line still playing after the menu
-closes keeps the hold (`_IsSpeaking`), as before.
+The Fallout 4 override asks instead whether the player and the last line's
+speaker are in the same scene: the DialogueMenu stays up 16-22 s after the
+talk's scene ends, just as `IsInDialogueWithPlayer()` does. A goodbye line still
+playing after the scene keeps the hold (`_IsSpeaking`), as before. A poll pass
+asks this and the menu question together
+([`TES4Polyfill.Busy`](../reference/fallout_script_timing.md#busy)).
+
+A talk is two scenes about 0.1 s apart, and a poll asking between them used to
+end the hold for the rest of the talk, about 1 talk in 4 (#48). The engine
+knows it is changing scenes, and `F3NV.dll` 21 reads that
+([between two scenes](../reference/fallout_script_timing.md#between-scenes)), so
+the hold after a real goodbye is not a moment longer. Not yet played; the cases
+are `zz_nv_quest_rules/01_talk_pause` and `zz_fo3_quest_rules/05_talk_pause`,
+twelve talks each.
 
 ### <a id="gate-speaker"></a>The gate's speaker is one write (2026-11-18, story cases on the test laptop)
 

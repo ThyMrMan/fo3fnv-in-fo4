@@ -2104,10 +2104,13 @@ holds in dialogue on `TES4Polyfill.PlayerTalks()` (outside a talk one
 stored-speaker read; `PlayerIsInDialogue` asked at most every 0.1 s through
 `F3NV_State.StillTalking`); FNV 608 of 684 and FO3 446 of 531 polls newly held;
 scripts whose MenuMode block polls hold only their GameMode bodies ([dialogue
-hold](../reference/fallout_script_timing.md#dialogue-hold)).
+hold](../reference/fallout_script_timing.md#dialogue-hold)). Played 2026-12-27:
+in about 1 talk in 4 the hold ended between the talk's greeting and its choices.
+Fixed in code, not yet played: `F3NV.dll` 21 sees the [change of
+scene](../reference/fallout_script_timing.md#between-scenes), and a pass now asks
+`TES4Polyfill.Busy()`, one DLL call for menu and talk.
 
-Open: object-script `MenuMode 1009` bodies never run; opening quests at 0.1 s,
-Turbo and the effect update rate.
+Open: opening quests at 0.1 s, Turbo and the effect update rate.
 
 **Mechanism and levers:** Suspect this first when a stage, `MoveTo` or fight
 happens mid-dialogue in a run

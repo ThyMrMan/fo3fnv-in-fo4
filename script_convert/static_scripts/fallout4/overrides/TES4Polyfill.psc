@@ -462,7 +462,10 @@ EndFunction
 
 ; fallout4: new
 Bool Function InMenuMode() Global
-  {FO3/FNV menu mode: a pausing menu is open (our level-up, tag and trait menu pauses), SleepWaitMenu (FO3/FNV MenuMode 1012), or a character menu (SPECIAL, LevelUpMenu before ours replaces it, the face) that FO4 does not count as one.}
+  {FO3/FNV menu mode: a pausing menu is open (our level-up, tag and trait menu pauses), SleepWaitMenu (FO3/FNV MenuMode 1012), or a character menu (SPECIAL, LevelUpMenu before ours replaces it, the face) that FO4 does not count as one. The F3NV plugin (version 21 and up) answers in one call.}
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    Return F3NV_Busy.Now() % 2 == 1
+  EndIf
   Return Utility.IsInMenuMode() || UI.IsMenuOpen("SleepWaitMenu") || UI.IsMenuOpen("SPECIALMenu") || UI.IsMenuOpen("LevelUpMenu") || UI.IsMenuOpen("LooksMenu")
 EndFunction
 
@@ -484,8 +487,8 @@ EndFunction
 
 ; fallout4: new
 Bool Function MenuFrame() Global
-  {The frames FO3/FNV ran a bare MenuMode block on: a menu (InMenuMode), dialogue (a menu there), or a race menu skipped because Fallout 4's character creation stood in for it. See docs/commentary/script_convert.md#bare-menumode-on-fallout-4}
-  Return InMenuMode() || PlayerIsInDialogue() || Controls().RaceMenuSkipping()
+  {The frames FO3/FNV ran a bare MenuMode block on: a menu or dialogue, a menu there (Busy), or a race menu skipped because Fallout 4's character creation stood in for it. See docs/commentary/script_convert.md#bare-menumode-on-fallout-4}
+  Return Busy() != 0 || Controls().RaceMenuSkipping()
 EndFunction
 
 ; fallout4: new
@@ -1972,11 +1975,17 @@ EndFunction
 
 ; fallout4: replaces PlayerIsInDialogue cbc5d6e0cee16f47bd63c10aa645c6790d642178
 Bool Function PlayerIsInDialogue() Global
-  {True while the player and the last stamped speaker (F3NV_State.Talker) are in the same scene (the conversation), or that speaker's last line still plays. Fallout 4 keeps IsInDialogueWithPlayer and the DialogueMenu up for 16-22 s after the talk's scene ends, so neither marks the talk. See docs/fork/fo4_pipeline.md#dialogue-gate}
+  {True while the player and the last stamped speaker (F3NV_State.Talker) are in the same scene (the conversation), or that speaker's last line still plays. Nobody has a scene while the talk goes from one scene to the next, which only the F3NV plugin sees (version 21 and up, F3NV_Busy.Now). Fallout 4 keeps IsInDialogueWithPlayer and the DialogueMenu up for 16-22 s after the talk's scene ends, so neither marks the talk. See docs/fork/fo4_pipeline.md#dialogue-gate}
   F3NV_State kept = SourceState()
   ObjectReference r = kept.Talker
   If r == None
     Return False
+  EndIf
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    Int now = F3NV_Busy.Now()
+    If now == 2 || now == 3
+      Return True
+    EndIf
   EndIf
   Scene talk = Game.GetPlayer().GetCurrentScene()
   If talk != None && r.GetCurrentScene() == talk
@@ -2000,9 +2009,52 @@ EndFunction
 
 ; fallout4: new
 Bool Function PlayerTalks() Global
-  {Every converted poll pass's dialogue hold (FO3/FNV GameMode stops in the dialogue menu): PlayerIsInDialogue, kept 0.1 s on F3NV_State (StillTalking), so outside a talk a pass reads one property. See docs/reference/fallout_script_timing.md#dialogue-hold}
+  {Every converted poll pass's dialogue hold (FO3/FNV GameMode stops in the dialogue menu): PlayerIsInDialogue. The F3NV plugin (version 21 and up) says so at once unless only the scripts know; then, or without it, the answer is kept 0.1 s on F3NV_State (StillTalking). See docs/reference/fallout_script_timing.md#dialogue-hold}
+  Int now = 0
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    now = F3NV_Busy.Now()
+    If now < 4
+      Return now >= 2
+    EndIf
+  EndIf
   F3NV_State kept = SourceState()
-  Return kept.Talker != None && kept.StillTalking()
+  If kept.Talker != None
+    Return kept.StillTalking()
+  ElseIf now != 0
+    F3NV_Busy.Quiet(now)
+  EndIf
+  Return False
+EndFunction
+
+; fallout4: new
+Int Function Busy() Global
+  {What holds a converted poll pass, asked once a pass: 1 a menu is open (InMenuMode), 2 the player talks (PlayerTalks), 0 neither. See docs/reference/fallout_script_timing.md#busy}
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    Int now = F3NV_Busy.Now()
+    If now % 2 == 1
+      Return 1
+    ElseIf now < 4
+      Return now
+    EndIf
+  ElseIf InMenuMode()
+    Return 1
+  EndIf
+  If PlayerTalks()
+    Return 2
+  EndIf
+  Return 0
+EndFunction
+
+; fallout4: replaces SafeGameModeGate dd045ea97a44be3e5191ad0bc8e4d4c65ef72be7
+Bool Function SafeGameModeGate(ObjectReference akRef) Global
+  {Whether akRef's poll runs, as FO3/FNV's: it is placed in the world, in an attached cell or with its 3D loaded. The F3NV plugin (version 21 and up) answers in one call; each of the game's three waits a frame. See docs/reference/fallout_script_timing.md#busy}
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    Return F3NV_Busy.Live(akRef)
+  ElseIf !akRef
+    Return False
+  EndIf
+  Cell parentCell = akRef.GetParentCell()
+  Return parentCell && (akRef.Is3DLoaded() || parentCell.IsAttached())
 EndFunction
 
 ; fallout4: new

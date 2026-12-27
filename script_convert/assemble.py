@@ -1058,7 +1058,7 @@ def _menu_gated(conv, block, extends: str, split: bool) -> list:
     if not split:
         return _script.emit_body(conv, block.body, extends, 1)
     menu = block.btype.lower() == 'menumode'
-    test = 'TES4Polyfill.MenuFrame()' if menu else f'!TES4Polyfill.InMenuMode() && !{_TALKING}'
+    test = 'TES4Polyfill.MenuFrame()' if menu else 'TES4Polyfill.Busy() == 0'
     return [f'  If {test}'] + _script.emit_body(conv, block.body, extends, 2) + ['  EndIf']
 
 
@@ -1066,13 +1066,15 @@ def _menu_hold(conv, tree, extends: str) -> list:
     """Fallout 4: a pass while a pausing menu is open re-arms and does nothing, as FO3/FNV's GameMode.
 
     A script whose MenuMode blocks poll (run every frame in a menu) keeps
-    its passes; one that only answers a menu closing does not.
-    See: docs/fork/fo4_spikes.md#spike-2-vcg01
+    its passes; one that only answers a menu closing does not. The answer,
+    _BUSY, serves the dialogue hold too.
+    See: docs/reference/fallout_script_timing.md#busy
     """
     if not is_fallout4() or any(b.btype.lower() == 'menumode' and _menumode_kind(b) == 'poll'
                                 for b in (tree.blocks if tree else ())):
         return []
-    return _opening.hold(conv, extends, 'TES4Polyfill.InMenuMode()', 'menu')
+    return ([f'  Int {_BUSY} = TES4Polyfill.Busy()']
+            + _opening.hold(conv, extends, f'{_BUSY} == 1', 'menu'))
 
 
 #: The poll body as a function, for a script whose MenuMode must run in-event; see `_menu_passes`.
@@ -1141,8 +1143,8 @@ def _arm(conv, secs: str, load_gated: bool, indent: str = '  ') -> list:
             f'{indent}EndIf']
 
 
-#: Fallout 4: a poll pass's test for the player's dialogue, one stored answer outside a talk.
-_TALKING = 'TES4Polyfill.PlayerTalks()'
+#: Fallout 4: what holds the running pass, asked once: 1 a menu is open, 2 the player talks, 0 neither.
+_BUSY = 'TES4_Busy'
 
 
 def _dialogue_gate(conv, tree, extends: str, load_gated: bool) -> list:
@@ -1157,9 +1159,12 @@ def _dialogue_gate(conv, tree, extends: str, load_gated: bool) -> list:
     speaks = bool(conv.sc.uses_say or bodies) and extends in ('Actor', 'Quest')
     if not is_fallout4():
         return _speaker_gate(conv, extends, load_gated) if speaks else []
-    if not (speaks or _menu_hold(conv, tree, extends)):
+    menu_held = _menu_hold(conv, tree, extends)
+    if not (speaks or menu_held):
         return []
-    test = f'IsInDialogueWithPlayer() || {_TALKING}' if speaks and extends == 'Actor' else _TALKING
+    test = f'{_BUSY} == 2' if menu_held else 'TES4Polyfill.PlayerTalks()'
+    if speaks and extends == 'Actor':
+        test = f'{test} || IsInDialogueWithPlayer()'
     return _opening.hold(conv, extends, test, 'dialogue', bodies if speaks else ())
 
 

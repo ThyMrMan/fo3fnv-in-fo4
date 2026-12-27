@@ -79,11 +79,13 @@ void NoCombatSprint() {
 void OnMessage(F4SEMessagingInterface::Message *msg) {
     if (msg->type == F4SEMessagingInterface::kMessage_PreLoadGame) {
         ResetWaitPackages();
+        ResetBusy();
         return;
     }
     if (msg->type == F4SEMessagingInterface::kMessage_NewGame ||
         (msg->type == F4SEMessagingInterface::kMessage_PostLoadGame && msg->data)) {
         if (msg->type == F4SEMessagingInterface::kMessage_NewGame) ResetWaitPackages();
+        ResetBusy();
         ApplyLodToggleFlags();
         OnExtenderGameLoaded(msg->type == F4SEMessagingInterface::kMessage_NewGame);
         RefreshPlayerWeight();
@@ -107,6 +109,7 @@ bool Register(VirtualMachine *vm) {
     RegisterVats(vm);
     RegisterPickUp(vm);
     RegisterFactions(vm);
+    RegisterBusy(vm);
     RegisterLocks(vm);
     RegisterWeight(vm);
     RegisterExtender(vm);
@@ -126,7 +129,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    20,
+    21,
     "F3NV",
     "fo3fnv-in-fo4",
     0,
