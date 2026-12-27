@@ -3391,6 +3391,19 @@ relics. Oblivion's SE02 stage 15 reads `startQuest SE02FIN`, a name no record
 carries, while the SCRO binds the real quest `SE02Conv`; the Shivering Isles
 post-quest dialogue quest was silently never started.
 
+**Two Fallout 3 mods (2026-12-27)** showed what the set difference must read right:
+
+- Awesome NPCs hands out `00ANStrangeJerky`, now `00StrangeJerky`. The body scan
+  read no name starting with a digit, so every such name looked lost.
+- Butch Overhaul's stages of `MS16` read `aaaButchOverhaul`, now
+  `DMButchOverhaul`. `GetInCellParam` and `GetDeadCount` are in no command list
+  and counted as lost names too; any name called with an operand is a command
+  (`_COMMAND_CALL`). Without the recovery the mod's whole `MS16` script did not
+  compile, and the quest had no stages.
+
+Over both games, their DLC and 117 Fallout 3 mod plugins only those five scripts
+change what they recover.
+
 ### Recovery is a SET DIFFERENCE, not a positional walk
 
 `pipeline.resolve_scro_aliases()`. The compiler's emission order does **not**

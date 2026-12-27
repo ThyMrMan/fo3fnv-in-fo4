@@ -31,6 +31,11 @@ _SCRO_WALK_SKIP_KEYWORDS = frozenset({
 _OWN_NAME = re.compile(r'^[ \t]*(?:short|long|float|ref|reference|int|string_var|array_var|begin)[ \t]+(\w+)',
                        re.I | re.M)
 
+#: A name opening an expression with another name straight after it: a command and its first operand.
+_COMMAND_CALL = re.compile(r'(?:^|[(=<>&|!+*/,-]|\b(?:if|elseif|to|eval)\b)[ \t]*'
+                           r'(?!(?:if|elseif|set|let)\b)([A-Za-z_]\w*)(?=[ \t]+\d*[A-Za-z_])',
+                           re.I | re.M)
+
 
 def _scro_body_tokens(body: str) -> list:
     """Return the candidate form-reference names in a TES4 script body.
@@ -38,17 +43,17 @@ def _scro_body_tokens(body: str) -> list:
     A dotted `NDLathonREF.disable` contributes only its RECEIVER, which is the
     part that names a form.  Comments are stripped, quotes around a name are
     dropped but the name kept, numeric literals never match, and command names
-    are skipped (a command is not a form).  The result is a superset: locals and
-    unknown OBSE commands survive, which resolve_scro_aliases handles by
-    construction.
+    are skipped, listed ones and any name called with an operand (a command is
+    not a form).  The result is a superset, which resolve_scro_aliases handles
+    by construction.
     """
     lines = []
     for raw in body.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
         lines.append(raw.split(';', 1)[0])
     text = re.sub(r'"([^"]*)"', r' \1 ', '\n'.join(lines))
-    own = {name.lower() for name in _OWN_NAME.findall(text)}
+    own = {name.lower() for pattern in (_OWN_NAME, _COMMAND_CALL) for name in pattern.findall(text)}
     out = []
-    for m in re.finditer(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?',
+    for m in re.finditer(r'\b\d*[A-Za-z_]\w*(?:\.\w+)?',
                          text):
         head = m.group(0).split('.', 1)[0]
         low = head.lower()
