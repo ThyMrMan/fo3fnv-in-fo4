@@ -1,11 +1,13 @@
 """The story cases' world steps without a game: source records filled in, walking, activating."""
 import math
+from types import SimpleNamespace
 
 import pytest
 
 from fo4_import.base.ledger import ID, Ledger, ledger_path
 from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
+from tools.live import fo4_story_cases as C
 from tools.live import fo4_story_moves as M
 from tools.live import hidden_launch
 from tools.live.game_bridge import BridgeError
@@ -647,3 +649,14 @@ def test_attack_counts_health_drop_and_death_without_onhit_trace(no_console, mon
     assert clicks == ['left', 'left']
 
 
+def test_a_held_button_is_let_go_when_the_case_fails(monkeypatch):
+    """`down` keeps a key and a button pressed for the next steps; a failing case lets go of both."""
+    events = []
+    monkeypatch.setattr(hidden_launch, 'key', lambda scan, down: events.append((scan, down)))
+    monkeypatch.setattr(M.game_input, 'mouse_button', lambda button, down: events.append((button, down)))
+    game = C.Game(None, None, lambda: None, SimpleNamespace(fill=lambda text: text))
+    case = C.Case('held', [(1, 'down', 'w'), (2, 'down', 'mouse_left'), (3, 'down', 'nothing')])
+    assert "no key or mouse button 'nothing'" in C.run_case(game, case)
+    scan = hidden_launch.SCANCODES['w']
+    assert events[:2] == [(scan, True), ('left', True)]
+    assert sorted(events[2:], key=str) == sorted([(scan, False), ('left', False)], key=str) and not game.held

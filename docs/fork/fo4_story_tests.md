@@ -748,6 +748,7 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `errors`, `check`, `load`, `report` | the stage sweep's ([layer 1](fo4_test_layers_plan.md#l1-built)): new Papyrus errors from converted scripts; a step whose failure is kept and the case goes on; a save loaded mid-run; fail listing every kept failure |
 | `menu [seconds] <menu>` | waits for that menu to be open (status only, no console line). A greeter's Dialogue package greets only a player inside its radius, so a case waiting on a greet walks up to the greeter first ([greet radius](fo4_source_recording_plan.md#greet-radius)) |
 | `press [seconds] <key>` | holds a key in the game window: `press T` twice skips the intro movie, `press 1 W` leaves the mirror's sink |
+| `down <key>`, `up <key>` | presses a key, `mouse_left` or `mouse_right` and keeps it down, then lets it go, so a picture can be taken meanwhile (a block, a held power attack). What a case leaves down is let go at its end |
 | `shot <name>` | saves the game window as `<name>.png` in the game's [evidence](#evidence) folder, for what only an eye can judge (D62's night sky, `zz_fo3_world`, `zz_nv_world`). It checks nothing; the original game skips it |
 | `${NAME=a:x,b:y}` | x or y by `--set NAME=` (`SEX=male` / `female`), filled before the line is read |
 
