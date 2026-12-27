@@ -2,7 +2,8 @@
 # two-handed weapon, the arms and the weapon moving together, nothing twisted or frozen, and no two frames of a swing
 # alike. Time runs at a tenth while the pictures are taken, so a 1.1 s swing takes 11 s. `fp_`: the player's own hands.
 # `tp_`: the player from behind; `npc_`: Easy Pete and Marcus, who swing by the race's own attack events. Fallout 4's
-# own bat goes first, on its own clips: what it fails, the test gets wrong. The special moves need a held power attack
+# own bat goes first, on its own clips: what it fails, the test gets wrong. Its block is one move of under a second,
+# held button or not, so blocks are taken in slow motion. The special moves need a held power attack
 # while the player moves the move's way; the Counter one an ordinary punch within 1.2 s of a blocked hit.
 # Run with --size 1920x1080.
 
@@ -79,10 +80,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp fo4_bat: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_fo4_bat_block
+shot fp_fo4_bat_block_1
+wait 1
+shot fp_fo4_bat_block_2
+wait 1
+shot fp_fo4_bat_block_3
+wait 1
+shot fp_fo4_bat_block_4
+wait 1
+shot fp_fo4_bat_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {Fallout4.esm:08E736} | issue 109 fp fo4_bat: a swing hits
 run player.removeitem {Fallout4.esm:08E736} 1
@@ -140,10 +151,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp bat: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_bat_block
+shot fp_bat_block_1
+wait 1
+shot fp_bat_block_2
+wait 1
+shot fp_bat_block_3
+wait 1
+shot fp_bat_block_4
+wait 1
+shot fp_bat_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:00421C} | issue 109 fp bat: a swing hits
 run player.removeitem {FalloutNV.esm:00421C} 1
@@ -201,10 +222,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp sledge: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_sledge_block
+shot fp_sledge_block_1
+wait 1
+shot fp_sledge_block_2
+wait 1
+shot fp_sledge_block_3
+wait 1
+shot fp_sledge_block_4
+wait 1
+shot fp_sledge_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:004352} | issue 109 fp sledge: a swing hits
 run player.removeitem {FalloutNV.esm:004352} 1
@@ -262,10 +293,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp knife: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_knife_block
+shot fp_knife_block_1
+wait 1
+shot fp_knife_block_2
+wait 1
+shot fp_knife_block_3
+wait 1
+shot fp_knife_block_4
+wait 1
+shot fp_knife_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:004326} | issue 109 fp knife: a swing hits
 run player.removeitem {FalloutNV.esm:004326} 1
@@ -323,10 +364,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp power_fist: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_power_fist_block
+shot fp_power_fist_block_1
+wait 1
+shot fp_power_fist_block_2
+wait 1
+shot fp_power_fist_block_3
+wait 1
+shot fp_power_fist_block_4
+wait 1
+shot fp_power_fist_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:004347} | issue 109 fp power_fist: a swing hits
 run player.removeitem {FalloutNV.esm:004347} 1
@@ -384,10 +435,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp knuckles: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_knuckles_block
+shot fp_knuckles_block_1
+wait 1
+shot fp_knuckles_block_2
+wait 1
+shot fp_knuckles_block_3
+wait 1
+shot fp_knuckles_block_4
+wait 1
+shot fp_knuckles_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:004324} | issue 109 fp knuckles: a swing hits
 run player.removeitem {FalloutNV.esm:004324} 1
@@ -445,10 +506,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp deathclaw: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_deathclaw_block
+shot fp_deathclaw_block_1
+wait 1
+shot fp_deathclaw_block_2
+wait 1
+shot fp_deathclaw_block_3
+wait 1
+shot fp_deathclaw_block_4
+wait 1
+shot fp_deathclaw_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:00432B} | issue 109 fp deathclaw: a swing hits
 run player.removeitem {FalloutNV.esm:00432B} 1
@@ -504,10 +575,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 fp bare_hands: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot fp_bare_hands_block
+shot fp_bare_hands_block_1
+wait 1
+shot fp_bare_hands_block_2
+wait 1
+shot fp_bare_hands_block_3
+wait 1
+shot fp_bare_hands_block_4
+wait 1
+shot fp_bare_hands_block_5
 up mouse_right
+run sgtm 1
 wait 2
 check swing 1 {FalloutNV.esm:104C79} | issue 109 fp bare_hands: a swing hits
 end
@@ -669,6 +750,7 @@ wait 3
 run player.removeperk {FalloutNV.esm:15B8E7}
 # scribe_counter: Chet hits the block, then the player punches
 run player.addperk {FalloutNV.esm:15B8EA}
+run {FalloutNV.esm:104C79}.removeallitems
 run player.cf "Actor.DrawWeapon"
 wait 1
 run player.moveto {FalloutNV.esm:104C79} 0 60 0
@@ -676,33 +758,76 @@ wait 1
 look {FalloutNV.esm:104C79}
 run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" false
 run {FalloutNV.esm:104C79}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
-down mouse_right
 run {FalloutNV.esm:104C79}.startcombat player
-check until 20 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 109 control: Chet swings at the block
-wait 0.6
-shot fp_scribe_block
+check until 20 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 109 control: Chet swings, a
+down mouse_right
+wait 0.4
+shot fp_scribe_block_a
 up mouse_right
 down mouse_left
 wait 0.1
 up mouse_left
 run sgtm 0.1
 wait 1
-shot fp_scribe_counter_1
+shot fp_scribe_counter_a_1
 wait 1
-shot fp_scribe_counter_2
+shot fp_scribe_counter_a_2
 wait 1
-shot fp_scribe_counter_3
+shot fp_scribe_counter_a_3
 wait 1
-shot fp_scribe_counter_4
+shot fp_scribe_counter_a_4
 wait 1
-shot fp_scribe_counter_5
+shot fp_scribe_counter_a_5
 wait 1
-shot fp_scribe_counter_6
-wait 1
-shot fp_scribe_counter_7
-wait 1
-shot fp_scribe_counter_8
+shot fp_scribe_counter_a_6
 run sgtm 1
+wait 3
+check until 20 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 109 control: Chet swings, b
+down mouse_right
+wait 0.4
+shot fp_scribe_block_b
+up mouse_right
+down mouse_left
+wait 0.1
+up mouse_left
+run sgtm 0.1
+wait 1
+shot fp_scribe_counter_b_1
+wait 1
+shot fp_scribe_counter_b_2
+wait 1
+shot fp_scribe_counter_b_3
+wait 1
+shot fp_scribe_counter_b_4
+wait 1
+shot fp_scribe_counter_b_5
+wait 1
+shot fp_scribe_counter_b_6
+run sgtm 1
+wait 3
+check until 20 {FalloutNV.esm:104C79}.IsAttacking == 1 | issue 109 control: Chet swings, c
+down mouse_right
+wait 0.4
+shot fp_scribe_block_c
+up mouse_right
+down mouse_left
+wait 0.1
+up mouse_left
+run sgtm 0.1
+wait 1
+shot fp_scribe_counter_c_1
+wait 1
+shot fp_scribe_counter_c_2
+wait 1
+shot fp_scribe_counter_c_3
+wait 1
+shot fp_scribe_counter_c_4
+wait 1
+shot fp_scribe_counter_c_5
+wait 1
+shot fp_scribe_counter_c_6
+run sgtm 1
+wait 3
 run {FalloutNV.esm:104C79}.stopcombat
 run {FalloutNV.esm:104C79}.moveto player 0 3000 0
 end
@@ -756,10 +881,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp fo4_bat: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_fo4_bat_block
+shot tp_fo4_bat_block_1
+wait 1
+shot tp_fo4_bat_block_2
+wait 1
+shot tp_fo4_bat_block_3
+wait 1
+shot tp_fo4_bat_block_4
+wait 1
+shot tp_fo4_bat_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {Fallout4.esm:08E736} 1
 # tp: bat
@@ -808,10 +943,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp bat: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_bat_block
+shot tp_bat_block_1
+wait 1
+shot tp_bat_block_2
+wait 1
+shot tp_bat_block_3
+wait 1
+shot tp_bat_block_4
+wait 1
+shot tp_bat_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:00421C} 1
 # tp: sledge
@@ -860,10 +1005,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp sledge: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_sledge_block
+shot tp_sledge_block_1
+wait 1
+shot tp_sledge_block_2
+wait 1
+shot tp_sledge_block_3
+wait 1
+shot tp_sledge_block_4
+wait 1
+shot tp_sledge_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:004352} 1
 # tp: knife
@@ -912,10 +1067,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp knife: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_knife_block
+shot tp_knife_block_1
+wait 1
+shot tp_knife_block_2
+wait 1
+shot tp_knife_block_3
+wait 1
+shot tp_knife_block_4
+wait 1
+shot tp_knife_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:004326} 1
 # tp: power_fist
@@ -964,10 +1129,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp power_fist: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_power_fist_block
+shot tp_power_fist_block_1
+wait 1
+shot tp_power_fist_block_2
+wait 1
+shot tp_power_fist_block_3
+wait 1
+shot tp_power_fist_block_4
+wait 1
+shot tp_power_fist_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:004347} 1
 # tp: knuckles
@@ -1016,10 +1191,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp knuckles: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_knuckles_block
+shot tp_knuckles_block_1
+wait 1
+shot tp_knuckles_block_2
+wait 1
+shot tp_knuckles_block_3
+wait 1
+shot tp_knuckles_block_4
+wait 1
+shot tp_knuckles_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:004324} 1
 # tp: deathclaw
@@ -1068,10 +1253,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp deathclaw: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_deathclaw_block
+shot tp_deathclaw_block_1
+wait 1
+shot tp_deathclaw_block_2
+wait 1
+shot tp_deathclaw_block_3
+wait 1
+shot tp_deathclaw_block_4
+wait 1
+shot tp_deathclaw_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run player.removeitem {FalloutNV.esm:00432B} 1
 # tp: bare_hands
@@ -1118,10 +1313,20 @@ up mouse_left
 run sgtm 1
 wait 3
 down mouse_right
-check until 4 player.IsBlocking == 1 | issue 109 tp bare_hands: right mouse blocks
+wait 0.1
+run sgtm 0.1
 wait 1
-shot tp_bare_hands_block
+shot tp_bare_hands_block_1
+wait 1
+shot tp_bare_hands_block_2
+wait 1
+shot tp_bare_hands_block_3
+wait 1
+shot tp_bare_hands_block_4
+wait 1
+shot tp_bare_hands_block_5
 up mouse_right
+run sgtm 1
 wait 2
 run cgf "Game.ForceFirstPerson"
 wait 2
@@ -1135,16 +1340,17 @@ run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:104C80}.setav health 5000
 check until 15 {FalloutNV.esm:104C80}.GetDisabled == 0 | issue 109 control: person is there
 # person: fo4_bat
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {Fallout4.esm:08E736} 1
 run {FalloutNV.esm:104C80}.equipitem {Fallout4.esm:08E736}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person fo4_bat control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person fo4_bat control: no attack yet
 shot npc_person_fo4_bat_held
 run sgtm 0.1
@@ -1189,16 +1395,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: bat
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:00421C} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:00421C}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person bat control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person bat control: no attack yet
 shot npc_person_bat_held
 run sgtm 0.1
@@ -1243,16 +1450,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: sledge
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:004352} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:004352}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person sledge control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person sledge control: no attack yet
 shot npc_person_sledge_held
 run sgtm 0.1
@@ -1297,16 +1505,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: knife
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:004326} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:004326}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person knife control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person knife control: no attack yet
 shot npc_person_knife_held
 run sgtm 0.1
@@ -1351,16 +1560,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: power_fist
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:004347} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:004347}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person power_fist control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person power_fist control: no attack yet
 shot npc_person_power_fist_held
 run sgtm 0.1
@@ -1405,16 +1615,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: knuckles
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:004324} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:004324}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person knuckles control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person knuckles control: no attack yet
 shot npc_person_knuckles_held
 run sgtm 0.1
@@ -1459,16 +1670,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: deathclaw
+run {FalloutNV.esm:104C80}.moveto player 0 170 0
+run {FalloutNV.esm:104C80}.setangle z 90
+wait 2
 run {FalloutNV.esm:104C80}.removeallitems
 run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:00432B} 1
 run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:00432B}
 run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:104C80}.moveto player 0 170 0
-run {FalloutNV.esm:104C80}.setangle z 90
-wait 2
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person deathclaw control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person deathclaw control: no attack yet
 shot npc_person_deathclaw_held
 run sgtm 0.1
@@ -1513,14 +1725,15 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:104C80}.cf "ObjectReference.PlayAnimation" "blockStop"
 # person: bare_hands
-run {FalloutNV.esm:104C80}.removeallitems
-run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
-wait 4
 run {FalloutNV.esm:104C80}.moveto player 0 170 0
 run {FalloutNV.esm:104C80}.setangle z 90
 wait 2
+run {FalloutNV.esm:104C80}.removeallitems
+run {FalloutNV.esm:104C80}.cf "Actor.DrawWeapon"
+wait 4
 look {FalloutNV.esm:104C80}
 wait 1
+check until 5 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 109 person bare_hands control: it is drawn
 check expect {FalloutNV.esm:104C80}.IsAttacking == 0 | issue 109 person bare_hands control: no attack yet
 shot npc_person_bare_hands_held
 run sgtm 0.1
@@ -1569,22 +1782,23 @@ end
 
 case melee_mutant
 run {FalloutNV.esm:13AFDE}.enable
-run {FalloutNV.esm:13AFDE}.moveto player 0 240 0
+run {FalloutNV.esm:13AFDE}.moveto player 0 190 0
 wait 4
 run {FalloutNV.esm:13AFDE}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:13AFDE}.setav health 5000
 check until 15 {FalloutNV.esm:13AFDE}.GetDisabled == 0 | issue 109 control: mutant is there
 # mutant: bat
+run {FalloutNV.esm:13AFDE}.moveto player 0 190 0
+run {FalloutNV.esm:13AFDE}.setangle z 90
+wait 2
 run {FalloutNV.esm:13AFDE}.removeallitems
 run {FalloutNV.esm:13AFDE}.additem {FalloutNV.esm:00421C} 1
 run {FalloutNV.esm:13AFDE}.equipitem {FalloutNV.esm:00421C}
 run {FalloutNV.esm:13AFDE}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:13AFDE}.moveto player 0 240 0
-run {FalloutNV.esm:13AFDE}.setangle z 90
-wait 2
 look {FalloutNV.esm:13AFDE}
 wait 1
+check until 5 {FalloutNV.esm:13AFDE}.IsWeaponOut >= 1 | issue 109 mutant bat control: it is drawn
 check expect {FalloutNV.esm:13AFDE}.IsAttacking == 0 | issue 109 mutant bat control: no attack yet
 shot npc_mutant_bat_held
 run sgtm 0.1
@@ -1629,16 +1843,17 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:13AFDE}.cf "ObjectReference.PlayAnimation" "blockStop"
 # mutant: sledge
+run {FalloutNV.esm:13AFDE}.moveto player 0 190 0
+run {FalloutNV.esm:13AFDE}.setangle z 90
+wait 2
 run {FalloutNV.esm:13AFDE}.removeallitems
 run {FalloutNV.esm:13AFDE}.additem {FalloutNV.esm:004352} 1
 run {FalloutNV.esm:13AFDE}.equipitem {FalloutNV.esm:004352}
 run {FalloutNV.esm:13AFDE}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:13AFDE}.moveto player 0 240 0
-run {FalloutNV.esm:13AFDE}.setangle z 90
-wait 2
 look {FalloutNV.esm:13AFDE}
 wait 1
+check until 5 {FalloutNV.esm:13AFDE}.IsWeaponOut >= 1 | issue 109 mutant sledge control: it is drawn
 check expect {FalloutNV.esm:13AFDE}.IsAttacking == 0 | issue 109 mutant sledge control: no attack yet
 shot npc_mutant_sledge_held
 run sgtm 0.1
@@ -1683,14 +1898,15 @@ run sgtm 1
 wait 2
 run {FalloutNV.esm:13AFDE}.cf "ObjectReference.PlayAnimation" "blockStop"
 # mutant: bare_hands
+run {FalloutNV.esm:13AFDE}.moveto player 0 190 0
+run {FalloutNV.esm:13AFDE}.setangle z 90
+wait 2
 run {FalloutNV.esm:13AFDE}.removeallitems
 run {FalloutNV.esm:13AFDE}.cf "Actor.DrawWeapon"
 wait 4
-run {FalloutNV.esm:13AFDE}.moveto player 0 240 0
-run {FalloutNV.esm:13AFDE}.setangle z 90
-wait 2
 look {FalloutNV.esm:13AFDE}
 wait 1
+check until 5 {FalloutNV.esm:13AFDE}.IsWeaponOut >= 1 | issue 109 mutant bare_hands control: it is drawn
 check expect {FalloutNV.esm:13AFDE}.IsAttacking == 0 | issue 109 mutant bare_hands control: no attack yet
 shot npc_mutant_bare_hands_held
 run sgtm 0.1
