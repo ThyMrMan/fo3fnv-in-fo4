@@ -393,7 +393,7 @@ cached. The sculpt fit was most of a face's time, all of it in
   is kept once by SHA-1 (site `gun_clip_files`).
 - **Gun clips cold, in the pool.** 86 guns at 6–8 s each, one at a time
   today.
-  *Built:* the first gun to reach `Guns._clips` runs `_warm_clips`. It guesses
+  *Built:* the first gun to reach `Guns._clips` runs `warm_clips`. It guesses
   the plugin's own guns (gun type, model, no non-`fnv` table entry) and
   chooses and builds each quietly: no count, fault or FormID. It then makes
   the missing ones in `gun_clip_pool` (whole guns, each worker writing its own
@@ -1550,7 +1550,7 @@ pool (`havok/gun_clip_pool.py`).
 hats fitted to the head (`headgear_worn`), whether a hat sits on the hair
 (`sits_on_hair`), the hair's own shape (`hat_field`, 1.7 s), a worn mesh's
 cut-off caps (`worn_caps`), ground models (`ground_model`), fists
-(`fist_mesh`) and how much of the hand a gun shows (`hand_share`).
+(`fist_mesh`) and how much of the screen the arms hide (`arms_cover`).
 
 **Measured** (scratch harness: one plugin's own weapons or armor and
 nothing else, 16 logical cores). Every record and every file came out the
@@ -1792,7 +1792,7 @@ the plugin byte-identical to the baseline each time:
 | `GunClips.convert`, profiled | 25.4 s | 13.7 s hashed, 2.4 s stamped |
 | item WEAP, profiled | 65.7 s | 30.9 s |
 
-**What WEAP still pays.** Before the first gun converts, `_warm_clips`
+**What WEAP still pays.** Before the first gun converts, `warm_clips`
 predicts every gun the plugin owns (90 in the base game, whatever the area
 built): mesh conversion, receiver choice, the FO4 gun NIF and the clip key
 (`_guess`, 24.8 s profiled). Most of that is 562 NIF parses. Unprofiled they

@@ -3864,7 +3864,9 @@ bolt ones on the Hunting Rifle. Still 20–40% on any grip: the lever-actions,
 single and riot shotguns, BB guns, the .22 SMG. Rejected: lining up the
 palm instead of the trigger (the two skeletons' middle-finger bases differ
 by about 1.6 units, so the 9mm's hand slid to the bottom of its grip) and
-the wrist (offsets scattered).
+the wrist (offsets scattered). Since 2026-12-27 the tool and the build measure
+how much of the screen the arms hide instead, the gun in front left out, and no
+rifle the build places itself is over 10% ([checks](fo4_weapon_routes_plan.md#checks)).
 
 **Heavy guns (2026-10-29; superseded: the cause was
 [a missing Weapon track](fo4_gun_animation.md#no-weapon-track), and this and the

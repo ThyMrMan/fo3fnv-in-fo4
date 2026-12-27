@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from asset_convert.havok.clip_retarget import Skeleton, world_positions
-from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS, FNV_BACKPACK
+from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
 from asset_convert.havok.hkx_anim import decode_clip
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.base.ba2 import Archives
@@ -75,8 +75,7 @@ def fnv_gun(rec: dict) -> tuple:
     """([(name, vertices, triangles)] of FNV gun `rec`'s converted mesh in its own frame (FNV axes), {node: position})."""
     path = EXPORT / 'meshes' / rec['Model.MODL'].replace(B + B, '/').replace(B, '/').lower()
     static = nif_file.write(cached_convert(path, EXPORT, None, False).nif)
-    if int(rec.get('DNAM.Flags1', 0)) & FNV_BACKPACK:
-        static = gun.without(static, gun.BACKPACK)
+    static = gun.in_hand(static, path, rec)
     return shapes(gun.without_havok(nif_file.read(static))), gun.fnv_nodes(path)
 
 

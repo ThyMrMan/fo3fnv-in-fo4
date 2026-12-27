@@ -5,9 +5,9 @@
 
 Guns the default chart keeps on an FO4 gun of their own (not "as": "fnv") are skipped unless --template is given.
 Each gun goes on the FO4 gun its default chart entry names (replacements.json, a Fallout4.esm target), else on
-the one the build's own choice picks (gun_choice), and is written under <dir> as the build writes it
+the one the build's own choice and checks settle on (weapon_checks), and is written under <dir> as the build writes it
 (Meshes/fnv/<model>_<editorid>_gun.nif, the first-person clips under Meshes/Actors/FNV/...), so gun_pose_scene.py can view
-it with --data <dir>. Per gun it prints the template, how much of the gun is on FO4's screen in WPNIdleReady's first frame and how far the left middle finger's base is from it.
+it with --data <dir>. Per gun it prints the template, how much of the gun is on FO4's screen in WPNIdleReady's first frame, how far the left middle finger's base is from it, and how much of the screen the arms hide while aiming.
 See: docs/fork/fo4_spikes.md#spike-4-gun-clips
 """
 
@@ -19,23 +19,24 @@ import numpy as np
 
 from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
-from fo4_import.app.hold.trial import builder, gun_records, model_path, prepared
+from fo4_import.app.hold.trial import converted_guns, gun_checks, gun_records, model_path, prepared
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import FO4_VIEW_FOV, GRIP_FINGER, VIEW_ASPECT, VIEWS, WEAPON, GunClips, vanilla_worlds
 from fo4_import.havok.gun_view import Arms, shapes
 from fo4_import.nif import file as nif_file
-from fo4_import.spike import replacements
-from fo4_import.spike.guns import Guns, gun_mesh
+from fo4_import.pipeline.export_index import asset_root
+from fo4_import.spike.guns import gun_mesh
+from fo4_import.spike.weapon_checks import WeaponChecks
 
 B = chr(92)
 EXPORT = Path('export/FalloutNV.esm')
 
 
-def convert(guns: Guns, clips: GunClips, rec: dict, only: tuple, out: Path) -> 'tuple | None':
+def convert(checks: WeaponChecks, clips: GunClips, rec: dict, only: tuple, out: Path) -> 'tuple | None':
     """FNV gun `rec` on `only` (FO4 gun or None for the build's choice, parts) written under `out`: (the template's EditorID,
     the conversion: gun_clips.Converted, None when its clips do not convert); None without a template."""
-    ready = prepared(guns, rec, only, out)
+    ready = prepared(checks, rec, only, out)
     if ready is None:
         return None
     choice, _, (rec, keywords, *rest) = ready
@@ -59,22 +60,23 @@ def hold(out: Path, rec: dict, skeleton) -> 'tuple | None':
     return float(inside.mean()), float(np.linalg.norm(placed[:, :3] - finger, axis=1).min())
 
 
-def aim_hand(out: Path, rec: dict, arms: Arms, lift: float) -> 'float | None':
-    """Arms.hand_share of our WPNIdleSighted under `out`; None without it."""
+def aiming(out: Path, rec: dict, arms: Arms, lift: float) -> 'float | None':
+    """Arms.cover of our WPNIdleSighted under `out`; None without it."""
     clip = out / 'Meshes' / VIEWS[0].folder.replace(B, '/') / rec['EditorID'] / 'WPNIdleSighted.hkx'
-    return arms.hand_share(clip.read_bytes(), lift) if clip.is_file() else None
+    mesh = out / 'Meshes' / 'fnv' / gun_mesh(model_path(rec), rec['EditorID'])
+    return arms.cover(clip.read_bytes(), lift, mesh.read_bytes()) if clip.is_file() else None
 
 
-def report(guns: Guns, clips: GunClips, rec: dict, only: tuple, out: Path, arms: Arms) -> list:
+def report(checks: WeaponChecks, clips: GunClips, rec: dict, only: tuple, out: Path, arms: Arms) -> list:
     """Convert FNV gun `rec` on `only` and measure it: [EditorID, class, template, on screen, left gap,
-    right hand on screen while aiming]."""
-    made = convert(guns, clips, rec, only, out)
+    screen behind the arms while aiming]."""
+    made = convert(checks, clips, rec, only, out)
     done = made and made[1]
     measured = hold(out, rec, arms.skeleton) if done else None
-    aiming = aim_hand(out, rec, arms, made[1].lift or 0.0) if done else None
+    hidden = aiming(out, rec, arms, made[1].lift or 0.0) if done else None
     return [rec['EditorID'], ANIM_TYPE_CLASS[int(rec['DNAM.FalloutAnimType'])], made[0] if made else '-',
             f'{measured[0]:.0%}' if measured else '-',
-            f'{measured[1]:.1f}' if measured else '-', f'{aiming:.0%}' if aiming is not None else '-']
+            f'{measured[1]:.1f}' if measured else '-', f'{hidden:.0%}' if hidden is not None else '-']
 
 
 def main() -> None:
@@ -89,16 +91,13 @@ def main() -> None:
     args = parser.parse_args()
     if not args.guns and not args.all:
         parser.error('name guns or pass --all')
-    table, base, data = replacements.load(), builder(args.export), Archives(FALLOUT4_DIR / 'Data')
-    guns, clips = Guns(base, {}), GunClips(base.fo4, args.export / 'meshes', args.out)
-    rig = Arms(data.read)
-    rows = ['\t'.join(('gun', 'class', 'template', 'on_screen', 'left_gap', 'aim_hand'))]
-    for rec in gun_records(args.export, args.guns):
-        entry = table.get(rec['EditorID'])
-        if entry and entry.mode != 'fnv' and not args.template:
-            continue
-        only = (args.template, ()) if args.template else (entry.edid, entry.mods) if entry and entry.base else (None, ())
-        fields = report(guns, clips, rec, only, args.out, rig)
+    checks, rig = gun_checks(args.export, args.out), Arms(Archives(FALLOUT4_DIR / 'Data').read)
+    clips = GunClips(checks.guns.builder.fo4, asset_root(args.export, 'meshes'), args.out)
+    named = [(rec, (args.template, ())) for rec in gun_records(args.export, args.guns)] if args.template \
+        else converted_guns(args.export, args.guns)
+    rows = ['\t'.join(('gun', 'class', 'template', 'on_screen', 'left_gap', 'arms'))]
+    for rec, only in named:
+        fields = report(checks, clips, rec, only, args.out, rig)
         rows.append('\t'.join(fields))
         print('  '.join(f'{f:<24}' if i == 0 else f'{f:<14}' for i, f in enumerate(fields)), flush=True)
     if args.report:

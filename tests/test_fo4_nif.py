@@ -6,6 +6,7 @@ See: docs/fork/fo4_spikes.md#spike-2-static
 import pickle
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -330,8 +331,27 @@ def test_a_hidden_backpack_is_not_drawn_on_the_gun():
                   ('BSTriShape', _box_shape(src, '##FlamerGun:0', (0, 0, 0), (60, 4, 2), 3)),
                   ('BSTriShape', _box_shape(src, 'Backpack:0', (0, -40, 0), (30, -10, 2), 3)),
                   ('BSLightingShaderProperty', C.lighting_shader(src, 'materials\\fnv\\flamer.bgsm', -1, 0))]
-    out = F.read(G.without(F.write(src), G.BACKPACK))
+    out = F.read(G.without(F.write(src), {G.BACKPACK}))
     assert [out.strings[out.blocks[c][1]['name']] for c in out.blocks[0][1]['children']] == ['##FlamerGun:0']
+
+
+@pytest.mark.parametrize('flags, first, dropped', [(0x48, 0, True), (0x48, 1, False), (0x4C, 0, False)])
+def test_a_flicker_s_later_frames_are_the_looping_ones_starting_hidden(monkeypatch, flags, first, dropped):
+    """A node whose own looping visibility track starts hidden is a later frame; one shown first, or whose track
+    plays once (clamp), is not."""
+    nodes = C.NifFormat
+    root, ring, track = nodes.NiNode(), nodes.NiNode(), nodes.NiVisController()
+    ring.name, track.flags = b'Ring', flags
+    track.interpolator = nodes.NiBoolInterpolator()
+    track.interpolator.data = nodes.NiBoolData()
+    keys = track.interpolator.data.data
+    keys.num_keys = 1
+    keys.keys.update_size()
+    keys.keys[0].value = first
+    ring.controller = track
+    root.add_child(ring)
+    monkeypatch.setattr(G.fnv_file, 'read', lambda path: SimpleNamespace(roots=[root]))
+    assert G.later_frames('drone.nif') == ({'Ring'} if dropped else set())
 
 
 def test_part_move_turns_and_stretches_a_bone_onto_fo4s():

@@ -7,8 +7,12 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from pyffi.formats.nif import NifFormat
 
+from fo4_import.havok import gun_view as GV
+from fo4_import.nif import gun as G
 from fo4_import.spike import gun_choice as GC
 from fo4_import.spike import replacements as RP
 from fo4_import.pipeline import work_cache
@@ -73,25 +77,117 @@ def test_a_semi_automatic_gun_fires_at_fnv_s_rate():
     assert not GC.paced(dnam, rec)
 
 
-def test_a_gun_without_a_projectile_node_fails_before_its_clips_are_built():
-    """No ProjectileNode fails the muzzle check; one whose clips do not convert plays the template's and passes."""
-    built = []
-    guns = SimpleNamespace(preview=lambda rec, chosen, clip: built.append(clip))
-    checks = WC.WeaponChecks(guns)
-    assert checks.failed({}, (None, None, (None, None, None, {'Gun'}))) == (
-        'no ProjectileNode in its mesh', {'muzzle': 'no'})
-    assert not built
-    assert checks.failed({}, (None, None, (None, None, None, {WC.MUZZLE}))) == (
-        '', {'muzzle': 'yes', 'clips': 'template'})
-    assert built == [WC.SIGHTED]
+def _chosen(weapon: str, *nodes) -> tuple:
+    """choose()'s answer on FO4 gun `weapon` for a mesh with `nodes`."""
+    return SimpleNamespace(weapon=weapon, includes=(weapon,)), None, (None, None, None, set(nodes), {})
 
 
-def test_only_a_rifle_fails_on_its_hand_in_view(tmp_path, monkeypatch):
-    """A rifle aiming with 50% of its hand in view drops; a pistol (aimed hand in view) is reported only."""
+def _checks(monkeypatch, tmp_path, hidden: dict, fallback=None, scopes=()) -> WC.WeaponChecks:
+    """Checks whose arms hide `hidden` {FO4 gun: share} (None: no clips of its own); `scopes`: the guns with one."""
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path)
-    guns = SimpleNamespace(preview=lambda rec, chosen, clip: (SimpleNamespace(lift=0.0), b'clip'))
+
+    def preview(rec, chosen, clip):
+        """The gun's name for its sighted clip."""
+        weapon = chosen[0].weapon
+        return None if hidden[weapon] is None else (SimpleNamespace(lift=0.0), weapon.encode(), b'mesh')
+    guns = SimpleNamespace(preview=preview, warm_clips=lambda: None, unlisted=lambda: [], warm_on=lambda pairs: None,
+                           fallback=lambda rec, chosen: fallback,
+                           choices=SimpleNamespace(magnified_scope=lambda combo: combo[0] in scopes or None))
     checks = WC.WeaponChecks(guns)
-    checks.arms = SimpleNamespace(hand_share=lambda clip, lift: 0.5)
-    chosen = (None, None, (None, None, None, {WC.MUZZLE}))
-    assert checks.failed({'DNAM.FalloutAnimType': '5'}, chosen)[0] == '50% of the right hand in view while aiming'
-    assert checks.failed({'DNAM.FalloutAnimType': '3'}, chosen) == ('', {'muzzle': 'yes', 'aim_hand': '50%'})
+    checks.arms = SimpleNamespace(cover=lambda clip, lift, mesh: hidden[clip.decode()])
+    return checks
+
+
+def test_only_a_gun_that_fires_needs_a_muzzle(monkeypatch, tmp_path):
+    """No ProjectileNode turns down a fired gun, not a detonator (no projectile); no clips of its own passes."""
+    checks, gun = _checks(monkeypatch, tmp_path, {'10mm': None}), _chosen('10mm', 'Gun')
+    assert checks.settled({'DNAM.Projectile': '0003BF07'}, gun) == (
+        None, 'template mesh', 'no ProjectileNode in its mesh', {'muzzle': 'no', 'clips': 'template'})
+    assert checks.settled({'DNAM.Projectile': '00000000'}, gun) == (
+        gun, WC.OWN, '', {'muzzle': 'none needed', 'clips': 'template'})
+
+
+def test_a_rifle_aimed_over_its_arms_keeps_its_mesh_on_the_clear_hold(monkeypatch, tmp_path):
+    """31% of the screen behind the arms on the nearest gun, 3% on the clear one: built on that; a pistol or a rifle
+    with a scope of its own stays on the nearest."""
+    gun, clear = _chosen('PipeGun', WC.MUZZLE), _chosen('AssaultRifle', WC.MUZZLE)
+    checks = _checks(monkeypatch, tmp_path, {'PipeGun': 0.31, 'AssaultRifle': 0.03}, clear, ('PipeGun',))
+    rifle = {'DNAM.FalloutAnimType': '5'}
+    assert checks.settled(rifle, gun) == (
+        clear, WC.CLEAR, '31% of the screen behind the arms on PipeGun', {'muzzle': 'yes', 'arms': '3%'})
+    assert checks.settled({'DNAM.FalloutAnimType': '3'}, gun) == (gun, WC.OWN, '', {'muzzle': 'yes', 'arms': '31%'})
+    assert checks.settled({**rifle, 'DNAM.Flags1': str(GC.FNV_HAS_SCOPE)}, gun)[:2] == (gun, WC.OWN)
+
+
+def test_a_rifle_no_hold_clears_keeps_its_mesh_on_the_better_one(monkeypatch, tmp_path):
+    """Both holds over the limit: the one hiding less, listed as such; never another gun's mesh."""
+    gun, clear = _chosen('PipeGun', WC.MUZZLE), _chosen('AssaultRifle', WC.MUZZLE)
+    rifle = {'DNAM.FalloutAnimType': '5'}
+    settled = _checks(monkeypatch, tmp_path / 'a', {'PipeGun': 0.31, 'AssaultRifle': 0.12}, clear).settled(rifle, gun)
+    assert settled[:2] == (clear, WC.IN_VIEW)
+    settled = _checks(monkeypatch, tmp_path / 'b', {'PipeGun': 0.31, 'AssaultRifle': 0.40}, clear).settled(rifle, gun)
+    assert settled[:2] == (gun, WC.IN_VIEW) and '40% on AssaultRifle' in settled[2]
+    assert _checks(monkeypatch, tmp_path / 'c', {'PipeGun': 0.31}).settled(rifle, gun)[:2] == (gun, WC.IN_VIEW)
+
+
+def test_the_arms_hide_only_what_is_in_front_of_the_gun():
+    """A square 10 ahead filling the view's middle; one behind it hides nothing, one before it is seen."""
+    def square(half: float, ahead: float) -> np.ndarray:
+        """A square's corners in the camera's frame."""
+        return np.array([[-half, -half, -ahead], [half, -half, -ahead], [half, half, -ahead], [-half, half, -ahead]], float)
+    faces = np.array([[0, 1, 2], [0, 2, 3]])
+    seen = GV.nearest(np.vstack([square(2, 10), square(1, 20), square(0.5, 5)]), np.vstack([faces, faces + 4, faces + 8]))
+    assert seen.shape == GV.SCREEN[::-1] and not np.isin(seen, (2, 3)).any()
+    assert seen[27, 48] in (4, 5) and seen[0, 0] == -1 and np.isin(seen, (0, 1)).any()
+    assert (GV.nearest(square(2, -10), faces) == -1).all()
+
+
+def test_a_muzzle_is_found_however_the_mesh_spells_it(monkeypatch):
+    """The gatling lasers' ##ProjectileNode and the Zeta droid's ProjectileNode_RHandLaser; a plain one wins."""
+    def nodes(*names) -> dict:
+        """gun.fnv_nodes of a mesh with nodes `names`, each at its own height."""
+        made = []
+        for i, name in enumerate(names):
+            node = NifFormat.NiNode()
+            node.name, node.translation.z = name.encode(), i
+            made.append(node)
+        root = NifFormat.NiNode()
+        root.num_children = len(made)
+        root.children.update_size()
+        for i, node in enumerate(made):
+            root.children[i] = node
+        monkeypatch.setattr(G, 'fnv_file', SimpleNamespace(read=lambda path: SimpleNamespace(roots=[root])))
+        return {name: at[2] for name, at in G.fnv_nodes(None).items()}
+    assert nodes('Gun', '##ProjectileNode')[G.MUZZLE] == 1
+    assert nodes('Gun', 'ProjectileNode_RHandLaser')[G.MUZZLE] == 1
+    assert nodes('ProjectileNode_RHandLaser', 'ProjectileNode')[G.MUZZLE] == 1
+    assert G.MUZZLE not in nodes('Gun', '##SightingNode')
+
+
+def test_a_gun_nothing_spreads_like_is_built_on_one_held_and_fired_like_it():
+    """An automatic shotgun (no FO4 one) goes on the automatic rifle; its fallback is the clear hold's gun."""
+    choices = GC.GunChoices.__new__(GC.GunChoices)
+    combo = bytes(GC.OBTS_DEFAULT) + b'\1' + b'\0' + bytes(2)
+    choices.weapons = {name: (i, [(b'OBTS', combo), (b'EDID', name.encode())]) for i, name in enumerate(
+        ('Pump', 'Smg', GC.CLEAR_HOLD))}
+    choices.candidates = ['Pump', 'Smg']
+    fires = {b'Pump': ('rifle', False, True), b'Smg': ('rifle', True, False), GC.CLEAR_HOLD.encode(): ('rifle', True, False)}
+    choices._variants, choices._of = lambda subs: [()], lambda kind, combo: [1]
+    choices.model, choices.layouts = lambda fid: 'r.nif', lambda model: dict.fromkeys(('trigger', 'mag', 'muzzle'))
+    choices._fits = lambda subs, combo, wants: all(
+        w is None or w == f for w, f in zip(wants, fires[dict(subs)[b'EDID']]))
+    layout = dict.fromkeys(('trigger', 'mag', 'muzzle'))
+    automatic = {'DNAM.FalloutAnimType': '6', 'DNAM.Flags1': str(GC.FNV_AUTOMATIC), 'DNAM.ProjectileCount': '7'}
+    assert choices.choose(automatic, layout).weapon == 'Smg'
+    assert choices.choose({**automatic, 'DNAM.Flags1': '0'}, layout).weapon == 'Pump'
+    assert choices.fallback(automatic, layout).weapon == GC.CLEAR_HOLD
+    assert choices.fallback({**automatic, 'DNAM.Flags1': '0'}, layout) is None
+
+
+@pytest.mark.parametrize('anim, automatic, expected', [
+    (8, False, 'Flamer'), (8, True, 'Flamer'), (9, False, 'MissileLauncher'), (9, True, 'Flamer'),
+    (6, True, None), (3, False, None)])
+def test_a_heavy_gun_goes_on_the_fo4_gun_held_like_it(anim, automatic, expected):
+    """Handle: the Flamer; shoulder: the Missile Launcher unless automatic."""
+    rec = {'DNAM.FalloutAnimType': str(anim), 'DNAM.Flags1': str(GC.FNV_AUTOMATIC if automatic else 0)}
+    assert GC.heavy_gun(rec) == expected

@@ -138,7 +138,16 @@ the left fist "on the minigun's top handle" 14–23 units above every gun. With
 the bone right, the fist is on the side handle of all seven New Vegas heavy guns,
 and no gun is off screen. `gun_clip` (`kf_cache.py`) gives the bone back, and
 `off_screen`, `anchor_for`, `handle_grip` and `heavy_pose` are gone
-(`GUN_CLIPS_VERSION` 9, not built or played). Also:
+(`GUN_CLIPS_VERSION` 9, not built or played).
+
+**DLC guns missed it until `GUN_CLIPS_VERSION` 14 (2026-12-27, not built).** Old
+World Blues ships its own `2hhaim.kf` but not `2hhequip.kf`, and the equip clip was
+looked for beside the aim clip in the DLC's own files only (`Layered.with_name`
+lost the masters'). The K9000 pointed 34 degrees down, off the screen; the same
+held for third-person pistols in Old World Blues, Gun Runners' Arsenal and Lonesome
+Road. Now no clip of the K9000 is flagged in first person (29 of 29).
+
+Also:
 - **The right fist (`in_hand`).** A heavy gun's handle is up to 12 units from
   where its template's is: the gun is held so that the middle of FO4's right
   fingers is where FNV's is on the gun. The two fists' axes differ by 16 to 19
@@ -505,6 +514,10 @@ Assault Rifle grips, 16–57% on the pipe, Railway and double-barrel grips) as a
 scoring term. Of two templates that fit, the one hiding FO4's bulkier hand
 wins. Today's 20–40% cases (lever actions, single and riot shotguns, BB guns,
 the .22 SMG) are the test set.
+
+*Built another way (2026-12-27):* the arms' share of the screen is measured on the
+made clips, and a rifle over the limit moves to the Assault Rifle's hold
+([checks](fo4_weapon_routes_plan.md#checks)).
 
 ## <a id="omod-keywords"></a>9. A keyword per attachment combination
 

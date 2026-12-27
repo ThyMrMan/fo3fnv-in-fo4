@@ -1,5 +1,5 @@
-"""What FO4's first-person view shows of a gun's hold: its meshes posed by a clip, and how much of the right hand is
-on screen while aiming (the gun_quick_convert tool's measure, and a converted gun's check: weapon_checks).
+"""What FO4's first-person view shows of a gun's hold: its meshes posed by a clip, and how much of the screen the arms
+hide while aiming (the gun_quick_convert tool's measure, and a converted gun's check: weapon_checks).
 
 See: docs/fork/fo4_spikes.md#spike-4-gun-clips
 """
@@ -10,7 +10,7 @@ import numpy as np
 
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.app.preview.scene import SHAPES
-from fo4_import.havok.gun_clips import FO4_VIEW_FOV, VIEW_ASPECT, VIEWS, fo4_skeleton, vanilla_worlds
+from fo4_import.havok.gun_clips import FO4_VIEW_FOV, VIEW_ASPECT, VIEWS, WEAPON, fo4_skeleton, vanilla_worlds
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import gun
 from fo4_import.nif.blocks import Reader, read_tri_shape
@@ -20,8 +20,8 @@ B = chr(92)
 #: FO4's first-person arms, posed on its first-person skeleton.
 FO4_ARMS = ('actors/character/characterassets/1stpersonmalebody.nif',
             'actors/character/characterassets/1stpersonmalehands.nif')
-#: The right hand bone and the reach from it counted as hand and wrist (hand_share).
-HAND, HAND_REACH = 'RArm_Hand', 9.0
+#: The points across and down a 16:9 screen the arms are looked for at (Arms.cover), and the nearest thing drawn.
+SCREEN, NEAR = (96, 54), 1.0
 #: How much wider a 16:9 screen sees than the 4:3 one FO4's first-person FOV is taken as measured on.
 WIDE = (16 / 9) / (4 / 3)
 
@@ -81,6 +81,32 @@ def with_helpers(worlds: dict, skeleton_nif: bytes) -> dict:
     return out
 
 
+def nearest(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
+    """The triangle nearest the camera at each of SCREEN's points (rows down, -1 for none) of a mesh whose `points`
+    are in the camera's frame (right, up, behind), FO4's first-person FOV taken as measured on a 4:3 screen."""
+    (wide, high), across = SCREEN, math.tan(math.radians(FO4_VIEW_FOV / 2)) * WIDE
+    ahead = np.maximum(-points[:, 2], 1e-6)
+    at = np.stack([(points[:, 0] / ahead / across + 1) * wide / 2,
+                   (1 - points[:, 1] / ahead / (across * VIEW_ASPECT)) * high / 2], 1)
+    corners, depth = at[tris], ahead[tris]
+    lo = np.maximum(np.ceil(corners.min(1) - 0.5), 0).astype(int)
+    hi = np.minimum(np.floor(corners.max(1) - 0.5), [wide - 1, high - 1]).astype(int)
+    out, best = np.full((high, wide), -1), np.full((high, wide), np.inf)
+    for t in np.nonzero((lo <= hi).all(1) & (-points[:, 2][tris] > NEAR).all(1))[0]:
+        (ax, ay), (bx, by), (cx, cy) = corners[t]
+        area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if not area:
+            continue
+        x, y = np.meshgrid(np.arange(lo[t, 0], hi[t, 0] + 1) + 0.5, np.arange(lo[t, 1], hi[t, 1] + 1) + 0.5)
+        u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / area
+        v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / area
+        w, box = 1 - u - v, (slice(lo[t, 1], hi[t, 1] + 1), slice(lo[t, 0], hi[t, 0] + 1))
+        far = 1 / np.maximum(u / depth[t, 0] + v / depth[t, 1] + w / depth[t, 2], 1e-9)
+        won = (u >= 0) & (v >= 0) & (w >= 0) & (far < best[box])
+        out[box][won], best[box][won] = t, far[won]
+    return out
+
+
 class Arms:
     """FO4's first-person skeleton and arms, read once from the game's archives (`read(path)`: bytes)."""
 
@@ -91,23 +117,23 @@ class Arms:
         self.skeleton_nif = read(skeleton[:-len('.hkx')] + '.nif')
         self.arms = [read('meshes' + B + p.replace('/', B)) for p in FO4_ARMS]
 
-    def hand_share(self, clip: bytes, lift: float = 0.0) -> 'float | None':
-        """The share of the right hand's (and wrist's) vertices on a 16:9 screen (FO4's first-person FOV taken as
-        measured on 4:3) in first-person clip `clip`'s first frame, the camera raised by `lift`; None for a clip
-        the parser does not read.
-        See: docs/fork/fo4_spikes.md#spike-4-gun-clips
+    def cover(self, clip: bytes, lift: float, mesh: bytes) -> 'float | None':
+        """The share of a 16:9 screen the arms hide in first-person clip `clip`'s first frame, holding FO4 gun NIF
+        `mesh`, the camera raised by `lift` (an arm behind the gun hides nothing); None for a clip the parser does
+        not read.
+        See: docs/fork/fo4_weapon_routes_plan.md#checks
         """
         anim = parse_fo4_animation(clip)
         if anim is None:
             return None
         world = vanilla_worlds(anim, self.skeleton, 0)
         worlds = with_helpers({n: world[i] for i, n in enumerate(self.skeleton.names)}, self.skeleton_nif)
-        hand = worlds[HAND][3, :3]
-        verts = np.vstack([v for raw in self.arms for _, v, _ in fo4_skinned(raw, worlds)])
-        near = verts[np.linalg.norm(verts - hand, axis=1) < HAND_REACH]
-        seen = (homogeneous(near) @ np.linalg.inv(worlds[VIEWS[0].camera[1]]))[:, :3]
+        held = [((homogeneous(v) @ worlds[WEAPON])[:, :3], tris) for _, v, tris in shapes(nif_file.read(mesh))]
+        arms = [(v, tris) for raw in self.arms for _, v, tris in fo4_skinned(raw, worlds)]
+        starts = np.cumsum([0, *(len(v) for v, _ in arms + held)])
+        every = np.vstack([v for v, _ in arms + held])
+        tris = [np.array(t, int).reshape(-1, 3) + start for (_, t), start in zip(arms + held, starts)]
+        seen = (homogeneous(every) @ np.linalg.inv(worlds[VIEWS[0].camera[1]]))[:, :3]
         seen[:, 1] -= lift
-        ahead = -seen[:, 2]
-        across = math.tan(math.radians(FO4_VIEW_FOV / 2)) * WIDE
-        inside = (ahead > 0) & (np.abs(seen[:, 0]) < ahead * across) & (np.abs(seen[:, 1]) < ahead * across * VIEW_ASPECT)
-        return float(inside.mean())
+        found = nearest(seen, np.vstack(tris))
+        return float(((found >= 0) & (found < sum(len(t) for t in tris[:len(arms)]))).mean())

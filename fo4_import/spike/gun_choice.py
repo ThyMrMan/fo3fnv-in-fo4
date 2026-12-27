@@ -8,9 +8,11 @@ ones first: AnimsGripPistol is a pistol, AnimsGripRifle* a rifle; else
 WeaponTypePistol / WeaponTypeRifle), its firing mode from its parts'
 IsAutomatic, else the record's Automatic flag, and whether it is a shotgun
 from its projectile count (the parts' NumProjectiles, else FNAM's) over 1.
-FNV's stance comes from its animation type (STANCES), its mode from
+FNV's stance comes from its animation type (STANCES; a gun held by a
+handle or on the shoulder goes on the FO4 gun held so: heavy_gun), its mode from
 DNAM.Flags1 Is Automatic, a shotgun from DNAM.ProjectileCount. Among the
-candidates matching all three, the nearest layout wins: the magazine mouth's and
+candidates matching all three (without one, the spread is let go: the record
+says its own projectile count), the nearest layout wins: the magazine mouth's and
 the muzzle's offsets from the trigger, across and up (the muzzle weighted
 MUZZLE_WEIGHT); ties go to the lower FormID.
 
@@ -54,6 +56,11 @@ POINTS = {'receiver': 'ap_gun_receiver', 'grip': 'ap_gun_Grip', 'scope': 'ap_gun
 #: OBTS: its default flag, keyword count; an include is 7 bytes.
 OBTS_DEFAULT, OBTS_KEYWORDS, INCLUDE_SIZE = 14, 15, 7
 MUZZLE_WEIGHT = 0.25
+#: The FO4 gun whose hold keeps the arms out of the view on every FNV rifle measured (GunChoices.fallback).
+CLEAR_HOLD = 'AssaultRifle'
+#: FNV animation types held by a handle and on the shoulder; the FO4 guns the hand table builds such guns on.
+HANDLE, SHOULDER = 8, 9
+HANDLE_GUN, SHOULDER_GUN = 'Flamer', 'MissileLauncher'
 
 
 @dataclass(frozen=True)
@@ -102,6 +109,17 @@ def fnv_wants(rec: dict) -> tuple:
     """(stance or None, automatic, shotgun) of an FNV WEAP export record."""
     return (STANCES.get(int(rec.get('DNAM.FalloutAnimType', -1))), bool(int(rec.get('DNAM.Flags1', 0)) & FNV_AUTOMATIC),
             int(rec.get('DNAM.ProjectileCount', 1)) > 1)
+
+
+def heavy_gun(rec: dict) -> 'str | None':
+    """The FO4 gun FNV gun `rec` is built on for being held by a handle or on the shoulder (an automatic one on the
+    handle's: SHOULDER_GUN fires one shot at a time); None for another.
+    See: docs/fork/fo4_weapon_routes_plan.md#heavy
+    """
+    kind = int(rec.get('DNAM.FalloutAnimType', -1))
+    if kind not in (HANDLE, SHOULDER):
+        return None
+    return SHOULDER_GUN if kind == SHOULDER and not fnv_wants(rec)[1] else HANDLE_GUN
 
 
 def paced(dnam: bytearray, rec: dict) -> bool:
@@ -243,7 +261,7 @@ class GunChoices:
         return None
 
     def _fits(self, subs: list, combo: tuple, wants: tuple) -> bool:
-        """Whether a combination is held, fired and spread as FNV's gun wants (fnv_wants)."""
+        """Whether a combination is held, fired and (unless None) spread as FNV's gun wants (fnv_wants)."""
         stance, automatic, shotgun = wants
         d = dict(subs)
         auto = self._property(combo, PROP_AUTOMATIC)
@@ -251,24 +269,34 @@ class GunChoices:
                                                          & FO4_AUTOMATIC)
         count = self._property(combo, PROP_PROJECTILES)
         count = count if count is not None else (d[b'FNAM'][FNAM_PROJECTILES] if b'FNAM' in d else 1)
-        return (auto == automatic and (count > 1) == shotgun
+        return (auto == automatic and (shotgun is None or (count > 1) == shotgun)
                 and (stance is None or self._stance(subs, combo) == stance))
 
     def choose(self, rec: dict, layout: dict, only: 'str | None' = None) -> 'Choice | None':
         """The candidate for FNV gun `rec` (its layout from gun.fnv_layout); None when none matches. `only` (a
-        table entry's FO4 gun) is taken as named, in its default combination; one without a receiver (a launcher)
-        has its own model in the receiver's place (Choice.receiver None). A gun with a scope of its own
-        (built_in_scope) is matched among the candidates with a scope part first.
+        table entry's FO4 gun), or a heavy one's (heavy_gun), is taken as named, in its default combination; one
+        without a receiver (a launcher) has its own model in its place (Choice.receiver None). A gun with a scope of its own
+        (built_in_scope) is matched among the candidates with a scope part first; one no candidate spreads like
+        among all that are held and fired like it.
         See: docs/fork/fo4_spikes.md#spike-4-gun-clips
         """
+        only = only or heavy_gun(rec)
         if only:
             return self._best(rec, layout, [only], only)
         scoped = [n for n in self.candidates if self._scopes(self.weapons[n][1])] if built_in_scope(rec) else []
-        return (scoped and self._best(rec, layout, scoped)) or self._best(rec, layout, self.candidates)
+        return ((scoped and self._best(rec, layout, scoped)) or self._best(rec, layout, self.candidates)
+                or self._best(rec, layout, self.candidates, spread=False))
 
-    def _best(self, rec: dict, layout: dict, names: list, only: 'str | None' = None) -> 'Choice | None':
-        """choose() among the candidates `names`: the nearest layout, lower FormID on ties."""
-        wants, best = fnv_wants(rec), None
+    def fallback(self, rec: dict, layout: dict) -> 'Choice | None':
+        """CLEAR_HOLD's gun for FNV rifle `rec`, fired like it, whatever its spread.
+        See: docs/fork/fo4_weapon_routes_plan.md#checks
+        """
+        return self._best(rec, layout, [CLEAR_HOLD], spread=False)
+
+    def _best(self, rec: dict, layout: dict, names: list, only: 'str | None' = None,
+              spread: bool = True) -> 'Choice | None':
+        """choose() among the candidates `names`: the nearest layout, lower FormID on ties; any `spread` or FNV's."""
+        wants, best = fnv_wants(rec) if spread else (*fnv_wants(rec)[:2], None), None
         for name in names:
             fid, subs = self.weapons[name]
             for combo in [tuple(_default(subs))] if only else self._variants(subs):

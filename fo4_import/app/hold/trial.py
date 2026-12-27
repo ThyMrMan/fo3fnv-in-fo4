@@ -10,6 +10,7 @@ import functools
 import json
 import shutil
 import struct
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,10 +24,13 @@ from fo4_import.havok.gun_clips import (ASSEMBLY, CARRIED as LEFT_CARRIED, NORMA
                                         clip_names, owned, perspective)
 from fo4_import.havok.melee_clips import MeleeClips
 from fo4_import.nif import gun
+from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike.melee_anims import spec_of
 from fo4_import.spike import replacements
 from fo4_import.spike.gun_choice import DNAM_FLAGS, built_in_scope
 from fo4_import.spike.guns import Guns, gun_mesh
+from fo4_import.spike.weapon_checks import WeaponChecks
+from fo4_import.spike.weapon_routes import WeaponRoutes
 from record_convert.base.plugin_reader import first_sub, walk
 from record_convert.base.text_reader import parse_export_file
 
@@ -94,11 +98,27 @@ def gun_records(export: Path, names: list) -> list:
     return out
 
 
+def gun_checks(export: Path, out: Path) -> WeaponChecks:
+    """The build's gun choice (`guns`) and checks over `export`, no other gun's clips made ahead; data folder `out`."""
+    base = builder(export)
+    base.built, base.counts, base.table, base.data_dir = (), Counter(), replacements.load(), out
+    guns = Guns(base, {})
+    guns.warmed = True
+    return WeaponChecks(guns)
+
+
+def build_choice(checks: WeaponChecks, rec: dict, only: tuple) -> 'tuple | None':
+    """Guns.choose()'s answer a build makes FNV gun `rec` on; None without one."""
+    chosen = checks.guns.choose(rec, *only)
+    return chosen if chosen is None or only[0] else checks.settled(rec, chosen)[0] or chosen
+
+
 def converted_guns(export: Path, names: list) -> list:
-    """[(gun record, (FO4 gun or None for the build's choice, its parts))] of the guns the default chart converts."""
-    table, out = replacements.load(), []
+    """[(gun record, (FO4 gun or None for the build's choice, its parts))] of the guns the default chart converts, a
+    gun with a listed one's model on that one's."""
+    routes, out = WeaponRoutes(replacements.load(), export_records(export, 'WEAP'), Counter()), []
     for rec in gun_records(export, names):
-        entry = table.get(rec['EditorID'])
+        entry = (routes.listed(rec) or (None,))[0]
         if entry is None or entry.mode == 'fnv':
             out.append((rec, (entry.edid, entry.mods) if entry and entry.base else (None, ())))
     return out
@@ -115,10 +135,10 @@ def model_path(rec: dict) -> str:
     return rec['Model.MODL'].replace(B + B, '/').replace(B, '/').lower()
 
 
-def prepared(guns: Guns, rec: dict, only: tuple, out: Path) -> 'tuple | None':
-    """FNV gun `rec` on `only` (converted_guns), its mesh written under `out`: (the Choice, its record's subrecords,
+def prepared(checks: WeaponChecks, rec: dict, only: tuple, out: Path) -> 'tuple | None':
+    """FNV gun `rec` on `only` (build_choice), its mesh written under `out`: (the Choice, its record's subrecords,
     GunClips' conversion arguments); None without a template."""
-    chosen = guns.choose(rec, *only)
+    chosen, guns = build_choice(checks, rec, only), checks.guns
     if chosen is None:
         return None
     choice, subs, (_, fnv_path, static, nodes, _) = chosen
@@ -173,8 +193,10 @@ class Workshop:
     def __init__(self, export: Path, out: Path):
         """Read Fallout4.esm; trials go under `out`."""
         out.mkdir(parents=True, exist_ok=True)
-        self.base, self.out = builder(export), out
-        self.guns, self.clips = Guns(self.base, {}), GunClips(self.base.fo4, export / 'meshes', out)
+        self.checks, self.out = gun_checks(export, out), out
+        self.guns = self.checks.guns
+        self.base = self.guns.builder
+        self.clips = GunClips(self.base.fo4, asset_root(export, 'meshes'), out)
         self.melee_clips, self._melee = MeleeClips(self.clips), {}
         self.vanilla = set(self.clips.archives.names(f'meshes{B}actors{B}character'))
 
@@ -218,7 +240,7 @@ class Workshop:
 
     def gun(self, rec: dict, only: tuple) -> 'Trial | None':
         """trial() of a gun on `only` (converted_guns)."""
-        ready = prepared(self.guns, rec, only, self.out)
+        ready = prepared(self.checks, rec, only, self.out)
         if ready is None:
             return None
         choice, subs, args = ready

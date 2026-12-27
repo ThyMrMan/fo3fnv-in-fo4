@@ -33,7 +33,6 @@ from dataclasses import replace
 
 import numpy as np
 
-from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
 from fo4_import.base.install import game_archives
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.source_fault import SourceFault, count, without_fault
@@ -144,7 +143,7 @@ class Guns:
         """(the FO4 gun to build FNV gun `rec` on (FO4 EditorID `only` when given, with the table's `mods` in
         its default combination: modded), its record subrecords, the FNV mesh's model, path, converted NIF (not
         written) and layout); None when no FO4 gun matches or the FNV mesh has a source fault (counted). A gun
-        and table entry _warm_clips guessed is taken as it chose (and built) it, once."""
+        and table entry warm_clips guessed is taken as it chose (and built) it, once."""
         held = self.guesses.pop((rec.get('FormID'), only, tuple(mods)), None)
         if held is not None and held[0] == rec:
             return self._guessed(*held[1:])
@@ -156,7 +155,7 @@ class Guns:
         return self._choice(rec, only, mods, fnv_path, files.nif)
 
     def _guessed(self, chosen, made: tuple) -> 'tuple | None':
-        """choose()'s answer from _warm_clips' `chosen` (its SourceFault counted now), with `made` (built(), and
+        """choose()'s answer from warm_clips' `chosen` (its SourceFault counted now), with `made` (built(), and
         (clip_args, key)) kept for templates()."""
         if isinstance(chosen, SourceFault):
             count(chosen)
@@ -169,8 +168,7 @@ class Guns:
     def _choice(self, rec: dict, only: 'str | None', mods: tuple, fnv_path, static: bytes) -> 'tuple | None':
         """choose() of FNV gun `rec` whose mesh at `fnv_path` converted as NIF `static`."""
         model = rec['Model.MODL']
-        if int(rec.get('DNAM.Flags1', 0)) & FNV_BACKPACK:
-            static = gun.without(static, gun.BACKPACK)
+        static = gun.in_hand(static, fnv_path, rec)
         nodes = gun.fnv_nodes(fnv_path)
         layout = gun.kept_layout(static, nodes)
         if layout is None:
@@ -178,8 +176,19 @@ class Guns:
             self.builder.counts['guns not on their FNV mesh (a source fault)'] += 1
             return None
         choice = self.choices.choose(rec, layout, only)
-        if choice is None:
+        return self._parted(rec, choice, mods, (model, fnv_path, static, nodes, layout)) if choice else None
+
+    def fallback(self, rec: dict, chosen: tuple) -> 'tuple | None':
+        """choose()'s answer `chosen` for FNV rifle `rec` with its mesh on GunChoices.fallback()'s gun; None when it
+        is on that gun already or that gun does not fire like it."""
+        choice = self.choices.fallback(rec, chosen[2][4])
+        if choice is None or choice.weapon == chosen[0].weapon:
             return None
+        return self._parted(rec, choice, (), chosen[2])
+
+    def _parted(self, rec: dict, choice: Choice, mods: tuple, fnv_mesh: tuple) -> tuple:
+        """choose()'s answer for FNV gun `rec` on `choice`: the table's `mods` and its own scope among the parts, a
+        launcher's body for a receiver."""
         subs = self.choices.weapons[choice.weapon][1]
         choice = self._modded_choice(choice, subs, mods) if mods else choice
         if built_in_scope(rec):
@@ -188,7 +197,7 @@ class Guns:
         body = weapon_model(subs)
         if choice.receiver is not None and body and gun.draws(self._read(body)):
             choice = replace(choice, receiver=None, model=body, layout=self._receiver_layout(body))
-        return choice, subs, (model, fnv_path, static, nodes, layout)
+        return choice, subs, fnv_mesh
 
     def templates(self, fnv: int, rec: dict, choice: Choice, template: list, fnv_mesh: tuple, own: bool) -> list:
         """The object template subrecords for FNV gun `rec` (FormID `fnv`) on `choice`, `template` its record's
@@ -216,23 +225,38 @@ class Guns:
         return self._block(name, bytes(out))
 
     def preview(self, rec: dict, chosen: tuple, clip: str) -> 'tuple | None':
-        """gun_clips.kept_clip(`clip`) of gun `rec` on choose()'s `chosen`, its clips made in the pool first when not
-        kept; nothing written to the data folder. What it built is kept for templates().
+        """(*gun_clips.kept_clip(`clip`), the gun's FO4 mesh) of gun `rec` on choose()'s `chosen`, its clips made in
+        the pool first when not kept, None without them; nothing written to the data folder. What it built is kept
+        for templates().
         See: docs/fork/fo4_weapon_routes_plan.md#checks
         """
+        self.warm_clips()
+        built, (args, key) = self._held(rec, chosen)
+        warm([(key, args)], self.gun_clips().export_meshes)
+        kept = kept_clip(key, clip)
+        return None if kept is None else (*kept, built[2])
+
+    def unlisted(self) -> list:
+        """[(record, choose()'s answer)] of warm_clips' guesses with no table entry."""
+        return [(rec, chosen) for (_, only, _), (rec, chosen, _) in self.guesses.items()
+                if only is None and isinstance(chosen, tuple)]
+
+    def warm_on(self, pairs: list) -> None:
+        """Make the clips of `pairs` [(record, choose()'s answer)] in the pool."""
+        jobs = [self._held(rec, chosen)[1] for rec, chosen in pairs]
+        self.builder.counts['guns whose clips were made in the pool'] += warm(
+            [(key, args) for args, key in jobs], self.gun_clips().export_meshes)
+
+    def _held(self, rec: dict, chosen: tuple) -> tuple:
+        """(built(), (clip_args, its key)) of gun `rec` on choose()'s `chosen`, kept in `taken` for templates()."""
         choice, subs, fnv_mesh = chosen
-        if not self.warmed:
-            self.warmed = True
-            self.builder.counts['guns whose clips were made in the pool'] += self._warm_clips()
         held = self.taken.get(id(fnv_mesh))
         if held is None or held[0] is not fnv_mesh or held[1] is not choice:
             receiver, matrix, made = self.built(choice, fnv_mesh)
             args = self.clip_args(rec, (subs, choice.includes), fnv_mesh[1], receiver, (made, matrix))
             held = (fnv_mesh, choice, (receiver, matrix, made), (args, self.gun_clips().key(*args)))
             self.taken[id(fnv_mesh)] = held
-        args, key = held[3]
-        warm([(key, args)], self.gun_clips().export_meshes)
-        return kept_clip(key, clip)
+        return held[2:]
 
     def gun_clips(self) -> GunClips:
         """The clip converter, made on first use."""
@@ -264,13 +288,14 @@ class Guns:
                 out.append((fnv, rec, entry.edid if entry else None, entry.mods if entry else ()))
         return out
 
-    def _warm_clips(self) -> int:
-        """Make the clips of every predicted() gun not kept yet in worker processes (gun_clip_pool), each gun chosen
-        and built as templates() will, quietly: no count, fault or FormID, each kept in `guesses` for choose(); how
-        many were made.
+    def warm_clips(self) -> None:
+        """Once a build: make the clips of every predicted() gun not kept yet in worker processes (gun_clip_pool), each
+        gun chosen and built as templates() will, quietly: no fault or FormID, each kept in `guesses` for choose().
         See: docs/fork/fo4_build_speed.md#keys
         """
-        jobs = []
+        if self.warmed:
+            return
+        self.warmed, jobs = True, []
         for _, rec, only, mods in self.predicted():
             guess = self._guess(rec, only, mods)
             if guess is not None:
@@ -278,7 +303,7 @@ class Guns:
             if guess is not None and guess[1] is not None:
                 args, key = guess[1][1]
                 jobs.append((key, args))
-        return warm(jobs, self.gun_clips().export_meshes)
+        self.builder.counts['guns whose clips were made in the pool'] += warm(jobs, self.gun_clips().export_meshes)
 
     def _guess(self, rec: dict, only: 'str | None', mods: tuple) -> 'tuple | None':
         """(choose()'s answer for gun `rec` or its mesh's SourceFault, (built(), (clip_args, key)) or None), quietly;
@@ -302,10 +327,8 @@ class Guns:
     def _clips(self, fnv: int, rec: dict, template: tuple, fnv_path, receiver: bytes, mesh: tuple, guessed=None):
         """FNV gun `rec`'s clips (clip_args, or the (clip_args, key) `guessed` for it) written on `template`'s graph
         and its own Anims keyword records (gun_clips), or None when they do not convert. The first gun to get here
-        makes every predicted gun's clips in the pool first (_warm_clips)."""
-        if not self.warmed:
-            self.warmed = True
-            self.builder.counts['guns whose clips were made in the pool'] += self._warm_clips()
+        makes every predicted gun's clips in the pool first (warm_clips)."""
+        self.warm_clips()
         own = lambda old: self.builder.writer.derive_formid(KEYWORD_SITE, f'{fnv:08X} {old:08X}')
         args, key = guessed or (self.clip_args(rec, template, fnv_path, receiver, mesh), None)
         made = self.gun_clips().convert(args[0], args[1], own, *args[2:], inputs=key)
