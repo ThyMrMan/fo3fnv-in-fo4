@@ -51,7 +51,7 @@ wait 5
 run player.moveto {Fallout3.esm:02D2BC} 0 45 0
 wait 1
 look {Fallout3.esm:02D2BC}
-run player.setangle x 10
+run player.setangle x 2
 wait 2
 shot fo3_moira_shut
 run player.moveto {Fallout3.esm:02D2BC} 0 150 0
@@ -89,7 +89,7 @@ wait 5
 run player.moveto {Fallout3.esm:003B46} 0 45 0
 wait 1
 look {Fallout3.esm:003B46}
-run player.setangle x 10
+run player.setangle x 2
 wait 2
 shot fo3_simms_shut
 run player.moveto {Fallout3.esm:003B46} 0 150 0
@@ -98,41 +98,41 @@ run {Fallout3.esm:003B46}.disable
 wait 1
 run tcl
 
-# a Point Lookout tribal
-run {PointLookout.esm:01010906}.enable
-run {PointLookout.esm:01010906}.moveto player 0 150 0
+# Jackson of Point Lookout
+run {PointLookout.esm:0100A867}.enable
+run {PointLookout.esm:0100A867}.moveto player 0 150 0
 wait 3
-run {PointLookout.esm:01010906}.cf "Actor.SetRestrained" true
-check until 15 {PointLookout.esm:01010906}.GetDisabled == 0 | issue 354 control: a Point Lookout tribal is there
-run {PointLookout.esm:01010906}.unequipall
+run {PointLookout.esm:0100A867}.cf "Actor.SetRestrained" true
+check until 15 {PointLookout.esm:0100A867}.GetDisabled == 0 | issue 354 control: Jackson of Point Lookout is there
+run {PointLookout.esm:0100A867}.unequipall
 wait 2
-run player.moveto {PointLookout.esm:01010906} 0 60 0
+run player.moveto {PointLookout.esm:0100A867} 0 60 0
 wait 1
-turn {PointLookout.esm:01010906} player
-look {PointLookout.esm:01010906}
+turn {PointLookout.esm:0100A867} player
+look {PointLookout.esm:0100A867}
 run player.setangle x 0
 wait 2
-shot fo3_tribal_front
-run {PointLookout.esm:01010906}.cf "Actor.SetLookAt" player
+shot fo3_jackson_front
+run {PointLookout.esm:0100A867}.cf "Actor.SetLookAt" player
 run tcl
-run player.moveto {PointLookout.esm:01010906} 0 50 -45
+run player.moveto {PointLookout.esm:0100A867} 0 50 -45
 wait 1
-turn {PointLookout.esm:01010906} player
-look {PointLookout.esm:01010906}
+turn {PointLookout.esm:0100A867} player
+look {PointLookout.esm:0100A867}
 run player.setangle x -40
 wait 3
-shot fo3_tribal_lowered
-run {PointLookout.esm:01010906}.cf "Actor.SetUnconscious" true
+shot fo3_jackson_lowered
+run {PointLookout.esm:0100A867}.cf "Actor.SetUnconscious" true
 wait 5
-run player.moveto {PointLookout.esm:01010906} 0 45 0
+run player.moveto {PointLookout.esm:0100A867} 0 45 0
 wait 1
-look {PointLookout.esm:01010906}
-run player.setangle x 10
+look {PointLookout.esm:0100A867}
+run player.setangle x 2
 wait 2
-shot fo3_tribal_shut
-run player.moveto {PointLookout.esm:01010906} 0 150 0
+shot fo3_jackson_shut
+run player.moveto {PointLookout.esm:0100A867} 0 150 0
 wait 1
-run {PointLookout.esm:01010906}.disable
+run {PointLookout.esm:0100A867}.disable
 wait 1
 run tcl
 run fov

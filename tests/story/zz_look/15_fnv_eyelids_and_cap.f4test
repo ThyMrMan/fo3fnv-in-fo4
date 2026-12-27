@@ -90,7 +90,7 @@ wait 5
 run player.moveto {FalloutNV.esm:104E85} 0 45 0
 wait 1
 look {FalloutNV.esm:104E85}
-run player.setangle x 10
+run player.setangle x 2
 wait 2
 shot nv_sunny_shut
 run player.moveto {FalloutNV.esm:104E85} 0 150 0
@@ -128,7 +128,7 @@ wait 5
 run player.moveto {FalloutNV.esm:0E32A9} 0 45 0
 wait 1
 look {FalloutNV.esm:0E32A9}
-run player.setangle x 10
+run player.setangle x 2
 wait 2
 shot nv_veronica_shut
 run player.moveto {FalloutNV.esm:0E32A9} 0 150 0
@@ -166,7 +166,7 @@ wait 5
 run player.moveto {FalloutNV.esm:104C79} 0 45 0
 wait 1
 look {FalloutNV.esm:104C79}
-run player.setangle x 10
+run player.setangle x 2
 wait 2
 shot nv_chet_shut
 run player.moveto {FalloutNV.esm:104C79} 0 150 0
@@ -176,40 +176,40 @@ wait 1
 run tcl
 
 # a White Legs tribal
-run {HonestHearts.esm:0100A2EF}.enable
-run {HonestHearts.esm:0100A2EF}.moveto player 0 150 0
+run {HonestHearts.esm:0100EB66}.enable
+run {HonestHearts.esm:0100EB66}.moveto player 0 150 0
 wait 3
-run {HonestHearts.esm:0100A2EF}.cf "Actor.SetRestrained" true
-check until 15 {HonestHearts.esm:0100A2EF}.GetDisabled == 0 | issue 354 control: a White Legs tribal is there
-run {HonestHearts.esm:0100A2EF}.unequipall
+run {HonestHearts.esm:0100EB66}.cf "Actor.SetRestrained" true
+check until 15 {HonestHearts.esm:0100EB66}.GetDisabled == 0 | issue 354 control: a White Legs tribal is there
+run {HonestHearts.esm:0100EB66}.unequipall
 wait 2
-run player.moveto {HonestHearts.esm:0100A2EF} 0 60 0
+run player.moveto {HonestHearts.esm:0100EB66} 0 60 0
 wait 1
-turn {HonestHearts.esm:0100A2EF} player
-look {HonestHearts.esm:0100A2EF}
+turn {HonestHearts.esm:0100EB66} player
+look {HonestHearts.esm:0100EB66}
 run player.setangle x 0
 wait 2
 shot nv_white_leg_front
-run {HonestHearts.esm:0100A2EF}.cf "Actor.SetLookAt" player
+run {HonestHearts.esm:0100EB66}.cf "Actor.SetLookAt" player
 run tcl
-run player.moveto {HonestHearts.esm:0100A2EF} 0 50 -45
+run player.moveto {HonestHearts.esm:0100EB66} 0 50 -45
 wait 1
-turn {HonestHearts.esm:0100A2EF} player
-look {HonestHearts.esm:0100A2EF}
+turn {HonestHearts.esm:0100EB66} player
+look {HonestHearts.esm:0100EB66}
 run player.setangle x -40
 wait 3
 shot nv_white_leg_lowered
-run {HonestHearts.esm:0100A2EF}.cf "Actor.SetUnconscious" true
+run {HonestHearts.esm:0100EB66}.cf "Actor.SetUnconscious" true
 wait 5
-run player.moveto {HonestHearts.esm:0100A2EF} 0 45 0
+run player.moveto {HonestHearts.esm:0100EB66} 0 45 0
 wait 1
-look {HonestHearts.esm:0100A2EF}
-run player.setangle x 10
+look {HonestHearts.esm:0100EB66}
+run player.setangle x 2
 wait 2
 shot nv_white_leg_shut
-run player.moveto {HonestHearts.esm:0100A2EF} 0 150 0
+run player.moveto {HonestHearts.esm:0100EB66} 0 150 0
 wait 1
-run {HonestHearts.esm:0100A2EF}.disable
+run {HonestHearts.esm:0100EB66}.disable
 wait 1
 run tcl
 run fov
