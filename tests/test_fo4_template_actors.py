@@ -5,6 +5,7 @@ See: docs/fork/fo4_pipeline.md#template-actors
 
 import collections
 import struct
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -179,6 +180,14 @@ def test_a_placed_actor_rolls_its_bases_void_share():
     assert voids.chance(0.25) == ((VA.CHANCE_SCRIPT, {}, {'Chance': ('float', 0.25)}),)
     voids.chance(0.5)
     assert voids.builder.scripts.used == [VA.CHANCE_SCRIPT]
+
+
+def test_the_void_roll_leaves_the_actor_dead_and_deleted_and_runs_once_a_reset():
+    """Not disabled (refused with an enable parent, kept through a respawn); a reset runs OnInit again by itself."""
+    text = (Path(VA.__file__).parents[2] / 'script_convert/static_scripts/fallout4' / f'{VA.CHANCE_SCRIPT}.psc').read_text()
+    code = text.split('Event OnInit()')[1]
+    assert code.index('KillSilent()') < code.index('Delete()')
+    assert 'Disable()' not in code and 'OnReset' not in code
 
 
 def test_the_void_actor_is_the_copy_on_its_race_with_its_script_and_nothing_of_the_copys():
