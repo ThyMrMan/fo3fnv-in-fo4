@@ -17,7 +17,7 @@ from pathlib import Path
 from fo4_import.base.install import masters_of
 from fo4_import.base.ledger import Ledger, LedgerWriter, ledger_path
 from fo4_import.base.source_ids import SourceIds, is_light
-from fo4_import.pipeline.export_index import master_names
+from fo4_import.pipeline.export_index import master_names, unlisted_masters
 from fo4_import.spike import records as R
 from fo4_import.spike.fixture_rule import DISABLED, FixtureLights
 from record_convert.base.plugin_reader import FLAG_DELETED, GRP_WORLD_CHILDREN, REC_HDR, decompress, subrecords, walk
@@ -105,7 +105,8 @@ def build(export_dir: Path, plugin: Path, out: Path) -> collections.Counter:
         raise SystemExit(f"{plugin.name} is a light plugin: its references' FormIDs are not the source's")
     data, target = plugin.read_bytes(), out / plugin_name(plugin.name)
     masters = [*masters_of(data), plugin.name]
-    ids, rule = SourceIds(list(master_names(str(export_dir))), masters, len(masters) - 1), FixtureLights(export_dir)
+    ids = SourceIds(list(master_names(str(export_dir))), masters, len(masters) - 1, unlisted_masters(export_dir))
+    rule = FixtureLights(export_dir)
     lights = {ids.fo4(int(light.fixture, 16)): light for light in rule.added(lambda ref: ids.is_own(int(ref['FormID'], 16)))}
     built, writer = Built(data, set(lights)), LedgerWriter(masters=masters, is_esm=False, description='F3NV Fixture Lights')
     writer.make_light()

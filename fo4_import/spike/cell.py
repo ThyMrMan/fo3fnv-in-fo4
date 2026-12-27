@@ -129,7 +129,7 @@ from fo4_import.spike.line_edits import LineEdits
 from fo4_import.spike.master_forms import master_forms
 from fo4_import.spike.master_talk import MasterTalk
 from fo4_import.pipeline.export_index import (Layered, master_maps, asset_root, export_file, export_records, held_types,
-                                              own_records)
+                                              own_records, unlisted_masters)
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
 from script_convert.target import STANDINGS_PROPERTY
@@ -262,7 +262,7 @@ class CellBuilder:
         self.built = built_plugins(source_masters, (data_dir, *plugin_dirs))
         self.masters = dependent_masters(self.built, replacements.extra_masters(self.table), MASTERS)
         self.writer = LedgerWriter(masters=self.masters, is_esm=False, description='FNV cell spike')
-        self.ids = SourceIds(source_masters, self.masters, self.writer.own_index)
+        self.ids = SourceIds(source_masters, self.masters, self.writer.own_index, unlisted_masters(export_dir))
         self.top, self.owned = ENGINE_IDS, collections.Counter()
         self.fnv_types = {r.form_id: r.sig.decode() for r in (r for r, _ in source_walk(bodies=()))}
         if light:

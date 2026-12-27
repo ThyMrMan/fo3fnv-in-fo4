@@ -1,4 +1,4 @@
-"""Script lines of Fallout 3 mods that each broke a whole script (#486)."""
+"""Script lines of Fallout 3 mods that each broke a whole script (#487)."""
 
 import pytest
 

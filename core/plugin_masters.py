@@ -98,15 +98,22 @@ def master_index_map(master_folder, slot: int, header: list) -> dict:
     return remap
 
 
-def chain_index_maps(record_dir) -> list:
-    """(master folder, `master_index_map` into `record_dir`'s ids) for every transitive master, deepest first.
-
-    A direct master takes its header slot; an inherited one a slot past the dependent's own.
+def index_order(record_dir) -> list:
+    """The plugin each index byte of `record_dir`'s ids names: its masters, itself, then the masters it only
+    inherits, which it does not list.
     See: docs/reference/pipeline.md#master-index-maps
     """
-    order = masters_from_export_header(str(record_dir)) + ['']
-    chain = master_chain(record_dir)
-    order += [n for n in chain if n.lower() not in {o.lower() for o in order}]
+    order = masters_from_export_header(str(record_dir)) + [os.path.basename(os.path.normpath(str(record_dir)))]
+    listed = {n.lower() for n in order}
+    return order + [n for n in master_chain(record_dir) if n.lower() not in listed]
+
+
+def chain_index_maps(record_dir) -> list:
+    """(master folder, `master_index_map` into `record_dir`'s index_order()) for every transitive master, deepest
+    first.
+    See: docs/reference/pipeline.md#master-index-maps
+    """
+    order, chain = index_order(record_dir), master_chain(record_dir)
     slots = {n.lower(): i for i, n in enumerate(order)}
     folders = [master_dir(record_dir, n) for n in chain]
     return [(folder, master_index_map(folder, slots[n.lower()], order)) for n, folder in zip(chain, folders)]

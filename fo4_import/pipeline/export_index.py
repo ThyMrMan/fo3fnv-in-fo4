@@ -15,9 +15,10 @@ import re
 from pathlib import Path
 
 from asset_convert import paths as data_paths
+from core.plugin_masters import index_order
 from core.shared_names import parted_names
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, record_dir, source_plugin
-from fo4_import.pipeline.master_space import byte_map, identity, renumber_record
+from fo4_import.pipeline.master_space import byte_map, identity, renumber, renumber_record
 from record_convert.base.text_reader import parse_export_file, parse_file_range, record_heads
 
 #: A `_HEADER.txt` master line.
@@ -128,11 +129,15 @@ def _by_age(recs, layers: list) -> list:
 
 
 def _renumbered(export_dir: str, folder: str, recs: tuple) -> tuple:
-    """Records `recs` of master export `folder` in `export_dir`'s FormID numbering (master_space)."""
-    mapping = master_map(export_dir, folder)
+    """Records `recs` of master export `folder` in `export_dir`'s FormID numbering (master_space), without those of
+    a master the plugin does not list, which it cannot name.
+    See: docs/fork/fo4_plugin_layout.md#unlisted-masters
+    """
+    mapping, own = master_map(export_dir, folder), len(master_names(export_dir))
     if identity(mapping):
         return recs
-    return tuple(renumber_record(rec, mapping, source_game(export_dir)) for rec in recs)
+    named = (rec for rec in recs if renumber(int(rec['FormID'], 16), mapping) >> 24 <= own)
+    return tuple(renumber_record(rec, mapping, source_game(export_dir)) for rec in named)
 
 
 class RecordFinder:
@@ -168,8 +173,21 @@ class RecordFinder:
 
 @functools.cache
 def master_map(export_dir: str, folder: str) -> tuple:
-    """master_space.byte_map of master export `folder` into `export_dir`'s numbering."""
-    return byte_map(master_names(export_dir), plugin_name(folder), master_names(folder))
+    """master_space.byte_map of master export `folder` to `export_dir`'s."""
+    return byte_map(index_names(export_dir), plugin_name(folder), master_names(folder))
+
+
+@functools.cache
+def index_names(export_dir: str) -> tuple:
+    """core.plugin_masters.index_order of `export_dir`, read once."""
+    return tuple(index_order(export_dir))
+
+
+def unlisted_masters(export_dir) -> tuple:
+    """The masters `export_dir` inherits and does not list (index_names).
+    See: docs/fork/fo4_plugin_layout.md#unlisted-masters
+    """
+    return index_names(str(export_dir))[len(master_names(str(export_dir))) + 1:]
 
 
 def master_maps(export_dir, fo4_masters: list) -> dict:

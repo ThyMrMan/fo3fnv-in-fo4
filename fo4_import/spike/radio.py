@@ -37,8 +37,8 @@ from fo4_import.base.source import GAME_PLUGINS, export_root, plugin_name
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.base.writer import pack_fo4_record, pack_quest
-from fo4_import.pipeline.export_index import (export_masters, export_records, master_names, oldest_first,
-                                              own_records, source_game)
+from fo4_import.pipeline.export_index import (export_masters, export_records, index_names, master_names,
+                                              oldest_first, own_records, source_game)
 from fo4_import.spike import records as R
 from fo4_import.spike.activators import fnv_links
 from fo4_import.spike.quest import START_GAME
@@ -195,8 +195,8 @@ def station_view(export_dir) -> dict:
 
 def owner_key(export_dir, fid: int) -> tuple:
     """(owner plugin, lowercase; object id) of `fid` in `export_dir`."""
-    names = (*master_names(str(export_dir)), plugin_name(export_dir))
-    return names[min(fid >> 24, len(names) - 1)].lower(), fid & 0xFFFFFF
+    names, own = index_names(str(export_dir)), len(master_names(str(export_dir)))
+    return names[fid >> 24 if fid >> 24 < len(names) else own].lower(), fid & 0xFFFFFF
 
 
 def _ahead(export_dir) -> list:
