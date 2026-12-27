@@ -24,7 +24,7 @@ from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
 VOID_FOLDER, SCRIPT, SITE = 'creatures\\nvvoid', 'F3NV_VoidActor', 'FNV void actor'
-#: The placed actor's script disabling it at its base's void share (property Chance).
+#: The placed actor's script taking it out at its base's void share (property Chance).
 CHANCE_SCRIPT = 'F3NV_VoidChance'
 #: The Fallout4.esm actor and race the void copies.
 BODY, RACE = 'EncMolerat01Template', 'MoleratRace'

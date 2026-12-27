@@ -199,14 +199,36 @@ sometimes come up empty as in FNV):
   so a void entry mixes into its neighbors' actors, and no script or flag
   on the void can fix that. Now `Npcs._list` leaves out every entry whose
   `void_share` is 1, and each placed actor whose base could draw the void
-  runs `F3NV_VoidChance` on its own reference. That script disables the
-  actor at that share (`Chance`) when it starts and on each reset. The
+  runs `F3NV_VoidChance` on its own reference, which takes the actor out
+  at that share ([how](#void-roll)). The
   share counts every list entry once (FNV's names agree: "75" lists roll
   0.25, "50" lists 3/7). FNV: 154 lists lose 327 void entries, and 1,157
   placed actors roll (425 at 0.25, 556 at 3/7, 127 at 2/3). Not covered:
-  a template actor a script places (`PlaceAtMe`) always spawns, and a
-  reference with an enable parent cannot be disabled by its script. A
+  a template actor a script places (`PlaceAtMe`) always spawns. A
   template on the void alone keeps the void actor and its check.
+  <a id="void-roll"></a>*The roll kills and deletes (2026-12-26, #409, not
+  played).* It disabled the actor before, which went wrong four ways, read in
+  the 1.10.163 decompilation (`references/f4_decomp`):
+  - `Disable` refuses a reference with an enable parent (`DisableImpl`): 15
+    actors in FalloutNV, 4 of 4 in Lonesome Road, 4 in YUP, 52 of 56 in The
+    Living Desert were always there.
+  - On one that starts disabled it does nothing, so 127 FalloutNV actors
+    showed whenever a script enabled them.
+  - A respawn (`HandleActorReset`, `Resurrect`) clears death and the deleted
+    flag, never the disabled one, so a void actor stayed out for good.
+  - A reset starts the script again (`ResetAllBoundObjects`), so `OnInit`
+    and `OnReset` both rolled.
+
+  All 327 void entries are `VCrILikeOblivionChancedSpawns`, whose script kills
+  and destroys itself on load, so quests see it dead: `VERGSRadscorpion2REF`
+  counts as gone when dead or disabled. `KillSilent` and `Delete` give the
+  same: dead, never loaded (`Enable` queues no model for a deleted reference),
+  and back at the next respawn for a new roll. Both work on an actor that is
+  not loaded. The engine clears old corpses the same way. A script that enables
+  one logs "cannot enable a deleted object"; scripts enable 49 of the 1,157 by
+  name. The replacement groups (`VERT3BarkRep04` and on) enable the next one
+  only while it reads disabled, which a void one that started disabled still
+  does. A save made before keeps the actors already disabled.
 - **Scripts on bases** (finding 2): an NPC's or creature's FNV script is its
   base NPC_'s VMAD (its script chain's on a plain base, its own on a template
   actor without Use Script), as FNV keeps it on the base; an ACHR carries one
