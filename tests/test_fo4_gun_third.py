@@ -70,8 +70,8 @@ def test_third_person_entries_search_the_guns_folder_first():
     clips.written, clips.data_dir = [], None
     files = [(5, ['3', '1', '5', '2', 'Actors\\Character\\Animations\\Weapon\\Grip\\WPNIdleReady.hkx',
                   'Actors\\Character\\Animations\\Weapon\\Grip\\WPNReload.hkx'])]
-    clips._resolved, wrote = (lambda entry: files), {}
-    clips._anim_text = lambda entry, paths, f, moved: wrote.update(paths=paths, moved=moved)
+    clips.resolved, wrote = (lambda entry: files), {}
+    clips.file_data = lambda entry, paths, f, moved: wrote.update(paths=paths, moved=moved)
     entry = {'paths': ['Actors\\Character\\Animations\\Paired', 'Actors\\Character\\Animations\\Weapon\\Grip']}
     gun = SimpleNamespace(pose=None, stances={})
     out = clips._with_targets(gun, 'WeapX', entry, {}, ('Actors\\FNV\\Character\\Animations\\WeapX', {'wpnidleready'}))
@@ -85,9 +85,9 @@ def test_each_entry_finds_the_stride_made_from_its_own_vanilla_walk():
     folder, ahead of vanilla's; the gun's own folder is not used for it."""
     clips = G.GunClips.__new__(G.GunClips)
     walk = 'Actors\\Character\\Animations\\Weapon\\Pistol\\Player\\WPNWalkForwardReady.hkx'
-    clips._resolved = lambda entry: [(5, ['3', '1', '5', '1', walk])]
+    clips.resolved = lambda entry: [(5, ['3', '1', '5', '1', walk])]
     wrote = {}
-    clips._anim_text = lambda entry, paths, f, moved: wrote.update(moved=moved)
+    clips.file_data = lambda entry, paths, f, moved: wrote.update(moved=moved)
     ours = T.gun_folder('WeapX', walk.rsplit('\\', 1)[0])
     entry = {'paths': ['Actors\\Character\\Animations\\Weapon\\Pistol\\Player']}
     gun = SimpleNamespace(pose=None, stances={})

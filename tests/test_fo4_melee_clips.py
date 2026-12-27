@@ -5,11 +5,16 @@ import struct
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from external.pynifly_hkx.anim_fo4 import AnimationData, TrackData, write_fo4_animation
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.havok import melee_clips as MC
+from fo4_import.havok.anim_offsets import motion
 from fo4_import.havok.melee_clips import (ANIMS, SPEC_1HM, SPEC_2HM, SPEC_H2H, SPEC_H2H_3, SPEC_H2H_5, insert_folders,
                                           over_aim, planned_names, traded)
+from fo4_import.rig.assets import patch_motion, travel_as
 from fo4_import.spike.melee_anims import KEYWORD_SITE, UNARMED_HUMAN, MeleeAnims, spec_of, swings
 from fo4_import.spike.mutant_subgraphs import keyword_classes
 from record_convert.base.plugin_reader import first_sub, walk
@@ -164,3 +169,44 @@ def test_a_swing_without_fingers_keeps_the_aims_grip():
     assert made['Hand'] is clip.tracks[0] and len(clip.tracks) == 1
     assert made['Finger'].translations[:, 0].tolist() == [7, 7, 7, 7] and made['Finger'].rotations is None
     assert len(aim.tracks[1].translations) == 2
+
+
+def _written(path, frames: int):
+    """A still one-bone clip of `frames` at 30 fps, written to `path`; the path."""
+    track = TrackData(translations=[[0.0] * 3] * frames, rotations=[[0.0, 0.0, 0.0, 1.0]] * frames, scales=[[1.0] * 3] * frames)
+    write_fo4_animation(str(path), AnimationData(duration=(frames - 1) / 30, num_frames=frames, num_tracks=1,
+                                                 bone_names=['Root'], tracks=[track], original_skeleton_name='Root'))
+    return path
+
+
+def test_a_clip_travels_as_the_vanilla_clip_it_was_made_over(tmp_path):
+    """travel_as() copies the root motion by share of the clip's length: ours may have another frame count."""
+    vanilla, ours = _written(tmp_path / 'v.hkx', 3), _written(tmp_path / 'o.hkx', 5)
+    patch_motion(vanilla, [(0.0, 0.0, 0.0, 0.0), (0.0, 100.0, 0.0, 0.0), (0.0, 240.0, 0.0, 1.5)])
+    travel_as(ours, vanilla.read_bytes())
+    samples = motion(ours.read_bytes()).samples
+    assert [s[1] for s in samples] == [0.0, 50.0, 100.0, 170.0, 240.0] and samples[-1][3] == 1.5
+
+
+@pytest.mark.parametrize('camera, travelled, body', [(None, 90.0, 0.0), ((0, 'Camera'), 0.0, 90.0)])
+def test_a_swing_carries_its_actor_by_root_motion_in_third_person(tmp_path, monkeypatch, camera, travelled, body):
+    """What FNV's Bip01 travels leaves the body for the clip's root motion; first person's clips have none."""
+    clip = _clip(4, Hand=0)
+    clip.tracks.append(BoneTrack(bone='Bip01', translations=np.array([(0.0, 30.0 * f, 0.0) for f in range(4)])))
+    seen = []
+
+    def retarget(moved):
+        """The body as far as Bip01 still carries it."""
+        seen.append(next((float(np.ptp(t.translations[:, 1])) for t in moved.tracks if t.bone == 'Bip01'), 0.0))
+        still = np.zeros((4, 3))
+        return DecodedClip(name='c', duration=0.1, cycle_type=2, frequency=1.0, times=clip.times, text_keys=[],
+                           tracks=[BoneTrack(bone='COM', translations=still, rotations=np.tile([1.0, 0, 0, 0], (4, 1)))])
+
+    rig = SimpleNamespace(view=SimpleNamespace(camera=camera), dst=SimpleNamespace(names=['COM'], index={'COM': 0}),
+                          pose={'COM': ((0.0,) * 3, (1.0, 0.0, 0.0, 0.0), 1.0)}, retarget=retarget)
+    monkeypatch.setattr(MC, 'decoded', lambda path: [clip])
+    monkeypatch.setattr(MC, 'animation', lambda raw: SimpleNamespace(annotations=[], duration=0.1))
+    for name in ('share_twist', 'fill_from', 'continuous'):
+        monkeypatch.setattr(MC, name, lambda *args: None)
+    samples = motion(MC.swing(rig, tmp_path / 'a.kf', tmp_path / 'b.kf', b'', tmp_path / 'out.hkx')).samples
+    assert (float(samples[-1][1]), seen) == (travelled, [body])

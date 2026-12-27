@@ -509,6 +509,27 @@ After the play test:
     and without this the hands opened on the shaft in every swing. It also
     gives the third-person `1hmblockidle` and `1hmrecoil` their fingers and the
     first-person one-handed block, equip and unequip their left arm.
+  - <a id="travel"></a>**Travel
+    ([#483](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/483), not
+    played as built).** Fallout 4 carries a person by the clip's root motion
+    (its reference frame) and predicts a melee approach from the same keys in
+    AnimationOffsets. The clip writer leaves the frame zero, so people with our
+    melee clips ran on the spot: put 150 units from the player, they stayed at
+    150 and never swung with New Vegas's bat or bare fists, and closed in and
+    hit with Fallout 4's bat. Vanilla's travel put into the 171 stride clips
+    and the 242 offsets files that name them, as loose files, made them close
+    in and swing in 4 of 4 tries. So:
+    - A stride takes the vanilla clip's travel, whose legs it has
+      (`rig/assets.travel_as`): `2HM\RunForward` 0 to 240 units.
+    - A whole FNV pose takes FNV's own, `Bip01`'s (`rooted`, as idles do).
+      Before, a forward power attack slid the body 281 units inside the clip
+      while its owner stood still, and snapped back at its end.
+    - First person keeps none, as vanilla's clips there have no frame.
+    - Guns: strides and the vanilla clips posed on our gun (throws) take
+      vanilla's (`GUN_CLIPS_VERSION` 13). People with our guns moved without
+      it; their predicted movement was zero. The other gun slots travel
+      nowhere in vanilla (2.6 units at most, the Flare Gun's unused bolt clip
+      apart).
   - A creature's modelless gear, whose record is
     [written for scripts](fo4_weapon_routes_plan.md#creature-gear), keeps FO4's keyword.
     The four Rippers (1HM, AttackAnim 80) keep FO4's clips. Weapons whose

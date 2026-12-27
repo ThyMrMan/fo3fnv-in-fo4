@@ -16,8 +16,10 @@ import numpy as np
 
 from asset_convert.havok.hkx_anim import clip_to_animation_data
 from asset_convert.havok.hkx_skeleton import BONE_RENAMES, Bone, load_skeleton_bones, mat33_to_quat_xyzw
-from external.pynifly_hkx.anim_fo4 import BonePose, Skeleton, write_fo4_animation, write_fo4_skeleton
+from external.pynifly_hkx.anim_fo4 import (BonePose, Skeleton, fo4_animation_header, write_fo4_animation,
+                                          write_fo4_skeleton)
 from fo4_import.havok import packfile
+from fo4_import.havok.anim_offsets import motion as root_motion
 from fo4_import.havok.kf_cache import HOLD, REPEAT, RUN, layered
 from fo4_import.nif import convert_static as CS
 from fo4_import.nif import file as F
@@ -147,6 +149,17 @@ def patch_motion(path: Path, samples: list) -> None:
     for i, s in enumerate(samples):
         struct.pack_into('<4f', data, pf.base + at + 16 * i, *s)
     path.write_bytes(bytes(data))
+
+
+def travel_as(path: Path, vanilla: bytes) -> None:
+    """Give our clip at `path`, made over vanilla clip `vanilla`, that clip's root motion, by share of its length.
+    See: docs/fork/fo4_combat_feel.md#travel
+    """
+    theirs = np.array(root_motion(vanilla).samples, float)
+    if len(theirs) < 2:
+        return
+    at = np.linspace(0.0, len(theirs) - 1, fo4_animation_header(path.read_bytes()).num_frames)
+    patch_motion(path, np.stack([np.interp(at, range(len(theirs)), way) for way in theirs.T], axis=1).tolist())
 
 
 def base_of(role: str, clips) -> str:
