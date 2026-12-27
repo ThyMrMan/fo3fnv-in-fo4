@@ -1,6 +1,6 @@
 # Autumn Leaves (AutumnLeaves.esp): Hypatia's library, its robot James and its filled bookcases.
-# A bookcase is one static collection in New Vegas; the converter splits it into a shelf and 65-100 books, and
-# `{AutumnLeaves.esp:ID}` of a collection finds its first part. The picture shows whether the shelves are full.
+# A bookcase is one static collection of a shelf and 65-100 books, placed whole (fo4_pipeline.md#whole-collections).
+# The picture shows whether the shelves are full.
 # HasLoaded3D is also 1 for the red "missing mesh" marker, so the picture is what shows the right model.
 case mod_autumn_leaves
 run coc FNV_GSDocMitchellHouse

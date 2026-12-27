@@ -62,21 +62,21 @@
     {
       "name": "JSawyer",
       "plugin": "JSawyer Ultimate.esp",
-      "mod_dir": "F3NV - JSawyer Ultimate",
+      "mod_dir": "F3NV FNV - JSawyer Ultimate",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/01_jsawyer.f4test"
     },
     {
       "name": "NVWillow",
       "plugin": "NVWillow.esp",
-      "mod_dir": "F3NV - NVWillow",
+      "mod_dir": "F3NV FNV - NVWillow",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/02_nvwillow.f4test"
     },
     {
       "name": "AutumnLeaves",
       "plugin": "AutumnLeaves.esp",
-      "mod_dir": "F3NV - AutumnLeaves",
+      "mod_dir": "F3NV FNV - AutumnLeaves",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/03_autumn_leaves.f4test"
     },
@@ -89,28 +89,28 @@
     {
       "name": "NVBounties1",
       "plugin": "NewVegasBounties.esp",
-      "mod_dir": "F3NV - NewVegasBounties",
+      "mod_dir": "F3NV FNV - NewVegasBounties",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/06_bounties1.f4test"
     },
     {
       "name": "NVBounties2",
       "plugin": "NewVegasBountiesII.esp",
-      "mod_dir": "F3NV - NewVegasBountiesII",
+      "mod_dir": "F3NV FNV - NewVegasBountiesII",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/07_bounties2.f4test"
     },
     {
       "name": "Russell",
       "plugin": "Russell.esp",
-      "mod_dir": "F3NV - Russell",
+      "mod_dir": "F3NV FNV - Russell",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/04_russell.f4test"
     },
     {
       "name": "NewMillenia",
       "plugin": "Weapons.of.the.New.Millenia.esm",
-      "mod_dir": "F3NV - Weapons.of.the.New.Millenia",
+      "mod_dir": "F3NV FNV - Weapons.of.the.New.Millenia",
       "profile_enabled": false,
       "story": "tests/story/zz_new_mods/05_new_millenia_guns.f4test"
     }

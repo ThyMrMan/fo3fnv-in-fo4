@@ -120,11 +120,13 @@ def test_a_dlcs_made_ids_are_kept_under_its_own_index(tmp_path):
 
 
 def test_a_static_collection_is_found_as_its_first_part(tmp_path):
-    """A placed SCOL is built as its parts, on made ids: Autumn Leaves' bookcase 0100A7FA is its first book."""
+    """A placed SCOL built as its parts, on made ids, is found as the first one; one placed whole keeps its own."""
     ledger = Ledger(None)
     for index, fid in enumerate((0x6A1111, 0x6A2222)):
         ledger.put(ID, 'FNV SCOL part', ('0100A7FA', index), fid)
     assert M.local_id(tmp_path / 'AutumnLeaves.esp', ledger, 0x0100A7FA) == 0x6A1111
+    (tmp_path / 'AutumnLeaves.esp').write_bytes(b'TES4' + bytes(20))
+    assert M.local_id(tmp_path / 'AutumnLeaves.esp', ledger, 0x0100A7FB) == 0xA7FB
 
 
 def test_a_guns_mod_slot_names_its_object_mod(tmp_path):
