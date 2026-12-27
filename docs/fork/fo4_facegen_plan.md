@@ -1827,6 +1827,39 @@ workers (`facegen_skin.workers`):
 Since run: the stage is the only faces route in every release build from
 2026-11-24 on.
 
+#### <a id="slider-places"></a>Sliders rounded before they are written (2026-12-27, issue 376)
+
+`slider_fit.as_stored` rounds a fit's sculpt values and preset weights to
+`PLACES` (4) decimals, zero unsigned. The records stage's `fit` and the faces
+stage's `refit` both go through it. Before, only `fit` rounded: the refit
+wrote the solver's own last bits, so running the stage again on New Vegas
+moved 106 of the people Goodies.esp reads, and 16 finished plugins counted as
+stale.
+
+- **What moved:** controls whose true answer is 0. The solver leaves a
+  remainder around 1e-17 there, and FMRS (32-bit floats) keeps it, sign and
+  all. The same last bits on a value like 0.3 vanish in the 32-bit float.
+- **What moves them:** the arithmetic BLAS uses. Refitted from the as-built
+  FalloutNV.esm at one thread, 540 sampled people match the shipped plugin to
+  the byte, and 100 of them do so again in reverse order. OpenBLAS's Haswell
+  kernel (another CPU's) changes the FMRS of 66 of 100 people, by at most
+  6.4e-16; 16 threads change 2 of 540, by at most 1.1e-13. Which condition
+  changed in the run that was reported is not known.
+- **With the rounding,** 100 people's sliders, records, first and second heads
+  are byte-equal at 1 thread, 16 threads and under the Haswell kernel.
+- **Not covered: another CPU's kernel moves the skin.** Under the Haswell
+  kernel the skin tone (QNAM) of 6 of 6 people moves by about 2e-6 and some
+  texels of their face and rear head textures change. Rounding cannot hide a
+  gap that size. On one PC, 1 and 16 threads give the same skin files and tone
+  (6 people).
+- **What rounding costs:** over the 7,934 people with sliders in 19 built
+  plugins, no slider or weight changes by more than 0.00005, where the fit's
+  range is ±0.6, and no face vertex by more than 0.00008 game units. The
+  FaceGeom's own half-float step is 0.0078.
+- **Cached work:** `FIT_VERSION` stays, as `fit`'s results are the same. Every
+  refitted person's record changes once, so their second head and skin are
+  made again once; the first heads are kept.
+
 #### <a id="second-pass"></a>The second head pass draws meshes only (2026-11-12)
 
 The faces stage draws every head (2,382 in the 2026-11-12 run), refits the
@@ -2140,6 +2173,15 @@ one had neither:
   redrew 173 of 212. Those faces now go last in each worker.
 
 With the registry left out, none of 1,186 sampled entries is stale.
+
+**The builds' own cache files (2026-12-27, issue 376).** Identities kept on
+disk ([identity memo](fo4_build_speed.md#identity-memo), 2026-12-24) brought
+the same fault back: recording an entry's code reads `code_identity.json`,
+which every build rewrites, and 244 of 250 sampled entries listed it. The
+second New Vegas build kept none of its 2,045 skins.
+`facegen_skin_cache.read_inputs` now leaves out every file in the build's cache
+folder except the calibrated bases (`calibration.base_paths`), which a skin is
+drawn from. Entries that list the file stay usable.
 
 #### <a id="worker-memory"></a>Face workers' memory (2026-11-24)
 

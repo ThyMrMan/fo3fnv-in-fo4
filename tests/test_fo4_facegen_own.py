@@ -13,7 +13,7 @@ import numpy as np
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.face import facegeom, own_facegen
 from fo4_import.face.facegeom import Rec
-from fo4_import.pipeline import file_access, ran_code, work_cache
+from fo4_import.pipeline import code_identity, file_access, ran_code, work_cache
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.spike import facegen, facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
 from record_convert.base.writer import pack_subrecord
@@ -271,6 +271,44 @@ def test_a_mod_added_to_the_source_registry_keeps_the_skins(tmp_path, monkeypatc
     (export / 'head.egt').write_bytes(b'two')
     drawn = run(face)
     assert drawn[0] == 'faces skinned: 1 (0 from the work cache)' and 'head.egt)' in drawn[1]
+
+
+def _next_build(cache: Path, count: int) -> None:
+    """Build `count` rewrote `cache`'s identity file; no worker read it yet."""
+    (cache / code_identity.MEMO).write_text(f'build {count}', encoding='utf-8')
+    code_identity.identity.cache_clear()
+    code_identity._memo.cache_clear()
+
+
+def test_the_builds_own_cache_files_are_no_input_of_a_skin(tmp_path, monkeypatch):
+    """A skin is kept when a build rewrites code_identity.json, which recording its code read, also by an entry
+    listing that file (kept before this rule); a base it read in the same folder changing draws it again.
+
+    See: docs/fork/fo4_facegen_plan.md#skin-misses
+    """
+    run, cache = _skin_runs(tmp_path, monkeypatch), tmp_path / 'fo4_cache'
+    cache.mkdir()
+    base, face = cache / 'sculpt_basis_male.npz', facegen_skin.Face(0x800, 'a', False, False)
+    base.write_bytes(b'one')
+    (tmp_path / 'export' / 'sources.json').write_text('{}', encoding='utf-8')
+    (tmp_path / 'export' / 'head.egt').write_bytes(b'one')
+    monkeypatch.setattr(code_identity.data_paths, 'FO4_CACHE', cache)
+    monkeypatch.setattr(facegen_skin_cache.calibration, 'base_paths', lambda: [base])
+    monkeypatch.setattr(facegen_skin, 'skin_face', lambda face: (base.read_bytes(), _draw(face))[1])
+    kept, drawn = 'faces skinned: 1 (1 from the work cache)', 'faces skinned: 1 (0 from the work cache)'
+    with monkeypatch.context() as before:
+        before.setattr(facegen_skin_cache, 'read_inputs', sorted)
+        _next_build(cache, 1)
+        assert run(face)[0] == drawn
+        _next_build(cache, 2)
+        assert f'{code_identity.MEMO})' in run(face)[1]
+    _next_build(cache, 3)
+    assert run(face) == [kept]
+    base.write_bytes(b'two')
+    again = run(face)
+    assert again[0] == drawn and f'{base.name})' in again[1]
+    _next_build(cache, 4)
+    assert run(face) == [kept]
 
 
 def test_code_only_a_face_set_runs_leaves_the_other_skins(tmp_path, monkeypatch):

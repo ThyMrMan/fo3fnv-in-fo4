@@ -103,6 +103,11 @@ def saved(path: Path, **arrays) -> Path:
 MEASURES = ((sculpt, measure_sculpt), (presets, measure_presets), (tint, measure_tints))
 
 
+def base_paths() -> list:
+    """The cache file of every base, both sexes."""
+    return [base.basis_path(female) for base, _ in MEASURES for female in (False, True)]
+
+
 def missing() -> list:
     """[(measure, female)] of every base not yet cached."""
     return [(measure, female) for female in (False, True) for base, measure in MEASURES
@@ -125,9 +130,8 @@ def main() -> None:
     ap.add_argument('--again', action='store_true', help='Measure every base again, not only the missing ones')
     args = ap.parse_args()
     if args.again:
-        for base, _ in MEASURES:
-            for female in (False, True):
-                base.basis_path(female).unlink(missing_ok=True)
+        for path in base_paths():
+            path.unlink(missing_ok=True)
     print('bases measured:', ensure())
 
 

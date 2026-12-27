@@ -72,6 +72,7 @@ def test_ensure_measures_only_the_missing_bases(tmp_path, monkeypatch):
     assert calibration.ensure(log=lambda line: None) == 5
     assert ('fo4_import.face.sculpt', False) not in made
     assert calibration.ensure(log=lambda line: None) == 0
+    assert sorted(calibration.base_paths()) == sorted(tmp_path.iterdir())
 
 
 @pytest.mark.skipif(not FALLOUT4_ESM.is_file(), reason='Fallout 4 is not installed here')

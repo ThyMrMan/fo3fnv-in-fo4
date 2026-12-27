@@ -7,7 +7,7 @@ See: docs/fork/fo4_facegen_plan.md#proportions
 
 import functools
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -110,17 +110,24 @@ def rms(values: np.ndarray) -> float:
     return float(np.sqrt((values ** 2).mean()))
 
 
+def as_stored(out: proportions.Fit) -> proportions.Fit:
+    """`out` as a record holds it: values and weights to PLACES, zero unsigned.
+    See: docs/fork/fo4_facegen_plan.md#slider-places
+    """
+    return replace(out, sculpt=np.round(out.sculpt, PLACES) + 0.0,
+                   presets=[(key, morph, round(float(weight), PLACES)) for key, morph, weight in out.presets])
+
+
 def fit(female: bool, fnv_head) -> tuple:
     """(FMRI/FMRS for every region, ((MSDK key, weight), ...), rms miss of the measures) of FNV head `fnv_head`,
-    values to PLACES."""
+    as_stored."""
     p = problem(female)
     goal = target(p, fnv_head)
-    out = proportions.unmaxed_fit(p.measures, p.basis, p.presets, goal)
-    picks = tuple((int(k), round(float(v), PLACES)) for k, _, v in out.presets)
-    morphs = sculpt.face_morphs(p.regions, np.round(out.sculpt, PLACES) + 0.0, all_regions=True)
-    return morphs, picks, rms(out.predicted - goal)
+    out = as_stored(proportions.unmaxed_fit(p.measures, p.basis, p.presets, goal))
+    picks = tuple((int(key), weight) for key, _, weight in out.presets)
+    return sculpt.face_morphs(p.regions, out.sculpt, all_regions=True), picks, rms(out.predicted - goal)
 
 
 def refit(p: Problem, aim: np.ndarray, keys) -> proportions.Fit:
-    """The unmaxed fit to `aim` on the record's preset slots `keys`."""
-    return proportions.unmaxed_fit(p.measures, p.basis, only(p, keys), aim)
+    """The unmaxed fit to `aim` on the record's preset slots `keys`, as_stored."""
+    return as_stored(proportions.unmaxed_fit(p.measures, p.basis, only(p, keys), aim))

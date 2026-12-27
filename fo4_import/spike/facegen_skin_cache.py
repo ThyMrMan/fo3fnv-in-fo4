@@ -19,9 +19,10 @@ from pathlib import Path
 
 import numpy as np
 
+from asset_convert import paths as data_paths
 from asset_convert.sources.source_registry import REGISTRY_NAME
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.face import own_facegen
+from fo4_import.face import calibration, own_facegen
 from fo4_import.pipeline import file_access, work_cache
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.spike import facegen_skin
@@ -46,16 +47,26 @@ def face_inputs(face: facegen_skin.Face) -> tuple:
             [hashlib.sha1(p.read_bytes()).hexdigest() if p.is_file() else None for p in files])
 
 
+def read_inputs(paths) -> list:
+    """The read files `paths` that are inputs of a face, sorted: not NO_INPUT, nor a file builds keep for themselves
+    in their cache folder (code_identity.json); the calibrated bases there are inputs.
+    See: docs/fork/fo4_facegen_plan.md#skin-misses
+    """
+    cache = os.path.normcase(os.path.abspath(data_paths.FO4_CACHE)) + os.sep
+    bases = {os.path.normcase(os.path.abspath(p)) for p in calibration.base_paths()}
+    return [p for p in sorted(paths) if not p.endswith(NO_INPUT) and (p in bases or not p.startswith(cache))]
+
+
 def outside(paths, src) -> dict:
-    """{path: SHA-1} of inputs `paths` outside `src`'s folders, game Data and temp."""
+    """{path: SHA-1} of read_inputs(`paths`) outside `src`'s folders, Data and temp."""
     folders = (*src.dirs, FALLOUT4_DIR / 'Data', tempfile.gettempdir())
     roots = tuple(os.path.normcase(os.path.abspath(d)) + os.sep for d in folders)
-    return {p: file_access.digest(p) for p in sorted(paths) if not p.startswith(roots) and not p.endswith(NO_INPUT)}
+    return {p: file_access.digest(p) for p in read_inputs(paths) if not p.startswith(roots)}
 
 
 def moved(files: dict) -> str:
     """The first of an entry's `files` that changed, as a miss reason; '' if none."""
-    path = next((p for p, was in files.items() if not p.endswith(NO_INPUT) and file_access.digest(p) != was), None)
+    path = next((p for p in read_inputs(files) if file_access.digest(p) != files[p]), None)
     return f'read file changed ({path})' if path else ''
 
 
