@@ -1341,15 +1341,15 @@ found it on the laptop (2026-11-17).
 On Fallout 4 the poll pass keeps running while a menu is open (`_menu_hold`
 is skipped for such a script), so `assemble._menu_gated` puts each merged body
 back on its own frames: a MenuMode body under `If TES4Polyfill.MenuFrame()`
-(`InMenuMode() || PlayerIsInDialogue()`, or a race menu skipped for FO4's
+(a menu open or the player in dialogue, `Busy()`, or a race menu skipped for FO4's
 character creation, [character creation](../fork/fo4_pipeline.md#character-creation)),
-a GameMode body under `!InMenuMode()`. Oblivion's Skyrim build keeps the merge.
+a GameMode body under `Busy() == 0`. Oblivion's Skyrim build keeps the merge.
 
 Dialogue is in the MenuMode test because FO3/FNV's dialogue is a menu (1009)
 and FO4's is not: FO3's `HD01QuestScript`/`HD02QuestScript` apply a Home
 Decor theme bought in the vendor's dialogue from MenuMode, while the player
-still talks. GameMode stays on during dialogue, as `_menu_hold` leaves it for
-every other script. Affected: 9 FO3 scripts and 8 FNV scripts, among them
+still talks. GameMode stops in dialogue too, as in
+every other script ([dialogue hold](../reference/fallout_script_timing.md#dialogue-hold)). Affected: 9 FO3 scripts and 8 FNV scripts, among them
 FNV's `VCG00ScriptNV`, whose MenuMode `setstage VCG00 0` ran on every
 GameMode pass before stage 5 when it was merged unguarded.
 

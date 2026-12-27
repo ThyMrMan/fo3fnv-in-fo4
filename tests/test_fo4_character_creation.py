@@ -25,7 +25,7 @@ def test_a_polled_menumode_runs_on_menu_frames_and_gamemode_outside_them(monkeyp
     """MenuMode runs on menu frames (MenuFrame); GameMode outside menus."""
     out = fo4(monkeypatch, 'scn T\nshort b\nbegin MenuMode\n  set b to 1\nend\nbegin GameMode\n  set b to 2\nend\n')
     assert 'If TES4Polyfill.MenuFrame()' in out
-    assert 'If !TES4Polyfill.InMenuMode()' in out
+    assert 'If TES4Polyfill.Busy() == 0' in out
 
 
 def test_a_race_menu_close_also_takes_the_skipped_race_menu(monkeypatch):

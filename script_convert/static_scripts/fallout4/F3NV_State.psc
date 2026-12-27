@@ -31,9 +31,12 @@ Float CheckedAt = -1.0
 Bool Held
 
 Function Talked(ObjectReference akSpeaker)
-  {A line in the player's dialogue began, said by akSpeaker; StillTalking asks again.}
+  {A line in the player's dialogue began, said by akSpeaker; StillTalking asks again, and the F3NV plugin (version 21 and up) is told after Talker is set.}
   Talker = akSpeaker
   CheckedAt = -1.0
+  If F4SE.GetPluginVersion("F3NV") >= 21
+    F3NV_Busy.Talk(akSpeaker)
+  EndIf
 EndFunction
 
 Bool Function StillTalking()

@@ -1,5 +1,5 @@
 # D47 (fo4_found_differences.md, issue 48): scripts pause during a conversation. FNV runs no GameMode block while the
-# dialogue menu is open (fallout_script_timing.md#menu-mode); ours hold every poll on TES4Polyfill.PlayerTalks()
+# dialogue menu is open (fallout_script_timing.md#menu-mode); ours hold every poll while TES4Polyfill.Busy() says so
 # (traced `held: dialogue`), and a poll resuming after a gap over 2 s counts one interval, not the gap
 # (assemble._elapsed_prologue).
 # The timer: VGenericTimer (QUST 168A86, built FNV_VGenericTimer, not Start Game Enabled, delay 0.1) runs
@@ -9,6 +9,10 @@
 # The case opens a talk with Trudy (ACHR 104C6D, beside the player in this save) first, then starts the quest and arms a
 # 15 s timer from the console during the talk, holds the talk 30 s, and leaves: the quest must still run at the talk's
 # end, and stop within the 15 s after it.
+# Eleven more short talks follow, because the hold was lost in about 1 talk in 4 (#48): a talk is two scenes (the
+# greeting, then the choices) about 0.1 s apart, and a poll asking between them took the talk for over, for good. So
+# one talk proves little; twelve miss a 1 in 4 fault 3 times in 100. Each arms a 2 s timer
+# while the greeting plays and looks 12 s later, when the choices are up.
 case talk_pause
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -29,4 +33,103 @@ check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 a 15 s quest timer has
 check bye | D47 control: the talk with Trudy closes
 check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 the timer still has its time left when the talk ends
 check until 40 GetQuestRunning FNV_VGenericTimer == 0 | D47 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 2 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 2 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 2: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 2 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 2 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 3 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 3 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 3: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 3 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 3 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 4 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 4 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 4: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 4 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 4 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 5 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 5 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 5: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 5 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 5 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 6 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 6 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 6: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 6 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 6 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 7 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 7 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 7: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 7 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 7 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 8 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 8 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 8: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 8 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 8 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 9 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 9 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 9: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 9 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 9 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 10 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 10 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 10: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 10 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 10 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 11 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 11 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 11: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 11 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 11 control: the timer fires once the talk is over
+check talk 30 {FalloutNV.esm:104C6D} | D47 talk 12 control: the talk with Trudy opens
+run startquest FNV_VGenericTimer
+run setpqv FNV_VGenericTimer fTimer 2
+run setpqv FNV_VGenericTimer nEvent 1
+wait 12
+check menu 1 DialogueMenu | D47 talk 12 control: the talk is still open 12 s later
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 talk 12: a 2 s quest timer has not fired through 12 s of talk
+check bye | D47 talk 12 control: the talk closes
+check until 30 GetQuestRunning FNV_VGenericTimer == 0 | D47 talk 12 control: the timer fires once the talk is over
 end
