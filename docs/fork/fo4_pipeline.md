@@ -6904,22 +6904,37 @@ guard skips the assignment and the GameMode timer logs "Cannot call
 GetValue() on a None object" about every pass (1,112 in one Point Lookout
 run). FO3 runs scripts on disabled references ("Scripts will run on
 disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
-a call on an unset ref logs nothing (it does not stop the block:
-[below](#maybe-unset)). When the ref is
-enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
-FO3. Play is the same; only the log differed.
+the call logs nothing. When the ref is enabled, FO4's own OnLoad fires (FO4
+CK wiki), so `mySelf` is filled as in FO3.
 
-`load_set_refs.none_guards` now finds each `ref` variable that only OnLoad
-blocks assign. Outside OnLoad, a statement whose own expression calls
-through one (an `If`'s condition, an assignment, a command) is wrapped in
-`If <var>`, so it is skipped while the variable is None, as FO3 skips it.
-The guard covers the whole `If`, its body and else included; a call only in
-an `ElseIf` is left alone, since the guard would skip the branches before
-it. A guard is per statement: the statements after it still run, as they
-did before. It wraps 163 statements in 50 scripts: Fallout3.esm 6/18,
-FalloutNV.esm 9/22, Anchorage 9/29, Broken Steel 4/20, Point Lookout 3/6,
-The Pitt 1/1, Zeta 10/28, Dead Money 7/37, Old World Blues 1/2; none in
-Honest Hearts, Lonesome Road or the packs. Census of converted scripts
+<a id="unset-ref-engine"></a>**What FO3/FNV do with an unset ref** (#437; this
+page said until 2026-12-26 that the block stops, which is wrong). Read in
+`fnv_decomp` (`ScriptRunner::ParseOutput` 0x5e13a0, `RunScript` 0x5e0d20, the
+variable lookup 0x5ac4f0, `Script::GetValue` 0x5ac7a0) and in Fallout3.exe's own
+code (0x7b07c0, 0x786090). Only a named reference that is missing stops a script.
+Through an unset *variable*:
+
+- **a command runs on another object:** the one any copy of the script last
+  found in that variable, else the reference of the line before if that was a
+  command on one too, else the script's own object. Which one depends on play,
+  so we skip the command. Authors who expect a missing link test for it
+  (`MQ11FieldFXDaisyChainSCRIPT`: 36 of its 42 references have none);
+- **a value reads 0** and the condition goes on, `Else` included.
+
+`load_set_refs.none_guards` finds each `ref` variable that only OnLoad blocks
+assign. Outside OnLoad:
+
+- a command or an assignment that calls through one is wrapped in `If <var>`;
+- so is a whole `If` whose test fails when it reads 0 and that has no other
+  branch;
+- any other `If` keeps running, and its tests read 0 while the variable is
+  None: `(!ref || test)` when 0 passes, `(ref && test)` when it doesn't, both
+  spelled out when it depends on another variable. A test with no conversion
+  still drops out as a whole (`BinOp.guard`), never leaving a bare `ref`.
+
+It covers 50 scripts: Fallout3.esm 6, FalloutNV.esm 9, Anchorage 9, Broken
+Steel 4, Point Lookout 3, The Pitt 1, Zeta 10, Dead Money 7, Old World Blues 1;
+none in Honest Hearts, Lonesome Road or the packs. Census of converted scripts
 that set a ref only in a guarded OnLoad and call through it in the timer:
 32 (Fallout3.esm 4, FalloutNV.esm 5, Anchorage 5, Broken Steel 3, Dead Money
 3, Point Lookout 1, The Pitt 1, Zeta 10). Of their placed references whose
@@ -6933,14 +6948,16 @@ Hearts' `NVDLC02EncCodeHolderScript` and `NVDLC02EveCodeHolderScript` fill
 `rActor01` to `rActor09` for as many actors as the encounter has, and the
 clean-up disables all nine: 144 or 288 "Cannot call Disable() on a None
 object" lines, in 11 of 114 test runs. New Vegas is silent and runs the
-lines after it: `ScriptRunner::ParseOutput` stops the block only at an unknown
-reference that is not a variable (`scriptrunner.cpp`).
+lines after it ([above](#unset-ref-engine)).
 
 So a command called through a ref that the script assigns only inside an
 `If` or a loop, and that nothing before it has set or tested, is emitted
-inside `If <ref>`. Only commands: the call did nothing on None, so play is
-the same. A condition or an assignment reading through such a ref is left
-alone, since skipping it would change what runs. @@CENSUS@@
+inside `If <ref>`. The call did nothing on None, so play is the same. A
+condition or an assignment reading through such a ref is left as it was: a
+failed read already gives 0 in Papyrus, so only its log line is left. It covers 643 commands in 102
+scripts: FalloutNV.esm 94/15, Dead Money 39/3, Honest Hearts 60/5, Old World
+Blues 43/4, Lonesome Road 164/6, Fallout3.esm 69/20, Anchorage 11/5, The Pitt
+4/1, Broken Steel 57/16, Point Lookout 1/1, Zeta 101/26. Not played.
 
 The same sweep's other start-up error: a bare `Activate` with no action
 ref. The GECK's Activate uses the caller's own action ref, and "if the
