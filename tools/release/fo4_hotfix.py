@@ -22,11 +22,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from core.heavy_lock import hold_heavy_lock
+from fo4_import.base.install import file_masters
 from fo4_import.base.papyrus import header_dirs
-from fo4_import.base.build_files import all_moved_in
 from fo4_import.pipeline import replay_manifest
 from fo4_import.pipeline.build_plan import stamp_options
-from fo4_import.pipeline.build_steps import STAMP_SUFFIX, convert_scripts, stamp_path
+from fo4_import.pipeline.build_steps import convert_scripts, stamp_path
 from core.build_resources import profile_cores
 from fo4_import.spike.script import converted_prefix, stage_dir
 from fo4_import.spike.script_links import relink
@@ -51,12 +51,13 @@ def build_options(plugin: Path) -> dict:
     return {flag: values for flag, values in stamp_options(plugin).items() if flag in OPTIONS}
 
 
-def master_script_dirs(options: dict) -> list:
-    """The converted-script folders of the built masters in the build's --plugin-dirs (each from its stamp)."""
+def master_script_dirs(plugin: Path, options: dict) -> list:
+    """The converted-script folders of `plugin`'s masters built in its --plugin-dirs (each from its stamp), the
+    last loaded first: its copy of a script is the one the game runs."""
     dirs = []
-    for folder in options.get('--plugin-dirs', []):
-        for stamp in all_moved_in(ROOT / folder, '*.esm' + STAMP_SUFFIX):
-            dirs += [ROOT / d for d in build_options(ROOT / folder / stamp.name[:-len(STAMP_SUFFIX)])['--scripts']]
+    for name in reversed(file_masters(plugin)):
+        built = [ROOT / folder / name for folder in options.get('--plugin-dirs', [])]
+        dirs += [ROOT / d for p in built if stamp_path(p).is_file() for d in build_options(p).get('--scripts', [])][:1]
     return dirs
 
 
@@ -149,7 +150,7 @@ def main(argv=None) -> int:
         return 2
     if args.dry_run or not sources:
         return 0
-    imports = ';'.join([header_dirs(), *map(str, master_script_dirs(options)), str(stage_dir(data_dir))])
+    imports = ';'.join([header_dirs(), str(stage_dir(data_dir)), *map(str, master_script_dirs(args.plugin, options))])
     pex, failed, work = compile_changed(sources, imports)
     for name, errors in sorted(failed.items()):
         print(f'  {name} does not compile: {"; ".join(errors)}')
