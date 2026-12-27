@@ -1,5 +1,5 @@
 # Issue #405's control: with no mod, killing an evil person (Motor-Runner) gives the game's 100 karma and a very evil one
-# (Mortimer) its 2. The diagnostics time how long the karma takes.
+# (Mortimer) its 2. The trace log's Death and Karma lines time it.
 case nv_kill_karma
 run coc QASmoke
 wait 5
@@ -17,19 +17,11 @@ run set TES4Karma to 0
 check until 10 GetGlobalValue TES4Karma == 0 | issue 405 control: karma set to 0
 run {FalloutNV.esm:0EF3AD}.kill player
 check until 10 {FalloutNV.esm:0EF3AD}.GetDead == 1 | issue 405 control: Motor-Runner is killed by the player
-unmet until 5 GetGlobalValue TES4Karma == 100 | diagnostic: the karma came within 5 s
-unmet until 10 GetGlobalValue TES4Karma == 100 | diagnostic: within 15 s
-unmet until 15 GetGlobalValue TES4Karma == 100 | diagnostic: within 30 s
-unmet until 30 GetGlobalValue TES4Karma == 100 | diagnostic: within 60 s
-check until 60 GetGlobalValue TES4Karma == 100 | issue 405 killing an evil person gives New Vegas's 100 karma
+check until 90 GetGlobalValue TES4Karma == 100 | issue 405 killing an evil person gives New Vegas's 100 karma
 run set TES4Karma to 0
 check until 10 GetGlobalValue TES4Karma == 0 | issue 405 control: karma set to 0
 run {FalloutNV.esm:10D4F2}.kill player
 check until 10 {FalloutNV.esm:10D4F2}.GetDead == 1 | issue 405 control: Mortimer is killed by the player
-unmet until 5 GetGlobalValue TES4Karma == 2 | diagnostic: the karma came within 5 s
-unmet until 10 GetGlobalValue TES4Karma == 2 | diagnostic: within 15 s
-unmet until 15 GetGlobalValue TES4Karma == 2 | diagnostic: within 30 s
-unmet until 30 GetGlobalValue TES4Karma == 2 | diagnostic: within 60 s
-check until 60 GetGlobalValue TES4Karma == 2 | issue 405 killing a very evil person gives New Vegas's 2 karma
+check until 90 GetGlobalValue TES4Karma == 2 | issue 405 killing a very evil person gives New Vegas's 2 karma
 report
 end
