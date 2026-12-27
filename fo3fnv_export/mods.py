@@ -71,16 +71,23 @@ def _plugin_note(export_dir: str, name: str) -> str:
 #  Importing and removing
 # ---------------------------------------------------------------------------
 
-def import_source(source: str, export_dir: str, plugin_members: 'list | None', keep_archive: bool) -> int:
-    """Register one mod archive or folder and unpack it into its export folder; 1 when it cannot be read."""
-    if not os.path.exists(source):
-        print(f'ERROR: not found: {source}')
+def import_source(sources: list, export_dir: str, plugin_members: 'list | None', keep_archive: bool) -> int:
+    """Register one mod's archives or folders (several: its downloads in install order, a later one's files winning)
+    and unpack them into its export folder; 1 when one cannot be read."""
+    missing = [source for source in sources if not os.path.exists(source)]
+    if missing:
+        print(f'ERROR: not found: {", ".join(missing)}')
         return 1
     try:
-        manifest = mod_ingest.inspect(source)
-        _print_manifest(manifest)
-        results = mod_ingest.ingest(source, export_dir, plugin_members=plugin_members, keep_archive=keep_archive,
-                                    manifest=manifest)
+        manifests = [mod_ingest.inspect(source) for source in sources]
+        for manifest in manifests:
+            _print_manifest(manifest)
+        if len(sources) > 1:
+            results = mod_ingest.ingest_stack(sources, export_dir, plugin_members=plugin_members)
+        else:
+            manifest = mod_ingest.labeled(manifests[0], mod_ingest.own_label(manifests[0], export_dir))
+            results = mod_ingest.ingest(sources[0], export_dir, plugin_members=plugin_members,
+                                        keep_archive=keep_archive, manifest=manifest)
     except mod_ingest.IngestError as exc:
         print(f'ERROR: {exc}')
         return 1

@@ -116,6 +116,11 @@ Per spec, exactly two shapes:
 Shallowest `Data` wins, so a mod shipping `Docs\Data\` beside a real `Data\`
 resolves deterministically. Equal-depth ties are reported, never guessed —
 unless every tied folder is an installer sub-package, which is the case below.
+**A root that is already an installed mod wins over any `Data` below it:** a
+plugin or `.bsa` at the top, or a top-level `meshes`, `textures`, `sound`,
+`music` or `trees`. A mod manager's folder looks like that when the download
+also carried options in `<option>/Data` folders; two of about 200 Fallout 3
+downloads did, and the importer read an option instead of the installed files.
 Everything outside the payload root is ignored — readmes, screenshots,
 Elsweyr's `00 …ReadMe-Quests-Guide\`.
 
@@ -156,6 +161,29 @@ Measured on Tamriel Data (HD) (2.3 GB, 46,864 files): with the old exact-`Data`
 rule no root matched and the whole tree landed in `misc/00 Data Files/…`, where
 no asset stage could see it. Now it reads as 30,930 meshes, 9,246 textures,
 1,565 sound, 5,122 misc.
+
+#### <a id="several-downloads"></a>One mod in several downloads
+
+A patch or cleaned plugin that installs over a main file is part of the same
+mod, so all of them go into one import, in install order:
+
+    py -3.14 -m fo3fnv_export --import-mod <main file> <patch> [<patch> ...]
+
+`ingest_stack` unpacks each by its own layout, lays them over each other file by
+file (a later one wins), and imports the result as one mod named for the first.
+The entry's `stacked` lists the downloads; importing again reads them from there,
+so they have to stay where they were. In a Fallout 3 collection of about 200
+downloads, 30 plugins came in two or more downloads of which some held no
+assets: importing those alone gives a mod without its meshes.
+
+#### <a id="same-named-mods"></a>Two mods with one name
+
+A mod's export folder is named for the mod. When that name is taken by a mod
+with plugins and none of them is in the new one, the new one is called
+`<name> (<first plugin>)` (`own_label`): the New Vegas mod Goodies
+(`Goodies.esp`) and the Fallout 3 mod Goodies (`Goodies.esm`) would otherwise
+write over each other's meshes. A mod sharing a plugin with the folder is an
+update of it and keeps the name.
 
 ### 3.2 Nested archives
 
