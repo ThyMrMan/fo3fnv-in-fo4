@@ -20,6 +20,7 @@ from pathlib import Path
 from fo4_import.app import settings as app_settings
 from fo4_import.base.source_ids import is_master
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.script_hotfix import MOD_SUFFIX, hotfix_mod
 from tools.validate.fo4_mod_audit import audit_plugin, format_report
 
 #: Per-game mod test manifests.
@@ -27,8 +28,8 @@ MANIFESTS = {'fnv': ROOT / 'tests' / 'mods' / 'fnv_mods.json', 'fo3': ROOT / 'te
 #: MO2 profile files copied when bootstrapping a new mirrored mod profile from its base profile.
 BASE_PROFILE_FILES = ('archives.txt', 'fallout4.ini', 'fallout4custom.ini', 'fallout4prefs.ini', 'initweaks.ini',
                       'loadorder.txt', 'lockedorder.txt', 'modlist.txt', 'plugins.txt', 'settings.ini')
-#: High-priority mods that must remain at the top of modlist.txt (highest MO2 priority).
-TOP_MODS = ('F3NV - LOD', 'F3NV - Hotfix', 'F3NV - Fallout 3 Hotfix')
+#: The end of the names of the mods that must remain at the top of modlist.txt (highest MO2 priority).
+TOP_MODS = ('F3NV - LOD', MOD_SUFFIX)
 #: Tail plugins that must sit after converted mods in plugins.txt / loadorder.txt.
 TAIL_PLUGINS = ('F3NV - LOD.esp',)
 
@@ -96,13 +97,13 @@ def cmd_audit(args) -> int:
     """Run Tier 1 static `fo4_mod_audit` across all built manifest mods."""
     reports = []
     for manifest in load_manifests(args.game):
-        hotfix = args.mo2 / 'mods' / manifest['hotfix_mod']
-        extra = [hotfix] if hotfix.is_dir() else []
+        mods = args.mo2 / 'mods'
         for entry in select_mods(manifest, args.mod):
             path = plugin_path(args.mo2, entry)
             if not path.is_file():
                 continue
-            reports.append(audit_plugin(path, extra, strict=args.strict))
+            hotfixes = [mods / manifest['hotfix_mod'], hotfix_mod(mods, path)]
+            reports.append(audit_plugin(path, [mod for mod in hotfixes if mod.is_dir()], strict=args.strict))
     if args.json:
         print(json.dumps(reports, indent=2))
     else:
@@ -119,7 +120,8 @@ def cmd_hotfix(args) -> int:
             if not path.is_file():
                 print(f"SKIP {entry['name']}: {path} not built")
                 continue
-            cmd = [sys.executable, '-m', 'tools.release.fo4_hotfix', '--plugin', str(path)]
+            cmd = [sys.executable, '-m', 'tools.release.fo4_hotfix', '--plugin', str(path), '--mods',
+                   str(args.mo2 / 'mods')]
             if args.dry_run:
                 cmd.append('--dry-run')
             print(f"--- hotfix {entry['plugin']} ---", flush=True)
@@ -165,7 +167,7 @@ def _insert_modlist(lines: list, mod_names: list) -> list:
         return out
     insert_at = 0
     for i, line in enumerate(out):
-        if line.startswith('#') or (line and line[0] in '+-' and line[1:].strip() in TOP_MODS):
+        if line.startswith('#') or (line and line[0] in '+-' and line[1:].strip().endswith(TOP_MODS)):
             insert_at = i + 1
         elif insert_at:
             break

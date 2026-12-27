@@ -10832,7 +10832,7 @@ the 2026-11-09 build: 46,886 files, 2.29 GB (26,820 AnimTextData `.txt`,
   same way: `DLCCoast - Main.ba2` holds 830 `.pex`, `DLCNukaWorld` 908,
   `DLCRobot` 483, each Creation Club `- Main.ba2` its own, and the base
   game's 7,875 are in `Fallout4 - Misc.ba2`. Hotfixes still win:
-  `fo4_hotfix` writes loose `.pex` into the separate `F3NV - Hotfix` mod,
+  `fo4_hotfix` writes loose `.pex` into a separate hotfix mod,
   and a loose file beats an archived one; the deploy clears a hotfix older
   than the build as before ([clearing](fo4_hotfix.md#clearing)). The
   compiler reads the loose `.pex` of its own output folder
