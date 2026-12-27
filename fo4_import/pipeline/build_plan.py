@@ -518,20 +518,29 @@ def build_module(plugin: Path) -> str:
     return (kept.get('command') or RUN).split()[0]
 
 
+def folders_read(plugin: Path, masters: list, dirs: list) -> list:
+    """The folders of `masters` none of `dirs` holds; no gone or scratch master.
+    See: docs/fork/fo4_plugin_layout.md#plan-dependents
+    """
+    real = [m for m in map(Path, masters) if m.is_file() and (_scratch(plugin) or not _scratch(m))]
+    return list(dict.fromkeys(m.parent for m in real if not any((Path(d) / m.name).is_file() for d in dirs)))
+
+
 def build_argv(plugin: Path, dirs: list) -> list:
     """`plugin`'s last build arguments (its inputs record, else its stamp), retargeted to its own folder and to the
-    masters in `dirs` as its build module (build_module) takes them.
+    masters in `dirs`, then in folders_read, as its build module (build_module) takes them.
     See: docs/fork/fo4_plugin_layout.md#replay
     """
-    path = inputs_path(plugin)
+    path, read = inputs_path(plugin), []
     if path.is_file():
-        argv = _inputs(path, path.stat().st_mtime_ns)['argv']
+        kept = _inputs(path, path.stat().st_mtime_ns)
+        argv, read = kept['argv'], kept['masters']['paths'].get('plugin', [])
     else:
         kept = json.loads(stamp_path(plugin).read_text(encoding='utf-8'))
         argv = kept.get('argv') or stamp_argv(kept['command'])
     if build_module(plugin) == OVERLAY:
         return retarget_overlay(argv, plugin, header_masters(plugin, dirs))
-    return retarget(argv, plugin, dirs)
+    return retarget(argv, plugin, [*dirs, *folders_read(plugin, read, dirs)])
 
 
 def in_root(root: Path, value: str) -> str:

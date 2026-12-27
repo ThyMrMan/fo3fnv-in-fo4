@@ -1817,6 +1817,9 @@ decides.
   folders beside those named whose last build read one as a master,
   directly or through another (`with_dependents`); `--only` plans the named
   ones alone (the chain passes it, as it leaves The Frontier out on purpose).
+  A master that is not planned is read from the folder the last build read it
+  in, whatever profile Mod Organizer has selected
+  ([#472](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/472)).
   Which dependent is rebuilt is decided per record: a dependent's build logs
   the SHA-1 of every master record it wrote (its overrides, and the master
   records it reached and dropped as unchanged), and after the master's
@@ -1867,7 +1870,7 @@ decides.
   built over and over from 04:30 to 06:20. Now:
   - `retarget` points `--out` and `--data` at the plugin's own folder;
   - `--plugin-dirs` names the folders of the plugin's masters among those
-    planned (the scratch commands named a stale `temp/profile_data` base);
+    planned, then of the others where the last build read them (the scratch commands named a stale `temp/profile_data` base);
   - the stamp keeps `argv` as a list, and an old stamp's space-joined
     command is split back with mod-folder spaces kept (`stamp_argv`);
   - a plugin still needing a build after its own build stops the run
