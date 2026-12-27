@@ -12,6 +12,7 @@ See: docs/fork/fo4_spikes.md#spike-2-collision
 import struct
 from bisect import bisect_right
 from itertools import accumulate
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -21,6 +22,7 @@ from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.nif import fnv_file
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.file import NifFile
+from fo4_import.nif.hknp_convex import box_corners
 from fo4_import.nif.stairs import stairs
 
 apply_patches()
@@ -36,6 +38,8 @@ MESH_RADIUS = 0.01
 MESH_SHAPES = frozenset({'bhkMoppBvTreeShape', 'bhkPackedNiTriStripsShape', 'bhkNiTriStripsShape'})
 #: Convex FNV shapes a bhkRigidBodyT's transform is moved onto, as a bhkConvexTransformShape.
 CONVEX_SHAPES = frozenset({'bhkBoxShape', 'bhkSphereShape', 'bhkCapsuleShape', 'bhkConvexVerticesShape'})
+#: The convex ones one_body turns into triangles.
+SOLIDS = frozenset({'bhkBoxShape', 'bhkConvexVerticesShape'})
 #: bhkNiCollisionObject flags every post-FO3 game adds: SYNC_ON_UPDATE.
 SYNC_ON_UPDATE = 0x80
 #: FNV collision layers past 28 whose FO4 number differs (same names; 0-28 match).
@@ -85,6 +89,8 @@ CHARCONTROLLER = 30
 CONTROLLER_RADII = (('CharacterController', 0.8), ('CharacterBumper', 1.2))
 #: An empty hkWorldObjectCinfo::Property (data, size, capacity and flags).
 EMPTY_PROPERTY = struct.pack('<3I', 0, 0, 0x80000000)
+#: A merged static collection with this many bodies, all still, gets them as one on its root (one_piece).
+CROWD = 50
 #: A phantom's identity transform (its shape carries any offset).
 IDENTITY_44 = struct.pack('<16f', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
 #: FNV's water collision layer: placeable water's phantoms, converted on their own (fo4_pipeline.md#placeable-water).
@@ -128,7 +134,7 @@ def triangle_materials(shape, n: int) -> list:
 
 
 def motion_system(body) -> 'int | None':
-    """FNV `body`'s motion system, fixed for a value Havok does not define; None for a phantom.
+    """FNV `body`'s motion system, an undefined one fixed; None: a phantom.
     See: docs/fork/fo4_pipeline.md#undefined-motion
     """
     motion = getattr(body, 'motion_system', None)
@@ -451,6 +457,51 @@ def mesh_collision(nif: NifFile, target: int, tris: list, materials: list, templ
     shape = blocks.mesh(soup, materials, havok_filter(template.body.havok_col_filter))
     body = _body_block(blocks, shape, template.body, True)
     return blocks.add('bhkCollisionObject', struct.pack('<iHi', target, template.flags | SYNC_ON_UPDATE, body))
+
+
+def one_piece(path: str, bodies: list) -> bool:
+    """Whether the FNV mesh at `path`, its collision `bodies` [(collision object, node)], is a merged static collection
+    of CROWD or more, all still and of meshes, boxes and hulls.
+    See: docs/fork/fo4_pipeline.md#whole-collections
+    """
+    return ('scol' in map(str.lower, Path(path).parts) and len(bodies) >= CROWD
+            and all(motion_system(co.body) in STILL_MOTIONS for co, _ in bodies)
+            and all(is_mesh(co.body.shape) or type(co.body.shape).__name__ in SOLIDS for co, _ in bodies))
+
+
+def rigid_bodies(fnv_root) -> list:
+    """[(collision object, node)] of FNV `fnv_root`'s rigid bodies."""
+    owned = ((getattr(node, 'collision_object', None), node) for node in fnv_root.tree())
+    return [(co, node) for co, node in owned
+            if co is not None and type(getattr(co, 'body', None)).__name__.startswith('bhkRigidBody')]
+
+
+def one_body(nif: NifFile, fnv_root, bodies: list) -> int:
+    """A collision object for the FO4 root: every triangle of `bodies` (one_piece) in one mesh, both sides, on the
+    first one's settings; its index. A box or hull carries its node's scale already, a mesh does not.
+    See: docs/fork/fo4_pipeline.md#whole-collections
+    """
+    tris, materials = [], []
+    for co, node in bodies:
+        place, turn, scale = node_transform(node, fnv_root)
+        soup = _mesh_soup(co.body, node, fnv_root, scale, False) if is_mesh(co.body.shape) else _hull_soup(co.body)
+        if soup is None:
+            continue
+        tris += (np.array(soup[0]) * GAME_PER_HAVOK @ np.array(turn).reshape(3, 3).T + place).tolist()
+        materials += soup[1]
+    return mesh_collision(nif, 0, *both_sides((tris, materials), bodies[0][0].body), bodies[0][0])
+
+
+def _hull_soup(body) -> tuple:
+    """(triangles in FO4 Havok units, wound at random; their materials) around FNV `body`'s box or convex shape."""
+    shape = body.shape
+    points = (box_corners(_vec(shape.dimensions, 3)) if hasattr(shape, 'dimensions')
+              else np.array([_vec(v, 3) for v in shape.vertices]))
+    if type(body).__name__ == 'bhkRigidBodyT':
+        q = body.rotation
+        points = points @ _rotation(q.x, q.y, q.z, q.w).T + _vec(body.translation, 3)
+    faces = points[ConvexHull(points).simplices]
+    return faces, [material(shape.material.material)] * len(faces)
 
 
 def convex_collision(nif: NifFile, target: int, points: np.ndarray, template) -> int:
