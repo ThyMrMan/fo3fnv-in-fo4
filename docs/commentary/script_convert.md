@@ -689,6 +689,28 @@ too: `GetBaseObject() ==` was compared with the placed actor, never equal.
 Inventory types (ARMO/WEAP/…) stay excluded even with a lone world placement:
 their properties mean the BASE (AddItem/RemoveItem), never that placement.
 
+### <a id="plain-reference-types"></a>A link to a placed reference is plain unless it needs the script
+
+**Code:** `script_convert/plain_refs.py`, applied where `pipeline.py` writes each script. Fallout 4 only.
+
+Fallout 4 fills a property only with an object of the declared type. A link declared as the script its object runs
+is refused (`cannot be bound because ... is not the right type`) once a mod gives that object another script. FO3 and
+FNV link by record, whatever script it runs. YUP broke four links this way ([#416](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/416)):
+
+| Link | Why the script differs with YUP |
+|---|---|
+| `VendorContainerTorresREF` | YUP takes the container's script off |
+| `VMS18WhiteGloveMember6REF`, `VMS18WhiteGloveMember9REF` | YUP sets Use Script, so they run their template's |
+| `NVDLC01HoloDealer01` | YUP gives the hologram the blackjack table's script |
+
+So a link to a placed reference is declared `Actor` or `ObjectReference`, whichever its record is. It keeps the
+script's type only where the script reads or sets one of that script's variables, or calls an event or a `TES4`
+function on it. Quests keep their type. The record fills the same form either way, so a
+[script hotfix](../fork/fo4_hotfix.md#needs-a-build) can ship it.
+
+**Still open:** a link that needs a variable, when the mod's new script has a variable of the same name.
+Better Brotherhood does this to the Hidden Valley bunker's explosion trigger.
+
 ### <a id="generated-script-types"></a>🔴 A generated script type is recognized by PREFIX, and the prefix is per-game
 
 **`is_generated_script_type()` in `script_convert/constants.py` is the ONLY way

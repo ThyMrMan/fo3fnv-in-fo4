@@ -64,6 +64,16 @@ def test_a_property_a_record_would_fill_needs_a_build(tmp_path):
     assert reasons == ['Q: property doc (objectreference) retyped', 'Q: property pipboy (armor) added']
 
 
+def test_a_link_made_plain_ships_without_a_build(tmp_path):
+    """A record's link fits once its type goes from the object's script to a plain one, not the other way."""
+    plain, typed = tmp_path / 'plain', tmp_path / 'typed'
+    for folder, kind in ((plain, 'ObjectReference'), (typed, 'FALLOUTNV_ChestSCRIPT')):
+        folder.mkdir()
+        (folder / 'Q.psc').write_text(f'ScriptName Q extends Quest\n{kind} Property ChestREF Auto Const\n')
+    assert fo4_hotfix.needs_build([plain / 'Q.psc'], typed) == []
+    assert fo4_hotfix.needs_build([typed / 'Q.psc'], plain) == ['Q: property chestref (falloutnv_chestscript) retyped']
+
+
 def test_each_source_game_has_its_own_hotfix_mod(tmp_path):
     """A Fallout 3 build's hotfix goes to FO3's mod, a New Vegas build's (or one with no stamp) to FNV's."""
     mods = tmp_path / 'mods'

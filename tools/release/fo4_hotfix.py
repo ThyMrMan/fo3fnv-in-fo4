@@ -42,6 +42,9 @@ VALUE_TYPES = frozenset({'int', 'float', 'bool', 'string', 'var'})
 #: `<type> Property <name>`, then whether an `=` default follows on the line.
 PROPERTY = re.compile(r'^\s*([\w:\[\]]+)\s+Property\s+(\w+)([^\n;]*)', re.IGNORECASE | re.MULTILINE)
 
+#: A property type naming a converted script (lower case), and the plain types plain_refs gives such a link instead.
+CONVERTED, PLAIN = re.compile(r'fallout(?:nv|3)_\w+'), frozenset({'actor', 'objectreference'})
+
 
 def build_options(plugin: Path) -> dict:
     """{option: [values]} of OPTIONS in `plugin`'s build stamp command."""
@@ -79,9 +82,14 @@ def filled_properties(text: str) -> dict:
             if (kind.lower().rstrip('[]') not in VALUE_TYPES or 'const' in rest.lower().split()) and '=' not in rest}
 
 
+def same_fill(old: str, new: str) -> bool:
+    """Whether a form filled for type `old` fits `new`: a script type made plain does."""
+    return old == new or bool(CONVERTED.fullmatch(old) and new in PLAIN)
+
+
 def needs_build(sources: list, stage: Path) -> list:
     """Why changed `sources` need a build instead: each property a record could fill, added or retyped against
-    the staged copy (the built plugin fills none of them, so the script would see None)."""
+    the staged copy (the built plugin fills none of them, so the script would see None), unless same_fill."""
     reasons = []
     for path in sources:
         staged = stage / path.name
@@ -90,7 +98,7 @@ def needs_build(sources: list, stage: Path) -> list:
         old = filled_properties(staged.read_text(encoding='utf-8', errors='replace'))
         new = filled_properties(path.read_text(encoding='utf-8', errors='replace'))
         reasons += [f'{path.stem}: property {name} ({kind}) {"retyped" if name in old else "added"}'
-                    for name, kind in sorted(new.items()) if old.get(name) != kind]
+                    for name, kind in sorted(new.items()) if not same_fill(old.get(name, ''), kind)]
     return reasons
 
 
