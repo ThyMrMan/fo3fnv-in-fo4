@@ -2,6 +2,8 @@
 
 See: docs/fork/fo4_pipeline.md#onload-disabled
 """
+import pytest
+
 from script_convert import target
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -60,8 +62,10 @@ def test_a_trigger_boxs_onload_runs_disabled_too(monkeypatch, tmp_path):
     assert 'IsDisabled()' not in out
 
 
+#: What GetDisabled on mySelf becomes.
+DISABLED = 'TES4Polyfill.GetDisabled(mySelf, TES4DestroyedRefs)'
 SELF_SET = ('scn T\nref mySelf\nbegin OnLoad\n  set mySelf to GetSelf\nend\n'
-            'begin GameMode\n  if mySelf.GetDisabled == 0\n    mySelf.Disable\n  endif\nend\n')
+            'begin GameMode\n  if mySelf.GetDisabled == 1\n    mySelf.Disable\n  endif\nend\n')
 
 
 def test_a_call_through_a_ref_only_onload_sets_waits_for_it(monkeypatch, tmp_path):
@@ -84,6 +88,40 @@ def test_a_ref_set_outside_onload_too_is_not_guarded(monkeypatch, tmp_path):
 
 def test_a_call_only_in_an_elseif_is_not_guarded(monkeypatch, tmp_path):
     """Guarding the whole If for its ElseIf would skip the branches before it."""
-    source = SELF_SET.replace('if mySelf.GetDisabled == 0\n    mySelf.Disable\n',
+    source = SELF_SET.replace('if mySelf.GetDisabled == 1\n    mySelf.Disable\n',
                               'if GetDisabled\n    Enable\n  elseif mySelf.GetDisabled == 0\n')
     assert 'If mySelf' not in lines(converted(monkeypatch, graph(tmp_path), source))
+
+
+@pytest.mark.parametrize('test, shown', [
+    ('mySelf.GetDisabled == 0', f'If (!mySelf || !({DISABLED}))'),
+    ('used == 1 && mySelf.GetDisabled != 1', f'If used == 1 && (!mySelf || !({DISABLED}))'),
+    ('mySelf.GetDistance player < range', 'If (!mySelf && range > 0 || mySelf && mySelf.GetDistance(Game.GetPlayer()) < range)')])
+def test_a_test_that_0_may_pass_reads_0_while_the_ref_is_unset(monkeypatch, tmp_path, test, shown):
+    """The If is not skipped as a whole, a command in it still waits for the ref.
+
+    See: docs/fork/fo4_pipeline.md#onload-self-unset
+    """
+    source = SELF_SET.replace('mySelf.GetDisabled == 1', test).replace('ref mySelf\n', 'ref mySelf\nshort used\nfloat range\n')
+    out = lines(converted(monkeypatch, graph(tmp_path), source))
+    at = out.index(shown)
+    assert out[at + 1:at + 5] == ['If mySelf', 'mySelf.Disable()', 'EndIf', 'EndIf']
+
+
+@pytest.mark.parametrize('test, shown', [
+    ('used == 1 || mySelf.IsCombatTarget player == 1', 'If used == 1  ;NE:'),
+    ('mySelf.IsCombatTarget player == 0 && used == 1', 'If used == 1  ;NE:'),
+    ('mySelf.IsCombatTarget player == 1', 'If (false)  ;NE:')])
+def test_a_test_with_no_conversion_leaves_no_bare_ref(monkeypatch, tmp_path, test, shown):
+    """`mySelf` alone would pass whenever it is set."""
+    source = SELF_SET.replace('mySelf.GetDisabled == 1', test).replace('ref mySelf\n', 'ref mySelf\nshort used\nfloat range\n')
+    out = lines(converted(monkeypatch, graph(tmp_path), source.replace('  endif', '  else\n    Enable\n  endif')))
+    assert [line for line in out if line.startswith(shown)], [line for line in out if line.startswith('If')]
+
+
+def test_an_if_with_an_else_runs_the_else_while_the_ref_is_unset(monkeypatch, tmp_path):
+    """0 fails the test, so the original runs the Else."""
+    source = SELF_SET.replace('    mySelf.Disable\n', '    mySelf.Disable\n  else\n    Enable\n')
+    out = lines(converted(monkeypatch, graph(tmp_path), source))
+    at = out.index(f'If (mySelf && {DISABLED})')
+    assert out[at + 1:at + 7] == ['If mySelf', 'mySelf.Disable()', 'EndIf', 'Else', 'EnableNoWait()', 'EndIf']
