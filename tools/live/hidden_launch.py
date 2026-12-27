@@ -157,24 +157,29 @@ SCANCODES = {'enter': SCAN_ENTER, 'esc': 0x01, 'space': 0x39, 'tab': 0x0F, 'q': 
              **{str(digit): digit + 1 for digit in range(1, 10)}}
 
 
+def key(scan: int, down: bool) -> None:
+    """Presses (`down`) or releases scancode `scan` in the foreground window."""
+    _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | (0 if down else KEYEVENTF_KEYUP), 0)
+
+
 def tap_key(scan: int, seconds: float = TAP_SECONDS, tick=None) -> None:
     """Holds scancode `scan` in the foreground window for `seconds`, or across rendered frames when `tick` (a
     main-thread round-trip such as `bridge.status`) is given: syncs to a frame, presses down, ticks until at least
     TAP_HOLD_CAP elapses (so high-FPS frames don't drop the poll while staying under FO4's 0.20 s grab hold)."""
     if tick is None:
-        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE, 0)
+        key(scan, True)
         time.sleep(seconds)
-        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP, 0)
+        key(scan, False)
         return
     tick()
-    _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE, 0)
+    key(scan, True)
     try:
         started = time.monotonic()
         tick()
         while time.monotonic() - started < TAP_HOLD_CAP:
             tick()
     finally:
-        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP, 0)
+        key(scan, False)
 
 
 def bring_to_front(desktop: str, window_class: str) -> bool:

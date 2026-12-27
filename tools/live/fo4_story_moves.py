@@ -443,6 +443,24 @@ def sighted_shot() -> None:
         game_input.mouse_button('right', False)
 
 
+def hold(front, name: str, down: bool, held: set) -> None:
+    """`down <name>` and `up <name>`: a key, `mouse_left` or `mouse_right` pressed and kept, or let go; `held` keeps
+    what is down.
+    See: docs/fork/fo4_story_tests.md#cases
+    """
+    name = name.strip().lower()
+    button = name.removeprefix('mouse_')
+    if button == name and name not in hidden_launch.SCANCODES or button != name and button not in game_input.MOUSE_BUTTONS:
+        raise CaseFailed('no key or mouse button %r' % name)
+    if down:
+        front()
+    if button == name:
+        hidden_launch.key(hidden_launch.SCANCODES[name], down)
+    else:
+        game_input.mouse_button(button, down)
+    (held.add if down else held.discard)(name)
+
+
 def swung() -> None:
     """A plain attack click (right mouse blocks; attacking blocked bashes)."""
     game_input.send_mouse('left', hold_ms=100)

@@ -53,7 +53,7 @@ from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
 from tools.live import hidden_launch
-from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, shoot, swing, turn, walk
+from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, hold, shoot, swing, turn, walk
 from tools.live.game_bridge import Bridge, BridgeError
 
 OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
@@ -651,6 +651,8 @@ class Game:
     names: dict = dataclasses.field(default_factory=dict)
     #: Saves the game window under a name (fo4_evidence.Evidence.picture); None keeps no picture.
     picture: object = None
+    #: The keys and mouse buttons a `down` step holds; run_case lets go of what is left.
+    held: set = dataclasses.field(default_factory=set)
 
 
 def look_at(game: Game, rest: str) -> None:
@@ -808,6 +810,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(bridge, rest, front), 'shot': lambda: shot(game, rest),
+             'down': lambda: hold(front, rest, True, game.held), 'up': lambda: hold(front, rest, False, game.held),
              'fps': lambda: fps_record(bridge, rest),
              'activate': lambda: settle(game, '0') or activate(bridge, rest, front),
              'look': lambda: look_at(game, rest),
@@ -829,13 +832,17 @@ def run_step(game: Game, verb: str, rest: str) -> None:
 
 def run_case(game: Game, case: Case) -> str:
     """'' when every step of `case` holds, else the failing step and why (a game that stopped answering too)."""
-    for number, verb, rest in case.steps:
-        try:
-            run_step(game, verb, rest)
-        except (CaseFailed, BridgeError) as err:
-            return 'line %d `%s %s`: %s' % (number, verb, rest, err)
-        print('    . %s %s' % (verb, rest), flush=True)
-    return ''
+    try:
+        for number, verb, rest in case.steps:
+            try:
+                run_step(game, verb, rest)
+            except (CaseFailed, BridgeError) as err:
+                return 'line %d `%s %s`: %s' % (number, verb, rest, err)
+            print('    . %s %s' % (verb, rest), flush=True)
+        return ''
+    finally:
+        for name in list(game.held):
+            hold(game.front, name, False, game.held)
 
 
 def start(run: 'Run', bridge: Bridge, load: str) -> None:
