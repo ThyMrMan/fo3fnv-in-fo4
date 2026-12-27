@@ -522,7 +522,9 @@ After the play test:
     Against the built ledgers no id moves or goes; each game gains four
     keywords, its DLC none (they use the game's). Each game also overrides
     Fallout4.esm's `UnarmedHuman`, so everyone bare-handed fights with FNV's
-    moves, FO4's own people too.
+    moves, FO4's own people too. (A game is a plugin without masters that
+    holds the player's record: the Mod Configuration Menu has no masters
+    either, and its build stopped on the clips it doesn't have.)
 
 - <a id="healing-skills"></a>**Stimpaks scale with Medicine, FNV food with
   Survival (built 2026-12-09, not played; D36).** Code:

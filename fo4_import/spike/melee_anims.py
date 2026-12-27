@@ -16,6 +16,8 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, subgraph_entries
 from fo4_import.havok.melee_clips import (ANIMS, SPEC_1HM, SPEC_2HM, SPEC_H2H, SPEC_H2H_3, SPEC_H2H_5, MeleeClips,
                                           MeleeSpec, traded)
+from fo4_import.pipeline.export_index import own_records
+from fo4_import.spike.conversation import PLAYER_BASE
 from fo4_import.spike.mutant_subgraphs import additive_race
 from fo4_import.spike.records import pack_kywd
 from fo4_import.spike.void_actors import copy_record
@@ -106,8 +108,10 @@ class MeleeAnims:
         return self.own[spec.key]
 
     def _write_bare_unarmed(self) -> None:
-        """Override UnarmedHuman (0xC2C27) on base builds so bare-handed fighting uses FNV_AnimsUnarmed."""
-        if self.builder.built or SPEC_H2H.vanilla not in self.builder.keywords:
+        """Override UnarmedHuman (0xC2C27) so bare-handed fighting uses FNV_AnimsUnarmed, in a game's own build: one
+        with no masters that holds the player's record (a mod without masters has no clips of its own)."""
+        if self.builder.built or SPEC_H2H.vanilla not in self.builder.keywords or not any(
+                int(r['FormID'], 16) == PLAYER_BASE for r in own_records(self.builder.export_dir, 'NPC_')):
             return
         rec = next((r for r, _ in walk(self.builder.fo4, b'WEAP') if r.form_id == UNARMED_HUMAN), None)
         if rec is None:
