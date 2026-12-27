@@ -257,8 +257,8 @@ def _compile(builder, data_dir: Path, scripts_dir) -> None:
 
 
 def script_folders(scripts_dir: Path, built: list) -> list:
-    """`scripts_dir`, then each built master's in `built` (master_scripts_dir)."""
-    return [scripts_dir, *(master_scripts_dir(scripts_dir, p) for p in built)]
+    """`scripts_dir`, then each master's of `built`, the last loaded first."""
+    return [scripts_dir, *(master_scripts_dir(scripts_dir, p) for p in reversed(built))]
 
 
 def compile_scripts(scripts_dir: Path, data_dir: Path, used: list, built: list) -> None:

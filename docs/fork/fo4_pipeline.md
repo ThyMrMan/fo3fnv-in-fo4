@@ -10355,6 +10355,19 @@ build kept a cached .pex from before the call was added.
 scripts an earlier header folder has (`safe_headers(folder, shadowed)`), so
 there is one copy of each and the order no longer matters.
 
+**Two plugins' copies of one script (#429).** The same happened between a
+master's folder and the plugin's own: a script hotfix of Broken Steel, which
+replaces `MQ11Script` and others, failed 25 of its 153 changed scripts with
+Fallout3.esm's copy picked and none with its own. `caprica.one_copy` gives
+Caprica each import folder without the scripts an earlier one has (a folder of
+hard links to the rest, in the run's scratch folder; about 10 s for
+FalloutNV.esm's 18,654). The order is the plugin's own scripts, then its
+masters', the last loaded first (`script_folders`, the hotfix's
+`master_script_dirs`), since the game runs the last loaded copy. FO4's
+compiler gets the same order. With it Broken Steel's 25 and YUPDate's 223 all
+compile. The changed order voids the saved compile results of a plugin with
+several masters once.
+
 **Header hashes.** `header_digest` kept its stamp memo
 (`compile_stamps/<output folder>/headers.json`) per output folder, so each
 plugin hashed its masters' 31,835 headers once more (113 s on freshly

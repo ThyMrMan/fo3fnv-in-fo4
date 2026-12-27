@@ -171,6 +171,34 @@ def test_a_header_copy_leaves_out_the_scripts_an_earlier_header_folder_has(monke
     assert copies(f'{base};{f4se}') == [['Actor.psc', 'Quest.psc'], []]
 
 
+def _folder(path: Path, **scripts) -> Path:
+    """Folder `path` holding {script name: text}."""
+    path.mkdir()
+    for name, text in scripts.items():
+        (path / f'{name}.psc').write_text(text)
+    return path
+
+
+def test_caprica_gets_the_first_folders_copy_of_a_script_only(tmp_path):
+    """Two masters and the plugin's own hold Shared: only the own copy is left, each folder's other scripts stay,
+    a folder with nothing new goes, one with nothing shared stays itself, and the sources are untouched."""
+    own = _folder(tmp_path / 'own', Shared='own')
+    late, early = _folder(tmp_path / 'late', shared='late', Both='late'), _folder(tmp_path / 'early', Both='early', One='1')
+    alone, again = _folder(tmp_path / 'alone', Two='2'), _folder(tmp_path / 'again', Shared='own')
+    given = [Path(d) for d in CP.one_copy([own, again, late, early, alone], tmp_path / 'root')]
+    assert [{p.name: p.read_text() for p in d.glob('*.psc')} for d in given] == \
+        [{'Shared.psc': 'own'}, {'Both.psc': 'late'}, {'One.psc': '1'}, {'Two.psc': '2'}]
+    assert (given[0], given[-1]) == (own, alone)
+    assert sorted(p.name for p in early.glob('*.psc')) == ['Both.psc', 'One.psc']
+
+
+def test_the_header_folders_are_left_to_caprica_imports(tmp_path, monkeypatch):
+    """A header folder sharing a script with an earlier folder is given as it is."""
+    own, base = _folder(tmp_path / 'own', Actor='own'), _folder(tmp_path / 'Base', Actor='game')
+    monkeypatch.setattr(CP, 'HEADER_FOLDERS', (base,))
+    assert CP.one_copy([own, base], tmp_path / 'root') == [str(own), str(base)]
+
+
 #: Caprica's assembly of `If a < 10 && n <= 30` then `If Yes(a) == 1`: the compare reads ::temp0 twice.
 ALIASED = ('COMPARELTE ::temp0 ::n_var 30 ;@line 17\nASSIGN ::temp0 ::temp0 ;@line 17\nlabel0:\n'
            'CALLSTATIC clobberProbe Yes ::temp0 a ;@line 18\nCAST ::temp0 1 ;@line 18\n'
