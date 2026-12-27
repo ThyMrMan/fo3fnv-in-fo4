@@ -9,10 +9,11 @@ ready 120
 detection off
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run tgm
-run coc NVDLC04RoadTunnel
+run coc FNV_NVDLC04RoadTunnel
 wait 5
 ready 240
 settle 10
+check until 10 player.GetInCell FNV_NVDLC04RoadTunnel == 1 | issue 425 control: the player is in the tunnel
 run {LonesomeRoad.esm:01009485}.enable
 wait 3
 run {LonesomeRoad.esm:01009485}.moveto player 0 400 0
