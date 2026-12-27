@@ -15,13 +15,16 @@ hashed from the FNV line, so stages stay put as content arrives.
 See: docs/fork/fo4_pipeline.md#say-once
 """
 
+import struct
 import zlib
 
 from fo4_import.base.ledger import ID, NUMBER
 from fo4_import.base.master_ledgers import MasterLedgers
+from fo4_import.base.master_overrides import master_records
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from record_convert.base.plugin_reader import subrecords
 
 #: The marker stages' range: FO4 stage indexes are 16 bits.
 FIRST, COUNT = 10000, 55000
@@ -38,13 +41,13 @@ class SayOnce:
     """The Say Once marker stages, {FNV line: stage} of the marker quest, made on first use and kept by `writer`'s
     ledger (None: kept for the build only)."""
 
-    def __init__(self, writer=None):
+    def __init__(self, writer=None, built=()):
         """No markers yet; a plugin whose master holds the marker quest has one of its own (stages cannot stack),
-        while lines a master's ledger already staged keep that master's quest and stage.
+        while a line one of the `built` master plugins staged keeps that master's quest and stage.
         See: docs/fork/fo4_plugin_layout.md#dlc-say-once
         """
         self.stages, self.numbers, self.writer, self.edid = {}, {}, writer, EDID
-        self._master_stages = _master_stages(writer)
+        self._master_stages = _master_stages(writer, built)
         self.quest = writer.derive_formid(SITE, EDID) if writer else 0
         if writer and self.quest >> 24 != writer.own_index:
             self.quest = writer.own_formid(SITE, f'{EDID} plugin')
@@ -105,10 +108,13 @@ class SayOnce:
         return R.pack_fnv_quest(self.quest, self.edid, '', 0, quest_fragments('', []), stages, [], [], True)
 
 
-def _master_stages(writer) -> dict:
-    """{FNV line upper: (master marker quest FormID, stage)} already staged in `writer`'s master ledgers, each line
-    in the build's numbering."""
-    out, masters = {}, getattr(writer, 'master_ledgers', None) or MasterLedgers()
+def _master_stages(writer, built) -> dict:
+    """{FNV line upper: (master marker quest FormID, stage)} staged in `writer`'s master ledgers, each line in the
+    build's numbering, and by a master plugin of `built` (none: every ledger line): a ledger keeps lines its plugin
+    no longer stages.
+    See: docs/fork/fo4_plugin_layout.md#dlc-say-once
+    """
+    found, masters = [], getattr(writer, 'master_ledgers', None) or MasterLedgers()
     prefix = f'{SITE} '
     for index, ledger in sorted(masters.ledgers.items()):
         quests = {ledger.get(ID, SITE, key) for key in (EDID, f'{EDID} plugin')} - {None}
@@ -119,6 +125,10 @@ def _master_stages(writer) -> dict:
             if oid not in quests:
                 continue
             quest = index << 24 | oid
-            for key, stage in keys.items():
-                out[masters.given(index, key.strip("'\"").upper())] = (quest, stage)
-    return out
+            found += [(masters.given(index, key.strip("'\"").upper()), (quest, stage)) for key, stage in keys.items()]
+    if not (built and found):
+        return dict(found)
+    records = master_records(built, {quest: b'QUST' for _, (quest, _) in found}, writer.masters)
+    staged = {(quest, struct.unpack_from('<H', data)[0]) for quest, (_, body) in records.items()
+              for tag, data in subrecords(body) if tag == b'INDX'}
+    return {line: marker for line, marker in found if marker in staged}

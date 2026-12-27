@@ -575,7 +575,14 @@ built. The cell argument is the DLC's own interior.
   lines' stages. Before this, each DLC overrode the game's quest with its
   stages merged in, and only the last-loaded DLC's lines kept their markers.
   (Before the merge, Honest Hearts' copy was dropped and FO4Edit found 866
-  Say Once conditions naming a stage that never shipped.)
+  Say Once conditions naming a stage that never shipped.) A line a master
+  already stages keeps that master's marker, and only when the built master
+  plugin has the stage: a ledger never forgets, so it still lists lines its
+  plugin stopped staging (39 of FalloutNV's 3,498, all of Gun Runners'
+  Arsenal's, whose marker quest is gone). Trusting it left 23 of YUP's 1,211
+  markers and 2 of Goodies' 380 naming a stage or quest that is not there,
+  so those lines could repeat (#410, measured 2026-12-26; the other 13
+  built plugins had none).
 - **The game plugin's files stay the game's.** Only the game build writes
   the level-up options' MCM page (a second would set a DLC's copy of the
   rules quest) and copies `F3NV.dll`. (It also wrote LevelUpMenuEx's ini,
