@@ -12,8 +12,7 @@ built only when <plugin>.files.txt names it, so a file an earlier build left the
 A loose build file that an archive at the top of the build folder holds (the meshes, materials and scripts in
 `<plugin> - Main.ba2`) is not copied, and the mod folder's copy is deleted on every run: loose wins over archived.
 The build's records (build_files.BOOKS: stamp, ledger, file list...) are copied, but its inputs record.
-A deploy also clears the hotfix mod's scripts (fo4_hotfix; one mod per source game) of each plugin whose build
-began after them, and
+A deploy also clears the script hotfixes (fo4_hotfix) of each plugin whose build began after them, and
 deletes the XDI-era dialogue hub plugin and links from the mods beside the mod folder.
 
 See: docs/reference/python_tools.md#fo4-deploy
@@ -26,7 +25,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 from fo4_import.base.ba2 import Archive
@@ -36,7 +34,7 @@ from fo4_import.pipeline import stale_files
 from fo4_import.pipeline.build_inputs import RECORD_SUFFIX, SUFFIX
 from fo4_import.pipeline.build_steps import STAMP_SUFFIX, stamp_path
 from fo4_import.pipeline.creation_kit import MO2
-from fo4_import.pipeline.script_hotfix import clear_built
+from fo4_import.pipeline.script_hotfix import build_started, clear_built
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / 'temp' / 'profile_data'
@@ -248,14 +246,12 @@ def retire_hub(args: argparse.Namespace) -> None:
 
 
 def clear_built_hotfixes(args: argparse.Namespace) -> None:
-    """After a deploy, clear_built (the hotfix mod beside --mod) for each deployed plugin: --plugin, else every
+    """After a deploy, clear_built (the hotfix mods beside --mod) for each deployed plugin: --plugin, else every
     stamped plugin of the build."""
     stamps = [stamp_path(args.build / args.plugin)] if args.plugin else all_moved_in(args.build, '*' + STAMP_SUFFIX)
     for stamp in stamps:
         plugin = stamp.name[:-len(STAMP_SUFFIX)]
-        started = time.mktime(time.strptime(json.loads(stamp.read_text(encoding='utf-8'))['started'],
-                                            '%Y-%m-%d %H:%M:%S'))
-        clear_built(args.mod.parent, args.build / plugin, started)
+        clear_built(args.mod.parent, args.build / plugin, build_started(args.build / plugin))
 
 
 if __name__ == '__main__':
