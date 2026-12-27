@@ -42,7 +42,8 @@ from fo4_import.nif.glow_scale import fo4_glow
 from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
 from fo4_import.nif.shader_anim import GLOW_SUFFIX, free_controllers, free_running
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
-from fo4_import.nif.collision import collision_nodes, half_turned, moves, node_transform
+from fo4_import.nif.collision import (collision_nodes, half_turned, moves, node_transform, one_body, one_piece,
+                                      rigid_bodies)
 from fo4_import.pipeline.export_index import texture_file
 
 PREFIX = 'fnv'
@@ -1193,8 +1194,17 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
         node['extra'].append(len(nif.blocks) - 1)
     if animate:
         controllers(nif, root, manager, nodes, made, texel_peaks(root, texture_root))
-    collision_nodes(nif, root, 0, NODE_FLAGS, nodes)
+    _collision(nif, root, path, nodes)
     return out
+
+
+def _collision(nif: NifFile, root, path: str, nodes: dict) -> None:
+    """The collision of FNV `root`, read from `path`: one body for a crowded collection, else each on its node."""
+    bodies = rigid_bodies(root)
+    if one_piece(path, bodies):
+        nif.blocks[0][1]['collision'] = one_body(nif, root, bodies)
+    else:
+        collision_nodes(nif, root, 0, NODE_FLAGS, nodes)
 
 
 def _bsx(data, added: bool, joined: bool, animated) -> int:

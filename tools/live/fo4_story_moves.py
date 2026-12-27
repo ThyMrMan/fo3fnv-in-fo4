@@ -20,12 +20,14 @@ from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.consumables import SITES as CONSUMABLE_SITES
 from fo4_import.spike.equipment import SITES
 from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
+from fo4_import.spike.scol import PART_SITE
+from fo4_import.spike.weapon_mods import MOD_SITE as GUN_MOD_SITE
 from tools.live import fo4_test_instance as T
 from tools.live import game_input, hidden_launch
 from tools.live.game_bridge import Bridge, BridgeError
 
-#: `{<plugin>:<object id>}`: a source record by the plugin it comes from and its object id (hex).
-SOURCE_REF = re.compile(r'\{([^{}:]+\.es[mpl]):([0-9A-Fa-f]{1,8})\}', re.I)
+#: `{<plugin>:<object id>}`: a source record by its plugin and object id (hex); `/<slot>`: the object mod of a gun's slot.
+SOURCE_REF = re.compile(r'\{([^{}:]+\.es[mpl]):([0-9A-Fa-f]{1,8})(?:/(\d))?\}', re.I)
 #: The load index a DLC's own records have in its source file (its one master, the game, is 00).
 DLC_INDEX = 0x01000000
 #: Seconds a `walk` may take when the case names none.
@@ -93,13 +95,14 @@ class CaseFailed(Exception):
 def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
     """`plugin`'s own object id for source record `oid`: a placed actor's, an NPC's, converted gear's or a chem's or
     ammo's (SITES) from the ledger (its id is made, not kept; keyed by the whole source id, so a DLC's starts 01,
-    tried too for a case that leaves it off), a light plugin's through the ledger, else itself.
+    tried too for a case that leaves it off), a static collection's first part, a light plugin's, else itself.
     See: docs/fork/fo4_story_tests.md#dlc-made-ids
     """
     sites, low = [*SITES.values(), *CONSUMABLE_SITES.values()], oid & 0xFFFFFF
     made = [fid for whole in (oid, DLC_INDEX | low) for fid in
             (ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{whole:08X}')),
-             ledger.get(ID, MADE_SITE, NPC_KEY.format(whole)), *(ledger.get(ID, s, whole) for s in sites))]
+             ledger.get(ID, MADE_SITE, NPC_KEY.format(whole)), ledger.get(ID, PART_SITE, (f'{whole:08X}', 0)),
+             *(ledger.get(ID, s, whole) for s in sites))]
     found = next((fid for fid in made if fid is not None), None)
     if found is not None:
         return found
@@ -109,6 +112,14 @@ def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
     if kept is None:
         raise CaseFailed(f'{plugin.name} is light and its ledger has no id for {low:06X}')
     return kept
+
+
+def gun_mod_id(plugin: Path, ledger: Ledger, gun: int, slot: int) -> int:
+    """`plugin`'s own object id for the object mod made of FNV weapon `gun`'s mod slot `slot` (0 to 2)."""
+    found = ledger.get(ID, GUN_MOD_SITE, f'{gun:08X} {slot}')
+    if found is None:
+        raise CaseFailed(f'{plugin.name} has no mod for slot {slot} of gun {gun:08X}')
+    return found
 
 
 class Refs:
@@ -126,15 +137,17 @@ class Refs:
 
     def fill(self, text: str) -> str:
         """`text` with each source record replaced by its FormID (hex)."""
-        return SOURCE_REF.sub(lambda m: self.runtime(m.group(1), int(m.group(2), 16)), text)
+        return SOURCE_REF.sub(lambda m: self.runtime(m.group(1), int(m.group(2), 16), m.group(3)), text)
 
-    def runtime(self, plugin: str, oid: int) -> str:
-        """The running game's FormID of `plugin`'s source record `oid`."""
-        key = (plugin.lower(), oid)
+    def runtime(self, plugin: str, oid: int, slot: 'str | None' = None) -> str:
+        """The running game's FormID of `plugin`'s source record `oid`, or of the object mod of that gun's `slot`."""
+        key = (plugin.lower(), oid, slot)
         if key not in self.known:
             try:
                 path = self.data / plugin
-                found = self.bridge.request('form', text=f'{plugin} {local_id(path, self.ledger(path), oid):X}')
+                own = (local_id(path, self.ledger(path), oid) if slot is None else
+                       gun_mod_id(path, self.ledger(path), oid, int(slot)))
+                found = self.bridge.request('form', text=f'{plugin} {own:X}')
             except BridgeError as err:
                 raise CaseFailed(str(err)) from err
             self.known[key] = found['form']

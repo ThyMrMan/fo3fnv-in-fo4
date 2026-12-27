@@ -119,6 +119,36 @@ def test_a_dlcs_made_ids_are_kept_under_its_own_index(tmp_path):
     assert found == [0x67AE7A, 0x67AE7A, 0xA51C02, 0x1205F]
 
 
+def test_a_static_collection_is_found_as_its_first_part(tmp_path):
+    """A placed SCOL built as its parts, on made ids, is found as the first one; one placed whole keeps its own."""
+    ledger = Ledger(None)
+    for index, fid in enumerate((0x6A1111, 0x6A2222)):
+        ledger.put(ID, 'FNV SCOL part', ('0100A7FA', index), fid)
+    assert M.local_id(tmp_path / 'AutumnLeaves.esp', ledger, 0x0100A7FA) == 0x6A1111
+    (tmp_path / 'AutumnLeaves.esp').write_bytes(b'TES4' + bytes(20))
+    assert M.local_id(tmp_path / 'AutumnLeaves.esp', ledger, 0x0100A7FB) == 0xA7FB
+
+
+def test_a_guns_mod_slot_names_its_object_mod(tmp_path):
+    """`{plugin:gun/slot}` is the object mod made of that slot, kept in the ledger; a slot with none fails the step."""
+    (tmp_path / 'Guns.esm').write_bytes(b'TES4' + bytes(20))
+    ledger = Ledger(ledger_path(tmp_path / 'Guns.esm'))
+    ledger.put(ID, 'FNV weapon mod', '01004BAC 0', 0x5A0001)
+    ledger.save()
+
+    class Bridge:
+        """Echoes the asked id at index 0x0B."""
+
+        def request(self, cmd, text=''):
+            """The plugin at index 0x0B."""
+            return {'form': '0B' + text.split()[1].zfill(6)}
+
+    refs = M.Refs(Bridge(), tmp_path)
+    assert refs.fill('{Guns.esm:01004BAC/0} {Guns.esm:01004BAC}') == '0B5A0001 0B004BAC'
+    with pytest.raises(M.CaseFailed, match='no mod for slot 1'):
+        refs.fill('{Guns.esm:01004BAC/1}')
+
+
 def test_a_record_the_game_lacks_fails_the_step(tmp_path):
     """E_NOFORM from the DLL is a case failure."""
 

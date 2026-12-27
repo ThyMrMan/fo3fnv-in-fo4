@@ -2900,6 +2900,24 @@ Leaves, 118 meshes of The Frontier, one of NVMIM. We left all of them out of the
 - **Ours.** `collision.motion_system` reads such a body as fixed. A fixed body uses none of the other late fields.
   The bookcase's 100 books, which hold a mass, stay on their shelves.
 
+<a id="whole-collections"></a>**Filled bookcases are placed whole (not built).**
+A static collection (SCOL) is placed as its parts, one reference each, because its merged mesh put invisible walls in
+the open ([why](fo4_spikes.md#spike-4-exterior)). Autumn Leaves has twelve bookcase collections of 65 to 100 books
+each, placed 722 times: 10,395 references in one room and 13,371 in another
+([#462](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/462)).
+- **The rule.** `scol.whole`: 50 parts or more in bounds no longer than 256 units is a piece of furniture, and its
+  reference stays one, on FNV's id.
+- **Census.** No collection the two games and their DLC place comes near it: with 20 parts or more, the smallest is
+  588 units long (`MaizeWitheredGroup2b`). Of the mods exported here only Autumn Leaves' twelve (176 units) and The
+  Frontier's copies of them pass. So no plugin built so far changes.
+- **Drawing.** A merged bookcase is 2 shapes; its parts were up to 101 references.
+- **Collision.** The merged mesh holds a body per book. `collision.one_body` puts every triangle into one mesh on the
+  root, as an ordinary static has, for a mesh in the `scol` folder with 50 still bodies or more.
+- **The scale trap.** The GECK writes a part's scale into its box and leaves it on the node too: 684 of 684 scaled
+  boxes and hulls checked (FNV 103, FO3 1, The Pitt 6, Autumn Leaves 574). A mesh shape is not scaled that way.
+  `one_body` therefore scales only the meshes. `collision_nodes` scales both, so a box on a scaled node of a merged
+  collection comes out too large. That may be what the invisible walls were; no such mesh is placed now.
+
 <a id="actors-on-the-ground"></a>**Actors on the ground (built 2026-10-16, played 2026-10-21).**
 FNV's records place some actors slightly below the landscape, and FNV set
 them on the ground as they loaded. FO4 places an actor where its record

@@ -1,0 +1,65 @@
+# Autumn Leaves (AutumnLeaves.esp): Hypatia's library, its robot James and its filled bookcases.
+# A bookcase is one static collection of a shelf and 65-100 books, placed whole (fo4_pipeline.md#whole-collections).
+# The picture shows whether the shelves are full.
+# HasLoaded3D is also 1 for the red "missing mesh" marker, so the picture is what shows the right model.
+case mod_autumn_leaves
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check expect {AutumnLeaves.esp:01013C55}.HasLoaded3D == 0 | Autumn Leaves control: James has no model while the player is elsewhere
+# 1. The main hall. The start-up quest waits for the player to leave Doc's house, then shows its radio message.
+run coc FNV_LibraryCentral
+wait 5
+ready 300
+check until 60 GetStageDone FNV_ALModStart 10 == 1 | Autumn Leaves start-up quest reached its first stage
+settle 10
+check until 10 player.GetInCell FNV_LibraryCentral == 1 | Autumn Leaves the player is in the library
+# 2. Its people and bookcases are there.
+check expect {AutumnLeaves.esp:01013C55}.GetDisabled == 0 | James is enabled
+check until 20 {AutumnLeaves.esp:01013C55}.HasLoaded3D == 1 | James stands in the library
+check expect {AutumnLeaves.esp:0101AC14}.GetDisabled == 0 | Rolland is enabled
+check until 20 {AutumnLeaves.esp:0101AC14}.HasLoaded3D == 1 | Rolland stands in the library
+check expect {AutumnLeaves.esp:0103B9E0}.GetDisabled == 1 | Autumn Leaves control: a guard of a later stage starts disabled
+check expect {AutumnLeaves.esp:0103B9E0}.HasLoaded3D == 0 | Autumn Leaves control: a disabled guard has no model
+check until 20 {AutumnLeaves.esp:0100A4BB}.HasLoaded3D == 1 | bookcase 05 by the north wall is there
+check until 20 {AutumnLeaves.esp:0100A4AA}.HasLoaded3D == 1 | bookcase 03 by the north wall is there
+check until 20 {AutumnLeaves.esp:0100A7A9}.HasLoaded3D == 1 | bookcase 01 is there
+run player.setpos x 1213
+run player.setpos y 2100
+run player.setpos z 7044
+wait 2
+check look {AutumnLeaves.esp:0100A4BB} | the picture faces its subject
+wait 1
+shot mod_autumn_leaves_bookcases
+check fps al_atrium 12 pan | frame times, recorded only
+# 3. James greets the player aloud and answers. His greeting runs no script, so the trace has no line of it: a silent
+# greeting of two parts is over in 4 seconds, the recording lasts 12.8.
+run player.moveto {AutumnLeaves.esp:01013C55} 0 110 0
+run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
+wait 2
+check look {AutumnLeaves.esp:01013C55} | the picture faces its subject
+check talk 60 {AutumnLeaves.esp:01013C55} James | James talk
+check until 10 {AutumnLeaves.esp:01013C55}.IsTalking == 1 | James greeting is being spoken
+wait 6
+check expect {AutumnLeaves.esp:01013C55}.IsTalking == 1 | James greeting is voiced (12.8 s recording)
+check choose 40 What is this place | James talk
+check until 10 {AutumnLeaves.esp:01013C55}.IsTalking == 1 | James answer is being spoken
+wait 6
+check expect {AutumnLeaves.esp:01013C55}.IsTalking == 1 | James answer is voiced (13.6 s recording)
+check choose 40 You don't mind if I stay | James talk
+check heard 40 James 0101920B | James talk
+check bye 30 | James talk
+check closed 30 DialogueMenu | James talk
+# 4. One of its items: the Rusted Super Sledge, with its own model.
+run player.additem {AutumnLeaves.esp:01051696} 1
+wait 1
+check expect player.GetEquipped {AutumnLeaves.esp:01051696} == 0 | Rusted Super Sledge control: not in hand yet
+run player.equipitem {AutumnLeaves.esp:01051696}
+check until 10 player.GetEquipped {AutumnLeaves.esp:01051696} == 1 | Rusted Super Sledge is in hand
+check errors 5 @plugin:AutumnLeaves.esp @extender | Autumn Leaves: no script errors
+report
+end

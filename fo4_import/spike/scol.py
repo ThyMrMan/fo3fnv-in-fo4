@@ -7,8 +7,10 @@ bytes each). The export drops them, so they are read from FalloutNV.esm.
 A placement rotates as a reference does, Rx(-x)·Ry(-y)·Rz(-z). A part
 reference's FormID is hashed from its SCOL reference's FNV FormID and its
 index in the SCOL's list (PART_SITE); a part's base is its FNV STAT, on
-FNV's FormID as when it is placed by itself.
+FNV's FormID as when it is placed by itself. A piece of furniture packed with
+parts (whole) keeps its merged mesh and is placed as any static.
 
+See: docs/fork/fo4_pipeline.md#whole-collections
 See: docs/fork/fo4_spikes.md#spike-4-exterior
 """
 
@@ -23,22 +25,35 @@ from record_convert.base.plugin_reader import subrecords
 #: derive_formid site of a part reference (key: SCOL reference FormID, part index).
 PART_SITE = 'FNV SCOL part'
 PLACEMENT = struct.Struct('<7f')
+#: A collection of this many parts in bounds no longer than this (game units) is placed whole.
+WHOLE_PARTS, WHOLE_SPAN = 50, 256
+
+
+def whole(parts: int, bounds: tuple) -> bool:
+    """Whether a collection of `parts` parts with OBND `bounds` is placed whole.
+    See: docs/fork/fo4_pipeline.md#whole-collections
+    """
+    sides = [hi - lo for lo, hi in zip(bounds[:3], bounds[3:])]
+    return parts >= WHOLE_PARTS and 0 < max(sides, default=0) <= WHOLE_SPAN
+
+
+def _contents(body: bytes) -> tuple:
+    """(SCOL record `body`'s parts [(part FormID, (x, y, z, rx, ry, rz, scale))], its OBND)."""
+    part, placed, bounds = None, [], ()
+    for tag, data in subrecords(body):
+        if tag == b'OBND':
+            bounds = struct.unpack('<6h', data)
+        elif tag == b'ONAM':
+            part = struct.unpack('<I', data)[0]
+        elif tag == b'DATA' and part is not None:
+            placed += [(part, p) for p in PLACEMENT.iter_unpack(data)]
+    return placed, bounds
 
 
 def read_parts(scols: set) -> dict:
-    """{FNV SCOL FormID: [(part FormID, (x, y, z, rx, ry, rz, scale))]} for the SCOLs in `scols`."""
-    out = {}
-    for rec, _ in source_walk(b'SCOL'):
-        if rec.form_id not in scols:
-            continue
-        part, placed = None, []
-        for tag, data in subrecords(rec.body):
-            if tag == b'ONAM':
-                part = struct.unpack('<I', data)[0]
-            elif tag == b'DATA' and part is not None:
-                placed += [(part, p) for p in PLACEMENT.iter_unpack(data)]
-        out[rec.form_id] = placed
-    return out
+    """{FormID: _contents()'s parts} of the SCOLs in `scols` not placed whole()."""
+    found = {rec.form_id: _contents(rec.body) for rec, _ in source_walk(b'SCOL') if rec.form_id in scols}
+    return {fid: placed for fid, (placed, bounds) in found.items() if not whole(len(placed), bounds)}
 
 
 def rotation(angles: tuple) -> np.ndarray:

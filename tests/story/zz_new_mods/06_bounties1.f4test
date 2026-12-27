@@ -1,0 +1,68 @@
+# New Vegas Bounties I (NewVegasBounties.esp): the "Now Hiring!" note brings in Steven Randall, who offers the job.
+# His money and the first bounty come later. HasLoaded3D is also 1 for the red "missing mesh" marker, so the picture is
+# what shows the right model.
+case mod_bounties1
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. The start-up quest ran; what the note brings is not there yet.
+check until 60 GetStageDone FNV_aaBounties01 1 == 1 | Bounties I start-up quest reached its first stage
+check expect GetStageDone FNV_aaBounties01 4 == 0 | Bounties I control: the note is not read yet
+check expect {NewVegasBounties.esp:0200518A}.GetDisabled == 1 | Bounties I control: Randall starts disabled
+check expect {NewVegasBounties.esp:02005226}.GetLocked == 1 | Bounties I control: his shack starts locked
+# 2. The "Now Hiring!" note's own script starts the job.
+run player.additem {NewVegasBounties.esp:020051D1} 1
+check until 20 GetStageDone FNV_aaBounties01 4 == 1 | Bounties I the note's script sets the next stage
+check until 20 {NewVegasBounties.esp:0200518A}.GetDisabled == 0 | Bounties I the note brings Randall in
+check until 20 {NewVegasBounties.esp:02005226}.GetLocked == 0 | Bounties I the note unlocks his shack
+settle 5
+# 3. Sweet Revenge, a revolver of six .44 rounds: seven shots are one reload. Doc Mitchell is the target.
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:02937E} 10000
+run player.additem {NewVegasBounties.esp:0200FDC6} 1
+run player.additem {FalloutNV.esm:02937E} 60
+check expect player.GetEquipped {NewVegasBounties.esp:0200FDC6} == 0 | Sweet Revenge control: not in hand yet
+run player.equipitem {NewVegasBounties.esp:0200FDC6}
+wait 3
+check expect player.GetEquipped {NewVegasBounties.esp:0200FDC6} == 1 | Sweet Revenge is in hand
+check expect player.GetItemCount {FalloutNV.esm:02937E} == 60 | Sweet Revenge control: 60 rounds held
+check shoot 7 {FalloutNV.esm:104C0F} {NewVegasBounties.esp:0200FDC6} | Sweet Revenge fires 7 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:02937E} <= 53 | Sweet Revenge uses .44 Magnum rounds
+# 4. Randall in his shack, and his own things around him.
+run coc FNV_aaRandallShack
+wait 5
+ready 240
+settle 5
+check until 10 player.GetInCell FNV_aaRandallShack == 1 | Bounties I the player is in Randall's shack
+check until 20 {NewVegasBounties.esp:0200518A}.HasLoaded3D == 1 | Randall stands in his shack
+check expect {NewVegasBounties.esp:0200DE9D}.HasLoaded3D == 1 | Randall's painting is there
+check expect {NewVegasBounties.esp:0200517C}.HasLoaded3D == 1 | Randall's chair is there
+check expect {NewVegasBounties.esp:0200FAE4}.HasLoaded3D == 1 | Randall's safe is there
+check expect {NewVegasBounties.esp:0200EB29}.GetDisabled == 1 | Bounties I control: Javier Sugar starts disabled
+check expect {NewVegasBounties.esp:0200EB29}.HasLoaded3D == 0 | Bounties I control: a disabled person has no model
+run player.moveto {NewVegasBounties.esp:0200518A} 0 110 0
+run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
+wait 2
+check look {NewVegasBounties.esp:0200518A} | the picture faces its subject
+wait 1
+shot mod_bounties1_randall
+# 5. His greeting is voiced and he goes on to the job.
+check talk 60 {NewVegasBounties.esp:0200518A} Steven Randall | Randall talk
+check hear 30 Steven Randall 02000AE3 | Randall talk
+check until 5 {NewVegasBounties.esp:0200518A}.IsTalking == 1 | Randall greeting is being spoken
+wait 5
+check expect {NewVegasBounties.esp:0200518A}.IsTalking == 1 | Randall greeting is voiced (10.8 s recording)
+check choose 40 Yes, if it's still open | Randall talk
+check hear 30 Steven Randall 020051D4 | Randall talk
+check bye 60 | Randall talk
+check closed 60 DialogueMenu | Randall talk
+check errors 5 @plugin:NewVegasBounties.esp @extender | Bounties I: no script errors
+report
+end

@@ -1,0 +1,107 @@
+# JSawyer Ultimate Edition (JSawyer Ultimate.esp), on its own: it changes numbers every other case counts on.
+# Issue #405: the last mod's game settings and its ini count. Base New Vegas's number is in each note, so a build that
+# drops the mod's value fails the line instead of passing it.
+case mod_jsawyer
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. Its start-up script ran: NVJSawyerSetupQuest moves Mick's chest out of the mod's holding cell, and the ini's
+# globals (0 in the plugin itself) are filled from JSawyer Ultimate.ini.
+check until 60 {JSawyer Ultimate.esp:0608AC3F}.GetInCell FNV_NVJSawyerCell == 0 | JSawyer start-up script moved Mick's chest out of its holding cell
+check until 30 GetGlobalValue FNV_NVJSawyerExpiredStimpakWorldChance == 25 | JSawyer ini: 25 % expired stimpaks (0 in the plugin)
+check until 30 GetGlobalValue FNV_NVJSawyerArmorRepairKits == 1 | JSawyer ini: armor repair kits on (0 in the plugin)
+check until 30 GetGlobalValue FNV_NVJSawyerLevelCap == 35 | JSawyer ini: level cap 35
+# 2. Its game settings are the ones the game uses.
+check expect getgs iXPBase == 275 | issue 405 JSawyer iXPBase 275 (base 200)
+check expect getgs iXPBumpBase == 200 | issue 405 JSawyer iXPBumpBase 200 (base 150)
+check expect getgs fAVDCarryWeightBase == 50 | issue 405 JSawyer carry weight base 50 (base 150)
+check until 30 GetGlobalValue FNV_LevelCap == 35 | issue 405 JSawyer level cap 35 with the four story DLCs (base 50)
+run player.forceav strength 5
+check until 10 player.GetAV Strength == 5 | issue 405 control: Strength 5
+check until 10 player.GetAV CarryWeight == 100 | issue 405 JSawyer carries 100 at Strength 5 (base 200)
+# 3. One leveled list: its stimpak list hands a level 1 player two expired stimpaks, not one good one.
+run player.removeitem {FalloutNV.esm:015169} 10000
+run player.removeitem {JSawyer Ultimate.esp:0604F435} 10000
+wait 1
+check expect player.GetItemCount {JSawyer Ultimate.esp:0604F435} == 0 | JSawyer control: no expired stimpaks held
+run player.additem {FalloutNV.esm:17B7CC} 1
+check until 10 player.GetItemCount {JSawyer Ultimate.esp:0604F435} == 2 | JSawyer leveled list gives 2 expired stimpaks
+check expect player.GetItemCount {FalloutNV.esm:015169} == 0 | JSawyer leveled list gives no ordinary stimpak (base 1)
+# 4. Hardcore needs: 3 hours seated in Doc's chair. Water 72, food 28.8, sleep 20 (base 36, 14.4, 7.2:
+# zz_nv_mechanics/08_hardcore_sleep_needs).
+run set timescale to 30
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 1
+check until 10 GetGlobalValue F3NV_Hardcore == 1 | JSawyer control: Hardcore is on
+run player.setav TES4Dehydration 0
+run player.setav TES4Hunger 0
+run player.setav TES4SleepDeprivation 0
+wait 1
+check expect player.GetAV TES4Dehydration <= 2 | JSawyer control: water starts at 0
+check walk 20 {FalloutNV.esm:1055B8} 100 | JSawyer needs: seated wait
+check activate {FalloutNV.esm:1055B8} | JSawyer needs: seated wait
+check until 10 player.GetSitting == 3 | JSawyer control: seated in Doc Mitchell's chair
+wait 3
+check press 0.2 t | JSawyer needs: seated wait
+check menu 10 SleepWaitMenu | JSawyer control: the wait menu opens
+check invoke 10 SleepWaitMenu ModifyHours -24 | JSawyer needs: seated wait
+check invoke 10 SleepWaitMenu ModifyHours 3 | JSawyer needs: seated wait
+check call 10 SleepWaitMenu Accept | JSawyer needs: seated wait
+check closed 120 SleepWaitMenu | JSawyer control: the 3-hour wait ends
+wait 2
+unmet expect player.GetAV TES4Dehydration < -9999 | measured: water after 3 hours (72 expected)
+unmet expect player.GetAV TES4Hunger < -9999 | measured: food after 3 hours (28.8 expected)
+unmet expect player.GetAV TES4SleepDeprivation < -9999 | measured: sleep after 3 hours (20 expected)
+check until 15 player.GetAV TES4Dehydration >= 58 | JSawyer thirst rises about 72 in 3 hours (base 36)
+check expect player.GetAV TES4Dehydration <= 88 | JSawyer thirst rises about 72 in 3 hours, not more
+check expect player.GetAV TES4Hunger >= 23 | JSawyer hunger rises about 29 in 3 hours (base 14.4)
+check expect player.GetAV TES4Hunger <= 36 | JSawyer hunger rises about 29 in 3 hours, not more
+check expect player.GetAV TES4SleepDeprivation >= 15 | JSawyer tiredness rises about 20 in 3 hours (base 7.2)
+check expect player.GetAV TES4SleepDeprivation <= 27 | JSawyer tiredness rises about 20 in 3 hours, not more
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
+run player.setav TES4Dehydration 0
+run player.setav TES4Hunger 0
+run player.setav TES4SleepDeprivation 0
+# 5. Its varmint rifle takes .22 LR, not 5.56mm; six shots from a clip of five is one reload.
+run coc QASmoke
+wait 5
+ready 240
+settle 5
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:004240} 10000
+run player.removeitem {FalloutNV.esm:07EA27} 10000
+run player.additem {FalloutNV.esm:07EA24} 1
+run player.additem {FalloutNV.esm:07EA27} 60
+run player.equipitem {FalloutNV.esm:07EA24}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:07EA24} == 1 | JSawyer control: varmint rifle in hand
+check expect player.GetItemCount {FalloutNV.esm:07EA27} == 60 | JSawyer control: 60 rounds of .22 LR
+check expect player.GetItemCount {FalloutNV.esm:004240} == 0 | JSawyer control: no 5.56mm to fall back on
+check shoot 6 {FalloutNV.esm:104C0F} {FalloutNV.esm:07EA24} | JSawyer varmint rifle fires 6 shots on .22 LR, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:07EA27} <= 54 | JSawyer varmint rifle uses .22 LR (base 5.56mm)
+check look {FalloutNV.esm:104C0F} | the picture faces its subject
+wait 1
+shot mod_jsawyer_varmint
+# 6. Kill karma, as in zz_mods_fnv/10_yup_kill_karma: Motor-Runner is evil, Mortimer very evil.
+run {FalloutNV.esm:0EF3AD}.moveto player 0 200 0
+run {FalloutNV.esm:10D4F2}.moveto player 100 200 0
+wait 3
+check expect {FalloutNV.esm:0EF3AD}.GetDead == 0 | issue 405 control: Motor-Runner is alive
+check expect {FalloutNV.esm:10D4F2}.GetDead == 0 | issue 405 control: Mortimer is alive
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 405 control: karma set to 0
+run {FalloutNV.esm:0EF3AD}.kill player
+check until 90 GetGlobalValue TES4Karma == 5 | issue 405 killing an evil person gives JSawyer's 5 karma (base 100)
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 405 control: karma set to 0
+run {FalloutNV.esm:10D4F2}.kill player
+check until 90 GetGlobalValue TES4Karma == 30 | issue 405 killing a very evil person gives JSawyer's 30 karma (base 2)
+check errors 5 "@plugin:JSawyer Ultimate.esp" @extender | JSawyer: no script errors
+report
+end

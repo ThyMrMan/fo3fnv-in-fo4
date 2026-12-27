@@ -1,0 +1,79 @@
+# Weapons of the New Millenia (Weapons.of.the.New.Millenia.esm): a pistol, a rifle and a shotgun, each fired past its
+# clip, so each reloads; and a silencer on the pistol and the rifle. The mod adds no place and no person.
+# `{...:GUN/slot}` is the object mod made of that gun's mod slot. Doc Mitchell is the target.
+case mod_new_millenia_guns
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+# 1. The pistol: Colt M1911, seven 10mm rounds. Its suppressor is slot 0.
+run player.removeitem {FalloutNV.esm:004241} 10000
+run player.additem {Weapons.of.the.New.Millenia.esm:01004BAC} 1
+run player.additem {FalloutNV.esm:004241} 60
+check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01004BAC} == 0 | Colt M1911 control: not in hand yet
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01004BAC}
+wait 3
+check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01004BAC} == 1 | Colt M1911 is in hand
+check expect player.GetItemCount {FalloutNV.esm:004241} == 60 | Colt M1911 control: 60 rounds held
+check shoot 8 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004BAC} | Colt M1911 fires 8 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:004241} <= 52 | Colt M1911 uses 10mm rounds
+# Its start-up quest adds the mod's guns to New Vegas's own lists. A list the player's gun is in counts as equipped.
+check until 60 player.GetEquipped {FalloutNV.esm:16AEAA} == 1 | start-up script put the Colt M1911 in New Vegas's list of ranged weapons
+check expect player.WornHasKeyword {Fallout4.esm:1E05D6} == 0 | Colt M1911 control: no silencer yet
+run player.cf "Actor.AttachModToInventoryItem" {Weapons.of.the.New.Millenia.esm:01004BAC} {Weapons.of.the.New.Millenia.esm:01004BAC/0}
+wait 2
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01004BAC}
+check until 10 player.WornHasKeyword {Fallout4.esm:1E05D6} == 1 | Colt M1911 takes its suppressor
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004BAC} | Colt M1911 fires with its suppressor
+shot mod_new_millenia_colt
+# The GSh-18, which the script leaves out of that list, shows the list check can fail.
+run player.additem {Weapons.of.the.New.Millenia.esm:01007CDC} 1
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01007CDC}
+wait 3
+check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01007CDC} == 1 | list control: GSh-18 is in hand
+check expect player.GetEquipped {FalloutNV.esm:16AEAA} == 0 | list control: the GSh-18 is not in the list
+# 2. The rifle: L96A1, ten .308 rounds. Its silencer is slot 0.
+run player.removeitem {FalloutNV.esm:06B53C} 10000
+run player.additem {Weapons.of.the.New.Millenia.esm:01004EB5} 1
+run player.additem {FalloutNV.esm:06B53C} 60
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01004EB5}
+wait 3
+check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01004EB5} == 1 | L96A1 is in hand
+check expect player.GetItemCount {FalloutNV.esm:06B53C} == 60 | L96A1 control: 60 rounds held
+check expect player.WornHasKeyword {Fallout4.esm:1E05D6} == 0 | L96A1 control: no silencer yet
+check shoot 11 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004EB5} | L96A1 fires 11 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:06B53C} <= 49 | L96A1 uses .308 rounds
+run player.cf "Actor.AttachModToInventoryItem" {Weapons.of.the.New.Millenia.esm:01004EB5} {Weapons.of.the.New.Millenia.esm:01004EB5/0}
+wait 2
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01004EB5}
+check until 10 player.WornHasKeyword {Fallout4.esm:1E05D6} == 1 | L96A1 takes its silencer
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004EB5} | L96A1 fires with its silencer
+shot mod_new_millenia_l96
+# 3. The shotgun: M37 Ithaca, five 20 gauge shells, loaded one at a time. One shell is many hits, so each shot is
+# its own step and the shells used are counted.
+run player.removeitem {FalloutNV.esm:0E86F2} 10000
+run player.additem {Weapons.of.the.New.Millenia.esm:01000B7A} 1
+run player.additem {FalloutNV.esm:0E86F2} 60
+run player.equipitem {Weapons.of.the.New.Millenia.esm:01000B7A}
+wait 3
+check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01000B7A} == 1 | M37 Ithaca is in hand
+check expect player.GetItemCount {FalloutNV.esm:0E86F2} == 60 | M37 Ithaca control: 60 shells held
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:0E86F2} <= 54 | M37 Ithaca used 6 shells from a tube of 5
+shot mod_new_millenia_ithaca
+wait 1
+check errors 5 @plugin:Weapons.of.the.New.Millenia.esm @extender | Weapons of the New Millenia: no script errors
+report
+end
