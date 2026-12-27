@@ -1,0 +1,21 @@
+# Issue #399: Honest Hearts' encounter clean-up disables nine people at each of its boxes, most of them never set. It
+# raised 144 or 288 "Cannot call Disable() on a None object" lines. Stage 20 of its two quests runs it at once.
+case nv_hh_encounter_cleanup
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run cow FNV_NVDLC02ZionCanyon -2 -4
+wait 5
+ready 240
+settle 10
+unmet errors 5 @plugin:HonestHearts.esm | diagnostic: Honest Hearts' script errors from entering Zion
+run setstage FNV_NVDLC02Enc 20
+check until 20 GetStageDone FNV_NVDLC02Enc 20 == 1 | issue 399 control: the encounters' clean-up runs
+run setstage FNV_NVDLC02Eve 20
+check until 20 GetStageDone FNV_NVDLC02Eve 20 == 1 | issue 399 control: the events' clean-up runs
+check errors 10 @plugin:HonestHearts.esm | issue 399 the clean-up raises no script errors
+report
+end
