@@ -3263,6 +3263,17 @@ The hockey mask, pre-war hat and reading glasses use FNV's meshes
     0.42, the kid's 0.53 to 0.62 (and 20° leaves its back brim at 5.7 and
     4.8), every other hat 0.78 or more (caps 0.79, combat helmet 0.91).
     Only the three party hats change.
+  - <a id="hung-headgear"></a>*Headgear hung from the head bone (#396,
+    2026-12-26, not played).* The armor's FaceGen flags (`MODD` male, `MOSD`
+    female: Head = 1) say whether FNV draws a rigid piece in the head's frame
+    (up along Z). One without the flag hangs from `Bip01 Head` in the bone's own
+    axes (up along X): General Oliver's cap, read as the first kind, sat beside
+    his head, and 16 helmets and hoods of The Frontier with it. The export
+    drops the flags, so they are read from the plugin (`equipment.unfitted`).
+    A piece with face shapes (`.egm`) stays in the head's frame whatever its
+    flag. Over the rigid headgear of FO3, FNV, their DLC and YUP the flag and
+    the `.egm` agree but for the NCR Ranger glasses and three unused test items.
+    `dlc04confederatehatgo`, a ground model worn as a hat, hangs too.
 - **Records:** an ARMA per item (`FNV_AA_<EditorID>`, hashed FormID)
   with those slots, the template addon's race, priorities and additional
   races, and male and female models (`<mesh>.nif`, `<mesh>_female.nif`).

@@ -119,7 +119,7 @@ def test_an_own_race_face_keeps_only_its_brows_and_takes_the_face_textures_tone(
 def test_an_own_race_on_fnvs_stock_skin_keeps_the_slider_face(monkeypatch):
     """A mod's race wearing FNV's stock head skin: no face set, the tint fit as it was; a hair of no mesh stays
     the chosen one."""
-    monkeypatch.setattr(OH.fnv_npc, 'fnv_face', lambda export_dir, edid: ('head', ('stock', 'offset', None)))
+    monkeypatch.setattr(OH.fnv_npc, 'bare_face', lambda export_dir, edid: ('head', ('stock', 'offset', None)))
     monkeypatch.setattr(OH.fnv_npc, 'worn_parts', lambda export_dir, form_id: [])
     heads = OH.OwnHeads(None, 'export')
     heads.own = {'HAIR': set(), 'EYES': set(), 'RACE': {'R'}}

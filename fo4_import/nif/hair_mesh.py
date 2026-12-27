@@ -10,13 +10,15 @@ nearest its own (majority of FIELD_NEIGHBOURS centres, both sexes' hairs
 pooled; 90.5% agreement leaving each vanilla hair out in turn). A beard is one
 sub-segment in vanilla beards' slot. Locks take vanilla hair's commonest
 NiAlphaProperty (alpha-tested), hair painted on the skin (shaved, stubble)
-vanilla's for that (a blended decal).
+vanilla's for that (a blended decal). Where locks lie on the skin and fade out,
+their triangles are a second mesh (Edge), blended too, as vanilla's hairlines.
 
 See: docs/fork/fo4_facegen_plan.md#own-hair
 """
 
 import hashlib
 import struct
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -26,9 +28,9 @@ from scipy.spatial import Delaunay, cKDTree
 from fo4_import.base.install import FALLOUT4_DIR, game_archives
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
-from fo4_import.nif.blocks import NONE, Reader, pack_tri_shape, read_tri_shape
-from fo4_import.nif.convert_static import (DECAL_FLAGS, DOUBLE_SIDED, IDENTITY, NODE_FLAGS, Converted, NifFormat,
-                                           ShapeMaterial, emit)
+from fo4_import.nif.blocks import NONE, Reader, pack_tri_shape, read_tri_shape, sphere_bound
+from fo4_import.nif.convert_static import (DECAL_FLAGS, DOUBLE_SIDED, IDENTITY, NODE_FLAGS, SEEN_ALPHA, SOLID_ALPHA,
+                                           Converted, NifFormat, ShapeMaterial, emit, texture_alpha)
 from fo4_import.nif.headgear import HeadFit, above_hair_line, segments, shape_arrays, worn
 from fo4_import.nif.skin_tight import Skin
 from fo4_import.nif.weapon import HIDDEN
@@ -51,6 +53,17 @@ NO_HAT, HAT, MAX_VERTICES = 'nohat', 'hat', 0xFFFF
 MATERIAL = 'materials\\hair.bgsm'
 #: Decimals of a corner's position by which a triangle of NoHat is one of Hat's.
 SAME_PLACE = 3
+#: How near the skin (head units) a triangle of a hair's soft edge comes, and the least share of its texels that fade.
+ON_SKIN, FADING = 0.35, 0.02
+#: Barycentric points across a triangle its fading texels are counted at.
+GRID = np.array([(i + 1 / 3, j + 1 / 3, 13 - i - j - 2 / 3) for i in range(13) for j in range(13 - i)]) / 13
+
+
+@dataclass(frozen=True)
+class Edge:
+    """Which half of a hair a mesh is: the soft edge of its FNV `texture` on the skin (`soft`), or the rest."""
+    texture: Path
+    soft: bool
 
 
 def sub_segments(raw: bytes) -> tuple:
@@ -159,6 +172,33 @@ def one_shape(shapes: dict) -> tuple:
     return (*(np.vstack([b, h]) for b, h in zip(bare[:3], hat[:3])), tris), int(top.sum())
 
 
+def on_edge(shape: dict, texture: Path, skin: Skin) -> np.ndarray:
+    """Per triangle of head part `shape`, whether it is the hair's soft edge: it lies on `skin` and its texels in FNV
+    `texture` fade out. None is when all are, or the texture has no alpha.
+    See: docs/fork/fo4_facegen_plan.md#own-hair-edge
+    """
+    (points, uvs, _, tris), alpha = shape_arrays(shape), texture_alpha(texture)
+    if alpha is None:
+        return np.zeros(len(tris), bool)
+    at = np.einsum('sk,tkd->tsd', GRID, uvs[tris])
+    (h, w), across = alpha.shape, np.floor(at)
+    texels = alpha[((at - across)[..., 1] * h).astype(int), ((at - across)[..., 0] * w).astype(int)]
+    fades = ((texels >= SEEN_ALPHA) & (texels < SOLID_ALPHA)).mean(1) > FADING
+    spots = np.einsum('sk,tkd->tsd', GRID[::6], points[tris])
+    soft = fades & (skin.height(spots.reshape(-1, 3))[0].reshape(len(tris), -1).min(1) < ON_SKIN)
+    return soft & (not soft.all())
+
+
+def _only(shape: dict, kept: np.ndarray, top: 'int | None') -> 'int | None':
+    """Leave head part `shape` the triangles `kept` and their vertices; how many are of its first `top`."""
+    tris = np.array(shape['triangles'])[kept]
+    used, place = np.unique(tris, return_inverse=True)
+    shape['vertices'] = [shape['vertices'][i] for i in used]
+    shape['triangles'] = [tuple(t) for t in place.reshape(-1, 3).tolist()]
+    shape['bound'] = sphere_bound([v['position'] for v in shape['vertices']])
+    return None if top is None else int(kept[:top].sum())
+
+
 def _segmented(shape: dict, top: 'int | None', slot: 'int | None', skin: Skin) -> list:
     """The [(slot, triangles)] of head part `shape`: all in `slot` when given, else HAIR_REST then HAIR_TOP, which its
     first `top` triangles are, or those vanilla hair's vote gives it (in_top). Its triangles are put in that order,
@@ -172,7 +212,7 @@ def _segmented(shape: dict, top: 'int | None', slot: 'int | None', skin: Skin) -
     return [(s, n) for s, n in ((slot or HAIR_REST, int((~up).sum())), (HAIR_TOP, int(up.sum()))) if n]
 
 
-def head_part(path, fit: HeadFit, material: tuple, slot: int = None) -> bytes:
+def head_part(path, fit: HeadFit, material: tuple, slot: int = None, edge: Edge = None) -> 'bytes | None':
     """_head_part() on the material at `material`'s path (its path, its BGSM dict), kept between builds without that
     path or its maps', which name the plugin: a mod wears its game's hair as the game's build made it.
     See: docs/fork/fo4_facegen_plan.md#hair-over-skin
@@ -180,15 +220,19 @@ def head_part(path, fit: HeadFit, material: tuple, slot: int = None) -> bytes:
     name, mat = material
     mat = {**mat, 'textures': {'envmap': mat['textures'].get('envmap', '')}}
     votes = fallout4_hat_field()[1] if slot is None else ''
-    nif = nif_file.read(standing('hair_part', __name__, (Path(path).read_bytes(), fit.digest, mat, slot, votes),
-                                 lambda: _head_part(path, fit, mat, slot)))
+    half = None if edge is None else (edge.texture.read_bytes(), edge.soft)
+    made = standing('hair_part', __name__, (Path(path).read_bytes(), fit.digest, mat, slot, votes, half),
+                    lambda: _head_part(path, fit, mat, slot, edge))
+    if made is None:
+        return None
+    nif = nif_file.read(made)
     nif.strings[nif.strings.index(MATERIAL)] = name
     return nif_file.write(nif)
 
 
-def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None') -> bytes:
+def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None', edge: 'Edge | None') -> 'bytes | None':
     """FNV hair or beard mesh `path` as a head part's NIF, placed by `fit`, on a material named MATERIAL of BGSM dict
-    `mat` (painted hair when a decal); a beard's triangles all in `slot`.
+    `mat` (painted hair when a decal); a beard's triangles all in `slot`; only the half `edge` names, None without it.
     See: docs/fork/fo4_facegen_plan.md#own-hair
     """
     geometry, top = one_shape(fnv_hair(path))
@@ -196,12 +240,17 @@ def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None') -> bytes:
     static.blocks = [('NiNode', {'name': 0, 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS, 'translation': (0.0,) * 3,
                                  'rotation': IDENTITY, 'scale': 1.0, 'collision': NONE, 'children': [1]})]
     alpha = PAINTED_ALPHA if mat['decal'] else HAIR_ALPHA
-    flags = (TO_PALETTE | DECAL_FLAGS, ANISOTROPIC) if mat['decal'] else (TO_PALETTE, 0)
+    flags = TO_PALETTE | (DECAL_FLAGS if mat['decal'] else 0), ANISOTROPIC if mat['aniso_lighting'] else 0
     emit(static, 'Hair', (*geometry[:3], None, None), geometry[3],
          ShapeMaterial('lit', MATERIAL, mat, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
     nif = nif_file.read(worn(nif_file.write(static), fit, (HAIR_REST if slot is None else slot,), tight=True))
     at, raw = next((i, raw) for i, (kind, raw) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape')
     shape, _ = sub_segments(raw)
+    if edge is not None:
+        kept = on_edge(shape, edge.texture, fit.skins[1]) == edge.soft
+        if not kept.any():
+            return None
+        top = _only(shape, kept, top)
     shader = nif.blocks[shape['shader']][1]
     shader['flags1'] = shader['flags1'] & ~CAST_SHADOWS | (CAST_SHADOWS if mat['cast_shadows'] else 0)
     shader['flags2'] = shader['flags2'] & ~DOUBLE_SIDED | (DOUBLE_SIDED if mat['two_sided'] else 0)

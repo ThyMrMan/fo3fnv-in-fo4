@@ -1,6 +1,7 @@
 """What keeps a story run honest without a game: relaunches, repeats, checkpoints, evidence, empty runs, the queue."""
 import json
 import os
+import struct
 import subprocess
 import sys
 import time
@@ -211,6 +212,32 @@ def test_archive_only_lod_plugin_does_not_invalidate_a_checkpoint():
     """F3NV - LOD.esp (0-record archive mounter) does not invalidate checkpoints."""
     assert K.difference(['FalloutNV.esm'], ['FalloutNV.esm', 'F3NV - LOD.esp']) == ''
     assert K.difference(['FalloutNV.esm', 'F3NV - LOD.esp'], ['FalloutNV.esm']) == ''
+
+
+def light(data, name: str, form_id: int) -> None:
+    """A light plugin `name` in `data` with the master A.esm and one record, `form_id`."""
+    head = b'MAST' + struct.pack('<H', 6) + b'A.esm\0'
+    (data / name).write_bytes(b''.join(
+        struct.pack('<4s4I2H', sig, len(body), 0x200, form, 0, 131, 0) + body
+        for sig, form, body in ((b'TES4', 0, head), (b'MISC', form_id, b''))))
+
+
+def test_a_light_plugin_that_only_overrides_never_matters_to_a_save(tmp_path, monkeypatch):
+    """Added or taken out, it leaves the save good; one with a record of its own does not."""
+    names = ['A.esm', 'Patch.esl', 'New.esl']
+    inst = instance(tmp_path, names)
+    light(inst.data, 'Patch.esl', 0x000800)
+    light(inst.data, 'New.esl', 0x01000800)
+    assert K.setup(inst)['plugins'] == ['A.esm', 'New.esl']
+    saves = K.Saves(inst)
+    writing(monkeypatch, saves)
+    saves.write(None, 'one')
+    saves.setup = {'plugins': ['A.esm', 'New.esl'], 'build': 'b'}
+    saves.stamp = lambda name: {'plugins': names, 'build': 'b'}
+    saves.check('one')
+    saves.setup = {'plugins': ['A.esm'], 'build': 'b'}
+    with pytest.raises(C.CaseFailed, match='without new.esl'):
+        saves.check('one')
 
 
 def test_a_save_made_with_other_plugins_is_refused_at_once(tmp_path, monkeypatch, capsys):

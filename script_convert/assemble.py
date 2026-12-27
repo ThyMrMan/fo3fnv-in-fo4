@@ -641,7 +641,7 @@ def events(conv, tree, extends: str, skip_poll: bool = False) -> list:
             out += _one_trigger_at_a_time(*(_TRIGGER_FUNCTION if is_fallout4() else header), merged[header])
         else:
             out += ([_opener(opener, extends)] + _rearm_hit(opener)
-                    + kept_alive(opener, _finish_target(opener, merged[header])) + [closer, ''])
+                    + kept_alive(opener, _effect_people(opener, merged[header])) + [closer, ''])
         # TES4's `begin OnTrigger` runs EVERY FRAME an object is inside the
         # volume.  Skyrim splits that: OnTriggerEnter is the entry frame and
         # OnTrigger the repeat, so a converted OnTrigger body alone never runs
@@ -696,13 +696,14 @@ def _trigger_repeat(merged: dict, order: list) -> list:
     return [f'ObjectReference[] {inside}', f'Bool {_TRIGGER_LOOPING} = False', '']
 
 
-def _finish_target(opener: str, body: list) -> list:
-    """`body` of event `opener`; in OnEffectFinish, whose effect is already unbound, GetTargetActor() is akTarget.
+def _effect_people(opener: str, body: list) -> list:
+    """`body` of event `opener`; an effect's start and finish name its target and caster by their own parameters, as
+    an instant or finished effect is already unbound.
     See: docs/commentary/script_convert.md#effect-finish-target
     """
-    if not opener.startswith(BLOCK_MAP['scripteffectfinish'][0].split('(')[0]):
+    if opener not in (BLOCK_MAP['scripteffectstart'][0], BLOCK_MAP['scripteffectfinish'][0]):
         return body
-    return [line.replace('GetTargetActor()', 'akTarget') for line in body]
+    return [line.replace('GetTargetActor()', 'akTarget').replace('GetCasterActor()', 'akCaster') for line in body]
 
 
 def _opener(opener: str, extends: str) -> str:

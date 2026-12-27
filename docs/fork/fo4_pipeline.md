@@ -4172,6 +4172,17 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       architecture pieces, clutter, Anchorage, The Pitt), which likely drew
       nothing before and now darken what they overlay, as in FO3/FNV. None
       has been looked at in game.
+  - <a id="lit-multiply"></a>**A lit surface that multiplies draws nothing (#358,
+    2026-12-26).** FNV's holograms (`0x1043`, half-transparent texture) were
+    fully invisible in the laptop pictures, on the insect-wing BGEM; Dean
+    Domino's, the same but for an ordinary blend (`0x10ED`), showed. Both
+    FNV's factor pair and vanilla's BGEM pair (4, 1) reach the same multiply
+    mode in Fallout4.exe (`0x22301E0`), so the pair is not the cause; why the
+    lit effect shader then shows nothing is not known. `_seen_through` gives
+    such a surface the ordinary blend by its texture's alpha. Over all 59,722
+    exported FO3, FNV, DLC and mod meshes that is the holograms, their creature
+    versions, the glass on Rex's brain case and Zeta's camera eyes. The 2,035
+    unlit multiply shapes keep their blend.
   - **Checked:**
     - Sandbox, built FO3 plugin: the title at rest. Each Papyrus
       `Activate` by Brotch raised the script's `stage` by 1 and changed the

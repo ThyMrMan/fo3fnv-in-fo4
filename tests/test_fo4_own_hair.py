@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 
 from fo4_import.face import hair, hair_palette as HP
 from fo4_import.face import reshape as RS
+from fo4_import.face import wrap as WR
 from fo4_import.face.bake import surface
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import file as F
@@ -96,7 +97,7 @@ def test_a_head_part_hides_under_hats_what_fnv_does(monkeypatch, tmp_path, shape
     field = cKDTree(centres), np.repeat([False, True], HM.FIELD_NEIGHBOURS)
     monkeypatch.setattr(HM, 'fallout4_hat_field', lambda: (field, ''))
     monkeypatch.setattr(HM, 'fnv_hair', lambda path: shapes)
-    mat = {'decal': False, 'cast_shadows': True, 'two_sided': False, 'textures': {}}
+    mat = {'decal': False, 'cast_shadows': True, 'two_sided': False, 'aniso_lighting': False, 'textures': {}}
     nif = F.read(HM.head_part(_hair_file(monkeypatch, tmp_path), _fit(), ('materials\\hair.bgsm', mat), slot))
     out, subs = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
     shader, alpha = nif.blocks[out['shader']][1], nif.blocks[out['alpha_property']][1]
@@ -108,10 +109,31 @@ def test_a_head_parts_triangles_go_from_the_skin_outward(monkeypatch, tmp_path):
     """Two sheets, the outer listed first: the inner is drawn first, so a blended outer one covers it."""
     points = np.vstack([QUAD + (0, 0, 1), QUAD])
     monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'beard': _shape(np.vstack([TRIS, TRIS + 4]), points)})
-    mat = {'decal': True, 'cast_shadows': True, 'two_sided': False, 'textures': {}}
+    mat = {'decal': True, 'cast_shadows': True, 'two_sided': False, 'aniso_lighting': False, 'textures': {}}
     nif = F.read(HM.head_part(_hair_file(monkeypatch, tmp_path), _fit(), ('materials/b.bgsm', mat), 48))
     out, _ = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
     assert [min(t) >= 4 for t in out['triangles']] == [True, True, False, False]
+
+
+@pytest.mark.parametrize('fading, lifted, want', [('left', 0.0, 1), ('left', 2.0, 0), ('both', 0.0, 0), ('none', 0.0, 0)])
+def test_only_locks_that_fade_out_on_the_skin_are_the_soft_edge(monkeypatch, tmp_path, fading, lifted, want):
+    """Two triangles, one on a clear-to-solid half of the texture: the edge alone, the other alone, each once; none
+    off the skin, where none fade or where all do."""
+    alpha = np.full((8, 8), 255, np.uint8)
+    alpha[:, {'left': slice(0, 4), 'both': slice(0, 8), 'none': slice(0, 0)}[fading]] = 100
+    monkeypatch.setattr(HM, 'texture_alpha', lambda path: alpha)
+    ways = np.array([(x, y, 8.0) for x, y in ((1, 1), (2, 1), (1, 2), (3, 1), (4, 1), (3, 2))])
+    points = ways / np.linalg.norm(ways, axis=1, keepdims=True) * (8.1 + lifted)
+    uvs = np.array([(0.05, 0.05), (0.45, 0.05), (0.05, 0.9), (0.55, 0.05), (0.95, 0.05), (0.55, 0.9)])
+    shape = points, uvs, np.tile([0.0, 0.0, 1.0], (6, 1)), np.array([[0, 1, 2], [3, 4, 5]])
+    monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'nohat': shape, 'hat': shape})
+    path, made = _hair_file(monkeypatch, tmp_path), []
+    mat = {'decal': True, 'cast_shadows': False, 'two_sided': False, 'aniso_lighting': False, 'textures': {}}
+    for soft in (True, False):
+        nif = HM.head_part(path, _fit(), ('materials/h.bgsm', mat), edge=HM.Edge(path, soft))
+        blocks = F.read(nif).blocks if nif else []
+        made.append([len(HM.sub_segments(raw)[0]['triangles']) for kind, raw in blocks if kind == 'BSSubIndexTriShape'])
+    assert made == [[want] if want else [], [2 - want]]
 
 
 def test_a_plugins_own_material_reuses_the_hair_its_game_made(monkeypatch, tmp_path):
@@ -122,7 +144,7 @@ def test_a_plugins_own_material_reuses_the_hair_its_game_made(monkeypatch, tmp_p
 
     def worn(plugin: str, decal: bool) -> list:
         """The strings of `plugin`'s NIF."""
-        mat = {'decal': decal, 'cast_shadows': True, 'two_sided': False, 'textures': {'diffuse': f'{plugin}_d.dds'}}
+        mat = {'decal': decal, 'cast_shadows': True, 'two_sided': False, 'aniso_lighting': False, 'textures': {'diffuse': f'{plugin}_d.dds'}}
         return F.read(HM.head_part(path, _fit(), (f'{plugin}.bgsm', mat), 48)).strings
     assert 'game.bgsm' in worn('game', False) and 'mod.bgsm' in worn('mod', False) and len(made) == 1
     assert 'mod.bgsm' in worn('mod', True) and len(made) == 2
@@ -138,6 +160,36 @@ def test_hair_over_fnvs_skin_is_lifted_over_a_skin_that_bulges_and_no_farther():
     assert heights.min() > ST.GAP / 2 and heights.max() < ST.GAP + 0.1
     inside = points * 7.5 / 8.1
     assert np.allclose(ST.over_skin((inside, surface(inside, up), up), inside, (small, big), 1.0), inside)
+
+
+def test_hair_the_sliders_buried_comes_out_and_its_parts_stay_together(monkeypatch):
+    """A cheek grown 0.2 through a cap in two halves: both end over it, their shared rim in one place; a bare head and
+    one no slider moved are left as they are."""
+    points, tris = _ball(8.1)
+    up = tris[(points[tris][:, :, 2] > 0).all(1)]
+    left = (points[up][:, :, 0].mean(1) < 0)
+    halves = {'Hair': up[left], 'Hairline': up[~left]}
+
+    def head(radius: float) -> SimpleNamespace:
+        """A NIF of a skin of `radius` and both halves."""
+        ball = _ball(radius)
+        return SimpleNamespace(blocks=[('s', ('Skin', *ball)), *(('s', (n, points, t)) for n, t in halves.items())])
+    monkeypatch.setattr(WR.nif_file, 'read', head)
+    monkeypatch.setattr(WR.nif_file, 'write', lambda nif: nif)
+    for name, at in (('positions', 1), ('triangles', 2)):
+        monkeypatch.setattr(WR.bake, name, lambda raw, at=at: raw[at])
+        monkeypatch.setattr(RS, name, lambda raw, at=at: raw[at])
+    monkeypatch.setattr(WR.bake, 'part_shapes', lambda nif: range(3))
+    monkeypatch.setattr(WR.bake, 'shape_name', lambda nif, i: nif.blocks[i][1][0])
+    monkeypatch.setattr(WR.bake, 'with_positions', lambda raw, moved: (raw[0], moved, raw[2]))
+    hairs, skin = frozenset(halves), frozenset({'Skin'})
+    hair, line = (raw[1] for _, raw in WR.covered(8.0, 8.2, hairs, skin).blocks[1:])
+    for moved, half in ((hair, up[left]), (line, up[~left])):
+        assert np.linalg.norm(surface(moved, half)[0], axis=1).min() > 8.2
+    rim = np.intersect1d(up[left], up[~left])
+    assert len(rim) and np.allclose(hair[rim], line[rim])
+    assert WR.covered(8.0, 8.2, frozenset(), skin) == 8.2
+    assert np.allclose(WR.covered(8.0, 8.0, hairs, skin).blocks[1][1][1], points)
 
 
 def test_doubled_hair_cards_keep_a_facing():
@@ -195,6 +247,7 @@ def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
         """Records the ask; the key made."""
         asked.append((key, edid, mesh[0], look))
         heads.made[key] = 0x800 + len(asked)
+        return heads.made[key]
     fit = SimpleNamespace(fit=lambda sex, model=None: (sex, model))
     heads.head_part = head_part
     heads.builder = SimpleNamespace(equipment=SimpleNamespace(meshes=fit), data_dir=tmp_path, counts=collections.Counter())
@@ -206,8 +259,8 @@ def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
     monkeypatch.setattr(OW.fnv_npc, 'asset', lambda *_: mesh)
     monkeypatch.setattr(OW.fnv_npc, 'record', lambda *_: {'FormID': '01000ABC', 'EditorID': 'Mop', 'Model.MODL': 'm', 'ICON': 'i'})
     monkeypatch.setattr(OW.hair_mesh, 'fnv_hair', lambda path: {'nohat': ()})
-    monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot: b'NIF')
-    own._texture, own._material = lambda name: mesh, lambda *_: None
+    monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot=None, edge=None: None if edge and edge.soft else b'NIF')
+    own._texture, own._material = lambda name: mesh, lambda *_: ('materials\\a.bgsm', {'decal': False})
     own.held = SimpleNamespace(row={(1, 2, 3): 5, (0, 0, 255): 4})
     return own, asked
 
@@ -218,13 +271,32 @@ def test_a_hair_is_one_part_per_head_it_is_worn_on_and_keeps_a_mods_old_ids(monk
     young, asked = _own(monkeypatch, tmp_path, 'Characters\\Head\\HeadHuman.NIF', owned=True)
     young.hair(npc, False, None)
     assert asked == [('HAIR 01000ABC male', 'FNV_Mop_male', 'fnv\\own\\falloutnv\\Mop_male.nif', {
-        'moves': False, 'own': True, 'kind': hair.HAIR,
+        'moves': False, 'own': True, 'kind': hair.HAIR, 'extras': (),
         'legacy': ('HAIR 01000ABC male 0000ff', 'HAIR 01000ABC male 010203')})]
     old, asked = _own(monkeypatch, tmp_path, 'Characters\\Head\\HeadOld.NIF')
     assert old.hair(npc, False, None) == old.hair(npc, False, None) and len(asked) == 1
     assert asked[0][0] == 'HAIR 01000ABC male_headold' and asked[0][3]['legacy'] == ()
     mods, asked = _own(monkeypatch, tmp_path, 'Mod Race\\HeadOld.NIF')
     assert mods.hair(npc, False, None) and asked[0][0] == 'HAIR 01000ABC male_mod_race_headold'
+
+
+def test_a_hairs_soft_edge_is_an_extra_part_blended_on_the_same_maps(monkeypatch, tmp_path):
+    """The hairline first, its key the hair's and its material the hair's blended; the hair lists it. A shaved hair,
+    blended already, has none."""
+    own, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
+    written = []
+    monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot=None, edge=None: b'NIF')
+    monkeypatch.setattr(OW.bgsm, 'write', lambda mat: written.append(mat) or b'BGSM')
+    npc = {'EditorID': 'Man', 'HNAM.Hair': '01000ABC'}
+    assert own.hair(npc, False, None) == 0x802
+    assert [a[:3] for a in asked] == [
+        ('HAIR 01000ABC male hairline', 'FNV_Mop_male_Hairline', 'fnv\\own\\falloutnv\\Mop_male_hairline.nif'),
+        ('HAIR 01000ABC male', 'FNV_Mop_male', 'fnv\\own\\falloutnv\\Mop_male.nif')]
+    assert asked[0][3] == {'extra': True, 'own': True} and asked[1][3]['extras'] == (0x801,)
+    assert written == [OW.BLENDED] and (tmp_path / 'materials/a_hairline.bgsm').is_file()
+    shaved, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
+    shaved._material = lambda *_: ('materials\\a.bgsm', {'decal': True})
+    assert shaved.hair(npc, False, None) == 0x801 and 'extras' not in asked[0][3]
 
 
 def test_a_hair_that_draws_nothing_leaves_the_person_bald(monkeypatch, tmp_path):

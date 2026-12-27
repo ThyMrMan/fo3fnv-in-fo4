@@ -185,6 +185,28 @@ def test_skinned_fnv_headgear_moves_into_the_frame_rigid_headgear_is_drawn_in():
     assert H.head_frame(RIGID_FEDORA, FNV_HEAD) is None
 
 
+@pytest.mark.skipif(not FNV_HEAD.exists(), reason='needs the FalloutNV.esm export')
+def test_a_hat_hung_from_the_head_bone_lands_upright_on_the_head():
+    """The bone's X is up and its Y forward."""
+    at = np.array([10.0, 3.0, 0.0]) @ (frame := H.bone_frame(FNV_HEAD))[:3, :3] + frame[3, :3]
+    assert np.allclose(at, (0.0, 3.0, 10.0), atol=0.6)
+
+
+def test_only_an_unflagged_hat_without_face_shapes_hangs_from_the_bone(tmp_path):
+    """One flagged Head, or with an .egm beside it, stays in the head's frame."""
+    (tmp_path / 'meshes').mkdir()
+    (tmp_path / 'meshes' / 'fits.egm').write_bytes(b'')
+    meshes = ItemMeshes(tmp_path, hung=frozenset({'cap.nif', 'fits.nif'}))
+    assert [meshes._hangs(m) for m in ('Cap.NIF', 'Fits.nif', 'flagged.nif')] == [True, False, False]
+
+
+def test_the_head_flag_is_read_per_sex():
+    """A man's model without MODD is unfitted; the woman's with MOSD's Head bit is not."""
+    body = b''.join(struct.pack('<4sH', sig, len(data)) + data for sig, data in
+                    ((b'MODL', b'A\\Cap.nif\0'), (b'MOD3', b'B.nif\0'), (b'MOSD', b'\1')))
+    assert E.unfitted(SimpleNamespace(body=body)) == {'a\\cap.nif'}
+
+
 def hat_quad(z: float) -> bytes:
     """A converted-static-like NIF: one lit two-triangle shape facing +Y at y 9, from height `z`."""
     nif = F.NifFile(strings=['Root'])

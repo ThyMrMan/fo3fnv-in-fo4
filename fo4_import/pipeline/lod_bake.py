@@ -12,17 +12,20 @@ import argparse
 import collections
 import hashlib
 import json
+import os
 import shutil
 import time
 from pathlib import Path
 
 from core.heavy_lock import hold_heavy_lock
+from core.mod_sources import mo2_layout, mo2_profiles
 from fo4_import.base.ba2_pack import drop_packed, pack_main, pack_textures
 from fo4_import.base.install import file_masters
 from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.pipeline import object_lod
 from fo4_import.pipeline.build_steps import source_state, stamp_flag, write_stamp
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.creation_kit import PROFILE_ENV
 from fo4_import.pipeline.export_index import master_names, own_records
 from fo4_import.pipeline.tree_cards import CARDS, TreeCards
 from fo4_import.spike import terrain_land, terrain_lod
@@ -85,9 +88,27 @@ def load_order(plugins: list) -> list:
     return out
 
 
+def played_order(plugins: list, instance: 'Path | None') -> list:
+    """`plugins` as MO2 `instance`'s profiles load them (loadorder.txt): the profile in use's first, then what each
+    other profile adds, the one listing most of them first, then those none lists, as given. Unchanged without one.
+    See: docs/fork/fo4_terrain_lod_plan.md#played-order
+    """
+    profiles, by_name = mo2_profiles(instance) if instance else [], {p.name.lower(): p for p in plugins}
+    if not profiles:
+        return plugins
+    general, folders = mo2_layout(instance)
+    used, listed = os.environ.get(PROFILE_ENV) or general.get('selected_profile', ''), {}
+    for name in profiles:
+        path = folders['profiles'] / name / 'loadorder.txt'
+        lines = path.read_text(encoding='utf-8-sig').splitlines() if path.is_file() else []
+        listed[name] = [line.lower() for line in lines if line.lower() in by_name]
+    ranked = sorted(profiles, key=lambda name: (name != used, -len(listed[name]), name))
+    return [by_name[n] for n in dict.fromkeys([n for name in ranked for n in listed[name]] + list(by_name))]
+
+
 def discover_plugins(mods_dir: Path, skip: tuple = ('frontier',)) -> list:
-    """Built converted plugins under `mods_dir` (by *.build.json stamps, excluding LOD_PLUGIN and `skip`), in
-    load order."""
+    """Built converted plugins under `mods_dir` (by *.build.json stamps, excluding LOD_PLUGIN and `skip`), by
+    mod folder name."""
     found = {}
     for stamp in Path(mods_dir).glob('*/**/*.build.json'):
         mod = stamp.relative_to(mods_dir).parts[0]
@@ -97,7 +118,7 @@ def discover_plugins(mods_dir: Path, skip: tuple = ('frontier',)) -> list:
         plugin = Path(mods_dir) / mod / name
         if plugin.is_file():
             found.setdefault(plugin.name.lower(), plugin)
-    return load_order(sorted(found.values()))
+    return sorted(found.values())
 
 
 def _edid(body: bytes) -> str:
@@ -491,8 +512,10 @@ def main() -> None:
     """Bake merged terrain and object LOD from the command line."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', required=True, type=Path, help='Standalone LOD mod output folder (e.g. F3NV - LOD)')
-    ap.add_argument('--plugins', nargs='+', type=Path, help='Built FO4 plugins in load order')
+    ap.add_argument('--plugins', nargs='+', type=Path, help='Built FO4 plugins, in load order where MO2 lists none')
     ap.add_argument('--mods', type=Path, help='MO2 mods folder to discover built plugins from')
+    ap.add_argument('--mo2', type=Path, default=os.environ.get('F3NV_MO2'),
+                    help='MO2 instance whose profiles give the load order (default: F3NV_MO2, else --mods beside it)')
     ap.add_argument('--export', action='append', default=[], help='Override export folder: PLUGIN=PATH')
     ap.add_argument('--world', nargs='*', default=[], help='Bake only these FNV or FO4 worldspace EditorIDs')
     ap.add_argument('--quality', choices=tuple(terrain_land.PRESETS), default=terrain_land.DEFAULT_PRESET,
@@ -506,6 +529,8 @@ def main() -> None:
     plugins = args.plugins or (discover_plugins(args.mods) if args.mods else [])
     if not plugins:
         ap.error('pass --plugins or --mods with at least one built plugin')
+    plugins = load_order(played_order(plugins, args.mo2 or (args.mods.parent if args.mods else None)))
+    print('Load order: ' + ', '.join(p.name for p in plugins), flush=True)
     if not args.no_lock:
         hold_heavy_lock(f'fo4_import.pipeline.lod_bake --out {args.out}')
     counts = bake(plugins, args.out, _parse_exports(args.export), tuple(args.world), args.keep_loose,

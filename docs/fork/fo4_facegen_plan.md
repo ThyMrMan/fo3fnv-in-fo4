@@ -114,6 +114,22 @@ fine wrinkles it gave them and gain nothing, so the relief goes on top of it.
   field's normals (corr(dR/dv, dG/du)) is +0.51 for FO3's old map and
   +0.59/+0.66 for FO4's young and old head maps: green runs with texture v
   in both, so red/green turn with the UVs.
+- **Half of it on Fallout 4's own face sets (#414, 2026-12-26, not yet
+  played):** `npc_skin.BASE_RELIEF`. In a low sun from the side old faces
+  looked streaked and burnt, more than FO3's do. The old face set has wrinkles
+  of its own and FO3's came on top at full strength. Mean slope in the middle
+  of the face:
+
+  | | Man | Woman |
+  |---|---|---|
+  | FO3's own old map | 0.231 | 0.149 |
+  | Vanilla's old face set alone | 0.154 | 0.173 |
+  | Full relief on it (before) | 0.284 | 0.218 |
+  | Half relief on it (now) | 0.211 | 0.188 |
+
+  The young face set with the full relief is worse (0.345), not better. Only
+  OldAged people change by an amount that shows. A race with a face set of its
+  own keeps the full relief, which is all the wrinkles it has.
 - **Turning:** the two heads' UV layouts turn against each other on the
   sides of the face (Tenpenny on the male template, FO4 u-axis in FO3's UVs
   over 16 texels: 10th/90th percentile −25°/+25°). Each texel's relief is
@@ -181,6 +197,32 @@ the men's face and 5,508 of 793,317 of the women's: along the lip line, the
 edges of the eyelids and a few on the women's ears. Those reach a median 0.20
 (men) and 0.12 (women) units instead of 0.18 and 0.09. The map is worked out
 once per sex, so it costs about 0.05 s in all.
+
+### <a id="eye-paint"></a>Dark upper eyelids: FNV paints the eyes on the skin (#354)
+
+**Code:** `fo4_import/face/eye_paint.py`, called by `fnv_npc.bare_face`.
+
+Women's upper eyelids carried dark blocks, seen on a blink or a downward
+look; men had smaller dark, orange or white patches along the lash line.
+FNV's head texture is painted with the eyes open: the lash line, the lid's
+edge and the eye slit cover the three rows of triangles round each eye hole
+(on women the outermost holds eye shadow). FO4's upper lid is folded away
+while the eye is open, so placed on FNV's head all of its skin lay nearest
+that strip. Near-black texels also make the FaceGen color's ratio to the stock
+skin meaningless, hence the odd colors.
+
+FO4's own face texture and lash meshes already draw lashes and lid edges, so
+only the skin color is wanted: the three rows and the hole they surround are
+filled smoothly from the skin round them, in the stock skin, the FaceGen color
+and the race's skin alike. It fills 5,064 of a 1024 texture's texels and
+changes 10,389 of 793,317 texels of the women's face and 9,371 of 799,490 of
+the men's, all at the eyes. The face viewer's FNV side keeps the paint
+(`fnv_npc.fnv_face`).
+
+Tried first and dropped: matching lid to lid with both heads blinking (FNV's
+`.tri` BlinkLeft/BlinkRight, FO4's LUprLidDn/RUprLidDn). The dark blocks went,
+but the lash edges still met the painted rows, and leaving those rows out left
+ragged steps where the upper lid met the lower.
 
 ## <a id="direct"></a>Revisited: characters from their own data and assets
 
@@ -611,6 +653,16 @@ after that. Master Build's 93 take 35 s the first time.
 - A corner moves 0.5 units at most, and a spot whose skin faces another way is
   left alone. Without that, corners by the ears flew off by up to 14 units.
 - A reshaped head does the same again after it takes FNV's shape.
+- **So does a head its sliders moved** (`wrap.slid`, #421, 2026-12-26, not yet
+  played). The sliders move cheek and hair by slightly different amounts, and
+  the cheek hid the tips of Benny's sideburns. Hair that stood within 0.6 units
+  of the skin and ended up under it: Benny 5.4%, Ashur's hairline 15.4%, his
+  goatee 6.6%, Elder Lyons' beard 3.2%, now 0.2% at most.
+  In a sample of 50 heads a game, every kind of person included, more than 1%
+  was under on 8% in FNV and 18% in FO3; the worst is now 0.3%. It adds about
+  0.2 s a head, once: the finished head is kept.
+- All of a person's hair and beard parts are lifted as one, so the
+  [hairline](#own-hair-edge) stays on the hair it borders.
 - FNV doubles its hair cards, one facing each way. Their normals canceled out
   when a reshaped head was lit again, and the hair went dark.
   `reshape.one_way` counts each pair once.
@@ -647,6 +699,38 @@ shape here. Blended triangles are drawn in the order they are listed, so the
 scalp could be painted over the locks. Each part's triangles are now listed
 from the skin outward, the lower part before the top. Vanilla lists them that
 way too: 147 of its hair shapes have slot 31 before 30, 12 the reverse.
+
+### <a id="own-hair-edge"></a>The hairline fades into the skin (#415, 2026-12-26, not yet played)
+
+Code: `hair_mesh.on_edge`, `own_hair._hairline`.
+
+Moira's and Sunny Smiles' hair ended in a hard, colored edge at the forehead.
+FNV blends every hair (`NiAlphaProperty` 4333 or 4845, threshold 0). Its hair
+textures fade out at the hairline, and their colors there are the skin's. We
+cut every hair at alpha 90, as vanilla's locks are, so half of that fade was
+drawn solid, skin colors tinted like hair, and the other half not at all.
+
+Vanilla covers the same edge with a second head part, a blended decal: 95
+`*_hairline.nif` meshes. Ours is made from the hair itself.
+
+- **Which triangles:** those within 0.35 units of the skin with more than 2% of
+  their texels partly transparent. They leave the cut mesh, so each triangle is
+  drawn once. Loose locks stay cut: blended against the sky or a wall they
+  would be lit as if they were part of it.
+- **How:** an extra part of the hair, on the locks' own material but blended
+  (`alpha_blend`, `decal`, no alpha test, no shadow). It keeps the hair's
+  slots, so a hat hides what it hid before.
+- **Who:** every hair but the shaved ones, which were blended already. Beards
+  all were too.
+- **How many:** all 40 such hairs worn in New Vegas (1,640 people, placed or
+  not), 42 in FO3 (801) and the same 42 in The Pitt (884). The two halves
+  together have every triangle the hair had; the edge is 3% to 77% of them.
+- **Cost:** about half a second a hair the first time, none once kept.
+- **Ids:** the hairline is a new head part, keyed `<the hair's key> hairline`.
+  No existing id moves.
+
+The face viewer had drawn FNV's hair cut as well, so the two looked alike. It
+now draws FNV's solid texels first and blends the rest over them.
 
 ### <a id="own-hair-ids"></a>Hair ids
 
@@ -1314,7 +1398,9 @@ hair have one; FalloutNV.esm has none.
 
 ### Published face fits
 
-`FIT_VERSION` is 10: version 10 (2026-12-25) changes only the head parts, the
+`FIT_VERSION` is 11: version 11 (2026-12-26) changes the tint fits, whose FNV
+color no longer holds the [eyes FNV paints](#eye-paint). Version 10
+(2026-12-25) changes only the head parts, the
 [beards](fo4_spikes.md#beard-shapes) and a few hairs (8 and 9 were tries, never
 published). Version 7 (2026-12-25) changes the tint fits, whose FNV
 colour no longer comes from [inside the mouth](#texel-facing). Version 6

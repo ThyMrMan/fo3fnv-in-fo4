@@ -292,6 +292,14 @@ update distant terrain and object LOD:
   in load order (owner first, later plugins override per cell; each plugin's
   `LTEX` FormIDs remap to canonical file paths before cross-cell border
   blending so custom mod `LTEX` records never collide).
+- <a id="played-order"></a>**The order is the one played (#365).**
+  `--mods` used to sort by mod folder name, masters first, so YUP won over
+  mods that load after it in the game. `lod_bake.played_order` now takes the
+  order from the MO2 instance's `loadorder.txt` files: the profile in use
+  first (`F3NV_MO2_PROFILE`, else MO2's selected one), then what each other
+  profile adds, the one listing most of our plugins first (FNV and FO3 have
+  their own profiles, and one bake covers both). Plugins no profile lists come
+  last. Masters still come before what needs them. The bake prints the order.
 - **Standalone mod output (`F3NV - LOD`):** writes a 0-record ESL-flagged
   `F3NV - LOD.esp` (mastering only `Fallout4.esm`, taking zero full-plugin
   slots and loading last), packs `F3NV - LOD - Main.ba2` (`Meshes/Terrain/*`)

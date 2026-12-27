@@ -35,16 +35,16 @@ def test_a_weapons_on_hit_script_becomes_an_effect_on_what_it_hits(monkeypatch):
     assert extends == EFFECT and 'Begin ScriptEffectStart' in src and 'GetOwnerLastTarget' not in src
     out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, extends, 'T')
     assert 'extends ActiveMagicEffect' in out and 'Event OnEffectStart(Actor akTarget, Actor akCaster)' in out
-    assert 'BoxingTapeTarget = akTarget' in out or 'BoxingTapeTarget = GetTargetActor()' in out
+    assert 'BoxingTapeTarget = akTarget' in out and 'GetTargetActor()' not in out
     assert 'RegisterForHitEvent' not in out
 
 
 def test_who_holds_the_weapon_is_the_attacker(monkeypatch):
-    """YUP's hit scripts ask GetContainer: the effect's caster, not the actor hit."""
+    """YUP's hit scripts ask GetContainer: the event's caster (an instant effect is unbound), not the actor hit."""
     monkeypatch.setenv(TARGET_ENV, FALLOUT4)
     held = TAPE.replace('Ref BoxingTapeTarget\n', 'Ref BoxingTapeTarget\n\tRef Holder\n\tSet Holder to GetContainer\n')
     extends, src = as_effect(_xref({'WEAP'}), '001489CF', held, 'ObjectReference')
-    assert 'Holder = GetCasterActor()' in ScriptConverter(CrossRefGraph()).convert_standalone('T', src, extends, 'T')
+    assert 'Holder = akCaster' in ScriptConverter(CrossRefGraph()).convert_standalone('T', src, extends, 'T')
 
 
 def test_a_hit_script_with_conditional_variables_is_still_one(tmp_path):

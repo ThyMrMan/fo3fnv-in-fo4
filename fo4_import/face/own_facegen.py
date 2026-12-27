@@ -26,7 +26,7 @@ from fo4_import.face.bake import bake, face_shape, positions, seam_tree, triangl
 from fo4_import.face.texture import dds_like, vanilla_dds
 from fo4_import.nif import file as nif_file
 from fo4_import.pipeline import creation_kit
-from fo4_import.spike.fnv_npc import fnv_face, race_shade
+from fo4_import.spike.fnv_npc import bare_face, race_shade
 from record_convert.base.plugin_reader import subrecords, walk, zstr
 from record_convert.base.writer import pack_subrecord
 
@@ -116,7 +116,7 @@ def write_npc(job: Job, plugin: str, form_id: int) -> tuple:
     npc, race, female, _ = facegeom.npc_face(job.src, plugin, form_id)
     stem, edid = f'{form_id & 0xFFFFFF:08X}', fnv_edid(npc)
     nif = facegeom.build(job.src, plugin, form_id)
-    fnv, pieces = fnv_face(record_dir(job.export, plugin), edid)
+    fnv, pieces = bare_face(record_dir(job.export, plugin), edid)
     eyes = next(facegeom.zstr(p.first(b'EDID')) for p in facegeom.head_parts(job.src, npc, race, female)
                 if facegeom.part_type(p) == facegeom.EYES_PART)
     tone = None
