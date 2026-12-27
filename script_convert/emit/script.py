@@ -73,7 +73,7 @@ def emit_body(conv, body, extends: str, depth: int = 0) -> list[str]:
 
 
 def none_guarded(conv, st: N.Stmt, extends: str, depth: int) -> list[str]:
-    """`emit_stmt`, inside `If <ref>` when the statement calls through a ref only OnLoad sets.
+    """`emit_stmt`, inside `If <ref>` when the statement calls through a ref that may be unset.
 
     See: docs/fork/fo4_pipeline.md#onload-self-unset
     """

@@ -6904,10 +6904,10 @@ guard skips the assignment and the GameMode timer logs "Cannot call
 GetValue() on a None object" about every pass (1,112 in one Point Lookout
 run). FO3 runs scripts on disabled references ("Scripts will run on
 disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
-a call on an unset ref stops the block without a message. When the ref is
+a call on an unset ref logs nothing (it does not stop the block:
+[below](#maybe-unset)). When the ref is
 enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
-FO3. Play is the same; only the log differed, and Papyrus also carried on
-past the failed call where FO3 stops the block.
+FO3. Play is the same; only the log differed.
 
 `load_set_refs.none_guards` now finds each `ref` variable that only OnLoad
 blocks assign. Outside OnLoad, a statement whose own expression calls
@@ -6926,6 +6926,21 @@ that set a ref only in a guarded OnLoad and call through it in the timer:
 base is in the same plugin, 31 start disabled: Anchorage 26 (the
 `mySelf = Self` ambushers), Point Lookout 4, FalloutNV.esm 1
 (`VHDChumScript`).
+
+<a id="maybe-unset"></a>**A ref set only inside an `If` may be None too
+([#399](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/399)).** Honest
+Hearts' `NVDLC02EncCodeHolderScript` and `NVDLC02EveCodeHolderScript` fill
+`rActor01` to `rActor09` for as many actors as the encounter has, and the
+clean-up disables all nine: 144 or 288 "Cannot call Disable() on a None
+object" lines, in 11 of 114 test runs. New Vegas is silent and runs the
+lines after it: `ScriptRunner::ParseOutput` stops the block only at an unknown
+reference that is not a variable (`scriptrunner.cpp`).
+
+So a command called through a ref that the script assigns only inside an
+`If` or a loop, and that nothing before it has set or tested, is emitted
+inside `If <ref>`. Only commands: the call did nothing on None, so play is
+the same. A condition or an assignment reading through such a ref is left
+alone, since skipping it would change what runs. @@CENSUS@@
 
 The same sweep's other start-up error: a bare `Activate` with no action
 ref. The GECK's Activate uses the caller's own action ref, and "if the
