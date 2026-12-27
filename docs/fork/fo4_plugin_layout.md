@@ -807,6 +807,27 @@ faults made a mod's edits land beside those records instead of on them.
   its ledger key names a record the mod holds, by FormID or EditorID;
   `writer.edited` keeps those through the prune.
 
+- <a id="mod-settings"></a>**A mod's game settings**
+  (`spike/setting_edits.py`, #405). Many source settings have no Fallout 4
+  setting of their own, so the game build works their values into its own
+  records. A mod holds only the setting, so the records made again from it
+  were dropped as changed by the build alone, and the Hardcore quest was not
+  made again at all: every such setting of a mod was lost. `changed` compares
+  what a record is made from under the mod's settings with the same under its
+  masters' (`master_settings`), and the maker holds the record when they
+  differ. Covered: the carried Fallout 4 settings and the sneaking speeds
+  (`combat_feel.write_settings`), kill XP and Force Lock on the skill gates
+  perk, the player's Health and speed ability with the health gap scripts
+  read (`new_game.player_edits`), Hardcore's rates and stages, and the combat
+  rules perk with the two abilities it lends: derived stats (armor and weapon
+  speed penalties, resistances) and radiation sickness (`CombatPerk.write`),
+  and the karma, infamy, disposition and Speech numbers of the standings
+  quest (`Standings._numbers`). The Health
+  ability and settings must move together: with JSawyer's Endurance mult 10
+  on the setting alone, a new character would have 50 Health less.
+  Not covered: what `FNV_NewGame` hands to scripts (damage floor and DR cap,
+  V.A.T.S. cap, pick XP), since a mod's build does not make that quest.
+
 **Lines** (`spike/line_edits.py`). A mod's build has no scenes for the game's
 menus, so an edited line can not simply be built again. Each master INFO
 saying the line (found by its ledger key, `INFO <line> <part> at <place>`) is

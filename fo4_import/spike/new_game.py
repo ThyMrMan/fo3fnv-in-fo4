@@ -19,12 +19,15 @@ from pathlib import Path
 from fo4_import.base.bink import intro_movie
 from fo4_import.base.source import plugin_name
 from fo4_import.base.vmad import quest_fragments
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, own_records
 from fo4_import.spike import records as R
+from fo4_import.spike.attach import GLOBAL_SITE
 from fo4_import.spike.character import SPECIAL
 from fo4_import.spike.combat_feel import PlayerRules, attack_speed_base
 from fo4_import.spike.hardcore import time_scale
+from fo4_import.spike.setting_edits import changed
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
+from script_convert.player_health_fallout4 import HEALTH_GAP
 
 #: Source plugin -> (the quest whose stage opens its game, that stage): FO3's CG00 0 places the parents and the birth.
 START = {'FalloutNV.esm': ('VCG00', 0), 'Fallout3.esm': ('CG00', 0)}
@@ -83,6 +86,21 @@ def build(builder, export_dir: Path, quests: dict) -> None:
     builder.writer.add_record('QUST', R.pack_qust(fid, 'FNV_NewGame', '', 0, stages, 'Player', PLAYER, vmad))
     builder.scripts.used.append(FRAGMENTS)
     builder.counts['QUST (new game)'] += 1
+
+
+def player_edits(builder, export_dir: Path) -> None:
+    """In a build with masters, the player's ability again and the health gap scripts read, held as the plugin's
+    edit when its settings or its player record change them.
+    See: docs/fork/fo4_plugin_layout.md#mod-settings
+    """
+    reached = changed(builder, lambda s: PlayerRules(builder, export_dir, s).values())
+    if not builder.built or not (reached or any(int(r['FormID'], 16) == PLAYER_BASE
+                                                for r in own_records(export_dir, 'NPC_'))):
+        return
+    rules = PlayerRules(builder, export_dir, builder.combat.settings)
+    builder.held.add(rules.write())
+    if builder.writer.from_master(GLOBAL_SITE, HEALTH_GAP) is not None:
+        builder.held.add(builder.scripts.global_(HEALTH_GAP, 'f', rules.health()))
 
 
 def start_special(export_dir: Path) -> list:

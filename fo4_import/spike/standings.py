@@ -35,6 +35,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.karma_amounts import ALIGNMENT_LISTS, amount_table
 from fo4_import.spike.reputation import KARMA_KEY
+from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.type_tests import MINOR_CRIME
 from record_convert.base.plugin_reader import first_sub, walk
 from record_convert.character_data_falloutnv import character_data, game_of
@@ -124,6 +125,7 @@ class Standings:
         values.update(self._karma_texts())
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])
         writer.add_record('QUST', R.pack_qust(quest, 'FNV_Standings', '', 0, [], 'Player', PLAYER, vmad))
+        self.builder.held.update({quest} if changed(self.builder, self._numbers) else ())
         for event, (script, parent) in EVENTS.items():
             name = event.decode().title()
             fid, node = writer.derive_formid(SITE, f'{name} quest'), writer.derive_formid(SITE, f'{name} node')
@@ -171,6 +173,11 @@ class Standings:
         fid = self.builder.writer.derive_formid(SITE, name)
         self.builder.writer.add_record('FLST', R.pack_flst(fid, f'FNV_Standings{name}', forms))
         return fid
+
+    def _numbers(self, settings: dict) -> dict:
+        """What the quest's numbers are made from under `settings` (setting_edits.changed)."""
+        names = (*DISPOSITION_SETTINGS.values(), *SPEECH_SETTINGS.values(), CRIME_DAYS[1], KARMA_MAJOR[0])
+        return {**amount_table(settings, self.game), **{name: settings.get(name) for name in names}}
 
     def _karma_texts(self) -> dict:
         """The KARMA_TEXTS strings and KARMA_MAJOR, masters' settings too."""

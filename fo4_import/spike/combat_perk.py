@@ -17,6 +17,7 @@ from fo4_import.spike.armor_step import ArmorStep
 from fo4_import.spike.barter import BarterPrices
 from fo4_import.spike.combat_feel import Breath, flee_rules
 from fo4_import.spike.combat_styles import fnv_settings
+from fo4_import.spike.setting_edits import master_settings
 from fo4_import.spike.criticals import Criticals
 from fo4_import.spike.derived_stats import SourceStats, ability_effect
 from fo4_import.spike.healing_skills import HealingSkills
@@ -78,6 +79,7 @@ def combat_rules(builder, helper_index: int) -> tuple:
                          {**values, **bonus_values(builder, helper_index), **armor_values, **flee_rules(settings),
                           **vats_values, **lock_values})
     perk.settings, perk.weight_speed = settings, stats.weight
+    perk.master_settings = master_settings(builder.export_dir, settings)
     return criticals, perk
 
 
@@ -106,17 +108,25 @@ def vats_rules(settings: dict, helper_index: int) -> tuple:
 
 class CombatPerk:
     """The combat rules perk of one build; its entries come from `parts` (each with entries()), the abilities it
-    lends from `abilities` (each with ability(): a written spell's FormID or None)."""
+    lends from `abilities` (each with ability(): a written spell's FormID or None, and edited(): whether a mod's own
+    records change it)."""
 
     def __init__(self, builder, parts: tuple, abilities: tuple = ()):
         """Its FormID, fixed before anything names it."""
         self.builder, self.parts, self.abilities, self.damage_rules, self.settings = builder, parts, abilities, ({}, {}), {}
-        self.weight_speed = None
+        self.weight_speed, self.master_settings = None, {}
         self.fid = builder.writer.derive_formid(KEY, EDID)
 
     def write(self) -> None:
-        """Write the perk and give it to every NPC and creature record the build wrote."""
-        effects = b''.join(ability_effect(spell) for spell in (a.ability() for a in self.abilities) if spell)
+        """Write the perk and give it to every NPC and creature record the build wrote; the perk and an ability a mod
+        changes are its edits.
+
+        See: docs/fork/fo4_plugin_layout.md#mod-settings
+        """
+        lent = [(spell, ability.edited()) for ability in self.abilities if (spell := ability.ability())]
+        edits = [spell for spell, edited in lent if edited]
+        self.builder.held.update([*edits, self.fid] if edits else ())
+        effects = b''.join(ability_effect(spell) for spell, _ in lent)
         for n, (data, tabs, params) in enumerate(e for part in self.parts for e in part.entries()):
             effects += pack_effect(ENTRY_POINT, data, tabs, params[:1] + [(b'EPFB', struct.pack('<H', n))] + params[1:])
         self.builder.writer.add_record('PERK', pack_perk(self.fid, (EDID, '', ''), b'', DATA, 0, effects))

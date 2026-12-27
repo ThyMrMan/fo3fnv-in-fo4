@@ -78,7 +78,7 @@ from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import ObjectLod
 from fo4_import.spike.packages import Packages, beds
 from fo4_import.spike.perks import GATE_ENTRIES, Perks
-from fo4_import.spike.leveling import Leveling
+from fo4_import.spike.leveling import Leveling, kill_tiers
 from fo4_import.spike.type_tests import TypeKeywords
 from fo4_import.spike.alignments import Alignments
 from fo4_import.spike.poses import Poses
@@ -100,9 +100,10 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike.quest_scope import QuestScope
 from fo4_import.spike.named_refs import enable_parents, named_markers
 from fo4_import.spike.condition_forms import condition_map
-from fo4_import.spike.lock_rules import force_lock
+from fo4_import.spike.lock_rules import force_lock, force_values
 from fo4_import.spike.locks import lock_vmad
 from fo4_import.spike.readiness import Readiness
+from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.reputation import write_reputations
 from fo4_import.spike.standings import Standings, quest_id as standings_quest
 from fo4_import.spike.challenges import Challenges
@@ -1229,6 +1230,7 @@ def _gameplay(builder: CellBuilder, export_dir: Path, quests: dict) -> None:
     builder.companion_wheel.build()
     quest_item_releases.write(builder)
     new_game.build(builder, export_dir, quests)
+    new_game.player_edits(builder, export_dir)
 
 
 @timed('rooms')
@@ -1465,6 +1467,8 @@ def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) ->
     builder.leveling = Leveling(builder, builder.combat.settings)
     forced, vmad = force_lock(builder, GATE_ENTRIES, HELPER_INDEX)
     builder.perks.write(builder.forms, builder.say.script_vars, forced + builder.leveling.effects(GATE_ENTRIES + 1), vmad)
+    if changed(builder, lambda settings: {**force_values(settings), 'kills': kill_tiers(settings)}):
+        builder.held.add(builder.perks.gates)
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)
