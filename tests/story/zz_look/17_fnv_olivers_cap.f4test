@@ -1,0 +1,94 @@
+# Issue #396: General Oliver's cap sits on the head, upright, from every side: on him, and on Chet.
+# Whether he arrives with it on is its own check. Run with --keep-going --size 1920x1080 and judge by eye.
+
+case oliver_cap_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# General Oliver
+run {FalloutNV.esm:134DB4}.enable
+run {FalloutNV.esm:134DB4}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:134DB4}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:134DB4}.GetDisabled == 0 | issue 396 control: General Oliver is there
+wait 3
+check expect {FalloutNV.esm:134DB4}.GetItemCount {FalloutNV.esm:134490} >= 1 | issue 396 General Oliver has his cap
+check expect {FalloutNV.esm:134DB4}.GetEquipped {FalloutNV.esm:134490} == 1 | issue 396 General Oliver arrives with his cap on
+run {FalloutNV.esm:134DB4}.additem {FalloutNV.esm:134490} 1
+run {FalloutNV.esm:134DB4}.equipitem {FalloutNV.esm:134490}
+check until 15 {FalloutNV.esm:134DB4}.GetEquipped {FalloutNV.esm:134490} == 1 | issue 396 control: the cap goes on General Oliver
+run tcl
+run player.moveto {FalloutNV.esm:134DB4} 0 70 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_front
+run player.moveto {FalloutNV.esm:134DB4} -70 0 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_left
+run player.moveto {FalloutNV.esm:134DB4} 70 0 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_right
+run player.moveto {FalloutNV.esm:134DB4} 0 -70 0
+wait 1
+look {FalloutNV.esm:134DB4}
+run player.setangle x 0
+wait 2
+shot nv_oliver_cap_back
+run tcl
+run player.moveto {FalloutNV.esm:134DB4} 0 150 0
+wait 1
+run {FalloutNV.esm:134DB4}.disable
+wait 1
+
+# Chet
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:104C79}.GetDisabled == 0 | issue 396 control: Chet is there
+wait 3
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:134490} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:134490}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:134490} == 1 | issue 396 control: the cap goes on Chet
+run tcl
+run player.moveto {FalloutNV.esm:104C79} 0 70 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_chet_cap_front
+run player.moveto {FalloutNV.esm:104C79} -70 0 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_chet_cap_left
+run tcl
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

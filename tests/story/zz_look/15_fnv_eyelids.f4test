@@ -1,10 +1,9 @@
 # Issue #354: the upper eyelids with the eyes lowered and shut. `_front` looks straight at the face; `_lowered` is taken
 # from below, the person watching the player; `_shut` is the person knocked out. On a good picture the lids have the
 # color of the skin round them: no dark, orange or white blocks.
-# Issue #396: General Oliver's cap sits on his head, upright, from every side.
 # Judge by eye. Run with --size 1920x1080.
 
-case eyelids_and_cap_fnv
+case eyelids_fnv
 load f3nvtest_vcg02_trudy_male
 run stopquest {FalloutNV.esm:11649E}
 settle 15
@@ -20,46 +19,6 @@ wait 2
 ready 120
 run tm
 run fov 45 45
-
-# General Oliver
-run {FalloutNV.esm:134DB4}.enable
-run {FalloutNV.esm:134DB4}.moveto player 0 150 0
-wait 3
-run {FalloutNV.esm:134DB4}.cf "Actor.SetRestrained" true
-check until 15 {FalloutNV.esm:134DB4}.GetDisabled == 0 | issue 396 control: General Oliver is there
-run tcl
-run player.moveto {FalloutNV.esm:134DB4} 0 70 0
-wait 1
-turn {FalloutNV.esm:134DB4} player
-run player.moveto {FalloutNV.esm:134DB4} 0 70 0
-wait 1
-look {FalloutNV.esm:134DB4}
-run player.setangle x 0
-wait 2
-shot nv_oliver_cap_front
-run player.moveto {FalloutNV.esm:134DB4} -70 0 0
-wait 1
-look {FalloutNV.esm:134DB4}
-run player.setangle x 0
-wait 2
-shot nv_oliver_cap_left
-run player.moveto {FalloutNV.esm:134DB4} 70 0 0
-wait 1
-look {FalloutNV.esm:134DB4}
-run player.setangle x 0
-wait 2
-shot nv_oliver_cap_right
-run player.moveto {FalloutNV.esm:134DB4} 0 -70 0
-wait 1
-look {FalloutNV.esm:134DB4}
-run player.setangle x 0
-wait 2
-shot nv_oliver_cap_back
-run player.moveto {FalloutNV.esm:134DB4} 0 150 0
-wait 1
-run {FalloutNV.esm:134DB4}.disable
-wait 1
-run tcl
 
 # Sunny Smiles
 run {FalloutNV.esm:104E85}.enable
