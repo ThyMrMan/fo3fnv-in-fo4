@@ -24,7 +24,7 @@ wait 3
 check expect player.GetEquipped {Russell.esp:040057E1} == 1 | Russell's Rifle is in hand
 check expect player.GetItemCount {FalloutNV.esm:004240} == 60 | Russell's Rifle control: 60 rounds held
 check shoot 3 {FalloutNV.esm:104C0F} {Russell.esp:040057E1} | Russell's Rifle fires
-check until 5 player.GetItemCount {FalloutNV.esm:004240} <= 57 | Russell's Rifle uses 5.56mm rounds
+check expect player.GetItemCount {FalloutNV.esm:004240} == 60 | Russell's Rifle, a companion's own gun, uses up no rounds
 # 2. Silverwood's town hall: the mayor and Glanton are in, Parmley comes later in the story.
 run coc FNV_aaSWTownHall
 wait 5

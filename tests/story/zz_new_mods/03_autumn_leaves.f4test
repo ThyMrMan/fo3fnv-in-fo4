@@ -11,11 +11,12 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 run stopquest {FalloutNV.esm:11649E}
 detection off
 check expect {AutumnLeaves.esp:01013C55}.HasLoaded3D == 0 | Autumn Leaves control: James has no model while the player is elsewhere
+# The wait is long: the DLC message boxes of a fresh start hold every script while one is up.
 # 1. The main hall. The start-up quest waits for the player to leave Doc's house, then shows its radio message.
 run coc FNV_LibraryCentral
 wait 5
 ready 300
-check until 60 GetStageDone FNV_ALModStart 10 == 1 | Autumn Leaves start-up quest reached its first stage
+check until 240 GetStageDone FNV_ALModStart 10 == 1 | Autumn Leaves start-up quest reached its first stage
 settle 10
 check until 10 player.GetInCell FNV_LibraryCentral == 1 | Autumn Leaves the player is in the library
 # 2. Its people and bookcases are there.
@@ -35,6 +36,23 @@ wait 2
 check look {AutumnLeaves.esp:0100A4BB} | the picture faces its subject
 wait 1
 shot mod_autumn_leaves_bookcases
+# Solid: the player walks north at bookcase 05 (its middle at y 2343) and stops in front of it.
+check expect player.GetPos y < 2150 | bookcase control: the player starts well short of it
+down w
+wait 5
+up w
+wait 1
+check expect player.GetPos y > 2200 | bookcase control: the player walked up to it
+check expect player.GetPos y < 2325 | bookcase 05 is solid
+shot mod_autumn_leaves_solid
+run tcl
+down w
+wait 3
+up w
+check expect player.GetPos y > 2343 | bookcase control: without collision the player goes through it
+run tcl
+run player.setpos y 2100
+run player.setpos z 7044
 check fps al_atrium 12 pan | frame times, recorded only
 # 3. James greets the player aloud and answers. His greeting runs no script, so the trace has no line of it: a silent
 # greeting of two parts is over in 4 seconds, the recording lasts 12.8.
