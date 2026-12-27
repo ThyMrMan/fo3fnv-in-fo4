@@ -286,7 +286,7 @@ class SayTopics:
         carrying its quest's dialogue conditions (with_quest), their Say Once stages reserved; topics are written
         through `builder` (its script_vars() names). `links` [(option INFO, answer topic)] and `checks` [(answer
         INFO, FO4 actor value, number needed)] are the menus' links file rows (fo4_import.dialogue_menu)."""
-        self.builder, self.voiced, self.once = builder, [], SayOnce(builder.writer)
+        self.builder, self.voiced, self.once = builder, [], SayOnce(builder.writer, builder.built)
         self.silent, self.outside, self.links, self.checks, self.left = [], [], [], [], set()
         self.dials = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}
         self.export_dir, self.theirs = export_dir, {}

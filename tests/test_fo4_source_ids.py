@@ -341,6 +341,27 @@ def test_a_dlcs_say_once_reuses_a_masters_marker_stage(tmp_path):
     assert dlc_once.stages == {'01000900': vals['Stage'][1]}
 
 
+@pytest.mark.parametrize('kept', [True, False])
+def test_a_stage_only_a_masters_ledger_remembers_is_not_reused(tmp_path, kept):
+    """A ledger keeps lines its plugin stopped staging, and the quest of one that stages none (Gun Runners' Arsenal):
+    those lines go on this plugin's own quest, while one the built master still stages keeps its marker."""
+    game = LedgerWriter(masters=['Fallout4.esm'], is_esm=True)
+    game.use_ledger(Ledger(ledger_path(tmp_path / 'FalloutNV.esm')))
+    game_once = SayOnce(game)
+    game_once.reserve(['00123456', '00123457'])
+    stage, quest = game_once.stage('00123456'), game_once.quest
+    game.ledger.save()
+    records = [('QUST', quest, game_once.record()[24:])] if kept else []
+    path = _built_game(tmp_path, ['Fallout4.esm'], records)
+    dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
+    dlc.use_ledger(Ledger(ledger_path(tmp_path / 'DeadMoney.esm')))
+    dlc.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))))
+    once = SayOnce(dlc, [path])
+    marks = [once.script(line)[1]['Marks'] for line in ('00123456', '00123457')]
+    assert marks == [quest if kept else once.quest, once.quest]
+    assert once.script('00123456')[2] == {'Stage': ('int', stage)} or not kept
+
+
 
 
 def test_a_dlcs_form_list_additions_become_one_quest_adding_them_at_run_time():
