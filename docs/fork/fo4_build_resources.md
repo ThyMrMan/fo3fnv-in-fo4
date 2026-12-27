@@ -804,9 +804,9 @@ builds. Counting a build without it, as if only one compiled at a time, saves
 3 of 36 min at 12 GB free and 1 of 28 at 15 GB, before any waiting for the
 turn, and uses up the 2 GB spare (0.2 GB left at the worst moment).
 
-**What a round still cannot do:** `build_plan --run` takes only plugins with a
-build recorded, stopped ones included. A mod converted for the first time is
-built by itself, from the app or `pipeline.run`.
+**A mod converted for the first time** joins a round with `build_plan --new`
+([new mods](fo4_plugin_layout.md#new-mods)) and counts by the same table. The
+app still converts it by itself.
 
 The files builds share are in [shared writes](fo4_build_speed.md#shared-writes).
 

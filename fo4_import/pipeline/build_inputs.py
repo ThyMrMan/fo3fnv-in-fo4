@@ -32,6 +32,8 @@ SUFFIX, FORMAT = '.inputs.json', 1
 RECORD_SUFFIX = '.record'
 #: Files up to this size are also kept by SHA-1, so a rewrite with the same bytes is not a change.
 HASHED = 64 << 20
+#: Programs whose output reaches no converted record: git labels the build, taskkill ends stuck processes.
+UNDECIDING = frozenset({'git', 'taskkill'})
 #: Threads stamps() reads files in: it waits on opening them, not on the CPU.
 STAMP_THREADS = 16
 _EVENTS = frozenset({'open', 'os.listdir', 'os.scandir', 'subprocess.Popen'})
@@ -224,6 +226,13 @@ def program(name: str) -> 'list | None':
     return stamp(Path(found)) if found else None
 
 
+def decides(name: str) -> bool:
+    """Whether what a build makes can depend on program `name`.
+    See: docs/fork/fo4_plugin_layout.md#one-truth
+    """
+    return Path(name).stem.lower() not in UNDECIDING
+
+
 class MasterLog:
     """The questions a dependent build asks its built masters, with the answers it got: whether each FO4 FormID is
     held, each master ledger lookup, each master record read (signature, SHA-1), each master's own masters, each
@@ -388,7 +397,7 @@ def write(plugin: Path, data_dir: Path, argv: list) -> Path:
     body = {'format': FORMAT, 'root': str(ROOT), 'argv': argv, 'environment': _environment(),
             'files': stamps(reads, _known(plugin)),
             'dirs': {p: d for p in dirs if (d := listing(Path(p)))},
-            'programs': {p: s for p in sorted(seen['programs']) if (s := program(p))},
+            'programs': {p: s for p in sorted(seen['programs']) if decides(p) and (s := program(p))},
             'natives': {p: stamp(Path(p)) for p in sorted(seen['natives'])},
             'code': code_identity.hashes(seen['ran']), 'masters': MASTERS.body(),
             'asked': [json.loads(q) for q in sorted(seen['asked'])],

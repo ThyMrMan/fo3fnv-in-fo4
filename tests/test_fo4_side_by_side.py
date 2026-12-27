@@ -20,6 +20,7 @@ from fo4_import.pipeline import build_plan as BP
 from fo4_import.pipeline import build_steps as BS
 from fo4_import.pipeline import side_by_side as S
 from fo4_import.pipeline import work_cache as WC
+from fo4_import.pipeline.first_build import FirstBuild
 from fo4_import.spike import object_lod as OL
 
 GB = R.GB
@@ -31,7 +32,8 @@ class FakeSlots:
     """`count` places whose jobs end shortest first, with exit code `codes`[(what, name)] (else 0)."""
 
     def __init__(self, count: int, seconds: dict, codes: dict):
-        """Nothing running; `log` keeps each start and end."""
+        """Nothing running; `log` keeps each start and end, `jobs` what was started."""
+        self.jobs = []
         self.count, self.seconds, self.codes = count, seconds, codes
         self.running, self.now, self.log = {}, 0, []
 
@@ -41,6 +43,7 @@ class FakeSlots:
 
     def start(self, job) -> None:
         """Take a place for `job`."""
+        self.jobs.append(job)
         self.running[job] = self.now + self.seconds.get((job.what, job.plugin.name), 1)
         self.log.append(f'{job.what} {job.plugin.name}')
 
@@ -58,12 +61,17 @@ class FakeSlots:
 
 @pytest.fixture
 def round_of(monkeypatch):
-    """round_of(masters {name: names}, places, seconds, codes, current names) -> a run Round, every plugin with faces."""
-    def make(masters: dict, count: int = 3, seconds: dict = None, codes: dict = None, current: tuple = ()):
+    """round_of(masters {name: names}, places, seconds, codes, current names, first builds {name: problem}) -> a run
+    Round, every plugin with faces."""
+    def make(masters: dict, count: int = 3, seconds: dict = None, codes: dict = None, current: tuple = (),
+             first: dict = None):
         """A Round over fake plugins, run."""
         plugins, seconds, built = {name: Path(name) for name in masters}, seconds or {}, set(current)
-        monkeypatch.setattr(BP, 'reads', lambda p, _: [plugins[m] for m in masters[Path(p).name]])
+        new = {plugins[name]: FirstBuild(('py', '-m', 'first', name), ROOT, tuple(plugins[m] for m in masters[name]),
+                                         problem) for name, problem in (first or {}).items()}
+        monkeypatch.setattr(BP, 'reads', lambda p, *_: [plugins[m] for m in masters[Path(p).name]])
         monkeypatch.setattr(BP, 'cost', lambda p: (seconds.get(('building', p.name), 1), 5 * GB))
+        monkeypatch.setattr(BP, 'first_cost', lambda export: (1, 2 * GB))
         monkeypatch.setattr(BP, 'rebase', lambda: None)
         monkeypatch.setattr(BP, 'shared_headers', lambda: None)
         monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
@@ -76,7 +84,7 @@ def round_of(monkeypatch):
             built.add(p.name)
             return verdict
         monkeypatch.setattr(BP, 'check', check)
-        work = BP.Round(list(plugins.values()), None, FakeSlots(count, seconds, codes or {}))
+        work = BP.Round(list(plugins.values()), None, FakeSlots(count, seconds, codes or {}), new)
         work.code = work.run()
         return work
     return make
@@ -124,6 +132,35 @@ def test_failed_faces_stop_their_readers_too(round_of):
     """A DLC whose faces failed was built, but nothing reading it is."""
     work = round_of(GAMES, codes={('faces of', 'hh.esm'): 3})
     assert work.code == 3 and 'hh.esm' in work.built and 'mod.esp' not in work.built
+
+
+#: GAMES with a new mod, one mastering it and a rebuilt DLC, and one that cannot be built with its reader.
+WITH_NEW = {**GAMES, 'patch.esp': ['nv.esm', 'new.esp', 'dm.esm'], 'new.esp': ['nv.esm'], 'lost.esp': ['nv.esm'],
+            'on_lost.esp': ['nv.esm', 'lost.esp']}
+
+
+def test_new_mods_build_in_the_round_after_their_masters(round_of):
+    """Each runs its first build's command once, counted by its export, then its faces, after every master's faces;
+    the stale plugins are rebuilt around them."""
+    work = round_of({k: v for k, v in WITH_NEW.items() if 'lost' not in k}, first={'patch.esp': '', 'new.esp': ''})
+    log, jobs = work.slots.log, {j.plugin.name: j for j in work.slots.jobs if j.what == 'building'}
+    assert work.code == 0 and len(work.built) == len(GAMES) + 2 == len(jobs)
+    for name in ('patch.esp', 'new.esp'):
+        assert jobs[name].commands == [['py', '-m', 'first', name]] and jobs[name].need == 2 * GB
+        assert log.index(f'ended building {name}') < log.index(f'faces of {name}')
+        assert all(log.index(f'ended faces of {m}') < log.index(f'building {name}') for m in WITH_NEW[name])
+    assert jobs['dm.esm'].commands == [['py', '-m', 'build', 'dm.esm']]
+
+
+@pytest.mark.parametrize('problem, codes, code', [('no master', {}, BP.UNREPEATABLE), ('', {('building', 'lost.esp'): 9}, 9)])
+def test_a_new_mod_that_fails_stops_only_those_reading_it(round_of, capsys, problem, codes, code):
+    """One that cannot be built never starts, one whose build fails does; either way its reader alone is left too."""
+    work = round_of(WITH_NEW, codes=codes, first={'patch.esp': '', 'new.esp': '', 'on_lost.esp': '', 'lost.esp': problem})
+    assert work.code == code and sorted(work.built) == sorted(set(WITH_NEW) - {'lost.esp', 'on_lost.esp'})
+    assert ('building lost.esp' in work.slots.log) == (not problem) and 'building on_lost.esp' not in work.slots.log
+    said = capsys.readouterr().out
+    assert 'on_lost.esp: left as it is, its master lost.esp' in said
+    assert ('lost.esp: left out, no master' in said) == bool(problem)
 
 
 def test_a_current_plugin_takes_no_place(round_of):

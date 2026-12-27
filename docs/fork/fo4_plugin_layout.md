@@ -1826,6 +1826,39 @@ decides.
   know which records will change, so each dependent shows `after`.
   Measured on the MO2 mods folder: Fallout3.esm brings its 5 DLC,
   FalloutNV.esm its 9.
+- <a id="new-mods"></a>**New mods in a round (`--new`, issue #348, 2026-12-27,
+  no real round yet).** A mod that has only an export joins with
+
+  ```
+  py -3.14 -m fo4_import.pipeline.build_plan --run <built plugins...> --new "<mod>" "<mod>" ...
+  ```
+
+  - *Naming.* `<mod>` is the mod's folder in the export folder
+    (`"NVBI Version 1 dot 55"`), its plugin (`NewVegasBounties.esp`), or the
+    path of that folder. A mod folder with several plugins gives all of them.
+    A name with no export stops the command. Without `--run` the mods are
+    listed (`new (first build, into <folder>, after <masters>)`).
+  - *The command.* `app/new_mods.py` asks `stages.command` for the build stage
+    of that add-on with the whole scope, so it is what Convert runs: output
+    folder (`F3NV FNV - <plugin>`), masters' folders, scripts, mod sources,
+    replacements, light choice and scope. The settings are the saved ones, with
+    the game's own output folder and the export folder, scripts folder and
+    settings file its last build names. `--export-root` and `--scripts-root`
+    move them as they do a rebuild's. All of it is made before anything runs,
+    in a process of its own (`first_build.first_builds`): a mod's scope reads its
+    masters' exports.
+  - *Order.* A new mod builds after its masters, new, stale or current, and
+    their faces; its own faces stage follows it. Its built masters are planned
+    even when not named, so `--new` alone also works; what else reads those
+    masters comes too, unless `--only`.
+  - *Memory.* It counts by its export
+    ([first build](fo4_build_resources.md#first-build-memory)).
+  - *Failure.* A mod that cannot be built (a master neither converted nor in
+    the round, no export of it or of a master) is `left out` with the reason
+    and gives exit code 7 at the end. It, and one whose build fails, leaves out
+    only the plugins reading it.
+  - *The same command again.* A mod with a finished build is planned as any
+    built plugin; one whose build stopped is built with the app's arguments.
 - **A rebuild writes the plugin where it is (fixed 2026-11-13).** `--run`
   replays the last build's arguments, from the inputs record or else the
   stamp. Nine plugins had been built in `temp/profile_data_<x>` and then
@@ -1949,6 +1982,7 @@ decides.
   | All of a master's converted scripts (about 18,400 of FalloutNV.esm's), whenever a memo had to read them | Any script fix in the game | The scripts compiled against (40 to 770), and a digest of what the rest say (`say_topics.SAID`) |
   | Every repo folder Python's import system listed (`tools`, `core`, `fo4_import/spike`...) | A new `.py` file anywhere in them | Left out: code identity covers code |
   | The user's Python packages folder | Installing any package | Left out: the versions loaded are recorded |
+  | The `git` that named the build's release and commit, until 2026-12-27 (#375) | Starting the build from another window: Git Bash finds `mingw64/bin/git.exe`, PowerShell `cmd/git.exe`, so both games were stale | Left out, also of older records: `build_inputs.UNDECIDING` lists the programs whose output reaches no converted record (`git`, `taskkill`). The others recorded in 28 builds are Python, Caprica and ffmpeg, which do |
   | The listing of every folder in the masters' data folders, their `.record` folders (one file per process, named by its id) included, until 2026-12-24 | Any rebuild of the game | Left out like their files. The first round that rebuilt FalloutNV.esm alone queued its nine DLC and packs and eight mods; stopped after one |
 
   - `aside(folders)` leaves a bulk scan's reads out of the record; a file read
