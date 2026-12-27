@@ -102,10 +102,10 @@ def test_in_chargen_reads_the_remembered_flag(converter):
 
 
 def _placed_graph() -> CrossRefGraph:
-    """A graph where `DoorREF` is a placed reference and `DoorCount` a global."""
+    """A graph of a placed reference `DoorREF`, a global `DoorCount` and a spell `HeadExplodeSpell`."""
     xref = CrossRefGraph()
-    xref.edid_to_formid.update({'doorref': '00000B02', 'doorcount': '00000B03'})
-    xref.record_type.update({'00000B02': 'REFR', '00000B03': 'GLOB'})
+    xref.edid_to_formid.update({'doorref': '00000B02', 'doorcount': '00000B03', 'headexplodespell': '00000B04'})
+    xref.record_type.update({'00000B02': 'REFR', '00000B03': 'GLOB', '00000B04': 'SPEL'})
     return xref
 
 
@@ -114,22 +114,31 @@ def _placed_graph() -> CrossRefGraph:
     ('if DoorREF == 3\nendif', 'If (False)'),
     ('if 3 != DoorREF\nendif', 'If (True)'),
     ('if DoorREF != -1\nendif', 'If (True)'),
+    ('if DoorREF != 1\nendif', 'If (True)'),
+    ('if HeadExplodeSpell == 1\nendif', 'If (False)'),
+    ('if GetActionRef == 1\nendif', 'If (False)'),
 ])
-def test_a_placed_ref_against_a_number_is_its_formid(monkeypatch, source, papyrus):
-    """FNV reads a reference as its FormID, never 3: `!= 3` always passes, `== 3` never does."""
+def test_a_form_against_a_number_is_its_formid(monkeypatch, source, papyrus):
+    """FNV reads a form's name as its FormID, never 1 or 3: `!= 3` always passes, `== 3` never does."""
     monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
     out = _lines(ScriptConverter(_placed_graph()), source)
     assert out.replace('(', '').replace(')', '').startswith(papyrus.replace('(', '').replace(')', ''))
     assert 'Type mismatch fix' in out
 
 
-@pytest.mark.parametrize('source', ['if DoorREF == 0\nendif', 'if DoorREF != 1\nendif', 'if DoorCount == 3\nendif',
-                                    'if active == -1\nendif'])
+@pytest.mark.parametrize('source', ['if DoorREF == 0\nendif', 'if DoorREF >= 1\nendif', 'if DoorCount == 1\nendif',
+                                    'if DoorCount == 3\nendif', 'if active == -1\nendif'])
 def test_a_null_test_or_a_global_is_not_a_formid_pun(monkeypatch, source):
-    """`ref == 0`, `ref != 1` stay null tests and a global keeps its comparison."""
+    """`ref == 0`, `ref >= 1` stay null tests and a global keeps its comparison."""
     monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
     out = _lines(ScriptConverter(_placed_graph()), source)
     assert 'Type mismatch fix' not in out
+
+
+def test_a_stored_reference_is_never_1(converter):
+    """The Tops' guard: `ref != 1` passes with a companion stored."""
+    converter.sc.var_types['companion1ref'] = 'ObjectReference'
+    assert _lines(converter, 'if Companion1REF != 1\nendif').startswith('If True')
 
 
 def test_permanent_special_reads_the_actor_value(converter):
