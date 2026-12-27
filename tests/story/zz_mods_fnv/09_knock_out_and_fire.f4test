@@ -1,6 +1,6 @@
 # Issue #393: YUP's cattle prod (and boxing tape) knock a person out. The weapon had lost its hit effect with YUP
-# installed. Each hit takes 50 Fatigue (TES4Fatigue), YUP's as New Vegas's; at 0 or below the person is knocked out
-# and comes round at 1 a second.
+# installed. A cattle prod hit takes 50 Fatigue (TES4Fatigue) and a boxing tape hit 20, YUP's as New Vegas's; at 0 or
+# below the person is knocked out and comes round at 1 a second. So it runs without YUP too.
 # Issue #394: Goodies' fire handler was called for every magic effect. The script errors are counted after food, chems, hits
 # and fire; the waiting `GoodiesOnFireEffectUDF` calls are listed in Papyrus.0.log at each save (none expected).
 case vnv_knock_out_weapons
@@ -24,6 +24,7 @@ run {FalloutNV.esm:104C79}.setav TES4Fatigue 120
 wait 1
 check until 10 {FalloutNV.esm:104C79}.GetAV TES4Fatigue == 120 | issue 393 control: Chet has 120 Fatigue
 check expect {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 393 control: Chet is awake
+unmet errors 1 | diagnostic: script errors from loading, before the first hit
 # 1. The cattle prod.
 run player.additem {FalloutNV.esm:13316D} 1
 run player.equipitem {FalloutNV.esm:13316D}
@@ -36,7 +37,7 @@ check until 10 {FalloutNV.esm:104C79}.GetUnconscious == 1 | issue 393 YUP's catt
 shot vnv_cattle_prod_knock_out
 check until 150 {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 393 Chet comes round
 # 2. The boxing tape.
-run {FalloutNV.esm:104C79}.setav TES4Fatigue 40
+run {FalloutNV.esm:104C79}.setav TES4Fatigue 10
 run {FalloutNV.esm:104C79}.restoreav TES4Fatigue 500
 run {FalloutNV.esm:104C79}.restoreav health 5000
 wait 3
