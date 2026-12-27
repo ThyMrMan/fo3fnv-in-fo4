@@ -18,6 +18,8 @@ from scipy.spatial import cKDTree
 GAP, DEEPEST = 0.07, 1.0
 #: The most a corner is moved, the most passes made, and the depth (head units) no pass is made for.
 MOST, PASSES, CLOSE = 0.5, 25, 0.005
+#: A spot is not lifted for when this much of what it was short is left after every pass: it lies against an ear.
+STUCK = 0.5
 #: How alike (cosine) the skin at a spot must face to the way its corners move: an ear or the neck's edge does not.
 ALIKE = 0.5
 #: Skin samples whose facings a corner's way out averages.
@@ -52,23 +54,37 @@ class Skin:
         return way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
 
 
-def lifted(points: np.ndarray, spots: tuple, wanted: np.ndarray, skin: Skin) -> np.ndarray:
-    """The corners `points` of a sheet moved out of `skin` until its `spots` (each one's three corners, its weights of
-    them) stand `wanted` over it, or as near as PASSES bring them. A pass looks up only spots the last one moved."""
+def raised(way: np.ndarray, points: np.ndarray, spots: tuple, wanted: np.ndarray, skin: Skin) -> tuple:
+    """(how far each corner of `points` goes its `way`, how short of `wanted` each spot was before, and is after) in
+    PASSES of lifted. A pass looks up only spots the last one moved."""
     corners, weights = spots
-    way, lift = skin.outward(points), np.zeros(len(points))
+    lift, before = np.zeros(len(points)), None
     share, spot_way = weights / (weights ** 2).sum(1, keepdims=True), (way[corners] * weights[:, :, None]).sum(1)
     height, facing, moved = np.zeros(len(corners)), np.zeros((len(corners), 3)), np.ones(len(corners), bool)
     for _ in range(PASSES):
         at = (points + lift[:, None] * way)[corners[moved]] * weights[moved][:, :, None]
         height[moved], facing[moved] = skin.height(at.sum(1))
         short = np.where((wanted - height > DEEPEST) | ((facing * spot_way).sum(1) < ALIKE), 0.0, wanted - height)
+        before = short if before is None else before
         if short.max(initial=0.0) < CLOSE:
             break
         more = np.zeros(len(points))
         np.maximum.at(more, corners.ravel(), (np.maximum(short, 0.0)[:, None] * share).ravel())
-        before, lift = lift, np.minimum(lift + more, MOST)
-        moved = (lift != before)[corners].any(1)
+        was, lift = lift, np.minimum(lift + more, MOST)
+        moved = (lift != was)[corners].any(1)
+    return lift, before, short
+
+
+def lifted(points: np.ndarray, spots: tuple, wanted: np.ndarray, skin: Skin) -> np.ndarray:
+    """The corners `points` of a sheet moved out of `skin` until its `spots` (each one's three corners, its weights of
+    them) stand `wanted` over it, or as near as they come; none is moved for a spot that lifting does not free.
+    See: docs/fork/fo4_facegen_plan.md#hair-over-skin
+    """
+    (corners, weights), way = spots, skin.outward(points)
+    lift, before, after = raised(way, points, spots, wanted, skin)
+    stuck = after > np.maximum(before * STUCK, CLOSE)
+    if stuck.any():
+        lift = raised(way, points, (corners[~stuck], weights[~stuck]), wanted[~stuck], skin)[0]
     return points + lift[:, None] * way
 
 
