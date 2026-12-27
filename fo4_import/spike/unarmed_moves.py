@@ -24,8 +24,8 @@ EQUAL, OR = 0x00, 0x01
 STAGGER, PARALYZE, UNARMED_KEYWORD = 0x1D33D6, 0x18526E, 0x5240E
 #: GetMovementDirection: forward, right, back, left (Fallout4.esm's power-attack idles).
 FORWARD, RIGHT, BACK, LEFT = 1, 2, 3, 4
-#: The entry point of each move (Legion Assault, Ranger Takedown, Khan Trick) -> its directions, and whether it fells.
-MOVES = {61: ((FORWARD,), False), 62: ((BACK,), True), 66: ((RIGHT, LEFT), False)}
+#: Entry point of each move (Legion Assault, Ranger Takedown, Khan Trick right/left) -> (directions, fells).
+MOVES = {61: ((FORWARD,), False), 62: ((BACK,), True), 65: ((RIGHT,), False), 66: ((LEFT,), False)}
 #: Seconds a felled target is down (FNV's knockdown spells', MissFortuneKnockdownSpell).
 DOWN_SECONDS = 2
 #: derive_formid key of the spell that fells.

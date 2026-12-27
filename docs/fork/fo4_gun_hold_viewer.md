@@ -283,15 +283,14 @@ py -3.14 -m fo4_import.app.hold --report --kind melee --workers 12   # 35 s for 
 They are the WEAPs of `DNAM.FalloutAnimType` 0 to 2 (hand to hand, one-handed,
 two-handed) a build copies an FO4 weapon for, unplayable ones counted. Ours is
 FNV's mesh converted as the build does ([fists](fo4_spikes.md#spike-4-fists)
-too), or FO4's own weapon when there is none or the chart only takes its stats; FO4's is the copied weapon with its default parts. Both are
-drawn in the clips FO4's entry for that weapon names (`1HM`, `1HMShort`, `2HM`,
-`H2H`, `BoxingGlove` under `Actors\Character\Animations`), since no FNV melee
-clip is converted. The weapon hangs from the `Weapon` bone: there is no
+too), or FO4's own weapon when there is none or the chart only takes its stats; FO4's is the copied weapon with its default parts. FO4's is
+drawn in the clips its own entry names (`1HM`, `1HMShort`, `2HM`, `H2H`,
+`BoxingGlove` under `Actors\Character\Animations`), ours in the same with
+[FNV's clips](fo4_combat_feel.md#attack-clips) in the places they take. The weapon hangs from the `Weapon` bone: there is no
 `WPNAssemblyPose`, and the ready clip is `idle`.
 
 A hand off the weapon and the weapon in the torso are measured as
-[for guns](#measures). Targets, reach and jumps are not: ours and FO4's clips
-are the same. One more warning, **roll**, in the ready clip
+[for guns](#measures). Targets, reach and jumps are not. One more warning, **roll**, in the ready clip
 (not for fists, which are posed on the hand):
 
 - The direction the right hand points about the weapon's length (wrist to
@@ -355,10 +354,35 @@ Still flagged:
   other two-handed bases are no better (Sledgehammer 15, SuperSledge 16, PoolCue
   10, Board 11; each adds the block to the torso or hand flags); those with
   none (PipeWrench, TireIron, the swords) hold it in one hand, FNV in two. FNV's
-  own clips ([phase 5](fo4_plan_animation.md#p5)) are the fix.
+  own clips fixed it ([below](#melee-fnv-clips)).
 - Torso: sledgehammers, super sledges and pool cues in 1 to 3 clips each (jumps
   and landings; a longer shaft than the bat's). The Behemoth's hydrant is a giant's, on a
   human body here.
+
+### <a id="melee-fnv-clips"></a>On FNV's own clips (2026-12-27, not built)
+
+A few weapons of each kind on [FNV's melee clips](fo4_combat_feel.md#attack-clips),
+clips flagged:
+
+| Weapon | NPC, of 135 (149 unarmed) | First person, of 24 (22 unarmed) |
+|---|---|---|
+| New Vegas: switchblade, tire iron | 0, 0 | 3, 3 |
+| New Vegas: baseball bat, Thermic Lance | 1, 2 | 5, 12 |
+| New Vegas: brass knuckles, power fist, deathclaw gauntlet | 0, 0, 0 | 1, 2, 5 |
+| Fallout 3: combat knife, lead pipe | 0, 0 | 3, 3 |
+| Fallout 3: baseball bat, sledgehammer | 1, 2 | 6, 3 |
+| Fallout 3: brass knuckles, power fist, deathclaw gauntlet | 0, 0, 0 | 1, 3, 5 |
+
+- Third person: only the weapon brushing the torso (3.5 to 5.2) in a jump, dodge
+  or sprint.
+- First person, most are the weapon off screen in a swing's first frame, the only
+  one checked: FNV's swings start wound up out of view and cross it a few frames
+  later, FO4's start from the ready pose. Drawn frame by frame, they do.
+- The bat's left hand is 3.3 from it in the first-person idle and run (FO4's 0.9):
+  not looked at in the game.
+- The first frame hides what a later one shows: the hands opening on a
+  two-handed weapon in every first-person swing was seen only frame by frame
+  ([fixed](fo4_combat_feel.md#attack-clips)).
 
 ### <a id="melee-limits"></a>Limits
 
@@ -366,4 +390,3 @@ Still flagged:
   `LeftHandIKOn` only by a `BSIsActiveModifier`, have no IK modifier, and the
   target sits at the `Weapon` bone's origin, so the IK is taken as off; not
   checked in the game.
-- FNV's own melee clips ([phase 5](fo4_plan_animation.md#p5)) are not in it.
