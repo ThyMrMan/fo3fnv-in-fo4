@@ -173,6 +173,7 @@ FALLOUT_COMMAND_ROWS = {
     'getpluginversion': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'togglehardcoretracking': dict(note='{f} {a} - Skyrim has no hardcore mode'),
     'setvaluealt': dict(note='{f} {a} - no Papyrus equivalent'),
+    'getbasekarma': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'listreplaceform': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'getitemrefcurrenthealth': dict(emit='100', note='{f} {a} - Skyrim has no item condition (read as 100)',
                                     subj='OBJREF'),
@@ -224,6 +225,7 @@ FALLOUT_COMMAND_ROWS = {
        for k in ('stringtoref', 'listremoventhform', 'listremoventh', 'getnthlevitem', 'llistgetnthform')},
     **{k: dict(note='{f} {a} - no Papyrus equivalent')
        for k in ('listaddref', 'listaddreference', 'listclear', 'leveledlistaddform', 'llistaddform',
+                 'additemtoleveledlist', 'pipboyradio', 'pipboyradiooff', 'setbaseform', 'setvalue',
                  'leveledlistclear', 'llistclear', 'setnthlevitem', 'llistsetnthform',
                  'setnthlevitemlevel', 'llistsetnthlevel', 'setnthlevitemcount', 'llistsetnthcount',
                  'llistremoventhform', 'setchancenone', 'llistsetflags')},

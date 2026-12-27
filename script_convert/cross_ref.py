@@ -71,7 +71,7 @@ def _new_scan_out() -> dict:
         'mgef_shaders': {}, 'spell_effects': {},
         'global_types': {}, 'global_values': {},
         'pack_type': {}, 'actor_packages': {},
-        'actor_speed': {}, 'move_gmsts': {},
+        'actor_speed': {}, 'actor_karma': {}, 'move_gmsts': {},
         'record_model': {},
         # CELL geometry, for GetInCell: {formid: (is_interior, wrld_fid, x, y)}.
         # An EXTERIOR cell cannot back a Papyrus `Cell` property (see
@@ -90,7 +90,8 @@ def _new_scan_out() -> dict:
 
 #: Scan tables keyed by FormID.
 _FID_KEYED = ('formid_to_edid', 'script_formid_to_edid', 'script_formid_to_type', 'record_scri', 'record_base',
-              'record_type', 'record_model', 'cell_geom', 'pack_type', 'actor_packages', 'actor_speed', 'script_vars')
+              'record_type', 'record_model', 'cell_geom', 'pack_type', 'actor_packages', 'actor_speed',
+              'actor_karma', 'script_vars')
 #: Lowest FormID a plugin can own; the ids below it are the engine's and never move.
 _FIRST_PLUGIN_ID = 0x800
 
@@ -302,8 +303,10 @@ def _scan_cell(rec: dict, formid: str, _edid: str, out: dict) -> None:
 
 
 def _scan_actor(rec: dict, formid: str, _edid: str, out: dict) -> None:
-    """An NPC_/CREA and its AI package list."""
+    """An NPC_/CREA, its AI package list and its FO3/FNV base karma."""
     out['npc_formids'].add(formid)
+    if 'ACBS.Karma' in rec:
+        out['actor_karma'][formid] = round(float(rec['ACBS.Karma']))
     packs = [m.group(0) for k, v in rec.items() if k.startswith('AIPackage[')
              for m in [re.match(r'\w+', v)] if m]
     if packs:
@@ -579,7 +582,13 @@ class CrossRefGraph:
         self.pack_type.update(out['pack_type'])
         self.actor_packages.update(out['actor_packages'])
         self.actor_speed.update(out['actor_speed'])
+        self.actor_karma.update(out['actor_karma'])
         self.move_gmsts.update(out['move_gmsts'])
+
+    @functools.cached_property
+    def actor_karma(self) -> dict:
+        """{FO3/FNV NPC_ or CREA FormID: its record's karma}, filled by _merge_scan."""
+        return {}
 
     @functools.cached_property
     def user_functions(self) -> 'UserFunctions':

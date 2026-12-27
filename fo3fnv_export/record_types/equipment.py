@@ -42,19 +42,25 @@ def export_WEAP(rec: Record) -> list:
     return lines
 
 
+def _emit_biped(lines: list, rec: Record) -> None:
+    """Add BMDT's biped flags (uint32) and general flags to `lines`.
+    See: docs/fork/fo4_replacements.md#slotless-armor
+    """
+    bmdt = get_subrecord(rec, "BMDT")
+    if bmdt and len(bmdt.data) >= 5:
+        lines.append(f"BMDT.BipedFlags={struct.unpack_from('<I', bmdt.data, 0)[0]}")
+        lines.append(f"BMDT.GeneralFlags={bmdt.data[4]}")
+
+
 def export_ARMO(rec: Record) -> list:
+    """The KEY=VALUE lines of ARMO `rec`: BMDT, each sex's worn and world model and icon, then DATA."""
     lines = []
     emit_string(lines, "EditorID", get_subrecord(rec, "EDID"))
     emit_string(lines, "FULL", get_subrecord(rec, "FULL"))
     emit_script(lines, rec)
     emit_enchantment(lines, rec)
-    bmdt = get_subrecord(rec, "BMDT")
-    if bmdt and len(bmdt.data) >= 4:
-        lines.append(f"BMDT.BipedFlags={struct.unpack_from('<H', bmdt.data, 0)[0]}")
-        lines.append(f"BMDT.GeneralFlags={bmdt.data[2]}")
-    # Male biped model (MODL/MODB/MODT)
+    _emit_biped(lines, rec)
     emit_model(lines, "Male.BipedModel", rec, "MODL", "MODB", "MODT")
-    # Male world model (MOD2/MO2B/MO2T)
     modl2 = get_subrecord(rec, "MOD2")
     if modl2:
         lines.append(f"Male.WorldModel.MODL={escape_value(get_string(modl2))}")
@@ -62,14 +68,12 @@ def export_ARMO(rec: Record) -> list:
         if mo2b and len(mo2b.data) >= 4:
             lines.append(f"Male.WorldModel.MODB={struct.unpack_from('<f', mo2b.data, 0)[0]}")
     emit_icon(lines, "Male.Icon", rec, "ICON")
-    # Female biped model (MOD3/MO3B/MO3T)
     modl3 = get_subrecord(rec, "MOD3")
     if modl3:
         lines.append(f"Female.BipedModel.MODL={escape_value(get_string(modl3))}")
         mo3b = get_subrecord(rec, "MO3B")
         if mo3b and len(mo3b.data) >= 4:
             lines.append(f"Female.BipedModel.MODB={struct.unpack_from('<f', mo3b.data, 0)[0]}")
-    # Female world model (MOD4/MO4B/MO4T)
     modl4 = get_subrecord(rec, "MOD4")
     if modl4:
         lines.append(f"Female.WorldModel.MODL={escape_value(get_string(modl4))}")

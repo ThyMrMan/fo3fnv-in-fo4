@@ -2220,6 +2220,37 @@ Bool Function ListReplaceNthForm(FormList akList, Int aiIndex, Form akNew) Globa
 EndFunction
 
 ; fallout4: new
+Function PlayerRadioOn(ObjectReference akStation = None) Global
+  {FNV PipBoyRadio 1 and PipBoyRadio tune: turns the Pip-Boy radio on, at akStation's frequency when given.}
+  Game.TurnPlayerRadioOn(True)
+  If akStation && akStation.GetRadioFrequency() > 0.0
+    Game.SetPlayerRadioFrequency(akStation.GetRadioFrequency())
+  EndIf
+EndFunction
+
+; fallout4: new
+Function SetBaseForm(ObjectReference akRef, Form akBase) Global
+  {JIP LN SetBaseForm, for an item lying in the world: a reference of akBase takes akRef's place and owner. See docs/fork/nvse_script_language.md#set-base-form}
+  If !akRef || !akBase || akRef.IsDisabled() || akRef.GetBaseObject() == akBase
+    Return
+  EndIf
+  ObjectReference made = akRef.PlaceAtMe(akBase, 1, False, True, False)
+  If !made
+    Return
+  EndIf
+  made.MoveTo(akRef)
+  If akRef.GetActorRefOwner()
+    made.SetActorRefOwner(akRef.GetActorRefOwner())
+  ElseIf akRef.GetActorOwner()
+    made.SetActorOwner(akRef.GetActorOwner())
+  ElseIf akRef.GetFactionOwner()
+    made.SetFactionOwner(akRef.GetFactionOwner())
+  EndIf
+  akRef.Disable()
+  made.Enable()
+EndFunction
+
+; fallout4: new
 Bool Function LeveledListAddForm(Form akList, Form akForm, Int aiLevel = 1, Int aiCount = 1) Global
   {JIP LN LeveledListAddForm: adds akForm to LeveledItem or LeveledActor akList.}
   If !akList || !akForm

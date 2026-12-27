@@ -306,12 +306,16 @@ def best_eyes(assets: Fo4Assets, female: bool, target: np.ndarray) -> int:
     return min((float(np.linalg.norm(look - target)), fid) for look, fid in eye_looks(assets, female))[1]
 
 
+def part_shapes(path) -> list:
+    """An FNV head part mesh's shape blocks but the one worn under a hat."""
+    return [b for b in fnv_file.read(path).blocks if isinstance(b, NifFormat.NiTriBasedGeom) and b.name.lower() != b'hat']
+
+
 @cache
 def fnv_shape(path) -> tuple:
     """(points, triangles, UVs, base texture) of an FNV head part mesh's shape (the hatless one); read once per
     process, its arrays read-only."""
-    data = fnv_file.read(path)
-    shape = next(b for b in data.blocks if isinstance(b, NifFormat.NiTriBasedGeom) and b.name.lower() != b'hat')
+    data, shape = fnv_file.read(path), part_shapes(path)[0]
     texture_set = next((b for b in data.blocks if isinstance(b, NifFormat.BSShaderTextureSet)), None)
     base = texture_set.textures[0].decode() if texture_set else ''
     return frozen((np.array([(v.x, v.y, v.z) for v in shape.data.vertices]), np.array(shape.data.get_triangles()),

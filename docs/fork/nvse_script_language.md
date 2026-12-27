@@ -309,6 +309,37 @@ always 0, because JIP's optional patches do not exist here. `SetCellFlag`
 converts for flag 5, a public cell (`Cell.SetPublic`), the only one the
 surveyed mods change. Not yet played.
 
+## <a id="base-karma"></a>GetBaseKarma reads the source record
+
+Fallout 4 keeps no karma, only our alignment keywords, which `SetBaseKarma`
+rewrites. `GetBaseKarma` was read as 0. JSawyer Ultimate reads four people's
+karma as its good, very good, evil and very evil values and gives them to
+others, so each of those lost its alignment. Of a named actor the converter now
+writes the record's `ACBS.Karma`; of a variable it stays a note.
+
+## <a id="vendor-lists"></a>AddItemToLeveledList and PipBoyRadio in the games' own scripts
+
+Neither had a conversion, so both were notes in the base games too:
+
+| Command | Lines left out |
+|---|---|
+| `AddItemToLeveledList` | Honest Hearts 11, Old World Blues 5, Lonesome Road 4, Point Lookout 2: the DLC's goods never reached the vendors |
+| `PipBoyRadioOff`, `PipBoyRadio 0` | 30 over FO3, FNV and nine DLC: the radio played on through captures and endings |
+| `PipBoyRadio 1`, `PipBoyRadio tune` | FO3 1, FNV 2, Dead Money 1, Old World Blues 2 |
+
+The first is `TES4Polyfill.LeveledListAddForm`, the others
+`Game.TurnPlayerRadioOn` and `Game.SetPlayerRadioFrequency`. A save past the
+quest stage that adds the goods doesn't get them.
+
+## <a id="set-base-form"></a>SetBaseForm puts another item in the item's place
+
+JIP LN changes a reference's base in place. Papyrus can't, so
+`TES4Polyfill.SetBaseForm` places a reference of the new base at the old one,
+gives it the old one's owner and disables the old one. The old reference keeps
+its base, so a script reading it back still sees the old item. JSawyer Ultimate
+is the only user: it swaps stimpaks and purified water lying in the world as
+they load, and skips references made in play, so the new item is left alone.
+
 ## <a id="operators"></a>Operators
 
 xNVSE's precedence (`ScriptUtils.cpp`, the operator table):

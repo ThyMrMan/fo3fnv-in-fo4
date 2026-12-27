@@ -47,7 +47,6 @@ See: docs/fork/fo4_spikes.md#spike-4-outfits
 
 import collections
 import hashlib
-import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,6 +57,7 @@ from scipy.spatial import cKDTree
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import game_archives
 from fo4_import.face.bake import surface
+from fo4_import.face.fnv_head import head_file
 from fo4_import.face.hair import SHAPES
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
@@ -543,13 +543,14 @@ def with_parts(points: np.ndarray, tris: np.ndarray, weights: np.ndarray, *parts
 
 def body_reads(export_dir: Path, sex: str) -> tuple:
     """((FNV path, SHA-1 or None), ...) of the export files body_fit reads for `sex`, each found as it finds it:
-    skeleton and body (export_file), head (head_fit's layered asset root) and the .egm beside that head.
+    skeleton and body (export_file), head and its .egm (head_file).
     See: docs/fork/fo4_build_speed.md#keys
     """
-    head = Path(os.fspath(asset_root(export_dir, 'meshes') / FNV_HEADS[sex].replace('\\', '/').lower()))
+    meshes = asset_root(export_dir, 'meshes')
     found = {model: export_file(export_dir, 'meshes', model) for model in (FNV_SKELETON, FNV_BODIES[sex],
                                                                             *FNV_HANDS[sex])}
-    found.update({FNV_HEADS[sex]: head, FNV_HEADS[sex][:-len('.nif')] + '.egm': head.with_suffix('.egm')})
+    found.update({FNV_HEADS[sex][:-len('.nif')] + suffix: head_file(meshes, FNV_HEADS[sex], suffix)
+                  for suffix in ('.nif', '.egm')})
     return tuple((model, hashlib.sha1(path.read_bytes()).hexdigest() if path.is_file() else None)
                  for model, path in found.items())
 

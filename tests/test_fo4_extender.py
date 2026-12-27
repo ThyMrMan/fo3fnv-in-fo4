@@ -656,6 +656,24 @@ def test_breadth_formlist_leveledlist_and_form_flags(fo4_convert):
         assert want in got
 
 
+def test_radio_swap_and_vendor_list_commands(fo4_convert):
+    """PipBoyRadio in its forms, AddItemToLeveledList (its health dropped), SetValue of a form and SetBaseForm."""
+    got = fo4_convert(_block(
+        'PipBoyRadioOff\nPipBoyRadio 0\nPipBoyRadio 1\nPipBoyRadio tune MyActor\n'
+        'AddItemToLeveledList MyList MyItem 1 2 80\nSetValue MyItem 50\nrRef.SetBaseForm MyItem', 'ref rRef\n'))
+    assert got.count('Game.TurnPlayerRadioOn(false)') == 2
+    for want in ('TES4Polyfill.PlayerRadioOn(None)', 'TES4Polyfill.PlayerRadioOn(MyActor)', 'MyItem.SetGoldValue(50)',
+                 'TES4Polyfill.LeveledListAddForm(MyList, MyItem, 1, 2)', 'TES4Polyfill.SetBaseForm(rRef, MyItem)'):
+        assert want in got
+
+
+def test_base_karma_is_the_records(fo4_convert, monkeypatch):
+    """GetBaseKarma of a named actor is its record's karma; of a variable a note."""
+    monkeypatch.setattr(CrossRefGraph, 'actor_karma', {fid: -750 for fid, edid, _ in RECORDS if edid == 'MyActor'})
+    got = fo4_convert(_block('set k to GetBaseKarma MyActor\nset k to GetBaseKarma rRef', 'ref rRef\nint k\n'))
+    assert 'k = -750' in got and any(line.startswith('k = 0  ;NE:') for line in got)
+
+
 def test_auxvar_and_refmap_commands(fo4_convert):
     """AuxVar* and RefMap* emit F3NV_Extender calls with subject, index defaults, plugin and casts."""
     got = fo4_convert(_block(
