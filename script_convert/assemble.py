@@ -21,6 +21,7 @@ from script_convert.constants import (
     POLL_BLOCKS, REF_SPECIFICITY, is_generated_script_type,
     safe_property_name, papyrus_script_name
 )
+from script_convert.constants_falloutnv import CARRIED_TYPES
 from script_convert.command_rows import (
     COMMAND_ROWS, ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
 )
@@ -86,17 +87,18 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
 # Loading: symbols and facts
 # ---------------------------------------------------------------------------
 
-def _hosted_off_actors(conv, editor_id: str) -> bool:
-    """Whether the script rides on any known non-actor record, where `extends Actor` could never bind.
-
-    Only a script whose hosts are unknown may still become Actor by its bare calls (a FO3 talking
-    activator's bare `Look Player` made the MQ09 intercom script, shared with a creature, unbindable).
-    See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
-    """
+def _host_types(conv, editor_id: str) -> set:
+    """The record types the script `editor_id` rides on, as far as known."""
     xref = conv.xref
     fid = xref.edid_to_formid.get(editor_id.lower(), '') if xref else ''
-    sigs = (xref.attached_signatures(fid) if fid else set()) - {''}
-    return bool(sigs - {'NPC_', 'CREA', 'ACHR', 'ACRE'})
+    return (xref.attached_signatures(fid) if fid else set()) - {''}
+
+
+def _hosted_off_actors(conv, editor_id: str) -> bool:
+    """Whether a known host is no actor: `extends Actor` could never bind.
+    See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
+    """
+    return bool(_host_types(conv, editor_id) - {'NPC_', 'CREA', 'ACHR', 'ACRE'})
 
 
 def _prepare(conv, name: str, source: str, extends: str, editor_id: str):
@@ -1422,18 +1424,27 @@ def fall_damage(conv, extends: str, body: list) -> list:
     return conv._append_fall_damage_restore(body, extends)
 
 
+def _only_carried(conv, tree) -> bool:
+    """Whether it rides on items only: by known records, else an OnAdd block.
+    See: docs/commentary/script_convert.md#block-carried
+    """
+    types = _host_types(conv, conv.sc.edid)
+    return types <= CARRIED_TYPES if types else any(b.btype.lower() == 'onadd' for b in (tree.blocks if tree else ()))
+
+
 def block_activation(conv, tree, extends: str, body: list) -> list:
     """Block default activation for a script whose OnActivate CONSUMES it.
 
     TES4's contract: an OnActivate block REPLACES the default activation, and
     Papyrus runs both unless told otherwise. The call comes first in OnLoad,
     ahead of any gate, as vanilla's defaultBlockActivation.psc. Fallout 4 also
-    blocks in OnInit, before the cell has ever loaded.
+    blocks in OnInit, before the cell has ever loaded, except a carried item.
     See: docs/commentary/script_convert.md#block-before-load
     """
     if extends not in ('ObjectReference', 'Actor') or not _consumes_activation(conv, tree):
         return body
-    for opener in ('Event OnLoad()', 'Event OnInit()') if is_fallout4() else ('Event OnLoad()',):
+    early = is_fallout4() and not _only_carried(conv, tree)
+    for opener in ('Event OnLoad()', 'Event OnInit()') if early else ('Event OnLoad()',):
         body = _first_in_event(body, opener, '  BlockActivation(true)')
     return body
 

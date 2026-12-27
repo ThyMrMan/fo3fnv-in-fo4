@@ -889,6 +889,10 @@ Any other `StartConversation` target still takes the `Say` path.
 `script_convert` `settalkingactivatoractor` and `_talker_says`,
 `TES4Polyfill.SetTalkingActivatorActor`.
 
+Only a script whose hosts are unknown may become an Actor script by its bare
+calls (`assemble._hosted_off_actors`): a talking activator's bare `Look Player`
+made the MQ09 intercom script, shared with a creature, unbindable.
+
 FO3/FNV intercoms, loudspeakers, radios and Harold's tree are TACTs (49 in
 Fallout3.esm, 87 in FalloutNV.esm). They were exported without their voice type
 (`VNAM`), looping sound (`SNAM`) or FNV radio template (`INAM`), and imported as

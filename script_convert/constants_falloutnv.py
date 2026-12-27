@@ -106,6 +106,8 @@ FALLOUT_COMMAND_ALIASES = {'cios': 'cast', 'castimmediateonself': 'cast',
 #: FO3/FNV form type code (xNVSE kFormType) of each inventory record type -> its export type, for RemoveAllTypedItems.
 ITEM_TYPE_CODES = {24: 'ARMO', 25: 'BOOK', 26: 'CLOT', 29: 'INGR', 30: 'LIGH', 31: 'MISC', 40: 'WEAP', 41: 'AMMO',
                    46: 'KEYM', 47: 'ALCH', 49: 'NOTE', 103: 'IMOD', 108: 'CHIP', 115: 'CCRD'}
+#: The record types only ever picked up: ITEM_TYPE_CODES' without LIGH, which is a placed light as often.
+CARRIED_TYPES = frozenset(ITEM_TYPE_CODES.values()) - {'LIGH'}
 #: Type code -> the FormList property of its items, which the Fallout 4 build writes (spike.items.type_list).
 ITEM_TYPE_LISTS = {code: f'TES4ItemType{code}' for code in ITEM_TYPE_CODES}
 
