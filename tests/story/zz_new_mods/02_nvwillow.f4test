@@ -14,21 +14,22 @@ check until 30 GetQuestRunning FNV_AWillowMeetQuest == 1 | Willow start-up quest
 check until 30 GetQuestRunning FNV_AWillowLikesPlayerQuest == 1 | Willow affection quest runs
 check expect GetQuestRunning FNV_AWillow1i == 0 | Willow control: a quest that does not start with the game is not running
 check until 60 GetGlobalValue TES4QVar_AWillowMeetQuest_FirstGreet == 1 | Willow start-up script set FirstGreet to 1
-# 2. Beauty, her .44 revolver: seven shots from a cylinder of six is one reload. Doc Mitchell is the target.
+# 2. Beauty, her revolver, in the copy a player can own (WillowsRifleFAKE, .45-70; hers fires companion rounds): seven
+# shots from a cylinder of six is one reload. Doc Mitchell is the target.
 run {FalloutNV.esm:104C0F}.moveto player 0 250 0
 wait 3
 run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:104C0F}.setav health 100000
-run player.removeitem {FalloutNV.esm:02937E} 10000
-run player.additem {NVWillow.esp:0103D2F2} 1
-run player.additem {FalloutNV.esm:02937E} 60
-check expect player.GetEquipped {NVWillow.esp:0103D2F2} == 0 | Beauty control: not in hand yet
-run player.equipitem {NVWillow.esp:0103D2F2}
+run player.removeitem {FalloutNV.esm:121133} 10000
+run player.additem {NVWillow.esp:0103D2F1} 1
+run player.additem {FalloutNV.esm:121133} 60
+check expect player.GetEquipped {NVWillow.esp:0103D2F1} == 0 | Beauty control: not in hand yet
+run player.equipitem {NVWillow.esp:0103D2F1}
 wait 3
-check expect player.GetEquipped {NVWillow.esp:0103D2F2} == 1 | Beauty is in hand
-check expect player.GetItemCount {FalloutNV.esm:02937E} == 60 | Beauty control: 60 rounds held
-check shoot 7 {FalloutNV.esm:104C0F} {NVWillow.esp:0103D2F2} | Beauty fires 7 shots, over a reload
-check until 5 player.GetItemCount {FalloutNV.esm:02937E} <= 53 | Beauty uses .44 Magnum rounds
+check expect player.GetEquipped {NVWillow.esp:0103D2F1} == 1 | Beauty is in hand
+check expect player.GetItemCount {FalloutNV.esm:121133} == 60 | Beauty control: 60 rounds held
+check shoot 7 {FalloutNV.esm:104C0F} {NVWillow.esp:0103D2F1} | Beauty fires 7 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:121133} <= 53 | Beauty uses .45-70 rounds
 # 3. The tent. Willow stands 150 units from its door and starts the talk herself.
 run coc FNV_WillowsCell
 wait 3

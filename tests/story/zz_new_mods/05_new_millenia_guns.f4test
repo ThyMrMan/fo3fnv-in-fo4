@@ -25,7 +25,7 @@ check expect player.GetItemCount {FalloutNV.esm:004241} == 60 | Colt M1911 contr
 check shoot 8 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004BAC} | Colt M1911 fires 8 shots, over a reload
 check until 5 player.GetItemCount {FalloutNV.esm:004241} <= 52 | Colt M1911 uses 10mm rounds
 # Its start-up quest adds the mod's guns to New Vegas's own lists. A list the player's gun is in counts as equipped.
-check until 60 player.GetEquipped {FalloutNV.esm:16AEAA} == 1 | start-up script put the Colt M1911 in New Vegas's list of ranged weapons
+check until 60 player.GetEquipped {FalloutNV.esm:129876} == 1 | start-up script put the Colt M1911 in New Vegas's list of holdout weapons
 check expect player.WornHasKeyword {Fallout4.esm:1E05D6} == 0 | Colt M1911 control: no silencer yet
 run player.cf "Actor.AttachModToInventoryItem" {Weapons.of.the.New.Millenia.esm:01004BAC} {Weapons.of.the.New.Millenia.esm:01004BAC/0}
 wait 2
@@ -33,12 +33,6 @@ run player.equipitem {Weapons.of.the.New.Millenia.esm:01004BAC}
 check until 10 player.WornHasKeyword {Fallout4.esm:1E05D6} == 1 | Colt M1911 takes its suppressor
 check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004BAC} | Colt M1911 fires with its suppressor
 shot mod_new_millenia_colt
-# The GSh-18, which the script leaves out of that list, shows the list check can fail.
-run player.additem {Weapons.of.the.New.Millenia.esm:01007CDC} 1
-run player.equipitem {Weapons.of.the.New.Millenia.esm:01007CDC}
-wait 3
-check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01007CDC} == 1 | list control: GSh-18 is in hand
-check expect player.GetEquipped {FalloutNV.esm:16AEAA} == 0 | list control: the GSh-18 is not in the list
 # 2. The rifle: L96A1, ten .308 rounds. Its silencer is slot 0.
 run player.removeitem {FalloutNV.esm:06B53C} 10000
 run player.additem {Weapons.of.the.New.Millenia.esm:01004EB5} 1
@@ -46,6 +40,7 @@ run player.additem {FalloutNV.esm:06B53C} 60
 run player.equipitem {Weapons.of.the.New.Millenia.esm:01004EB5}
 wait 3
 check expect player.GetEquipped {Weapons.of.the.New.Millenia.esm:01004EB5} == 1 | L96A1 is in hand
+check expect player.GetEquipped {FalloutNV.esm:129876} == 0 | list control: the L96A1, no holdout gun, is not in the list
 check expect player.GetItemCount {FalloutNV.esm:06B53C} == 60 | L96A1 control: 60 rounds held
 check expect player.WornHasKeyword {Fallout4.esm:1E05D6} == 0 | L96A1 control: no silencer yet
 check shoot 11 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004EB5} | L96A1 fires 11 shots, over a reload
