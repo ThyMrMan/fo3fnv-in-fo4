@@ -71,6 +71,16 @@ once more with no sliders: the *unshaped* head, which the measures start from.
 
 Hair, beards and brows are the same Fallout 4 parts in both.
 
+### <a id="blending"></a>How hair is blended
+
+- The back of a one-sided blended sheet is not drawn, as in the games. FNV
+  doubles its hair cards, one facing each way. Drawn from behind too, a fading
+  sideburn was twice as dense, and the viewer hid #421.
+- Fallout 4 blends in linear light. The viewer blends in the colors as stored,
+  as FNV does, so it gives a Fallout 4 part the alpha that looks the same there.
+  That is exact for [hair 0.3 times as bright as skin](fo4_facegen_plan.md#own-hair-blend)
+  and close for the rest.
+
 ## <a id="measures"></a>What it measures
 
 All over the front half of the face (`measure.py`):

@@ -14,6 +14,7 @@ from PIL import Image
 
 from fo4_import.app.preview.materials import Surface
 from fo4_import.app.preview.scene import bounds
+from fo4_import.face.hair_palette import DARK, GAMMA
 
 #: A part with no surface: untextured, opaque.
 PLAIN = Surface(None, None, None, -1, False, False)
@@ -61,6 +62,8 @@ uniform bool has_spec;
 uniform bool has_palette;
 uniform float palette_row;
 uniform bool blend;
+uniform bool linear;
+uniform vec2 hair;
 uniform float alpha_ref;
 uniform vec3 eye;
 uniform vec3 light;
@@ -75,6 +78,7 @@ void main() {
     base.a *= v_opacity;
     if (alpha_ref >= 0.0 && base.a < alpha_ref) discard;
     if (has_palette) base.rgb = texture(palette_map, clamp(vec2(base.g, palette_row), 0.0, 1.0)).rgb;
+    if (linear) base.a = (1.0 - pow(1.0 - base.a * (1.0 - pow(hair.y, hair.x)), 1.0 / hair.x)) / (1.0 - hair.y);
     vec3 n = normalize(gl_FrontFacing ? v_nrm : -v_nrm);
     if (has_normal) {
         vec3 t = normalize(v_tan.xyz - n * dot(n, v_tan.xyz));
@@ -223,13 +227,17 @@ class Renderer:
         fbo.depth_mask = True
 
     def _draw_one(self, vao, maps: list, surface) -> None:
-        """Draw one part with its maps and alpha settings."""
+        """Draw one part with its maps and alpha settings, a blended one's back only when it is two-sided. One blended
+        in linear light gets the alpha that looks alike here. See: docs/fork/fo4_face_viewer.md#blending
+        """
         for unit, ((_, _, flag), texture) in enumerate(zip(MAPS, maps)):
             (texture or self.blank).use(unit)
             self.program[flag].value = texture is not None
         self.program['palette_row'].value = surface.palette_row
         self.program['alpha_ref'].value = surface.alpha_test / 255.0 if surface.alpha_test >= 0 else -1.0
-        self.program['blend'].value = surface.blend
+        self.program['blend'].value, self.program['linear'].value = surface.blend, surface.linear
+        self.program['hair'].value = GAMMA, DARK
+        (self.ctx.enable if surface.blend and not surface.two_sided else self.ctx.disable)(moderngl.CULL_FACE)
         if surface.blend:
             self.ctx.enable(moderngl.BLEND)
             self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA

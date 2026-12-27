@@ -10,7 +10,8 @@
   texture in grey and its palette every hair colour of the plugin's people
   on that texture (face.hair_palette).
 - Hairline: where locks lie on the skin and fade out, an extra part of the
-  hair, its triangles alone, blended (BLENDED), as vanilla's hairlines.
+  hair, its triangles alone, blended (BLENDED), as vanilla's hairlines, on a
+  diffuse of its own (SOFT): blended hair's alpha is made for FO4's blending.
 - Colour: a hair colour form per HCLR, naming its row of the palettes.
 - A person's second beard part and on are extra parts of the first, as
   vanilla's hairlines are of its beards.
@@ -44,6 +45,8 @@ PAINTED = 'materials/actors/character/humanhair/hairshaved_lgrad_8bit.bgsm'
 OURS = {'glowmap': False, 'hair': False, 'zbuffer_write': True}
 #: What a hairline's material has instead of its locks', as vanilla's: blended over the skin, not cut.
 BLENDED = {'alpha_blend': True, 'alpha_test': False, 'decal': True, 'cast_shadows': False}
+#: What a diffuse's name ends in, and a hairline's.
+DIFFUSE, SOFT = '_d', '_h'
 #: The slot of vanilla beards' triangles; the CLFM FNAM bit saying its CNAM is a palette row.
 BEARD_SLOT, REMAPPING_INDEX = 48, 2
 #: FNV's folder of heads, left out of the names of parts made for one; what of a path no name has.
@@ -147,7 +150,8 @@ class OwnHair:
         edid, model, texture = part
         mesh = fnv_npc.asset(self.export_dir, 'meshes', model)
         path, mat = self._material(mesh, texture, assets)
-        soft = f'{path[:-len(".bgsm")]}_hairline.bgsm', {**mat, **BLENDED}
+        maps = {**mat['textures'], 'diffuse': mat['textures']['diffuse'].replace(f'{DIFFUSE}.dds', f'{SOFT}.dds')}
+        soft = f'{path[:-len(".bgsm")]}_hairline.bgsm', {**mat, **BLENDED, 'textures': maps}
         nif = hair_mesh.head_part(mesh, head[1], soft, edge=hair_mesh.Edge(self._texture(texture), True))
         if nif is None:
             return ()
@@ -181,12 +185,16 @@ class OwnHair:
         return self.materials[texture.lower(), both]
 
     def _maps(self, source: Path, mesh: Path, stem: str, assets) -> dict:
-        """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its grey, its
-        palette, and its normal map (else `mesh`'s own) with the shine that holds, at `mesh`'s glossiness."""
+        """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its grey (its
+        hairline's beside it), its palette, and its normal map (else `mesh`'s own) with the shine that holds, at
+        `mesh`'s glossiness."""
         grey, full = hair_palette.grey_texture(fnv_npc.drawn_hair(source, PLAIN))
-        self.heads.write_texture(f'{stem}_d', grey)
+        soft = hair_palette.blended(grey)
+        self.heads.write_texture(stem + DIFFUSE, soft if translucent(source) else grey)
+        if not translucent(source):
+            self.heads.write_texture(stem + SOFT, soft)
         write_new(self.builder.data_dir / 'Textures' / f'{stem}_p.dds', self.rows(assets).palette(full))
-        maps, blocks = {'diffuse': f'{stem}_d', 'greyscale': f'{stem}_p'}, fnv_file.read(mesh).blocks
+        maps, blocks = {'diffuse': stem + DIFFUSE, 'greyscale': f'{stem}_p'}, fnv_file.read(mesh).blocks
         named = next((b.textures[1].decode() for b in blocks if type(b).__name__ == 'BSShaderTextureSet'), '')
         normal = source.with_name(source.stem + '_n.dds')
         normal = normal if normal.is_file() or not named else self._texture(named)

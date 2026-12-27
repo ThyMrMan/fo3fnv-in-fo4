@@ -101,14 +101,16 @@ def test_render_draws_the_model():
     assert int(np.any(np.asarray(image) != background, axis=2).sum()) > 50
 
 
-def _center(layers: list) -> tuple:
-    """The color drawn on a red triangle under `layers` [(rgb, vertex opacity)], all in one place, blended in turn."""
+def _center(layers: list, turned: bool = False, **surface) -> tuple:
+    """The color drawn on a red triangle under `layers` [(rgb, vertex opacity)], all in one place, blended in turn,
+    seen from behind when `turned`; `surface`: their Surface's other fields."""
     parts = [SC.load(_nif_bytes())[0] for _ in range(len(layers) + 1)]
     surfaces = [Surface(Texture(1, 1, bytes((255, 0, 0, 255))), None, None, -1, False, True)]
     for part, (rgb, opacity) in zip(parts[1:], layers):
         part.positions[:, 2] += 0.01
         part.opacity = np.full(3, opacity, np.float32)
-        surfaces.append(Surface(Texture(1, 1, bytes((*rgb, 255))), None, None, -1, True, True))
+        part.triangles = part.triangles[:, ::-1].copy() if turned else part.triangles
+        surfaces.append(Surface(Texture(1, 1, bytes((*rgb, 255))), None, None, -1, True, **{'two_sided': True, **surface}))
     try:
         image = RD.render_image(parts, surfaces, (64, 64), RD.Camera(pitch=80, about=((10.6, 0.6, 0.0), 1.0)))
     except Exception as error:
@@ -122,6 +124,19 @@ def test_a_clear_layer_shows_what_is_under_it_and_what_is_drawn_after():
     assert bare[0] > bare[1] and green[1] > green[0]
     assert _center([((0, 255, 0), 0.0)])[:3] == bare[:3]
     assert _center([((0, 0, 255), 0.0), ((0, 255, 0), 1.0)])[:3] == green[:3]
+
+
+def test_the_back_of_a_one_sided_layer_is_not_drawn():
+    """A one-sided green layer shows from the front, a two-sided one both ways."""
+    bare, layer = _center([])[:3], [((0, 255, 0), 1.0)]
+    assert _center(layer, two_sided=False)[1] > 0 and _center(layer, turned=True, two_sided=False)[:3] == bare
+    assert _center(layer, turned=True)[1] > 0
+
+
+def test_a_layer_blended_in_linear_light_covers_less():
+    """Half a black layer lets more red through in Fallout 4 than in FNV."""
+    layer = [((0, 0, 0), 0.5)]
+    assert _center(layer)[0] < _center(layer, linear=True)[0] < _center([])[0]
 
 
 @pytest.mark.parametrize('flags2, want', [(SC.VERTEX_COLORS, [0.0, 1.0, 1.0]), (0, None),

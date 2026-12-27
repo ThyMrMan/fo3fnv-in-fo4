@@ -37,8 +37,9 @@ class Texture:
 
 @dataclass
 class Surface:
-    """A part's maps (None where missing), alpha (test threshold, -1 off; blending; two-sided), and for a
-    greyscale-to-palette material its palette and the palette row (the material's greyscale scale)."""
+    """A part's maps (None where missing), alpha (test threshold, -1 off; blending; two-sided), for a
+    greyscale-to-palette material its palette and the palette row (the material's greyscale scale), and whether it is
+    blended in linear light, as Fallout 4 does, not in the colors as stored, as FNV does."""
     diffuse: 'Texture | None'
     normal: 'Texture | None'
     specular: 'Texture | None'
@@ -47,6 +48,7 @@ class Surface:
     two_sided: bool
     palette: 'Texture | None' = None
     palette_row: float = 0.0
+    linear: bool = False
 
 
 class Materials:
@@ -59,7 +61,7 @@ class Materials:
     def surface(self, part) -> Surface:
         """The Surface of a scene Part."""
         paths, alpha_test, blend, two_sided = self._sources(part)
-        made = Surface(*(self.texture(p) for p in paths), alpha_test, blend, two_sided)
+        made = Surface(*(self.texture(p) for p in paths), alpha_test, blend, two_sided, linear=blend)
         material = self._material(part.material)
         if material and material.get('grayscale_to_palette') and material['textures'].get('greyscale'):
             made.palette = self.texture(material['textures']['greyscale'], whole=True)
@@ -81,7 +83,7 @@ class Materials:
             slots = part.textures + [''] * (SET_SPECULAR + 1)
             maps = (slots[0], slots[1], '') if part.effect else (slots[SET_DIFFUSE], slots[SET_NORMAL],
                                                                  slots[SET_SPECULAR])
-            return maps, part.alpha_test, part.blend, False
+            return maps, part.alpha_test, part.blend, part.two_sided
         textures = material['textures']
         maps = (textures['base'], textures['normal'], '') if 'base' in textures else (
             textures['diffuse'], textures['normal'], textures['smooth_spec'] if material['specular'] else '')

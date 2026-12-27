@@ -4,6 +4,7 @@ See: docs/fork/fo4_facegen_plan.md#own-hair
 """
 
 import collections
+import dataclasses
 import io
 from types import SimpleNamespace
 
@@ -136,6 +137,33 @@ def test_only_locks_that_fade_out_on_the_skin_are_the_soft_edge(monkeypatch, tmp
     assert made == [[want] if want else [], [2 - want]]
 
 
+def test_a_soft_edge_is_told_by_fnvs_own_head_not_by_ours(monkeypatch):
+    """Locks on FNV's skin stay the edge where our neck is far thinner; as far off FNV's as they are off ours, none."""
+    monkeypatch.setattr(HM, 'texture_alpha', lambda path: np.tile(np.array([100, 100, 255, 255], np.uint8), (4, 1)))
+    small, fit = _ball(5.0), _fit()
+    thin = dataclasses.replace(fit, fo4_mesh=(*small, surface(*small)))
+    ways = np.array([(1, 1, 8.0), (2, 1, 8.0), (1, 2, 8.0)] * 2)
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    uvs = np.array([(0.05, 0.05), (0.45, 0.05), (0.05, 0.9), (0.55, 0.05), (0.95, 0.05), (0.55, 0.9)])
+    tris = np.array([[0, 1, 2], [3, 4, 5]])
+    assert HM.on_edge((ways * 8.3, uvs, None, tris), None, thin).tolist() == [True, False]
+    assert not HM.on_edge((ways * 11, uvs, None, tris), None, thin).any()
+
+
+def test_a_sheet_nearly_all_on_the_skin_is_blended_whole(monkeypatch):
+    """A strip of ten triangles whose last, or last half, lift off: the one goes with its sheet, the half do not."""
+    monkeypatch.setattr(HM, 'texture_alpha', lambda path: np.tile(np.array([100, 100, 255, 255], np.uint8), (4, 1)))
+    ways = np.array([(0.2 * i, 0.3 * (i % 2) + 1, 8.0) for i in range(12)])
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+    uvs, tris = np.tile((0.2, 0.5), (15, 1)), np.array([(i, i + 1, i + 2) for i in range(10)] + [(12, 13, 14)])
+    uvs[12:] = (0.7, 0.5)
+    for lifted, whole in ((3, True), (7, False)):
+        off = np.where(np.arange(12) >= 12 - lifted, 11.0, 8.2)[:, None]
+        points = np.vstack([ways * off, ways[:3] * 8.2 + (0, -3, 0)])
+        near = HM.on_edge((points, uvs, None, tris), None, _fit())
+        assert near[:10].all() == whole and near[0] and not near[10]
+
+
 def test_a_plugins_own_material_reuses_the_hair_its_game_made(monkeypatch, tmp_path):
     """Two plugins' materials, alike but for their paths: made once, each NIF on its own; a decal is made anew."""
     monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'beard': _shape(TRIS)})
@@ -254,6 +282,28 @@ def test_a_grey_texture_and_its_color_give_the_texture_back():
     assert out[..., 0].min() >= int(HP.EDGES[0]) and out[..., 0].max() <= round(HP.EDGES[1])
 
 
+def test_blended_hair_looks_in_linear_light_as_it_did_in_fnv():
+    """Dark hair over skin at every alpha: FNV's blend of the stored colors is FO4's in linear light at ours."""
+    alpha = np.linspace(0, 1, 11)
+    ours = HP.linear_alpha(alpha)
+    linear = (ours * HP.DARK ** HP.GAMMA + 1 - ours) ** (1 / HP.GAMMA)
+    assert np.allclose(linear, alpha * HP.DARK + 1 - alpha) and np.allclose(ours[[0, -1]], [0, 1])
+
+
+@pytest.mark.parametrize('alpha, want', [(255, {'_d': 255, '_h': 255}), (128, {'_d': 169})])
+def test_blended_hair_alone_takes_the_new_alpha(monkeypatch, tmp_path, alpha, want):
+    """Locks keep their diffuse and get a hairline's beside it; hair painted on the skin is blended whole."""
+    own, _ = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
+    written = {}
+    own.heads.write_texture = lambda stem, rgba: written.update({stem: int(rgba[0, 0, 3])})
+    own.rows = lambda assets: SimpleNamespace(palette=lambda full: b'DDS')
+    monkeypatch.setattr(OW, 'translucent', lambda source: alpha < 255)
+    monkeypatch.setattr(OW.fnv_npc, 'drawn_hair', lambda source, hclr: np.full((4, 4, 4), float(alpha)))
+    monkeypatch.setattr(OW.fnv_file, 'read', lambda mesh: SimpleNamespace(blocks=[]))
+    assert own._maps(tmp_path / 'hair.dds', None, 'hair', None)['diffuse'] == 'hair_d'
+    assert written == {f'hair{end}': value for end, value in want.items()}
+
+
 def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
     """(OwnHair over fakes for a race on `race_head`, the head parts asked of OwnHeads)."""
     asked = []
@@ -276,7 +326,8 @@ def _own(monkeypatch, tmp_path, race_head: str, owned: bool = False) -> tuple:
     monkeypatch.setattr(OW.fnv_npc, 'record', lambda *_: {'FormID': '01000ABC', 'EditorID': 'Mop', 'Model.MODL': 'm', 'ICON': 'i'})
     monkeypatch.setattr(OW.hair_mesh, 'fnv_hair', lambda path: {'nohat': ()})
     monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot=None, edge=None: None if edge and edge.soft else b'NIF')
-    own._texture, own._material = lambda name: mesh, lambda *_: ('materials\\a.bgsm', {'decal': False})
+    maps = {'diffuse': 'a_d.dds', 'normal': 'a_n.dds'}
+    own._texture, own._material = lambda name: mesh, lambda *_: ('materials\\a.bgsm', {'decal': False, 'textures': maps})
     own.held = SimpleNamespace(row={(1, 2, 3): 5, (0, 0, 255): 4})
     return own, asked
 
@@ -297,8 +348,8 @@ def test_a_hair_is_one_part_per_head_it_is_worn_on_and_keeps_a_mods_old_ids(monk
 
 
 def test_a_hairs_soft_edge_is_an_extra_part_blended_on_the_same_maps(monkeypatch, tmp_path):
-    """The hairline first, its key the hair's and its material the hair's blended; the hair lists it. A shaved hair,
-    blended already, has none."""
+    """The hairline first, its key the hair's and its material the hair's blended, on a diffuse of its own; the hair
+    lists it. A shaved hair, blended already, has none."""
     own, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
     written = []
     monkeypatch.setattr(OW.hair_mesh, 'head_part', lambda path, on, material, slot=None, edge=None: b'NIF')
@@ -309,7 +360,7 @@ def test_a_hairs_soft_edge_is_an_extra_part_blended_on_the_same_maps(monkeypatch
         ('HAIR 01000ABC male hairline', 'FNV_Mop_male_Hairline', 'fnv\\own\\falloutnv\\Mop_male_hairline.nif'),
         ('HAIR 01000ABC male', 'FNV_Mop_male', 'fnv\\own\\falloutnv\\Mop_male.nif')]
     assert asked[0][3] == {'extra': True, 'own': True} and asked[1][3]['extras'] == (0x801,)
-    assert written == [OW.BLENDED] and (tmp_path / 'materials/a_hairline.bgsm').is_file()
+    assert written == [{**OW.BLENDED, 'textures': {'diffuse': 'a_h.dds', 'normal': 'a_n.dds'}}] and (tmp_path / 'materials/a_hairline.bgsm').is_file()
     shaved, asked = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
     shaved._material = lambda *_: ('materials\\a.bgsm', {'decal': True})
     assert shaved.hair(npc, False, None) == 0x801 and 'extras' not in asked[0][3]

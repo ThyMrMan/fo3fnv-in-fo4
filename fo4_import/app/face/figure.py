@@ -15,6 +15,7 @@ from fo4_import.app.preview.scene import Part
 from fo4_import.face import hair
 from fo4_import.face.fnv_head import coefficients, head_file, read_egm
 from fo4_import.face.reshape import surface_normals, welded
+from fo4_import.nif.hair_mesh import two_sided
 from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike import fnv_npc
 
@@ -111,6 +112,10 @@ class Theirs:
         model = fnv_npc.record(self.export, 'HAIR', form_id)['Model.MODL']
         return bool(hair.part_shapes(fnv_npc.asset(self.export, 'meshes', model)))
 
+    def _two_sided(self, model: str) -> bool:
+        """Whether FNV draws head part mesh `model` from behind too."""
+        return two_sided(fnv_npc.asset(self.export, 'meshes', model))
+
     def _skin(self, edid: str) -> None:
         """The head in its race's skin with the NPC's FaceGen color."""
         fnv, (stock, offset, race) = fnv_npc.fnv_face(self.export, edid)
@@ -140,13 +145,13 @@ class Theirs:
             worn = fnv_npc.record(self.export, 'HAIR', npc['HNAM.Hair'])
             path = fnv_npc.asset(self.export, 'textures', worn['ICON'])
             maps = picture(fnv_npc.hair_rgb(path, npc)), bumps(path), None
-            mesh = read(self.export, worn['Model.MODL'], npc)
+            mesh, both = read(self.export, worn['Model.MODL'], npc), self._two_sided(worn['Model.MODL'])
             self.hairs.add(worn['EditorID'])
             for cut, blend in ((SOLID, False), (-1, True)):
-                self.add(worn['EditorID'], mesh, Surface(*maps, cut, blend, True), smooth=False)
+                self.add(worn['EditorID'], mesh, Surface(*maps, cut, blend, both), smooth=False)
         for _, edid, model in fnv_npc.owned_parts(self.export, int(npc['FormID'], 16)):
             mesh = read(self.export, model, npc)
             path, drawn = fnv_npc.asset(self.export, '', mesh.base), fnv_npc.hair_drawn(fnv_npc.asset(self.export, 'meshes', model))
             shown = picture(fnv_npc.hair_rgb(path, npc)) if drawn else loaded(path)
             self.hairs |= {edid} if drawn else set()
-            self.add(edid, mesh, Surface(shown, bumps(path), None, -1, drawn, True), smooth=not drawn)
+            self.add(edid, mesh, Surface(shown, bumps(path), None, -1, drawn, self._two_sided(model)), smooth=not drawn)
