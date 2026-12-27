@@ -1,0 +1,19 @@
+# Issue #393 in Fallout 3: a scripted effect knows who it is on. Yao Guai Meat's script gives the eater its perk when
+# the effect starts; without its target it gave nothing.
+case fo3_yao_guai_meat
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+detection off
+check expect player.HasPerk {Fallout3.esm:0770CC} == 0 | issue 393 control: the player has no Yao Guai perk
+run player.additem {Fallout3.esm:03404B} 1
+run player.equipitem {Fallout3.esm:03404B}
+check until 15 player.HasPerk {Fallout3.esm:0770CC} == 1 | issue 393 Yao Guai Meat gives its perk
+check errors 5 | issue 393 eating raises no script errors
+report
+end
