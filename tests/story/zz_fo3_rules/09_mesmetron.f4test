@@ -1,0 +1,36 @@
+# Issue #417: the Mesmetron works. A hit always mesmerizes someone in MS13AlwaysMez, which puts them in
+# MS13MezzedFaction. Lucas Simms joins the first one for the case: his script traces the hits `shoot` counts.
+case fo3_mesmetron
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 3
+ready 120
+run player.additem {Fallout3.esm:004339} 1
+run player.additem {Fallout3.esm:06A80D} 50
+run player.equipitem {Fallout3.esm:004339}
+wait 2
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.modav health 5000
+run {Fallout3.esm:003B46}.cf "Actor.AddToFaction" {Fallout3.esm:03D1FC}
+wait 1
+check until 15 {Fallout3.esm:003B46}.GetDisabled == 0 | issue 417 control: Lucas is there
+check expect {Fallout3.esm:003B46}.GetInFaction {Fallout3.esm:03D1FC} == 1 | issue 417 control: Lucas can be mesmerized
+check expect {Fallout3.esm:003B46}.GetInFaction {Fallout3.esm:09A80E} == 0 | issue 417 control: Lucas is not mesmerized yet
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004339} | issue 417 control: the Mesmetron hits Lucas
+check until 20 {Fallout3.esm:003B46}.GetInFaction {Fallout3.esm:09A80E} == 1 | issue 417 Lucas is mesmerized
+shot fo3_mesmetron
+check errors 5 | issue 417 the hit raises no script errors
+report
+end

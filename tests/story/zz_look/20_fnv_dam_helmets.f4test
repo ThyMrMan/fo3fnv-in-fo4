@@ -1,0 +1,117 @@
+# Issue #402: the Hoover Dam battle's face mask and Legion helmet exist: a legionary of the Legate's Camp carries both,
+# and they show on a head. Judge the pictures by eye. Run with --keep-going --size 1920x1080.
+
+case dam_helmets_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+run {FalloutNV.esm:14DDFF}.enable
+wait 2
+# the legionary
+run {FalloutNV.esm:14DE0D}.enable
+run {FalloutNV.esm:14DE0D}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:14DE0D}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:14DE0D}.GetDisabled == 0 | issue 402 control: the legionary is there
+wait 3
+check expect {FalloutNV.esm:14DE0D}.GetItemCount {FalloutNV.esm:13F3AE} >= 1 | issue 402 the legionary has the face mask
+check expect {FalloutNV.esm:14DE0D}.GetItemCount {FalloutNV.esm:13F3AD} >= 1 | issue 402 the legionary has the helmet
+unmet expect {FalloutNV.esm:14DE0D}.GetEquipped {FalloutNV.esm:13F3AE} < 0 | diagnostic: whether he wears the mask
+unmet expect {FalloutNV.esm:14DE0D}.GetEquipped {FalloutNV.esm:13F3AD} < 0 | diagnostic: whether he wears the helmet
+run {FalloutNV.esm:14DE0D}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:14DE0D} 0 60 0
+wait 1
+look {FalloutNV.esm:14DE0D}
+run player.setangle x 0
+wait 2
+shot nv_dam_legionary_front
+run player.moveto {FalloutNV.esm:14DE0D} -60 0 0
+wait 1
+look {FalloutNV.esm:14DE0D}
+run player.setangle x 0
+wait 2
+shot nv_dam_legionary_left
+run player.moveto {FalloutNV.esm:14DE0D} 60 0 0
+wait 1
+look {FalloutNV.esm:14DE0D}
+run player.setangle x 0
+wait 2
+shot nv_dam_legionary_right
+run tcl
+run player.moveto {FalloutNV.esm:14DE0D} 0 150 0
+wait 1
+run {FalloutNV.esm:14DE0D}.disable
+wait 1
+
+# Chet
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:104C79}.GetDisabled == 0 | issue 402 control: Chet is there
+run {FalloutNV.esm:104C79}.unequipall
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:13F3AE} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:13F3AE}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:13F3AE} == 1 | issue 402 the face mask goes on Chet
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_dam_chet_mask
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:13F3AD} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:13F3AD}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:13F3AD} == 1 | issue 402 the Legion helmet goes on Chet
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_dam_chet_helmet
+run {FalloutNV.esm:104C79}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_dam_chet_front
+run player.moveto {FalloutNV.esm:104C79} -60 0 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_dam_chet_left
+run player.moveto {FalloutNV.esm:104C79} 60 0 0
+wait 1
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_dam_chet_right
+run tcl
+run player.moveto {FalloutNV.esm:104C79} 0 150 0
+wait 1
+run {FalloutNV.esm:104C79}.disable
+wait 1
+
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

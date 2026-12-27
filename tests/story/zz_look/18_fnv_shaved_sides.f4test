@@ -1,0 +1,189 @@
+# Issue #412: a part-shaved scalp lies flat above and behind both ears, with no dark ragged pieces beside the head:
+# Motor-Runner (RaiderSpike), Jerry the Punk (RaiderSide) and the Great Khan messenger (RaiderMid).
+# Issue #421: Benny's sideburns reach the ear lobe on both sides.
+# Judge by eye, the side pictures first, beside `py -3.14 -m fo4_import.app.face <EditorID>`. Run with --size 1920x1080.
+
+case shaved_sides_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# Motor-Runner
+run {FalloutNV.esm:0EF3AD}.enable
+run {FalloutNV.esm:0EF3AD}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:0EF3AD}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:0EF3AD}.GetDisabled == 0 | issue 412 control: Motor-Runner is there
+run {FalloutNV.esm:0EF3AD}.unequipall
+wait 2
+run {FalloutNV.esm:0EF3AD}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:0EF3AD} 0 60 0
+wait 1
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 0
+wait 2
+shot nv_spike_front
+run player.moveto {FalloutNV.esm:0EF3AD} -60 0 0
+wait 1
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 0
+wait 2
+shot nv_spike_left
+run player.moveto {FalloutNV.esm:0EF3AD} 60 0 0
+wait 1
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 0
+wait 2
+shot nv_spike_right
+run player.moveto {FalloutNV.esm:0EF3AD} 0 -60 0
+wait 1
+look {FalloutNV.esm:0EF3AD}
+run player.setangle x 0
+wait 2
+shot nv_spike_back
+run tcl
+run player.moveto {FalloutNV.esm:0EF3AD} 0 150 0
+wait 1
+run {FalloutNV.esm:0EF3AD}.disable
+wait 1
+
+# Jerry the Punk
+run {FalloutNV.esm:1413BF}.enable
+run {FalloutNV.esm:1413BF}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:1413BF}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:1413BF}.GetDisabled == 0 | issue 412 control: Jerry the Punk is there
+run {FalloutNV.esm:1413BF}.unequipall
+wait 2
+run {FalloutNV.esm:1413BF}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:1413BF} 0 60 0
+wait 1
+look {FalloutNV.esm:1413BF}
+run player.setangle x 0
+wait 2
+shot nv_side_front
+run player.moveto {FalloutNV.esm:1413BF} -60 0 0
+wait 1
+look {FalloutNV.esm:1413BF}
+run player.setangle x 0
+wait 2
+shot nv_side_left
+run player.moveto {FalloutNV.esm:1413BF} 60 0 0
+wait 1
+look {FalloutNV.esm:1413BF}
+run player.setangle x 0
+wait 2
+shot nv_side_right
+run player.moveto {FalloutNV.esm:1413BF} 0 -60 0
+wait 1
+look {FalloutNV.esm:1413BF}
+run player.setangle x 0
+wait 2
+shot nv_side_back
+run tcl
+run player.moveto {FalloutNV.esm:1413BF} 0 150 0
+wait 1
+run {FalloutNV.esm:1413BF}.disable
+wait 1
+
+# the Great Khan messenger
+run {FalloutNV.esm:14C49D}.enable
+run {FalloutNV.esm:14C49D}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:14C49D}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:14C49D}.GetDisabled == 0 | issue 412 control: the Great Khan messenger is there
+run {FalloutNV.esm:14C49D}.unequipall
+wait 2
+run {FalloutNV.esm:14C49D}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:14C49D} 0 60 0
+wait 1
+look {FalloutNV.esm:14C49D}
+run player.setangle x 0
+wait 2
+shot nv_mid_front
+run player.moveto {FalloutNV.esm:14C49D} -60 0 0
+wait 1
+look {FalloutNV.esm:14C49D}
+run player.setangle x 0
+wait 2
+shot nv_mid_left
+run player.moveto {FalloutNV.esm:14C49D} 60 0 0
+wait 1
+look {FalloutNV.esm:14C49D}
+run player.setangle x 0
+wait 2
+shot nv_mid_right
+run player.moveto {FalloutNV.esm:14C49D} 0 -60 0
+wait 1
+look {FalloutNV.esm:14C49D}
+run player.setangle x 0
+wait 2
+shot nv_mid_back
+run tcl
+run player.moveto {FalloutNV.esm:14C49D} 0 150 0
+wait 1
+run {FalloutNV.esm:14C49D}.disable
+wait 1
+
+# Benny
+run {FalloutNV.esm:101CA0}.enable
+run {FalloutNV.esm:101CA0}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:101CA0}.cf "Actor.SetRestrained" true
+check until 15 {FalloutNV.esm:101CA0}.GetDisabled == 0 | issue 421 control: Benny is there
+run {FalloutNV.esm:101CA0}.unequipall
+wait 2
+run {FalloutNV.esm:101CA0}.setangle z 0
+run tcl
+run player.moveto {FalloutNV.esm:101CA0} 0 60 0
+wait 1
+look {FalloutNV.esm:101CA0}
+run player.setangle x 0
+wait 2
+shot nv_sideburns_front
+run player.moveto {FalloutNV.esm:101CA0} -60 0 0
+wait 1
+look {FalloutNV.esm:101CA0}
+run player.setangle x 0
+wait 2
+shot nv_sideburns_left
+run player.moveto {FalloutNV.esm:101CA0} 60 0 0
+wait 1
+look {FalloutNV.esm:101CA0}
+run player.setangle x 0
+wait 2
+shot nv_sideburns_right
+run player.moveto {FalloutNV.esm:101CA0} 0 -60 0
+wait 1
+look {FalloutNV.esm:101CA0}
+run player.setangle x 0
+wait 2
+shot nv_sideburns_back
+run tcl
+run player.moveto {FalloutNV.esm:101CA0} 0 150 0
+wait 1
+run {FalloutNV.esm:101CA0}.disable
+wait 1
+
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

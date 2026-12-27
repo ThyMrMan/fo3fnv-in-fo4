@@ -1,0 +1,273 @@
+# Issue #412 in Fallout 3: a part-shaved scalp lies flat above and behind both ears: O-Dog (RaiderSpike), Split Jack
+# (RaiderSide) and Krenshaw (RaiderMid). Issue #414: Elder Lyons and Old Lady Palmer have no dark streaks beside
+# bright ones where the light comes from the side. Issue #415: Moira's hair has no flat red band at the forehead.
+# Judge by eye. Run with --size 1920x1080.
+
+case shaved_sides_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run coc QASmoke
+wait 2
+ready 120
+run tm
+run fov 45 45
+
+# O-Dog
+run {ThePitt.esm:010045FE}.enable
+run {ThePitt.esm:010045FE}.moveto player 0 150 0
+wait 3
+run {ThePitt.esm:010045FE}.cf "Actor.SetRestrained" true
+check until 15 {ThePitt.esm:010045FE}.GetDisabled == 0 | issue 412 control: O-Dog is there
+run {ThePitt.esm:010045FE}.unequipall
+wait 2
+run {ThePitt.esm:010045FE}.setangle z 0
+run tcl
+run player.moveto {ThePitt.esm:010045FE} 0 60 0
+wait 1
+look {ThePitt.esm:010045FE}
+run player.setangle x 0
+wait 2
+shot fo3_spike_front
+run player.moveto {ThePitt.esm:010045FE} -60 0 0
+wait 1
+look {ThePitt.esm:010045FE}
+run player.setangle x 0
+wait 2
+shot fo3_spike_left
+run player.moveto {ThePitt.esm:010045FE} 60 0 0
+wait 1
+look {ThePitt.esm:010045FE}
+run player.setangle x 0
+wait 2
+shot fo3_spike_right
+run player.moveto {ThePitt.esm:010045FE} 0 -60 0
+wait 1
+look {ThePitt.esm:010045FE}
+run player.setangle x 0
+wait 2
+shot fo3_spike_back
+run tcl
+run player.moveto {ThePitt.esm:010045FE} 0 150 0
+wait 1
+run {ThePitt.esm:010045FE}.disable
+wait 1
+
+# Split Jack
+run {BrokenSteel.esm:01003B49}.enable
+run {BrokenSteel.esm:01003B49}.moveto player 0 150 0
+wait 3
+run {BrokenSteel.esm:01003B49}.cf "Actor.SetRestrained" true
+check until 15 {BrokenSteel.esm:01003B49}.GetDisabled == 0 | issue 412 control: Split Jack is there
+run {BrokenSteel.esm:01003B49}.unequipall
+wait 2
+run {BrokenSteel.esm:01003B49}.setangle z 0
+run tcl
+run player.moveto {BrokenSteel.esm:01003B49} 0 60 0
+wait 1
+look {BrokenSteel.esm:01003B49}
+run player.setangle x 0
+wait 2
+shot fo3_side_front
+run player.moveto {BrokenSteel.esm:01003B49} -60 0 0
+wait 1
+look {BrokenSteel.esm:01003B49}
+run player.setangle x 0
+wait 2
+shot fo3_side_left
+run player.moveto {BrokenSteel.esm:01003B49} 60 0 0
+wait 1
+look {BrokenSteel.esm:01003B49}
+run player.setangle x 0
+wait 2
+shot fo3_side_right
+run player.moveto {BrokenSteel.esm:01003B49} 0 -60 0
+wait 1
+look {BrokenSteel.esm:01003B49}
+run player.setangle x 0
+wait 2
+shot fo3_side_back
+run tcl
+run player.moveto {BrokenSteel.esm:01003B49} 0 150 0
+wait 1
+run {BrokenSteel.esm:01003B49}.disable
+wait 1
+
+# Krenshaw
+run {ThePitt.esm:01003301}.enable
+run {ThePitt.esm:01003301}.moveto player 0 150 0
+wait 3
+run {ThePitt.esm:01003301}.cf "Actor.SetRestrained" true
+check until 15 {ThePitt.esm:01003301}.GetDisabled == 0 | issue 412 control: Krenshaw is there
+run {ThePitt.esm:01003301}.unequipall
+wait 2
+run {ThePitt.esm:01003301}.setangle z 0
+run tcl
+run player.moveto {ThePitt.esm:01003301} 0 60 0
+wait 1
+look {ThePitt.esm:01003301}
+run player.setangle x 0
+wait 2
+shot fo3_mid_front
+run player.moveto {ThePitt.esm:01003301} -60 0 0
+wait 1
+look {ThePitt.esm:01003301}
+run player.setangle x 0
+wait 2
+shot fo3_mid_left
+run player.moveto {ThePitt.esm:01003301} 60 0 0
+wait 1
+look {ThePitt.esm:01003301}
+run player.setangle x 0
+wait 2
+shot fo3_mid_right
+run player.moveto {ThePitt.esm:01003301} 0 -60 0
+wait 1
+look {ThePitt.esm:01003301}
+run player.setangle x 0
+wait 2
+shot fo3_mid_back
+run tcl
+run player.moveto {ThePitt.esm:01003301} 0 150 0
+wait 1
+run {ThePitt.esm:01003301}.disable
+wait 1
+
+# Elder Lyons
+run {Fallout3.esm:0210E6}.enable
+run {Fallout3.esm:0210E6}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:0210E6}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:0210E6}.GetDisabled == 0 | issue 414 control: Elder Lyons is there
+run {Fallout3.esm:0210E6}.unequipall
+wait 2
+run {Fallout3.esm:0210E6}.setangle z 0
+run tcl
+run player.moveto {Fallout3.esm:0210E6} 0 60 0
+wait 1
+look {Fallout3.esm:0210E6}
+run player.setangle x 0
+wait 2
+shot fo3_lyons_front
+run player.moveto {Fallout3.esm:0210E6} -60 0 0
+wait 1
+look {Fallout3.esm:0210E6}
+run player.setangle x 0
+wait 2
+shot fo3_lyons_left
+run player.moveto {Fallout3.esm:0210E6} 60 0 0
+wait 1
+look {Fallout3.esm:0210E6}
+run player.setangle x 0
+wait 2
+shot fo3_lyons_right
+run player.moveto {Fallout3.esm:0210E6} 0 -60 0
+wait 1
+look {Fallout3.esm:0210E6}
+run player.setangle x 0
+wait 2
+shot fo3_lyons_back
+run tcl
+run player.moveto {Fallout3.esm:0210E6} 0 150 0
+wait 1
+run {Fallout3.esm:0210E6}.disable
+wait 1
+
+# Old Lady Palmer
+run {Fallout3.esm:029076}.enable
+run {Fallout3.esm:029076}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:029076}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:029076}.GetDisabled == 0 | issue 414 control: Old Lady Palmer is there
+run {Fallout3.esm:029076}.unequipall
+wait 2
+run {Fallout3.esm:029076}.setangle z 0
+run tcl
+run player.moveto {Fallout3.esm:029076} 0 60 0
+wait 1
+look {Fallout3.esm:029076}
+run player.setangle x 0
+wait 2
+shot fo3_palmer_front
+run player.moveto {Fallout3.esm:029076} -60 0 0
+wait 1
+look {Fallout3.esm:029076}
+run player.setangle x 0
+wait 2
+shot fo3_palmer_left
+run player.moveto {Fallout3.esm:029076} 60 0 0
+wait 1
+look {Fallout3.esm:029076}
+run player.setangle x 0
+wait 2
+shot fo3_palmer_right
+run player.moveto {Fallout3.esm:029076} 0 -60 0
+wait 1
+look {Fallout3.esm:029076}
+run player.setangle x 0
+wait 2
+shot fo3_palmer_back
+run tcl
+run player.moveto {Fallout3.esm:029076} 0 150 0
+wait 1
+run {Fallout3.esm:029076}.disable
+wait 1
+
+# Moira Brown
+run {Fallout3.esm:02D2BC}.enable
+run {Fallout3.esm:02D2BC}.moveto player 0 150 0
+wait 3
+run {Fallout3.esm:02D2BC}.cf "Actor.SetRestrained" true
+check until 15 {Fallout3.esm:02D2BC}.GetDisabled == 0 | issue 415 control: Moira Brown is there
+run {Fallout3.esm:02D2BC}.unequipall
+wait 2
+run {Fallout3.esm:02D2BC}.setangle z 0
+run tcl
+run player.moveto {Fallout3.esm:02D2BC} 0 60 0
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_front
+run player.moveto {Fallout3.esm:02D2BC} -60 0 0
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_left
+run player.moveto {Fallout3.esm:02D2BC} 60 0 0
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_right
+run player.moveto {Fallout3.esm:02D2BC} 0 -60 0
+wait 1
+look {Fallout3.esm:02D2BC}
+run player.setangle x 0
+wait 2
+shot fo3_moira_back
+run tcl
+run player.moveto {Fallout3.esm:02D2BC} 0 150 0
+wait 1
+run {Fallout3.esm:02D2BC}.disable
+wait 1
+
+run fov
+run player.setangle x 0
+run tm
+run tgm
+run set timescale to 30
+report
+end
