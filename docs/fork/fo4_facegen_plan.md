@@ -114,6 +114,22 @@ fine wrinkles it gave them and gain nothing, so the relief goes on top of it.
   field's normals (corr(dR/dv, dG/du)) is +0.51 for FO3's old map and
   +0.59/+0.66 for FO4's young and old head maps: green runs with texture v
   in both, so red/green turn with the UVs.
+- **Half of it on Fallout 4's own face sets (#414, 2026-12-26, not yet
+  played):** `npc_skin.BASE_RELIEF`. In a low sun from the side old faces
+  looked streaked and burnt, more than FO3's do. The old face set has wrinkles
+  of its own and FO3's came on top at full strength. Mean slope in the middle
+  of the face:
+
+  | | Man | Woman |
+  |---|---|---|
+  | FO3's own old map | 0.231 | 0.149 |
+  | Vanilla's old face set alone | 0.154 | 0.173 |
+  | Full relief on it (before) | 0.284 | 0.218 |
+  | Half relief on it (now) | 0.211 | 0.188 |
+
+  The young face set with the full relief is worse (0.345), not better. Only
+  OldAged people change by an amount that shows. A race with a face set of its
+  own keeps the full relief, which is all the wrinkles it has.
 - **Turning:** the two heads' UV layouts turn against each other on the
   sides of the face (Tenpenny on the male template, FO4 u-axis in FO3's UVs
   over 16 texels: 10th/90th percentile −25°/+25°). Each texel's relief is
@@ -650,6 +666,38 @@ shape here. Blended triangles are drawn in the order they are listed, so the
 scalp could be painted over the locks. Each part's triangles are now listed
 from the skin outward, the lower part before the top. Vanilla lists them that
 way too: 147 of its hair shapes have slot 31 before 30, 12 the reverse.
+
+### <a id="own-hair-edge"></a>The hairline fades into the skin (#415, 2026-12-26, not yet played)
+
+Code: `hair_mesh.on_edge`, `own_hair._hairline`.
+
+Moira's and Sunny Smiles' hair ended in a hard, colored edge at the forehead.
+FNV blends every hair (`NiAlphaProperty` 4333 or 4845, threshold 0). Its hair
+textures fade out at the hairline, and their colors there are the skin's. We
+cut every hair at alpha 90, as vanilla's locks are, so half of that fade was
+drawn solid, skin colors tinted like hair, and the other half not at all.
+
+Vanilla covers the same edge with a second head part, a blended decal: 95
+`*_hairline.nif` meshes. Ours is made from the hair itself.
+
+- **Which triangles:** those within 0.35 units of the skin with more than 2% of
+  their texels partly transparent. They leave the cut mesh, so each triangle is
+  drawn once. Loose locks stay cut: blended against the sky or a wall they
+  would be lit as if they were part of it.
+- **How:** an extra part of the hair, on the locks' own material but blended
+  (`alpha_blend`, `decal`, no alpha test, no shadow). It keeps the hair's
+  slots, so a hat hides what it hid before.
+- **Who:** every hair but the shaved ones, which were blended already. Beards
+  all were too.
+- **How many:** all 40 such hairs worn in New Vegas (1,640 people, placed or
+  not), 42 in FO3 (801) and the same 42 in The Pitt (884). The two halves
+  together have every triangle the hair had; the edge is 3% to 77% of them.
+- **Cost:** about half a second a hair the first time, none once kept.
+- **Ids:** the hairline is a new head part, keyed `<the hair's key> hairline`.
+  No existing id moves.
+
+The face viewer had drawn FNV's hair cut as well, so the two looked alike. It
+now draws FNV's solid texels first and blends the rest over them.
 
 ### <a id="own-hair-ids"></a>Hair ids
 

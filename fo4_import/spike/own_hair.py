@@ -9,6 +9,8 @@
   texture mostly partly transparent: shaved hair, stubble), its diffuse the
   texture in grey and its palette every hair colour of the plugin's people
   on that texture (face.hair_palette).
+- Hairline: where locks lie on the skin and fade out, an extra part of the
+  hair, its triangles alone, blended (BLENDED), as vanilla's hairlines.
 - Colour: a hair colour form per HCLR, naming its row of the palettes.
 - A person's second beard part and on are extra parts of the first, as
   vanilla's hairlines are of its beards.
@@ -40,6 +42,8 @@ LOCKS = 'materials/actors/character/humanhair/hairshort_lgrad_1bit.bgsm'
 PAINTED = 'materials/actors/character/humanhair/hairshaved_lgrad_8bit.bgsm'
 #: What ours leave out or add: no flow map (FNV has none), and depth written, as FNV draws hair.
 OURS = {'glowmap': False, 'hair': False, 'zbuffer_write': True}
+#: What a hairline's material has instead of its locks', as vanilla's: blended over the skin, not cut.
+BLENDED = {'alpha_blend': True, 'alpha_test': False, 'decal': True, 'cast_shadows': False}
 #: The slot of vanilla beards' triangles; the CLFM FNAM bit saying its CNAM is a palette row.
 BEARD_SLOT, REMAPPING_INDEX = 48, 2
 #: FNV's folder of heads, left out of the names of parts made for one; what of a path no name has.
@@ -126,11 +130,32 @@ class OwnHair:
                 return None
             on, beard = head[0], look.get('kind') != hair.HAIR
             out = f'{self.folder()}{edid}_{on}.nif'
-            nif = hair_mesh.head_part(mesh, head[1], self._material(mesh, texture, assets), BEARD_SLOT if beard else None)
+            material, edge = self._material(mesh, texture, assets), None
+            if not beard and not material[1]['decal']:
+                edge = hair_mesh.Edge(self._texture(texture), False)
+                look['extras'] = self._hairline(key, part, head, assets)
+            nif = hair_mesh.head_part(mesh, head[1], material, BEARD_SLOT if beard else None, edge)
             write_new(self.builder.data_dir / 'Meshes' / out, nif)
             called = f'FNV_{name or edid}_{on}{"_Extra" if look.get("extra") else ""}'
             self.heads.head_part(key, called, (out, nif), on.startswith('female'), assets, moves=beard, own=True, **look)
         return self.heads.made[key]
+
+    def _hairline(self, key: str, part: tuple, head: tuple, assets) -> tuple:
+        """The extra head part, alone in a tuple, of the soft edge of the hair _part makes of the same; () without one.
+        See: docs/fork/fo4_facegen_plan.md#own-hair-edge
+        """
+        edid, model, texture = part
+        mesh = fnv_npc.asset(self.export_dir, 'meshes', model)
+        path, mat = self._material(mesh, texture, assets)
+        soft = f'{path[:-len(".bgsm")]}_hairline.bgsm', {**mat, **BLENDED}
+        nif = hair_mesh.head_part(mesh, head[1], soft, edge=hair_mesh.Edge(self._texture(texture), True))
+        if nif is None:
+            return ()
+        out = f'{self.folder()}{edid}_{head[0]}_hairline.nif'
+        write_new(self.builder.data_dir / soft[0], bgsm.write(soft[1]))
+        write_new(self.builder.data_dir / 'Meshes' / out, nif)
+        return (self.heads.head_part(f'{key} hairline', f'FNV_{edid}_{head[0]}_Hairline', (out, nif),
+                                     head[0].startswith('female'), assets, extra=True, own=True),)
 
     def folder(self) -> str:
         """The plugin's own folder under Meshes, Materials and Textures."""

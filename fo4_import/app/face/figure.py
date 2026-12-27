@@ -19,8 +19,8 @@ from fo4_import.spike import fnv_npc
 
 #: The race's part keys after its head: mouth, lower teeth, upper teeth, tongue; left and right eye.
 MOUTH, EYES = (2, 3, 4, 5), (6, 7)
-#: Alpha under which a hair texel is not drawn (hair_mesh.HAIR_ALPHA's).
-HAIR_CUT = 90
+#: Alpha from which a texel of FNV's hair hides what is behind it; the rest is blended over (convert_static's).
+SOLID = 247
 
 
 # ---------------------------------------------------------------------------
@@ -140,9 +140,10 @@ class Theirs:
         if 'HNAM.Hair' in npc:
             hair = fnv_npc.record(self.export, 'HAIR', npc['HNAM.Hair'])
             path = fnv_npc.asset(self.export, 'textures', hair['ICON'])
-            surface = Surface(picture(fnv_npc.hair_rgb(path, npc)), bumps(path), None, HAIR_CUT, False, True)
+            maps, mesh = (picture(fnv_npc.hair_rgb(path, npc)), bumps(path), None), read(self._asset(hair['Model.MODL']), npc)
             self.hairs.add(hair['EditorID'])
-            self.add(hair['EditorID'], read(self._asset(hair['Model.MODL']), npc), surface, smooth=False)
+            for cut, blend in ((SOLID, False), (-1, True)):
+                self.add(hair['EditorID'], mesh, Surface(*maps, cut, blend, True), smooth=False)
         for _, edid, model in fnv_npc.owned_parts(self.export, int(npc['FormID'], 16)):
             mesh = read(self._asset(model), npc)
             path, drawn = fnv_npc.asset(self.export, '', mesh.base), fnv_npc.hair_drawn(self._asset(model))

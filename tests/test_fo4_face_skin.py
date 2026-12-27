@@ -13,7 +13,7 @@ from PIL import Image
 
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.face import texture as TX
-from fo4_import.face import race_body, skin_seams, skin_tint, tint
+from fo4_import.face import npc_skin, race_body, skin_seams, skin_tint, tint
 from fo4_import.face.fnv_head import FnvHead
 from fo4_import.face.sculpt import FACE_FIELDS
 from fo4_import.face.texture import fnv_texture
@@ -61,6 +61,21 @@ def test_a_race_skin_is_its_own_piece(tmp_path, monkeypatch):
     base, offset, skin = _face(tmp_path, monkeypatch, race, stock)
     assert np.array_equal(base, np.asarray(Image.fromarray(stock).resize((8, 8), Image.BILINEAR), float))
     assert not offset.any() and np.allclose(base + skin, race)
+
+
+@pytest.mark.parametrize('own, share', [(True, 1.0), (False, npc_skin.BASE_RELIEF)])
+def test_a_fallout_4_face_set_takes_part_of_the_races_relief(tmp_path, monkeypatch, own, share):
+    """An own face set, smooth but for it, takes the whole relief; a base NPC's has wrinkles already."""
+    taken, path = [], tmp_path / 'a_msn.dds'
+    path.write_bytes(b'')
+    image = np.zeros((4, 4, 4), np.uint8)
+    monkeypatch.setattr(npc_skin.hair, 'image', lambda raw: image)
+    monkeypatch.setattr(npc_skin.skin_seams, 'relief_texture', lambda own, face, fnv, relief, seam: taken.append(relief) or own)
+    monkeypatch.setattr(npc_skin, 'dds_like', lambda rgba, like: b'')
+    monkeypatch.setattr(npc_skin, 'texel_points', lambda *_: (np.array([0]), np.array([0]), None))
+    skin = npc_skin.Skin(False, (None,), own, *[None] * 8, relief=np.full((2, 2, 2), 0.4))
+    npc_skin.face_relief(skin, path, (None,) * 3, None)
+    assert np.allclose(taken[0], 0.4 * share)
 
 
 def test_a_stock_race_keeps_its_pieces_bit_for_bit(tmp_path, monkeypatch):

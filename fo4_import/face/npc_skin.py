@@ -16,7 +16,8 @@
 - Shine (own face sets): face and rear head specular maps from FNV's skin
   (skin_seams.shine_texture).
 - Relief (a race with its own head normal map): the race's relief over the stock
-  skin's added to the face normal map (skin_seams.relief_texture).
+  skin's added to the face normal map (skin_seams.relief_texture), at
+  BASE_RELIEF on Fallout 4's own face sets, which have wrinkles already.
 
 See: docs/fork/fo4_facegen_plan.md#build-faces
 """
@@ -40,6 +41,8 @@ from fo4_import.nif import file as nif_file
 REAR_SIZE = 512
 #: The texture set slots of the normal and specular maps.
 NORMAL, SPECULAR = 1, 7
+#: How much of a race's relief a base NPC's face gets, over the wrinkles its Fallout 4 face set has.
+BASE_RELIEF = 0.5
 #: How the names of the rear head normal maps start, which a plugin's NPCs share; an NPC's own files start with its id.
 SHARED_REAR = 'rear_'
 
@@ -133,10 +136,13 @@ def face_shine(skin: Skin, specular: Path, face_geo: tuple, seam) -> str:
 
 
 def face_relief(skin: Skin, normal: Path, face_geo: tuple, seam) -> str:
-    """Rewrite the face normal map at `normal` with the race's relief (skin_seams.relief_texture); a report line."""
+    """Rewrite the face normal map at `normal` with the race's relief (skin_seams.relief_texture), a base NPC's at
+    BASE_RELIEF; a report line. See: docs/fork/fo4_facegen_plan.md#race-relief
+    """
     own = normal.read_bytes()
     before = hair.image(own)
-    after = skin_seams.relief_texture(before, face_geo, skin.colour[0], skin.relief, seam)
+    relief = skin.relief * (1.0 if skin.own else BASE_RELIEF)
+    after = skin_seams.relief_texture(before, face_geo, skin.colour[0], relief, seam)
     normal.write_bytes(dds_like(after, own))
     rows, cols, _ = texel_points(*face_geo, before.shape[0])
     moved = np.abs(after[rows, cols, :2].astype(float) - before[rows, cols, :2]).mean()
