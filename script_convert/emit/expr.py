@@ -20,9 +20,8 @@ from __future__ import annotations
 
 from script_convert.constants import (
     BASE_FORM_TYPES, EVENT_REF_PARAMS, MISMATCH_TYPES, OP_MAP,
-    PAPYRUS_BOOL_FUNCTIONS, PLACED_REF_SIGS, SELF_NAMES, is_generated_script_type
+    PAPYRUS_BOOL_FUNCTIONS, SELF_NAMES, is_generated_script_type
 )
-from script_convert.resolve import resolve_property_formid
 from script_convert.command_rows import PAPYRUS_VALUE_TYPES
 from script_convert.emit.commands import (
     BOOL_TEMPLATE_COMMANDS, COMPARISON_COMMANDS, INERT_COMMANDS,
@@ -54,7 +53,7 @@ _VALUE_TYPES_LOW = frozenset(t.lower() for t in PAPYRUS_VALUE_TYPES)
 #: test even though the receiver's own type says nothing.
 _REF_RETURNING = frozenset({
     'getcontainer', 'getlinkedref', 'getparentref', 'getself',
-    'getactionref', 'getcombattarget', 'getcrimeknown',
+    'getactionref', 'getcombattarget',
 })
 
 
@@ -98,21 +97,6 @@ def _member_is_ref(conv, node: N.Member) -> bool:
     dotted = f'{emit_bare(conv, node.owner)}.{node.name}'
     return (conv.remote_type_of(dotted).lower() in REF_TYPES
             or conv._is_ref_typed_access(dotted))
-
-
-def _is_ref_variable(conv, node: N.Expr) -> bool:
-    """A DECLARED ref variable, not a ref-returning read that may go inert.
-
-    See: docs/commentary/script_convert.md#ref-compared-to-one
-    """
-    if isinstance(node, N.Member):
-        return node.name.lower() in _REF_RETURNING
-    if isinstance(node, N.Call) and node.receiver is not None:
-        return node.name.lower() in _REF_RETURNING
-    if not isinstance(node, N.Ident):
-        return False
-    return (node.name.lower() not in _REF_RETURNING
-            and is_ref_typed(conv, node))
 
 
 def emit_bare(conv, node: N.Expr) -> str:
@@ -337,35 +321,16 @@ def _form_typed(conv, node: N.Expr) -> bool:
 
 
 def _mismatch(conv, a, b, node, extends):
-    """A form compared directly against a number.
+    """A form or reference compared directly against a number (but a null test: 0, or an ordering of a reference).
 
-    The truth of the test is unknowable -- the TES4 condition function behind
-    it has no Papyrus equivalent -- so it resolves to the value that does NOT
-    fire the branch.  This reproduces what the TES4 runtime did with the
-    form-vs-number pun, so the note is `;NE:`, not `;TODO:`.
+    The original engines read it as its FormID, which no script's number is, so `!=` is true and the rest false;
+    the note is `;NE:`, not `;TODO:`. See: docs/commentary/script_convert.md#ref-compared-to-a-number
     """
-    if not (_is_number(b) and (_form_typed(conv, a) or _placed_ref_pun(conv, a, b, node))):
+    pun = node.op in ('==', '!=') and not _is_zero(b) and is_ref_typed(conv, a)
+    if not (_is_number(b) and (pun or _form_typed(conv, a))):
         return None
     conv._line_comments.append(f';NE: Type mismatch fix ({emit_source(node)})')
     return 'True' if node.op == '!=' else 'False'
-
-
-def _placed_ref_pun(conv, name: N.Expr, number: N.Expr, cmp: N.BinOp) -> bool:
-    """Is a placed reference's name tested `==`/`!=` against a number other than 0 or 1 (never a null test)?
-    See: docs/commentary/script_convert.md#ref-compared-to-a-number
-    """
-    if cmp.op not in ('==', '!=') or not isinstance(name, N.Ident) or not conv.xref:
-        return False
-    try:
-        if float(emit_source(number).replace(' ', '')) in (0.0, 1.0):
-            return False
-    except ValueError:
-        return False
-    low = name.name.lower()
-    if conv.sc.var_types.get(low) or low in conv.sc.local_vars:
-        return False
-    fid = resolve_property_formid(conv.xref, name.name)
-    return bool(fid) and conv.xref.record_type.get(fid, '') in PLACED_REF_SIGS
 
 
 def _base_object(conv, ref, base, node, extends):
@@ -535,6 +500,7 @@ def _bool_literal_cmp(conv, left, right, op: str, extends: str,
 
 
 def _binop(conv, node: N.BinOp, extends: str) -> str:
+    """The Papyrus of a two-sided expression, comparisons by their own rules first."""
     op = OP_MAP.get(node.op, node.op)
     left, right = node.left, node.right
 
@@ -565,10 +531,6 @@ def _binop(conv, node: N.BinOp, extends: str) -> str:
             return f'{_operand(conv, left, node, extends)} {op} None'
         if _is_zero(left) and is_ref_typed(conv, right):
             return f'None {op} {_operand(conv, right, node, extends, right=True)}'
-        if isinstance(right, N.Literal) and not right.is_string \
-                and right.text.strip() == '1' and _is_ref_variable(conv, left):
-            null_op = '!=' if op == '==' else '=='
-            return f'{_operand(conv, left, node, extends)} {null_op} None'
         equality = _numeric_cmp(conv, left, right, op, extends)
         if equality is not None:
             return equality

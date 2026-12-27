@@ -73,8 +73,7 @@
 - [A digit-leading member name swallowed its dot](#digit-leading-member-names)
 - [`Kill` takes only the killer](#kill-takes-only-the-killer)
 - [An inert read must never FIRE a guard](#an-inert-read-must-never-fire)
-- [A ref tested against `1` is still a null test](#ref-compared-to-one)
-- [A placed ref tested against another number is its FormID](#ref-compared-to-a-number)
+- [A form tested against a number is its FormID](#ref-compared-to-a-number)
 - [A declaration can nest at ANY depth](#declarations-nest-at-any-depth)
 - [Not every INFO needs a fragment — the dialogue stutter](#info-fragment-stutter)
 
@@ -5189,53 +5188,31 @@ and so missed every renamed variable) and the property binding
 carry such a variable: Shellfield, and FNV's `VMS49Script` and
 `VDialogueCraigBooneSCRIPT` (quest scripts, renamed for consistency).
 
-### A ref tested against `1` is still a null test
-<a id="ref-compared-to-one"></a>
-
-TES4 refs coerce to 0 when unset, so scripts test them against a literal. The
-ordering forms (`ref > 0`, `ref >= 1`, `ref <= 0`) were already folded to
-`!= None` / `== None`, and so was `ref == 0` — but `ref == 1` fell through to
-the Bool-literal rule and emitted `ObjectReference == 1`, which the checker
-rejects ("you can't compare type `ObjectReference` with type `Int`").
-
-`== 1` means "is set", so it inverts: `ref == 1` → `ref != None`, and
-`ref != 1` → `ref == None`.
-
-Measured across all four plugins, this idiom appears only in FNV — 4 sites
-(`LinkedRef == 1` twice, `Companion1REF != 1`, `Companion2REF != 1`). Oblivion,
-Nehrim and Morroblivion have none once `ref`-declared names are separated from
-similarly-spelled `short`/`Int` ones.
-
-It applies to a DECLARED ref variable only (`_is_ref_variable`), never to a
-ref-RETURNING command. Only a stored reference can be unset; a command without
-a Papyrus native converts to an inert `0`, and rewriting that to `!= None`
-would DECIDE a guard the inert-operand path exists to drop. The first attempt
-skipped that distinction and broke `GetCrimeKnown ... == 1`, whose whole `||`
-chain is supposed to collapse — caught by
-`test_an_or_chain_that_loses_every_term_stays_shut`.
-
-### A placed ref tested against another number is its FormID
+### A form tested against a number is its FormID
 <a id="ref-compared-to-a-number"></a>
 
-Old World Blues' `NVDLC03X8CodeBoxSCRIPT` writes `If (X8SchoolDoor02 != 3)`
-before `X8SchoolDoor02.SetOpenState 0`, almost certainly meaning `GetOpenState`.
-FNV compiles it as the reference itself, read as its FormID, which is never 3,
-so the test always passes. Papyrus rejects `ObjectReference != Int`, so the
-whole script failed to compile.
+FO3 and FNV read a form named in an expression as its FormID (the `'Z'` case of
+the expression reader in `references/fnv_decomp`, `tesscript.cpp`), and a `ref`
+variable or a command like `GetActionRef` as the FormID it holds. So against any
+number but 0, `==` is never true and `!=` always is. Papyrus refuses to compare a
+form with a number, so `emit/expr._mismatch` writes `False` and `True`.
 
-`_mismatch` already folded a form compared with a number for doors that have a
-script of their own (their type is the generated script). A plain door's
-property was not yet registered at its first use, and `_base_record_type`
-answers '' for placed references by design, so nothing caught it.
-`_placed_ref_pun` now covers a name whose record is a REFR, ACHR or ACRE,
-compared with `==` or `!=` against a number other than 0 or 1: `!=` becomes
-`True` and `==` becomes `False`. 0 and 1 stay null tests
-([above](#ref-compared-to-one)), and so does every ordering comparison.
-Adding `ObjectReference` to `MISMATCH_TYPES` instead would have pre-empted the
-null tests, because `_mismatch` runs before them.
+`ref == 0` stays a null test, and so do `ref > 0`, `ref >= 1` and `ref <= 0`.
 
-Census (2026-11-03): 15 sites, all in that one Old World Blues script; none in
-FalloutNV, Fallout 3, the other DLCs or Oblivion.
+`== 1` and `!= 1` were read as "is set" and "is not set" before (#417). Every
+site in FO3, FNV, their DLC and 13 mods (2026-12-26; YUP carries two of the FNV scripts):
+
+| Script | Source | Before | Now |
+|---|---|---|---|
+| FO3 `MS13MesmetronEffectScript` | `... \|\| MS13HeadExplodeSpell == 1`, then `return` | always returned: no effect at all | goes on |
+| FNV `VLegateReinforcementsTrigger01Script`, `VLegateSniperFightTriggerScript` | `GetActionRef == 1`, then `return` | always returned | goes on: the snipers attack (the reinforcements script does nothing after it in FNV either) |
+| FNV `VERNovac01QuestScript` | `VERT3ClarkFieldGoldenGecko03REF == 1` | always true | false |
+| FNV `TopsFriskingTriggerScript` | `Companion1REF != 1`, `Companion2REF != 1` | the companions kept their weapons | taken |
+| Dead Money `NVDLC01BombCollarQuestSCRIPT` | `iNumRadii == 0 \|\| rDeadFollower == 1` | a companion's death also set back the speakers' countdown | only leaving the speakers does, as in FNV |
+| Old World Blues `NVDLC03X8CodeBoxSCRIPT` | `X8SchoolDoor01 != 1` and two more doors | never opened or shut | does |
+
+The other 33 sites of the Old World Blues script test `!= 3`, most likely
+meaning `GetOpenState`; they were `True` already.
 
 <a id="form-in-arithmetic"></a>A form named in arithmetic reads the same
 way: NVBIII's Frosthill hotel result script writes
