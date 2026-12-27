@@ -1,0 +1,42 @@
+# Issue #425: Lonesome Road's tunnelers finish their trick. Under half health one burrows (held and immune), goes away,
+# comes up at another hole, can be hurt again and turns hostile. It used to stay immune, starting Burrow over and over.
+# Variable04 is what its flee package sets at the hole; the case sets it, so the walk there is not tested.
+case nv_tunneler_cycle
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+run coc NVDLC04RoadTunnel
+wait 5
+ready 240
+settle 10
+run {LonesomeRoad.esm:01009485}.enable
+wait 3
+run {LonesomeRoad.esm:01009485}.moveto player 0 400 0
+wait 5
+check until 15 {LonesomeRoad.esm:01009485}.GetDisabled == 0 | issue 425 control: the tunneler is there
+check expect {LonesomeRoad.esm:01009485}.GetDead == 0 | issue 425 control: it is alive
+check expect {LonesomeRoad.esm:01009485}.GetIsGhost == 0 | issue 425 control: it can be hurt
+run {LonesomeRoad.esm:01009485}.setav health 1000
+wait 1
+run {LonesomeRoad.esm:01009485}.damageav health 700
+wait 3
+run {LonesomeRoad.esm:01009485}.setav Variable04 1
+check until 20 {LonesomeRoad.esm:01009485}.GetIsGhost == 1 | issue 425 it starts to burrow, immune
+look {LonesomeRoad.esm:01009485}
+shot nv_tunneler_burrows
+check until 30 {LonesomeRoad.esm:01009485}.GetDisabled == 1 | issue 425 it goes away
+check until 30 {LonesomeRoad.esm:01009485}.GetDisabled == 0 | issue 425 it comes back
+check until 30 {LonesomeRoad.esm:01009485}.GetIsGhost == 0 | issue 425 it can be hurt again
+run player.moveto {LonesomeRoad.esm:01009485} 0 300 0
+wait 1
+look {LonesomeRoad.esm:01009485}
+shot nv_tunneler_out
+check until 20 {LonesomeRoad.esm:01009485}.GetAV Aggression >= 1 | issue 425 it is hostile again
+check errors 5 @plugin:LonesomeRoad.esm | issue 425 no script errors
+run tgm
+report
+end
