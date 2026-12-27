@@ -1,0 +1,28 @@
+# Issue #405: a mod's game settings count. YUP sets the karma for killing an evil person to 5 (the game: 100) and a very
+# evil one to 200 (the game: 2). Motor-Runner's karma is -500, evil; Mortimer's -900, very evil.
+# Without YUP the two karma checks fail.
+case vnv_yup_kill_karma
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run {FalloutNV.esm:0EF3AD}.moveto player 0 200 0
+run {FalloutNV.esm:10D4F2}.moveto player 100 200 0
+wait 3
+check expect {FalloutNV.esm:0EF3AD}.GetDead == 0 | issue 405 control: Motor-Runner is alive
+check expect {FalloutNV.esm:10D4F2}.GetDead == 0 | issue 405 control: Mortimer is alive
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 405 control: karma set to 0
+run {FalloutNV.esm:0EF3AD}.kill player
+check until 10 {FalloutNV.esm:0EF3AD}.GetDead == 1 | issue 405 control: Motor-Runner is killed by the player
+check until 20 GetGlobalValue TES4Karma == 5 | issue 405 killing an evil person gives YUP's 5 karma
+run set TES4Karma to 0
+wait 1
+run {FalloutNV.esm:10D4F2}.kill player
+check until 10 {FalloutNV.esm:10D4F2}.GetDead == 1 | issue 405 control: Mortimer is killed by the player
+check until 20 GetGlobalValue TES4Karma == 200 | issue 405 killing a very evil person gives YUP's 200 karma
+report
+end
