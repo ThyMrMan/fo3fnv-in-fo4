@@ -1971,6 +1971,24 @@ and the FO4 build ports them; FO4 has all the events they need:
   event, the reported-theft infamy, may not fire. A reported murder
   comes through the kill event's crime status either way.
 
+<a id="crime-factions-at-once"></a>**A victim's crime factions, asked at once (in code 2026-12-28, not
+played).** A kill's karma came 6 to 20 s late ([#448](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/448)).
+`KillKarma` walked `CrimeFactions` in Papyrus, and a native costs its script
+a frame: 188 factions in New Vegas (112 in Fallout 3) times `GetAt` and
+`IsInFaction` is 376 frames, 6.3 s at 60 a second. The shortest delay
+measured was 6.2 s. Naming the factions, the infamy and the crime counts
+each walked them again.
+- `F3NV_Factions.Among(actor, list)` (F3NV.dll version 20, `factions.cpp`)
+  gives the list's factions the actor is in, in one call. It asks the
+  actor's virtual 266 (+0x850), which is all Papyrus's `IsInFaction` does
+  (Fallout4.exe 0x1107a70): the base's factions, those scripts added or
+  took, and the crime faction.
+- `F3NV_FalloutStandings.CrimeSides` calls it for all four uses. With an
+  older DLL it walks the list as before.
+- Still a walk: `Refresh`, last after each crime, reads every faction's two
+  counts to find those above 0. Only the nearby NPCs' crime counts wait
+  for it.
+
 <a id="crime-counts"></a>**Crime counts (built 2026-11-25, not played).**
 FO3/FNV's GetMajorCrimeCount and GetMinorCrimeCount have no FO4 function, so
 52 FO3 lines (38 major, 14 minor) were left out: NPCs reacting to the

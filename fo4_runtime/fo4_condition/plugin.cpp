@@ -106,6 +106,7 @@ bool Register(VirtualMachine *vm) {
     RegisterFlee(vm);
     RegisterVats(vm);
     RegisterPickUp(vm);
+    RegisterFactions(vm);
     RegisterLocks(vm);
     RegisterWeight(vm);
     RegisterExtender(vm);
@@ -125,7 +126,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    19,
+    20,
     "F3NV",
     "fo3fnv-in-fo4",
     0,

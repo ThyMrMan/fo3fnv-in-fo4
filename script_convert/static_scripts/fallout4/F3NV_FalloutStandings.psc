@@ -125,7 +125,8 @@ EndFunction
 Float Function KillKarma(Actor victim)
   {The karma the player's kill of victim scores, by its alignment and whether a crime-tracking faction claims it.}
   Int align = Alignment(victim)
-  If !InAny(victim, CrimeFactions)
+  Form[] sides = CrimeSides(victim)
+  If sides.Length == 0
     Return KillKarmaUnclaimed[align]
   ElseIf KillMurders[align] == 1 && victim.HasKeyword(ActorTypeNPC)
     Return KarmaMurderNPC
@@ -228,11 +229,11 @@ EndFunction
 Bool Function NameFactions(Actor victim, Bool seen, Actor[] witnesses)
   {Name each crime-tracking faction of victim in the crime being recorded (Name): every one when seen; whether any was.}
   Bool any = False
-  Int i = CrimeFactions.GetSize()
+  Form[] sides = CrimeSides(victim)
+  Int i = sides.Length
   While i > 0
     i -= 1
-    Faction f = CrimeFactions.GetAt(i) as Faction
-    If f && victim.IsInFaction(f) && Name(f, seen, witnesses)
+    If Name(sides[i] as Faction, seen, witnesses)
       any = True
     EndIf
   EndWhile
@@ -351,13 +352,14 @@ EndFunction
 
 Function CountCrime(Actor victim, Form against, FormList counts)
   {One more crime in counts against each crime-tracking faction of the victim (with none, against the faction `against`), then the nearby NPCs' sums. Which factions turn hostile the callers decide (NoteKill, Assault). See: docs/fork/fo4_pipeline.md#crime-counts}
-  Int i = CrimeFactions.GetSize()
+  Form[] sides = CrimeSides(victim)
+  If !victim && against && CrimeFactions.HasForm(against)
+    sides.Add(against)
+  EndIf
+  Int i = sides.Length
   While i > 0
     i -= 1
-    Form tracked = CrimeFactions.GetAt(i)
-    If victim && victim.IsInFaction(tracked as Faction) || !victim && tracked == against
-      (counts.GetAt(i) as GlobalVariable).Mod(1.0)
-    EndIf
+    (counts.GetAt(CrimeFactions.Find(sides[i])) as GlobalVariable).Mod(1.0)
   EndWhile
   Refresh()
 EndFunction
@@ -550,16 +552,23 @@ Function ModKarma(Float change)
   EndIf
 EndFunction
 
-Bool Function InAny(Actor someone, FormList factions)
-  {Whether someone is in any faction of factions.}
-  Int i = factions.GetSize()
+Form[] Function CrimeSides(Actor someone)
+  {someone's crime-tracking factions, none without someone: asked at once of the F3NV plugin (version 20 and up), else each of CrimeFactions in turn, two frames apiece. See: docs/fork/fo4_pipeline.md#crime-factions-at-once}
+  Form[] sides = new Form[0]
+  If !someone
+    Return sides
+  ElseIf F4SE.GetPluginVersion("F3NV") >= 20
+    Return F3NV_Factions.Among(someone, CrimeFactions)
+  EndIf
+  Int i = CrimeFactions.GetSize()
   While i > 0
     i -= 1
-    If someone.IsInFaction(factions.GetAt(i) as Faction)
-      Return True
+    Faction tracked = CrimeFactions.GetAt(i) as Faction
+    If tracked && someone.IsInFaction(tracked)
+      sides.Add(tracked)
     EndIf
   EndWhile
-  Return False
+  Return sides
 EndFunction
 
 Function AddInfamy(Actor victim, Float amount)
@@ -567,12 +576,13 @@ Function AddInfamy(Actor victim, Float amount)
   If amount <= 0.0 || !Reputations
     Return
   EndIf
+  Form[] sides = CrimeSides(victim)
   Int i = 0
   While i < Reputations.Length
-    Int f = ReputationFactions[i].GetSize()
+    Int f = sides.Length
     While f > 0
       f -= 1
-      If victim.IsInFaction(ReputationFactions[i].GetAt(f) as Faction)
+      If ReputationFactions[i].HasForm(sides[f])
         TES4_Reputation.AddExact(Reputations[i], INFAMY, amount)
       EndIf
     EndWhile

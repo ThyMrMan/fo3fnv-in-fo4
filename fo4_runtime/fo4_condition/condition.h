@@ -222,6 +222,9 @@ bool HookPlayerScale();
 // Note each world item's owner as the player picks it up (PlayerCharacter's PickUpObject slot); false when not.
 bool HookPickUp();
 
+// Register F3NV_Factions' native Among.
+void RegisterFactions(VirtualMachine *vm);
+
 // Register F3NV_Theft's native PickedUpOwner.
 void RegisterPickUp(VirtualMachine *vm);
 
