@@ -1,0 +1,64 @@
+# NVWillow (NVWillow.esp): the companion Willow in her abandoned tent, her voiced greeting, her outfit and her revolver.
+# A silent line is over in 2 seconds, so a line still being spoken later than that is a recording playing.
+# HasLoaded3D is also 1 for the red "missing mesh" marker: the picture is what shows the right model.
+case mod_nvwillow
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. The plugin's start-up quests run and their first script pass did its work.
+check until 30 GetQuestRunning FNV_AWillowMeetQuest == 1 | Willow start-up quest runs
+check until 30 GetQuestRunning FNV_AWillowLikesPlayerQuest == 1 | Willow affection quest runs
+check expect GetQuestRunning FNV_AWillow1i == 0 | Willow control: a quest that does not start with the game is not running
+check until 60 GetGlobalValue TES4QVar_AWillowMeetQuest_FirstGreet == 1 | Willow start-up script set FirstGreet to 1
+# 2. Beauty, her .44 revolver: seven shots from a cylinder of six is one reload. Doc Mitchell is the target.
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:02937E} 10000
+run player.additem {NVWillow.esp:0103D2F2} 1
+run player.additem {FalloutNV.esm:02937E} 60
+check expect player.GetEquipped {NVWillow.esp:0103D2F2} == 0 | Beauty control: not in hand yet
+run player.equipitem {NVWillow.esp:0103D2F2}
+wait 3
+check expect player.GetEquipped {NVWillow.esp:0103D2F2} == 1 | Beauty is in hand
+check expect player.GetItemCount {FalloutNV.esm:02937E} == 60 | Beauty control: 60 rounds held
+check shoot 7 {FalloutNV.esm:104C0F} {NVWillow.esp:0103D2F2} | Beauty fires 7 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:02937E} <= 53 | Beauty uses .44 Magnum rounds
+# 3. The tent. Willow stands 150 units from its door and starts the talk herself.
+run coc FNV_WillowsCell
+wait 3
+ready 240
+check talk 60 {NVWillow.esp:01007E61} Willow | Willow talk
+check hear 30 Willow 01013BCD | Willow talk
+check until 5 {NVWillow.esp:01007E61}.IsTalking == 1 | Willow greeting is being spoken
+wait 2.5
+check expect {NVWillow.esp:01007E61}.IsTalking == 1 | Willow greeting is voiced (4.9 s recording)
+check choose 30 I might have || No, I didn't see anyone | Willow talk
+check until 10 {NVWillow.esp:01007E61}.IsTalking == 1 | Willow answer is being spoken
+wait 4
+check expect {NVWillow.esp:01007E61}.IsTalking == 1 | Willow answer is voiced (8 s recording)
+check until 20 GetGlobalValue TES4QVar_AWillowMeetQuest_FirstGreet == 2 | Willow greeting's result script ran
+check until 20 {NVWillow.esp:01007E61}.GetEquipped {NVWillow.esp:010312D8} == 1 | Willow puts on the outfit her greeting gives her
+check bye 30 | Willow talk
+check closed 30 DialogueMenu | Willow talk
+# 4. Her people and things are there; what the plugin starts disabled is not.
+check expect {NVWillow.esp:01007E61}.HasLoaded3D == 1 | Willow stands in her tent
+check expect {NVWillow.esp:01007E61}.GetInCell FNV_WillowsCell == 1 | Willow is in her tent's cell
+check expect {NVWillow.esp:0101A62D}.HasLoaded3D == 1 | Stan is in the tent's cell
+check expect {NVWillow.esp:0101A62E}.HasLoaded3D == 1 | Wendy is in the tent's cell
+check expect {NVWillow.esp:0106175F}.HasLoaded3D == 1 | Willow's fridge is there
+check expect {NVWillow.esp:010608CC}.HasLoaded3D == 1 | Willow's stove is there
+check expect {NVWillow.esp:010A6EDB}.HasLoaded3D == 1 | Willow's chair is there
+check expect {NVWillow.esp:010B5958}.GetDisabled == 1 | Willow control: the cheat poster starts disabled
+check expect {NVWillow.esp:010B5958}.HasLoaded3D == 0 | Willow control: a disabled object has no model
+check look {NVWillow.esp:01007E61} | the picture faces its subject
+wait 1
+shot mod_nvwillow_tent
+check errors 5 @plugin:NVWillow.esp @extender | Willow: no script errors
+report
+end
