@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 from script_convert.constants import (
-    FAME_GLOBALS, KNOWN_GLOBALS, TES4_MURDER_BOUNTY, _FORM_TYPE_TESTS,
+    FAME_GLOBALS, KNOWN_GLOBALS, PLAYER_BASE_FORMID, TES4_MURDER_BOUNTY, _FORM_TYPE_TESTS,
     _canonical_global, _record_type_to_base_papyrus, is_player, record_type_to_papyrus, safe_property_name,
     script_type_may_override
 )
@@ -347,9 +347,17 @@ def script_type_binds(xref, ptype: str, fid: str) -> bool:
             and bool(xref.unique_placed_ref(fid)))
 
 
+def unplaced_person(xref, fid: str, rtype: str) -> bool:
+    """Whether `fid` is a base no single placed person stands for (Fallout 4).
+    See: docs/commentary/script_convert.md#unplaced-people
+    """
+    return (is_fallout4() and rtype in ('NPC_', 'CREA') and fid != PLAYER_BASE_FORMID
+            and not xref.unique_placed_ref(fid))
+
+
 def record_property_type(conv, fid: str, canon_edid: str) -> str:
     """Property type for record `fid`: its attached script class when that binds, else its record type; the base type
-    for a name a GetIsID tests (base_operands).
+    for a name a GetIsID tests (base_operands) or an unplaced_person.
 
     The script is found by the CANONICAL EditorID, so a leading-digit record
     named by its stripped spelling still gets its class.  Base objects
@@ -358,7 +366,7 @@ def record_property_type(conv, fid: str, canon_edid: str) -> str:
     See: docs/commentary/script_convert.md#script-type-property-binding
     """
     rtype = conv.xref.record_type.get(fid, '')
-    if safe_property_name(canon_edid) in conv.sc.base_operands:
+    if safe_property_name(canon_edid) in conv.sc.base_operands or unplaced_person(conv.xref, fid, rtype):
         return _record_type_to_base_papyrus(rtype)
     ptype = papyrus_type_for(conv.xref, fid, rtype)
     script_type = conv.xref.get_record_script_type(canon_edid)
