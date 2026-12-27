@@ -622,6 +622,28 @@ def test_a_rebuild_writes_the_plugin_in_its_own_folder(tmp_path):
                                                  str(game), '--export', 'export/Dlc.esm', '--no-test-cell']
 
 
+def test_a_plugin_rebuilt_alone_reads_its_masters_where_its_last_build_did(tmp_path, monkeypatch):
+    """A master outside the planned folders comes from the folder the record names, also after a stopped build; a
+    planned one, one that is gone and a scratch copy do not."""
+    plugin = _plugin(tmp_path / 'Mod' / 'Mod.esp', ['Fallout4.esm', 'Game.esm', 'Dlc.esm'], [])
+    game, dlc, moved = (_plugin(tmp_path / name, ['Fallout4.esm'], [])
+                        for name in ('Game/Game.esm', 'Dlc/Dlc.esm', 'New/Dlc.esm'))
+    scratch = _plugin(tmp_path / 'temp' / 'Old.esm', ['Fallout4.esm'], [])
+    monkeypatch.setattr(BP, 'SCRATCH', (tmp_path / 'temp',))
+    read = [str(p) for p in (game, dlc, scratch, tmp_path / 'Gone' / 'Gone.esm')]
+    record = {'root': str(BP.ROOT), 'argv': ['--out', str(plugin), '--no-test-cell'], 'masters': {'paths': {'plugin': read}}}
+    BP.inputs_path(plugin).parent.mkdir(parents=True, exist_ok=True)
+    BP.inputs_path(plugin).write_text(json.dumps(record), encoding='utf-8')
+    BP.stamp_path(plugin).write_text(json.dumps({'command': BP.RUN, 'argv': ['--out', 'x'], 'status': 'failed'}))
+
+    def dirs(planned: list) -> list:
+        """The --plugin-dirs of the next build."""
+        argv = BP.build_argv(plugin, planned)
+        return argv[argv.index('--plugin-dirs') + 1:argv.index('--no-test-cell')]
+    assert dirs([]) == [str(game.parent), str(dlc.parent)]
+    assert dirs([moved.parent]) == [str(moved.parent), str(game.parent)]
+
+
 def test_a_rebuild_from_the_app_reads_the_apps_own_export_and_scripts(tmp_path):
     """A build recorded elsewhere (relative paths from a checkout) is rebuilt from the roots given: same names."""
     work = tmp_path / 'F3NV Work'
