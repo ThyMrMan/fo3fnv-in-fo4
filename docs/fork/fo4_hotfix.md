@@ -58,6 +58,8 @@ files already win over BA2 archives, where the builds pack their scripts since 2
   (`Int`, `Float`, `Bool`, `String`, `Var` and their arrays) are the converted scripts' variables, never filled by
   a record, so they ship, as do properties with a `=` default. A `Const` value with no default is filled by a
   record (a [topic's id](fo4_pipeline.md#topic-lookup)), so it is refused too.
+  One retyping ships: a link whose type goes from its object's own script to plain `Actor` or `ObjectReference`
+  ([plain types](../commentary/script_convert.md#plain-reference-types)), as the form the record holds still fits.
 - **A changed function signature.** Unchanged callers keep the compiled call they had. Papyrus binds by name at
   run time, so a call with the wrong arguments fails until the build recompiles them.
 - **Saves.** Scripts only: no FormID is involved, so a save made with a hotfix carries over to the build.

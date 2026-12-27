@@ -51,6 +51,7 @@ from script_convert.terminal_plan import item_count, reachable_menus
 from script_convert.terminal_scripts import terminal_psc, terminal_script_name
 from script_convert.terminal_fragments import fragment_items, terminal_fragments_psc
 from script_convert.perk_fragments import perk_fragments_psc, perk_script_name, perk_work
+from script_convert.plain_refs import plain_refs
 from script_convert.poll_interval import quest_script_delays
 from script_convert.quest_fragments import (quest_fragment_psc,
                                             scripted_count, stage_fragments)
@@ -537,8 +538,9 @@ def write_psc(output_dir: str, script_name: str, text: str) -> None:
     _ORIGINS.append((script_name, _origin(text), hashlib.sha1(text.encode('utf-8')).hexdigest()))
 
 
-def _write_fragments(output_dir: str, script_name: str, text: str, stats: dict) -> None:
-    """write_psc for a fragment script, its user function calls noted for `finish_udf_calls`."""
+def _write_fragments(output_dir: str, script_name: str, text: str, xref: CrossRefGraph, stats: dict) -> None:
+    """write_psc for a fragment script with plain_refs, its user function calls noted for `finish_udf_calls`."""
+    text = plain_refs(text, xref)
     write_psc(output_dir, script_name, text)
     calls, types = udf_fallout4.calls_in(text)
     if calls:
@@ -750,7 +752,7 @@ def _scpt_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict
             # The FILENAME must match the ScriptName the converter emitted, or
             # the compiler cannot find the script by name.
             script_name = papyrus_script_name(name)
-            write_psc(output_dir, script_name, papyrus)
+            write_psc(output_dir, script_name, plain_refs(papyrus, xref))
             if conv.sc.udf_signature is not None:
                 stats['udf_sigs'][script_name.lower()] = conv.sc.udf_signature
             if conv.sc.udf_forms is not None:
@@ -974,7 +976,7 @@ def _info_batch(records: list, output_dir: str, xref: CrossRefGraph,
                 rec, xref, reveals,
                 service_topics.get(rec.get('ParentDIAL', ''), ''),
                 _info_length(formid), speech)
-            _write_fragments(output_dir, script_name, papyrus, stats)
+            _write_fragments(output_dir, script_name, papyrus, xref, stats)
             stats['info_ok'] += scripted
             stats['todo_count'] += papyrus.count(';TODO')
         except Exception as e:
@@ -989,7 +991,7 @@ def _pack_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict
     """
     for rec, hooks in records:
         try:
-            _write_fragments(output_dir, package_fragment_name(rec['FormID']), package_psc(rec, xref, hooks), stats)
+            _write_fragments(output_dir, package_fragment_name(rec['FormID']), package_psc(rec, xref, hooks), xref, stats)
             stats['pack_ok'] += 1
         except Exception as e:
             stats['pack_err'] += 1
@@ -1003,7 +1005,7 @@ def _patrol_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: di
     """
     for rec in records:
         try:
-            _write_fragments(output_dir, patrol_script_name(rec['FormID']), patrol_psc(rec, xref), stats)
+            _write_fragments(output_dir, patrol_script_name(rec['FormID']), patrol_psc(rec, xref), xref, stats)
             stats['patrol_ok'] += 1
         except Exception as e:
             stats['patrol_err'] += 1
@@ -1030,7 +1032,7 @@ def _term_batch(work: list, output_dir: str, xref: CrossRefGraph, stats: dict):
         (lambda menus: terminal_psc(menus, xref))
     for menus in work:
         try:
-            _write_fragments(output_dir, terminal_script_name(menus[0]['FormID']), write(menus), stats)
+            _write_fragments(output_dir, terminal_script_name(menus[0]['FormID']), write(menus), xref, stats)
             stats['term_ok'] += 1
         except Exception as e:
             stats['term_err'] += 1
@@ -1044,7 +1046,7 @@ def _perk_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict
     """
     for rec in records:
         try:
-            _write_fragments(output_dir, perk_script_name(rec['FormID']), perk_fragments_psc(rec, xref), stats)
+            _write_fragments(output_dir, perk_script_name(rec['FormID']), perk_fragments_psc(rec, xref), xref, stats)
             stats['perk_ok'] += 1
         except Exception as e:
             stats['perk_err'] += 1
@@ -1070,7 +1072,7 @@ def _qust_batch(records: list, output_dir: str, xref: CrossRefGraph,
         try:
             script_name, papyrus = quest_fragment_psc(
                 rec, edid, xref, fragments, stage_reveals)
-            _write_fragments(output_dir, script_name, papyrus, stats)
+            _write_fragments(output_dir, script_name, papyrus, xref, stats)
             stats['qust_ok'] += scripted
             stats['todo_count'] += papyrus.count(';TODO')
         except Exception as e:
