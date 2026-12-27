@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, QhullError
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.nif import fnv_file
@@ -500,8 +500,18 @@ def _hull_soup(body) -> tuple:
     if type(body).__name__ == 'bhkRigidBodyT':
         q = body.rotation
         points = points @ _rotation(q.x, q.y, q.z, q.w).T + _vec(body.translation, 3)
-    faces = points[ConvexHull(points).simplices]
+    faces = _hull_faces(points)
     return faces, [material(shape.material.material)] * len(faces)
+
+
+def _hull_faces(points: np.ndarray) -> np.ndarray:
+    """The triangles around `points`; those of their outline when they lie in one plane."""
+    try:
+        return points[ConvexHull(points).simplices]
+    except QhullError:
+        across = np.linalg.svd(points - points.mean(0))[2][:2]
+        ring = points[ConvexHull(points @ across.T).vertices]
+        return np.array([(ring[0], b, c) for b, c in zip(ring[1:], ring[2:])])
 
 
 def convex_collision(nif: NifFile, target: int, points: np.ndarray, template) -> int:

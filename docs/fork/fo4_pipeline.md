@@ -2913,6 +2913,8 @@ each, placed 722 times: 10,395 references in one room and 13,371 in another
 - **Drawing.** A merged bookcase is 2 shapes; its parts were up to 101 references.
 - **Collision.** The merged mesh holds a body per book. `collision.one_body` puts every triangle into one mesh on the
   root, as an ordinary static has, for a mesh in the `scol` folder with 50 still bodies or more.
+  76 meshes of all exports are such; three of Broken Steel's (`dlc03abbld02`, `03`, `12`) hold six flat hulls, which
+  become their outline's triangles.
 - **The scale trap.** The GECK writes a part's scale into its box and leaves it on the node too: 684 of 684 scaled
   boxes and hulls checked (FNV 103, FO3 1, The Pitt 6, Autumn Leaves 574). A mesh shape is not scaled that way.
   `one_body` therefore scales only the meshes. `collision_nodes` scales both, so a box on a scaled node of a merged

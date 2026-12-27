@@ -70,3 +70,12 @@ def test_a_crowded_collection_gets_one_body_its_boxes_scaled_once(monkeypatch):
 def test_only_a_crowded_still_collection_is_one_piece(path, count, motion, one):
     """Not fewer bodies, another folder, or bodies that move."""
     assert CO.one_piece(path, CO.rigid_bodies(_mesh(count, 1.0, motion))) is one
+
+
+def test_a_flat_hull_becomes_its_outline():
+    """A sheet's hull (Broken Steel's rubble) is two triangles in its plane; a solid's covers all its sides."""
+    sheet = np.array([(-5.0, -2.0, 0.2), (5.0, -2.0, 0.2), (5.0, 2.0, 0.2), (-5.0, 2.0, 0.2), (0.0, 0.0, 0.2)])
+    faces = CO._hull_faces(sheet)
+    assert faces.shape == (2, 3, 3) and (faces[..., 2] == 0.2).all()
+    assert np.linalg.norm(np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]), axis=1).sum() / 2 == 40
+    assert len(CO._hull_faces(np.vstack([sheet[:4], sheet[:4] + (0, 0, 1)]))) == 12
