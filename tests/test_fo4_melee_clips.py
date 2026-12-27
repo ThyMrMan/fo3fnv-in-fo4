@@ -88,9 +88,19 @@ def test_mutant_subgraphs_maps_traded_2hm_and_unarmed_keywords():
     assert mapped[0x01000802] == 0x2405E
 
 
-def test_melee_anims_keeps_1hm_formid_key_and_overrides_bare_unarmed_only_on_base_builds():
-    """1HM keeps its derive_formid key; base builds override UnarmedHuman (0xC2C27), DLCs do not; a template without
-    the class's keyword (a sledge on Anims2hmWideWeapon) makes no record."""
+def _exports(folder) -> tuple:
+    """A game's export folder, holding the player's record, and that of a mod without masters or people."""
+    game, mod = folder / 'FalloutNV.esm', folder / 'The Mod Configuration Menu'
+    game.mkdir(), mod.mkdir()
+    (game / 'NPC_.txt').write_text('---RECORD_BEGIN---\nSignature=NPC_\nFormID=00000007\nEditorID=Player\n'
+                                   '---RECORD_END---\n', encoding='utf-8')
+    return game, mod
+
+
+def test_melee_anims_keeps_1hm_formid_key_and_overrides_bare_unarmed_only_on_base_builds(tmp_path):
+    """1HM keeps its derive_formid key; a game's build overrides UnarmedHuman (0xC2C27), a DLC's and a mod's without
+    masters do not; a template without the class's keyword (a sledge on Anims2hmWideWeapon) makes no record."""
+    game, mod = _exports(tmp_path)
     kws = {ANIMS: 0x23465, 'Anims2hmWeapon': 0xA7C45, 'AnimsUnarmed': 0x2405E}
     kywd_recs = [('KYWD', pack_fo4_record('KYWD', fid, 0, pack_subrecord('TNAM', struct.pack('<I', 1))))
                  for fid in kws.values()]
@@ -112,12 +122,15 @@ def test_melee_anims_keeps_1hm_formid_key_and_overrides_bare_unarmed_only_on_bas
             return {'idle': spec.cls}
 
     builder = SimpleNamespace(writer=_Writer(), fo4=fo4, keywords=kws, built=False,
-                              counts=collections.Counter(), export_dir='export/FalloutNV.esm')
+                              counts=collections.Counter(), export_dir=mod)
     anims = MeleeAnims(builder, SimpleNamespace(gun_clips=lambda: None))
     anims._clips = _FakeClips()
     assert anims.keywords(_rec(2), {b'KWDA': struct.pack('<I', 0xEB4A2)}) == {} and not derived and not added
     anims.keywords(_rec(1, 255), {b'KWDA': struct.pack('<I', 0x23465)})
     assert derived[0] == (KEYWORD_SITE, ANIMS)
+    anims._write_bare_unarmed()
+    assert not [raw for sig, raw in added if sig == 'WEAP']
+    builder.export_dir = game
     anims._write_bare_unarmed()
     weaps = [raw for sig, raw in added if sig == 'WEAP']
     assert len(weaps) == 1
