@@ -124,7 +124,8 @@ class TalkingMachines:
     def _part(self, folder: str, name: str, posing: tuple, full: str) -> 'int | None':
         """The activator of body part `name` in skeleton folder `folder`, named `full`, `posing` being (bone
         worlds, idle_rig()): rigged when there is an idle, else posed by the worlds. A part with no triangles (a
-        particle spray) is bounded by zeros; None for one with a source fault."""
+        particle spray) is bounded by zeros; None for one with a source fault. Its mesh joins builder.meshes, whose
+        collision a build finishes."""
         model = f'{folder}\\{name}'
         if (model, full) not in self.parts:
             worlds, rig = posing
@@ -133,7 +134,7 @@ class TalkingMachines:
             if made is None:
                 self.parts[(model, full)] = None
                 return None
-            written, bounds = made
+            written, bounds = self.builder.meshes[f'{model}#speaker'] = made
             fid = self.parts[(model, full)] = self.builder.writer.derive_formid(SITE, f'{model} {full}')
             edid = f'FNV_{name[:-4]}{full.replace(" ", "").replace(".", "")}Speaker'
             self.builder.writer.add_record('ACTI', R.pack_acti(fid, edid, full, written, bounds or (0,) * 6, b'', PROMPT))

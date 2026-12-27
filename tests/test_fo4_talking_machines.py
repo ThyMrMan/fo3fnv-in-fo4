@@ -33,17 +33,19 @@ def test_the_look_is_each_part_placed_with_the_speaker_and_enable_parented_to_it
 
 
 def test_a_part_with_no_triangles_is_still_an_activator_bounded_by_zeros(monkeypatch):
-    """A particle spray part (OWB's brain tank) has no triangles, so no bounds: its activator's OBND is zeros."""
+    """A particle spray part (OWB's brain tank) has no triangles, so no bounds: its activator's OBND is zeros. Its
+    mesh is on the build's list, or one with collision would never be written."""
     machines = TM.TalkingMachines.__new__(TM.TalkingMachines)
     added = []
     writer = SimpleNamespace(derive_formid=lambda site, key: 0x0D01, add_record=lambda sig, raw: added.append(raw))
-    machines.builder, machines.parts = SimpleNamespace(writer=writer, counts=Counter()), {}
+    machines.builder, machines.parts = SimpleNamespace(writer=writer, counts=Counter(), meshes={}), {}
     machines.export_dir = machines.data_dir = None
     monkeypatch.setattr(TM, 'part_pose', lambda part, worlds: {})
     monkeypatch.setattr(TM, 'export_file', lambda *parts: None)
     monkeypatch.setattr(TM, 'speaker_assets', lambda *args, **kw: ('fnv\\spray_speaker.nif', None))
     assert machines._part('nvdlc03\\creatures\\braintank', 'spray01.nif', ({}, None), 'Brain') == 0x0D01
     assert dict(subrecords(added[0][24:]))[b'OBND'] == bytes(12)
+    assert [model for model, _ in machines.builder.meshes.values()] == ['fnv\\spray_speaker.nif']
 
 
 def test_without_object_templates_drops_the_whole_block():

@@ -391,7 +391,11 @@ greets the player) in the worldspace `Lucky38World`, cell (-1, 1); the
 basement's two only speak through the securitron upgrade terminal's script
 (Mr. House's quest at stage 25, Yes Man's at 75; played 2026-10-27: no
 lines there otherwise, as in FNV); the pod in `Lucky38ControlRoom`; Festus
-in `SSHQ01`. A rigid part names its parent bone
+in `SSHQ01`. A creature with no skeleton is its own model, unposed; one with
+collision (Fallout 3's Failed FEV Subject, the mainframe Arthur of Autumn
+Leaves) was held for the collision step and never written, a red error marker
+in game, until each part joined `builder.meshes` (2026-12-27, not built).
+A rigid part names its parent bone
 in a `Prn` string extra data (the heart `Bip01 Heart`, the helmet `Bip01
 Helmet`, the screen `Bip01 Yaw`), and FNV attaches the part's root there;
 none of those root names (`HeartRoot`, `HelmtlRoot`) is a skeleton node, so
