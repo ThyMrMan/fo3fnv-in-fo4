@@ -4363,6 +4363,17 @@ eight are) and other scripts' calls wait for it. `OnLoad` keeps its call for
 saves made before this, whose `OnInit` has already run. Skyrim output is
 unchanged.
 
+<a id="block-carried"></a>**Not for a carried item (#423).** An item that
+starts in a container runs `OnInit` with no object in the world, so the call
+only logs `Unable to call BlockActivation - no native object bound` (Dead
+Money's cards, 4 times in one run). A script riding only on inventory records
+(`CARRIED_TYPES`) blocks in `OnLoad` alone. Where the records are not known
+(the export does not read a caravan card's script), an `OnAdd` block says the
+same: only an item gets one. `LIGH` is not on the list: Broken Steel's
+`DLC03RedLightScript` rides on a placed light with an activate parent, the
+case `OnInit` is for. In FO3, FNV and eight of their DLC no other item with
+such a script is activated by name or has an activate parent.
+
 **`TES4Polyfill.EnterOblivionGate` was never emitted.** The gate's identity is
 known only on the authored line that discards it (`set MQ00.nearOblivionGate
 to 0`), so the capture must precede the body. Re-added as
