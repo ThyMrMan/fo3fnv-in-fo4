@@ -3,10 +3,13 @@
 See: docs/commentary/script_convert.md#plain-reference-types
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.plain_refs import plain_refs
+from script_convert.resolve_name import record_property_type
 
 CHEST, GUEST, QUEST = 'FALLOUTNV_ChestSCRIPT', 'FALLOUTNV_GuestSCRIPT', 'FALLOUTNV_MainQuestSCRIPT'
 
@@ -57,3 +60,18 @@ def test_nothing_changes_outside_fallout_4(monkeypatch):
     monkeypatch.setattr('script_convert.plain_refs.is_fallout4', lambda: False)
     text = f'{CHEST} Property ChestREF Auto Const\n'
     assert plain_refs(text, _graph()) == text
+
+
+@pytest.mark.parametrize('name, placed, want', [('GuestBase', 0, 'ActorBase'), ('GuestBase', 1, 'Actor'),
+                                                ('GuestBase', 2, 'ActorBase'), ('Player', 0, 'Actor'),
+                                                ('GuestREF', 0, 'Actor')])
+def test_a_person_named_by_base_is_a_base_unless_one_is_placed(monkeypatch, name, placed, want):
+    """The build fills a base placed once with its placed person, any other with the base; the player stays an Actor.
+    See: docs/commentary/script_convert.md#unplaced-people
+    """
+    monkeypatch.setattr('script_convert.resolve_name.is_fallout4', lambda: True)
+    graph = _graph()
+    graph.edid_to_formid['player'], graph.record_type['00000007'] = '00000007', 'NPC_'
+    graph.record_base.update({f'0000010{n}': '00000003' for n in range(placed)})
+    conv = SimpleNamespace(xref=graph, sc=SimpleNamespace(base_operands=set()))
+    assert record_property_type(conv, graph.edid_to_formid[name.lower()], name) == want

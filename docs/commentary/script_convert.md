@@ -688,6 +688,24 @@ too: `GetBaseObject() ==` was compared with the placed actor, never equal.
 Inventory types (ARMO/WEAP/…) stay excluded even with a lone world placement:
 their properties mean the BASE (AddItem/RemoveItem), never that placement.
 
+### <a id="unplaced-people"></a>A person no single placed one stands for is an ActorBase
+
+**Code:** `resolve_name.unplaced_person`, asked by `record_property_type`. Fallout 4 only.
+
+A script may name a person or creature by its base. Where exactly one placed reference has that base, the script means
+that one, and the build [fills it in](../fork/fo4_pipeline.md#unique-actors): the link is an `Actor`. Where none or
+several do, the script means the base itself, which an `Actor` or script-typed link can't hold
+([#447](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/447), not played). Such a link was one of two things:
+
+- **refused at load**, when the build had made the base for its placed references. Point Lookout's Brain is placed
+  several times; `Say <topic> 1 DLC04TheBrainNPC 1` named it in four scripts and logged four errors a load. Nothing
+  read those links: the line's scene has its own speaker.
+- **left empty**, when nobody is placed from it. YUP adds five deathclaws to a Lonesome Road challenge's list by base,
+  Agua Fria changes about 60 people's karma and gear, Goodies two ghouls, Better Brotherhood a knight. Each got None.
+
+Such a link is now an `ActorBase`, which the build fills by name, making the base if need be. The player's base is
+left out: a script naming it means the player.
+
 ### <a id="plain-reference-types"></a>A link to a placed reference is plain unless it needs the script
 
 **Code:** `script_convert/plain_refs.py`, applied where `pipeline.py` writes each script. Fallout 4 only.
