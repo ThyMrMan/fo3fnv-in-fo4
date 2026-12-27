@@ -707,8 +707,17 @@ script's type only where the script reads or sets one of that script's variables
 function on it. Quests keep their type. The record fills the same form either way, so a
 [script hotfix](../fork/fo4_hotfix.md#needs-a-build) can ship it.
 
-**Still open:** a link that needs a variable, when the mod's new script has a variable of the same name.
-Better Brotherhood does this to the Hidden Valley bunker's explosion trigger.
+<a id="rescripted-readers"></a>**A link that needs a variable** keeps the script's type, so it still breaks when a
+mod gives the object another script ([#427](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/427), not played). Better
+Brotherhood gives the Hidden Valley bunker's explosion trigger `BBHVBunkerExplosionScript`, which has
+`ExplosionState` too. FalloutNV.esm's `HVKnightEDEScript` reads it: the link was refused, the variable read 0, and
+"Knight Lorenzo has died" could show after the bunker blew up.
+
+So the mod's conversion also converts a master's script that it does not change, when that script reads such a
+variable and both versions declare it (`context_setup.master_readers`). The copy's link has the new script's type,
+and the build compiles it with the mod's [changed scripts](../fork/fo4_plugin_layout.md#changed-scripts). Of 20
+exports with the DLC and the mods, only this one case exists. A master's dialogue, quest stage, package or
+terminal script that does the same is not converted again: the census found none.
 
 ### <a id="generated-script-types"></a>🔴 A generated script type is recognized by PREFIX, and the prefix is per-game
 

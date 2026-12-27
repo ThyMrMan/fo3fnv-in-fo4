@@ -120,3 +120,21 @@ def test_scripts_converted_again_get_the_same_links(tmp_path):
     SL.relink(tmp_path, {SCRIPT: LINKS, 'FALLOUTNV_Gone': LINKS})
     text = path.read_text(encoding='utf-8')
     assert SL.looked_up(text) == {'ammo5mmrobot', 'hello'} and 'Quest Property Later Auto Const' in text
+
+
+def test_a_masters_script_converted_again_counts_as_changed(tmp_path, monkeypatch):
+    """The mod's folder holds a script its plugin has no SCPT for (master_readers); a script only the master's
+    folder holds, and the mod's own, do not count.
+
+    See: docs/commentary/script_convert.md#rescripted-readers
+    """
+    rows = [{'FormID': '00000800', 'EditorID': 'Reader'}, {'FormID': '00000801', 'EditorID': 'Other'},
+            {'FormID': '01000800', 'EditorID': 'Mine'}]
+    monkeypatch.setattr(SL, 'export_records', lambda _dir, _sig: rows)
+    for name in ('mod/FALLOUTNV_Reader', 'mod/FALLOUTNV_Mine', 'master/FALLOUTNV_Reader', 'master/FALLOUTNV_Other'):
+        path = tmp_path / f'{name}.psc'
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(MASTER, encoding='utf-8')
+    builder = SimpleNamespace(ids=SimpleNamespace(is_own=lambda fid: fid >> 24 == 1))
+    links = SL.ScriptLinks(builder, tmp_path, Layered((tmp_path / 'mod', tmp_path / 'master')))
+    assert links.changed == ['FALLOUTNV_Reader']

@@ -37,7 +37,7 @@ from script_convert.cross_ref import CrossRefGraph
 from script_convert.converter import ScriptConverter
 from script_convert.context_setup import (
     build_xref, chain_records, chargen_menu_plan, deploy_static_scripts, load_bounds_cache,
-    load_records, prepare_output_dir, quest_edids_by_fid, script_records,
+    load_records, master_readers, prepare_output_dir, quest_edids_by_fid, script_records,
     service_menu_topics, topic_unlock_globals)
 from script_convert.ownership import owner_key, read_owned, write_owned
 from script_convert import radio_lines, target, udf_fallout4
@@ -294,8 +294,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     bounds_cache = load_bounds_cache(export_dir)
     _WRITTEN.extend(deploy_static_scripts(export_dir, output_dir, shared))
     xref = build_xref(export_dir)
-    by_type = script_records(export_dir, ('DIAL', 'INFO', 'QUST', 'SCPT', 'NPC_',
-                                          'MESG', 'PACK'))
+    by_type, chain = _script_work(export_dir, xref)
     unlock_plan = build_unlock_plan(by_type)
     print(f'    AddTopic unlocks: {len(unlock_plan["gated"])} gated topics, '
           f'{len(unlock_plan["info_reveals"])} revealer INFOs')
@@ -320,7 +319,6 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     helper = speech_helper(export_dir, by_type['INFO'])
     if helper:
         write_psc(output_dir, *helper)
-    chain = _master_chain(export_dir, by_type)
     message_menus = build_message_plan(by_type['SCPT'], chain['MESG'])
     if message_menus:
         print(f'    Button menus: {sum(len(v) for v in message_menus.values())} '
@@ -365,6 +363,14 @@ def _voice_durations(export_dir: str) -> dict:
         print(f'    voice durations: {len(say_durations)} lines/topics '
               f'measured (Say() timers)')
     return say_durations
+
+
+def _script_work(export_dir: str, xref: CrossRefGraph) -> tuple:
+    """(the plugin's records by type, its SCPT with master_readers'; _master_chain of them)."""
+    by_type = script_records(export_dir, ('DIAL', 'INFO', 'QUST', 'SCPT', 'NPC_', 'MESG', 'PACK'))
+    chain = _master_chain(export_dir, by_type)
+    readers = master_readers(by_type['SCPT'], chain['SCPT'], xref)
+    return {**by_type, 'SCPT': by_type['SCPT'] + readers}, chain
 
 
 def _master_chain(export_dir: str, by_type: dict) -> dict:

@@ -938,6 +938,9 @@ script:
 - A link both declare is filled by whichever record wins, as before.
 - A link it dropped stays declared, unused, so the records that fill it
   bind without a warning.
+- A master's script the mod doesn't change, but that reads a variable of an
+  object the mod gives another script, is converted into the mod too
+  ([rescripted readers](../commentary/script_convert.md#rescripted-readers)).
 - No record is written for the script, and the plugin's own records don't
   fill the new links either. A plugin on top of this one that changes the
   script again finds those links unfilled, and looks them up too.
