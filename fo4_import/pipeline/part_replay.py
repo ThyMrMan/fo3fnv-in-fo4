@@ -19,6 +19,7 @@ See: docs/fork/fo4_plugin_layout.md#scripts-replay
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 from core.heavy_lock import hold_heavy_lock
@@ -29,6 +30,7 @@ from fo4_import.pipeline.build_plan import NEEDS_BUILD, record, replay_parts, sa
 from fo4_import.pipeline.build_steps import convert_scripts
 from fo4_import.pipeline.code_identity import hashes
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
+from fo4_import.pipeline.script_hotfix import clear_built
 from fo4_import.pipeline.stage_timer import charged, report
 from fo4_import.spike import script_view
 from fo4_import.spike.build_finish import (compile_scripts, faces_and_textures, finish_meshes,
@@ -107,7 +109,7 @@ def replay(plugin: Path) -> int:
     if not parts:
         print(f'{plugin.name}: not only code its scripts, meshes or archives parts ran changed; nothing replayed')
         return 0
-    rec, data, manifest = record(plugin), plugin.parent, replay_manifest.read(plugin)
+    started, rec, data, manifest = time.time(), record(plugin), plugin.parent, replay_manifest.read(plugin)
     print(f'== replaying {", ".join(sorted(parts))} of {plugin.name}')
     print(f'loose files restored from the Main archive: {restore_packed(data, plugin.name)}')
     why = scripts(data, manifest['scripts']) if SCRIPTS in parts else None
@@ -131,6 +133,8 @@ def replay(plugin: Path) -> int:
     if SCRIPTS in parts:
         rec['masters'].update(scripts=dict(MASTERS.scripts), compiled=MASTERS.compiled)
     inputs_path(plugin).write_text(json.dumps(rec, indent=0, sort_keys=True), encoding='utf-8')
+    if SCRIPTS in parts:
+        clear_built(data.parent, plugin, started)
     return 0
 
 
