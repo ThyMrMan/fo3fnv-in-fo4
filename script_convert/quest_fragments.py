@@ -18,7 +18,7 @@ from script_convert.objective_completion import (
     sweep_targets,
 )
 from script_convert.scro_refs import (
-    parted_text,
+    scro_text,
     preload_scro_refs,
     preload_stage_scro_refs,
     resolve_scro_aliases,
@@ -72,7 +72,7 @@ def _fragment_lines(conv, rec: dict, xref, edid: str, frag: tuple,
     stage_idx, log_idx, _text, script_src, completes, i, j = frag
     guard, later = items_run or ('', [])
     scros = scro_list(rec, f'Stage[{i}].Log[{j}].')
-    script_src = aged_first(guarded(parted_text(script_src or '', scros, xref), guard))
+    script_src = aged_first(guarded(scro_text(script_src or '', scros, xref), guard))
     preload_stage_scro_refs(conv, rec, xref, i, j)
     conv.set_scro_aliases(resolve_scro_aliases(script_src or '', scros, xref))
     name = f'Fragment_Stage_{stage_idx:04d}_Item_{log_idx}'

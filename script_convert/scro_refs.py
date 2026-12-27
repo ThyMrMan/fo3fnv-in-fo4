@@ -104,6 +104,33 @@ def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
     return {unresolved[0].lower(): unspelled[0]}
 
 
+#: A raw FormID as a command's operand; one of digits only has six or more and starts with 0.
+_RAW_ID = re.compile(r'(?<=[A-Za-z][ \t])(?:0\d{5,7}|(?=\d*[A-Fa-f])[0-9A-Fa-f]{1,8})(?=[ \t]*(?:$|[;\r\n\d]))', re.M)
+
+
+def named_ids(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """`body` with each raw FormID operand changed to its form's EditorID: the one of `scros` with that object id,
+    else the first master's (dialogue has no `scros`).
+    See: docs/commentary/script_convert.md#raw-formids-in-scripts
+    """
+    held = {fid[2:].upper(): xref.formid_to_edid[fid] for fid in scros if fid in xref.formid_to_edid}
+    taken = {name.lower() for name in _OWN_NAME.findall(body)}
+
+    def named(match) -> str:
+        """The EditorID, or the text as it was."""
+        raw = match.group(0)
+        if raw.lower() in taken or raw.lower() in xref.edid_to_formid:
+            return raw
+        fid = raw.upper().zfill(8)
+        return held.get(fid[2:]) or (xref.formid_to_edid.get(fid, raw) if fid.startswith('00') else raw)
+    return _RAW_ID.sub(named, body)
+
+
+def scro_text(body: str, scros: list, xref: CrossRefGraph) -> str:
+    """named_ids, then parted_text."""
+    return parted_text(named_ids(body, scros, xref), scros, xref)
+
+
 def parted_text(body: str, scros: list, xref: CrossRefGraph) -> str:
     """`body` with a quest name two quests share changed to the newer's own, when `scros` holds only the newer.
     See: docs/commentary/script_convert.md#shared-quest-names

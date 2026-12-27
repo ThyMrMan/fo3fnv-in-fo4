@@ -192,8 +192,9 @@ def cell_ownership(ctx, call):
     if setter is None:
         return None
     owner = safe_property_name(parts[1])
-    ctx.sc.property_refs.setdefault(owner, setter[1])
-    return f'{cell}.{setter[0]}({owner})'
+    kind = ctx.sc.property_refs.setdefault(owner, setter[1])
+    base = '.GetActorBase()' if setter[1] == 'ActorBase' and kind not in ('ActorBase', 'Form') else ''
+    return f'{cell}.{setter[0]}({owner}{base})'
 
 
 def _quest_delay(ctx, quest_edid: str, prop: str, secs: str) -> str:

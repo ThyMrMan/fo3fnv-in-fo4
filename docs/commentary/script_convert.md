@@ -3423,6 +3423,16 @@ patch's own `SetStage MS11` would have moved the empty quest.
   so all of them mean the old quest and the new one is never started: three
   lines spoken after that quest stay unsaid.
 
+### <a id="raw-formids-in-scripts"></a>A raw FormID in a script's text
+
+Ranger Compound Redux writes `additem 01000ea7 1` for its own `06000EA7`: the
+index is the plugin's place when the line was typed, not now. Mothership Crew
+writes `additem f 75` for caps. `scro_refs.named_ids` finds the reference list's
+form with that object id and puts its EditorID in the text, in quest stages and
+dialogue results. We export no reference list for dialogue, so there only an id
+of the game itself (index `00`) is certain and replaced. A script's own variable or an EditorID of that spelling is left
+alone. Before, two of the ranger mod's quests had no working stage.
+
 ### Recovery is a SET DIFFERENCE, not a positional walk
 
 `pipeline.resolve_scro_aliases()`. The compiler's emission order does **not**

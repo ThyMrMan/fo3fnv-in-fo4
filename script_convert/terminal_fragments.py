@@ -10,6 +10,7 @@ converts to AddItem.
 See: docs/fork/fo4_pipeline.md#terminals
 """
 
+from script_convert.constants import safe_property_name
 from script_convert.converter import ScriptConverter
 from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_list
 from script_convert.symbols import property_declarations
@@ -50,6 +51,7 @@ def _item_body(conv: ScriptConverter, rec: dict, item: int, xref) -> list:
     body += conv.convert_fragment(source, 'TopicInfo') if source else []
     note = xref.formid_to_edid.get(added_note(rec, item), '')
     if note:
+        note = safe_property_name(note)
         conv.sc.property_refs[note] = 'Form'
         body.append(f'  Game.GetPlayer().AddItem({note}, 1)')
     return items(body)
