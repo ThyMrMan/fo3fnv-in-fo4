@@ -31,6 +31,7 @@ from fo4_import.spike.npc_gunfire import gunfire_settings, semi_auto_wait
 from fo4_import.face.tint import HUMAN_RACE
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
+from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.sneak_skill import DETECTION, LIGHT_LEVEL
 from fo4_import.spike.weapon_skills import av_param
 from record_convert.base.plugin_reader import subrecords, walk
@@ -86,6 +87,8 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoE
            'fMoveWeightMin': 'fMoveWeightMin', 'fMoveWeightMax': 'fMoveWeightMax', **DETECTION,
            **dict.fromkeys(('fEssentialDeathTime', 'fEssentialCompanionDeathTime'), 'fEssentialDeathTime'),
            'iAINumberDaysToStayAngryforCrime': 'iCoolDownTimerSetting'}
+#: Settings of one name and value in the source's exe and FO4, carried once a plugin changes them.
+SAME_IN_BOTH = {'iXPBase': 200}
 #: FO4 hours <- the source's days x 24: a crime's faction enmity (docs/reference/fallout_crime_and_aggression.md#how-long).
 HOURS_CARRIED = {'iCrimeEnemyCoolDownTimer': 'iCoolDownTimerSetting'}
 #: FO4 setting <- 1 - the source's: a drawn weapon's weight slowdown (derived_stats.WeightSpeed, Fallout 3 only).
@@ -124,6 +127,7 @@ def fo4_settings(fnv: dict) -> dict:
     """{FO4 GMST EditorID: value} carrying FNV's `fnv` settings (fnv_settings)."""
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
     carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
+    carried.update({name: int(fnv[name]) for name, value in SAME_IN_BOTH.items() if fnv.get(name, value) != value})
     carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
     carried.update({fo4: 1.0 - float(fnv[name]) for fo4, name in COMPLEMENT_CARRIED.items() if name in fnv})
     carried.update({fo4: 1.0 - float(fnv[name]) / 100.0 for fo4, name in PERCENT_LEFT.items() if name in fnv})
@@ -156,7 +160,9 @@ def fo4_setting(fo4: bytes, edid: str) -> float:
 
 
 def write_settings(builder, fnv: dict) -> None:
-    """Write fo4_settings, semi_auto_wait, and sneaking MOVT overrides on Fallout4.esm's FormIDs."""
+    """Write fo4_settings, semi_auto_wait, and sneaking MOVT overrides on Fallout4.esm's FormIDs; those a mod's own
+    settings change are its edits (setting_edits)."""
+    edits = changed(builder, lambda settings: {**fo4_settings(settings), SNEAK_SETTING: settings.get(SNEAK_SETTING)})
     wanted = {**fo4_settings(fnv), **semi_auto_wait(plugin_walk(None, b'WEAP'))}
     found = {}
     for rec, _ in walk(builder.fo4, b'GMST'):
@@ -166,15 +172,18 @@ def write_settings(builder, fnv: dict) -> None:
     for edid, value in wanted.items():
         fid = found.get(edid) or builder.writer.derive_formid(SITES['GMST'], edid)
         builder.writer.add_record('GMST', pack_gmst(fid, edid, value))
+        builder.held.update({fid} if edid in edits else ())
         builder.counts['GMST (combat feel)'] += 1
-    write_sneak_movts(builder, fnv)
+    made = write_sneak_movts(builder, fnv)
+    builder.held.update(made if SNEAK_SETTING in edits else ())
 
 
-def write_sneak_movts(builder, fnv: dict) -> None:
-    """Override Fallout4.esm's sneaking MOVTs to fMoveSneakMult x their standing MOVTs' walk and run speeds."""
-    mult = float(fnv.get(SNEAK_SETTING, 0.0) or 0.0)
+def write_sneak_movts(builder, fnv: dict) -> list:
+    """Override Fallout4.esm's sneaking MOVTs to fMoveSneakMult x their standing MOVTs' walk and run speeds; their
+    FormIDs."""
+    mult, made = float(fnv.get(SNEAK_SETTING, 0.0) or 0.0), []
     if mult <= 0.0:
-        return
+        return made
     need = {ed for pair in SNEAK_MOVTS for ed in pair}
     found = {}
     for rec, _ in walk(builder.fo4, b'MOVT'):
@@ -192,6 +201,8 @@ def write_sneak_movts(builder, fnv: dict) -> None:
                         for t, d in subrecords(found[sneak_ed].body))
         builder.writer.add_record('MOVT', pack_fo4_record('MOVT', found[sneak_ed].form_id, 0, subs))
         builder.counts['MOVT (sneak speed)'] += 1
+        made.append(found[sneak_ed].form_id)
+    return made
 
 
 def attack_speed_base(builder) -> int:

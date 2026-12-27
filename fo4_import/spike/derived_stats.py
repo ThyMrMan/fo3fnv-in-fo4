@@ -22,6 +22,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.creature_speed import SPEED_MULT, forward_run
 from fo4_import.spike.perks import ABILITY, SPELL_TEMPLATE, pack_effect, pack_spell
+from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
 from fo4_import.spike.weapon_skills import EQUAL, OR_NEXT, av_param
 from record_convert.base.plugin_reader import subrecords, walk
@@ -77,6 +78,10 @@ def anim_keywords(builder, types) -> list:
     return [builder.type_keywords.keyword(anim_keyword(ANIM_TYPES.index(t))) for t in types]
 
 
+#: How the names of the settings SourceStats reads begin.
+READS = ('fAVD', 'fMove')
+
+
 class SourceStats:
     """The combat rules perk's melee and speed entries and its derived stats ability."""
 
@@ -110,6 +115,10 @@ class SourceStats:
         pairs = effect_pair(effect, base, 0, 0) if base else b''
         return pairs + b''.join(effect_pair(effect, mult, 0, 0) + R.pack_ctda(AT_LEAST, float(n), get, endurance)
                                 for n in range(low + 1, high + 1))
+
+    def edited(self) -> bool:
+        """Whether a mod changes a READS setting from its masters' value."""
+        return any(name.startswith(READS) for name in changed(self.builder, dict))
 
     def ability(self) -> 'int | None':
         """Write the derived stats ability (resist_pairs per RESISTS, WeightSpeed.ability_pairs, and New Vegas

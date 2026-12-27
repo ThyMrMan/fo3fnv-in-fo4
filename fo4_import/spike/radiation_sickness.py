@@ -14,7 +14,7 @@ import struct
 
 from fo4_import.base.install import source_walk
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, own_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.derived_stats import PLAYER, float_param
@@ -49,6 +49,12 @@ class RadiationSickness:
         spared = (R.pack_ctda(BELOW | C.OR_NEXT, float(self.stages[-1][0]), C.FO4.index('GetValue'), self.rads)
                   + R.pack_ctda(EQUAL, 0.0, C.FO4.index('GetIsID'), PLAYER))
         return [(bytes([RAD_HEALTH, SET_VALUE, OWNER_TABS]), {OWNER_TAB: spared}, float_param(0.0))]
+
+    def edited(self) -> bool:
+        """Whether a mod holds a stage record or a stage's spell."""
+        spells, folder = {spell for _, spell in self.stages}, self.builder.export_dir
+        return bool(self.builder.built) and (bool(own_records(folder, 'RADS')) or any(
+            int(r['FormID'], 16) in spells for r in own_records(folder, 'SPEL')))
 
     def ability(self) -> 'int | None':
         """Write the sickness ability: each stage below the top one, its spell's effects held to its range and the

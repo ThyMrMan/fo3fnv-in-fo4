@@ -61,16 +61,20 @@ def _test(op: int, value: float, function: str, *params, **where) -> bytes:
     return R.pack_ctda(op, value, C.FO4.index(function), *params, **where)
 
 
+def force_values(settings: dict) -> dict:
+    """{property: (kind, value)} of FORCE_SCRIPT that `settings` give."""
+    return {'SkillBase': ('float', float(settings.get('fLockSkillBase', 10.0))),
+            'XP': ('floats', level_xp(settings, 'iXPRewardPickLock'))}
+
+
 def force_lock(builder, entry: int, helper_index: int) -> tuple:
     """(the perk effect, its perk's VMAD) of the Force Lock choice, entry id `entry`; its script joins the build.
     See: docs/reference/fallout_lock_hack_pickpocket.md#force-lock
     """
-    settings = builder.combat.settings
     params = [(b'EPFT', bytes([CHOICE_PARAM])), (b'EPFB', struct.pack('<H', entry)),
               (b'EPF2', FORCE_LABEL.encode() + b'\0'), (b'EPF3', struct.pack('<H', 0))]
     effect = pack_effect(ENTRY_POINT, bytes([FO4_ACTIVATE, ADD_CHOICE, ACTIVATE_TABS]), choice_tabs(helper_index), params)
     forms = {'Lockpick': actor_value_form('Lockpick', helper_index), 'Standings': quest_id(builder)}
-    values = {'SkillBase': ('float', float(settings.get('fLockSkillBase', 10.0))),
-              'XP': ('floats', level_xp(settings, 'iXPRewardPickLock')), 'BrokenText': ('string', BROKEN_TEXT)}
+    values = {**force_values(builder.combat.settings), 'BrokenText': ('string', BROKEN_TEXT)}
     builder.scripts.used.append(FORCE_SCRIPT)
     return effect, pack_subrecord('VMAD', terminal_fragments(FORCE_SCRIPT, [(entry, FORCE_FRAGMENT)], forms, (), values))

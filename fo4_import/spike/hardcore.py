@@ -23,13 +23,14 @@ from fo4_import.base.support_records import pack_global, pack_mesg, pack_script_
 from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.pipeline.export_index import export_records, setting
+from fo4_import.pipeline.export_index import export_records, own_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import COMPARE, LIMBS, NEEDS, effect_pair, fnv_effects
 from fo4_import.spike.healing_skills import FOOD, skill_terms
 from fo4_import.spike.hotkey_items import NO_AUTO_CALC, hotkey_effect, hotkey_item
 from fo4_import.spike.say_topics import HARDCORE_KEY
+from fo4_import.spike.setting_edits import changed
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -159,13 +160,13 @@ class Hardcore:
 
     def write(self, effects) -> None:
         """The stage potions (their effects through consumable Effects `effects`), messages, the Hardcore item and
-        the quest; nothing without the mode or when a master holds the quest.
+        the quest; nothing without the mode or when a master holds the quest, unless the plugin edits the mode.
         See: docs/fork/fo4_hardcore.md#built
         """
         if not self.quest:
             return
         self.builder.scripts.used += [SCRIPT, ITEM_SCRIPT]
-        if self.quest >> 24 != self.builder.writer.own_index:
+        if self.quest >> 24 != self.builder.writer.own_index and not self._edited():
             return
         vanilla = _vanilla(self.builder.fo4, {MANAGER, *SURVIVAL_RULES, *STAGE_KEYWORDS})
         spells = {int(r['FormID'], 16): r for r in export_records(self.export_dir, 'SPEL')}
@@ -186,6 +187,17 @@ class Hardcore:
         vmad = quest_fragments('', [], scripts=[(SCRIPT, objects, values)])
         self.builder.writer.add_record('QUST', pack_script_quest(self.quest, 'FNV_Hardcore', vmad))
         self.builder.counts['Hardcore stages'] = len(potions)
+        if self.builder.built:
+            self.builder.held.update([self.quest, *potions])
+
+    def _edited(self) -> bool:
+        """Whether the plugin changes a need's rate, sleep's gain, the time scale or a stage record.
+        See: docs/fork/fo4_plugin_layout.md#mod-settings
+        """
+        rates = changed(self.builder, lambda settings: {name: settings.get(name, value) for name, value
+                                                        in (*RATES, SLEEP_RESTORE)})
+        scale = any(r.get('EditorID') == TIMESCALE for r in own_records(self.export_dir, 'GLOB'))
+        return bool(rates) or scale or any(own_records(self.export_dir, sig.decode()) for sig in STAGE_TYPES)
 
     def _stage(self, need: int, index: int, spells: dict, effects, keyword: int) -> int:
         """The potion of need `need`'s stage `index`: its FNV spell's effects, each held to the stage's range."""
