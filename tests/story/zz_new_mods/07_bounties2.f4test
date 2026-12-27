@@ -1,0 +1,73 @@
+# New Vegas Bounties II (NewVegasBountiesII.esp): Larry Scull in Boulder City's jail signs the player up.
+# The mod waits for the end of New Vegas Bounties I (SomeguyMaster.NVBStatus 1). The case sets that variable, so it
+# is the start of this mod that is tested, not the first mod's end. HasLoaded3D is also 1 for the red "missing mesh"
+# marker, so the picture is what shows the right model.
+case mod_bounties2
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. The start-up quest runs and waits; the first mod's end lets it begin.
+check until 30 GetQuestRunning FNV_aaIntroduction == 1 | Bounties II start-up quest runs
+check expect GetStageDone FNV_aaIntroduction 5 == 0 | Bounties II control: it waits for the end of the first mod
+check expect {NewVegasBountiesII.esp:0208BBCA}.GetDisabled == 1 | Bounties II control: the jail's outside starts disabled
+run setpqv FNV_SomeguyMaster NVBStatus 1
+run set TES4QVar_SomeguyMaster_NVBStatus to 1
+check until 60 GetStageDone FNV_aaIntroduction 5 == 1 | Bounties II start-up script reached its first stage
+check until 20 {NewVegasBountiesII.esp:0208BBCA}.GetDisabled == 0 | Bounties II the jail's outside is enabled
+settle 5
+# 2. Ambition, a revolver of six .357 rounds: seven shots are one reload. Doc Mitchell is the target.
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:08ED02} 10000
+run player.additem {NewVegasBountiesII.esp:0205C718} 1
+run player.additem {FalloutNV.esm:08ED02} 60
+check expect player.GetEquipped {NewVegasBountiesII.esp:0205C718} == 0 | Ambition control: not in hand yet
+run player.equipitem {NewVegasBountiesII.esp:0205C718}
+wait 3
+check expect player.GetEquipped {NewVegasBountiesII.esp:0205C718} == 1 | Ambition is in hand
+check expect player.GetItemCount {FalloutNV.esm:08ED02} == 60 | Ambition control: 60 rounds held
+check shoot 7 {FalloutNV.esm:104C0F} {NewVegasBountiesII.esp:0205C718} | Ambition fires 7 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:08ED02} <= 53 | Ambition uses .357 Magnum rounds
+# 3. The jail, its people and its things.
+run coc FNV_aaLarryScullOffice
+wait 5
+ready 240
+settle 5
+check until 10 player.GetInCell FNV_aaLarryScullOffice == 1 | Bounties II the player is in Boulder City's jail
+check until 20 {NewVegasBountiesII.esp:0201AF2D}.HasLoaded3D == 1 | Larry Scull is in the jail
+check until 20 {NewVegasBountiesII.esp:0201CBEB}.HasLoaded3D == 1 | Joaquin is in the jail
+check until 20 {NewVegasBountiesII.esp:0204A19C}.HasLoaded3D == 1 | John Ramsey is in the jail
+check expect {NewVegasBountiesII.esp:02052D8A}.HasLoaded3D == 1 | Bounties II the jail's painting is there
+check expect {NewVegasBountiesII.esp:0203D126}.HasLoaded3D == 1 | Bounties II the jail's terminal is there
+check expect {NewVegasBountiesII.esp:02038AF4}.GetDisabled == 1 | Bounties II control: the bounty poster starts disabled
+check expect {NewVegasBountiesII.esp:02038AF4}.HasLoaded3D == 0 | Bounties II control: a disabled object has no model
+check expect player.GetItemCount {NewVegasBountiesII.esp:0201AF2E} == 0 | Bounties II control: no Bounty Collar yet
+run player.moveto {NewVegasBountiesII.esp:0201AF2D} 0 110 0
+run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
+wait 2
+check look {NewVegasBountiesII.esp:0201AF2D} | the picture faces its subject
+wait 1
+shot mod_bounties2_larry
+# 4. Larry signs the player up: his answer and his 68-second briefing are voiced, and the briefing's end gives the
+# Bounty Collar.
+check talk 60 {NewVegasBountiesII.esp:0201AF2D} Larry Scull | Larry talk
+check choose 40 I'd like to apply for a bounty | Larry talk
+check until 10 {NewVegasBountiesII.esp:0201AF2D}.IsTalking == 1 | Larry answer is being spoken
+wait 8
+check expect {NewVegasBountiesII.esp:0201AF2D}.IsTalking == 1 | Larry answer is voiced (19.7 s recording)
+check choose 60 Yes, that's fine | Larry talk
+check heard 110 Larry Scull 0201C62D | Larry talk
+check bye 30 | Larry talk
+check closed 30 DialogueMenu | Larry talk
+check until 20 GetStageDone FNV_aaIntroduction 10 == 1 | Bounties II the player is signed up
+check until 20 player.GetItemCount {NewVegasBountiesII.esp:0201AF2E} == 1 | Bounties II Larry gives the Bounty Collar
+check until 20 {NewVegasBountiesII.esp:02038AF4}.GetDisabled == 0 | Bounties II the bounty poster is up
+check errors 5 @plugin:NewVegasBountiesII.esp @extender | Bounties II: no script errors
+report
+end

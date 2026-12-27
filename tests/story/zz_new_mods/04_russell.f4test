@@ -1,0 +1,76 @@
+# Russell (Russell.esp): his rifle, hiring him at the 188 Trading Post, and Silverwood's town hall.
+# He joins once the player has done New Vegas Bounties I's Richter bounty; the case sets the quest variable
+# (aaRussellMission01.Qualified) that bounty sets, so it is the talk and what follows that are tested, not the bounty.
+# HasLoaded3D is also 1 for the red "missing mesh" marker, so the picture is what shows the right model.
+case mod_russell
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. Russell's Rifle, before he is hired, as he would join in. Its clip is 30, so its reload is not covered.
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:004240} 10000
+run player.additem {Russell.esp:040057E1} 1
+run player.additem {FalloutNV.esm:004240} 60
+check expect player.GetEquipped {Russell.esp:040057E1} == 0 | Russell's Rifle control: not in hand yet
+run player.equipitem {Russell.esp:040057E1}
+wait 3
+check expect player.GetEquipped {Russell.esp:040057E1} == 1 | Russell's Rifle is in hand
+check expect player.GetItemCount {FalloutNV.esm:004240} == 60 | Russell's Rifle control: 60 rounds held
+check shoot 3 {FalloutNV.esm:104C0F} {Russell.esp:040057E1} | Russell's Rifle fires
+check until 5 player.GetItemCount {FalloutNV.esm:004240} <= 57 | Russell's Rifle uses 5.56mm rounds
+# 2. Silverwood's town hall: the mayor and Glanton are in, Parmley comes later in the story.
+run coc FNV_aaSWTownHall
+wait 5
+ready 240
+settle 5
+check until 10 player.GetInCell FNV_aaSWTownHall == 1 | Russell the player is in Silverwood's town hall
+check until 20 {Russell.esp:0400BCC6}.HasLoaded3D == 1 | Mayor Brandon is in the town hall
+check until 20 {Russell.esp:0400C38A}.HasLoaded3D == 1 | Glanton is in the town hall
+check expect {Russell.esp:0400DD1C}.GetDisabled == 1 | Russell control: Parmley starts disabled
+check expect {Russell.esp:0400DD1C}.HasLoaded3D == 0 | Russell control: a disabled person has no model
+check look {Russell.esp:0400BCC6} | the picture faces its subject
+wait 1
+shot mod_russell_town_hall
+# 3. Russell at the 188 Trading Post. aaRussellQuest gives him his perk 15 seconds into the game.
+run player.moveto {Russell.esp:040057E9} 0 -120 0
+wait 5
+ready 240
+settle 10
+check expect {Russell.esp:040057E9}.GetDisabled == 0 | Russell is enabled
+check until 20 {Russell.esp:040057E9}.HasLoaded3D == 1 | Russell stands at the 188 Trading Post
+check until 60 {Russell.esp:040057E9}.HasPerk {Russell.esp:0400CC95} == 1 | Russell start-up quest gave him his perk
+check expect player.HasPerk {Russell.esp:0400CC95} == 0 | Russell control: the player does not have it
+check look {Russell.esp:040057E9} | the picture faces its subject
+wait 1
+shot mod_russell_at_188
+# 4. Hire him. Nothing of it holds beforehand.
+check expect {Russell.esp:040057E9}.GetPlayerTeammate == 0 | Russell control: he is not a companion yet
+check expect player.HasPerk {Russell.esp:040057EF} == 0 | Russell control: the player lacks his companion perk
+check expect GetStageDone FNV_aaRussellMission01 5 == 0 | Russell control: his mission has not begun
+check expect {Russell.esp:0400CC94}.GetDisabled == 1 | Russell control: his mission's things start disabled
+run setpqv FNV_aaRussellMission01 Qualified 1
+run set TES4QVar_aaRussellMission01_Qualified to 1
+wait 1
+check talk 60 {Russell.esp:040057E9} Russell | Russell talk
+check choose 40 I'm ready to go after that bounty | Russell talk
+check hear 30 Russell 04005C2A | Russell talk
+check until 5 {Russell.esp:040057E9}.IsTalking == 1 | Russell answer is being spoken
+wait 5
+check expect {Russell.esp:040057E9}.IsTalking == 1 | Russell answer is voiced (12.3 s recording)
+check heard 40 Russell 04005C2A | Russell talk
+check bye 30 | Russell talk
+check closed 30 DialogueMenu | Russell talk
+check until 20 GetStageDone FNV_aaRussellMission01 5 == 1 | Russell his mission has begun
+check until 20 {Russell.esp:040057E9}.GetPlayerTeammate == 1 | Russell is a companion
+check until 20 player.HasPerk {Russell.esp:040057EF} == 1 | Russell the player has his companion perk
+check until 20 {Russell.esp:0400CC94}.GetDisabled == 0 | Russell his mission's things are enabled
+check errors 5 @plugin:Russell.esp @extender | Russell: no script errors
+report
+end

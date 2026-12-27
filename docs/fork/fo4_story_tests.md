@@ -717,7 +717,7 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 
 | Step | FO4 backend |
 |---|---|
-| `{Plugin.esm:id}` | in any step: that source record's FormID in the running game. The test DLL's `form` looks it up wherever the plugin loads (a light plugin's id through its ledger), once a run (`fo4_story_moves.Refs`) |
+| `{Plugin.esm:id}` | in any step: that source record's FormID in the running game. The test DLL's `form` looks it up wherever the plugin loads (a light plugin's id through its ledger), once a run (`fo4_story_moves.Refs`). `{Plugin.esm:GUN/0}` (0 to 2) is the object mod made of that gun's mod slot, and the id of a placed static collection finds its first part: both have a FormID only the build's ledger knows |
 | `activate <ref> [name]` | the player looks at the ref and presses E (only on a prompt holding the name, when given: [named prompt](#named-prompt)), so it needs what a player needs: the activate prompt and reach (about 150 units; walk up first). The console's `<ref>.activate player` reached any distance and needed no prompt, which hid an unusable terminal and a talk started from 630 units away; it stays available as `run <ref>.activate player` ([why](fo4_test_layers_plan.md#tutorial-harness)). It first takes up any one-button box (a `settle 0`): with a level-cap or tutorial box up, the E answered the box and the crosshair read `None` (D91, first spots run) |
 | <a id="detection"></a>`detection off\|on` | sends the console's `tdetect` until its reply names the wanted state, so no actor notices the player. `tdetect` only toggles, and the state outlives a load, so the runner turns detection back on after every case that used the step, failed ones included. Before (to 2026-12-12) `05_water_rads` left it off for every case up to `11_skill_book`: in the three fo3_mechanics runs from 2026-12-09 20:01 on, all the D31, D53 and D86 failures fell in that span. Never write `run tdetect` in a case (tested). The original games' driver gets the same toggles |
 | `unless <query> <op> <value> \| <step>` | runs the step (`run <console line>`, `check talk …`) only when the condition doesn't hold now: the route sweep skips a route's steps once its stage is done, and its fallback `run setstage` must not restart a quest its route already finished ([layer 2](fo4_test_layers_plan.md#l2-built)) |
@@ -1119,6 +1119,28 @@ FormID ledger, so they don't change from build to build.
 
 **Both player sexes.** The opening runs twice, once as each. Today's
 intercom bug shows only for a male player.
+
+### <a id="new-mods"></a>First runs of seven New Vegas mods (written 2026-12-27, not run yet)
+
+`tests/story/zz_new_mods/` holds one case per mod, each its own queue job: a
+job is one game session, and what a case leaves behind would reach the next.
+Each checks the start-up script by something it sets, the mod's main place and
+people, a voiced talk, one item or gun, and the mod's own script errors, with a
+control beside every check that could pass by accident. Two MO2 profiles, both
+copies of `FNV`:
+
+| Profile | Added plugins, in load order |
+|---|---|
+| `FNV_NewMods` | after `TribalPack.esm`: `NVWillow.esp` (a master by its flag), `Weapons.of.the.New.Millenia.esm`, `SomeguySeries.esm`; after `FastAddItemMenu.esp`: `AutumnLeaves.esp`, `NewVegasBounties.esp`, `NewVegasBountiesII.esp`, `Russell.esp` |
+| `FNV_JSawyer` | after `FastAddItemMenu.esp`: `JSawyer Ultimate.esp`, alone, as it changes the numbers other cases count on |
+
+- **Voiced or silent:** a line without a recording is over in 2 seconds or
+  less a part, so `IsTalking` still 1 well after that is a recording playing.
+- **`HasLoaded3D` does not prove the right model:** the red marker of a missing
+  mesh loads too. The case's picture is what shows it.
+- **Stand-ins:** Russell's `Qualified` and Bounties II's `NVBStatus` are set by
+  the case, where play sets them at the end of a Bounties I bounty and of
+  Bounties I.
 
 ## <a id="recorder"></a>3. The behavior recorder
 
