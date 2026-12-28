@@ -16,7 +16,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace condition {
@@ -107,7 +109,8 @@ SInt32 CellIndex(float at) {
 }
 
 // The references `filter` lets through, of the loaded cells no more than `depth` cells (below 0: all) from exterior
-// cell `middle`, or from the player's when null. An interior, or a `middle` at depth 0, is that one cell.
+// cell `middle`, or from the player's when null. An interior, or a `middle` at depth 0, is that one cell. The persistent
+// cell holds its whole worldspace's references: from the player, one counts only where it stands in a loaded cell.
 std::vector<TESObjectREFR *> Collect(const RefFilter &filter, SInt32 depth, TESObjectCELL *middle) {
     std::vector<TESObjectREFR *> found;
     std::unordered_set<TESObjectREFR *> seen;
@@ -131,9 +134,23 @@ std::vector<TESObjectREFR *> Collect(const RefFilter &filter, SInt32 depth, TESO
     if (cell) {
         EachCellRef(cell, take);
     } else {
-        EachLoadedCell([&](TESObjectCELL *loaded) { return EachCellRef(loaded, take); });
+        std::set<std::pair<SInt32, SInt32>> squares;
+        EachLoadedCell([&](TESObjectCELL *loaded) {
+            if (!interior) {
+                float cornerX = 0.0f, cornerY = 0.0f;
+                CellCorner(loaded, &cornerX, &cornerY);
+                squares.emplace(CellIndex(cornerX), CellIndex(cornerY));
+            }
+            return EachCellRef(loaded, take);
+        });
         void *world = interior ? nullptr : At<void *>(tes, 0xD8);
-        if (world) EachCellRef(PersistentCell(world), take);
+        if (world) {
+            EachCellRef(PersistentCell(world), [&](TESObjectREFR *ref) {
+                bool everywhere = depth < 0 && !middle;
+                if (everywhere && !squares.count({CellIndex(ref->pos.x), CellIndex(ref->pos.y)})) return false;
+                return take(ref);
+            });
+        }
     }
     if (filter.type <= 0 || filter.type == FNV_PROJECTILE) {
         EachProjectile([&](TESObjectREFR *ref) {

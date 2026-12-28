@@ -581,7 +581,9 @@ search does (`0x2DAA30`):
 
 - **Depth** counts exterior cells around the player's: 0 that cell, 1 three by
   three, -1 all that are loaded. An interior is its one cell. The worldspace's
-  persistent references count by where they stand. `GetRefsInCell` counts from
+  persistent references count by where they stand, at -1 in a loaded cell:
+  WastelandNV's persistent cell has 1,592 people and creatures from all over the
+  map, which filled the list. `GetRefsInCell` counts from
   the cell it is given, and lists nothing when it is given none.
 - **Type** is the FNV code: 0 any, 200 any actor, 201 any item, 42 people, 43
   creatures (told apart by race, as `GetIsCreature` does), 51 projectiles, which
