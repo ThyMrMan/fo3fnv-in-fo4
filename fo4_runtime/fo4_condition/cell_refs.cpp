@@ -110,7 +110,7 @@ SInt32 CellIndex(float at) {
 
 // The references `filter` lets through, of the loaded cells no more than `depth` cells (below 0: all) from exterior
 // cell `middle`, or from the player's when null. An interior, or a `middle` at depth 0, is that one cell. The persistent
-// cell holds its whole worldspace's references: from the player, one counts only where it stands in a loaded cell.
+// cell holds its whole worldspace's references: at a depth below 0, one counts only where it stands in a loaded cell.
 std::vector<TESObjectREFR *> Collect(const RefFilter &filter, SInt32 depth, TESObjectCELL *middle) {
     std::vector<TESObjectREFR *> found;
     std::unordered_set<TESObjectREFR *> seen;
@@ -146,9 +146,8 @@ std::vector<TESObjectREFR *> Collect(const RefFilter &filter, SInt32 depth, TESO
         void *world = interior ? nullptr : At<void *>(tes, 0xD8);
         if (world) {
             EachCellRef(PersistentCell(world), [&](TESObjectREFR *ref) {
-                bool everywhere = depth < 0 && !middle;
-                if (everywhere && !squares.count({CellIndex(ref->pos.x), CellIndex(ref->pos.y)})) return false;
-                return take(ref);
+                bool loaded = squares.count({CellIndex(ref->pos.x), CellIndex(ref->pos.y)}) != 0;
+                return (loaded || depth >= 0) && take(ref);
             });
         }
     }
