@@ -57,6 +57,20 @@ def test_the_tree_walks_as_pyffi_and_arrays_are_numpy_written_through():
 
 
 @needs_export
+def test_weights_of_vertices_a_shape_lacks_are_left_out():
+    """A shape cut short after its skin was made keeps the weights of the vertices it has."""
+    blocks = fnv_file.read(MESHES / SAMPLES[1]).blocks
+    geom = next(b for b in blocks if getattr(b, 'skin_instance', None))
+    bones = geom.skin_instance.data.bone_list
+    before = sorted(w.index for bone in bones for w in bone.vertex_weights)
+    geom.data.num_vertices = 40
+    fnv_reader._without_strays(blocks)
+    assert before[-1] >= 40
+    assert sorted(w.index for bone in bones for w in bone.vertex_weights) == [i for i in before if i < 40]
+    assert all(bone.num_vertices == len(bone.vertex_weights) for bone in bones)
+
+
+@needs_export
 def test_a_file_with_a_block_skipped_reads_with_pyffi(monkeypatch):
     """fnv_file.read falls back to pyffi when our reader skipped a block."""
     skipped = fnv_reader.NifData(0, 0, 0, [], skipped=[(0, 'NiNode', 'test')])
