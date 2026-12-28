@@ -30,6 +30,13 @@ _PARENT_PROPERTIES = frozenset({
 })
 
 
+#: Papyrus keywords Fallout 4 added.
+_FALLOUT4_KEYWORDS = frozenset({
+    'group', 'endgroup', 'struct', 'endstruct', 'const', 'mandatory', 'betaonly', 'debugonly', 'customevent',
+    'customeventname', 'scripteventname', 'structvarname', 'collapsed', 'collapsedonref', 'collapsedonbase', 'var',
+})
+
+
 def _load_papyrus_script_names() -> set:
     """Every script name Skyrim ships (types AND gameplay scripts), lowercased."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -44,8 +51,9 @@ def _load_papyrus_script_names() -> set:
 
 @functools.cache
 def _reserved(fallout4: bool) -> frozenset:
-    """Keywords, script names, and on Fallout 4 its parents' properties."""
-    return _PAPYRUS_KEYWORDS | _load_papyrus_script_names() | (_PARENT_PROPERTIES if fallout4 else frozenset())
+    """Keywords, script names, and Fallout 4's keywords and parent properties."""
+    return (_PAPYRUS_KEYWORDS | _load_papyrus_script_names()
+            | (_PARENT_PROPERTIES | _FALLOUT4_KEYWORDS if fallout4 else frozenset()))
 
 
 def papyrus_reserved(fallout4: bool = None) -> frozenset:

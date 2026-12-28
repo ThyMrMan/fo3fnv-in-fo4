@@ -220,6 +220,20 @@ void OnFastTravelTime(Actor *player, float travelSeconds) {
     (*reinterpret_cast<RestoreAVFn **>(owner))[RESTORE_AV_SLOT](owner, healthAV, heal);
 }
 
+bool AnyBlockingMenuOpen(UI *ui) {
+    static const char *const MENUS[] = {
+        "SitWaitMenu", "SleepWaitMenu", "DialogueMenu", "PipboyMenu", "LoadingMenu", "MainMenu",
+        "Console", "BarterMenu", "ContainerMenu", "TerminalMenu", "LockpickingMenu", "WorkshopMenu",
+    };
+    for (const char *name : MENUS) {
+        BSFixedString s(name);
+        if (ui->IsMenuOpen(s)) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
 UInt32 MappedWaitKey() {
     InputManager *mgr = *g_inputMgr;
     if (mgr) {
@@ -233,17 +247,7 @@ UInt32 MappedWaitKey() {
     return DEFAULT_WAIT_VK;
 }
 
-bool AnyBlockingMenuOpen(UI *ui) {
-    static const char *const MENUS[] = {
-        "SitWaitMenu", "SleepWaitMenu", "DialogueMenu", "PipboyMenu", "LoadingMenu", "MainMenu",
-        "Console", "BarterMenu", "ContainerMenu", "TerminalMenu", "LockpickingMenu", "WorkshopMenu",
-    };
-    for (const char *name : MENUS) {
-        BSFixedString s(name);
-        if (ui->IsMenuOpen(s)) return true;
-    }
-    return false;
-}
+namespace {
 
 // Standing Wait without a chair (issue #21): inspects unconsumed keyboard ButtonEvents in Main::Update's unpaused
 // BSInputEventQueue::Dispatch(queue, PlayerControls) call (0xC34EE7 -> 0x1673AE0). OpenSleepWaitMenu (0x107CC60)

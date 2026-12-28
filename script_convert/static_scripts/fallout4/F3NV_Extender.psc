@@ -377,6 +377,27 @@ ObjectReference Function MenuReference(Int aiMenu) Global Native
 Int Function SoldCount(Form akItem) Global Native
 {How many of akItem the player's last sale of it moved, while a script listens for OnSell.}
 
+; ---- Keys, controls and the main loop (input.cpp) ----
+
+Bool Function ListenForInput(String asEvent, Form akHost, String asScript, String asFunc, Bool abOn, Int aiCode) Global Native
+{JIP LN's key and control handlers, xNVSE's OnButtonDown and OnButtonUp: asEvent is OnKeyDown, OnKeyUp, OnControlDown, OnControlUp, OnButtonDown or OnButtonUp. Calls asFunc(Int) of akHost's asScript for key, control or button mask aiCode; off with -1 ends every code's.
+See: docs/fork/nvse_script_language.md#input}
+
+Function SetMainLoop(Form akHost, String asScript, String asFunc, Bool abOn, Int aiFrames, Int aiModes, ObjectReference akRef) Global Native
+{JIP LN SetGameMainLoopCallback: calls asFunc(akRef, the player for None) of akHost's asScript every aiFrames frames, counted at 60 a second. aiModes adds 1 for game mode, 2 for menu mode and 8 to end it when a game loads.}
+
+Function LoopDone(Int aiLoop) Global Native
+{SetMainLoop's function returned, so its next turn may come.}
+
+Bool Function KeyPressed(Int aiKey) Global Native
+{xNVSE IsKeyPressed: whether the key with DirectInput scan code aiKey, or a mouse button from 256, is down.}
+
+Bool Function ControlPressed(Int aiControl) Global Native
+{xNVSE IsControlPressed: whether what the player bound to FNV control aiControl is down.}
+
+Int Function ControlKey(Int aiControl, Bool abMouse) Global Native
+{xNVSE GetControl, or GetAltControl for abMouse: the key, or mouse button from 0, of FNV control aiControl; -1 for none.}
+
 ; ---- Texts (texts.cpp) ----
 
 Bool Function IsQuestItem(Form akItem) Global Native

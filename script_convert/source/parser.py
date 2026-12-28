@@ -61,6 +61,10 @@ from script_convert.source.nodes import (
 )
 
 
+#: Commands whose arguments are expressions: an operator joins two operands into one argument.
+_ARITHMETIC_ARGS = frozenset({'call', 'seteventhandler', 'seteventhandleralt', 'removeeventhandler'})
+
+
 class Mode(Enum):
     """SCRIPT parses `begin`/`end` blocks; FRAGMENT is a bare statement list.
 
@@ -385,7 +389,7 @@ class Parser:
         args: list[Expr] = []
         after_comma = False
         limit = _FIXED_ARITY.get(name.lower())
-        arithmetic = arithmetic or name.lower() == 'call'
+        arithmetic = arithmetic or name.lower() in _ARITHMETIC_ARGS
         self.saw_leading_comma = self.cur.is_op(',')
         while True:
             tok = self.cur
@@ -644,6 +648,25 @@ class Parser:
         return Call(value.name, args, recv, self.saw_leading_comma,
                     line=value.line)
 
+    def _take_condition_declaration(self) -> bool:
+        """`if [eval] (int x = e) > 0`, xNVSE's: rewrites the tokens ahead as `int x = e`, then `if [eval] x > 0`.
+        See: docs/fork/nvse_script_language.md#assignment
+        """
+        start = self.i + 1 + self.toks[self.i + 1].is_ident('eval')
+        head = self.toks[start:start + 4]
+        if not (len(head) == 4 and head[0].is_op('(') and head[1].is_ident(*VAR_TYPES) and head[2].kind is T.IDENT
+                and head[3].is_op('=', ':=')):
+            return False
+        end, depth = start + 1, 1
+        while depth and self.toks[end].kind not in (T.NEWLINE, T.EOF):
+            depth += self.toks[end].is_op('(') - self.toks[end].is_op(')')
+            end += 1
+        if depth:
+            return False
+        self.toks[self.i:end] = [*self.toks[start + 1:end - 1], dataclasses.replace(head[0], kind=T.NEWLINE, text='\n'),
+                                 *self.toks[self.i:start], head[2]]
+        return True
+
     def _parse_if(self, line: int) -> Stmt:
         """`if <cond> ... [elseif ...] [else ...] endif`.
 
@@ -784,7 +807,8 @@ _KEYWORD_PARSERS = {
                     lambda p, tok, line, _i: p._unmatched_closer(tok, line)),
     'set': lambda p, _tok, line, i: p._parse_set(line, i),
     'let': lambda p, _tok, line, i: p._parse_let(line, i),
-    'if': lambda p, _tok, line, _i: p._parse_if(line),
+    'if': lambda p, _tok, line, _i: (p._declaration(p.cur.text.lower(), line) if p._take_condition_declaration()
+                                     else p._parse_if(line)),
     'while': lambda p, _tok, line, _i: p._parse_while(line),
     'return': lambda p, _tok, line, _i: p._parse_return(line),
     'setfunctionvalue': lambda p, _tok, line, _i: p._parse_set_function_value(line),

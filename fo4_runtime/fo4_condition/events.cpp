@@ -6,6 +6,7 @@
 // Listeners live until the game closes, as xNVSE's do; a match starts TES4Polyfill.EngineEvent, which calls the
 // listening script. A sale is an item moving from the player to the vendor's chest while the barter menu is open.
 #include "condition.h"
+#include "papyrus_call.h"
 
 #include "f4se/GameData.h"
 #include "f4se/GameForms.h"
@@ -13,8 +14,6 @@
 #include "f4se/GameHandle.h"
 #include "f4se/GameMenus.h"
 #include "f4se/GameRTTI.h"
-#include "f4se/PapyrusArgs.h"
-#include "f4se/PapyrusEvents.h"
 #include "f4se/PapyrusNativeFunctions.h"
 
 #include <algorithm>
@@ -130,20 +129,9 @@ bool Passes(UInt32 filterId, TESForm *form) {
 
 void Call(const Listener &listener, TESForm *first, TESForm *second) {
     TESForm *host = LookupFormByID(listener.host);
-    if (!host || !*g_gameVM) return;
-    VMArray<VMVariable> args;
-    auto push = [&args](auto value) {
-        VMVariable var;
-        var.Set(&value);
-        args.Push(&var);
-    };
-    push(host), push(BSFixedString(listener.script.c_str())), push(BSFixedString(listener.func.c_str()));
-    push(first), push(second);
-    VirtualMachine *vm = (*g_gameVM)->m_virtualMachine;
-    VMValue packed;
-    PackValue(&packed, &args, vm);
-    BSFixedString script("TES4Polyfill"), func("EngineEvent");
-    CallGlobalFunctionNoWait_Internal(vm, 0, 0, &script, &func, &packed);
+    if (!host) return;
+    CallPolyfill("EngineEvent", host, BSFixedString(listener.script.c_str()), BSFixedString(listener.func.c_str()),
+                 first, second);
 }
 
 void Send(Kind kind, TESForm *first, TESForm *second) {

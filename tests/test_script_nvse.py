@@ -111,6 +111,23 @@ def test_declaration_lists_and_initial_values(fallout4):
     assert 'c = a + 4' in got
 
 
+def test_a_declaration_in_a_condition_goes_before_it(fallout4):
+    """`if eval (int iKey = e) > 0` is `iKey = e`, then `If iKey > 0`."""
+    got = _body('if eval (int iKey = a + 4) > 0\niKey = (iKey + 1)\nendif\n', 'int a\n')
+    assert got[got.index('iKey = a + 4') + 1] == 'If iKey > 0' and _declares(got, 'Int', 'iKey')
+
+
+def test_a_block_comment_is_no_code(fallout4):
+    """`/* */` on one line or several is a comment, after `;` it is text."""
+    got = _body('/* set a to 1\nset a to 2 */\nset a to /* 3 */ 4\n; /*\nset a to 5\n; */\n', 'int a\n')
+    assert [line for line in got if line.startswith('a = ')] == ['a = 4', 'a = 5'] and ';set a to 2' in got
+
+
+def test_a_variable_named_like_a_fallout_4_keyword_is_renamed(fallout4):
+    """`group` opens a property group in Fallout 4's Papyrus."""
+    assert 'myGroup = 1' in _body('set group to 1\n', 'short group\n')
+
+
 def test_to_string_and_sv_destruct(fallout4):
     """`$i` casts to String; `sv_Destruct s, t` empties both strings."""
     got = _body('  let s := "n=" + $i\n  sv_Destruct s, t\n', 'int i\nstring_var s\nstring_var t\n')

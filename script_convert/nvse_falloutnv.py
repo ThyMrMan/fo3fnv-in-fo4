@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 import re
 
+from script_convert.command_rows import param_types
 from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit import expr as E
 from script_convert.record_names import active_plugins
@@ -223,7 +224,8 @@ def _call(conv, node: N.Call, extends: str, want: str):
             or low in _ARRAY_MAKERS or low == 'sv_construct'):
         return _raw(node, _array_call(conv, node, extends, want))
     receiver = _lower(conv, node.receiver, extends, _receiver_type(low)) if node.receiver is not None else None
-    args = tuple(_lower(conv, a, extends, 'Form') for a in node.args)
+    types = param_types(low)
+    args = tuple(_lower(conv, a, extends, types.get(i, 'Form')) for i, a in enumerate(node.args))
     return dataclasses.replace(node, receiver=receiver, args=args)
 
 

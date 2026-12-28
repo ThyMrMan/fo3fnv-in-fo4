@@ -103,6 +103,7 @@ _KEPT_STATE = {
 
 #: FO3/FNV weather commands keeping their override flag. See: docs/fork/fo4_pipeline.md#weather-override
 _WEATHER = {
+    'israining': Cmd('(Weather.GetCurrentWeather().GetClassification() == 2)', flags='zero_arg bare_bool cmp_bool'),
     'forceweather': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
     'fw': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
     'setweather': Cmd('{p0}.SetActive({b1}, False)', types={0: 'Weather'}, defaults={1: '0'}),
@@ -117,6 +118,12 @@ _EXTENDER = {
     'setinifloat': Cmd('F3NV_Extender.SetINIFloat({a0}, {f1}, "", "")', flags='bare_bool cmp_bool'),
     'setinistring': Cmd('F3NV_Extender.SetINIString({a0}, {a1}, "", "")', flags='bare_bool cmp_bool'),
     'isformvalid': Cmd('({a0} != None)', flags='bare_bool cmp_bool'),
+    **dict.fromkeys(('iskeypressed', 'iskeypressed2', 'iskeypressed3'),
+                    Cmd('F3NV_Extender.KeyPressed({c0})', defaults={0: '0'}, flags='bare_bool cmp_bool', max_args=1)),
+    'iscontrolpressed': Cmd('F3NV_Extender.ControlPressed({c0})', defaults={0: '-1'}, flags='bare_bool cmp_bool',
+                            max_args=1),
+    'getcontrol': Cmd('F3NV_Extender.ControlKey({c0}, {b1})', defaults={0: '-1', 1: '0'}, max_args=2),
+    'getaltcontrol': Cmd('F3NV_Extender.ControlKey({c0}, True)', defaults={0: '-1'}, max_args=1),
     'scriptwait': Cmd('Utility.Wait(({f0}) / 60.0)'),
     'movetoeditorposition': Cmd('{ref}.MoveToMyEditorLocation()', OBJREF, max_args=0),
     'getdistance3d': Cmd('{ref}.GetDistance({a0})', OBJREF),

@@ -236,6 +236,9 @@ void RegisterQuestFail(VirtualMachine *vm);
 // Forget the talk's speaker as a save loads or a game starts: the scripts, which keep their own, are asked again.
 void ResetBusy();
 
+// TES4Polyfill.InMenuMode: a menu that pauses the game, or one of those FO4 does not count as one.
+bool AnyMenuOpen();
+
 // Register F3NV_Busy's natives Now, Talk, Quiet and Live, none of which waits a frame.
 void RegisterBusy(VirtualMachine *vm);
 
@@ -399,6 +402,19 @@ void RegisterExtenderIO(VirtualMachine *vm);
 
 // Join the game's events xNVSE handlers may listen to (events.cpp); once, when the game has loaded.
 void ListenForEngineEvents();
+
+// Poll the keys, controls and gamepad buttons scripts listen to and run their main loop callbacks, with F4SE's task
+// interface (input.cpp; docs/fork/nvse_script_language.md#input); once, when the game has loaded.
+void ListenForKeys(void *taskInterface);
+
+// End the callbacks that last until a load, and let the others start again: the load drops the scripts they ran.
+void ResetLoops();
+
+// Register F3NV_Extender's natives ListenForInput, SetMainLoop, LoopDone, KeyPressed, ControlPressed and ControlKey.
+void RegisterInput(VirtualMachine *vm);
+
+// The virtual key of FO4's Wait, T when it is not bound (wait_travel.cpp).
+UInt32 MappedWaitKey();
 
 // Register F3NV_Extender's natives ListenForEvent, StopListening, MenuReference and SoldCount (events.cpp).
 void RegisterEngineEvents(VirtualMachine *vm);

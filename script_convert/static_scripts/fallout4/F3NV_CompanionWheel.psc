@@ -11,7 +11,7 @@ Float Property BackUpDistance = 256.0 AutoReadOnly Hidden
 {How far Back Up sends the companion from the player (FNV's distance was not read).}
 
 Int Property ButtonAggressive = 0 AutoReadOnly Hidden
-{The buttons, in FNV's order (its wheel's button ids) and the movie's, clockwise from the top.}
+{The buttons, in the movie's order, clockwise from the top. FNV's wheel numbers them otherwise (TileOf).}
 Int Property ButtonStimpak = 1 AutoReadOnly Hidden
 Int Property ButtonWait = 2 AutoReadOnly Hidden
 Int Property ButtonInventory = 3 AutoReadOnly Hidden
@@ -199,8 +199,40 @@ Function OnMenuClose()
   UI.CloseMenu(MenuName)
 EndFunction
 
+Int Function TileOf(Int aiButton)
+  {The tile id FNV's companion wheel menu gives aiButton.}
+  If aiButton == ButtonInventory
+    Return 6
+  ElseIf aiButton == ButtonTalk
+    Return 3
+  ElseIf aiButton == ButtonBackUp
+    Return 4
+  EndIf
+  Return aiButton
+EndFunction
+
+Function SendClick(Int aiButton)
+  {Tell JIP LN's menu click handlers of aiButton, as FNV's menu 1075 and tile. See: docs/fork/nvse_script_language.md#menu-clicks}
+  Int tile = TileOf(aiButton)
+  String[] names = new String[8]
+  names[0] = "CWM_Button_Aggressive_Passive"
+  names[1] = "CWM_Button_Use_Stim"
+  names[2] = "CWM_Button_Stay_Follow"
+  names[3] = "CWM_Button_Talk_To"
+  names[4] = "CWM_Button_Back_Up"
+  names[5] = "CWM_Button_Near_Far"
+  names[6] = "CWM_Button_Open_Inventory"
+  names[7] = "CWM_Button_Ranged_Melee"
+  Var[] args = new Var[3]
+  args[0] = 1075
+  args[1] = tile
+  args[2] = names[tile]
+  TES4Polyfill.DispatchEvent("MenuClick:1075:" + tile, args)
+EndFunction
+
 Function OnMenuPick(Int aiButton)
   {A button picked: a toggle turns (said as the wheel closes), Use Stimpak acts now; the rest close the wheel and act then.}
+  SendClick(aiButton)
   Selected = aiButton
   If aiButton == ButtonStimpak
     UseStimpak()

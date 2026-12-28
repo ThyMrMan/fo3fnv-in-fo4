@@ -80,11 +80,12 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     if (msg->type == F4SEMessagingInterface::kMessage_PreLoadGame) {
         ResetWaitPackages();
         ResetBusy();
+        ResetLoops();
         return;
     }
     if (msg->type == F4SEMessagingInterface::kMessage_NewGame ||
         (msg->type == F4SEMessagingInterface::kMessage_PostLoadGame && msg->data)) {
-        if (msg->type == F4SEMessagingInterface::kMessage_NewGame) ResetWaitPackages();
+        if (msg->type == F4SEMessagingInterface::kMessage_NewGame) ResetWaitPackages(), ResetLoops();
         ResetBusy();
         ApplyLodToggleFlags();
         OnExtenderGameLoaded(msg->type == F4SEMessagingInterface::kMessage_NewGame);
@@ -97,6 +98,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     InstallHud(g_tasks);
     ListenForHits();
     ListenForEngineEvents();
+    ListenForKeys(g_tasks);
     ResolveUnarmedMoves();
 }
 
@@ -118,6 +120,7 @@ bool Register(VirtualMachine *vm) {
     RegisterExtenderTraits(vm);
     RegisterExtenderIO(vm);
     RegisterEngineEvents(vm);
+    RegisterInput(vm);
     RegisterTexts(vm);
     RegisterQuestItems(vm);
     RegisterAuxVars(vm);

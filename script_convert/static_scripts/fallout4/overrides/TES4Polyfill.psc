@@ -2816,6 +2816,32 @@ Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, 
 EndFunction
 
 ; fallout4: new
+Function InputEvent(Form akHost, String asScript, String asFunc, Int aiCode) Global
+  {F3NV.dll calls this for each listener of F3NV_Extender.ListenForInput: runs akHost's asScript.asFunc(aiCode) on its own thread.}
+  ScriptObject inst = akHost.CastAs(asScript)
+  If inst
+    Var[] args = new Var[1]
+    args[0] = aiCode
+    inst.CallFunctionNoWait(asFunc, args)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function LoopEvent(Form akHost, String asScript, String asFunc, Form akRef, Int aiLoop) Global
+  {F3NV.dll calls this for each turn of F3NV_Extender.SetMainLoop: runs akHost's asScript.asFunc(akRef), then says it is done.}
+  ScriptObject inst = None
+  If akHost
+    inst = akHost.CastAs(asScript)
+  EndIf
+  If inst
+    Var[] args = new Var[1]
+    args[0] = akRef as ObjectReference
+    inst.CallFunction(asFunc, args)
+  EndIf
+  F3NV_Extender.LoopDone(aiLoop)
+EndFunction
+
+; fallout4: new
 ObjectReference Function MenuTarget(Int aiMenu) Global
   {JIP LN GetMenuTargetRef: whom or what FNV menu aiMenu is about: a container (1008), the person talked to (1009), the vendor (1053) or the companion of the wheel (1075).}
   If aiMenu == 1009
