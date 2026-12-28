@@ -168,7 +168,9 @@ A variable the script asks the kind of (`GetType`, `GetObjectType`, `IsActor`, `
 or asks what only a door or a container can answer (`IsLoadDoor`, `GetTeleportDoor`,
 `GetOpenState`, `GetLocked`, `GetLockLevel`), stays an `ObjectReference`, and each actor call
 casts it. So does one that has to be a `Form`
-([#649](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/649)). A crosshair handler that shows one
+([#649](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/649)). Handed to `KillActor` as the
+killer it is cast too: YUP asks `IsActor` in its twelve
+dismemberment scripts, and `linkedRef.killactor linkedRef 7` lost its line without it. A crosshair handler that shows one
 prompt for a person and another for a door otherwise got `akFirst as Actor`: nothing at all
 for the door ([#633](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/633)).
 

@@ -37,6 +37,7 @@ PARAM_TYPES = {
     'setfactionrank': {0: 'Faction'},
     'modfactionrank': {0: 'Faction'},
     'tes4polyfill.update3d': {0: 'ObjectReference'},
+    'kill': {0: 'Actor'},
     **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
                      'setoncontrolupeventhandler'), {2: 'Int'}),
     **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), {2: 'Int', 3: 'Int'}),

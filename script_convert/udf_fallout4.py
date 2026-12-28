@@ -36,6 +36,10 @@ _CALL = re.compile(r'\b(\w+)\.TES4Call\(')
 _ARG_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()\[\],]')
 #: A whole string.
 _STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+#: One parameter of a header: (type, name).
+_PARAMETER = re.compile(r'([\w\[\]]+)[ \t]+(\w+)')
+#: A user function's whole TES4Call.
+_CALL_BODY = re.compile(r'(^Function[ \t]+TES4Call\(.*?^EndFunction)', re.M | re.S | re.I)
 #: A string or a comment, whichever comes first.
 _NOT_CODE = re.compile(r'"(?:\\.|[^"\\\n])*"|;[^\n]*')
 #: A local variable's declaration: (type, name).
@@ -194,7 +198,7 @@ def passed(text: str, forms: list) -> list:
     declared = {name.lower(): kind for kind, name in _PROPERTY.findall(text)}
     header = _CALL_HEADER.search(text)
     if header:
-        for kind, name in re.findall(r'([\w\[\]]+)[ \t]+(\w+)', header.group(1)):
+        for kind, name in _PARAMETER.findall(header.group(1)):
             declared.setdefault(name.lower(), kind)
     return [_passed(p, declared.get(p.lower(), t), t) for p, t in forms]
 
@@ -235,6 +239,20 @@ def _declare(text: str, forms: list, is_function: bool) -> str:
     return _with_properties(text, missing)
 
 
+def _own_host_as_self(text: str, script: str) -> str:
+    """`text` with function `script`'s own host written `Self` in its event functions, which run on that host.
+    See: docs/fork/nvse_script_language.md#functions
+    """
+    header = _CALL_HEADER.search(text)
+    host = next((name for kind, name in _PARAMETER.findall(header.group(1) if header else '')
+                 if name.startswith(FALLOUT4_UDF_HOST_PREFIX) and kind.lower() == script.lower()), '')
+    if not host:
+        return text
+    own = re.compile(rf'\b{re.escape(host)}\b', re.I)
+    before, body, after = _CALL_BODY.split(text, maxsplit=1)
+    return own.sub('Self', before) + body + own.sub('Self', after)
+
+
 def finish_calls(output_dir: str, forms: dict, callers: dict) -> int:
     """Pass each function's forms at every call and declare them on its callers; how many files changed.
 
@@ -254,6 +272,7 @@ def finish_calls(output_dir: str, forms: dict, callers: dict) -> int:
         for callee in sorted({c for c, _a in calls if need.get(c.lower()) and _called_live(text, c)}):
             new = _declare(_append_args(new, callee, passed(new, need[callee.lower()])),
                            need[callee.lower()], script.lower() in need)
+        new = _own_host_as_self(new, script)
         if new != text:
             with open(path, 'w', encoding='utf-8', newline='\n') as fh:
                 fh.write(new)
