@@ -108,6 +108,7 @@ def test_a_base_typed_property_names_a_placed_base_its_own_too(monkeypatch):
     monkeypatch.setattr(A, 'base_records', lambda export_dir: [(0x11C245, *couch), (0x2000, *sparks)])
     builder = CL.CellBuilder.__new__(CL.CellBuilder)
     builder.counts, builder.made, builder.bases = collections.Counter(), {}, {0x11C245: couch}
+    builder.in_masters = None
     builder.fnv_id = lambda fid: 0x03000000 | fid
     scripts = A.ObjectScripts.__new__(A.ObjectScripts)
     scripts.builder, scripts.base_names, scripts.export_dir = builder, None, None

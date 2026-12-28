@@ -70,7 +70,8 @@ def test_every_rule_reaches_the_native_through_the_new_game_script():
     script, (forms, values) = _psc('F3NV_NewGame'), L.lock_rules(SETTINGS, 'falloutnv', HELPER)
     call = re.search(r'F3NV_Locks\.SetRules\(([^)]*)\)', script)[1].split(', ')
     assert set(call) == {*forms, *values} and all(re.search(rf'Property {name}\b', script) for name in call)
-    assert 'GetPluginVersion("F3NV") >= 16' in script and re.search(r'^    16,$', PLUGIN, re.M)
+    version = re.search(r'F4SEPluginVersionData::kVersion,\s+(\d+),', PLUGIN)[1]
+    assert 'GetPluginVersion("F3NV") >= 16' in script and int(version) >= 16
 
 
 def test_force_lock_is_a_choice_on_a_lock_the_player_could_pick():

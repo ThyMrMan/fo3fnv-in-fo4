@@ -67,6 +67,7 @@ def test_an_unplaced_base_joins_the_bases_and_is_made_once():
     builder = CellBuilder.__new__(CellBuilder)
     made = []
     builder.bases, builder.made, builder.fnv_id = {0x907: ('TXST', {'EditorID': 'placed'})}, {}, lambda fid: fid
+    builder.in_masters = None
     builder.decal = lambda fid, sig, rec: made.append(rec['EditorID']) or fid + 0x100
     assert builder.unplaced_base(0x905, 'TXST', {'EditorID': 'spout'}) == 0xA05
     assert builder.unplaced_base(0x905, 'TXST', {'EditorID': 'spout'}) == 0xA05
