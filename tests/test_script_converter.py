@@ -6443,7 +6443,7 @@ class TestFalloutQuestStageSubject:
         script reading no IsAnimPlaying records nothing."""
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         out = conv_lines(converter, 'PlayGroup Forward 0', 'ObjectReference').splitlines()
-        guard = next((i for i, line in enumerate(out) if 'Is3DLoaded()' in line), None)
+        guard = next((i for i, line in enumerate(out) if 'TES4Polyfill.Has3D(' in line), None)
         assert guard is not None, out
         assert out[guard].strip().startswith('If ') and 'PlayGamebryoAnimation("Forward")' in out[guard + 1]
         assert [line.strip() for line in out[guard + 2:]].index("EndIf") == 0
