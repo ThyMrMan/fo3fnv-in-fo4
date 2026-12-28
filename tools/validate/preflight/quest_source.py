@@ -253,10 +253,15 @@ def or_groups(conditions: list) -> list:
     return groups + ([current] if current else [])
 
 
+def condition_groups(info: SourceInfo) -> list:
+    """[[(condition, its CTDA bytes)]] of `info`, an OR chain in one list."""
+    rows = [(cond[0], cond, raw) for cond, raw in zip_longest(info.conditions, info.raw, fillvalue=b'')]
+    return [[row[1:] for row in group] for group in or_groups(rows)]
+
+
 def lone_conditions(info: SourceInfo) -> list:
     """[(condition, its CTDA bytes)] of `info`'s conditions no OR joins."""
-    rows = [(cond[0], cond, raw) for cond, raw in zip_longest(info.conditions, info.raw, fillvalue=b'')]
-    return [group[0][1:] for group in or_groups(rows) if len(group) == 1]
+    return [group[0] for group in condition_groups(info) if len(group) == 1]
 
 
 def required_speakers(conditions: list, side: int = SUBJECT):
@@ -302,20 +307,33 @@ def _linked(info: SourceInfo, opened: set, links: dict) -> bool:
     return any(t in opened and (sources is None or t in sources) for t in info.link_from)
 
 
-def line_needs(info: SourceInfo, quest_fids: dict, variables: dict) -> list:
-    """What `info`'s lone conditions want set first: `GetObjectiveCompleted/Displayed == 1` as (how, quest lower,
-    objective), `GetQuestVariable == N` as (VARIABLE, quest lower, variable lower, N). `quest_fids` maps a quest's
-    FormID to its EditorID; `variables`, (quest lower, index) to the variable's name."""
-    found = []
-    for cond, raw in lone_conditions(info):
+def variable_tests(group: list, quest_fids: dict, variables: dict) -> tuple:
+    """((quest lower, variable lower), [(CTDA op number, value)]) of a condition_groups() group that tests one quest
+    variable and nothing else, else (None, []); names as in line_needs()."""
+    keys = set()
+    for cond, raw in group:
         quest = quest_fids.get(cond[3], '').lower()
-        if not quest or cond[2] not in (*OBJECTIVE_TESTS, GET_QUEST_VARIABLE):
-            continue
-        second = struct.unpack_from('<I', raw + bytes(24), 16)[0]
-        if cond[2] in OBJECTIVE_TESTS and _truth(cond):
-            found.append((OBJECTIVE_TESTS[cond[2]], quest, second))
-        name = variables.get((quest, second), '') if cond[2] == GET_QUEST_VARIABLE and cond[0] >> 5 == 0 else ''
-        found += [(VARIABLE, quest, name.lower(), cond[1])] if name else []
+        name = variables.get((quest, struct.unpack_from('<I', raw + bytes(24), 16)[0]), '')
+        keys.add((quest, name.lower()) if quest and name and cond[2] == GET_QUEST_VARIABLE else None)
+    if len(keys) != 1 or None in keys:
+        return None, []
+    return keys.pop(), [(cond[0] >> 5, cond[1]) for cond, _raw in group]
+
+
+def line_needs(info: SourceInfo, quest_fids: dict, variables: dict) -> list:
+    """What `info` wants set first: a lone `GetObjectiveCompleted/Displayed == 1` as (how, quest lower, objective),
+    `GetQuestVariable == N`, alone or the first of several N of one variable, as (VARIABLE, quest lower, variable
+    lower, N). `quest_fids` maps a quest's FormID to its EditorID; `variables`, (quest lower, index) to the
+    variable's name."""
+    found = []
+    for group in condition_groups(info):
+        cond, raw = group[0]
+        key, tests = variable_tests(group, quest_fids, variables)
+        if key and all(op == 0 for op, _value in tests):
+            found.append((VARIABLE, *key, tests[0][1]))
+        elif len(group) == 1 and cond[2] in OBJECTIVE_TESTS and _truth(cond) and cond[3] in quest_fids:
+            found.append((OBJECTIVE_TESTS[cond[2]], quest_fids[cond[3]].lower(),
+                          struct.unpack_from('<I', raw + bytes(24), 16)[0]))
     return found
 
 

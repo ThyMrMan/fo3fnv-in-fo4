@@ -124,7 +124,7 @@ check errors | FNV_DLC03WQ03 stage 105
 # stage 150 else talk: info 010071E5
 # stage 150 else talk: info 0100B407
 unless GetStageDone FNV_DLC03WQ03 150 == 1 | check run player.setav Charisma 11 | FNV_DLC03WQ03 stage 150: the route
-unless GetStageDone FNV_DLC03WQ03 150 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ03 stage 150: the route
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC03WQ03 stage 150: the route
 unless GetStageDone FNV_DLC03WQ03 150 == 1 | check run player.moveto {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
 unless GetStageDone FNV_DLC03WQ03 150 == 1 | check wait 5 | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
 unless GetStageDone FNV_DLC03WQ03 150 == 1 | check look {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III

@@ -43,7 +43,7 @@ check errors | FNV_DLC01FFLD stage 25
 # stage 50 else talk: info 0100A605
 # stage 50 else talk: info 0100A619
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless GetStage FNV_DLC01FFLD >= 20 | check run setstage FNV_DLC01FFLD 20 | FNV_DLC01FFLD stage 50: the route
-unless GetStageDone FNV_DLC01FFLD 50 == 1 | check run player.setav TES4Speech 100 | FNV_DLC01FFLD stage 50: the route
+unless GetStageDone FNV_DLC01FFLD 50 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01FFLD_billFound == 1 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless GetGlobalValue TES4QVar_DLC01FFLD_billFound == 1 | check run setpqv FNV_DLC01FFLD billFound 1 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless GetGlobalValue TES4QVar_DLC01FFLD_billFound == 1 | check run set TES4QVar_DLC01FFLD_billFound to 1 | FNV_DLC01FFLD stage 50: the route

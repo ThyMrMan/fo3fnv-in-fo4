@@ -282,6 +282,19 @@ def test_steer_walks_an_unexpected_greeting_to_the_wanted_prompt(monkeypatch):
     assert talks.picked == ['WHERE DO I SIGN UP?', 'WHAT GOES ON?', 'I WANT TO FIGHT.'] and not talks.again
 
 
+def test_steer_picks_a_used_guide_that_is_the_only_row(monkeypatch):
+    """Moira takes each finished chapter in turn, "I'm taking a break" the only answer to each.
+    See: docs/fork/fo4_test_layers_plan.md#lone-row
+    """
+    talks = Talks(monkeypatch, {'': ['ONE DONE.'], 'ONE DONE.': ['A BREAK.'], 'A BREAK.': ['TWO DONE.', 'BYE.']})
+    talks.lists['TWO DONE.'] = ['A BREAK.']
+    pick = talks.pick
+    talk.pick = lambda bridge, row, rows: (rows == ['A BREAK.'] and 'TWO DONE.' in talks.picked and talks.lists.update(
+        {'A BREAK.': ['THREE DONE.']}), pick(bridge, row, rows))[1]
+    talks.steer('20 0A1 Three done. >> One done. || Two done. || A break.')
+    assert talks.picked == ['ONE DONE.', 'A BREAK.', 'TWO DONE.', 'A BREAK.', 'THREE DONE.'] and not talks.again
+
+
 def test_steer_talks_again_after_a_goodbye_greeting(monkeypatch):
     """Gustavo only says "Welcome to Tenpenny Tower!": the next talk lists it."""
     talks = Talks(monkeypatch, {'': None, 'again': ['I CAN HELP.']})

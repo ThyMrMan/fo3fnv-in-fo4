@@ -95,6 +95,46 @@ def test_of_the_ways_as_short_the_one_needing_least_is_taken(monkeypatch):
     assert needs == [] and prompts == ['The rads. || The food.', 'It hurts.']
 
 
+def variable_test(op: int, value: float) -> bytes:
+    """CTDA `GetQuestVariable Q.done <op> value`, `op` its type byte."""
+    return struct.pack('<B3xfH2xIII', op, value, 79, 0x90, 17, 0)
+
+
+def reports(monkeypatch, *rows) -> R.Routes:
+    """Routes over lines (topic, raw conditions, choices, result), numbered from 1, of a quest Q with a `done`."""
+    source = routes(monkeypatch).source
+    source.infos.clear()
+    source.infos.update({fid: SourceInfo(fid, dial, 0, [decode_condition(raw) for raw in raws], choices, [],
+                                         raw=tuple(raws), result=result)
+                         for fid, (dial, raws, choices, result) in enumerate(rows, 1)})
+    source.prompts.update({fid: 'Line %d.' % fid for fid in source.infos})
+    source.variables = {('q', 17): 'done', ('q', 18): 'food'}
+    return R.Routes(source, 'export')
+
+
+def test_a_variable_a_line_on_the_way_sets_is_not_set_first(monkeypatch):
+    """MS03 34: the opener wants 2 and its result sets 3, which the report wants: only 2 is needed, though an opener
+    of another job, that needs its own variable, offers the report too; an opener that sets another number clashes.
+    See: docs/fork/fo4_test_layers_plan.md#set-on-the-way
+    """
+    food = struct.pack('<B3xfH2xIII', 0, 3.0, 79, 0x90, 18, 0)
+    found = reports(monkeypatch, (GREET, (), [PICK], ''), (PICK, (food,), [ASK], ''),
+                    (PICK, (variable_test(0, 2.0),), [ASK], 'Set Q.done to 3'),
+                    (PICK, (), [ASK], 'if x\nSet Q.done to 3\nendif\nSet Q.done to 4'),
+                    (ASK, (variable_test(0, 3.0),), [], ''))
+    _prompts, needs, path = found.way(found.source.infos[5], set())
+    assert [info.fid for info in path] == [1, 3, 5] and needs == [('variable', 'q', 'done', 2.0)]
+    assert found.clash([found.source.infos[i] for i in (1, 4, 5)]) == 1
+
+
+def test_the_first_of_the_numbers_a_line_takes_is_needed():
+    """`done == 1 OR done == 2`: 1; an OR with a range is no need."""
+    names = {0x90: 'Q'}, {('q', 17): 'done'}
+    either, above = (variable_test(1, 1.0), variable_test(0, 2.0)), (variable_test(1, 1.0), variable_test(0x40, 4.0))
+    lines = [SourceInfo(9, TOP, 0, [decode_condition(raw) for raw in raws], [], [], raw=raws) for raws in (either, above)]
+    assert [line_needs(line, *names) for line in lines] == [[('variable', 'q', 'done', 1.0)], []]
+
+
 def test_an_objective_is_set_by_a_setobjective_without_a_zero_flag():
     """`SetObjectiveCompleted VCG02 10 1` sets it, block and all; a 0 flag clears one."""
     text = 'Begin OnHitWith\r\nSetObjectiveCompleted VCG02 10 1\r\nSetObjectiveDisplayed VCG02 20 0\r\nEnd'
@@ -104,7 +144,7 @@ def test_an_objective_is_set_by_a_setobjective_without_a_zero_flag():
 
 def test_a_quest_variable_a_line_tests_is_a_need_set_by_its_set_lines():
     """Ringo's Powder Gangers line wants `GetQuestVariable VFreeformGoodsprings 17 == 1` (bKnowRingoHiding); Trudy's
-    `set VFreeformGoodsprings.bKnowRingoHiding to 1` sets it; the case checks the mirror global, else sets the script's property and the global."""
+    `set VFreeformGoodsprings.bKnowRingoHiding to 1` sets it. With no site to play, the case notes the mirror global unmet, then sets property and global."""
     raw = struct.pack('<B3xfH2xIII', 0, 1.0, 79, 0x90, 17, 0)
     info = SourceInfo(9, TOP, 0, [decode_condition(raw)], [], [], raw=(raw,))
     need = ('variable', 'q', 'bknowringohiding', 1.0)
@@ -114,7 +154,7 @@ def test_a_quest_variable_a_line_tests_is_a_need_set_by_its_set_lines():
     talk = dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'variable Q bKnowRingoHiding 1',
                                                                    'by': []}]))
     done = 'GetGlobalValue TES4QVar_Q_bKnowRingoHiding == 1'
-    assert S.need_steps([('talk', talk)]) == ['until 10 ' + done,
+    assert S.need_steps([('talk', talk)]) == ['unmet expect ' + done,
                                               'unless %s | check run setpqv FNV_Q bKnowRingoHiding 1' % done,
                                               'unless %s | check run set TES4QVar_Q_bKnowRingoHiding to 1' % done]
 
@@ -462,7 +502,7 @@ def test_a_variable_two_lines_want_apart_is_set_for_the_first():
     lines = [dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'variable Q AmataKilled %d' % n,
                                                                      'by': []}])) for n in (0, 1)]
     steps = S.need_steps([('talk', line) for line in lines])
-    assert steps == ['until 10 GetGlobalValue TES4QVar_Q_AmataKilled == 0',
+    assert steps == ['unmet expect GetGlobalValue TES4QVar_Q_AmataKilled == 0',
                      'unless GetGlobalValue TES4QVar_Q_AmataKilled == 0 | check run setpqv FNV_Q AmataKilled 0',
                      'unless GetGlobalValue TES4QVar_Q_AmataKilled == 0 | check run set TES4QVar_Q_AmataKilled to 0']
 

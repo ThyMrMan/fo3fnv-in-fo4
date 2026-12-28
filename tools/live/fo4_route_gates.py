@@ -1,13 +1,14 @@
 """What a layer 2 route's lines and script branches test beyond the objectives and variables a site sets.
 
 A gate is one lone test as plan data: a quest's stage (`stage`, `done`), an item the player carries (`item`), a
-skill (`skill`; a speech challenge counts as Speech 100), a quest variable at least at a number (`variable`; a body
-count lists the actors to kill, `kill`), the cell the player is in (`cell`). quest_plan stores them on each setter
-(Gates.of). set_up() is the case steps that make them hold; kept() is the stages of the route's own quest that may
+skill (`skill`; a speech challenge counts as Speech 1000), a quest variable at least at a number (`variable`; a body
+count lists the actors to kill, `kill`) and, in a range, at most at one (`most`), the cell the player is in (`cell`), a
+crippled limb (`limb`). quest_plan stores them on each setter (Gates.of). set_up() is the case steps that make them hold; kept() is the stages of the route's own quest that may
 be set when it runs, which tells the sweep when a stage excludes an earlier one and needs the start save again.
 
 See: docs/fork/fo4_test_layers_plan.md#stage-setup
 """
+import math
 import re
 import struct
 from pathlib import Path
@@ -17,14 +18,20 @@ from fo4_import.spike.conditions import ENGINE_FORMS, av_names
 from tools.dialog.ctda_dump import xedit_table
 from tools.live.fo4_setter_needs import CTDA_OPS, GAMES, OPS, TEST, branch, numbers_set, split_top, unwrap
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import CARRIED, PLAYER, coded_lines, lone_conditions
+from tools.validate.preflight.quest_source import CARRIED, PLAYER, coded_lines, condition_groups
 
 #: CTDA type flags: run on the target (old form), the comparison value is a global; run-on values: target, reference.
 ON_TARGET, USE_GLOBAL, RUN_TARGET, RUN_REFERENCE = 0x02, 0x04, 1, 2
 #: Where SPECIAL and the skills sit in FO3's and FNV's actor value lists: the values a test may raise.
 SPECIAL, SKILLS = slice(5, 12), slice(32, 46)
+#: Where the limbs' conditions sit there; a sound limb's condition.
+LIMBS, SOUND = range(25, 31), 100
+#: The gates of which one of an OR's is enough to set.
+ANY_OF = ('item', 'limb')
 #: What a challenge or a test against a global (FO3's tagged lines) is given: a skill's most, SPECIAL's.
 MOST_SKILL, MOST_SPECIAL = 100, 10
+#: The Speech that wins every challenge, the highest threshold the roll writes (speech_chance_falloutnv).
+WINNING_SPEECH = 1000
 #: A record's FormID and EditorID in an export file.
 NAMED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$(?:(?!---RECORD_END).)*?^EditorID=(\w+)', re.M | re.S)
 #: An export header's masters, in load order.
@@ -111,9 +118,15 @@ class Gates:
         return [gate for i, gate in enumerate(found) if gate and gate not in found[:i]]
 
     def line(self, info) -> list:
-        """The gates of one line: its speech challenge, its conditions no OR joins."""
-        lone = [self.tested(cond, raw + bytes(28)) for cond, raw in lone_conditions(info)]
-        return [{'test': 'skill', 'name': skill('Speech'), 'least': MOST_SKILL}] * bool(info.challenge) + lone
+        """The gates of one line: its speech challenge, its conditions no OR joins (a `most` only beside the variable's
+        own least: a range), and the first of an OR of items or of limbs, any of which will do.
+        See: docs/fork/fo4_test_layers_plan.md#any-of
+        """
+        groups = [[self.tested(cond, raw + bytes(28)) for cond, raw in group] for group in condition_groups(info)]
+        found = [group[0] for group in groups if len(group) == 1 or all(g.get('test') in ANY_OF for g in group)]
+        ranged = {(gate['quest'], gate['name']) for gate in found if gate.get('test') == 'variable'}
+        found = [gate for gate in found if gate.get('test') != 'most' or (gate['quest'], gate['name']) in ranged]
+        return [{'test': 'skill', 'name': skill('Speech'), 'least': WINNING_SPEECH}] * bool(info.challenge) + found
 
     def resulted(self, text: str, raw: str) -> list:
         """The variable gates of the `if`s around line `raw` of a line's result `text`, without those on a variable
@@ -134,6 +147,9 @@ class Gates:
         name, op, value = self.funcs.name(cond[2]).lower(), CTDA_OPS[min(cond[0] >> 5, 5)], cond[1]
         second, run_on, ref = struct.unpack_from('<III', raw, 16)
         player = cond[0] & ON_TARGET or run_on == RUN_TARGET or run_on == RUN_REFERENCE and ref in PLAYER
+        if name == 'getactorvalue' and player and cond[3] in LIMBS:
+            crippled = OPS[op](0, value) and not OPS[op](SOUND, value)
+            return {'test': 'limb', 'name': skill(self.values[cond[3]].replace(' ', ''))} if crippled else {}
         if name == 'getactorvalue' and player and cond[3] < len(self.values):
             most = MOST_SPECIAL if cond[3] < SPECIAL.stop else MOST_SKILL
             return self.skilled(self.values[cond[3]].replace(' ', ''), op, most if cond[0] & USE_GLOBAL else value)
@@ -142,9 +158,12 @@ class Gates:
         if name == 'getitemcount' and player:
             return self.item(cond[3], op, value)
         quest = self.source.quest_fids.get(cond[3], '')
-        if name == 'getquestvariable' and op in ('>=', '>') and least(op, value):
-            variable = self.source.variables.get((quest.lower(), second), '')
-            return self.variable(quest, variable, least(op, value)) if variable else {}
+        variable = self.source.variables.get((quest.lower(), second), '') if name == 'getquestvariable' else ''
+        if variable and op in ('<=', '<'):
+            most = math.floor(value) if op == '<=' else math.ceil(value) - 1
+            return {'test': 'most', 'quest': quest, 'name': variable, 'most': most}
+        if variable and op in ('>=', '>') and least(op, value):
+            return self.variable(quest, variable, least(op, value))
         return self.staged(name, quest, second, op, value)
 
     def scripted(self, part: str) -> dict:
@@ -214,7 +233,7 @@ def kill_steps(game: str, refs: list) -> list:
 
 
 def raising(game: str, gate: dict) -> tuple:
-    """(the condition that `gate` holds, the steps making it) for a stage, item or variable gate: a body count's
+    """(the condition that `gate` holds, the steps making it) for a stage, item, variable or most gate: a body count's
     kills first, each skipped once its target is dead, then the console's set.
     See: docs/fork/fo4_test_layers_plan.md#body-counts
     """
@@ -228,6 +247,9 @@ def raising(game: str, gate: dict) -> tuple:
                  for fid in gate.get('kill', ()) for step in kill_steps(game, [fid])]
         return ('GetGlobalValue %s >= %d' % (MIRROR % (gate['quest'], gate['name']), gate['least']),
                 kills + ['run ' + line for line in set_variable(gate['quest'], gate['name'], gate['least'])])
+    if gate['test'] == 'most':
+        return ('GetGlobalValue %s <= %d' % (MIRROR % (gate['quest'], gate['name']), gate['most']),
+                ['run ' + line for line in set_variable(gate['quest'], gate['name'], gate['most'])])
     held = 'GetStage %s >= %d' if gate['test'] == 'stage' else 'GetStageDone %s %d == 1'
     return held % (quest, gate['set']), ['run setstage %s %d' % (quest, gate['set'])]
 
@@ -235,7 +257,7 @@ def raising(game: str, gate: dict) -> tuple:
 def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = frozenset()) -> list:
     """The steps making `gates` hold before a route of quest `own` runs for its `stage`: each skipped when it holds,
     one GetStage per quest (the first), an own stage only when earlier than `stage`, no stage of the quests `later`
-    (lower; a chain plays them after this one), each skill at its most."""
+    (lower; a chain plays them after this one), each skill at its most, each `limb` crippled (healed() after)."""
     steps, staged, skills = {}, set(later), {}
     for gate in gates:
         if gate['test'] == 'skill':
@@ -246,11 +268,18 @@ def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = fr
                     or gate['test'] == 'stage' and quest in staged):
                 continue
             staged |= {quest} if gate['test'] == 'stage' else set()
-        if gate['test'] not in ('skill', 'cell'):
+        if gate['test'] == 'limb':
+            steps.update(dict.fromkeys(healed([gate]) + ['run player.damageav %s %d' % (gate['name'], SOUND)]))
+        elif gate['test'] not in ('skill', 'cell'):
             held, lines = raising(game, gate)
             steps.update(dict.fromkeys('unless %s | %s' % (held, line if line.startswith('unless ') else 'check ' + line)
                                        for line in lines))
     return list(steps) + ['run player.setav %s %d' % pair for pair in skills.items()]
+
+
+def healed(gates: list) -> list:
+    """The steps healing the limbs set_up() crippled for `gates`."""
+    return ['run player.restoreav %s %d' % (gate['name'], SOUND) for gate in gates if gate['test'] == 'limb']
 
 
 def allowed(gate: dict, done: set) -> bool:

@@ -6,7 +6,7 @@ check until 10 GetQuestRunning FNV_DLC04FF03 == 1 | FNV_DLC04FF03 start
 check errors | FNV_DLC04FF03 start
 # stage 15 route talk: info 0100AFD7
 unless GetStageDone FNV_DLC04FF03 15 == 1 | check run player.setav TES4Medicine 62 | FNV_DLC04FF03 stage 15: the route
-unless GetStageDone FNV_DLC04FF03 15 == 1 | check run player.setav TES4Speech 100 | FNV_DLC04FF03 stage 15: the route
+unless GetStageDone FNV_DLC04FF03 15 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC04FF03 stage 15: the route
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check run player.moveto {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 15: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check wait 5 | FNV_DLC04FF03 stage 15: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check look {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 15: talk 1 with Marguerite
@@ -43,7 +43,7 @@ unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batteriesDone >= 1 | check run setpqv FNV_DLC04FF03a batteriesDone 1 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batteriesDone >= 1 | check run set TES4QVar_DLC04FF03a_batteriesDone to 1 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check run player.setav TES4Medicine 62 | FNV_DLC04FF03 stage 90: the route
-unless GetStageDone FNV_DLC04FF03 90 == 1 | check run player.setav TES4Speech 100 | FNV_DLC04FF03 stage 90: the route
+unless GetStageDone FNV_DLC04FF03 90 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check run player.moveto {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 90: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check wait 5 | FNV_DLC04FF03 stage 90: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check look {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 90: talk 1 with Marguerite

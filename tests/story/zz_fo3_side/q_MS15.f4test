@@ -8,7 +8,7 @@ unless GetQuestRunning FNV_MS15 == 1 | run startquest FNV_MS15
 check until 10 GetQuestRunning FNV_MS15 == 1 | FNV_MS15 start
 check errors | FNV_MS15 start
 # stage 10 route talk: info 0001D5C5
-unless GetStageDone FNV_MS15 10 == 1 | check run player.setav TES4Speech 100 | FNV_MS15 stage 10: the route
+unless GetStageDone FNV_MS15 10 == 1 | check run player.setav TES4Speech 1000 | FNV_MS15 stage 10: the route
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check wait 5 | FNV_MS15 stage 10: talk 1 with Abraham Washington
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
@@ -68,7 +68,7 @@ check errors | FNV_MS15 stage 60
 # stage 100 else talk: info 0006F766
 # stage 100 else talk: info 00089B26
 unless GetStageDone FNV_MS15 100 == 1 | unless GetStage FNV_MS15 >= 40 | check run setstage FNV_MS15 40 | FNV_MS15 stage 100: the route
-unless GetStageDone FNV_MS15 100 == 1 | check run player.setav TES4Speech 100 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | check run player.setav TES4Speech 1000 | FNV_MS15 stage 100: the route
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check run player.moveto {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check wait 5 | FNV_MS15 stage 100: talk 1 with Sydney
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check look {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney

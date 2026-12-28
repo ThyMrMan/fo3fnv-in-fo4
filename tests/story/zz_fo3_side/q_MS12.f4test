@@ -10,7 +10,7 @@ check errors | FNV_MS12 start
 # stage 10 route talk: info 000202F4
 # stage 10 else talk: info 000202FA
 # stage 10 else talk: info 000202ED
-unless GetStageDone FNV_MS12 10 == 1 | check run player.setav TES4Speech 100 | FNV_MS12 stage 10: the route
+unless GetStageDone FNV_MS12 10 == 1 | check run player.setav TES4Speech 1000 | FNV_MS12 stage 10: the route
 unless GetStageDone FNV_MS12 10 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check wait 5 | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo

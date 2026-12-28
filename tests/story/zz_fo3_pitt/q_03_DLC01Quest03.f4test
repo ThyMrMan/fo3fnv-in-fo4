@@ -164,7 +164,7 @@ check errors | FNV_DLC01Quest03 stage 95
 # stage 100 route talk: info 0100374E
 # stage 100 else talk: info 01006B0F
 # stage 100 else kill: object script DC01WernerSCRIPT
-unless GetStageDone FNV_DLC01Quest03 100 == 1 | check run player.setav TES4Speech 100 | FNV_DLC01Quest03 stage 100: the route
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC01Quest03 stage 100: the route
 unless GetStageDone FNV_DLC01Quest03 100 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest03 100 == 1 | check wait 5 | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest03 100 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher

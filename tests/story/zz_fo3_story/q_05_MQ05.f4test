@@ -255,7 +255,7 @@ unless GetStageDone FNV_MQ05 100 == 1 | unless GetStage FNV_MQ05 >= 90 | check r
 unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run setpqv FNV_MQ05 GarzaSit 1 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run set TES4QVar_MQ05_GarzaSit to 1 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | unless player.GetItemCount {Fallout3.esm:00015163} >= 3 | check run player.additem {Fallout3.esm:00015163} 3 | FNV_MQ05 stage 100: the route
-unless GetStageDone FNV_MQ05 100 == 1 | check run player.setav TES4Speech 100 | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | check run player.moveto {Fallout3.esm:0001E764} | FNV_MQ05 stage 100: talk 1 with Garza
 unless GetStageDone FNV_MQ05 100 == 1 | check wait 5 | FNV_MQ05 stage 100: talk 1 with Garza
 unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:0001E764} | FNV_MQ05 stage 100: talk 1 with Garza

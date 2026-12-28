@@ -79,7 +79,7 @@ check errors | FNV_MS17 stages set again
 # stage 150 else talk: info 000AC3E8
 # stage 150 else talk: info 00027946
 unless GetStageDone FNV_MS17 150 == 1 | unless player.GetItemCount {Fallout3.esm:000033FF} >= 1 | check run player.additem {Fallout3.esm:000033FF} 1 | FNV_MS17 stage 150: the route
-unless GetStageDone FNV_MS17 150 == 1 | check run player.setav TES4Speech 100 | FNV_MS17 stage 150: the route
+unless GetStageDone FNV_MS17 150 == 1 | check run player.setav TES4Speech 1000 | FNV_MS17 stage 150: the route
 unless GetStageDone FNV_MS17 150 == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal
 unless GetStageDone FNV_MS17 150 == 1 | check wait 5 | FNV_MS17 stage 150: talk 1 with Ahzrukhal
 unless GetStageDone FNV_MS17 150 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal

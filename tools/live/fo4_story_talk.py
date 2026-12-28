@@ -342,9 +342,10 @@ def rows_now(bridge: Bridge) -> tuple:
 
 def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
     """`[seconds] <ref> <wanted || ...> >> <guides || ...>`: picks a wanted prompt once one is listed, else the first
-    listed guide (nearest first), each once a talk, until a wanted one is picked; a talk that ends before that is
-    opened again (`again(ref)`, TALK_AGAIN times), the guide picked last now tried last. The seconds count, as `choose`'s, from each list shown. With NOTHING
-    wanted too, an ended talk or a list offering none is fine.
+    listed guide (nearest first), each once a talk unless it is the only row, until a wanted one is picked; a talk
+    that ends before that is opened again (`again(ref)`, TALK_AGAIN times), the guide picked last now tried last. The
+    seconds count, as `choose`'s, from each list shown. With NOTHING wanted too, an ended talk or a list offering
+    none is fine.
     See: docs/fork/fo4_test_layers_plan.md#steer
     """
     seconds, text = timed(rest)
@@ -357,7 +358,7 @@ def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
         each()
         now, (rows, is_open) = time.time(), rows_now(bridge)
         seen = now if is_open else seen
-        row, words = next_pick(rows, goals, guides)
+        row, words = next_pick(rows, goals, every if len(rows) == 1 else guides)
         if row >= 0 and pick(bridge, row - int(read(bridge, ROWS + '.top')), rows):
             if words in goals:
                 return

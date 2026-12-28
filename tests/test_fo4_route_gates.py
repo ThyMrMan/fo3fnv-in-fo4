@@ -50,9 +50,37 @@ def test_a_lines_lone_tests_are_gates(gates):
     found = gates.line(line(ctda(0x60, 150.0, STAGE, 0x91), ctda(0x60, 1.0, ITEM, 0x33FF, 0, 1),
                             ctda(0x64, 0.0, VALUE, SPEECH, 0, 1), own, *either, challenge=3))
     assert [gate for gate in found if gate] == [
-        {'test': 'skill', 'name': 'TES4Speech', 'least': 100},
+        {'test': 'skill', 'name': 'TES4Speech', 'least': 1000},
         {'test': 'stage', 'quest': 'CG04', 'op': '>=', 'value': 150.0, 'set': 200},
         {'test': 'item', 'base': '000033FF', 'least': 1}, {'test': 'skill', 'name': 'TES4Speech', 'least': 100}]
+
+
+def test_of_items_or_limbs_joined_by_or_the_first_is_a_gate(gates):
+    """Moira's mine and broken limb: the first is given, crippled before the talk and healed after.
+    See: docs/fork/fo4_test_layers_plan.md#any-of
+    """
+    mines = ctda(0x61, 1.0, ITEM, 0x33FF, 0, 1), ctda(0x60, 1.0, ITEM, 0x33FF, 0, 1)
+    limbs = ctda(0x01, 0.0, VALUE, 25, 0, 1), ctda(0x00, 0.0, VALUE, 26, 0, 1)
+    found = [gate for gate in gates.line(line(*mines, *limbs)) if gate]
+    assert found == [{'test': 'item', 'base': '000033FF', 'least': 1}, {'test': 'limb', 'name': 'PerceptionCondition'}]
+    assert G.set_up('Fallout3.esm', found[1:], 'MS03', 60) == ['run player.restoreav PerceptionCondition 100',
+                                                               'run player.damageav PerceptionCondition 100']
+    assert G.healed(found) == ['run player.restoreav PerceptionCondition 100']
+
+
+def test_a_variables_range_is_met_from_both_sides(gates):
+    """Moira's archives, once the catalogue's report left MS03c3 at 4: the line takes 1 to 3; `< 4` alone is no gate.
+    See: docs/fork/fo4_test_layers_plan.md#range
+    """
+    gates.source.variables[('ms16', 7)] = 'c3'
+    low, high = ctda(0x60, 1.0, 79, 0x90, 7), ctda(0x80, 4.0, 79, 0x90, 7)
+    found = gates.line(line(low, high))
+    assert found == [{'test': 'variable', 'quest': 'MS16', 'name': 'c3', 'least': 1},
+                     {'test': 'most', 'quest': 'MS16', 'name': 'c3', 'most': 3}]
+    assert [gate for gate in gates.line(line(high)) if gate] == []
+    lower = 'unless GetGlobalValue TES4QVar_MS16_c3 <= 3 | check run '
+    assert G.set_up('Fallout3.esm', found[1:], 'MS16', 94) == [lower + 'setpqv FNV_MS16 c3 3',
+                                                               lower + 'set TES4QVar_MS16_c3 to 3']
 
 
 def test_a_scripts_branch_gives_its_gates(gates):

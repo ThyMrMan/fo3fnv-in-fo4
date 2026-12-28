@@ -26,7 +26,7 @@ check errors | FNV_DLC03WQ02 stage 10
 # stage 20 route talk: info 010056EE
 # stage 20 else talk: info 010056E6
 # stage 20 else talk: info 010056D3
-unless GetStageDone FNV_DLC03WQ02 20 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run setpqv FNV_DLC03WQ02 receivedAquaCura 1 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run set TES4QVar_DLC03WQ02_receivedAquaCura to 1 | FNV_DLC03WQ02 stage 20: the route

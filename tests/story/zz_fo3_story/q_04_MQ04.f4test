@@ -41,7 +41,7 @@ check errors | FNV_MQ04 stage 10
 # stage 15 else talk: info 00025A08
 # stage 15 else talk: info 00025A07
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetStageDone FNV_MQ03 60 == 1 | check run setstage FNV_MQ03 60 | FNV_MQ04 stage 15: the route
-unless GetStageDone FNV_MQ04 15 == 1 | check run player.setav TES4Speech 100 | FNV_MQ04 stage 15: the route
+unless GetStageDone FNV_MQ04 15 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check wait 5 | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
@@ -69,7 +69,7 @@ check errors | FNV_MQ04 stage 15
 # stage 20 else talk: info 00025A06
 # stage 20 else talk: info 00025A0A
 unless GetStageDone FNV_MQ04 20 == 1 | unless GetStage FNV_MQ04 >= 15 | check run setstage FNV_MQ04 15 | FNV_MQ04 stage 20: the route
-unless GetStageDone FNV_MQ04 20 == 1 | check run player.setav TES4Speech 100 | FNV_MQ04 stage 20: the route
+unless GetStageDone FNV_MQ04 20 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ04 stage 20: the route
 unless GetStageDone FNV_MQ04 20 == 1 | check run player.moveto {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check wait 5 | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check look {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum

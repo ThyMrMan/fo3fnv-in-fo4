@@ -114,6 +114,18 @@ def test_an_until_waits_at_the_run_speed_and_restores_it(monkeypatch, speed, sen
     assert lines == sent
 
 
+@pytest.mark.parametrize('up, polls', [(0, 3), (5, 8), (1000, 3 + C.BOX_GRACE)])
+def test_an_until_does_not_count_the_time_a_box_was_up(monkeypatch, up, polls):
+    """A 3 s wait polls 3 times, 5 more for a box up 5 s, and gives up BOX_GRACE s after its end on one never closed."""
+    now, looks = [100.0], []
+    monkeypatch.setattr(C.time, 'time', lambda: now[0])
+    monkeypatch.setattr(C.time, 'sleep', lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(C, 'query', lambda bridge, text: 0.0)
+    with pytest.raises(C.CaseFailed):
+        C.until(None, '3 GetStageDone FNV_Q 20 == 1', lambda: looks.append(1) or len(looks) <= up)
+    assert len(looks) == polls
+
+
 @pytest.mark.parametrize('printed, value', [('GetStage >> 30.00', 30.0), ('Lucas Simms is in combat', 1.0),
                                             ('Lucas Simms is not in combat', 0.0)])
 def test_a_query_reads_a_value_or_the_combat_sentence(monkeypatch, printed, value):
