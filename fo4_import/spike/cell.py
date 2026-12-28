@@ -51,7 +51,7 @@ from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
 from fo4_import.spike.crafting import Crafting
 from fo4_import.spike.glow_cards import kept_imposters, unshadowed_bases
-from fo4_import.spike.light_roles import ShadowLights
+from fo4_import.spike.light_roles import ShadowLights, fill_flag
 from fo4_import.spike.imposter_gate import ImposterGate
 from fo4_import.spike import character, facegen, new_game, quest_item_releases, replacements
 from fo4_import.spike.attach import ObjectScripts
@@ -233,13 +233,14 @@ def light_data(rec: dict) -> tuple:
     A flickering light takes vanilla's most common flicker (31 of 182) with
     FNV's flicker movement, a pulsing one its period and intensity without
     movement; a slow one twice the period, as FNV halves its flicker clock.
+    A fill light also gets fill_flag's mark.
     See: docs/fork/fo4_pipeline.md#lights
     """
     fnv = int(rec['DATA.Flags'])
     period = FLICKER[0] * (2 if fnv & SLOW_LIGHT else 1)
     flicker = ((period, *FLICKER[1:]) if fnv & MOVING_LIGHT else (period, FLICKER[1], 0.0) if fnv & PULSING_LIGHT
                else STEADY)
-    return (int(rec['DATA.Radius']), tuple(int(rec[f'DATA.Color.{c}']) for c in 'RGB'), light_flags(fnv),
+    return (int(rec['DATA.Radius']), tuple(int(rec[f'DATA.Color.{c}']) for c in 'RGB'), light_flags(fnv) | fill_flag(rec),
             float(rec.get('DATA.FalloffExponent', 1.0)), float(rec.get('DATA.FOV', 90.0)), flicker)
 
 

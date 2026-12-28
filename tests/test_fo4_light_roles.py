@@ -1,4 +1,4 @@
-"""Key lights cast shadows: the copy's flags and name, and the per-cell cap by radius.
+"""Key lights cast shadows (the copy's flags and name, the per-cell cap by radius); fill lights are marked.
 
 See: docs/fork/fo4_look.md#route-lights
 """
@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import light_roles as LR
 from fo4_import.spike import records as R
+from fo4_import.spike.cell import light_data
 from record_convert.base.plugin_reader import subrecords
 
 
@@ -15,6 +16,20 @@ def test_key_is_a_word_of_the_editor_id():
     """Key as its own word in any case; a word merely containing it is not."""
     assert LR.is_key('VaultLightKeyCool') and LR.is_key('key_warm') and LR.is_key('NVKeyLight')
     assert not LR.is_key('VaultLightFill') and not LR.is_key('MonkeyLamp')
+
+
+def test_fill_and_ambient_lights_are_non_specular():
+    """Fill and Amb lights with no mesh carry the flag beside their own; Key, Kicker and spark effects don't."""
+    rec = {'DATA.Radius': '256', 'DATA.Flags': '8', **{f'DATA.Color.{c}': '255' for c in 'RGB'}}
+
+    def flags(edid, **more):
+        """The FO4 flags of FNV light `edid`."""
+        return light_data({**rec, 'EditorID': edid, **more})[2]
+    for edid in ('OfficeLightFillWarm', 'VaultAmb', 'OffAmbi', 'NVAmbientBlue'):
+        assert flags(edid) == 0x1 | 0x8 | 0x8000, edid
+    for edid in ('VaultLightKeyCool', 'CaveLightKickerWarm', 'AmbushLamp', 'RefillStation'):
+        assert flags(edid) == 0x1 | 0x8, edid
+    assert flags('FXLightElectricArc01Fill', **{'Model.MODL': 'Lights\\FXLightElectricArc01.NIF'}) == 0x1 | 0x8
 
 
 def test_the_shadow_copy_casts_an_omni_shadow_and_keeps_the_rest():

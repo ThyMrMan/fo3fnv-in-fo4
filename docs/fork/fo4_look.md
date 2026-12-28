@@ -305,6 +305,31 @@ materials are read when a cell loads.
        XLIG. Doc's globes have FNV emissive white but convert with
        emissive black, so the globe outside the flicker sequence stays
        dark.
+   - <a id="fill-marker"></a>**Fills are marked as fills (not built, not
+     played).** A light with a word Fill, Amb, Ambi or Ambient in its
+     EditorID, and no mesh of its own, is Non Specular (LIGH DATA 0x8000):
+     it lights a surface but puts no shine on it (`light_roles.fill_flag`).
+     - **Vanilla:** 15,145 of 39,211 placed lights with no role in their
+       name and no mesh carry it, 459 of 941 Amb lights, 661 of 1,989
+       Bounce lights; 39% in all.
+     - **Ours, of all placed lights:** FalloutNV 3,533 of 8,047 (44%),
+       Fallout3 6,578 of 11,777 (56%), DeadMoney 249 of 797 (31%),
+       PointLookout 285 of 758 (38%). None had it before.
+     - **Left alone:** Kickers, which are there for the shine (469 of 761
+       in FalloutNV and all 539 in Fallout3 are brighter than 2); Key
+       lights; and the electric arcs named Fill, which are visible sparks.
+     - **Why:** path tracing makes its own bounced light, so a fake one
+       comes on top. [Fallout 4 RTX](https://github.com/Kim2091/Fallout-4-RTX)
+       (58244ef, read, not run) leaves a marked light out while a real one
+       is near. By its rule that is 1,240 of FalloutNV's 7,414 interior
+       lights (17%) and 1,384 of Fallout3's 11,737 (12%), against 40% in
+       vanilla: ours stand farther from a real light. Its setting
+       `FillLights=2` leaves out every marked light.
+     - The mark is on the base light, so it also reaches a fill that is a
+       lamp's only light: 61 of 188 [fixture lights](#fixture-lights) in
+       FalloutNV, 134 of 192 in Fallout3. The path tracer keeps such a light
+       unless a real one is near.
+     - The Classic Look plugin does not take the mark off again.
    - **Later, separately:** FO4's fire add-on effects for FNV's flame
      cards and particles. Lamps with no light of their own have
      [their own plugin](#fixture-lights); vending machines and other glowing
