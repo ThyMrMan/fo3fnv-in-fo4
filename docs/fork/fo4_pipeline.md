@@ -7304,6 +7304,21 @@ On Fallout 4 the stamp (`_StampTalker`, split out of `LineBegan`) is now
 Skyrim side keeps the two halves. Measured: with it, Mrs. Palmer's case passes
 (menu, `Yes, ma'am.`, stage 20), and the gate holds through Butch's talk.
 
+### <a id="line-stops-its-quest"></a>A line that stops its own quest (2026-12-28)
+
+A line of another quest than its scene's tests that quest running
+(`Conversations._running`). A line with several responses and a result script
+is split into parts, and the test was on every part, though a later part takes
+none of the line's own conditions. Butch Overhaul's hire line (01005E89) runs
+`StopQuest DMButchOverhaul` as it begins, as in FO3: its second part could
+then not play, so the talk hung with the menu open, the end script never ran,
+the player got no perk and Butch stayed behind (laptop run). FO3 and FNV test
+a line's conditions only as it is picked. Only the first part tests the quest
+now. Lines that stop their own quest as they begin, with several responses, in
+the exports: Fallout 3 6 (hiring Butch, Charon and Clover: 0007FBFD, 0002FEE0,
+0007FBFE, 000370C4, 00096E5F, 00096E60), Butch Overhaul 3, the Unofficial
+Fallout 3 Patch 2, New Vegas and every DLC 0.
+
 ### <a id="greeting-waits"></a>A greeting waits for another actor's talk (2026-11-18, story cases on the test laptop)
 
 Every converted conversation shares one Speaker alias, alias 0 of the quest

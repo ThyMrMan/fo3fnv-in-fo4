@@ -651,8 +651,10 @@ class Conversations:
         return self.hub.quests[quest][0] if quest != self.quest['FormID'].upper() and quest in self.hub.quests else 0
 
     def _running(self, rec: dict) -> bytes:
-        """GetQuestRunning on FNV line `rec`'s Hub quest, if not this one."""
-        quest = self._hub_quest(rec)
+        """GetQuestRunning on `rec`'s Hub quest, if not this one and its first PART.
+        See: docs/fork/fo4_pipeline.md#line-stops-its-quest
+        """
+        quest = self._hub_quest(rec) if rec.get(PART, 1) == 1 else 0
         return R.pack_ctda(0, 1.0, QUEST_RUNNING, quest) if quest else b''
 
     def _gate(self, dial: str) -> bytes:

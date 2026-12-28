@@ -48,10 +48,10 @@ check talk 60 {Fallout3.esm:02A4E8} Butch | Butch Overhaul Butch talks for the f
 check choose 40 Help? What kind of help? | Butch Overhaul control: the quest's own answers are listed
 check bye | Butch Overhaul the first talk ends
 wait 3
-# The mod's talk, whose last answer hires him.
+# The mod's talk, whose last answer hires him. His answers before that have no script, so `hear` never sees them: the next
+# option listed is the proof.
 check talk 60 {Fallout3.esm:02A4E8} Butch | Butch Overhaul Butch talks
 check choose 40 Can I ask you something? | Butch Overhaul the mod's topic is listed
-check hear 30 Butch 010022A7 | Butch Overhaul he answers it
 check choose 40 Remind me how exactly you feel about leaving 101 | Butch Overhaul the talk goes on
 check choose 60 Why not ditch the vault right now? | Butch Overhaul the talk goes on
 check choose 60 I'd definitely feel safer with someone I know | Butch Overhaul the last choice is listed

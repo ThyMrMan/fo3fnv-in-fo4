@@ -200,6 +200,18 @@ def test_errors_charge_our_frames_and_ignore_vanilla(tmp_path, monkeypatch):
     S.errors(game, '0')
 
 
+def test_a_property_a_mods_script_no_longer_has_is_no_error(tmp_path, monkeypatch):
+    """Goodies' copy of a New Vegas quest script lacks a property the game's record still fills."""
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    game, log = game_with_log(tmp_path)
+    line = ('[12/28/2026 - 02:22:36PM] warning: Property GameDaysPassed on script FALLOUTNV_VMQ03aTimerSCRIPT attached '
+            'to FNV_VMQ03aTimer (081446AF) cannot be initialized because %s\n')
+    log.write_text(line % 'the script no longer contains that property', encoding='utf-8')
+    S.errors(game, '0')
+    log.write_text(log.read_text(encoding='utf-8') * 2, encoding='utf-8')
+    assert [key.split('|')[0] for key in S.sweep_of(game).errors.causes(S.CONVERTED)] == ['stale']
+
+
 def test_check_keeps_a_failure_and_report_lists_it(tmp_path, monkeypatch):
     """A failed check is kept and the case goes on; `report` fails naming its note, step and why."""
     game, _log = game_with_log(tmp_path)
