@@ -335,7 +335,11 @@ class Items:
 
     def _form_list(self, rec: dict) -> 'int | None':
         """A form list of the entries the build makes (_entry; one FNV leaves empty, for scripts to fill, is made
-        empty); each other entry counted by type; None, counted, when every entry is dropped."""
+        empty); each other entry counted by type; None, counted, when every entry is dropped. An entry's script
+        naming the list reads its FormID.
+        See: docs/fork/fo4_pipeline.md#item-own-script
+        """
+        self.writing(int(rec['FormID'], 16), self.builder.fnv_id(rec['FormID']))
         listed = [int(rec[f'LNAM[{i}]'], 16) for i in range(_count(rec, 'LNAM'))]
         made = [(fid, self._entry(fid)) for fid in listed]
         for fid in (fid for fid, entry in made if entry is None):

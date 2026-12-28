@@ -5522,6 +5522,15 @@ prototype medic power armor. `Items.item` marks an item None while making
 it, so its own script's fill read None. `Items.writing` now gives it the
 FormID it is being written as before its script fills (equipment's
 `SITES` hash, the items' `fnv_id`).
+A form list is the same case one step on (2026-12-28, not built). Each
+faction outfit's `OnUnequip` asks whether the player still wears anything of
+its `FactionGearNV*` list, which holds the outfit itself. Making the outfit
+made the list, whose other outfits then asked for the list still being made
+and got None: 28 of FalloutNV.esm's 36 outfits lacked at least their own
+faction's list. `IsEquipped(None)` is false, so changing from one outfit of a
+faction to another dropped the disguise. `Items._form_list` now marks the list
+before its entries. A weapon whose script runs on what it hits is marked too:
+the Mean Sonofabitch's knockdown asks who carries `WeapSuperSledgeMeanie`.
 
 <a id="neck-items"></a>**Neck items (2026-11-19, not played).** FO3's slave
 collar (biped Choker, skinned to `Bip01 Neck1` alone) was never built: no

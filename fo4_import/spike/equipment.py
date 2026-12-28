@@ -403,10 +403,12 @@ class Equipment:
         script, which its enchantment runs (_hit_effect).
         See: docs/fork/fo4_pipeline.md#disguises
         """
-        if self._on_hit(rec) or not rec.get('SCRI'):
+        if not rec.get('SCRI'):
             return []
         fnv = int(rec['FormID'], 16)
         self.builder.items.writing(fnv, self.builder.writer.derive_formid(SITES[rec['Signature']], fnv))
+        if self._on_hit(rec):
+            return []
         vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16))
         return [(b'VMAD', vmad)] if vmad else []
 
