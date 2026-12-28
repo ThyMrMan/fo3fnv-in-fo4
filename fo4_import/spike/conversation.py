@@ -577,16 +577,19 @@ class Conversations:
                  or self.say.left_out(rec, self.form_map)]
         fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else (
             theirs or 0)
-        infos = [info for info in (self._answer(rec, dial, menu, f'answer{start}') for rec in lines) if info]
+        infos = [info for info in (self._answer(rec, dial, menu, start) for rec in lines) if info]
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
         edid += f'_{sum(isinstance(k, tuple) and k[0] == dial for k in self.hub.answers)}' if own else ''
         if lines:
             self.topics.append(pack_topic(R.pack_dial(fid, edid, self.fid, R.TOPIC_SCENE, len(infos)), fid, infos))
         return fid
 
-    def _answer(self, rec: dict, dial: str, menu: 'tuple | None', place: str) -> bytes:
-        """FNV line `rec` of topic `dial` as its answer in `menu` at `place`, its prompt led by its KNAM tag, with
-        what saying it counts (speech_checks.helpers); a numbered tag's check goes to say.checks."""
+    def _answer(self, rec: dict, dial: str, menu: 'tuple | None', start: str) -> bytes:
+        """FNV line `rec` of topic `dial` as its answer in `menu`, its prompt led by its KNAM tag, with what saying
+        it counts (speech_checks.helpers); a numbered tag's check goes to say.checks. Keyed by the line and `start`,
+        a line the plugin moved here (say.moved) by the topic too, as its master's own is another topic's answer."""
+        moved = rec['FormID'].upper() in self.say.moved and not rec.get(SHARED)
+        place = f'answer {dial}{start}' if moved else f'answer{start}'
         tag = self.say.tags.of(checked(rec))
         info = self._line(rec, None, place=place, prompt=tagged(self._prompt(rec, dial), tag),
                           helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once), menu=menu)

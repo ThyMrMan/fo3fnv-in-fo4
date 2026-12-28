@@ -895,10 +895,14 @@ the last master has) and as the mod does.
   (`LineEdits._retested`), not only those it holds itself. A DLC does this too
   (Old World Blues on `GenericFeralGhoul`), so a mod compares with the quest
   as the last master has it.
-- **A line moved to another topic** is said there by an INFO of the mod's own,
+- <a id="moved-lines"></a>**A line moved to another topic** is said there by an INFO of the mod's own,
   so the master's INFO at the old place gets the never-passing condition. It
   stays where the mod's build still says it, and wherever the new place's
-  line could not be made.
+  line could not be made. An answer is keyed by its line alone, so a moved one
+  adds its new topic to the key (`moved_lines`). Without that it got the
+  master's id back and went to the old topic again: 7 of the 19 lines the
+  Unofficial Fallout 3 Patch moves, which left its two new Republic of Dave
+  election topics (`06003ACC`, `06003ACD`) with no answer, and 1 in YUP.
 - The mod's quest override holds only the edited INFOs, under the master's
   quest and topic. An override keeps its place in the topic
   ([order](research/fo4_dialogue_robustness.md#pairing)).

@@ -170,6 +170,17 @@ def dlc_lines(export_dir, theirs: 'dict | None' = None) -> 'frozenset | None':
                      if r['FormID'].upper() not in theirs or _unordered(r) != _unordered(theirs[r['FormID'].upper()]))
 
 
+def moved_lines(export_dir, lines: dict) -> frozenset:
+    """The FormIDs of `lines` ({FNV INFO: record}) in another topic than the oldest master holding them has them in.
+    See: docs/fork/fo4_plugin_layout.md#moved-lines
+    """
+    first = {}
+    for folder in export_masters(str(export_dir)):
+        for rec in master_records(str(export_dir), folder, 'INFO'):
+            first.setdefault(rec['FormID'].upper(), rec['ParentDIAL'].upper())
+    return frozenset(fid for fid, rec in lines.items() if first.get(fid) not in (None, rec['ParentDIAL'].upper()))
+
+
 def _unordered(rec: dict) -> dict:
     """FNV INFO `rec` without its place in the topic (ORDER)."""
     return {k: v for k, v in rec.items() if k != ORDER}
@@ -215,7 +226,7 @@ class Said:
 class SayTopics:
     """FO4 Custom topics for FNV quests' Conversation topics; `voiced` lists [(FO4 INFO, FNV INFO)], `silent`
     [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs); `tags` the lines' KNAM tags,
-    `challenges` {challenge FormID: its failure lines, in source order} (failure_plan)."""
+    `challenges` {challenge FormID: its failure lines, in source order} (failure_plan), `moved` moved_lines."""
 
     def __init__(self, builder, export_dir: Path):
         """Index FNV topics and lines (a DLC's: only dlc_lines, its masters' kept apart in `outside`), each line
@@ -237,7 +248,7 @@ class SayTopics:
             by_id[rec['FormID'].upper()] = line = with_quest(rec, quests.get(quest, []))
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
-        self.lines, self.places = by_id, None
+        self.lines, self.places, self.moved = by_id, None, moved_lines(export_dir, by_id)
         self.once.reserve(fid for fid, rec in by_id.items() if int(rec.get('DATA.Flags', 0) or 0) & SAY_ONCE)
         self.tags = Tags.of_export(export_dir)
         self.challenges = {rec['FormID'].upper(): found for rec, found in failure_plan(list(by_id.values()))}

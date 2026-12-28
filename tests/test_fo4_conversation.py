@@ -53,7 +53,7 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
                               writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
-                          silent=[], links=[], checks=[], builder=builder, tags=TAGS)
+                          silent=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS)
 
     def info(rec, form_map, scene=(0, ''), flags=0, forced=None, prompt='', place='', **_unused):
         """The line as a packed INFO."""
@@ -476,6 +476,18 @@ def test_a_mods_topics_join_the_masters_list_though_no_line_leads_back_to_it():
         talk.list_topics()
         assert (b''.join(talk.topics).count(b'FNV_Answer_Hire'), len(talk.scenes)) == (built, 0)
         assert [option for option, _ in say.links].count(say.builder.new_id('INFO option menu hub D1')) == built
+
+
+def test_an_answer_the_mod_moves_here_is_keyed_by_its_new_topic():
+    """L1 is another topic's answer in the master, whose INFO its line alone names: here it gets one of its own. L2,
+    in its master's topic, keeps the key by line."""
+    say = _say([_said('L1', 'D1', 'Who won?'), _said('L2', 'D1', 'Who won?')], {'D1': {'EditorID': 'TopicD1'}})
+    say.moved = {'L1'}
+    held = []
+    make = say.builder.new_id
+    say.builder.new_id = lambda owner, key=None: held.append(key or owner) or make(owner, key)
+    _quest(say).scene(('menu', ('D1',)))
+    assert [key for key in held if key.startswith('INFO L')] == ['INFO L1 at answer D1', 'INFO L2 at answer']
 
 
 def test_a_topic_sharing_its_own_line_takes_no_second_copy():
