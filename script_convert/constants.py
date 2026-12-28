@@ -253,7 +253,7 @@ RETURN_TYPES = dict(
     #: Float reads, under both authored and emitted elapsed-time spellings.
     + [(n, 'Float') for n in (
         'getactorvalue', 'getbaseactorvalue', 'getsecondspassed',
-        'getdistance', 'getdistance3d', 'getheadingangle', 'getscale', 'getlevel',
+        'getdistance', 'getdistance3d', 'getdistance2d', 'getgamedayspassed', 'getheadingangle', 'getscale', 'getlevel',
         'getwalkspeed', 'getcurrenttime', 'randomfloat', 'getheight',
         'getwidth', 'getlength', 'getvalue', 'getvaluepercentage',
         'scripteffectelapsedseconds', 'tes4_secondspassed',
@@ -305,7 +305,7 @@ RETURN_TYPES = dict(
     #: String reads.
     + [(n, 'String') for n in (
         'getinistring', 'auxiliaryvariablegetstring', 'auxvargetstr',
-        'refmaparraygetstring', 'refmapgetstr', 'getname', 'getformdescription',
+        'refmaparraygetstring', 'refmapgetstr', 'getname', 'lngetname', 'getformdescription',
         'getstringgamesetting', 'sv_substring', 'sv_tolower', 'tolower',
         'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',
         'getinistringordefault', 'getinistringordefault_cached',
