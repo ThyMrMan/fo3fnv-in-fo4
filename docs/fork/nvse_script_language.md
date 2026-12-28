@@ -201,6 +201,20 @@ or dotted one stayed a raw name and the whole script failed to compile:
 TLD's `TLDQuestscript` (`GetMapMarkerRep`) and JSawyer Ultimate's
 `NVJSawyer0ApparelPatcher` (`GetDebugMode`), with every script naming them.
 
+## <a id="short-names"></a>Commands with a second, short name
+
+xNVSE and JIP LN register many commands under two names (`DEFINE_COMMAND_ALT`):
+`GBO` is `GetBaseObject`, `GetEqObj` is `GetEquippedObject`. The converter knew
+only the long name of 23 of them, so a call by the short one became an empty
+value. The parser now reads the short name as the long one
+(`SHORT_NAMES`, `script_convert/source/parser.py`), unless the script declares
+a variable of that name. In the Nuclear Sunset modlist (234 plugins and 241
+mods with loose scripts) `GBO` is called 160 times in 36 mods, `GetEqObj` 204
+times in 30 and `GFFM` 70 times in 11. No Fallout 3, New Vegas or DLC script
+uses one, and no script at hand has one as a variable or an EditorID. A pair is
+listed when the converter handles one of its names: add the short name with the
+command's row.
+
 ## <a id="small-commands"></a>Small JIP LN commands on Fallout 4's own calls
 
 | Command | Becomes | Calls in Nuclear Sunset |

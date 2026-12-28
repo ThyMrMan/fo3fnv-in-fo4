@@ -6,10 +6,12 @@ See: docs/fork/nvse_script_language.md#arrays
 import pytest
 
 from script_convert import udf_fallout4
+from script_convert.command_rows import COMMAND_ROWS
+from script_convert.commands import REGISTRY
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from script_convert.source.parser import parse
+from script_convert.source.parser import SHORT_NAMES, parse
 
 
 # ---------------------------------------------------------------------------
@@ -64,6 +66,28 @@ def test_a_variable_named_eval_is_not_the_keyword():
 def test_hex_and_binary_literals_are_decimal(fallout4):
     """`0xF` and `0b101` read as 15 and 5."""
     assert 'i = 5 + 15' in _body('  set i to 0b101 + 0xF\n', 'int i\n')
+
+
+def test_a_short_name_converts_as_its_full_one(fallout4):
+    """GBO, GetEqObj, GFFM and GPC, called on a reference or alone, give what their full names do."""
+    body = ('  set r to {0}\n  set r to player.{1} 5\n  set r to {2} "Other.esp" "0055BB"\n'
+            '  set r to player.{3}\n  set i to {4} f\n')
+    short, full = (_body(body.format(*names), 'ref r\nint i\nfloat f\n') for names in (
+        ('GBO', 'geteqobj', 'GFFM', 'GPC', 'Flr'),
+        ('GetBaseObject', 'GetEquippedObject', 'GetFormFromMod', 'GetParentCell', 'Floor')))
+    assert short == full and not any(';NE:' in line or ';TODO' in line for line in short)
+
+
+def test_a_variable_with_a_commands_short_name_stays_a_variable(fallout4):
+    """A script's own `gbo` is not GetBaseObject."""
+    assert 'gbo = gbo + 1' in _body('  set gbo to gbo + 1\n', 'int gbo\n')
+
+
+def test_every_short_name_leads_to_a_command_the_converter_knows():
+    """Each value of SHORT_NAMES is a known command, and no key is one already."""
+    known = ScriptConverter(CrossRefGraph())._is_known_command
+    assert [full for full in SHORT_NAMES.values() if not known(full)] == []
+    assert [short for short in SHORT_NAMES if short in REGISTRY or short in COMMAND_ROWS] == []
 
 
 def test_declaration_lists_and_initial_values(fallout4):
