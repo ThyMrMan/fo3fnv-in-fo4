@@ -34,15 +34,19 @@ def test_function_files_become_scripts_a_plugin_can_call(tmp_path, monkeypatch):
             'plugins/scripts/ln_b.txt': 'CallAfter 1 (begin function {}\nreturn\nend)\n',
             'user_defined_functions/dir/one.gek': 'begin Function {}\nCall (CompileScript "Dir\\two.txt")\nend\n',
             'user_defined_functions/dir/two.txt': 'begin Function {}\nSetFunctionValue 1\nend\n',
-            'user_defined_functions/dir/unused.txt': 'begin Function {}\nend\n'}.items():
+            **{f'user_defined_functions/dir/{name}.txt': 'begin Function {}\nend\n'
+               for name in ('unused', 'package', 'terminal')}}.items():
         (nvse / name).parent.mkdir(parents=True, exist_ok=True)
         (nvse / name).write_text(text, encoding='utf-8')
     monkeypatch.setattr(sr, 'asset_dirs', lambda _p: (exp,))
     xref = CrossRefGraph()
-    ctx = {'initargs': (xref,), 'scpt_work': [], 'stats': {'scpt_total': 0}}
+    ctx = {'initargs': (xref,), 'scpt_work': [], 'stats': {'scpt_total': 0},
+           'pack_work': [({'Text': 'Call (CompileScript "dir/package.txt")'}, {'hook': ('GameMode',)})],
+           'term_work': [[{'Text': 'Call (CompileScript "dir/terminal.txt")'}]]}
     assert sr.attach(str(exp), ctx)
     made = {r['EditorID']: r['SCTX'] for r in ctx['scpt_work']}
-    assert list(made) == ['F3NVFile_run_gr_a_txt', 'F3NVFile_dir_one_gek', 'F3NVFile_dir_two_txt', 'F3NVScriptRunner_Mod']
+    assert set(made) == {'F3NVFile_run_gr_a_txt', 'F3NVFile_dir_one_gek', 'F3NVFile_dir_two_txt', 'F3NVFile_dir_package_txt',
+                         'F3NVFile_dir_terminal_txt', 'F3NVScriptRunner_Mod'}
     runner = made['F3NVScriptRunner_Mod']
     assert 'call F3NVFile_run_gr_a_txt' in runner and 'CompileScript' not in runner and 'CallAfter 1' in runner
     assert xref.record_type[xref.edid_to_formid['f3nvfile_dir_one_gek']] == 'SCPT'
