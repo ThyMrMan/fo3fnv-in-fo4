@@ -42,6 +42,8 @@ FOG_FLOATS, FOG_POWERS = 6, (4, 5)
 AMBIENT = 3
 #: Fallout4.esm CommonwealthRain: the template of a weather FNV classes rainy.
 RAIN_TEMPLATE = 0x1CA7E4
+#: FO3/FNV's DefaultWeather, the weather of a climate that gives none.
+DEFAULT_WEATHER = 0x15E
 #: WTHR DATA bytes at the same place in both games: wind, sun glare and damage, fades, thunder, lightning color.
 COPIED = (0, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14)
 #: DATA transition and class bytes; the class bits (pleasant, cloudy, rainy, snow), rainy's.
@@ -102,12 +104,16 @@ def moons(byte: int) -> int:
 
 
 def climate(builder, fnv: int) -> int:
-    """Write FNV climate `fnv` and its weathers as FO4 records; the climate's FormID (0 when FNV has none)."""
+    """Write FNV climate `fnv` and its weathers (one with no weather list: FNV's default) as FO4 records; the
+    climate's FormID (0 when FNV has none).
+    See: docs/fork/fo4_pipeline.md#empty-climate
+    """
     source = _fnv_records().get(fnv)
     if source is None:
         return 0
     weathers = [(fnv_weather(builder, w), chance, builder.globals.get(glob, 0) if glob else 0)
-                for w, chance, glob in struct.iter_unpack('<IiI', source[b'WLST'])]
+                for w, chance, glob in struct.iter_unpack(
+                    '<IiI', source.get(b'WLST') or struct.pack('<IiI', DEFAULT_WEATHER, 100, 0))]
     tnam = source[b'TNAM']
     replace = {b'EDID': b'FNV_' + source[b'EDID'], b'TNAM': tnam[:MOONS] + bytes([moons(tnam[MOONS])]),
                b'WLST': b''.join(struct.pack('<IiI', *entry) for entry in weathers if entry[0])}
