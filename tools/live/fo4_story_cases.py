@@ -307,6 +307,23 @@ def trespass(bridge: Bridge, rest: str) -> None:
     print('    %s%s' % ('%s: ' % rest if rest else '', line), flush=True)
 
 
+def replies(bridge: Bridge, rest: str) -> None:
+    """`<seconds> <pattern> <console line>`: sends the line each second until its reply holds the pattern (a regular
+    expression with no space in it, any case); fails with the last reply. For replies that carry no `>>` number.
+    See: docs/fork/fo4_story_tests.md#replies
+    """
+    seconds, pattern, line = rest.split(None, 2)
+    deadline, reply = time.time() + float(seconds), ''
+    while time.time() < deadline:
+        reply = T.send(bridge, line) or reply
+        found = re.search(pattern, reply, re.IGNORECASE)
+        if found:
+            print('    %s -> %s' % (line, ' '.join(found.group().split())), flush=True)
+            return
+        time.sleep(1)
+    raise CaseFailed('no reply to %s held %s in %s s; the last: %r' % (line, pattern, seconds, reply))
+
+
 def gunfire(trace: Trace, rest: str) -> None:
     """`<seconds> <shooter> <target|player>`: waits that long, then prints the shooter's traced shots and its traced
     hits on the target, per second and per shot; fails when it fired none (nothing was measured).
@@ -795,7 +812,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
-             'trespass': lambda: trespass(bridge, rest),
+             'trespass': lambda: trespass(bridge, rest), 'replies': lambda: replies(bridge, rest),
              'gunfire': lambda: gunfire(game.trace, rest), 'talking': lambda: talking(bridge, rest, game.trace),
              'box': lambda: box(bridge, rest),
              'unless': lambda: unless(game, rest, run_step),
