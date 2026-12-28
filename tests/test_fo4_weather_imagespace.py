@@ -82,3 +82,10 @@ def test_a_cell_naming_no_imagespace_takes_the_source_default(monkeypatch, tmp_p
     assert found == [0x2000160, 0x2001234, 0x2000160] and sorted(made) == [0x2000160, 0x2001234]
     assert all(_blur(rec)[:4] == bytes(4) for rec in made.values())
     assert sum(builder.counts.values()) == 2
+
+
+def test_a_mod_without_masters_has_no_default_to_take(monkeypatch, tmp_path):
+    """No record is made: the cell keeps FO4's own imagespace."""
+    monkeypatch.setattr(CB, 'export_records', lambda folder, sig: ())
+    builder = SimpleNamespace(fnv_id=lambda fid: int(fid, 16), imagespaces=set(), data_dir=tmp_path, counts=Counter())
+    assert getattr(CB, '_imagespace')(builder, tmp_path, {}, VANILLA) is None and not builder.imagespaces
