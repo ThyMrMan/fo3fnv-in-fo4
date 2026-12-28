@@ -8,6 +8,7 @@ import pickle
 from pathlib import Path
 
 from fo4_import.base.install import game_archives
+from fo4_import.base.source_fault import SourceFault, count
 from fo4_import.havok import packfile_write
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file
@@ -285,10 +286,28 @@ def idle_clip(rig, fnv_dir) -> list:
     return [fnv_dir / rig.clips['Idle']] if 'Idle' in rig.clips else []
 
 
+def part_names(rec: dict) -> list:
+    """FNV creature `rec`'s body part files (NIFZ)."""
+    return [rec[f'NIFZ[{i}]'] for i in range(int(rec.get('NIFZCount', 0) or 0))]
+
+
+def with_body(export_dir: Path, rig, rec: dict, members: list) -> 'dict | None':
+    """FNV creature `rec` naming only the body parts an export layer holds, each other one counted as a source fault;
+    with none left, the parts of the first of `members` (creatures on `rig`) that has some; None when none has.
+    See: docs/fork/fo4_own_rig.md#missing-body
+    """
+    folder = asset_root(export_dir, 'meshes', rig.folder)
+    for gone in (n for n in part_names(rec) if not (folder / n).is_file()):
+        count(SourceFault(folder / gone, 'missing model (in no export layer)'))
+    held = ([n for n in part_names(r) if (folder / n).is_file()] for r in (rec, *members))
+    names = next(filter(None, held), None)
+    return names and {**rec, 'NIFZCount': str(len(names)), **{f'NIFZ[{i}]': n for i, n in enumerate(names)}}
+
+
 def body_name(rec: dict) -> str:
     """FNV creature `rec`'s body NIF as a file name with a lower-case extension: its one NIFZ part's name, or
     its parts' stems joined by records.PART_JOIN (body_parts reads them back)."""
-    parts = [rec[f'NIFZ[{i}]'] for i in range(int(rec.get('NIFZCount', 0) or 0))]
+    parts = part_names(rec)
     if not parts:
         raise ValueError(f'{rec.get("EditorID")}: an own rig needs a body NIF, it has none')
     stem, _, ext = parts[0].rpartition('.')

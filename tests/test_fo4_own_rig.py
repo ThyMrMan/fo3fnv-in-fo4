@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from fo4_import.base import source_fault
 from fo4_import.havok import graph as G
 from fo4_import.havok import kf_cache as KC
 from fo4_import.havok import packfile, packfile_write
@@ -112,6 +113,21 @@ def test_body_name_takes_the_one_body_part_or_joins_several():
     assert build.body_parts('NVFireGecko.nif') == ['NVFireGecko.nif']
     with pytest.raises(ValueError):
         build.body_name({'NIFZCount': '0', 'EditorID': 'X'})
+
+
+def test_a_creature_wears_the_body_parts_there_are(tmp_path, monkeypatch):
+    """A part in no export layer goes, a source fault; with none left the rig's next creature lends its body."""
+    monkeypatch.setattr(source_fault, 'FAULTS', {})
+    rig = rigs()['creatures\\nvraven']
+    folder = tmp_path / 'meshes' / 'creatures' / 'nvraven'
+    folder.mkdir(parents=True)
+    (folder / 'nvraven.nif').touch()
+    raven, both, vulture = ({'EditorID': 'X', 'NIFZCount': str(len(parts)), **{f'NIFZ[{i}]': p for i, p in enumerate(parts)}}
+                            for parts in (['nvraven.nif'], ['vulture2.nif', 'nvraven.nif'], ['vulture2.nif']))
+    assert build.with_body(tmp_path, rig, raven, []) == raven and not source_fault.FAULTS
+    assert build.body_name(build.with_body(tmp_path, rig, both, [])) == 'nvraven.nif' and len(source_fault.FAULTS) == 1
+    assert build.with_body(tmp_path, rig, vulture, [vulture, raven]) == {**vulture, 'NIFZ[0]': 'nvraven.nif'}
+    assert build.with_body(tmp_path, rig, vulture, [vulture]) is None
 
 
 def test_old_speeds_become_the_new_layout():
