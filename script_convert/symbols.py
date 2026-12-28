@@ -118,7 +118,7 @@ def _call_type(node, lookup) -> str:
     low = node.name.lower()
     if low == 'call':
         return lookup(f'{_bare(node.args[0])}.TES4Call') or '' if node.args else ''
-    hit = _equipped_type(node) or command_return_type(low)
+    hit = _equipped_type(node) or _setting_type(node) or command_return_type(low)
     axis = _bare(node.args[0]).strip().lower() if not hit and low in AXIS_COMMANDS and node.args else ''
     if axis in ('x', 'y', 'z'):
         return RETURN_TYPES.get(AXIS_COMMANDS[low] + axis, '')
@@ -134,6 +134,14 @@ def _equipped_type(node) -> str:
     named = node.args and node.name.lower() == 'getequippedobject' and isinstance(node.args[0], N.Literal)
     slot = equipped_slot(node.args[0].text) if named else None
     return 'Armor' if is_fallout4() and slot not in (None, WEAPON_SLOT) else ''
+
+
+def _setting_type(node) -> str:
+    """The type of a game setting read by name, from the name's first letter as its emitter goes by; else ''."""
+    if node.name.lower() not in ('getgamesetting', 'getgs') or not node.args:
+        return ''
+    name = getattr(node.args[0], 'text', '') or _bare(node.args[0])
+    return {'i': 'Int', 's': 'String'}.get(name.strip('"')[:1], 'Float')
 
 
 def _binop_type(node, lookup) -> str:

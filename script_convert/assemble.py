@@ -39,6 +39,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
                                    run_update_now, sleep_registration,
                                    target_menu_name, variable_type)
 from script_convert.emit import script as _script
+from script_convert.emit.commands import target_row
 from script_convert.say_to_done import held_says
 from script_convert.topic_lookup import topic_property
 from script_convert.trigger_objects import guarded
@@ -136,44 +137,30 @@ def _preresolve_owners(conv, tree) -> None:
                 conv._convert_ref(name, conv._script_extends)
 
 
+def _takes_actor(called: str) -> bool:
+    """Whether `called` is a command on an actor in the target game.
+    See: docs/fork/fo4_script_compile.md#actor-locals"""
+    row = target_row(COMMAND_ROWS.get(called))
+    actorish = called in ACTOR_ONLY_FUNCTIONS or (row is not None and row.subj in ('ACTOR', 'AV'))
+    return actorish and called not in OBJREF_SHARED_FUNCTIONS
+
+
 def _promote_actor_locals(conv, tree) -> None:
     """Retype a `ref` local the body calls an ACTOR-only method on.
 
     TES4 is untyped, so `ref target` holds whatever the script puts in it; the
-    Papyrus declaration has to commit, and calling `EvaluatePackage` on the
-    variable means it is an Actor.  This runs BEFORE emission because the
-    assignment that fills the variable is converted first, and the downcast it
-    needs (`GetLinkedRef() as Actor`) depends on the answer.
+    Papyrus declaration has to commit. This runs before emission, as the
+    assignment filling the variable is converted first and its downcast
+    (`GetLinkedRef() as Actor`) depends on the answer. `target.GetDead` parses
+    as a Member (owner), `target.SetActorValue x` as a Call (receiver).
     """
     sc = conv.sc
-    for body in ([tree.preamble, tree.body]
-                 + [b.body for b in tree.blocks] if tree else []):
+    for body in ([tree.preamble, tree.body] + [b.body for b in tree.blocks] if tree else []):
         for expr in N.walk_exprs_in(body):
-            # BOTH shapes name a subject: `target.GetDead` parses as a Member
-            # (owner + name) and `target.SetActorValue x` as a Call with a
-            # receiver.  Checking only the receiver missed every zero-argument
-            # member form, which is how most actor tests are written.
-            owner = getattr(expr, 'receiver', None) or getattr(
-                expr, 'owner', None)
+            owner = getattr(expr, 'receiver', None) or getattr(expr, 'owner', None)
             name = getattr(owner, 'name', '')
-            if not name:
-                continue
-            called = (expr.called or '') if expr.called else ''
-            # A call promotes when it RESOLVES ITS SUBJECT AS AN ACTOR --
-            # either the name is actor-only, or its row says so (`subj` ACTOR
-            # or AV, which is what makes `myActivator.GetIsReference` an
-            # actor).  Promoting on ANY known command over-fires:
-            # `gate01.playgroup` is a command on a DOOR, and declaring
-            # `Actor Property gate01` then cannot hold the door it is assigned.
-            row = COMMAND_ROWS.get(called)
-            actorish = (called in ACTOR_ONLY_FUNCTIONS
-                        or (row is not None and row.subj in ('ACTOR', 'AV')))
-            if not actorish or called in OBJREF_SHARED_FUNCTIONS:
-                continue
-            low = name.lower()
-            if sc.var_types.get(low) == 'ObjectReference':
-                sc.var_types[low] = 'Actor'
-                sc.var_types[safe_property_name(name).lower()] = 'Actor'
+            if name and _takes_actor(expr.called or '') and sc.var_types.get(name.lower()) == 'ObjectReference':
+                sc.var_types[name.lower()] = sc.var_types[safe_property_name(name).lower()] = 'Actor'
 
 
 def _load_symbols(conv, tree, editor_id: str) -> None:
