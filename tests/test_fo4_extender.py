@@ -25,6 +25,7 @@ EXTENDER_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encod
 EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
 EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
+INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
 QUEST_FAIL_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_fail.cpp').read_text(encoding='utf-8')
@@ -86,9 +87,9 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """The extender files, events.cpp, texts.cpp, quest_*.cpp and auxvar.cpp register every F3NV_Extender native."""
+    """The extender files, events, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
-                ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp '):
+                ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
@@ -97,11 +98,12 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
     assert 'HookStageDone()' in PLUGIN_CPP and 'RegisterQuestFail(vm)' in PLUGIN_CPP
     assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
+    assert 'RegisterInput(vm)' in PLUGIN_CPP and 'ListenForKeys(' in PLUGIN_CPP and 'ResetLoops()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
-                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 139
+                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 145
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.
@@ -114,7 +116,8 @@ GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarm
 def test_only_thread_safe_natives_skip_the_frame_wait():
     """Each AnyThread name is registered in the same file; one that changes engine lists or actors is not there."""
     flagged = []
-    for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP, EVENTS_CPP, TEXTS_CPP, QUEST_FAIL_CPP):
+    for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP, EVENTS_CPP, TEXTS_CPP, QUEST_FAIL_CPP,
+                   INPUT_CPP):
         names = re.findall(r'"(\w+)"', re.search(r'AnyThread\(vm, \{(.*?)\}\);', source, re.S)[1])
         assert set(names) <= set(re.findall(r'"(\w+)", EXTENDER_SCRIPT', source))
         flagged += names
@@ -1333,7 +1336,7 @@ def test_every_engine_event_is_one_the_dll_sends():
     """events.cpp names each ENGINE_EVENTS event, and TES4Polyfill has the function it calls."""
     kinds = re.search(r'KINDS\[kKinds\] = \{(.*?)\}', EVENTS_CPP)[1]
     assert set(re.findall(r'"(\w+)"', kinds)) == lambdas_fallout4.ENGINE_EVENTS
-    assert 'script("TES4Polyfill"), func("EngineEvent")' in EVENTS_CPP
+    assert 'CallPolyfill("EngineEvent", ' in EVENTS_CPP
     header = 'Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, Form akSecond) Global'
     assert header in POLYFILL_FO4 and '#include "f4se/GameEvents.h"' in EVENTS_CPP
 

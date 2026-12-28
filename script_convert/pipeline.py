@@ -648,7 +648,7 @@ _UDF_DEFAULTS = {'Int': '0', 'Float': '0.0', 'Bool': 'False', 'String': '""'}
 #: Scalar Papyrus types unpacked directly when dispatching a custom event payload to a UDF.
 _UDF_SCALARS = frozenset({'Int', 'Float', 'Bool', 'String'})
 #: The two forms of a TES4On_* wrapper (lambdas_fallout4._engine_event_handler), cast to the handler's types.
-_ENGINE_EVENT_FORMS = {'akfirst': 'Form', 'aksecond': 'Form'}
+_ENGINE_EVENT_FORMS = {'akfirst': 'Form', 'aksecond': 'Form', 'aicode': 'Int'}
 #: Custom event wrapper block emitted by lambdas_fallout4._custom_event_wrapper.
 _EVENT_WRAPPER_RE = re.compile(r'(Function TES4Event_\w+\(Var\[\] akArgs\)\n)(.*?)(\nEndFunction)', re.S)
 

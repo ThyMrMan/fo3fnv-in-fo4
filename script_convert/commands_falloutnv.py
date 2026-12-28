@@ -21,10 +21,11 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
 from script_convert.anim_action_falloutnv import anim_action, play_idle
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.extender_fallout4 import EXTENDER_HANDLERS, list_arg
-from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, remove_event_handler,
+from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, main_loop, remove_event_handler,
                                              set_event_handler, set_on_crippled_limb, set_on_dying, set_on_fast_travel,
-                                             set_on_hit, set_on_menu_event, set_on_note_added, set_on_quest_complete,
-                                             set_on_quest_stage, set_on_use_aid)
+                                             set_on_hit, set_on_key, set_on_menu_click, set_on_menu_event,
+                                             set_on_note_added, set_on_quest_complete, set_on_quest_stage,
+                                             set_on_use_aid)
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS, SHOW_NUMBERS
@@ -661,6 +662,10 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'setjohnnyoncompletequesteventhandler': set_on_quest_complete,
                     'setonmenuopeneventhandler': set_on_menu_event,
                     'setonmenucloseeventhandler': set_on_menu_event,
+                    'setonmenuclickeventhandler': set_on_menu_click,
+                    **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler',
+                                     'setoncontroldowneventhandler', 'setoncontrolupeventhandler'), set_on_key),
+                    **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), main_loop),
                     **EXTENDER_HANDLERS,
                     'setforcesneak': force_sneak,
                     'playbink': play_bink,

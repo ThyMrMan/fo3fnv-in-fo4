@@ -897,8 +897,11 @@ class ScriptConverter:
     def emit_set_function_value(self, stmt, extends: str) -> str:
         """OBSE `SetFunctionValue <expr>` -- set a user function's result and keep running.
 
+        Nothing in a hoisted lambda, whose result no caller reads.
         See: docs/commentary/script_convert.md#set-function-value
         """
+        if self.sc.in_hoisted:
+            return ';SetFunctionValue: nothing reads this handler\'s result'
         value = _expr.emit(self, stmt.value, extends) if stmt.value else '0'
         got = self.type_of(value) or _symbols.type_of_expr(stmt.value, self.type_of) or _call_return_type(value)
         value = _udf4.set_result(self, value, got)

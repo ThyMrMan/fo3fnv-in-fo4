@@ -36,6 +36,8 @@ _CALL = re.compile(r'\b(\w+)\.TES4Call\(')
 _ARG_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()\[\],]')
 #: A whole string.
 _STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+#: A string or a comment, whichever comes first.
+_NOT_CODE = re.compile(r'"(?:\\.|[^"\\\n])*"|;[^\n]*')
 #: A local variable's declaration: (type, name).
 _LOCAL = re.compile(r'^[ \t]+(\w+(?:\[\])?)[ \t]+(\w+)[ \t]*=(?!=)', re.M)
 
@@ -208,7 +210,7 @@ def _with_properties(text: str, forms: list) -> str:
 def _declare(text: str, forms: list, is_function: bool) -> str:
     """`text` declaring `forms` it does not: a function's TES4Call gains parameters, any other script (or a Global
     UDF hosting instance events) gains properties."""
-    code = re.sub(r';[^\n]*', '', text)
+    code = _NOT_CODE.sub('', text)
     if is_function:
         missing = [(p, t) for p, t in forms
                    if not re.search(rf'\b\w+(?:\[\])?\s+{re.escape(p)}\b', code, re.I)]

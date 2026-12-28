@@ -23,12 +23,15 @@ Oblivion.esm (2,393) before and after: the output is byte-identical.
 `let x := e`, `set x to e`, a bare `x = e`, and the compound forms
 `+= -= *= /= ^=` all become one assignment; a compound one is spelled out
 (`x = x + e`), and `^=` becomes `Math.Pow`. `int a, b` and `int i = 5`
-declare every name and keep the value as an assignment where it was.
+declare every name and keep the value as an assignment where it was, and
+`if eval (int i = 5) > 0` becomes that and `if i > 0` (13 in 9 of the 80 mods,
+most of them around the setup of a key; an `elseif`'s stays a note).
 A compound one is cast to its target's type as a `set` is: Extra Goodies'
 `NVDLC02FollowersBanterSCRIPT` writes `fTimer -= GetSecondsPassed` into a
 `short`, and `fTimer = fTimer - TES4_SecondsPassed` (Float into Int) failed
 to compile. `let array_var x := e` also declares `x` (Better Brotherhood's
 self-destruct terminal handler).
+`/* ... */` comments, also over several lines, become `;` lines.
 `if eval e` and `while eval e` drop the `eval`; Papyrus evaluates the whole
 expression anyway. A script that declares its own variable `Eval`
 (Oblivion's `Dark17FollowingScript`) keeps reading it as that variable.
@@ -210,7 +213,8 @@ literal's specifiers say how many; at least one argument is left for the string.
 ## <a id="not-converted"></a>Not converted
 
 Left as `;NE:` notes: `Label`/`Goto`, `CompileScript` of a path that is not a
-literal or not in the mod ([the rest](#function-files) converts), and JIP/MCM/UI commands. The new C-like syntax is not
+literal or not in the mod ([the rest](#function-files) converts), clicks on New Vegas's menus
+([but the companion wheel's](#menu-clicks)), and MCM/UI commands. The new C-like syntax is not
 read either; no plugin or loose file on hand uses it
 ([the count](../plans/fo4_modlists.md#loose-scripts)). Lambdas and `SetEventHandler` convert since 2026-11-30 (not
 played) on scripts with an instance and for events FO4 has; the rest (user
@@ -441,6 +445,65 @@ menu (1009) and the companion wheel (1075).
 
 **Still notes:** ShowOff's quest and objective events and `OnPreActivate`. Not
 yet played.
+
+## <a id="input"></a>Keys, controls and gamepad buttons
+
+| Script | Fallout 4 |
+|---|---|
+| `SetOnKeyDown/UpEventHandler <handler> <1/0> [key]`, `SetEventHandler "OnKeyDown:28"` | `F3NV_Extender.ListenForInput` |
+| `SetOnControlDown/UpEventHandler <handler> <1/0> [control]`, `"OnControlDown:13"` | the same |
+| `SetEventHandler "OnButtonDown:8192"` (a gamepad button mask) | the same |
+| `IsKeyPressed`, `IsControlPressed` | `KeyPressed`, `ControlPressed` |
+| `GetControl`, `GetAltControl` | `ControlKey` |
+
+F4SE's own key events never reach a script while the Pip-Boy is open, and give
+Windows key codes. So `F3NV.dll` (`input.cpp`) looks at the keys once a frame,
+as JIP LN does, and takes the numbers FNV scripts use: DirectInput scan codes,
+mouse buttons from 256, the wheel as 264 and 265. A handler gets the number it
+was called for.
+
+- **Keys** are heard everywhere, menus included; **controls** only while no
+  menu is open. Both rules are JIP LN's.
+- **A control** (0 to 27) is what the player bound to Fallout 4's control of the
+  same purpose: a script listening for FNV's Activate hears Fallout 4's. Two have
+  none: Grab (27) is always Z, and Wait (15) is the converter's own wait key.
+  A gamepad's stick is not heard as Forward, Back, Left or Right.
+- **Turning one off** without a key ends every key of that handler.
+- The handler runs a moment after the press, not inside it, and cannot keep the
+  game from acting on the key: `DisableKey` and `DisableControl` stay notes.
+- Handlers last until the game closes, as in FNV.
+
+The DLL calls `TES4Polyfill.InputEvent`, which starts the script's
+`TES4On_<event>_<handler>`. The name is all that identifies a handler, so a
+function turned off in another script than the one that turned it on is found;
+a lambda's name also carries its script's.
+
+## <a id="main-loop"></a>SetGameMainLoopCallback
+
+`[ref.]SetGameMainLoopCallback <handler> <1/0> [frames] [modes]` (`SGMLC`) runs
+a function every so many frames, on the reference it was called on or the
+player. `F3NV_Extender.SetMainLoop` does it from the game's own loop:
+
+- **Frames count as sixtieths of a second,** and none runs more often than ten
+  times a second (`frames` 1 to 6 are the same). A Papyrus function cannot run
+  every frame.
+- **A turn that has not returned is not started again;** the next waits.
+- `modes` adds 1 for game mode, 2 for menu mode and 8 to end it at the next load.
+  A callback on a reference that is gone ends.
+
+What FNV did on each frame, such as moving something smoothly, therefore steps.
+
+## <a id="menu-clicks"></a>SetOnMenuClickEventHandler
+
+A click handler names a tile of one of New Vegas's own menus. Of the 33 uses in
+the 80 mods counted, 32 act on tiles Fallout 4 does not have (the start menu's
+rows, the map, hacking, repair and mod menus), and stay notes. The companion
+wheel is the one such menu this project shows, so a handler on its buttons is
+registered for `MenuClick:1075:<tile id>`, which `F3NV_CompanionWheel` sends
+with FNV's menu id, tile id and tile name before the button acts.
+
+A handler that ends in `SetFunctionValue` converts without that line: neither
+game reads an event handler's result here.
 
 ## <a id="texts"></a>Descriptions, objectives and disabled messages
 

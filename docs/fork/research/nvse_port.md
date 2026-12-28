@@ -177,12 +177,12 @@ of Eden's events are not saved, which matches NVSE's behavior.
 | LoadGame, PostLoadGame, SaveGame, NewGame | Hydra lifecycle events; F4SE messaging |
 | ExitGame, ExitToMainMenu, RuntimeScriptError | No route; rarely needed |
 | OnMenuOpen/Close (JIP) | Vanilla `RegisterForMenuOpenCloseEvent`, with an FNV menu code → FO4 menu name table |
-| OnKeyDown/Up, OnControlDown/Up | F4SE `RegisterForKey`/`RegisterForControl` |
+| OnKeyDown/Up, OnControlDown/Up | F3NV.dll (`input.cpp`): F4SE's key events miss the Pip-Boy ([input](../nvse_script_language.md#input)) |
 | OnCellEnter/Exit, OnCrosshairOn/Off (JIP) | Hydra `OnCellEnterExit`, `OnCrosshairRefChange` |
 | OnQuestStage (JIP) | Vanilla `OnStageSet`; Hydra `OnQuestStageChange` |
 | OnCrippledLimb (JIP) | Vanilla `OnCripple`; Hydra `OnLimbCripple` |
 | OnHealthDamage, OnProjectileImpact, OnReloadWeapon, OnUseAidItem, OnCrafting, OnRagdoll (JIP) | **F3NV.dll hooks**, after checking Hydra's list |
-| OnMenuClick, OnMouseoverChange, OnPlayGroup (JIP) | No equivalent (tile UI, FNV animation groups) |
+| OnMenuClick, OnMouseoverChange, OnPlayGroup (JIP) | No equivalent (tile UI, FNV animation groups), but the companion wheel's clicks ([menu clicks](../nvse_script_language.md#menu-clicks)) |
 | User-defined (`DispatchEvent`) | Hydra `SendUserEvent`, or a Papyrus `CustomEvent` |
 
 **Timing differs.** NVSE handlers run inside the engine's call, before the

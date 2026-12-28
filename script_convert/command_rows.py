@@ -37,6 +37,9 @@ PARAM_TYPES = {
     'setfactionrank': {0: 'Faction'},
     'modfactionrank': {0: 'Faction'},
     'tes4polyfill.update3d': {0: 'ObjectReference'},
+    **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
+                     'setoncontrolupeventhandler'), {2: 'Int'}),
+    **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), {2: 'Int', 3: 'Int'}),
 }
 
 
@@ -1053,7 +1056,7 @@ HANDLED_COMMANDS = frozenset((
     'isclothing', 'iscontainer', 'isdoor', 'isingredient', 'iskey', 'islight',
     'ismisc', 'isowner', 'ispcamurderer', 'ispcanmurderer', 'ispcrace',
     'isplayable', 'isplayable2',
-    'isplayersleeping', 'ispotion', 'israining', 'isspelltarget', 'isweapon',
+    'isplayersleeping', 'ispotion', 'isspelltarget', 'isweapon',
     'lookismile', 'modamountsoldstolen', 'moddisposition', 'pathtoref',
     'pickidle', 'playback', 'playbackalt', 'playgroup', 'playidle',
     'playmagiceffectvisuals', 'playsound', 'playsound3d', 'pme',

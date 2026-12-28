@@ -149,6 +149,18 @@ def _slash_banner(text: str, line_start: int, i: int) -> bool:
     return len(rest) > 1 and not rest.strip('/')
 
 
+#: xNVSE's `/* ... */`, group 1, past the strings and line comments it could be written in.
+_BLOCK_COMMENT_RE = re.compile(r'"[^"\n]*"?|;[^\n]*|(/\*.*?\*/)', re.S)
+
+
+def _line_comments(found: re.Match) -> str:
+    """A block comment as as many `;` lines, or a space inside one line; anything else as it is."""
+    text = found[1]
+    if text is None:
+        return found[0]
+    return '\n'.join(f';{line}' for line in text[2:-2].split('\n')) + '\n' if '\n' in text else ' '
+
+
 def tokenize(source: str) -> list[Token]:
     """Tokenise one script body into a flat token list ending in EOF.
 
@@ -160,7 +172,7 @@ def tokenize(source: str) -> list[Token]:
     LF first so the column arithmetic on every emitted Token is honest.
     """
     out: list[Token] = []
-    text = source.replace('\r\n', '\n').replace('\r', '\n')
+    text = _BLOCK_COMMENT_RE.sub(_line_comments, source.replace('\r\n', '\n').replace('\r', '\n'))
     line = 1
     line_start = 0
     i = 0

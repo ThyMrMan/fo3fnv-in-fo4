@@ -41,17 +41,6 @@ void Ask() {
     g_ticket = g_lastTicket.fetch_add(1) % TICKETS + 1;
 }
 
-// TES4Polyfill.InMenuMode: a pausing menu, or one of those FO4 does not count as one.
-bool MenuOpen() {
-    static BSFixedString menus[] = {"SleepWaitMenu", "SPECIALMenu", "LevelUpMenu", "LooksMenu"};
-    UInt8 *main = *GameMain;
-    if (main && main[MAIN_MENU_MODE]) return true;
-    UI *ui = *g_ui;
-    for (BSFixedString &menu : menus)
-        if (ui && ui->IsMenuOpen(menu)) return true;
-    return false;
-}
-
 // Whether the talk is between two of its scenes.
 bool ChangingScene() {
     UInt8 *manager = *TopicManager;
@@ -71,7 +60,7 @@ bool SharedScene() {
 // Papyrus: MENU and TALKS, or MENU and a ticket when only the scripts know whether the talk is over (its speaker is in
 // no scene with the player, or a save was loaded). The flag is read again last, as a change may begin meanwhile.
 SInt32 Now(StaticFunctionTag *) {
-    UInt32 menu = MenuOpen() ? MENU : 0, ticket = g_ticket;
+    UInt32 menu = AnyMenuOpen() ? MENU : 0, ticket = g_ticket;
     if (!ticket) return menu;
     return menu | (ChangingScene() || SharedScene() || ChangingScene() ? TALKS : ticket * TICKET);
 }
@@ -97,6 +86,17 @@ bool Live(StaticFunctionTag *, TESObjectREFR *ref) {
 }
 
 }  // namespace
+
+// TES4Polyfill.InMenuMode: a pausing menu, or one of those FO4 does not count as one.
+bool AnyMenuOpen() {
+    static BSFixedString menus[] = {"SleepWaitMenu", "SPECIALMenu", "LevelUpMenu", "LooksMenu"};
+    UInt8 *main = *GameMain;
+    if (main && main[MAIN_MENU_MODE]) return true;
+    UI *ui = *g_ui;
+    for (BSFixedString &menu : menus)
+        if (ui && ui->IsMenuOpen(menu)) return true;
+    return false;
+}
 
 void ResetBusy() {
     g_talker = 0;

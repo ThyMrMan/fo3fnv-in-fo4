@@ -392,6 +392,8 @@ def set_event_handler(ctx, call):
         return _cell_event_handler(ctx, call, ev_name == 'oncellenter')
     if ev_name.startswith('onmcmsettingchange|'):
         return _external_event_handler(ctx, call)
+    if (heard := _input_event(ctx, call)) and len(call) == 2:
+        return _listen_for_input(ctx, call, heard[0], call.source(1), 'True', heard[1])
     event, filters = EVENTS.get(ev_name), _filters(call)
     if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
         return _engine_event_handler(ctx, call, ev_name, filters, True)
@@ -570,6 +572,8 @@ def set_on_quest_stage(ctx, call):
 def remove_event_handler(ctx, call):
     """`RemoveEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: ends what set_event_handler
     registered."""
+    if (heard := _input_event(ctx, call)) and len(call) == 2:
+        return _listen_for_input(ctx, call, heard[0], call.source(1), 'False', heard[1])
     ev_name = call.source(0, '').strip('"').lower()
     event, filters = EVENTS.get(ev_name), _filters(call)
     if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
@@ -603,6 +607,122 @@ def set_on_menu_event(ctx, call):
     _add_raw_arm(ctx, _MENU_EVENT, f'{opening} && asMenuName == "{fo4_menu}"', handled)
     return f'{prefix}RegisterForMenuOpenCloseEvent("{fo4_menu}")'
 
+
+# ---------------------------------------------------------------------------
+# Input
+# ---------------------------------------------------------------------------
+
+#: xNVSE's names for JIP LN's key and control events and its own gamepad button events, `:<code>` after them.
+_INPUT_EVENT = re.compile(r'"(on(?:key|control|button)(?:down|up))(?::(\d*))?"', re.I)
+#: The menu id of FNV's companion wheel, the one menu of its own Fallout 4 shows here (F3NV_CompanionWheel).
+_WHEEL = '1075'
+#: Where its buttons are in the menu's tiles, and their names by tile id (F3NV_CompanionWheel.SendClick sends these).
+_WHEEL_PATH = 'companionwheelmenu/noglow_branch/cwm_mainrect/cwm_button_'
+WHEEL_BUTTONS = ('aggressive_passive', 'use_stim', 'stay_follow', 'talk_to', 'back_up', 'near_far', 'open_inventory',
+                  'ranged_melee')
+
+
+def _on(ctx, call, n: int) -> str:
+    """Argument `n`, 1 to start and 0 to stop, as a Papyrus Bool."""
+    text = call.source(n, '').strip()
+    return str(text != '0') if text.isdigit() else ctx._cast(call.arg(n), 'Bool')
+
+
+def _int(ctx, text: str) -> str:
+    """Papyrus `text` as an Int."""
+    return text if re.fullmatch(r'-?\d+', text) or ctx.type_of(text) == 'Int' else ctx._cast(text, 'Int')
+
+
+def _listener(ctx, event: str, hname: str, on: str, takes: tuple) -> 'str | None':
+    """The arguments that name `event`'s handler to F3NV.dll: host, script, function, on. The function is made for it
+    and takes `takes`, (type, name); a stop needs only its name. None for neither a lambda nor a user function.
+    See: docs/fork/nvse_script_language.md#input
+    """
+    own = f'{safe_property_name(ctx.sc.edid or "Script")}_' if hname.startswith(LAMBDA_PREFIX) else ''
+    fn_name = f'TES4On_{event}_{own}{safe_property_name(hname)}'
+    if on == 'False':
+        known = own or (ctx.xref and hname.lower() in ctx.xref.edid_to_formid)
+        return f'None, "", {papyrus_quoted(fn_name)}, False' if known else None
+    kind, name = takes
+    forms = {'caller': name} if kind == 'ObjectReference' else {'forms': (name,)}
+    handled = _handler(ctx, hname, **{'forms': (), **forms}) if _can_host(ctx) else None
+    if handled is None:
+        return None
+    ctx.sc.hoisted_funcs[fn_name] = (f'{kind} {name}', [f'  {handled}'])
+    script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
+    return f'{_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, {on}'
+
+
+def _listen_for_input(ctx, call, event: str, hname: str, on: str, code: str) -> str:
+    """Input `event`'s handler `hname` on or off for key, control or button mask `code`."""
+    listener = _listener(ctx, event, hname.strip(), on, ('Int', 'aiCode'))
+    if listener is None:
+        return ctx.note(call.written())
+    return f'F3NV_Extender.ListenForInput({papyrus_quoted(event)}, {listener}, {code})'
+
+
+def set_on_key(ctx, call):
+    """JIP `SetOnKeyDown|KeyUp|ControlDown|ControlUpEventHandler <handler> <1|0> [key or control]`: none stops all."""
+    if len(call) < 2:
+        return ctx.note(call.written())
+    event = call.name[len('set'):-len('eventhandler')]
+    return _listen_for_input(ctx, call, event, call.source(0), _on(ctx, call, 1), _int(ctx, call.arg(2, '-1')))
+
+
+def _input_event(ctx, call) -> 'tuple | None':
+    """(event, code) of a `Set/RemoveEventHandler` call's `"OnKeyDown:28"`, or `"OnKeyDown:" + $iKey`."""
+    node = call.args[0] if call.args else None
+    joined = isinstance(node, N.BinOp) and node.op == '+'
+    found = _INPUT_EVENT.fullmatch(getattr(node.left if joined else node, 'text', ''))
+    if not found or joined and found[2] != '':
+        return None
+    code = _int(ctx, _expr.emit(ctx, node.right, call.extends)) if joined else found[2] or '-1'
+    return found[1].lower(), code
+
+
+def main_loop(ctx, call):
+    """JIP `[ref.]SetGameMainLoopCallback <handler> <1|0> [frames] [modes]`: F3NV.dll calls it on the reference.
+    See: docs/fork/nvse_script_language.md#main-loop
+    """
+    if len(call) < 2:
+        return ctx.note(call.written())
+    listener = _listener(ctx, 'mainloop', call.source(0).strip(), _on(ctx, call, 1), ('ObjectReference', 'akCaller'))
+    if listener is None:
+        return ctx.note(call.written())
+    own = 'Self' if call.extends in ('ObjectReference', 'Actor') and not _is_udf_host(ctx) else 'None'
+    ref = ctx._resolve_objref_ref(call.ref, call.extends) if call.ref else own
+    return (f'F3NV_Extender.SetMainLoop({listener}, {_int(ctx, call.arg(2, "1"))}, {_int(ctx, call.arg(3, "3"))}, '
+            f'{ref})')
+
+
+def _wheel_tiles(path: str) -> list:
+    """Tile ids of the companion wheel's buttons a click handler's `path` covers: `<menu>#<id>`, or a path's start."""
+    path = path.strip().strip('"').lower().replace('\\', '/')
+    menu, _, tile = path.partition('#')
+    if tile:
+        return [int(tile)] if menu == 'companionwheelmenu' and tile.isdigit() and int(tile) < len(WHEEL_BUTTONS) else []
+    return [i for i, name in enumerate(WHEEL_BUTTONS) if path and (_WHEEL_PATH + name).startswith(path)]
+
+
+def set_on_menu_click(ctx, call):
+    """JIP `SetOnMenuClickEventHandler <handler> <1|0> "<tile path or menu#id>"`: the companion wheel's buttons.
+    See: docs/fork/nvse_script_language.md#menu-clicks
+    """
+    hname, on, tiles = call.source(0, '').strip(), call.source(1, '').strip(), _wheel_tiles(call.source(2, ''))
+    if not (tiles and on in ('0', '1') and _can_host(ctx)):
+        return ctx.note(call.written())
+    fn_name = _custom_event_wrapper(ctx, 'menuclick', hname)
+    if fn_name is None:
+        return ctx.note(call.written())
+    api = 'RegisterCustomEvent' if on == '1' else 'UnregisterCustomEvent'
+    script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
+    return '\n'.join(f'F3NV_Extender.{api}("MenuClick:{_WHEEL}:{tile}", {_host_obj(ctx)}, {script}, '
+                     f'{papyrus_quoted(fn_name)})' for tile in tiles)
+
+
+# ---------------------------------------------------------------------------
+# Handlers
+# ---------------------------------------------------------------------------
 
 def _started(ctx, name: str, captured=()) -> str:
     """The lines starting lambda or delayed function `name` on its own thread, passing it `captured`."""
@@ -718,6 +838,8 @@ _QUEST_EVENT_CALLS = frozenset({
     'setonqueststageeventhandler', 'setonmenuopeneventhandler', 'setonmenucloseeventhandler',
     'setonuseaiditemeventhandler', 'setonhiteventhandler', 'setoncrippledlimbeventhandler',
     'setonfasttraveleventhandler', 'setjohnnyoncompletequesteventhandler',
+    'setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
+    'setoncontrolupeventhandler', 'setonmenuclickeventhandler', 'setgamemainloopcallback', 'sgmlc',
 })
 
 
@@ -752,8 +874,9 @@ def form_lambda_params(tree) -> set:
     return out
 
 
-def _handler(ctx, name: str, forms: tuple) -> 'str | None':
-    """The call of handler `name`, a lambda or a user function, with the event's `forms`; None for neither."""
+def _handler(ctx, name: str, forms: tuple, caller: str = 'None') -> 'str | None':
+    """The call of handler `name`, a lambda or a user function (on `caller`), with the event's `forms`; None for
+    neither."""
     if name.startswith(LAMBDA_PREFIX):
         if not _hoistable(ctx, name):
             return None
@@ -762,7 +885,7 @@ def _handler(ctx, name: str, forms: tuple) -> 'str | None':
     fid = ctx.xref.edid_to_formid.get(name.lower(), '') if ctx.xref else ''
     if not fid:
         return None
-    prop, args = papyrus_script_name(ctx.xref.formid_to_edid.get(fid, name)), ('None', *forms)
+    prop, args = papyrus_script_name(ctx.xref.formid_to_edid.get(fid, name)), (caller, *forms)
     ctx.sc.udf_calls.append((prop, args))
     return f'{prop}.TES4Call({", ".join(args)})'
 
@@ -788,9 +911,8 @@ def _block(ctx, name: str):
 
 
 def _hoistable(ctx, name: str) -> bool:
-    """Whether `name` is a lambda that sets no result."""
-    block = _block(ctx, name)
-    return block is not None and not any(isinstance(s, N.SetFunctionValue) for s in N.walk_stmts(block.body))
+    """Whether `name` is a lambda this script can hold."""
+    return _block(ctx, name) is not None
 
 
 def _only_value(block):
@@ -859,6 +981,8 @@ def _function(conv, name: str, extends: str) -> tuple:
     sets = [f'  {t + " " if is_glob else ""}{p} = akArg{i}'
             + ('' if t == 'Form' or t in _SCALARS else f' as {t}')
             for i, (p, t) in enumerate(zip(params, types))]
+    conv.sc.in_hoisted = True
     body = _script.emit_body(conv, block.body, extends, 1)
+    conv.sc.in_hoisted = False
     extra = _lambda_locals(conv, {p.lower() for p in params} | {local.lower() for _t, local in captured}, body)
     return takes, [*sets, *extra, *conv.sc.lambdas[name], *body]
