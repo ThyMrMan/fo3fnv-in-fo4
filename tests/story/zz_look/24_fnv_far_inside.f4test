@@ -1,0 +1,85 @@
+# Issue #523: the far end of a long hall was blurred. Judge the pictures by eye: near and far are equally sharp.
+# Issue #474: first picking up these guns opened Fallout 4's inspect screen, which stops play.
+# Issue #495: the Alien Blaster loaded Fallout 4's own cells instead of the converted ones.
+# Run with --size 1920x1080.
+case fnv_far_inside
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run fov 75 75
+run tm
+run coc FNV_HooverDamIntPowerPlant01
+wait 3
+check ready 240 | issue 523 dam loads
+settle 4
+run player.setangle x 0
+run player.setangle z 0
+wait 2
+shot far_inside_dam_0
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot far_inside_dam_90
+run player.setangle x 0
+run player.setangle z 180
+wait 2
+shot far_inside_dam_180
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot far_inside_dam_270
+run coc FNV_TOPSCasino
+wait 3
+check ready 240 | issue 523 tops loads
+settle 4
+run player.setangle x 0
+run player.setangle z 0
+wait 2
+shot far_inside_tops_0
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot far_inside_tops_90
+run player.setangle x 0
+run player.setangle z 180
+wait 2
+shot far_inside_tops_180
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot far_inside_tops_270
+run tm
+run tgm
+run coc QASmoke
+wait 3
+ready 120
+run player.additem {FalloutNV.esm:004322} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 the Alien Blaster opens no inspect screen
+run player.additem {HonestHearts.esm:01009DBE} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 A Light Shining in Darkness opens no inspect screen
+run player.additem {LonesomeRoad.esm:01004C4E} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 the flare gun opens no inspect screen
+run {FalloutNV.esm:104C0F}.enable
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.modav health 100000
+run player.additem {FalloutNV.esm:029364} 60
+run player.equipitem {FalloutNV.esm:004322}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:004322} == 1 | issue 495 control: the Alien Blaster is in hand
+check expect player.GetItemCount {FalloutNV.esm:029364} == 60 | issue 495 control: 60 alien power cells
+check shoot 3 {FalloutNV.esm:104C0F} {FalloutNV.esm:004322} | issue 495 the Alien Blaster fires on converted cells
+check until 5 player.GetItemCount {FalloutNV.esm:029364} <= 57 | issue 495 each shot uses a converted cell
+wait 1
+shot fnv_alien_blaster
+check errors 5 | issue 495 no script errors
+report
+end
