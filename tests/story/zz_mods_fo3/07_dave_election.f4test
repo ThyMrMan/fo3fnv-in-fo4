@@ -46,12 +46,12 @@ check choose 40 So, what are the results, Mister President? | Dave election the 
 check hear 30 Dave 0003198A | Dave election he says he was re-elected
 check bye 30 | Dave election his talk ends
 check closed 30 DialogueMenu | Dave election his talk ends
-# 2. Rosie, who lost.
+# 2. Rosie, who lost. Her line shows its own prompt; the game's own topic is the one still named after the election.
 run player.moveto {Fallout3.esm:0309C7} 0 -100 0
 wait 3
 check until 20 {Fallout3.esm:0309C7}.HasLoaded3D == 1 | Dave election control: Rosie is there
 check talk 60 {Fallout3.esm:0309C7} Rosie | Dave election Rosie talks
-check choose 40 Have you heard the election results? | Dave election the patch's topic is listed for Rosie
+check choose 40 Sorry you didn't win it, Rosie. | Dave election the patch's topic is listed for Rosie
 check hear 30 Rosie 00031D50 | Dave election she says she did not win
 check bye 30 | Dave election her talk ends
 check closed 30 DialogueMenu | Dave election her talk ends
