@@ -31,6 +31,8 @@ check expect getgs fJumpHeightMin == 64 | D17 jump height 64, engine default (FO
 check expect getgs fAVDCarryWeightBase == 150 | D17 carry weight base 150 (FO4 200)
 check expect getgs fCombatSpeakHitChance < 0.02 | D71 hit bark chance 0.01 (FO4 0.30, gated by F3NV.dll 2-4 s timer)
 check expect getgs fCombatSpeakHitThreshold < 0.02 | D71 hit bark threshold 0.01 (FO4 0.20)
+check expect getgs fCombatDialogueAttackMinElapsedTime == 5 | D71 attack barks at least 5 s apart (FO4 5)
+check expect getgs fCombatDialogueAttackMaxElapsedTime == 30 | D71 attack barks up to 30 s apart (FO4 5)
 check expect getgs fAISocialchanceForConversation == 25 | D17 chatter: an NPC starts a talk at 25 % (FO4 100)
 check expect getgs fAISocialTimerForConversationsMin == 30 | D17 chatter timer from 30 s (FO4 45)
 check expect getgs fAISocialTimerForConversationsMax == 60 | D17 chatter timer to 60 s (FO4 90)
@@ -49,16 +51,15 @@ check expect getgs fCombatMusicPlayerTargetedThreatRatio == 2 | D60 combat music
 end
 
 # D17 settings verified dead (0 readers in Fallout4.exe 1.11.240) or incompatible with FO4's formula:
-# - 0 exe readers: fAISocialchanceForConversationInterior, fCombatDetectionDialogueIdleMin/MaxElapsedTime,
-#   fCombatDialogueAttackMaxElapsedTime, fCombatDamageBonusSneakingMult, fDiffMultXPH/VH, fArmorRatingBase/Max.
+# - 0 exe readers: fAISocialchanceForConversationInterior, fCombatDamageBonusSneakingMult, fDiffMultXPH/VH, fArmorRatingBase/Max.
+# - Read through a pointer table, not carried yet (#508): fCombatDetectionDialogueIdleMin/MaxElapsedTime.
 # - Incompatible formula: fAVDUnarmedDamageMult (multiplies UnarmedDamage AV driven directly by derived_stats),
 #   fJumpFallVelocityMin (read by IsFalling as velZ < -val; 2785 would break IsFalling).
 case world_settings_open
 check expect getgs fJumpFallHeightMin > 0 | control: the settings answer
 unmet expect getgs fAISocialchanceForConversationInterior == 25 | D17 dead in FO4 exe (0 readers)
-unmet expect getgs fCombatDetectionDialogueIdleMinElapsedTime == 5 | D17 dead in FO4 exe (0 readers)
-unmet expect getgs fCombatDetectionDialogueIdleMaxElapsedTime == 15 | D17 dead in FO4 exe (0 readers)
-unmet expect getgs fCombatDialogueAttackMaxElapsedTime == 30 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fCombatDetectionDialogueIdleMinElapsedTime == 5 | D17 not carried yet (#508)
+unmet expect getgs fCombatDetectionDialogueIdleMaxElapsedTime == 15 | D17 not carried yet (#508)
 unmet expect getgs fArmorRatingBase == 0.2 | D17 dead in FO4 exe (0 callers)
 unmet expect getgs fArmorRatingMax == 1 | D17 dead in FO4 exe (0 callers)
 unmet expect getgs fAVDUnarmedDamageMult == 0.05 | D17 incompatible in FO4 (derived_stats owns UnarmedDamage)

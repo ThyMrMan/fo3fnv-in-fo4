@@ -203,10 +203,15 @@ process (0xca6aa0) ✔. What combat does to a scene actor was not traced.
 
 ### Combat barks
 
-Only fCombatSpeakHitChance has a direct read (0xcd3d21); the rest go
-through a registered table ◇. Values: attack chance **0.6 (0.1)**, power
-attack 1 (0.5), taunt 0.3 (0.01), hit chance 0.3 (0.35), hit threshold 0.2
-(0.1); fCombatDialogueAttackMin/Max 5/5, Taunt 15/30, detection idle 10/25.
+`CombatManager::SpeakCombatDialogue` 0xe8f060 ✔. Each kind's row in a table
+(combat 0x2f376d0, detection 0x2f37b70, 56 bytes each) points at its settings:
+min and max wait, a global wait and a distance multiplier. The wait is tested
+at 0xe8fb30 and rolled between min and max at 0xe8fc60, per actor for Attack,
+Power Attack, Bash and Block, per combat group for grenades, orders and
+detection. Values: fCombatDialogueAttackMin/Max 5/5, Taunt 15/30, detection
+idle 10/25. Hit has no wait: hit chance 0.3 (0.35, read at 0xcd3d21) and
+threshold 0.2 (0.1, 0xcd3d18). The attack, power attack and taunt **chances**
+(0.6, 1, 0.3) have no reader ✔.
 
 ### FO4 against FNV, at a glance
 
@@ -217,7 +222,7 @@ attack 1 (0.5), taunt 0.3 (0.01), hit chance 0.3 (0.35), hit threshold 0.2
 | Goodbye + one response | Spoken in the world, no menu | — (the scene decides) |
 | Idle chatter | 15–60 s, flag 0x80 | Within 1000, no package or type 18 |
 | NPC chats | Every 30–60 s, 25% (indoors 25%), ≤ 2000 / 1000 | Every 45–90 s, 100%, ≤ 1500 |
-| Attack bark | fCombatSpeakAttackChance 0.01 (0.1), use not read; gap 5–30 s | fCombatSpeakAttackChance 0.6; gap 5 s |
+| Attack bark | Gap 5–30 s; fCombatSpeakAttackChance unread | Gap 5 s; fCombatSpeakAttackChance unread |
 | Hit bark | chance 0.01, threshold 0.01 | chance 0.3, threshold 0.2 |
 
 ## Side by side, and what we convert
@@ -241,11 +246,11 @@ says HELLO ✔ (conditions read; not played).
 
 ## Summary for the run session
 
-1. **Combat barks are much more frequent than FNV's.** Fallout4.esm's
-   fCombatSpeakAttackChance is 0.6 and fCombatSpeakHitChance 0.3, where
-   FalloutNV.esm and Fallout3.esm set 0.01 for both. Our converted Attack and
-   Hit lines play under FO4's values. The lever is a GMST override in our
-   plugin, which also changes vanilla FO4 actors.
+1. **Combat barks are much more frequent than FNV's** on Fallout4.esm's values:
+   5 s between attack lines against 5–30, fCombatSpeakHitChance 0.3 against
+   0.01. Our plugin carries the source's
+   ([attack barks](../fork/fo4_combat_feel.md#attack-barks)), which also
+   changes vanilla FO4 actors.
 2. **NPC-to-NPC chats run more often.** FO4 rolls 100% every 45–90 s within
    1500 units; FNV rolls 25% every 30–60 s within 2000 (1000 indoors). Each
    of our chats is its own Actor Dialogue quest with a 24 h reset, which

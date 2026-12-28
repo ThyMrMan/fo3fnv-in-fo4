@@ -215,6 +215,17 @@ def test_the_health_gap_is_what_the_ability_carries():
         assert rules.health() == want
 
 
+
+def test_the_source_games_gap_between_attack_barks_is_carried():
+    """FO3's and FNV's 5-30 s wait replaces Fallout4.esm's 5-5; the attack chance no engine reads stays out.
+    See: docs/fork/fo4_combat_feel.md#attack-barks
+    """
+    gap = {'fCombatDialogueAttackMinElapsedTime': 5.0, 'fCombatDialogueAttackMaxElapsedTime': 30.0}
+    out = F.fo4_settings({**gap, 'fCombatSpeakAttackChance': 0.01})
+    assert {name: out[name] for name in gap} == gap
+    assert 'fCombatSpeakAttackChance' not in out
+
+
 def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
     """The 22 live settings for hit barks, social chatter, coupled death force/impulse, auto-aim and combat music
     carry the source game's values; dead and incompatible settings stay out."""

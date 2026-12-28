@@ -63,6 +63,7 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoE
                                        'fCombatConfidenceModifierMin', 'fCombatConfidenceModifierMax',
                                        'fCombatThreatRatioUpdateTime',
                                        'fCombatSpeakHitChance', 'fCombatSpeakHitThreshold',
+                                       'fCombatDialogueAttackMinElapsedTime', 'fCombatDialogueAttackMaxElapsedTime',
                                        'fAISocialchanceForConversation', 'fAISocialTimerForConversationsMin',
                                        'fAISocialTimerForConversationsMax', 'fAISocialRadiusToTriggerConversation',
                                        'fAISocialRadiusToTriggerConversationInterior', 'fCommentOnPlayerActionsTimer',

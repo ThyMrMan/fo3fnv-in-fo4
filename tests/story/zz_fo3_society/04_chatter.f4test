@@ -30,8 +30,10 @@ end
 
 # Fight: Lucas Simms (003B46) attacks the player, who never strikes back, so he says no Hit lines; his first 10 s
 # (the detection and combat-start lines) are left out. Source: an attack bark at most every
-# fCombatDialogueAttackMinElapsedTime 5 .. MaxElapsedTime 30 s (mean 17.5 s: 3.4 a minute) at fCombatSpeakAttackChance
-# 0.01, a chance whose reader was found in neither exe (fo4_combat_feel.md#hit-barks), so 3.4 is the most. Twice: 6.9.
+# fCombatDialogueAttackMinElapsedTime 5 .. MaxElapsedTime 30 s (mean 17.5 s: 3.4 a minute). No chance is rolled:
+# neither game reads fCombatSpeakAttackChance (fo4_combat_feel.md#attack-barks). Twice: 6.9. An attacker who gives up
+# says nothing and would pass, so a control on each side of the count asks that the fight goes on (1 = in combat, 2 =
+# searching).
 case chatter_fight
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -48,5 +50,7 @@ ready 120
 run {Fallout3.esm:003B46}.startcombat player
 check until 10 {Fallout3.esm:003B46}.IsInCombat == 1 | D71 control: Lucas Simms fights the player
 wait 10
+check until 5 {Fallout3.esm:003B46}.GetCombatState == 1 | D71 control: Lucas Simms still attacks as the count starts
 check talking 60 {Fallout3.esm:003B46} <= 6.9 | D71 Lucas Simms' lines a minute while attacking
+check until 5 {Fallout3.esm:003B46}.GetCombatState == 1 | D71 control: Lucas Simms still attacks as the count ends
 end

@@ -259,7 +259,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
   still showing (seen on the test laptop, 0.23; cause not known)
   ([quiet load](fo4_story_tests.md#quiet-load)).
 - Some conversations open with no choices; seen in Fallout 3 ([#75](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/75)).
-- People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71), hit-bark shared cooldown now in 0.29).
+- People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71), hit-bark shared cooldown now in 0.29; the wait between attack lines, [#256](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/256), in code, not built).
 
 **Fixed in the build, not yet confirmed by hand:**
 - Add-on boxes during character creation
