@@ -541,7 +541,7 @@ COMMAND_ROWS = {
     'unequipitem': Cmd('UnequipItem', MAP, flags='actor_only'),
     'getnumitems': Cmd('GetNumItems', MAP),
     'getinventoryobject': Cmd('GetNthForm', MAP),
-    'drop': Cmd('DropObject', MAP),
+    'drop': Cmd('DropObject', MAP, flags='objref_self'),
 
     #: --- Spells ---
     'addspell': Cmd('AddSpell', MAP, flags='actor_only'),
@@ -603,7 +603,7 @@ COMMAND_ROWS = {
     'isghost': Cmd('IsGhost', MAP, flags='actor_only bare_bool cmp_bool'),
     #: Getters were unmapped. See: docs/commentary/script_convert.md#zero-arg-reads-need-function-map
     'getisghost': Cmd('IsGhost', MAP),
-    'getunconscious': Cmd('IsUnconscious', MAP),
+    'getunconscious': Cmd('IsUnconscious', MAP, flags='actor_only'),
     'resetai': Cmd('ResetAI', MAP, flags='zero_arg'),
 
     #: --- Factions ---

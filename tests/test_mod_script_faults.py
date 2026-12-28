@@ -63,3 +63,38 @@ def test_a_note_named_with_a_digit_first_is_given_by_its_property(xref):
     term = {'FormID': '00002000', 'ItemCount': '1', 'Item[0].Flags': '1', 'Item[0].Note': '00001002'}
     out = terminal_fragments_psc(term, xref)
     assert 'AddItem(d00DeadNote, 1)' in out
+
+
+def converted(xref, body: str, extends: str, name: str = 'S') -> str:
+    """The Papyrus of a script `body`."""
+    return ScriptConverter(xref).convert_standalone(name, f'scn {name}\n{body}', extends, name)
+
+
+def test_a_reference_asked_an_actors_question_is_cast_when_it_is_filled(xref):
+    """GetTalkedToPC is an actor's command on Fallout 4 only (#491)."""
+    out = converted(xref, 'ref who\nbegin GameMode\nset who to GetLinkedRef\nif who.GetTalkedToPC\nset who to 0\n'
+                          'endif\nend', 'Actor')
+    assert 'Actor Property who' in out and 'who = GetLinkedRef() as Actor' in out
+
+
+def test_a_decimal_game_setting_goes_into_a_whole_number(xref):
+    """By the setting's first letter: a whole number needs no cast."""
+    out = converted(xref, 'short a\nbegin GameMode\nset a to GetGameSetting fRatio\nset a to GetGameSetting iCount\nend',
+                    'Quest')
+    assert 'a = Game.GetGameSettingFloat("fRatio") as Int' in out
+    assert 'a = Game.GetGameSettingInt("iCount")\n' in out
+
+
+def test_an_effects_bare_commands_act_on_its_target(xref):
+    """An effect is not an actor and holds nothing."""
+    out = converted(xref, 'begin ScriptEffectStart\nif GetUnconscious == 0\nDrop Caps001 1\nendif\nend',
+                    'ActiveMagicEffect')
+    assert 'akTarget.IsUnconscious()' in out and 'akTarget.DropObject(Caps001, 1)' in out
+
+
+def test_an_inventory_is_read_by_index(xref):
+    """FOSE's GetNumItems and GetInventoryObject; the item is a base form."""
+    out = converted(xref, 'ref item\nshort n\nbegin GameMode\nset n to PlayerREF.GetNumItems\n'
+                          'set item to PlayerREF.GetInventoryObject n\nend', 'Quest')
+    assert 'n = Game.GetPlayer().GetInventoryItems().Length' in out and 'Form Property item' in out
+    assert 'item = Game.GetPlayer().GetInventoryItems()[n]' in out

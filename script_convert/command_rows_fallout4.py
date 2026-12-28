@@ -144,6 +144,8 @@ _EXTENDER = {
     'gpw': Cmd('{ref}.GetWorldSpace()', OBJREF, flags='zero_arg'),
     'isreference': Cmd('({a0} != None && {a0} is ObjectReference)', flags='bare_bool cmp_bool'),
     'getselfalt': Cmd('{ref}', OBJREF, flags='zero_arg'),
+    'getnumitems': Cmd('{ref}.GetInventoryItems().Length', OBJREF, flags='zero_arg'),
+    'getinventoryobject': Cmd('{ref}.GetInventoryItems()[{i0}]', OBJREF, max_args=1),
     'getstringgamesetting': Cmd('Game.GetGameSettingString({a0})', max_args=1),
     'haskeyword': Cmd('F3NV_Extender.HasKeyword({a0}, {a1})', flags='bare_bool cmp_bool'),
     'sv_length': Cmd('F3NV_Extender.StrLength({a0})', max_args=1),

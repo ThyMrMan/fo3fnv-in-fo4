@@ -181,6 +181,7 @@ def test_capricas_source_error_is_kept_and_not_sent_to_fo4s_compiler(tmp_path, m
         (out_dir / 'alone.pex').write_bytes(b'pex')
         return {'alone'}, {'shared': [error]}, 3
     args, batches = _build(tmp_path, monkeypatch, OVERRIDE, caprica)
+    monkeypatch.setattr(CP.salvage, 'compile_without', lambda *a: {})
     compiled, own, _names = CP.compile_fallout4(args)
     assert [names for names, _ in batches] == [['User']]
     assert compiled == {'alone', 'user'} and own == {'Shared': [error]}
@@ -188,6 +189,70 @@ def test_capricas_source_error_is_kept_and_not_sent_to_fo4s_compiler(tmp_path, m
     del batches[:]
     monkeypatch.setattr(CP.caprica, 'compile_files', lambda *a: (set(), {}, 0))
     assert CP.compile_fallout4(args)[1] == {'Shared': [error]} and batches == []
+
+
+def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_error(tmp_path, monkeypatch):
+    """The next run compiles nothing; when the changed source is gone, the script again."""
+    error = "Unresolved identifier 'nGone'!"
+
+    def caprica(files, out_dir, imports, workers):
+        """Shared has a source error; the others compile."""
+        done = {f.stem.lower() for f in files} - {'shared'}
+        for name in done:
+            (out_dir / f'{name}.pex').write_bytes(b'pex')
+        return done, {'shared': [error]} if len(done) < len(files) else {}, 1
+
+    def compile_without(files, folder, out_dir, imports, compile_folder):
+        """Each compiles without one statement."""
+        folder.mkdir(parents=True, exist_ok=True)
+        for f in files:
+            (folder / f.name).write_text('changed', encoding='utf-8')
+            (out_dir / f'{f.stem}.pex').write_bytes(b'pex')
+        return {f.stem.lower(): ['nGone.Say()'] for f in files}
+    args, batches = _build(tmp_path, monkeypatch, OVERRIDE, caprica)
+    monkeypatch.setattr(CP.salvage, 'compile_without', compile_without)
+    for _ in range(2):
+        compiled, own, _names = CP.compile_fallout4(args)
+        assert compiled == {'alone', 'shared', 'user'} and own == {'Shared': [error]} and batches == []
+    state = CP.saved_state(tmp_path / 'out', f"{(tmp_path / 'src').resolve()};{tmp_path / 'head'}",
+                           CP.header_digest(str(tmp_path / 'head'), tmp_path / 'src'))[0]
+    assert state['shared']['dropped'] == ['nGone.Say()'] and CP.missing_pex(state, tmp_path / 'out') == set()
+    next(CP._STAMPS_CACHE.rglob('Shared.psc')).unlink()
+    assert CP.missing_pex(state, tmp_path / 'out') == {'shared'}
+
+
+def test_a_kept_copy_goes_when_its_script_changes_or_has_no_source(tmp_path, monkeypatch):
+    """Corrected Shared compiles whole; User, failing in the same run, is salvaged with no old Shared to import."""
+    bad, seen = {'shared', 'alone'}, []
+
+    def caprica(files, out_dir, imports, workers):
+        """The scripts in `bad` have a source error."""
+        done = {f.stem.lower() for f in files} - bad
+        for name in done:
+            (out_dir / f'{name}.pex').write_bytes(b'pex')
+        return done, {f.stem.lower(): ['no'] for f in files if f.stem.lower() in bad}, 1
+
+    def compile_without(files, folder, out_dir, imports, compile_folder):
+        """Each compiles without one statement; records the copies it finds."""
+        folder.mkdir(parents=True, exist_ok=True)
+        seen.append({p.stem for p in folder.glob('*.psc')})
+        for f in files:
+            (folder / f.name).write_text('changed', encoding='utf-8')
+            (out_dir / f'{f.stem}.pex').write_bytes(b'pex')
+        return {f.stem.lower(): ['nGone.Say()'] for f in files}
+    args, _batches = _build(tmp_path, monkeypatch, OVERRIDE, caprica)
+    monkeypatch.setattr(CP.salvage, 'compile_without', compile_without)
+    CP.compile_fallout4(args)
+    assert {p.stem for p in CP._STAMPS_CACHE.rglob('*.psc')} == {'Shared', 'Alone'}
+    bad.clear()
+    bad.add('user')
+    (tmp_path / 'src' / 'Alone.psc').unlink()
+    for name in ('Shared', 'User'):
+        path = tmp_path / 'src' / f'{name}.psc'
+        path.write_text(path.read_text(encoding='utf-8') + '\nFunction Fresh()\nEndFunction\n', encoding='utf-8')
+    compiled, own, _names = CP.compile_fallout4(args)
+    assert compiled == {'shared', 'user'} and own == {'User': ['no']} and seen == [set(), set()]
+    assert {p.stem for p in CP._STAMPS_CACHE.rglob('*.psc')} == {'User'}
 
 
 def test_header_hashes_are_kept_per_header_folder_for_every_output_folder(tmp_path, monkeypatch):

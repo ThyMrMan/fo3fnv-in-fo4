@@ -153,3 +153,37 @@ Willow writes `... && NovacPlayersRoom == 0` with a bare cell name. The `== 0` t
 `== None` rewrite asked for the name's type before anything had registered the cell as
 a property, so it kept `== 0` on a Cell. `is_ref_typed` now falls back to the record's
 own property type.
+
+## <a id="actor-locals"></a>A `ref` that holds a person
+
+A `ref` variable becomes an `Actor` when the script calls an actor's command on it. This is
+decided before the script is written out, because the line that fills the variable needs
+`as Actor`. The check read the command table without its Fallout 4 rows, so `GetTalkedToPC`
+(a note in the old table, an actor's value on Fallout 4) made the variable an `Actor` only
+after the line was written: `myself4 = FFERepeatB.TempRef4`, with no cast, broke the
+Unofficial Fallout 3 Patch's `FFER57SlaveSCRIPT`. It reads the Fallout 4 rows now
+([#491](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/491)).
+
+## <a id="dropped-statements"></a>A statement that cannot compile
+
+One bad line makes Papyrus refuse a whole script, and a quest, a person or a terminal goes
+silent. Fallout 3 skips such a line and runs the rest. Most are the mod's own mistakes: a
+reference it no longer has, `IsInCombat` asked of a faction, a FormID typed under an old
+plugin index.
+
+`fo4_import/base/salvage.py` compiles such a script without the lines the compiler names.
+A statement becomes a comment starting `;DROPPED:`, the test of an `If`, `ElseIf` or `While`
+becomes `False`, and a local variable keeps its declaration without the value. It tries up
+to six times, since one error can hide another. The script stays failed when the bad line is
+a declaration, a `Return`, or an assignment inside a `While` (dropping a counter would make
+the loop endless).
+
+- The converted source is left as it was. The changed copy goes to
+  `output/fo4_cache/compile_stamps/<output folder>/salvaged`, where scripts that use it find it.
+  It goes when the script is compiled again or has no source any more, so an old copy never
+  hides the corrected script.
+- Every dropped line is printed with its error, and the script keeps its errors in
+  `compile_state.json` (`own`, and the lines in `dropped`), so the compile baseline still
+  counts them. A dropped line is a lead: check that it is the mod's mistake, not ours.
+- Of 33 built plugins, one has a script that fails: Operation Anchorage's unused
+  `TestPhilElectricSwordBSCRIPT`.

@@ -28,7 +28,7 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(_PROJECT_ROOT))
 from core.memory_budget import memory_workers
-from fo4_import.base import caprica
+from fo4_import.base import caprica, salvage
 from fo4_import.base.build_files import moved_in
 from fo4_import.base.file_stamps import Stamps
 from fo4_import.base.papyrus import compile_folder, header_dirs
@@ -60,6 +60,8 @@ _STATE_FILE = 'compile_state.json'
 COMPILER = 'caprica'
 #: Stamp memos (file_stamps) of the sources' facts, per --out, in the cache (a build deploys --out); the old headers' one.
 _SOURCE_STAMPS, _OLD_HEADER_STAMPS = 'sources.json', 'headers.json'
+#: The folder beside those memos holding the changed sources of scripts compiled without a statement (_salvage).
+_SALVAGED = 'salvaged'
 _STAMPS_CACHE = _PROJECT_ROOT / 'output' / 'fo4_cache' / 'compile_stamps'
 #: Stamp memos of the header folders' file hashes, one per folder for every plugin importing it; this machine's only.
 _HEADER_MEMOS = _STAMPS_CACHE / 'headers'
@@ -213,12 +215,21 @@ def saved_state(out_dir: Path, imports: str, headers: str) -> tuple:
     return (scripts if same and state.get(COMPILER) == caprica.build_tag() else {}), set(scripts)
 
 
+def _write_state(out_dir: Path, imports: str, headers: str, scripts: dict) -> None:
+    """Record a run's per-script results `scripts` where saved_state reads them."""
+    path = moved_in(out_dir / _STATE_FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'imports': _state_key(imports), 'headers': headers,
+                                COMPILER: caprica.build_tag(), 'scripts': scripts}), encoding='utf-8')
+
+
 def missing_pex(state: dict, out_dir: Path) -> set:
-    """Scripts saved as compiled whose .pex is gone; old chunk folders are removed.
+    """Scripts saved as compiled whose .pex, or changed source (_salvage), is gone; old chunk folders are removed.
     See: docs/fork/fo4_pipeline.md#missing-pex"""
     shutil.rmtree(out_dir / '_chunks', ignore_errors=True)
     present = {p.stem.lower() for p in out_dir.glob('*.pex')}
-    return {n for n, s in state.items() if s.get('ok') and n not in present}
+    kept = {p.stem.lower() for p in _stamps_memo(out_dir, _SALVAGED).glob('*.psc')}
+    return {n for n, s in state.items() if s.get('ok') and (n not in present or s.get('dropped') and n not in kept)}
 
 
 def remove_orphans(out_dir: Path, sources: set, listed: set) -> int:
@@ -265,12 +276,35 @@ def _fo4_batches(files: list, out_dir: Path, imports: str, workers: int) -> dict
     return {name.lower(): messages for name, messages in own.items()}
 
 
-def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, fast: bool = True) -> tuple:
-    """({script: [own errors]}, names with a .pex after) from compiling `names`, their old .pex deleted first."""
+def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, fast: bool,
+                   dropped: dict) -> tuple:
+    """({script: [own errors]}, names with a .pex after) from compiling `names`, then _salvage of those that fail.
+
+    `dropped` ({script: [statements]}) is updated in place. The old .pex of `names`, and each kept source `dropped`
+    does not hold once `names` are out of it, go first: a stale one hides the script's current source.
+    """
+    kept = _stamps_memo(out_dir, _SALVAGED)
     for name in names:
         (out_dir / f'{name}.pex').unlink(missing_ok=True)
+        dropped.pop(name, None)
+    for path in kept.glob('*.psc'):
+        if path.stem.lower() not in dropped:
+            path.unlink()
     own = _compile_chunks([f for f in files if f.stem.lower() in names], out_dir, imports, workers, fast)
+    dropped.update(_salvage(files, own, kept, out_dir, imports))
     return own, {p.stem.lower() for p in out_dir.glob('*.pex')}
+
+
+def _salvage(files: list, own: dict, folder: Path, out_dir: Path, imports: str) -> dict:
+    """{name: [statements dropped]} of the scripts failing with `own` errors that compile without those statements
+    (salvage.compile_without), each printed; `folder` keeps their changed sources.
+    See: docs/fork/fo4_script_compile.md#dropped-statements
+    """
+    failing = [f for f in files if own.get(f.stem.lower()) and not (out_dir / f'{f.stem}.pex').is_file()]
+    dropped = salvage.compile_without(failing, folder, out_dir, imports, compile_folder) if failing else {}
+    for name, rows in sorted(dropped.items()):
+        print(f'{name} compiled without {len(rows)} statements: {"; ".join(rows)} ({"; ".join(own[name])})')
+    return dropped
 
 
 def _tally(todo: set, files: list) -> None:
@@ -283,11 +317,11 @@ def _tally(todo: set, files: list) -> None:
 def compile_fallout4(args) -> tuple:
     """(compiled names, {file: [own error messages]}, source names), Caprica first (_compile_chunks).
 
-    Compiles what needs_compile names, then users of one that started or
-    stopped compiling, then once more any that failed with no error of their
-    own; the rest keep the saved result, which other headers void. `--full`
-    compiles everything. Old .pex files go first, as does every orphan. The
-    scripts' own folder is first in the import order, ahead of the headers.
+    Compiles what needs_compile names (all of them with `--full`), those
+    failing over single statements without these (_salvage; their errors stay
+    in the result), users of one that started or stopped compiling, then once
+    more any that failed with no error of their own. The rest keep the saved
+    result. Old .pex files and orphans go first.
     See: docs/fork/fo4_pipeline.md#own-source-first
     """
     src_dir, out_dir = Path(args.src).resolve(), Path(args.out).resolve()
@@ -304,24 +338,24 @@ def compile_fallout4(args) -> tuple:
     users = users_index(words, set(hashes))
     todo = needs_compile(hashes, apis, state, users, words) | missing_pex(state, out_dir)
     _tally(todo, files)
-    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, getattr(args, 'caprica', True))
+    fast = getattr(args, 'caprica', True)
+    dropped = {n: s['dropped'] for n, s in state.items() if n in hashes and s.get('dropped')}
+    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, fast, dropped)
     flipped = {n for n in todo if n in state and state[n].get('ok') != (n in pex)}
     more = users_of(users, flipped) - todo
     if more:
         print(f'{len(more)} more use one that started or stopped compiling')
-        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, getattr(args, 'caprica', True))
+        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, fast, dropped)
         own, todo = {**own, **extra}, todo | more
     retry = {n for n in todo if n not in pex and n not in own}
     if retry:
         print(f'{len(retry)} failed with no error of their own; compiling them again in one batch')
-        extra, pex = _compile_named(files, retry, out_dir, imports, 1, getattr(args, 'caprica', True))
+        found = f'{_stamps_memo(out_dir, _SALVAGED)};{imports}' if dropped else imports
+        extra, pex = _compile_named(files, retry, out_dir, found, 1, fast, dropped)
         own = {**own, **extra}
     scripts = {n: {**(state[n] if n not in todo else {'ok': n in pex, 'own': own.get(n, [])}),
-                   'sha': hashes[n], 'api': apis[n]} for n in hashes}
-    state_file = moved_in(out_dir / _STATE_FILE)
-    state_file.parent.mkdir(parents=True, exist_ok=True)
-    state_file.write_text(json.dumps({'imports': _state_key(imports), 'headers': headers,
-                                      COMPILER: caprica.build_tag(), 'scripts': scripts}), encoding='utf-8')
+                   'sha': hashes[n], 'api': apis[n], 'dropped': dropped.get(n, [])} for n in hashes}
+    _write_state(out_dir, imports, headers, scripts)
     compiled = {n for n, s in scripts.items() if s['ok']}
     own = {f.stem: scripts[f.stem.lower()]['own'] for f in files if scripts[f.stem.lower()]['own']}
     return compiled, own, [f.stem for f in files]

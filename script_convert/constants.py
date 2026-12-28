@@ -219,6 +219,7 @@ _FORM_RETURNING = {
     'stringtoref': 'Form',
     'getobjecteffect': 'Form',
     'getsolditeminvref': 'Form',
+    'getinventoryobject': 'Form',
     'getntheffectbase': 'Form',
     'getweaponammo': 'Form',
     'getweaponprojectile': 'Form',
@@ -299,7 +300,7 @@ RETURN_TYPES = dict(
         'getnthlevitemcount', 'llistgetnthcount', 'getlevitemindexbyform', 'llistgetformindex',
         'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
         'getflagslow', 'getflagshigh', 'getsourcemodindex', 'gettype', 'getrefcount',
-        'getoptionalpatch')]
+        'getoptionalpatch', 'getnumitems')]
 
     #: String reads.
     + [(n, 'String') for n in (
