@@ -806,6 +806,20 @@ def test_a_water_phantom_is_left_out_of_the_collision():
     assert nif.blocks == [('BSFadeNode', {'children': []})]
 
 
+def test_a_body_whose_shape_is_empty_is_left_out_of_the_collision():
+    """No shape, or a MOPP tree over none (Zion Trail's pillar LOD); a tree over a box is not empty."""
+    tree = type('bhkMoppBvTreeShape', (), {'shape': None})()
+    for shape in (None, tree):
+        body = type('bhkRigidBody', (), {'shape': shape})()
+        node = SimpleNamespace(collision_object=SimpleNamespace(body=body))
+        root = SimpleNamespace(collision_object=None, tree=lambda node=node: [root, node])
+        nif = SimpleNamespace(blocks=[('BSFadeNode', {'children': []})])
+        CO.collision_nodes(nif, root, 0, 0)
+        assert nif.blocks == [('BSFadeNode', {'children': []})]
+    tree.shape = SimpleNamespace(radius=1.0)
+    assert not CO.is_empty(tree)
+
+
 def test_an_interiors_height_fog_takes_fnvs_fog_colour_not_the_templates():
     """QASmoke's green height fog showed in Doc's house (7,400 units up); both height-fog colours are FNV's fog."""
     keys = ('Ambient', 'Directional', 'Fog')

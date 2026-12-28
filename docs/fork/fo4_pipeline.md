@@ -5556,6 +5556,12 @@ same way, on the mesh and on the record.
   `stage2` sequence (DSTA) FNV's meshes don't have. Built 2026-11-09,
   not played.
 
+<a id="empty-collision"></a>**A body with no shape** (Zion Trail's
+`ZkbBld06Pillar01_lod.nif`: a MOPP tree over nothing, the one such mesh of
+its 526). A mod's exporter leaves these behind and FNV loads them as no
+collision. `collision.is_empty` skips the body, where the converter used to
+stop the whole build on "unsupported collision shape NoneType".
+
 <a id="mixed-collision"></a>**Mixed collision under a MOPP** (walk-through stove in Bison
 Steve). The collision converter treated any body whose shape is a MOPP
 tree as one triangle mesh. FNV also puts a MOPP over a list of mixed
