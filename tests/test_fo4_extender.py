@@ -27,6 +27,7 @@ EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').r
 EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
 CROSSHAIR_CPP = (ROOT / 'fo4_runtime/fo4_condition/crosshair.cpp').read_text(encoding='utf-8')
+CELL_REFS_CPP = (ROOT / 'fo4_runtime/fo4_condition/cell_refs.cpp').read_text(encoding='utf-8')
 INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
@@ -91,7 +92,8 @@ def _block(statements: str, decls: str = '') -> str:
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     """The extender files, events, crosshair, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
-                ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp '):
+                ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp ',
+                ' cell_refs.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
@@ -100,12 +102,13 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
     assert 'HookStageDone()' in PLUGIN_CPP and 'RegisterQuestFail(vm)' in PLUGIN_CPP
     assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
+    assert 'RegisterCellRefs(vm)' in PLUGIN_CPP
     assert 'RegisterInput(vm)' in PLUGIN_CPP and 'ListenForKeys(' in PLUGIN_CPP and 'ResetLoops()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
-                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 148
+                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 149
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -1016,10 +1019,25 @@ def test_slice4_ini_sections_dirs_json_arrays_and_cell_scans(fo4_convert):
         'aPack = TES4Polyfill.ArrayPacked(aSec)',
         'TES4Polyfill.ArrayDump(aFiles)',
         'aActors = TES4Polyfill.GetActorsByLevel(0)',
-        'aRefs = TES4Polyfill.GetRefs(42, 1, None)',
-        'aCellRefs = TES4Polyfill.GetRefs(200, 0, MyCell)',
+        'aRefs = TES4Polyfill.GetRefs(42, 1)',
+        'aCellRefs = TES4Polyfill.GetRefsInCell(MyCell, 200, 0)',
     ):
         assert want in got
+
+
+def test_get_refs_passes_distance_angle_base_and_the_calling_reference(fo4_convert):
+    """GetRefs and GetRefsInCell keep every filter; the script's own reference calls when none is written."""
+    decls = 'float fDist\narray_var aRefs\n'
+    for line, extends, want in (
+        ('Player.GetRefs 51 2 1 fDist', 'Quest',
+         'GetRefs(51, 2, (fDist as Float), -1.0, None, Game.GetPlayer())'),
+        ('GetRefs 27 -1 0 500 45', 'ObjectReference',
+         'GetRefs(27, (-1 as Int), (500 as Float), (45 as Float), None, Self)'),
+        ('GetRefs 27 1 0 500', 'Quest', 'GetRefs(27, 1, (500 as Float), -1.0, None, None)'),
+        ('GetRefsInCell MyCell 31 0 1 0 0 MyItem', 'Quest',
+         'GetRefsInCell(MyCell, 31, 0, (0 as Float), (0 as Float), MyItem, None)'),
+    ):
+        assert f'aRefs = TES4Polyfill.{want}' in fo4_convert(_block(f'let aRefs := {line}', decls), extends), line
 
 
 def test_slice5_jip_events_and_custom_event_bus(fo4_convert):

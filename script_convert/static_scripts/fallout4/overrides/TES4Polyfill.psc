@@ -2749,28 +2749,26 @@ Var[] Function GetActorsByLevel(Int aiLevel = 0, Cell akCell = None) Global
 EndFunction
 
 ; fallout4: new
-Var[] Function GetRefs(Int aiFormType = -1, Int aiDepth = 0, Cell akCell = None) Global
-  {xNVSE GetRefs / GetRefsInCell: CRUI_Array of nearby references, filtered by actor type or cell.}
-  If aiFormType == 42 || aiFormType == 43 || aiFormType == 200
-    Return GetActorsByLevel(aiDepth, akCell)
-  EndIf
+Var[] Function GetRefs(Int aiFnvType, Int aiDepth, Float afDistance = 0.0, Float afAngle = -1.0, Form akBase = None, ObjectReference akFrom = None, Cell akCell = None) Global
+  {xNVSE GetRefs: CRUI_Array of loaded references of an FNV type code (0 any, 200 actors, 201 items).}
+  ObjectReference[] refs = F3NV_Extender.RefsInArea(aiFnvType, aiDepth, akCell, afDistance, afAngle, akBase, akFrom)
   Var[] out = CRUI_Array.Construct("Array")
-  Float radius = 4096.0
-  If aiDepth == 1
-    radius = 8192.0
-  ElseIf aiDepth >= 2
-    radius = 16384.0
-  EndIf
-  ObjectReference[] found = Game.GetPlayer().FindAllReferencesWithKeyword(None, radius)
   Int i = 0
-  While i < found.Length && CRUI_Array.Size(out) < 120
-    ObjectReference r = found[i]
-    If r && (!akCell || r.GetParentCell() == akCell)
-      CRUI_Array.Append(out, r)
-    EndIf
+  While i < refs.Length
+    out.Add(refs[i])
     i += 1
   EndWhile
   Return out
+EndFunction
+
+; fallout4: new
+Var[] Function GetRefsInCell(Form akCell, Int aiFnvType, Int aiDepth, Float afDistance = 0.0, Float afAngle = -1.0, Form akBase = None, ObjectReference akFrom = None) Global
+  {xNVSE GetRefsInCell: GetRefs of akCell and those within aiDepth of it; an empty array when akCell is no cell.}
+  Cell middle = akCell as Cell
+  If !middle
+    Return CRUI_Array.Construct("Array")
+  EndIf
+  Return GetRefs(aiFnvType, aiDepth, afDistance, afAngle, akBase, akFrom, middle)
 EndFunction
 
 ; fallout4: new

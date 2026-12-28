@@ -20,6 +20,7 @@
 #include "f4se/ScaleformMovie.h"
 #include "f4se/ScaleformValue.h"
 
+#include <functional>
 #include <initializer_list>
 #include <mutex>
 #include <string>
@@ -283,6 +284,17 @@ UInt32 CrosshairHandle();
 
 // Register F3NV_Extender's natives CrosshairRef and RefInSight.
 void RegisterCrosshair(VirtualMachine *vm);
+
+// ---- The loaded cells' references (cell_refs.cpp; docs/fork/nvse_script_language.md#get-refs) ----
+
+// Visit the references of `cell` under its lock until `visit` returns true; whether it did.
+bool EachCellRef(TESObjectCELL *cell, const std::function<bool(TESObjectREFR *)> &visit);
+
+// Visit the interior the player is in, else the attached cells of the grid, until `visit` returns true; whether it did.
+bool EachLoadedCell(const std::function<bool(TESObjectCELL *)> &visit);
+
+// Register F3NV_Extender's native RefsInArea.
+void RegisterCellRefs(VirtualMachine *vm);
 
 // ---- Pack Rat and Heavyweight item weight modifiers (weight.cpp; issue #40) ----
 
