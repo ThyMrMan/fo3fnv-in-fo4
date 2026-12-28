@@ -68,7 +68,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     body = late_last_activator(conv, body + menu_blocks(conv, tree, extends))
     body += trap_hit(conv, tree, extends)
     body += door_relock(conv, tree, extends)
-    body += lifecycle(conv, tree, extends)
+    body = lifecycle(conv, tree, extends, body)
     body = block_activation(conv, tree, extends, body)
     body = held_says(_adds.own_reads(_trace.items(_trace.trigger(_trace.actor(fall_damage(conv, extends, body),
                                                                                  extends), extends))))
@@ -1217,12 +1217,15 @@ def _elapsed_prologue(conv, interval: str) -> list:
             '  TES4_LastTick = TES4_Now']
 
 
-def lifecycle(conv, tree, extends: str) -> list:
-    """The events that START the poll loop, the sleep listener and the menu
-    listeners.
+#: The event a reference's 3D loading raises.
+LOADED = 'Event OnLoad()'
+
+
+def lifecycle(conv, tree, extends: str, body: list) -> list:
+    """`body` with the events that START the poll loop, the sleep listener and the menu listeners.
 
     All arm identically from one `start`.  An object or actor arms on
-    OnCellAttach and OnLoad unconditionally and on OnInit behind the poll
+    OnCellAttach and OnLoad (its own opens with it) unconditionally and on OnInit behind the poll
     gate; nothing unregisters on OnCellDetach.  A script with only menu blocks
     still needs this, since `OnMenuClose` is inert until registered for.
 
@@ -1239,7 +1242,7 @@ def lifecycle(conv, tree, extends: str) -> list:
     deaths = remote_death(extends) and 'ondeath' in declared
     startup = any(_is_main_menu(b, extends) for b in (tree.blocks if tree else ()))
     if not (sc.has_gamemode or sc.has_scripteffectupdate or sleeps or menus or hits or deaths or startup):
-        return []
+        return body
     interval = QUEST_DELAY_VAR if _delayed_quest(extends) else conv._get_update_interval()
     polls = ([f'  {arm_update(interval)}']
              if (sc.has_gamemode or sc.has_scripteffectupdate) else [])
@@ -1251,19 +1254,22 @@ def lifecycle(conv, tree, extends: str) -> list:
 
     if extends not in ('ObjectReference', 'Actor'):
         restart = ['Event OnQuestInit()'] + polls + ['EndEvent', ''] if polls and _delayed_quest(extends) else []
-        return restart if 'oninit' in declared else ['Event OnInit()'] + start + ['EndEvent', ''] + restart
+        return body + (restart if 'oninit' in declared else ['Event OnInit()'] + start + ['EndEvent', ''] + restart)
 
     out = ['Event OnCellAttach()'] + start + ['EndEvent', '']
     if sleeps:
         out += ['Event OnCellDetach()', f'  {sleep_registration(False)}',
                 'EndEvent', '']
-    if 'onload' not in declared:
-        out += ['Event OnLoad()'] + start + ['EndEvent', '']
+    if LOADED in body:
+        at = body.index(LOADED) + 1
+        body = body[:at] + start + body[at:]
+    else:
+        out += [LOADED] + start + ['EndEvent', '']
     if 'oninit' not in declared:
         out += (['Event OnInit()', f'  If ({_gate(conv)})']
                 + [f'  {line}' for line in start]
                 + ['  EndIf', 'EndEvent', ''])
-    return out
+    return body + out
 
 
 # ---------------------------------------------------------------------------

@@ -711,6 +711,18 @@ End
             'OnInit registration must stay gated (anti-storm)'
         assert 'RegisterForSingleUpdate' in init
 
+    def test_an_authored_onload_opens_with_the_poll_start(self, converter):
+        """A script with its own OnLoad starts its poll there too, before the author's lines: OnCellAttach never fires
+        for an actor moved into a cell already attached.
+        See: docs/commentary/script_convert.md#poll-lifecycle
+        """
+        source = 'ScriptName S\nshort x\nBegin OnLoad\n set x to 2\nEnd\nBegin GameMode\n set x to 1\nEnd\n'
+        result = converter.convert_standalone('S', source, 'ObjectReference', 'S')
+        assert result.count('Event OnLoad()') == 1
+        attach, load = (result.split(f'Event {name}()', 1)[1].split('EndEvent', 1)[0].splitlines()[1:]
+                        for name in ('OnCellAttach', 'OnLoad'))
+        assert load[:len(attach)] == attach and any('x = 2' in line for line in load[len(attach):])
+
     def test_gamemode_gate_is_cell_scoped_not_3d_scoped(self, converter):
         """The poll gate must survive a reference having no 3D.
 
