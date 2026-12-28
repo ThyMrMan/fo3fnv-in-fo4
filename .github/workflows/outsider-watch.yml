@@ -1,0 +1,38 @@
+name: Outsider watch
+on:
+  issue_comment: {types: [created, edited]}
+  issues: {types: [opened, edited]}
+  pull_request_target: {types: [opened, edited]}
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const p = context.payload;
+            const item = p.comment || p.issue || p.pull_request;
+            const trusted = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            if (trusted.includes(item.author_association) || item.user.type === 'Bot') return;
+            const text = `${item.title || ''}\n${item.body || ''}`;
+            const bad = [
+              /\b(iex|irm|iwr|invoke-(expression|restmethod|webrequest)|downloadstring)\b/i,
+              /\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b/i,
+              /\b(mshta|certutil|bitsadmin|rundll32|regsvr32)\b|-enc(odedcommand)?\s/i,
+              /\bwin\s*\+\s*[xr]\b|(open|launch) (powershell|terminal|cmd)/i,
+              /https?:\/\/\S+\.(zip|rar|7z|exe|msi|scr|bat|ps1)\b/i,
+              /\b(bit\.ly|tinyurl\.com|mediafire\.com|mega\.nz|t\.me)\b/i,
+            ];
+            if (!bad.some(r => r.test(text))) return;
+            if (p.comment) await github.graphql(
+              `mutation($id: ID!) { minimizeComment(input: {subjectId: $id, classifier: SPAM}) { clientMutationId } }`,
+              {id: item.node_id});
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: (p.issue || p.pull_request).number,
+              body: `@${context.repo.owner} A post here by an outside account looks unsafe. ` +
+                    `Please don't run commands or open downloads from it until it has been checked.`,
+            });
