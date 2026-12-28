@@ -1971,6 +1971,11 @@ pause menu open.
 
 **Played (step 1):** from the start marker beside the bed (player.moveto, as the hallway the vigor tester trigger covers lies between the coc door and the bed), stage 55 shows the walk objective, the trigger sets 60 and completes it, and with objective 30 shown by hand the Vit-o-matic sets 65. The trigger fires on any entry and starts the quest if it is not running, as in FNV, where the player cannot reach it before 55.
 
+A node scaled to 0 gets no collision (#585). The Long 15's compound gate
+hides its chain link that way and left the link's body on it. Taking the
+scale out of the node's rotation divided by 0 and ended the whole build. No
+mesh in the two games or their DLC stopped a build this way.
+
 ### <a id="spike-4-exterior"></a>Goodsprings exterior (built 2026-10-07, played 2026-10-08)
 
 The cell spike can add a block of an FNV worldspace

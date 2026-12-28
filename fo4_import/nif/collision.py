@@ -492,7 +492,7 @@ def one_body(nif: NifFile, fnv_root, bodies: list) -> int:
     for co, node in bodies:
         place, turn, scale = node_transform(node, fnv_root)
         soup = _mesh_soup(co.body, node, fnv_root, scale, False) if is_mesh(co.body.shape) else _hull_soup(co.body)
-        if soup is None:
+        if soup is None or not scale:
             continue
         tris += (np.array(soup[0]) * GAME_PER_HAVOK @ np.array(turn).reshape(3, 3).T + place).tolist()
         materials += soup[1]
@@ -543,11 +543,16 @@ def half_turned(co) -> None:
 
 
 def node_transform(node, root) -> tuple:
-    """(translation, rotation as Elric reads it, scale) of an FNV node in root space.
+    """(translation, rotation as Elric reads it, scale) of an FNV node in root space; one scaled to 0, which has no
+    rotation left, is unturned.
 
     See: docs/fork/fo4_spikes.md#spike-2-collision
     """
-    scale, rot, trans = node.get_transform(root).get_scale_rotation_translation()
+    whole = node.get_transform(root)
+    if abs(whole.get_matrix_33().get_scale()) < NifFormat.EPSILON:
+        trans = whole.get_translation()
+        return (trans.x, trans.y, trans.z), IDENTITY, 0.0
+    scale, rot, trans = whole.get_scale_rotation_translation()
     cells = (rot.m_11, rot.m_21, rot.m_31, rot.m_12, rot.m_22, rot.m_32, rot.m_13, rot.m_23, rot.m_33)
     return (trans.x, trans.y, trans.z), tuple(float(r) for r in cells), float(scale)
 
@@ -558,7 +563,7 @@ def collision_nodes(nif: NifFile, fnv_root, root_index: int, node_flags: int, ke
 
     NiNodes first, every Havok block after them (our physics writer swaps that tail).
     Elric ignores a node's scale, so the node gets 1.0 and its shapes the scale. Rigid bodies and trigger
-    phantoms (a trap's volume) convert; water phantoms are left out.
+    phantoms (a trap's volume) convert; not water phantoms or a node scaled to 0.
     See: docs/fork/fo4_spikes.md#spike-4-exterior
     See: docs/fork/fo4_pipeline.md#trap-triggers
     """
@@ -568,6 +573,8 @@ def collision_nodes(nif: NifFile, fnv_root, root_index: int, node_flags: int, ke
         kind = type(co.body).__name__ if co is not None and co.body is not None else ''
         trigger = kind == 'bhkSimpleShapePhantom' and int(co.body.havok_col_filter.layer) != FNV_WATER
         if not (trigger or kind.startswith('bhkRigidBody')) or is_empty(co.body.shape):
+            continue
+        if node is not fnv_root and id(node) not in (kept or {}) and not node_transform(node, fnv_root)[2]:
             continue
         index, scale = _collision_node(nif, node, fnv_root, root_index, node_flags, kept or {})
         (phantoms if trigger else owners).append((index, co, node, scale))
