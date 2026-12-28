@@ -45,7 +45,7 @@ from fo4_import.spike.guns import turned
 from fo4_import.spike.scol import PART_SITE, Parts, compose
 from fo4_import.spike.emittance import Emittance
 from fo4_import.spike.lighting_template import resolved
-from fo4_import.spike.imagespace import BASE_IMAGESPACE, DISPLAY_GAMMA, cinematic, pack_imgs, write_lut
+from fo4_import.spike.imagespace import BASE_IMAGESPACE, DEFAULT_INTERIOR, DISPLAY_GAMMA, cinematic, pack_imgs, write_lut
 from fo4_import.spike.activators import Activators
 from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
@@ -774,16 +774,17 @@ def _vanilla(fo4: bytes, fids: set) -> dict:
             if rec.form_id in fids}
 
 
-def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: bytes):
-    """The FO4 imagespace made once from the FNV cell's (FNV's grading in a LUT); None if the cell names none."""
-    if 'XCIM.Imagespace' not in cell:
-        builder.counts['cell without an FNV imagespace'] += 1
-        return None
-    fid = builder.fnv_id(cell['XCIM.Imagespace'])
+def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: bytes) -> int:
+    """The FO4 imagespace made once from FNV interior `cell`'s, else from FNV's default (DEFAULT_INTERIOR): FNV's
+    grading in a LUT, no depth of field.
+    See: docs/fork/fo4_look.md#interior-blur
+    """
+    source = cell.get('XCIM.Imagespace', DEFAULT_INTERIOR)
+    fid = builder.fnv_id(source)
     if fid not in builder.imagespaces:
-        fnv = next(r for r in export_records(export_dir, 'IMGS') if r['FormID'] == cell['XCIM.Imagespace'])
+        fnv = next(r for r in export_records(export_dir, 'IMGS') if r['FormID'] == source)
         lut = write_lut(cinematic(bytes.fromhex(fnv['DNAM'])), fnv['EditorID'], builder.data_dir)
-        builder.writer.add_record('IMGS', pack_imgs(fid, f'FNV_{fnv["EditorID"]}', base_body, lut))
+        builder.writer.add_record('IMGS', pack_imgs(fid, f'FNV_{fnv["EditorID"]}', base_body, lut, blur=False))
         builder.imagespaces.add(fid)
         builder.counts[f'imagespace: {fnv["EditorID"]}'] += 1
     return fid
@@ -1447,12 +1448,11 @@ def _zone(builder: CellBuilder, cell: dict) -> int:
 def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict) -> bytes:
     """The FO4 CELL of FNV interior `cell`: FNV's lighting, imagespace, water and owner over QASmoke's."""
     template = sub_map(vanilla[CELL_FO4].body)
-    imagespace = _imagespace(builder, export_dir, cell, vanilla[BASE_IMAGESPACE].body)
     edid, flags = cell.get('EditorID') or f'Cell{cell["FormID"]}', int(cell['DATA.Flags'])
     water = float(cell['XCLW.WaterHeight']) if flags & HAS_WATER and 'XCLW.WaterHeight' in cell else 0.0
     return R.pack_cell(builder.fnv_id(cell['FormID']), f'FNV_{edid}', cell.get('FULL', edid), flags & 0xFF,
                        lighting(resolved(export_dir, cell), template[b'XCLL']), struct.unpack('<I', template[b'LTMP'])[0],
-                       imagespace or struct.unpack('<I', template[b'XCIM'])[0],
+                       _imagespace(builder, export_dir, cell, vanilla[BASE_IMAGESPACE].body),
                        (water, builder.placeable_water.interior(cell) if flags & HAS_WATER else 0),
                        builder.owner_ids().get(int(cell.get('XOWN.Owner', '0'), 16), 0),
                        (builder.places.get(cell['FormID'], 0), _zone(builder, cell)),

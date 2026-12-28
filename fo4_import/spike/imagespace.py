@@ -7,7 +7,8 @@ tonemaps (Hable curve), applies its own cinematic, then looks the
 gamma-encoded colour up in a 16^3 LUT (TX00) and writes the result. The FO4
 imagespace keeps its template's curve and bloom, its cinematic neutral, and
 a LUT of FNV's saturation and tint over the identity. Exposure is pinned
-(fixed_exposure): FNV does not brighten a dark room.
+(fixed_exposure): FNV does not brighten a dark room. An interior's has no
+depth of field: FNV's rooms are sharp to the far wall.
 
 See: docs/fork/fo4_look.md#route-tone
 """
@@ -24,6 +25,8 @@ from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm DefaultImageSpaceF4LUT: the imagespace of 180 of 317 vanilla interior cells that name one.
 BASE_IMAGESPACE = 0x17161E
+#: FNV and FO3's DefaultImageSpaceInterior, which the engine makes when no plugin has it: a cell naming none.
+DEFAULT_INTERIOR = '00000160'
 LUT_SIZE = 16
 #: Header size of an uncompressed DDS (magic and DDS_HEADER).
 DDS_HEADER = 128
@@ -142,23 +145,22 @@ def fixed_exposure(tonemap_e: float, middle_grey: float) -> float:
     return float(exposed) / middle_grey
 
 
-def pack_imgs(fid: int, edid: str, base_body: bytes, lut: str) -> bytes:
-    """An FO4 IMGS: the base imagespace's subrecords under a new EditorID, cinematic neutral, LUT `lut`.
+def pack_imgs(fid: int, edid: str, base_body: bytes, lut: str, blur: bool = True) -> bytes:
+    """An FO4 IMGS: the base imagespace's subrecords under a new EditorID, cinematic neutral, LUT `lut`;
+    without `blur`, its depth of field (DNAM) at strength 0.
 
     Auto exposure is pinned to fixed_exposure (FNV's exposure does not follow the scene).
-    See: docs/fork/fo4_look.md#route-tone
+    See: docs/fork/fo4_look.md#route-tone, docs/fork/fo4_look.md#interior-blur
     """
-    neutral = {b'CNAM': struct.pack('<3f', 1.0, 1.0, 1.0), b'TNAM': struct.pack('<4f', 0.0, 1.0, 1.0, 1.0)}
-    subs, placed = b'', False
-    for tag, data in subrecords(base_body):
-        if tag == b'EDID':
-            data = edid.encode() + b'\0'
-        elif tag == b'HNAM':
-            exposure = fixed_exposure(*base_hdr(base_body))
-            data = data[:16] + struct.pack('<2f', exposure, exposure) + data[24:]
-        elif tag == b'TX00':
-            data, placed = lut.encode() + b'\0', True
-        subs += pack_subrecord(tag.decode(), neutral.get(tag, data))
-    if not placed:
-        subs += pack_subrecord('TX00', lut.encode() + b'\0')
+    base = dict(subrecords(base_body))
+    new = {b'EDID': edid.encode() + b'\0', b'TX00': lut.encode() + b'\0',
+           b'CNAM': struct.pack('<3f', 1.0, 1.0, 1.0), b'TNAM': struct.pack('<4f', 0.0, 1.0, 1.0, 1.0)}
+    if b'HNAM' in base:
+        exposure = fixed_exposure(*base_hdr(base_body))
+        new[b'HNAM'] = base[b'HNAM'][:16] + struct.pack('<2f', exposure, exposure) + base[b'HNAM'][24:]
+    if not blur:
+        new[b'DNAM'] = bytes(4) + base[b'DNAM'][4:]
+    subs = b''.join(pack_subrecord(tag.decode(), new.get(tag, data)) for tag, data in subrecords(base_body))
+    if b'TX00' not in base:
+        subs += pack_subrecord('TX00', new[b'TX00'])
     return pack_fo4_record('IMGS', fid, 0, subs)

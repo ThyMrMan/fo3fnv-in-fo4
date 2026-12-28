@@ -4587,7 +4587,8 @@ the identity. Vanilla interiors grade only in the LUT: 180 of the 317
 Fallout4.esm interior cells with an imagespace use DefaultImageSpaceF4LUT
 (cinematic neutral, `ColorLUT_BaseInteriorAdjusted.dds`).
 
-**Port:** DefaultImageSpaceF4LUT's HDR, exposure and depth of field, its
+**Port:** DefaultImageSpaceF4LUT's HDR and exposure (its depth of field
+until [2026-12-27](fo4_look.md#interior-blur)), its
 cinematic neutral, and a LUT holding FNV's grading of the identity (written
 to `Textures\Effects\LUTs\FNV\<FNV EditorID>.dds`); the generated identity
 matches `colorlut.dds` byte for byte. FNV grades the colours its renderer
@@ -4615,7 +4616,8 @@ room, while the base imagespace auto-exposes 0.5x–15x toward middle grey.
 middle grey / fo4_display(middle grey)^2.2 = 0.18 / 0.393^2.2 = 1.40. With the
 LUT, FO4 then shows exposed colour c as c^(1/2.2), FNV's display, at every
 level (0.01 / 0.05 / 0.18 / 0.5 → 0.123 / 0.256 / 0.459 / 0.730 on both).
-Cells without an FNV imagespace keep QASmoke's.
+Cells without an FNV imagespace take FNV's
+DefaultImageSpaceInterior ([interior blur](fo4_look.md#interior-blur)).
 
 **Superseded 2026-11-09:** the LUT no longer carries FNV's curve; FO4's
 curve and bloom act, with exposure pinned at 1.46 so middle grey still
