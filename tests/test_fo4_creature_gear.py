@@ -36,7 +36,8 @@ def _equipment(rec: dict, worn=()) -> tuple:
            (b'STOP', b''), (b'DNAM', bytes(dnam)), (b'CRDT', bytes(12))]
     writer = SimpleNamespace(derive_formid=lambda site, key: 0x01000000 | key)
     eq.builder = SimpleNamespace(writer=writer, counts=Counter(), projectiles=SimpleNamespace(
-        gun=lambda r: 0x0100F0F0, fnam=lambda fnam, r: b'ours' + fnam[4:]), type_keywords=SimpleNamespace(of=lambda f: []))
+        gun=lambda r: 0x0100F0F0, fnam=lambda fnam, r: b'ours' + fnam[4:]), type_keywords=SimpleNamespace(of=lambda f: []),
+                                 keywords={E.FEATURED: 0})
     eq.builder.items = I.Items(eq.builder, {int(rec['FormID'], 16): ('WEAP', rec)}, {}, {'WEAP': eq.weap})
     eq.fnv, eq.by_anim, eq.ahead, eq.reach_scale = {}, {3: set()}, {'WEAP'}, 1.0
     eq.vanilla = {name: gun for name in (CG.EYEBOT, CG.UNARMED, *CG.GUNS.values())}
@@ -63,6 +64,17 @@ def test_scripts_and_lists_get_a_creatures_gun_that_no_inventory_does():
     assert struct.unpack_from('<I', subs[b'DNAM'], E.DNAM_AMMO)[0] == 0x0A7DA5
     assert not eq.creature_guns and not eq.by_anim[3]
     assert eq.routes.rows[ZAP].route == CG.ROUTE and eq.routes.rows[ZAP].target == CG.EYEBOT
+
+
+def test_a_gun_on_converted_ammo_leaves_the_templates_ammo_list_and_its_parts_ammo():
+    """Another ammo in its DNAM: LNAM and both part properties go; the template's own ammo: they stay (a robot's).
+    See: docs/fork/fo4_weapon_routes_plan.md#template-leaks
+    """
+    template = {b'DNAM': struct.pack('<I', 0x0A7DA5) + bytes(132)}
+    ours, theirs = bytearray(struct.pack('<I', 0x010AF0A0) + bytes(132)), bytearray(template[b'DNAM'])
+    assert E.left_behind(template, ours, 0x0100F0F0) == (frozenset({61, 75, 80}), (b'LNAM',))
+    assert E.left_behind(template, ours, None) == (frozenset({61, 75}), (b'LNAM',))
+    assert E.left_behind(template, theirs, 0x0100F0F0) == (frozenset({80}), ())
 
 
 def test_one_reached_after_the_others_were_written_is_written_at_once():

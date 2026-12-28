@@ -57,7 +57,7 @@ from fo4_import.spike.creature_gear import ROUTE as GEAR_ROUTE, CreatureGear
 from fo4_import.spike.aim_models import AimModels
 from fo4_import.spike.weapon_vats import WeaponVats
 from fo4_import.spike.fists import Fists
-from fo4_import.spike.guns import Guns
+from fo4_import.spike.guns import AMMO_PROPERTIES, PROP_OVERRIDE_PROJECTILE, Guns
 from fo4_import.spike.melee_anims import MeleeAnims
 from fo4_import.spike.mutant_subgraphs import write_mutant_subgraphs
 from fo4_import.spike.projectiles import FNAM_OVERRIDE
@@ -113,6 +113,8 @@ TEMPLATES = (b'OBTE', b'STOP')
 FEATURED = 'FeaturedItem'
 #: What a gun on its own mesh leaves of its template's: the object effect (the Flamer's burn, the Railway Rifle's stagger).
 OWN_GUN_DROPPED = (b'EITM',)
+#: WEAP NPC Add Ammo List: the ammo a living actor gets with the weapon.
+NPC_AMMO = b'LNAM'
 #: Armor addon subrecords copied from the template's: race, priorities, additional races.
 ADDON_KEPT = (b'RNAM', b'DNAM')
 #: Armor addon subrecords naming a race it draws on: the race, each additional race.
@@ -286,6 +288,17 @@ def npc_ammo(dnam: bytearray, rec: dict) -> None:
     flags = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & ~NPCS_USE_AMMO
     own = int(rec.get('DNAM.Flags2', 0) or 0) & NPCS_USE_AMMO
     struct.pack_into('<I', dnam, DNAM_FLAGS, flags | own)
+
+
+def left_behind(template: dict, dnam: bytearray, own: 'int | None') -> tuple:
+    """(part properties, subrecords) weapon copy `dnam` leaves of its `template`: the parts' projectile when it has its
+    `own`; their ammo, and the NPC Add Ammo List, when it loads another ammo.
+    See: docs/fork/fo4_weapon_routes_plan.md#template-leaks
+    """
+    projectile = frozenset({PROP_OVERRIDE_PROJECTILE} if own is not None else ())
+    if dnam[DNAM_AMMO:DNAM_AMMO + 4] == template[b'DNAM'][DNAM_AMMO:DNAM_AMMO + 4]:
+        return projectile, ()
+    return projectile | AMMO_PROPERTIES, (NPC_AMMO,)
 
 
 def _not_playable(dnam: bytes) -> bytes:
@@ -576,9 +589,10 @@ class Equipment:
         templates = (self.guns.templates(fnv, rec, chosen[0], source, chosen[2], own is not None) if chosen
                      else [] if fnv in self.gear.made else self.guns.with_mods(source, entry.mods) if entry.mods
                      else self.guns.default_only(source))
-        templates = self.guns.own_projectile(fnv, rec, templates) if own is not None and templates else templates
+        parts, subs = left_behind(template, dnam, own)
+        templates = self.guns.own_parts(fnv, rec, templates, parts) if parts and templates else templates
         data.update({**self.guns.anim_keywords(fnv, source), **self.guns.body(fnv)} if chosen else {})
-        copy = self._copy(rec, data, templates, OWN_GUN_DROPPED if chosen else (), source)
+        copy = self._copy(rec, data, templates, subs + (OWN_GUN_DROPPED if chosen else ()), source)
         return self._write_weapon(fnv, rec, self.weapon_mods.wire(fnv, copy), marks)
 
     def _write_weapon(self, fnv: int, rec: dict, copy: list, marks: list) -> int:

@@ -192,9 +192,9 @@ plays the template's clips. Beside `Master Build`, YUP and JSawyer:
 The hand table's guns are not moved: its highest rifles are the unique Varmint
 Rifle (13%) and the BB guns (11%).
 
-## <a id="template-leaks"></a>What the template keeps to itself (#474)
+## <a id="template-leaks"></a>What the template keeps to itself (#474, #495)
 
-A gun starts as a copy of a Fallout 4 gun, and two things came along that were
+A gun starts as a copy of a Fallout 4 gun, and four things came along that were
 that gun's own:
 
 - **`FeaturedItem`**, the keyword that makes picking an item up open the full
@@ -206,6 +206,19 @@ that gun's own:
   Rifle's stagger, on 24 guns that do neither in FO3 or FNV. A gun on its own
   mesh drops it (`OWN_GUN_DROPPED`); its own FNV effect is still added
   (`_hit_effect`), so FNV's flamers burn by FNV's.
+- **The NPC Add Ammo List (`LNAM`; #495, in code, not built).** A living actor
+  given a weapon also gets a roll of its list (`AddCalcedObjectToInventoryFunctor`,
+  0x1404279d0 in the 2019 PC symbols). FO3 and FNV put ammo in the actor's own
+  items, so whoever carried one of 112 of FalloutNV.esm's 267 guns, or 65 of
+  Fallout3.esm's 153, also had Fallout 4 ammo no converted gun loads. A gun that
+  loads converted ammo drops the list (`left_behind`); one still on its template's
+  ammo (a robot's or turret's) keeps it.
+- **A part's ammo.** 11 vanilla parts set the gun's ammo and that list
+  (`Ammo` 61, `NPCAmmoList` 75). One is on a converted gun by default: the Alien
+  Blaster's magazine, so both games' Alien Blaster and FO3's Firelance loaded
+  Fallout 4's alien cells and not their own alien power cells. Such a part is now a
+  copy without the two properties (`Guns.own_parts`), as one setting the projectile
+  already was. New records, no FormID moves.
 
 ## <a id="projectiles"></a>Projectiles by kind
 
