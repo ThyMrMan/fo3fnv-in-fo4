@@ -144,7 +144,10 @@ function it named nothing (Goodies' `GoodiesSecuritronUpgradeUDF`).
 
 `SetFunctionValue v` sets the result variable; `Return` returns it.
 Typed parameters (`Begin Function {ref rItem, int iCount}`) are declared
-from the header. A `Call` whose target is an expression
+from the header. A `ref` one the function itself sets to a record is a `Form`:
+Modern Night Vision's `UpdateEffect` falls back to a bottle cap, was typed
+`MiscObject`, and refused the armor its callers pass
+([#660](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/660)). A `Call` whose target is an expression
 (`Call (GetFormFromMod ...)`) is left as a note: the function is chosen at
 run time. A script with more blocks than its Function block keeps the
 older instance `TES4Call`, which callers on Fallout 4 cannot reach
@@ -475,6 +478,29 @@ inside it, and `Ar_List` filters stay a note.
 handler that takes the marker was never called, and it also fires at every load
 door, where Fast Travel Expenses would have charged its fee
 ([#653](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/653)).
+
+### <a id="actor-value-events"></a>Actor value changes
+
+JohnnyGuitar's `SetOnActorValueChangeEventHandler <1|0> <handler> <flags> <code>`
+runs a handler when one of the player's values changes;
+`SetOnNPCActorValueChangeEventHandler` takes a filter before the code and hears
+everyone else, or all of them for the base record xMarker. About 100 exports at
+hand use them 23 times in 9 mods, once for others
+([#658](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/658)).
+
+Papyrus has no such event. Fallout 4 tells an actor value of a change in one
+place (`0xCC9E80`), which every setter and modifier of an actor's value reaches
+with the old value and the change, as FNV's do at the call JohnnyGuitar hooks.
+`F3NV.dll` takes the one call in it (`0xCC9FCB`, `events.cpp`) and keeps
+JohnnyGuitar's rules: a change shows only when the value rounded down differs,
+the values come rounded down unless flag 1 is set, and flag 2 gives the value the
+actor really holds. The handler gets FNV's value code, the old value and the new
+one, after who changed for others. `TES4Polyfill.StatEvent` starts it, a moment
+after the change.
+
+A value Fallout 4 has no counterpart for (Chameleon, 49) and a handler for every
+value at once stay a note. A value that changes because another did (carry weight
+with Strength) sends nothing, in FNV either. Not yet played.
 
 **A sale** is an item other than caps moving from the player to the vendor or
 the vendor's chest while the barter menu is open; Fallout 4's own sell event

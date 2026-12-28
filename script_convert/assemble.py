@@ -220,12 +220,12 @@ def _load_symbols(conv, tree, editor_id: str) -> None:
 def _narrow_ref_types(conv, tree) -> None:
     """Retype each `ref` from what the body DOES with it.
 
-    TES4's one `ref` type covers placed references, base records and integer
-    flags, so the declaration says nothing: `ref weapon` assigned from
-    `GetEquippedObject` is a Weapon, and Papyrus refuses the implicit
-    conversion in both directions.  `symbols.resolve_ref_types` answers this
-    from the tree BEFORE emission, so each declaration is written once and
-    nothing downstream repairs it.
+    One `ref` type covers placed references, base records and integer flags, so
+    the declaration says nothing: `ref weapon` set to `GetEquippedObject` is a
+    Weapon. `symbols.resolve_ref_types` answers this from the tree BEFORE
+    emission, so nothing downstream repairs it. A user function's argument set to
+    a record stays a Form: the record is a fallback, and callers pass others.
+    See: docs/fork/nvse_script_language.md#functions
     """
     sc = conv.sc
     refs = {low for low, t in sc.var_types.items()
@@ -238,7 +238,10 @@ def _narrow_ref_types(conv, tree) -> None:
     for low in _lambdas.form_lambda_params(tree):
         if low in refs and low not in narrowed:
             narrowed[low] = 'Form'
+    params = _udf_param_names(tree)
     for low, ptype in narrowed.items():
+        if low in params and ptype != 'Int' and not _symbols.fits_reference(ptype):
+            ptype = 'Form'
         for spelling in (low, safe_property_name(low).lower()):
             sc.var_types[spelling] = ptype
         safe = safe_property_name(low)

@@ -6,7 +6,7 @@
 // Listeners live until the game closes, as xNVSE's do; a match starts TES4Polyfill.EngineEvent, which calls the
 // listening script. A sale is an item moving from the player to the vendor's chest while the barter menu is open.
 // JIP LN's two crosshair events have no source in the game: input.cpp's pass asks for them each frame. Its fast
-// travel event comes from wait_travel.cpp's hook.
+// travel event comes from wait_travel.cpp's hook, and JohnnyGuitar's actor value events from HookStatChange below.
 #include "condition.h"
 #include "papyrus_call.h"
 
@@ -17,9 +17,11 @@
 #include "f4se/GameMenus.h"
 #include "f4se/GameRTTI.h"
 #include "f4se/PapyrusNativeFunctions.h"
+#include "f4se_common/BranchTrampoline.h"
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -159,6 +161,58 @@ void Send(Kind kind, TESForm *first, TESForm *second) {
     for (const Listener &listener : matched) Call(listener, first, second);
 }
 
+// ---- Actor values ----
+
+using StatChangedFn = void (*)(ActorValueInfo *, Actor *, float, float, Actor *);
+// Tells an actor value's own callback of a change (value, actor, old, by how much, who did it), and its one call: every
+// setter and modifier of an actor's value goes through there (0xCC9E80), as FNV's go through the call JohnnyGuitar hooks.
+RelocAddr<StatChangedFn> TellStatChanged(0x6FDDE0);
+RelocAddr<uintptr_t> STAT_CHANGED_CALL(0xCC9FCB);
+
+enum { kExact = 1, kClamped = 2 };  // JohnnyGuitar's flags: no rounding down, the value the actor really has now
+
+struct StatListener {
+    UInt32 host, value;
+    std::string script, func;
+    SInt32 code, flags;  // the FNV actor value code the handler is given
+    UInt32 who;          // the player, a filter for everyone else, or 0 for everyone else
+};
+
+std::vector<StatListener> g_statListeners;
+std::atomic<bool> g_statsHeard;
+
+// JohnnyGuitar's rules: a change shows once the value rounded down differs, the player to the player's handlers only.
+void NoteStat(ActorValueInfo *value, Actor *actor, float before, float after) {
+    float was = std::floor(before), now = std::floor(after);
+    if (was == now) return;
+    bool player = actor->formID == PLAYER;
+    std::vector<StatListener> matched;
+    {
+        std::lock_guard<std::mutex> hold(g_listen);
+        for (const StatListener &listener : g_statListeners) {
+            if (listener.value != value->formID || (listener.who == PLAYER) != player) continue;
+            if (player || Passes(listener.who, actor)) matched.push_back(listener);
+        }
+    }
+    for (const StatListener &listener : matched) {
+        bool exact = (listener.flags & kExact) != 0;
+        float to = after;
+        if (listener.flags & kClamped) {
+            to = actor->actorValueOwner.GetValue(value);
+            if (std::floor(to) == was) continue;
+        }
+        TESForm *host = LookupFormByID(listener.host), *who = player ? nullptr : actor;
+        if (!host) continue;
+        CallPolyfill("StatEvent", host, BSFixedString(listener.script.c_str()), BSFixedString(listener.func.c_str()), who,
+                     listener.code, exact ? before : was, exact ? to : std::floor(to));
+    }
+}
+
+void OnStatChanged(ActorValueInfo *value, Actor *actor, float before, float change, Actor *source) {
+    TellStatChanged(value, actor, before, change, source);
+    if (g_statsHeard && value && actor) NoteStat(value, actor, before, before + change);
+}
+
 // ---- The menus ----
 
 // The reference whose handle the open menu `name` has at `offset`; null while it is closed.
@@ -265,6 +319,21 @@ bool StopListening(StaticFunctionTag *, BSFixedString event, TESForm *host, BSFi
     return list.size() != before;
 }
 
+// Start (`on`) or stop `func` hearing `value` change on `who`: the player, a filter for anyone else, or none.
+bool ListenForStat(StaticFunctionTag *, TESForm *host, BSFixedString script, BSFixedString func, bool on, TESForm *value,
+                   SInt32 code, SInt32 flags, TESForm *who) {
+    if (!value || !func.c_str() || (on && (!host || !script.c_str()))) return false;
+    UInt32 whoId = who ? who->formID : 0;
+    std::lock_guard<std::mutex> hold(g_listen);
+    size_t before = g_statListeners.size();
+    g_statListeners.erase(std::remove_if(g_statListeners.begin(), g_statListeners.end(), [&](const StatListener &old) {
+        return old.value == value->formID && old.who == whoId && !_stricmp(old.func.c_str(), func.c_str());
+    }), g_statListeners.end());
+    if (on) g_statListeners.push_back({host->formID, value->formID, script.c_str(), func.c_str(), code, flags, whoId});
+    g_statsHeard = !g_statListeners.empty();
+    return on || g_statListeners.size() != before;
+}
+
 // The container or vendor of the open menu with FNV's id `menu`. A sale's handler runs once the menu has closed, so
 // the barter menu's answer is then the vendor of the last sale.
 TESObjectREFR *MenuReference(StaticFunctionTag *, SInt32 menu) {
@@ -290,6 +359,13 @@ void ListenForEngineEvents() {
     Join<LoadedEvent, kLoad>(0x5324D0);
     Join<MagicEvent, kMagic>(0x532330);
     Join<ContainerEvent, kSell>(0x5313C0);
+}
+
+bool HookStatChange() {
+    bool hooked = CallsTarget(STAT_CHANGED_CALL.GetUIntPtr(), TellStatChanged.GetUIntPtr()) &&
+                  g_branchTrampoline.Write5Call(STAT_CHANGED_CALL.GetUIntPtr(), uintptr_t(OnStatChanged));
+    _MESSAGE("actor value events %s", hooked ? "hooked" : "not hooked");
+    return hooked;
 }
 
 void NoteCrosshair(bool loading) {
@@ -320,11 +396,14 @@ void RegisterEngineEvents(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction6<StaticFunctionTag, bool, BSFixedString, TESForm *, BSFixedString,
                                              BSFixedString, TESForm *, TESForm *>(
         "StopListening", EXTENDER_SCRIPT, StopListening, vm));
+    vm->RegisterFunction(new NativeFunction8<StaticFunctionTag, bool, TESForm *, BSFixedString, BSFixedString, bool,
+                                             TESForm *, SInt32, SInt32, TESForm *>(
+        "ListenForStat", EXTENDER_SCRIPT, ListenForStat, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, TESObjectREFR *, SInt32>(
         "MenuReference", EXTENDER_SCRIPT, MenuReference, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, TESForm *>(
         "SoldCount", EXTENDER_SCRIPT, SoldCount, vm));
-    AnyThread(vm, {"ListenForEvent", "StopListening", "SoldCount"});
+    AnyThread(vm, {"ListenForEvent", "StopListening", "ListenForStat", "SoldCount"});
 }
 
 }  // namespace condition

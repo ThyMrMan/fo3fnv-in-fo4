@@ -12,11 +12,12 @@ See: docs/fork/fo4_plan_closing_drift.md#g18
 import dataclasses
 import re
 
+from fo4_import.spike.conditions import fnv_av_name
 from script_convert import nvse_falloutnv as _nvse, udf_fallout4 as _udf4
 from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, papyrus_quoted, papyrus_script_name,
                                       safe_property_name)
 from script_convert.emit import expr as _expr, script as _script
-from script_convert.target import ARRAY_TYPE, is_fallout4
+from script_convert.target import ARRAY_TYPE, av_property, fallout4_actor_values, is_fallout4
 from script_convert.source import nodes as N
 from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
 
@@ -553,6 +554,26 @@ def set_on_fast_travel(ctx, call):
     return _engine_event_handler(ctx, call, 'onfasttravel', {}, flag == '1', 0)
 
 
+def set_on_stat(ctx, call):
+    """JohnnyGuitar `SetOn[NPC]ActorValueChangeEventHandler <1|0> <handler> <flags> [<who>] <value code>`: F3NV.dll calls it
+    with [who], code, old and new value. An unlisted value, or none, stays a note.
+    See: docs/fork/nvse_script_language.md#actor-value-events
+    """
+    others = 'npc' in call.name
+    who, code = call.source(3, '').strip() if others else 'Player', call.source(3 + others, '').strip()
+    value = fallout4_actor_values().get(fnv_av_name(int(code)).lower()) if code.isdigit() else None
+    takes = (('Actor', 'akWho'),) * others + (('Int', 'aiCode'), ('Float', 'afOld'), ('Float', 'afNew'))
+    listener = _listener(ctx, 'npcstat' if others else 'stat', call.source(1, '').strip(), _on(ctx, call, 0), takes) \
+        if value else None
+    if listener is None:
+        return ctx.note(call.written())
+    form = 'None' if who.lower() in _ANYONE else _filter_form(ctx, who, call.extends, not _listens(ctx, who))
+    prop = av_property(value[0])
+    ctx.sc.property_refs[prop] = 'ActorValue'
+    line = f'F3NV_Extender.ListenForStat({listener}, {prop}, {code}, {_int(ctx, call.arg(2, "0"))}, {form})'
+    return f'If {form}\n  {line}\nEndIf' if others and form != 'None' else line
+
+
 def set_on_quest_stage(ctx, call):
     """JIP `SetOnQuestStageEventHandler <handler> <1|0> <quest> <stage>`: listens to Quest.OnStageSet."""
     if not (_hosted(ctx) and len(call) >= 4 and call.source(1).strip() == '1'):
@@ -634,7 +655,8 @@ def _int(ctx, text: str) -> str:
 
 def _listener(ctx, event: str, hname: str, on: str, takes: tuple) -> 'str | None':
     """The arguments that name `event`'s handler to F3NV.dll: host, script, function, on. The function is made for it
-    and takes `takes`, (type, name); a stop needs only its name. None for neither a lambda nor a user function.
+    and takes `takes`, (type, name) each, an akCaller being who the handler runs on; a stop needs only its name. None for
+    neither a lambda nor a user function.
     See: docs/fork/nvse_script_language.md#input
     """
     own = f'{safe_property_name(ctx.sc.edid or "Script")}_' if hname.startswith(LAMBDA_PREFIX) else ''
@@ -642,19 +664,20 @@ def _listener(ctx, event: str, hname: str, on: str, takes: tuple) -> 'str | None
     if on == 'False':
         known = own or (ctx.xref and hname.lower() in ctx.xref.edid_to_formid)
         return f'None, "", {papyrus_quoted(fn_name)}, False' if known else None
-    kind, name = takes
-    forms = {'caller': name} if kind == 'ObjectReference' else {'forms': (name,)}
-    handled = _handler(ctx, hname, **{'forms': (), **forms}) if _can_host(ctx) else None
+    names = [name for _kind, name in takes]
+    caller = 'akCaller' if 'akCaller' in names else 'None'
+    forms = tuple(name for name in names if name != caller)
+    handled = _handler(ctx, hname, forms, caller) if _can_host(ctx) else None
     if handled is None:
         return None
-    ctx.sc.hoisted_funcs[fn_name] = (f'{kind} {name}', [f'  {handled}'])
+    ctx.sc.hoisted_funcs[fn_name] = (', '.join(f'{kind} {name}' for kind, name in takes), [f'  {handled}'])
     script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
     return f'{_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, {on}'
 
 
 def _listen_for_input(ctx, call, event: str, hname: str, on: str, code: str) -> str:
     """Input `event`'s handler `hname` on or off for key, control or button mask `code`."""
-    listener = _listener(ctx, event, hname.strip(), on, ('Int', 'aiCode'))
+    listener = _listener(ctx, event, hname.strip(), on, (('Int', 'aiCode'),))
     if listener is None:
         return ctx.note(call.written())
     return f'F3NV_Extender.ListenForInput({papyrus_quoted(event)}, {listener}, {code})'
@@ -685,7 +708,8 @@ def main_loop(ctx, call):
     """
     if len(call) < 2:
         return ctx.note(call.written())
-    listener = _listener(ctx, 'mainloop', call.source(0).strip(), _on(ctx, call, 1), ('ObjectReference', 'akCaller'))
+    listener = _listener(ctx, 'mainloop', call.source(0).strip(), _on(ctx, call, 1),
+                         (('ObjectReference', 'akCaller'),))
     if listener is None:
         return ctx.note(call.written())
     own = 'Self' if call.extends in ('ObjectReference', 'Actor') and not _is_udf_host(ctx) else 'None'
@@ -831,6 +855,11 @@ def _has_unfiltered_on_add(tree) -> bool:
     return False
 
 
+#: JohnnyGuitar's commands that listen for an actor value, the player's and anyone else's, and their longer names.
+STAT_EVENTS = ('setonactorvaluechangeeventhandler', 'setjohnnyonactorvaluechangeeventhandler',
+               'setonnpcactorvaluechangeeventhandler', 'setjohnnyonnpcactorvalueeventhandler')
+#: What such a command's actor filter says for everyone: JohnnyGuitar takes no filter by the base record xMarker.
+_ANYONE = ('', '0', 'xmarker')
 #: Handler registration calls that require the hosting FO4 Quest to stay running.
 _QUEST_EVENT_CALLS = frozenset({
     'seteventhandler', 'seteventhandleralt', 'setonnoteaddedeventhandler',
@@ -838,7 +867,7 @@ _QUEST_EVENT_CALLS = frozenset({
     'setonuseaiditemeventhandler', 'setonhiteventhandler', 'setoncrippledlimbeventhandler',
     'setonfasttraveleventhandler', 'setjohnnyoncompletequesteventhandler',
     'setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
-    'setoncontrolupeventhandler', 'setonmenuclickeventhandler', 'setgamemainloopcallback', 'sgmlc',
+    'setoncontrolupeventhandler', 'setonmenuclickeventhandler', 'setgamemainloopcallback', 'sgmlc', *STAT_EVENTS,
 })
 
 
