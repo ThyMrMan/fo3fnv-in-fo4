@@ -196,6 +196,15 @@ def _belongs(path: Path, own_scpts: set) -> bool:
     return not targets or all(name in own_scpts for name in targets)
 
 
+def _strings(value):
+    """Every string in `value`: a record, or the pair or list of them that is one package's or terminal's work."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list, tuple)):
+        for item in value.values() if isinstance(value, dict) else value:
+            yield from _strings(item)
+
+
 def attach(export_dir: str, ctx: dict) -> bool:
     """Append a synthetic ScriptRunner SCPT to `ctx['scpt_work']` for a non-vanilla Fallout 4 mod; True if added."""
     if not (is_fallout4() and export_dir):
@@ -215,8 +224,8 @@ def attach(export_dir: str, ctx: dict) -> bool:
     early = _early_files([*gr, *ln]) if len(gr) + len(ln) + bool(mcm) > 1 else {}
     runner = synthesize(script_edid(plugin), gr, ln, mcm, early) if gr or ln or mcm else ''
     files = function_files(dirs)
-    texts = [text for kind in _WORK for rec in ctx.get(kind, ()) for text in rec.values()
-             if isinstance(text, str) and file_functions.COMMAND in text.lower()] if files else []
+    texts = [text for kind in _WORK for text in _strings(ctx.get(kind, ()))
+             if file_functions.COMMAND in text.lower()] if files else []
     for number, (name, text) in enumerate({**early, **_named_files([*texts, runner, *early.values()], files)}.items()):
         _add_script(ctx, f'{_FUNCTION_FORMID}{number}', name, text)
     if runner:
