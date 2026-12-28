@@ -140,6 +140,15 @@ def test_a_declaration_in_a_condition_goes_before_it(fallout4):
     assert got[got.index('iKey = a + 4') + 1] == 'If iKey > 0' and _declares(got, 'Int', 'iKey')
 
 
+def test_a_declaration_may_stand_anywhere_in_an_expression(fallout4):
+    """`(int x = e)` declares and sets x in an `elseif` or after `&&`; `(x)` alone declares nothing."""
+    got = _body('if a > 3\n  set a to 1\nelseif (int iTwo = a + 4) > 0\n  set a to iTwo\nendif\n'
+                'if a > 0 && (float fOne = a + 1) > 2\n  set a to (a)\nendif\n', 'int a\n')
+    assert _declares(got, 'Int', 'iTwo') and _declares(got, 'Float', 'fOne')
+    assert got.index('iTwo = a + 4') < got.index('If iTwo > 0')
+    assert 'fOne = a + 1' in got and 'If a > 0 && fOne > 2' in got
+
+
 def test_a_block_comment_is_no_code(fallout4):
     """`/* */` on one line or several is a comment, after `;` it is text."""
     got = _body('/* set a to 1\nset a to 2 */\nset a to /* 3 */ 4\n; /*\nset a to 5\n; */\n', 'int a\n')

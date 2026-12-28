@@ -13,8 +13,8 @@ from __future__ import annotations
 import os
 import re
 
-from script_convert.constants import FALLOUT4_UDF_HOST_PREFIX
-from script_convert.symbols import form_property
+from script_convert.constants import FALLOUT4_UDF_HOST_PREFIX, is_generated_script_type
+from script_convert.symbols import fits_reference, form_property
 from script_convert.target import is_fallout4
 from script_convert.source.parser import LAMBDA_BLOCK
 
@@ -179,16 +179,24 @@ def _append_args(text: str, callee: str, names: list) -> str:
     return ''.join(out) + text[start:]
 
 
+def _passed(form: str, got: str, want: str) -> str:
+    """`form`, declared a `got`, as a `want`: through Form where Papyrus casts neither into the other."""
+    if got.lower() == want.lower():
+        return form
+    plain = 'Form' in (got, want) or is_generated_script_type(got) or is_generated_script_type(want)
+    return f'{form} as {want}' if plain or fits_reference(got) == fits_reference(want) else f'({form} as Form) as {want}'
+
+
 def passed(text: str, forms: list) -> list:
     """Arguments for `forms` [(form, type)], cast where `text` declares another type (property or TES4Call param).
     See: docs/fork/nvse_script_language.md#functions
     """
-    declared = {name.lower(): kind.lower() for kind, name in _PROPERTY.findall(text)}
+    declared = {name.lower(): kind for kind, name in _PROPERTY.findall(text)}
     header = _CALL_HEADER.search(text)
     if header:
         for kind, name in re.findall(r'([\w\[\]]+)[ \t]+(\w+)', header.group(1)):
-            declared.setdefault(name.lower(), kind.lower())
-    return [f'{p} as {t}' if declared.get(p.lower(), t.lower()) != t.lower() else p for p, t in forms]
+            declared.setdefault(name.lower(), kind)
+    return [_passed(p, declared.get(p.lower(), t), t) for p, t in forms]
 
 
 def _called_live(text: str, callee: str) -> bool:

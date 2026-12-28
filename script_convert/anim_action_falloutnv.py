@@ -14,6 +14,7 @@ from script_convert.anim_playing_falloutnv import sequence_seconds
 from script_convert.blocks import FALLOUT4_BLOCK_MAP
 from script_convert.command_rows import COMMAND_ROWS
 from script_convert.emit.commands import emit_row
+from script_convert.lambdas_fallout4 import host_prefix
 from script_convert.source import nodes as N
 from script_convert.target import is_fallout4
 
@@ -38,11 +39,12 @@ PASS_SECONDS = '0.1'
 
 
 def anim_action(ctx, call):
-    """`[actor.]GetAnimAction` on Fallout 4: TES4_AnimAction(<actor>); declines elsewhere (the row's inert 0)."""
+    """`[actor.]GetAnimAction` on Fallout 4: TES4_AnimAction(<actor>), on its host in a user function; declines
+    elsewhere (the row's inert 0)."""
     if not is_fallout4():
         return None
     ctx.sc.uses_anim_action = True
-    return f'{READ}({ctx._resolve_objref_ref(call.ref, call.extends)})'
+    return f'{host_prefix(ctx)}{READ}({ctx._resolve_objref_ref(call.ref, call.extends)})'
 
 
 def play_idle(ctx, call):

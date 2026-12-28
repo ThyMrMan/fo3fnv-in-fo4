@@ -134,6 +134,7 @@ _EXTENDER = {
     'isloaddoor': Cmd('F3NV_Extender.LoadDoor({ref})', OBJREF, flags='zero_arg bare_bool cmp_bool'),
     **dict.fromkeys(('getteleportdoor', 'getlinkeddoor'),
                     Cmd('F3NV_Extender.TeleportDoor({ref})', OBJREF, flags='zero_arg')),
+    'getpipboymode': Cmd('((UI.IsMenuOpen("PipboyMenu") as Int) * 3)', max_args=0),
     'getcustommapmarker': Cmd('F3NV_Extender.CustomMapMarker()', max_args=0),
     'objectunderreticle': Cmd('F3NV_Extender.RefInSight({f0}, {f1})', defaults={0: '0.0', 1: '0.0'}, max_args=2),
     'scriptwait': Cmd('Utility.Wait(({f0}) / 60.0)'),
