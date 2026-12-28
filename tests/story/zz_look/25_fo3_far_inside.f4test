@@ -1,0 +1,89 @@
+# Issue #523: the far end of a long hall was blurred. Judge the pictures by eye: near and far are equally sharp.
+# Issue #474: first picking up these guns opened Fallout 4's inspect screen, which stops play.
+# Issue #495: the Alien Blaster loaded Fallout 4's own cells instead of the converted ones.
+# Run with --size 1920x1080.
+case fo3_far_inside
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run fov 75 75
+run tm
+run coc FNV_MetroCenter07
+wait 3
+check ready 240 | issue 523 museum_station loads
+settle 4
+run player.setangle x 0
+run player.setangle z 0
+wait 2
+shot far_inside_museum_station_0
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot far_inside_museum_station_90
+run player.setangle x 0
+run player.setangle z 180
+wait 2
+shot far_inside_museum_station_180
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot far_inside_museum_station_270
+run coc FNV_WarringtonStation01
+wait 3
+check ready 240 | issue 523 warrington loads
+settle 4
+run player.setangle x 0
+run player.setangle z 0
+wait 2
+shot far_inside_warrington_0
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot far_inside_warrington_90
+run player.setangle x 0
+run player.setangle z 180
+wait 2
+shot far_inside_warrington_180
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot far_inside_warrington_270
+run tm
+run tgm
+run coc QASmoke
+wait 3
+ready 120
+run player.additem {Fallout3.esm:004322} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 the Alien Blaster opens no inspect screen
+run player.additem {Fallout3.esm:00434B} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 the Rock-It Launcher opens no inspect screen
+run player.additem {Fallout3.esm:0C80BA} 1
+wait 3
+check closed 2 ExamineMenu | issue 474 the Firelance opens no inspect screen
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 250 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.modav health 100000
+run player.additem {Fallout3.esm:029364} 60
+run player.equipitem {Fallout3.esm:004322}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:004322} == 1 | issue 495 control: the Alien Blaster is in hand
+check expect player.GetItemCount {Fallout3.esm:029364} == 60 | issue 495 control: 60 alien power cells
+check shoot 3 {Fallout3.esm:003B46} {Fallout3.esm:004322} | issue 495 the Alien Blaster fires on converted cells
+check until 5 player.GetItemCount {Fallout3.esm:029364} <= 57 | issue 495 each shot uses a converted cell
+wait 1
+shot fo3_alien_blaster
+check errors 5 | issue 495 no script errors
+report
+end
