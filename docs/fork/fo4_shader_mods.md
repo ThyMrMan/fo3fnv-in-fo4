@@ -15,7 +15,8 @@ Shader mods do that. Our part is to give them files they read correctly.
 |---|---|---|
 | [Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders) | 6256fbc, 2026-12-19 | Beta. Runs on 1.11.240. Nearly every feature is off by default |
 | [CreationEngineRaytracing](https://github.com/Gistix/CreationEngineRaytracing) | 6ce046f, 2026-12-25 | Early test release, v0.0.1: path tracing and ray traced bounce light |
-| Kim2091's Fallout 4 path tracing | not readable | Early access for supporters. What it needs is not known |
+| [Fallout4-RT](https://github.com/theSchizz92/Fallout4-RT) (f4rhi) | ff64f59, 2026-12-26 | 1.0, source only. **Cannot run our games**: it is a rebuilt 1.10.163 exe ([check](#f4rhi)) |
+| [Fallout 4 RTX](https://github.com/Kim2091/Fallout-4-RTX) (Kim2091) | 58244ef, 2026-12-28 | Alpha 1.4.0, free: full path tracing through RTX Remix. Runs on 1.11.240, reads version 8 archives, and hooks no function `F3NV.dll` hooks. Read, not run. Works without Community Shaders, ENB or ReShade only. Our fake bounce lights need a mark it looks for ([#564](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/564)) |
 
 Both readable mods are GPL-3.0. We read what they expect and copy no code. They
 change often, so check a row below again before building on it.
@@ -211,6 +212,53 @@ One run per game, with that game's DLC. Remove the mod after the games are
 rebuilt, since they then hold the same files. A texture pack mod made earlier
 must load after it (its shine maps go with its own normal maps), or be made
 again with `--height-maps` added.
+
+## <a id="f4rhi"></a>Fallout4-RT, the rebuilt exe
+
+Not a mod: a new `Fallout4.exe` 1.10.163 built from the decompiled source, with
+a Direct3D 12 renderer (`f4rhi.dll`), ray traced sun and lamp shadows, one bounce
+of light and DLSS. The player builds it. Read, not run.
+
+**Why our games can't run on it today:**
+
+| What | Why |
+|---|---|
+| All 83 of our archives | They are BA2 version 8. The 1.10.163 exe skips any version above 1 (`f4_decomp`, `f4blk_141b60000_f_f4.cpp`, `hdr.uiVersion <= 1`), so no mesh, texture or sound loads |
+| `F3NV.dll` | Loads on 1.11.240 only |
+| F4SE and address-based plugins | The project assumes they don't work with a rebuilt exe (its `CHANGES.md` 6.4), so a second build of our DLL would not be enough |
+
+The archives could be written as version 1. The other two are not ours to fix:
+its renderer is a DLL called from edited game code, so it would have to come to
+the current exe, or a script extender to the rebuilt one.
+
+**What it would make of our files, if it ran:**
+
+| What it reads | Ours | Result |
+|---|---|---|
+| Shine: the game's own gloss and strength, no metal channel | As vanilla | Fine. It never reads the shine map's blue or alpha |
+| Surfaces with shine off | Smoothness 0.36 since [#309](#polished) | Fine |
+| Glow: the material's color and glow map | All glowing materials have a glow map | Fine |
+| Solid unlit panels (painted skies, screens) | [855 shapes](#panels) | Fine: only lit materials give off light |
+| Faces, hair, skin | Fallout 4's own materials | Fine: the game's hair and skin shading is kept |
+| Lamps against "fill" lights with no lamp near; fills are cut to half | See below | Close to vanilla |
+| Outdoor distance fog, cut to 12% and dimmed to 60% | Our weathers carry the old games' fog | **Changes the look**: the far land shows through. Two sliders put it back |
+| Waves on all outdoor water, 36 units high, one heading | Lakes, rivers and ponds alike | **Changes the look**: the river rules are for the Commonwealth only. One switch |
+
+**The lights.** Its rules (`rt_lightclass.h`) run over every lit interior light
+of the built plugins. A light is a lamp when it has a model, flickers, casts a
+shadow or has a glowing shape near; the rest are fills. Glow inside precombined
+meshes and moving lights are not modeled.
+
+| | Lights | Fills | Fills, by brightness and reach | Middle room | Rooms with only fills |
+|---|---|---|---|---|---|
+| FalloutNV | 7,300 | 72% | 68% | 75% | 26% |
+| Fallout3 | 11,622 | 75% | 67% | 75% | 18% |
+| Fallout4 (vanilla) | 37,457 | 67% | 58% | 64% | 17% |
+
+So our rooms would darken a little more than vanilla's. Of our Key lights, 51%
+(FalloutNV) and 46% (Fallout3) count as fills: those past the six a cell gives a
+shadow. It reads a list of FormIDs that overrides the rules
+(`f4rhi_lightclass.txt`), so the light names of FO3 and FNV could settle it.
 
 ## <a id="order"></a>What to build, in order
 
