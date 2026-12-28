@@ -280,6 +280,12 @@ the nearest type: fists 0, one-handed 1, two-handed 2, pistol 3, rifle 5,
 automatic 6, heavy gun 8, grenade 10, mine 11. Until then every weapon read as
 0. Five of 80 script-only mods call it, 8 times, and Master Build 5 times.
 
+`GetProjectileRefWeapon` and `GetProjectileRefSource` (who fired it) read a
+projectile in the world (`F3NV_Extender.ProjectileForm`): its weapon at `+0x238`,
+which Fallout 4's own hit copies (`0xE37220`), and its shooter's handle at
+`+0x1A8`. Anything that is not a projectile gives `None`. 3D Grenade Indicator
+and Master Build use them.
+
 A command read on a reference without arguments (`ref.LNGetName`) is known by
 `KNOWN_COMMANDS`. A handler missing there was taken for a variable of the
 reference's script and stayed raw text the compiler rejects; `LNGetName` was,

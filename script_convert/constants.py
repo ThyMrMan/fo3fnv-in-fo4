@@ -225,6 +225,7 @@ _FORM_RETURNING = {
     'getntheffectbase': 'Form',
     'getweaponammo': 'Form',
     'getweaponprojectile': 'Form',
+    'getprojectilerefweapon': 'Form',
     'listremoventhform': 'Form',
     'listremoventh': 'Form',
     'getnthlevitem': 'Form',
@@ -319,7 +320,7 @@ RETURN_TYPES = dict(
     #: Reference-valued names; the `ak*` event parameters need a downcast.
     + [(n, 'ObjectReference') for n in (
         'getlinkedref', 'getmenutargetref', 'placeatme', 'getparentref', 'placeactoratme', 'getcontainer',
-        'getcrosshairref', 'getcrosshairreference', 'objectunderreticle',
+        'getcrosshairref', 'getcrosshairreference', 'objectunderreticle', 'getprojectilerefsource',
         'geteditorlocation', 'getiteminslot', 'akactionref', 'aknewcontainer',
         'akoldcontainer', 'akcastref', 'akaggressor', 'akcaster')]
     + [(n, 'Actor') for n in (

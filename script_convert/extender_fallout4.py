@@ -424,6 +424,16 @@ def weapon_trait_call(ctx, call):
     return f'F3NV_Extender.SetWeaponForm({_form_target(ctx, call, 1)}, {trait}, {call.arg(0)})' if len(call) else None
 
 
+def projectile_call(ctx, call):
+    """JIP `ref.GetProjectileRefWeapon` and `ref.GetProjectileRefSource`: F3NV_Extender.ProjectileForm."""
+    if not is_fallout4():
+        return None
+    subject = _subject_form(ctx, call, 0)
+    if call.name == 'getprojectilerefweapon':
+        return f'F3NV_Extender.ProjectileForm({subject}, 1)'
+    return f'(F3NV_Extender.ProjectileForm({subject}, 0) as ObjectReference)'
+
+
 def armor_trait_call(ctx, call):
     """xNVSE Get/SetArmor*, Get/SetEquipmentBipedMask and Get/SetHealth on Fallout 4."""
     if not is_fallout4():
@@ -683,6 +693,8 @@ EXTENDER_HANDLERS = {
     'setquestobject': quest_item,
     'isquestitem': quest_item,
     'gettype': form_type,
+    'getprojectilerefweapon': projectile_call,
+    'getprojectilerefsource': projectile_call,
     'isinlist': is_in_list,
     'getsolditeminvref': sold_item,
     'getrefcount': sold_item,

@@ -258,6 +258,9 @@ Bool Function SetWeaponFloat(Form akWeapon, Int aiTrait, Float afValue) Global N
 Form Function GetWeaponForm(Form akWeapon, Int aiTrait) Global Native
 {Reads an indexed form trait from TESObjectWEAP::weapData (0 ammo, 1 projectile).}
 
+Form Function ProjectileForm(Form akProjectile, Int aiTrait) Global Native
+{Who fired a projectile in the world (0) or the weapon it came from (1); None for anything else.}
+
 Bool Function SetWeaponForm(Form akWeapon, Int aiTrait, Form akValue) Global Native
 {Writes an indexed form trait on TESObjectWEAP::weapData (0 ammo, 1 projectile).}
 
