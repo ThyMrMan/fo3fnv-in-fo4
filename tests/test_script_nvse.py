@@ -195,6 +195,16 @@ def test_a_function_script_is_one_global_function(fallout4):
     assert 'Return TES4_Result' in got and not any(' Property ' in line for line in got)
 
 
+@pytest.mark.parametrize('sets, rtype', [
+    ('SetFunctionValue GetGameDaysPassed 2281 10 13', 'Float'), ('SetFunctionValue 1\n  SetFunctionValue f * 2', 'Float'),
+    ('SetFunctionValue n * 2', 'Int'), ('SetFunctionValue player.GetDead', 'Int')])
+def test_a_function_returns_the_type_its_values_have(fallout4, sets, rtype):
+    """A decimal result makes it a Float; a test's answer is cast to an Int."""
+    got = _lines(f'scn TFn\nint n\nfloat f\nbegin Function {{}}\n  {sets}\nend\n')
+    assert any(line.startswith(f'{rtype} Function TES4Call(') for line in got)
+    assert all(line.endswith('as Int') for line in got if 'IsDead' in line)
+
+
 def test_a_function_takes_only_the_forms_its_code_uses():
     """A form named only in a note or a string is no parameter; one after a string holding `;` is."""
     conv = SimpleNamespace(sc=SimpleNamespace(

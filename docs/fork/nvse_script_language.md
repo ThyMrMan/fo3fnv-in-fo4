@@ -158,7 +158,11 @@ that of the first value its `SetFunctionValue` sets, known only once its script
 converts, so `udf_fallout4.result_type` converts it on the first question and
 keeps the answer for the run. Without it a base record's `Form` was assigned to
 an ObjectReference (JSawyer's `NVJSawyerFnSafeBuildRef`, called for every item
-it patches). A variable typed Form is cast where a command needs a form list or
+it patches). The value may be an expression or a command as well as a variable:
+Functional Post Game Ending's `SetFunctionValue GetGameDaysPassed 2281 10 13`
+was typed Int, Fallout 4's compiler refuses a decimal there, the fallback
+dropped the line, and the riots timed by it never ended. A decimal among several
+values makes the function a Float, and a test's answer is cast to an Int. A variable typed Form is cast where a command needs a form list or
 a spell.
 
 ### <a id="delayed-in-fragments"></a>Delayed calls in a result script

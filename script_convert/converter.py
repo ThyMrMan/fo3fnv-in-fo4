@@ -897,13 +897,11 @@ class ScriptConverter:
     def emit_set_function_value(self, stmt, extends: str) -> str:
         """OBSE `SetFunctionValue <expr>` -- set a user function's result and keep running.
 
-        The first value's type other than a bare 0 (FNV's "no form" as much as zero) becomes the return type.
         See: docs/commentary/script_convert.md#set-function-value
         """
         value = _expr.emit(self, stmt.value, extends) if stmt.value else '0'
-        if not self.sc.udf_return_type and value != '0':
-            self.sc.udf_return_type = self.type_of(value) or 'Int'
-        self.sc.udf_returns = True
+        got = self.type_of(value) or _symbols.type_of_expr(stmt.value, self.type_of) or _call_return_type(value)
+        value = _udf4.set_result(self, value, got)
         return f'{UDF_RESULT_VAR} = {value}'
 
     def emit_jump(self, stmt, extends: str) -> str:
