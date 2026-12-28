@@ -251,6 +251,12 @@ uses one, and no script at hand has one as a variable or an EditorID. A pair is
 listed when the converter handles one of its names: add the short name with the
 command's row.
 
+The commands of weapons, armor and forms were added later, 46 names in all:
+`GetObjectType` (`GetType`), `IsPA`, `GetWeapType`, `GetNumProj`, `GetClipSize`
+and so on. 15 of 80 script-only mods call one, 72 times: `GetObjectType` 16
+times in 4, `IsPA` 11 in 6. Until then `rNPC.GetObjectType == 42` was always
+false, so a script's test for a person or a door never passed.
+
 The games' own commands have two names as well. In the command tables of
 `FalloutNV.exe` (845 commands) and `Fallout3.exe` (772), 308 have a second
 name, and the converter knew only one of 50 pairs. Two of those are used:
