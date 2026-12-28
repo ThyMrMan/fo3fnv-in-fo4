@@ -42,11 +42,10 @@ check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | Butch Overhaul contr
 check expect player.HasPerk {DMButchOverhaul.esp:01001386} == 0 | Butch Overhaul control: the player lacks his perk
 check expect {Fallout3.esm:02A4E8}.GetItemCount {Fallout3.esm:01A334} == 0 | Butch Overhaul control: he has no 10mm pistol
 unmet expect player.GetAV ActionPoints < -9999 | measured: action points before the perk
-# 3. His first talk is the quest's own: its say-once greeting (0002E3D4) offers only its two answers, so the mod's topic
-# is listed from the second talk on (2026-12-28: 40 s without it).
+# 3. His first talk is the quest's own: its say-once greeting (0002E3D4) offers only its two answers, then his topics.
+# The mod's own was in neither talk until its topics joined the game's list (issue #607).
 check talk 60 {Fallout3.esm:02A4E8} Butch | Butch Overhaul Butch talks for the first time
 check choose 40 Help? What kind of help? | Butch Overhaul control: the quest's own answers are listed
-check choose 60 Why do you need to get out of here so badly? | Butch Overhaul control: the first talk goes on
 check bye | Butch Overhaul the first talk ends
 wait 3
 # The mod's talk, whose last answer hires him.

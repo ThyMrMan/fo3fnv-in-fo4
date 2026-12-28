@@ -460,6 +460,23 @@ def test_a_masters_split_line_the_mod_leaves_alone_runs_on_in_the_masters_scene(
     assert talk.scene(step) == place and talk.scenes == []
 
 
+def test_a_mods_topics_join_the_masters_list_though_no_line_leads_back_to_it():
+    """A mod's one line ends the talk: its topic is still an option of the master's topic list, once however often
+    it is asked for, in no scene of the mod's; a plugin without masters gets no list nothing reaches."""
+    for theirs, built in (((0x01000900, 'Phase0', 0), 1), (None, 0)):
+        say = _say([_said('L1', 'D1', 'Ask you something?', **{'DATA.Flags': '1'})],
+                   {'D1': {'DATA.Type': '0', 'DATA.Flags': '2', 'EditorID': 'Hire'}})
+        say.position, say.builder.writer = lambda rec: 0, SimpleNamespace(own_index=0x0A)
+        talk = _quest(say)
+        talk.hub.masters = theirs and SimpleNamespace(
+            place=lambda key, place=theirs: place if key == 'menu hub' else None, quest=lambda scene: 7,
+            topic=lambda key: None)
+        talk.list_topics()
+        talk.list_topics()
+        assert (b''.join(talk.topics).count(b'FNV_Answer_Hire'), len(talk.scenes)) == (built, 0)
+        assert [option for option, _ in say.links].count(say.builder.new_id('INFO option menu hub D1')) == built
+
+
 def test_a_topic_sharing_its_own_line_takes_no_second_copy():
     """T1 lists its own line A1 as a shared info beside Q1's B1 of another topic: only B1 is copied, so A1
     answers T1 once."""

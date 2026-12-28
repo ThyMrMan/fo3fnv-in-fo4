@@ -722,6 +722,14 @@ class Conversations:
         fid = self.say.builder.new_id(f'DIAL greeting {key}')
         return pack_topic(R.pack_dial(fid, f'FNV_{edid}_Greeting', quest, R.TOPIC_GREETING, 1), fid, [line])
 
+    def list_topics(self) -> None:
+        """Add the Hub's topics to the topic list a master plays, though no line of the plugin leads back to it.
+        See: docs/fork/fo4_plugin_layout.md#mod-topic-list
+        """
+        step = ('menu', self.hub.topics)
+        if self.hub.topics and self._master_place(step):
+            self.scene(step)
+
     def player_hello(self) -> None:
         """A Hello topic whose one line, said by the player, is SILENT_LINE: it outranks vanilla's player hellos.
         See: docs/fork/fo4_spikes.md#silent-line

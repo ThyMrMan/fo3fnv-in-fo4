@@ -304,6 +304,15 @@ built. The cell argument is the DLC's own interior.
   FleeResponse, 3 AvoidThreat → AvoidThreatResponse).
 - A master line the plugin edits changes the master's own INFOs instead
   ([a mod's edits](#mod-edits)).
+- <a id="mod-topic-list"></a>**A plugin's listed topics always join its
+  masters' topic list** (`Conversations.list_topics`, #607). The list is
+  the step `menu hub`, and a step is built only when a line leads to it. A
+  mod whose lines all end the talk, open Choices or edit a master's line
+  never led back to it, so its own topics, and its new lines in the game's
+  topics, were counted (`topics listed`) and never written. Of the 26 built
+  plugins with listed topics, only Butch Overhaul lost topics of its own
+  this way: 10, its whole hire conversation. The list's options and answers
+  are keyed as before, so no record moves.
 - <a id="dlc-master-topics"></a>**A DLC script fills a game topic from the
   game build.** A DLC build names only the topics of its own lines, so a
   DLC script naming a game topic stayed empty: Broken Steel's `MQ11Script`
