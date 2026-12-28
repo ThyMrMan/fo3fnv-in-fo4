@@ -188,8 +188,10 @@ archives were made, nothing was played.
 | A World of Pain Revised | 45,074 | 0 | 3 |
 | Dry Wells Reloaded | 41,023 | 6, all on two audio markers ([#554](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/554)) | 474 |
 | Functional Post Game Ending | 44,669 | 0 | 457 |
+| Into the Deep | 49,153 | 0 | 635 |
 | Mr. House Assassins | 973 | 0 | 14 |
 | New Vegas Killer | 9,865 | 0 | 81 |
+| The Long 15 | 264,111 | 1, a conversation the mod gives no lines | 3,619 |
 | Uncanny Valley Research Center | 10,055 | 0 | 77 |
 | Zion Trail | 103,360 | 0 | 354 |
 
@@ -198,9 +200,16 @@ lost its parent's map (#545), a master interior its location (#546), a mod's or
 DLC's own people and factions the karma and crime rules (#550), an empty
 collision shape stopped the build (#551), packages testing a race were left
 out (#556), commands written by their second name did nothing (#569), a user
-function lost a number it returned (#571), and a script holding something in
-place ran too slowly (#574). Left as leads: script-switched music (#554) and a spell that only
-paralyzes (#557). Race to the Bottom's own archive is not in the downloads.
+function lost a number it returned (#571), a script holding something in
+place ran too slowly (#574), 13 script extender commands did nothing (#576), a
+master's conversation named in other letter case was not found (#579), a door's
+open and close scripts lost who used it (#583), collision scaled to nothing
+(#585), a creature with a missing body file (#592), stray skin weights (#594), a
+climate with no weather (#597), a texture swap with a missing normal map (#599),
+a vendor chest with no model (#602), conditions asking whether a quest failed
+(#604, needs the new `F3NV.dll`), and a conversation that another one starts
+(#611). Left as leads: script-switched music (#554), a spell that only
+paralyzes (#557), and two rarer extender commands (#573). Race to the Bottom's own archive is not in the downloads.
 
 **Not worth converting:** menu and HUD mods (Main And Pause Menus Overhaul,
 JustAssortedMods, Vanilla UI Plus, Helmet Overlay) make most of the missing
