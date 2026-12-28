@@ -57,7 +57,11 @@ run setpqv FNV_Followers JerichoHired 1
 run set TES4QVar_Followers_JerichoHired to 1
 run player.cf "Actor.DrawWeapon"
 check until 10 player.IsWeaponOut >= 1 | Goodies control: the player's gun is out
+# His draw needs Followers.JerichoHired 1 and his own Waiting 0; the replies show both (2026-12-28: no Alert ran).
+run sqv FNV_Followers
+run {Fallout3.esm:003B5D}.sv
 check until 20 {Fallout3.esm:003B5D}.IsWeaponOut >= 1 | Goodies Jericho draws when the player does
+run {Fallout3.esm:003B5D}.sv
 # 4. The dead Enclave soldier it adds to the wasteland, in the unique Tesla armor.
 check expect {Goodies.esm:07004C35}.GetDead == 1 | Goodies the Enclave soldier it adds is dead
 check errors 5 @plugin:Goodies.esm @extender | Goodies: no script errors
