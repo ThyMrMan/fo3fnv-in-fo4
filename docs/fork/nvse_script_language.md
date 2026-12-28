@@ -419,6 +419,7 @@ used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
 | `OnLoad` | `TESObjectLoadedEvent`, loaded | the reference | none |
 | `OnMagicEffectHit` | `TESMagicEffectApplyEvent` | the target | the magic effect |
 | `OnSell` | `TESContainerChangedEvent` | the item | the player |
+| `OnCrosshairOn`, `OnCrosshairOff` (JIP LN) | none; see [the crosshair](#crosshair) | the reference | none |
 
 A filter passes when it is the event's form, that reference's base, or a
 FormList with either. An FNV magic effect in a FormList becomes the family
@@ -444,6 +445,35 @@ and `GetMenuTargetRef 1053` the last sale's vendor.
 menu (1009) and the companion wheel (1075).
 
 **Still notes:** ShowOff's quest and objective events and `OnPreActivate`. Not
+yet played.
+
+## <a id="crosshair"></a>What is under the crosshair
+
+`F3NV.dll` (`crosshair.cpp`) answers these ([#633](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/633)):
+
+| Script | Fallout 4 |
+|---|---|
+| `GetCrosshairRef` | `F3NV_Extender.CrosshairRef`: the reference Fallout 4's own crosshair picked, the one the HUD names |
+| `ObjectUnderReticle <min> <max>` | `F3NV_Extender.RefInSight`: a ray, for anything between those distances |
+| `SetEventHandler "OnCrosshairOn"`, `"OnCrosshairOff"` | `F3NV_Extender.ListenForEvent` |
+
+- **The ray** is cast as the game's own grab casts one (0xD6B8DA): from the
+  camera, on the item picker layer. That layer meets people, bodies, items,
+  furniture, doors, statics and the ground, and no triggers or water. The first
+  thing hit is the answer, so somebody behind a wall is not seen; the ground
+  gives `None`. In third person the distances count from the player, not from
+  the camera behind them.
+- **The events** come once a frame at most, when the reference changes: Off for
+  the old one, then On for the new. None is sent while a save loads. Both rules
+  are JIP LN's. `"OnCrosshairOn:27"` hears only references whose base has that
+  FNV type code (27 container, 28 door), and `"first"::` filters work as for the
+  other events.
+- **A sleeper in a converted bed** is under the crosshair, not the bed: the
+  picker is redirected before scripts read it (`sleeper.cpp`).
+- `GetCrosshairWater` reads as `None`: Fallout 4's crosshair does not pick water.
+
+Fallout 4 lets the player activate things from its own distance, so a reference
+can come under the crosshair a little nearer or farther than in New Vegas. Not
 yet played.
 
 ## <a id="input"></a>Keys, controls and gamepad buttons

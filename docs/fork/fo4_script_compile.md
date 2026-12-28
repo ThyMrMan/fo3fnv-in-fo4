@@ -164,6 +164,11 @@ after the line was written: `myself4 = FFERepeatB.TempRef4`, with no cast, broke
 Unofficial Fallout 3 Patch's `FFER57SlaveSCRIPT`. It reads the Fallout 4 rows now
 ([#491](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/491)).
 
+A variable the script asks the kind of (`GetType`, `GetObjectType`, `IsActor`, `GetIsItem`)
+stays an `ObjectReference`, and each actor call casts it. A crosshair handler that shows one
+prompt for a person and another for a door otherwise got `akFirst as Actor`: nothing at all
+for the door ([#633](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/633)).
+
 ## <a id="dropped-statements"></a>A statement that cannot compile
 
 One bad line makes Papyrus refuse a whole script, and a quest, a person or a terminal goes

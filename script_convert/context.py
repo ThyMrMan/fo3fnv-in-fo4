@@ -102,6 +102,8 @@ class ScriptContext:
     udf_calls: list = field(default_factory=list)
     #: Fallout 4: [(form, type)] a Global TES4Call takes after its parameters (udf_fallout4); None otherwise.
     udf_forms: list = None
+    #: Lowercased variables whose kind the script asks for (KIND_TESTS): never retyped Actor.
+    open_kinds: set = field(default_factory=set)
     #: Set while a hoisted lambda's body converts (lambdas_fallout4).
     in_hoisted: bool = False
     #: Whether lambda functions and remote events can be added to this script (lambdas_fallout4).

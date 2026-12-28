@@ -34,7 +34,6 @@ namespace {
 
 using SetPickFn = void (*)(void *pickData, UInt32 *entry, float *hitPos);
 using RolloverAllowsFn = bool (*)(void *nodes);
-using GetPickRefFn = UInt32 *(*)(void *pickData, UInt32 *outHandle);
 using IsDeadFn = bool (*)(Actor *, bool);
 using SitSleepFn = UInt32 (*)(const void *);
 
@@ -42,8 +41,6 @@ RelocAddr<SetPickFn> SetPickData(0x994570);
 RelocAddr<uintptr_t> SET_PICK_CALL(0x996DDB);
 RelocAddr<RolloverAllowsFn> RolloverAllows(0xA25390);
 RelocAddr<uintptr_t> ROLLOVER_ALLOWS_CALL(0xA2570C);
-RelocAddr<GetPickRefFn> GetPickRef(0x9942B0);
-RelocPtr<void *> g_crosshairPickData(0x30F9FF8);
 RelocPtr<UInt8 *> g_processLists(0x30E71C0);
 
 const size_t HIGH_LIST_OFFSET = 0xA0;
@@ -158,10 +155,7 @@ void SetPickWithSleeper(void *pickData, UInt32 *entry, float *hitPos) {
 
 bool RolloverAllowsUnconscious(void *nodes) {
     if (RolloverAllows(nodes)) return true;
-    void *pick = *g_crosshairPickData;
-    if (!pick) return false;
-    UInt32 handle = 0;
-    GetPickRef(pick, &handle);
+    UInt32 handle = CrosshairHandle();
     if (!handle) return false;
     NiPointer<TESObjectREFR> ref;
     LookupREFRByHandle(handle, ref);

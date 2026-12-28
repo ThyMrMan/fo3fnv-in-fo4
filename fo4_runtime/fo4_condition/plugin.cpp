@@ -121,6 +121,7 @@ bool Register(VirtualMachine *vm) {
     RegisterExtenderIO(vm);
     RegisterEngineEvents(vm);
     RegisterInput(vm);
+    RegisterCrosshair(vm);
     RegisterTexts(vm);
     RegisterQuestItems(vm);
     RegisterAuxVars(vm);

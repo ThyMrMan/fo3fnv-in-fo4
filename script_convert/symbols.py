@@ -39,7 +39,7 @@ from script_convert.target import is_fallout4
 from script_convert.topic_lookup import topic_property
 
 from script_convert.constants import (
-    AXIS_COMMANDS, KNOWN_GLOBALS, NUMERIC_RANK, RETURN_TYPES,
+    AXIS_COMMANDS, KIND_TESTS, KNOWN_GLOBALS, NUMERIC_RANK, RETURN_TYPES,
     _BASE_OBJECT_PAPYRUS, is_generated_script_type, is_player,
     _FORM_RETURNING,
 )
@@ -385,6 +385,15 @@ def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
     return use.form_type
 
 
+def kind_tested(exprs) -> set:
+    """The variables in `exprs` whose kind is asked for: `x.GetType`, `GetType x`.
+    See: docs/fork/fo4_script_compile.md#actor-locals"""
+    asked = [e for e in exprs if e.called in KIND_TESTS]
+    named = [getattr(e, 'receiver', None) or getattr(e, 'owner', None) or next(iter(getattr(e, 'args', ())), None)
+             for e in asked]
+    return {getattr(node, 'name', '').lower() for node in named}
+
+
 def resolve_ref_types(stmts, ref_vars, lookup, record_type_of):
     """Final Papyrus type for every TES4 `ref` variable, decided from the parse tree before emission.
 
@@ -392,6 +401,8 @@ def resolve_ref_types(stmts, ref_vars, lookup, record_type_of):
     Returns `{lowercase name: Papyrus type}` for variables whose type changes from ObjectReference.
     """
     usage = scan_var_usage(stmts, ref_vars, lookup)
+    for low in kind_tested(N.walk_exprs_in(stmts)) & set(usage):
+        usage[low].actor_usage = False
     out = {low: resolved for low, use in usage.items() if (resolved := _resolve_one_ref(use, record_type_of))}
     return _copied_types(usage, out)
 

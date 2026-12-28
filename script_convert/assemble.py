@@ -146,7 +146,7 @@ def _takes_actor(called: str) -> bool:
 
 
 def _promote_actor_locals(conv, tree) -> None:
-    """Retype a `ref` local the body calls an ACTOR-only method on.
+    """Retype a `ref` local the body calls an ACTOR-only method on, unless it also asks what kind of thing it is.
 
     TES4 is untyped, so `ref target` holds whatever the script puts in it; the
     Papyrus declaration has to commit. This runs before emission, as the
@@ -155,12 +155,15 @@ def _promote_actor_locals(conv, tree) -> None:
     as a Member (owner), `target.SetActorValue x` as a Call (receiver).
     """
     sc = conv.sc
-    for body in ([tree.preamble, tree.body] + [b.body for b in tree.blocks] if tree else []):
-        for expr in N.walk_exprs_in(body):
-            owner = getattr(expr, 'receiver', None) or getattr(expr, 'owner', None)
-            name = getattr(owner, 'name', '')
-            if name and _takes_actor(expr.called or '') and sc.var_types.get(name.lower()) == 'ObjectReference':
-                sc.var_types[name.lower()] = sc.var_types[safe_property_name(name).lower()] = 'Actor'
+    bodies = [tree.preamble, tree.body] + [b.body for b in tree.blocks] if tree else []
+    exprs = [expr for body in bodies for expr in N.walk_exprs_in(body)]
+    sc.open_kinds = _symbols.kind_tested(exprs)
+    for expr in exprs:
+        owner = getattr(expr, 'receiver', None) or getattr(expr, 'owner', None)
+        name = getattr(owner, 'name', '')
+        if name and name.lower() not in sc.open_kinds and _takes_actor(expr.called or '') \
+                and sc.var_types.get(name.lower()) == 'ObjectReference':
+            sc.var_types[name.lower()] = sc.var_types[safe_property_name(name).lower()] = 'Actor'
 
 
 def _load_symbols(conv, tree, editor_id: str) -> None:

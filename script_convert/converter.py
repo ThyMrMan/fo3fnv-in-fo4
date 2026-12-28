@@ -1945,8 +1945,8 @@ class ScriptConverter:
     def _actor_receiver(self, canon: str) -> str:
         """`canon` as an actor-only call's receiver. A speaker, fragment local or placed non-actor (REFR, whose
         property stays ObjectReference so it binds) is cast to Actor; an ObjectReference property, or a new one for a
-        bare identifier, becomes Actor, its local too so the assignment downcasts; a script type or local `ref` is
-        cast.
+        bare identifier, becomes Actor, its local too so the assignment downcasts; a script type, local `ref` or one of
+        `open_kinds` is cast.
         See: docs/fork/fo4_found_differences.md#d68
         """
         low = canon.lower()
@@ -1956,7 +1956,8 @@ class ScriptConverter:
         if cur in ('', 'ObjectReference') and self._placed_object(canon):
             self.sc.property_refs[canon] = 'ObjectReference'
             return f'({canon} as Actor)'
-        if cur == 'ObjectReference' or (not cur and self._is_bindable_property(canon)):
+        bound = cur == 'ObjectReference' or (not cur and self._is_bindable_property(canon))
+        if bound and low not in self.sc.open_kinds:
             self.sc.property_refs[canon] = 'Actor'
             if self.sc.var_types.get(low) == 'ObjectReference':
                 self.sc.var_types[low] = 'Actor'

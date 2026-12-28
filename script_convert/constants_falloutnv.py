@@ -201,6 +201,8 @@ FALLOUT_COMMAND_ROWS = {
     'getrefcount': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)'),
     'getmessagedisabled': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'getmenutargetref': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
+    'objectunderreticle': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
+    'getcrosshairwater': dict(emit='None', note='{f} - no Papyrus equivalent (read as None)'),
     'getoptionalpatch': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'setmessagedisplaytime': dict(note='{f} {a} - no Papyrus equivalent'),
     'fmod': dict(emit='0.0', note='{f} {a} - no Papyrus equivalent (read as 0)'),

@@ -365,7 +365,7 @@ Int Function GetFormType(Form akForm) Global Native
 ; ---- Events and menus (events.cpp) ----
 
 Bool Function ListenForEvent(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
-{xNVSE SetEventHandler for an event of any reference: OnStartCombat, OnDeath, OnHit, OnLoad, OnMagicEffectHit or OnSell. Calls asFunc(Form, Form) of akHost's asScript while the event's forms pass the filters (a form, a base or a FormList).
+{xNVSE SetEventHandler for an event of any reference: OnStartCombat, OnDeath, OnHit, OnLoad, OnMagicEffectHit, OnSell, OnCrosshairOn or OnCrosshairOff (these two with an FNV type code after a colon, if any). Calls asFunc(Form, Form) of akHost's asScript while the event's forms pass the filters (a form, a base or a FormList).
 See: docs/fork/nvse_script_language.md#engine-events}
 
 Bool Function StopListening(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
@@ -373,6 +373,13 @@ Bool Function StopListening(String asEvent, Form akHost, String asScript, String
 
 ObjectReference Function MenuReference(Int aiMenu) Global Native
 {The container (1008) or vendor (1053) of the open menu; once the barter menu has closed, the vendor of the last sale.}
+
+ObjectReference Function CrosshairRef() Global Native
+{xNVSE GetCrosshairRef: the reference the crosshair is on, near enough to activate; None for none.
+See: docs/fork/nvse_script_language.md#crosshair}
+
+ObjectReference Function RefInSight(Float afMin, Float afMax) Global Native
+{ObjectUnderReticle: the first reference of any kind on the crosshair's line from afMin to afMax units away; None when that is the ground or nothing.}
 
 Int Function SoldCount(Form akItem) Global Native
 {How many of akItem the player's last sale of it moved, while a script listens for OnSell.}

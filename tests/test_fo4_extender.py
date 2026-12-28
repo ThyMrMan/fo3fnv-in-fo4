@@ -25,6 +25,7 @@ EXTENDER_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encod
 EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
 EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
+CROSSHAIR_CPP = (ROOT / 'fo4_runtime/fo4_condition/crosshair.cpp').read_text(encoding='utf-8')
 INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
@@ -87,9 +88,9 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """The extender files, events, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
+    """The extender files, events, crosshair, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
-                ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp '):
+                ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
@@ -102,22 +103,23 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
-                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 145
+                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 147
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.
 GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarma', 'AddNewEffect', 'RemoveNthEffect',
                'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
                'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon',
-               'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'ReleaseQuestItem', 'QuestItems', 'FailQuest'}
+               'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'ReleaseQuestItem', 'QuestItems', 'FailQuest',
+               'RefInSight'}
 
 
 def test_only_thread_safe_natives_skip_the_frame_wait():
     """Each AnyThread name is registered in the same file; one that changes engine lists or actors is not there."""
     flagged = []
     for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP, EVENTS_CPP, TEXTS_CPP, QUEST_FAIL_CPP,
-                   INPUT_CPP):
+                   INPUT_CPP, CROSSHAIR_CPP):
         names = re.findall(r'"(\w+)"', re.search(r'AnyThread\(vm, \{(.*?)\}\);', source, re.S)[1])
         assert set(names) <= set(re.findall(r'"(\w+)", EXTENDER_SCRIPT', source))
         flagged += names
@@ -904,6 +906,7 @@ def test_script_runner_ingested_misc_and_sibling_filtering(tmp_path, monkeypatch
     scripts.mkdir(parents=True)
     (scripts / 'ln_Goodies.txt').write_text('call GoodiesOnLoadUDF\n', encoding='utf-8')
     (scripts / 'gr_ExtraGoodies.txt').write_text('call ExtraGoodiesMenuUDF\n', encoding='utf-8')
+    (scripts / 'gr_File.txt').write_text('Call CompileScript ("Lime/Reset.gek")\n', encoding='utf-8')
 
     data = tmp_path / 'data'
     assert fo4_script_runner.copy_inis(exp, data) == 1
@@ -914,6 +917,7 @@ def test_script_runner_ingested_misc_and_sibling_filtering(tmp_path, monkeypatch
     assert sr.attach(str(exp), ctx)
     sctx = ctx['scpt_work'][-1]['SCTX']
     assert 'call GoodiesOnLoadUDF' in sctx and 'ExtraGoodiesMenuUDF' not in sctx
+    assert 'ScriptRunner gr_File.txt' in sctx
 
 
 def test_slice4_ini_sections_dirs_json_arrays_and_cell_scans(fo4_convert):
@@ -1301,6 +1305,38 @@ def test_an_event_without_one_reference_listens_through_the_dll(fo4_convert):
     assert 'FormList Property MyList Auto Const' in got
 
 
+def test_a_crosshair_handler_listens_with_its_type_code(fo4_convert):
+    """OnCrosshairOn and OnCrosshairOff go through the DLL; a type code after the colon stays in the event's name."""
+    got = fo4_convert(_block(
+        'SetEventHandler "OnCrosshairOn:27" MyUDF\nSetEventHandler "OnCrosshairOn:28" MyUDF\n'
+        'SetEventHandler "OnCrosshairOff" MyUDF\nRemoveEventHandler "OnCrosshairOn:27" MyUDF'))
+    line = 'F3NV_Extender.{0}("{1}", Self, "TES4_TestScript", "TES4On_{2}_MyUDF", None, None)'
+    for event, name in (('oncrosshairon:27', 'oncrosshairon_27'), ('oncrosshairon:28', 'oncrosshairon_28'),
+                        ('oncrosshairoff', 'oncrosshairoff')):
+        assert line.format('ListenForEvent', event, name) in got
+        assert f'Function TES4On_{name}_MyUDF(Form akFirst, Form akSecond)' in got
+    assert line.format('StopListening', 'oncrosshairon:27', 'oncrosshairon_27') in got
+
+
+def test_the_crosshair_commands_read_the_dll(fo4_convert):
+    """GetCrosshairRef and ObjectUnderReticle <min> <max> give a reference whose actor calls still convert."""
+    got = fo4_convert(_block(
+        'set rWho to GetCrosshairRef\nset rWho to ObjectUnderReticle 0 125\n'
+        'if rWho\n  if rWho.GetDead\n    set i to 1\n  endif\nendif', 'ref rWho\nint i\n'))
+    assert 'rWho = F3NV_Extender.CrosshairRef() as Actor' in got
+    assert 'rWho = F3NV_Extender.RefInSight(0 as Float, 125 as Float) as Actor' in got
+    assert not any('no Papyrus equivalent' in text for text in got)
+
+
+@pytest.mark.parametrize('asks', ('rWho.GetType == 42', 'GetType rWho == 42', 'rWho.IsActor'))
+def test_a_reference_whose_kind_is_asked_is_not_only_an_actor(fo4_convert, asks):
+    """A crosshair reference may be a door: its actor calls are cast and the variable keeps every kind."""
+    got = fo4_convert(_block(
+        f'set rWho to GetCrosshairRef\nif {asks}\n  if rWho.GetDead\n    set i to 1\n  endif\nendif', 'ref rWho\nint i\n'))
+    assert 'rWho = F3NV_Extender.CrosshairRef()' in got
+    assert any('(rWho as Actor).IsDead()' in text for text in got)
+
+
 def test_a_dying_handler_listens_to_the_death_event(fo4_convert):
     """SetOnDyingEventHandler names who, and 0 stops it."""
     got = fo4_convert(_block('SetOnDyingEventHandler 1 MyUDF 0 MyList\nSetOnDyingEventHandler 0 MyUDF 0 MyList'))
@@ -1334,7 +1370,7 @@ def test_a_filter_that_was_not_made_listens_to_nothing(fo4_convert):
 
 def test_every_engine_event_is_one_the_dll_sends():
     """events.cpp names each ENGINE_EVENTS event, and TES4Polyfill has the function it calls."""
-    kinds = re.search(r'KINDS\[kKinds\] = \{(.*?)\}', EVENTS_CPP)[1]
+    kinds = re.search(r'KINDS\[kKinds\] = \{(.*?)\}', EVENTS_CPP, re.S)[1]
     assert set(re.findall(r'"(\w+)"', kinds)) == lambdas_fallout4.ENGINE_EVENTS
     assert 'CallPolyfill("EngineEvent", ' in EVENTS_CPP
     header = 'Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, Form akSecond) Global'
