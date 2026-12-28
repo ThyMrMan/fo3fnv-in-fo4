@@ -4897,6 +4897,10 @@ script's own object — it redirects to `GetTargetActor()`, `akSpeakerRef` or
 the MAGIC EFFECT against an NPC instead of the effect's target — a test that can
 never be true. Caught by the semantic diff as `calls[gettargetactor/0]: 3 -> 2`.
 
+The `<script>.member` arm needs the same: Anchorage's `testPhilElectricSwordBSCRIPT`
+compares `mySelf` with a quest's last victim, and casting the effect to a
+reference does not compile, so both branches were dropped.
+
 ### `SetFactionRank <faction> -1` is REMOVAL, not a rank
 <a id="setfactionrank--1-is-removal"></a>
 
