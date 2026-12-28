@@ -419,13 +419,19 @@ lists (Contract Killer, Lawbringer), Master Trader, Educated; the FO3 DLCs
 the same; Honest Hearts adds Tribal Wisdom; Old World Blues Hoarder, Them's
 Good Eating, X-13 Robot Compliance; Lonesome Road Certified Tech.
 
-Still open, no clean lever: Mysterious Stranger (28; vanilla's perk has no
-effects, the engine tests the perk itself, so it needs `AddPerk
-MysteriousStranger01` by script); Lead Belly's water (26;
-`RadResistIngestion` covers food too); Meltdown (46) and Super Slam (52)
-need a designed spell and chance on Apply Combat Hit Spell (51); Pack Rat
-(55) and Heavyweight (73), FO4 has no item-weight entry we have verified;
-weapon strength requirement (53) is never read; detection (70-71). Entry 69
+<a id="scripted-abilities"></a>**Scripted abilities and hit spells**
+(`perk_specials.py`). Mysterious Stranger (28), Pack Rat (55) and Heavyweight
+(73) are each an ability whose one effect runs a script; Meltdown (46) and
+knockdowns (52) cast a spell through Apply Combat Hit Spell (51). An effect's
+casting type (MGEF DATA +0x50: 0 constant, 1 fire and forget, 2 concentration)
+must be its spell's: in Fallout4.esm 273 of the 274 effects of constant
+abilities are 0 and none is 2. Until 2026-12-27 the three abilities' effects
+were written 2 and Meltdown's 0, the only four mismatches in our built plugins,
+and the abilities' scripts did not start, or only sometimes
+([#255](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/255)).
+
+Still open, no clean lever: Lead Belly's water (26;
+`RadResistIngestion` covers food too); weapon strength requirement (53) is never read; detection (70-71). Entry 69
 (Enhanced Sensors) sets the helper's VatsSeesCloaked, which F3NV.dll's
 V.A.T.S. rule reads ([V.A.T.S.](../reference/fallout_vats.md#vats-ours)).
 

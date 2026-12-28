@@ -1892,6 +1892,17 @@ so `read_whole` tries again; none failed after. Also:
 - the script headers every build compiles against are made before the first two
   builds start (`build_plan.shared_headers`).
 
+<a id="kept-nodes"></a>**A mesh's nodes find their parents once (#265).**
+`animation.add_nodes` walked the whole FNV mesh again for each node it kept, to
+find the node's parent. That is nothing for a door and minutes for
+`dlc04mansionwindows01.nif` (Point Lookout's flying window pieces, 1,279
+nodes; the next largest mesh of either game has 332). No reference places that
+mesh, so the build's main process converted it alone, in 277 to 431 s, in each
+of six rounds whose mesh cache was cold for it. It now uses `parent_map`: 14 s.
+None of the 2,304 animated or jointed meshes of both games and their DLC has a
+node with two parents, and a third of six plugins' (643) convert to the same
+bytes both ways.
+
 ## <a id="open"></a>Open questions
 
 - Publish face fits as a release asset of this repository, as the navmesh

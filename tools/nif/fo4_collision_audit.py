@@ -29,6 +29,7 @@ from fo4_import.nif.blocks import NONE
 from fo4_import.nif.collision import GAME_PER_HAVOK
 from fo4_import.nif.convert_static import PREFIX, convert
 from fo4_import.nif.hknp import PhysicsSystem
+from output_layout import assets_for
 from record_convert.base.plugin_reader import subrecords, walk
 
 apply_patches()
@@ -211,7 +212,7 @@ def compare(theirs: dict, ours: dict, label: str, tolerance: float) -> list:
 
 def audit_model(export_dir: Path, model: str, tolerance: float, data_dir) -> list:
     """[(part, problem)] for one FNV model path (under meshes); `data_dir` adds the shipped mesh."""
-    source = export_dir / 'meshes' / model
+    source = assets_for(export_dir) / 'meshes' / model
     try:
         theirs = fnv_parts(source)
         problems = compare(theirs, our_parts(convert(str(source), export_dir).nif), 'pre-Elric', tolerance)

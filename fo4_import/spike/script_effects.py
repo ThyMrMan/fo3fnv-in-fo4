@@ -22,7 +22,8 @@ from pathlib import Path
 
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records, script_texts
-from fo4_import.spike.consumable_effects import CAST_AT, effect_pair
+from fo4_import.spike.consumable_effects import (
+    CAST_AT, CONCENTRATION, CONSTANT, DELIVERY, FIRE_AND_FORGET, effect_pair)
 from fo4_import.spike.destruction import fo4_names
 from fo4_import.spike.perks import pack_spell
 from fo4_import.spike.records import pack_keywords, pack_kywd
@@ -36,19 +37,17 @@ TEMPLATES = ('BloodyMessNearbyEffect', 'BloodyMessNearbySpell', 'DetectLifeChem'
 FLAGS = {0: 0, 1: 1, 2: 2, 7: 9, 8: 10, 9: 11, 10: 12, 12: 14, 24: 26, 27: 27, 28: 28}
 #: FNV SPIT flag -> FO4's: area effect ignores LOS, disable absorb/reflect. FO4's Manual Cost Calc (cost 0).
 SPELL_FLAGS, MANUAL_COST = {0x10: 0x80000, 0x40: 0x200000}, 0x1
-#: FNV effect range -> FO4 delivery: self, touch, aimed.
-DELIVERY = {'Self': 0, 'Touch': 1, 'Target': 2}
 #: `[<ref>.]<command> <spell>` in FO3/FNV script text: a cast on the caster (SELF_CASTS) or Cast.
 CAST = re.compile(r'(?i)(?<!\w)(cios|castimmediateonself|cast)[ \t]+,?[ \t]*(\w+)')
 SELF_CASTS = frozenset(('cios', 'castimmediateonself'))
 #: A script comment, to the line's end.
 COMMENT = re.compile(r';[^\r\n]*')
-#: FNV spell types Ability and Addiction (constant while held, never cast as a consumable's); FO4 casting types.
-ABILITY, ADDICTION, CONSTANT, FIRE_AND_FORGET = 4, 10, 0, 1
+#: FNV spell types Ability and Addiction (constant while held, never cast as a consumable's).
+ABILITY, ADDICTION = 4, 10
 #: FO4 MGEF DATA offsets of the flags and the associated item (casting type and delivery: CAST_AT).
 FLAGS_AT, ASSOC_AT = 0x00, 0x08
-#: FO4 casting type and SPIT flags of a cloak's inner spell (Fallout4.esm's DetectLifeCloakChemSpell's).
-CONCENTRATION, CLOAKED_SPELL_FLAGS = 2, 0x380000
+#: SPIT flags of a cloak's inner spell (Fallout4.esm's DetectLifeCloakChemSpell's), a concentration spell.
+CLOAKED_SPELL_FLAGS = 0x380000
 #: derive_formid site of a cloak's effect and inner spell (key: FNV spell EditorID, `effect` / `spell`).
 CLOAK_SITE = 'FNV cloak'
 #: derive_formid site of an effect (key: FNV EditorID, casting type, delivery).

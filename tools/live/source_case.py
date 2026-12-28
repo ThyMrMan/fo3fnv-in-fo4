@@ -20,6 +20,7 @@ from pathlib import Path
 from fo4_import.helpers_plugin import EDID_PREFIX
 from fo4_import.spike.dialogue import LEAVE
 from script_convert.constants import FALLOUT4_FALLOUT_AV_RENAMES
+from output_layout import record_dir
 from record_convert.base.text_reader import get_str, parse_export_file
 from record_convert.record_types.reputation_falloutnv import KARMA_GLOBAL
 from tools.live import case_menus
@@ -94,7 +95,7 @@ class Source:
 
 def load(plugin: str, export: Path = S.EXPORT) -> Source:
     """The plugin's EditorIDs (lowercase, to object ID), DIAL and INFO texts, and message button texts."""
-    folder = export / plugin
+    folder = record_dir(export, plugin)
     ids = {edid.lower(): oid for oid, edid in S.export_names(plugin, export).items()}
     prompts, buttons = [], {}
     for sig, field in (('DIAL', 'FULL'), ('INFO', 'Prompt')):

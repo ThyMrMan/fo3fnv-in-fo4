@@ -20,7 +20,7 @@ from fo4_import.base.vmad import object_scripts
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import effect_pair
+from fo4_import.spike.consumable_effects import CONSTANT, DELIVERY, FIRE_AND_FORGET, effect_pair
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.type_tests import FORM_KEY, skill_keyword
 from fo4_import.spike.unarmed_moves import (
@@ -43,8 +43,6 @@ FNV_MELTDOWN_EXPL = 0x0007078C
 GRANT_SCRIPT, WEIGHT_SCRIPT, MELTDOWN_SCRIPT = 'F3NV_GrantPerk', 'F3NV_WeightMod', 'F3NV_Meltdown'
 #: CTDA operators: equal, less-than.
 EQUAL, LESS = 0x00, 0x80
-#: FO4 MGEF delivery (Self, Contact) and casting type (Fire and Forget, Constant Effect).
-SELF, CONTACT, FIRE_AND_FORGET, CONSTANT = 0, 1, 0, 2
 #: Pack Rat and Heavyweight thresholds (FalloutNV.exe fPackRatWeight 2.0, Heavyweight 10.0) and Spotter range.
 PACK_RAT_MAX, HEAVYWEIGHT_MIN, SPOTTER_RANGE = 2.0, 10.0, 150.0
 
@@ -111,7 +109,7 @@ def _scripted_ability_effect(perks, ep: int, rec: dict, key: str, owner: str) ->
     if ep == MYSTERIOUS_STRANGER:
         vmad = object_scripts([(GRANT_SCRIPT, {'Granted': FO4_MYSTERIOUS_STRANGER}, {})])
         _use_script(scripts, GRANT_SCRIPT)
-        return scripts.effects.vmad_effect(f'FNV_Grant_{owner.split()[0]}', vmad, SELF, CONSTANT)
+        return scripts.effects.vmad_effect(f'FNV_Grant_{owner.split()[0]}', vmad, DELIVERY['Self'], CONSTANT)
     mult = 0.5 if ep == PACK_RAT else (_float_value(rec, key) or 0.5)
     values = {
         'MinWeight': ('float', 0.0 if ep == PACK_RAT else HEAVYWEIGHT_MIN),
@@ -122,7 +120,7 @@ def _scripted_ability_effect(perks, ep: int, rec: dict, key: str, owner: str) ->
     vmad = object_scripts([(WEIGHT_SCRIPT, {}, values)])
     _use_script(scripts, WEIGHT_SCRIPT)
     _use_script(scripts, 'F3NV_Combat')
-    return scripts.effects.vmad_effect(f'FNV_Weight_{owner.split()[0]}', vmad, SELF, CONSTANT)
+    return scripts.effects.vmad_effect(f'FNV_Weight_{owner.split()[0]}', vmad, DELIVERY['Self'], CONSTANT)
 
 
 def _write_ability(perks, owner: str, body: bytes) -> int:
@@ -171,7 +169,7 @@ def _meltdown_spell(builder) -> int:
     blast = (destruction.explosion(FNV_MELTDOWN_EXPL) if destruction else None) or FO4_PLASMA_EXPL
     vmad = object_scripts([(MELTDOWN_SCRIPT, {'Blast': blast}, {})])
     _use_script(builder.scripts, MELTDOWN_SCRIPT)
-    effect = builder.scripts.effects.vmad_effect('FNV_MeltdownEffect', vmad, CONTACT, FIRE_AND_FORGET)
+    effect = builder.scripts.effects.vmad_effect('FNV_MeltdownEffect', vmad, DELIVERY['Touch'], FIRE_AND_FORGET)
     fid = builder.new_id('SPEL FNV meltdown', key='SPEL FNV meltdown')
     shape = next(dict(subrecords(r.body)) for r, _ in walk(builder.fo4, b'SPEL') if r.form_id == STAGGER)
     body = pack_string_subrecord('EDID', 'FNV_MeltdownSpell') + pack_subrecord('OBND', bytes(12))

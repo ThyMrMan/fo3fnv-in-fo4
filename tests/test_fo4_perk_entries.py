@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import perks as P
 from fo4_import.spike.script import PERK, prefix
+from fo4_import.spike.consumable_effects import CONSTANT, FIRE_AND_FORGET
 from script_convert import pipeline
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.perk_fragments import perk_fragments_psc, perk_script_name
@@ -155,8 +156,9 @@ def _special_perks() -> P.Perks:
     grup = struct.pack('<4sI4sIII', b'GRUP', 24 + len(rec), b'SPEL', 0, 0, 0)
     perks.builder.fo4 = tes4 + grup + rec
     perks.builder.new_id = lambda owner, key=None: 0x0B200000 + sum(map(ord, str(key or owner)))
+    perks.casts = []
     perks.builder.scripts.effects = SimpleNamespace(
-        vmad_effect=lambda name, vmad, delivery, cast: 0x0B400000 + len(name))
+        vmad_effect=lambda name, vmad, delivery, cast=FIRE_AND_FORGET: perks.casts.append(cast) or 0x0B400000 + len(name))
     perks.builder.destruction = SimpleNamespace(explosion=lambda fnv: 0x0B500000 | fnv)
     perks.vanilla_raise = {0x2E9: 0x00090001}.get
     from fo4_import.spike.type_tests import FORM_KEY
@@ -175,14 +177,17 @@ def test_water_radiation_entry_26_maps_to_rad_resist_ingestion():
 
 
 def test_special_abilities_convert_mysterious_stranger_pack_rat_heavyweight_and_spotter():
-    """Entries 28, 55, 73 and 70 each emit a perk ability SPEL and register their static scripts."""
+    """Entries 28, 55, 73 and 70 each emit a perk ability SPEL and register their static scripts, whose effects are
+    constant as their ability is.
+    See: docs/fork/fo4_perks.md#scripted-abilities
+    """
     for ep, val, expected_script in ((28, 1.0, 'F3NV_GrantPerk'), (55, 1.0, 'F3NV_WeightMod'),
                                      (73, 0.5, 'F3NV_WeightMod'), (70, 1.0, None)):
         perks = _special_perks()
         parts = dict(subrecords(perks._effects(_rec(_float_effect(ep, 1 if ep != 73 else 3, val)), 0, 0, f'FNV_P{ep}')))
         assert parts[b'PRKE'][0] == P.ABILITY
         if expected_script:
-            assert expected_script in perks.builder.scripts.used
+            assert expected_script in perks.builder.scripts.used and perks.casts == [CONSTANT]
         else:
             spell = dict(subrecords(perks.written_records[-1][24:]))
             assert struct.unpack('<I', spell[b'EFID'])[0] == 0x0022517D
@@ -196,4 +201,4 @@ def test_knockdown_chance_52_and_meltdown_46_emit_apply_combat_hit_spell():
     assert abs(struct.unpack_from('<f', kd[b'CTDA'], 4)[0] - 15.0) < 1e-4
     md = dict(subrecords(perks._effects(_rec(_float_effect(46, 1, 1.0)), 0, 0, 'FNV_Meltdown')))
     assert md[b'DATA'] == bytes([51, 10, 3]) and md[b'EPFT'] == b'\x05'
-    assert 'F3NV_Meltdown' in perks.builder.scripts.used
+    assert 'F3NV_Meltdown' in perks.builder.scripts.used and perks.casts == [FIRE_AND_FORGET]

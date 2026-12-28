@@ -21,6 +21,7 @@ from scipy.optimize import nnls
 
 from fo4_import.pipeline import eta, eta_inputs
 from fo4_import.pipeline.code_tag import ROOT
+from output_layout import record_dir
 
 #: Features each group's time is fitted on.
 FEATURES = {'mesh cache': ('one', 'meshes'), 'scripts': ('one', 'scripts', 'compiles', 'compile_size'),
@@ -40,10 +41,9 @@ WHOLE_CELLS = 1000
 
 
 def find_export(root: Path, plugin: str) -> 'Path | None':
-    """`plugin`'s export folder under `root`: its name, or `_source` holds it."""
-    if (root / plugin / '_HEADER.txt').is_file():
-        return root / plugin
-    return next((d for d in sorted(root.iterdir()) if (d / '_source' / plugin).is_file()), None)
+    """`plugin`'s record folder under export root `root`, None without an export."""
+    folder = record_dir(root, plugin)
+    return folder if (folder / '_HEADER.txt').is_file() else None
 
 
 def builds(sources: list) -> list:

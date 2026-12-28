@@ -22,6 +22,7 @@ from fo4_import.pipeline.export_index import master_names
 from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.greet_once import SITE as DONE_SITE
 from fo4_import.spike.npcs import ACHR_KEY
+from output_layout import record_dir
 from tools.validate import fo4_trace
 
 REPO = Path(__file__).resolve().parents[2]
@@ -93,7 +94,7 @@ UNITS = {'t': 'ms from the run start', 'gt': 'game hours (GameDaysPassed x 24)',
 
 def export_names(plugin: str, export: Path = EXPORT) -> dict:
     """{object ID: EditorID} of `plugin`'s own records in our export ({} without one)."""
-    folder = export / plugin
+    folder = record_dir(export, plugin)
     if not folder.is_dir():
         return {}
     own, names = len(master_names(str(folder))), {}

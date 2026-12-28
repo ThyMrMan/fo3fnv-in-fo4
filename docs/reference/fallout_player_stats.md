@@ -127,7 +127,7 @@ holstered.
   1. **Worn items:** each armor's own enchantment (most already carry one
      for DR: 216 of the 219 weighted Fallout3.esm armors; 3 get a first
      one) slows by − S × fMoveEncumEffect × k × w drawn and − S × 1.1 ×
-     fMoveEncumEffectNoWea × k × w holstered (NPCs × 1, see 3), so items
+     fMoveEncumEffectNoWea × k × w holstered (creatures × 1, see 3), so items
      add up.
   2. **A drawn weapon:** FO4's own rule (Fallout4.exe 0x6cdbd0, fed by
      0xbb28d0, which sums the base weight of the equipped WEAPs only while
@@ -140,9 +140,10 @@ holstered.
   3. **A holstered weapon:** the weapon carries its weight as binary digit
      keywords `FO3_WeaponWeight0_5` … `128` (every FO3 weight is a half; 300
      caps at 150), and the derived stats ability takes − S × 1.1 × 0.3 × k
-     × digit per digit worn while holstered; the player also gains + S ×
-     (fMoveNoWeaponMult − 1). NPCs get no holster bonus (as in the FNV
-     build), so their holstered terms drop the 1.1.
+     × digit per digit worn while holstered; the player and human NPCs
+     also gain + S × (fMoveNoWeaponMult − 1). Creatures get no holster bonus
+     (Fallout3.exe 0x6017a0 asks IsCharacter), so their holstered terms drop
+     the 1.1.
   Left out: FO3's cap of 150 on the total (FO4 caps the weapon alone; no
   FO3 outfit reaches 150), creatures' drawn effect when holstered
   (Fallout3.exe gives a non-character 0.4 always), and sneak × 0.57.

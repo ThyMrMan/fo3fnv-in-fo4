@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+from output_layout import assets_for
+
 #: Stage groups the estimate models, each with the build stages charged to it; any other stage is 'records'.
 GROUPS = {'mesh cache': ('mesh cache',), 'scripts': ('script conversion', 'script compile'), 'people': ('people',),
           'weapons': ('item WEAP',), 'statics': ('base STAT',), 'worlds': ('worlds', 'navmesh', 'object LOD'),
@@ -112,7 +114,7 @@ def export_counts(export_dir: Path, per_record: dict) -> dict:
     kinds = {kind for kinds in EXPORT_TYPES.values() for kind in kinds}
     out = {kind: record_count(export_dir / f'{kind}.txt', per_record.get(kind, 0.0)) for kind in sorted(kinds)
            if (export_dir / f'{kind}.txt').is_file()}
-    meshes = export_dir / 'meshes'
+    meshes = assets_for(export_dir) / 'meshes'
     out['meshes'] = float(sum(1 for p in meshes.rglob('*.nif'))) if meshes.is_dir() else 0.0
     return out
 
