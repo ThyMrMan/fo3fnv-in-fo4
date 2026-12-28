@@ -106,6 +106,13 @@ def is_mesh(shape) -> bool:
     return kind in MESH_SHAPES and (kind != 'bhkMoppBvTreeShape' or is_mesh(shape.shape))
 
 
+def is_empty(shape) -> bool:
+    """Whether FNV `shape` is none, or a MOPP tree or transform over none.
+    See: docs/fork/fo4_pipeline.md#empty-collision
+    """
+    return shape is None or (hasattr(shape, 'shape') and is_empty(shape.shape))
+
+
 def material(fnv: int) -> int:
     """FO4 material CRC of FNV material `fnv`; its stairs bit (64) kept.
     See: docs/fork/fo4_pipeline.md#authored-stairs
@@ -560,7 +567,7 @@ def collision_nodes(nif: NifFile, fnv_root, root_index: int, node_flags: int, ke
         co = getattr(node, 'collision_object', None)
         kind = type(co.body).__name__ if co is not None and co.body is not None else ''
         trigger = kind == 'bhkSimpleShapePhantom' and int(co.body.havok_col_filter.layer) != FNV_WATER
-        if not trigger and not kind.startswith('bhkRigidBody'):
+        if not (trigger or kind.startswith('bhkRigidBody')) or is_empty(co.body.shape):
             continue
         index, scale = _collision_node(nif, node, fnv_root, root_index, node_flags, kept or {})
         (phantoms if trigger else owners).append((index, co, node, scale))
