@@ -89,7 +89,7 @@ def test_the_games_own_second_names_convert(fallout4):
 
 def test_jip_trigonometry_is_in_degrees(fallout4):
     """JIP LN's fSin, like xNVSE's dSin and Papyrus's Math.sin, takes degrees."""
-    assert any('Math.sin(f)' in line and ';NE' not in line for line in _body('  set f to 8 * (fSin f)\n', 'float f\n'))
+    assert any('Math.sin(f as Float)' in line and ';NE' not in line for line in _body('  set f to 8 * (fSin f)\n', 'float f\n'))
 
 
 def test_a_variable_with_a_commands_short_name_stays_a_variable(fallout4):
