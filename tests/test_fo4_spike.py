@@ -1194,6 +1194,19 @@ def test_an_interior_takes_the_location_of_the_exterior_door_leading_in_and_pass
     assert places == {'X': 2, 'Y': 2}
 
 
+def test_a_masters_interior_keeps_its_location_and_gives_it_to_a_new_room(monkeypatch):
+    """A mod's build finds no way in from outside: master cell 10 keeps 0x5, and the mod's cell 20 behind it takes it."""
+    cell = pack_subrecord('EDID', b'A\0') + pack_subrecord('XLCN', struct.pack('<I', 5))
+    monkeypatch.setattr(LO, 'master_records', lambda _paths, wanted, _masters: {fid: (0, cell) for fid in wanted})
+    builder = SimpleNamespace(built=['FalloutNV.esm'], masters=[], in_masters=frozenset({0x10}), fnv_id=lambda f: int(f, 16))
+    refs = [{'FormID': '0C', 'ParentCELL': '10', 'XTEL.Door': '0D'}, {'FormID': '0D', 'ParentCELL': '20', 'XTEL.Door': '0C'}]
+    interiors = [{'FormID': '10'}, {'FormID': '20'}, {'FormID': '30'}]
+    assert LO.with_masters(builder, refs, interiors, {}) == {'10': 5, '20': 5}
+    assert LO.with_masters(builder, refs, interiors, {'10': 9, '30': 8}) == {'10': 5, '20': 5, '30': 8}
+    builder.in_masters = None
+    assert LO.with_masters(builder, refs, interiors, {'30': 8}) == {'30': 8}
+
+
 def test_an_encounter_zone_gains_fo4s_location_and_maximum_level_slots():
     """FNV's owner, rank, minimum level and flags in FO4's DATA order, owner through the converted forms; its id
     is known (zone_ids) before it is written, so conditions testing GetInZone convert."""

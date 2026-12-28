@@ -16,6 +16,7 @@ import collections
 import struct
 
 from fo4_import.base.install import source_walk
+from fo4_import.base.master_overrides import master_records
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.interiors import by_cell
@@ -40,6 +41,35 @@ def inside(polygon: list, x: float, y: float) -> bool:
         if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
             hit = not hit
     return hit
+
+
+def through_doors(all_refs: list, starts: list, interiors: list, known: dict) -> dict:
+    """`known` {FNV interior FormID (hex): location} with each of `interiors` a door of `starts` [(door, location)]
+    leads into, passed on through interior doors; nearest door first."""
+    doors = {r['FormID']: r for r in all_refs if 'XTEL.Door' in r}
+    cell_doors, wanted, out = by_cell(doors.values()), {c['FormID'] for c in interiors}, dict(known)
+    todo = collections.deque(starts)
+    while todo:
+        door, location = todo.popleft()
+        cell = doors.get(door['XTEL.Door'], {}).get('ParentCELL')
+        if cell in wanted and cell not in out:
+            out[cell] = location
+            todo.extend((d, location) for d in cell_doors[cell])
+    return out
+
+
+def with_masters(builder, all_refs: list, interiors: list, places: dict) -> dict:
+    """`places` (Locations.interiors) where each of `interiors` a built master holds keeps the master's location, and
+    a room reached only through one takes it.
+    See: docs/fork/fo4_pipeline.md#master-locations
+    """
+    ours = {builder.fnv_id(cell['FormID']): cell['FormID'] for cell in interiors}
+    wanted = {fid: b'CELL' for fid in ours if fid in (builder.in_masters or ())}
+    found = master_records(builder.built, wanted, builder.masters) if wanted else {}
+    located = {ours[fid]: dict(subrecords(body)).get(b'XLCN') for fid, (_, body) in found.items()}
+    held = {cell: struct.unpack('<I', xlcn)[0] for cell, xlcn in located.items() if xlcn}
+    starts = [(ref, held[ref['ParentCELL']]) for ref in all_refs if 'XTEL.Door' in ref and ref.get('ParentCELL') in held]
+    return {**through_doors(all_refs, starts, interiors, held), **places, **held}
 
 
 def map_regions(world: int) -> list:
@@ -109,19 +139,10 @@ class Locations:
         return self.at((grid[0] + 0.5) * CELL_UNITS, (grid[1] + 0.5) * CELL_UNITS)
 
     def interiors(self, all_refs: list, outside: list, interiors: list) -> dict:
-        """{FNV interior FormID (hex): location}: the location of the exterior door (of `outside`, by FormID)
-        leading into it, passed on through interior doors; nearest door first."""
-        doors = {r['FormID']: r for r in all_refs if 'XTEL.Door' in r}
-        cell_doors, wanted, out = by_cell(doors.values()), {c['FormID'] for c in interiors}, {}
-        todo = collections.deque((d, self.at(float(d['PosX']), float(d['PosY'])))
-                                 for d in sorted(outside, key=lambda r: r['FormID']) if 'XTEL.Door' in d)
-        while todo:
-            door, location = todo.popleft()
-            cell = doors.get(door['XTEL.Door'], {}).get('ParentCELL')
-            if cell in wanted and cell not in out:
-                out[cell] = location
-                todo.extend((d, location) for d in cell_doors[cell])
-        return out
+        """{interior FormID: location}, through_doors from the doors of `outside`."""
+        starts = [(d, self.at(float(d['PosX']), float(d['PosY'])))
+                  for d in sorted(outside, key=lambda r: r['FormID']) if 'XTEL.Door' in d]
+        return through_doors(all_refs, starts, interiors, {})
 
 
 def zone_ids(builder, export_dir) -> dict:
