@@ -7195,8 +7195,10 @@ silent where New Vegas plays a generic greeting.
   package (`package_greeters`): The Pitt's John-John, 4 lines over his
   brother's body, and North Vegas's Mrs. Hostetler.
 - **In a mod's own script** the speaker's lines may be the game's. They are
-  copied with the mod's, in the game's order: 27 for Goodies' Mister Burke;
-  the Unofficial Fallout 3 Patch had only its own 48 of 110, YUP 7 of 57.
+  copied too, in the game's order: Goodies for Fallout 3 has a script of
+  Mister Burke's that the game lacks, with 27 game lines and none of its
+  own. A copy the game build already made keeps its id and is dropped as
+  unchanged: 43 of YUP's 48.
 
 **Topics and scenes bound before their quest runs.** CG03 stage 40's
 error was `TES4Walk_0002D4C5` on the ambush package `CG04Security02Ambush`,
