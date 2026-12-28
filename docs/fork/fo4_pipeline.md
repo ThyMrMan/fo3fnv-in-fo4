@@ -12530,6 +12530,14 @@ Graham's and Benny's. Now every quest's record is made first
 (`cell._quests`). The scenes' FormIDs hash from the property name, so they
 are added and nothing moves.
 
+A line's own script can start a scene too, and a scene's lines are made while
+the scene is built. When its topic was in that same quest or in one already
+done, the scene was named and never written (#611): in The Long 15, Sheriff
+Bub's "Hey, what the hell are you doing?" (`ALBakerBubSQ02Topic05`), whose end
+starts a quest. The quests are now gone through again until no scene adds one
+(`cell.quest_talks`), as the greeting quest already was. The first pass is in the
+old order, so only the missing scenes are added.
+
 <a id="furniture-scripts"></a>**Furniture keeps its script (2026-11-07, not yet built).**
 `furniture()` wrote no VMAD, so FNV's 16 scripted FURN lost their scripts:
 every player bed (`PlayerBedSCRIPT`), Red Lucy's and Joana's beds, the casino
