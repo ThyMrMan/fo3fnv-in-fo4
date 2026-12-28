@@ -268,6 +268,8 @@ FALLOUT_COMMAND_ROWS = {
     **{k: dict(note='{f} {a} - no Papyrus equivalent')
        for k in ('setonuseaiditemeventhandler', 'setonhiteventhandler', 'setoncrippledlimbeventhandler',
                  'setonfasttraveleventhandler', 'setjohnnyoncompletequesteventhandler', 'ar_foreach',
+                 'setonactorvaluechangeeventhandler', 'setjohnnyonactorvaluechangeeventhandler',
+                 'setonnpcactorvaluechangeeventhandler', 'setjohnnyonnpcactorvalueeventhandler',
                  'callafter', 'callafter_old', 'callafterseconds_old', 'callwhen_old',
                  'setbasekarma', 'sethardcorestagethreshold', 'setperkflag', 'setperklevel',
                  'setfactionflags', 'removetheffect', 'removentheffect', 'addneweffect',

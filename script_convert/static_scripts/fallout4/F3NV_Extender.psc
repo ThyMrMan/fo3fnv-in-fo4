@@ -378,6 +378,10 @@ See: docs/fork/nvse_script_language.md#engine-events}
 Bool Function StopListening(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
 {Ends ListenForEvent; a filter left out ends every filter's.}
 
+Bool Function ListenForStat(Form akHost, String asScript, String asFunc, Bool abOn, Form akValue, Int aiCode, Int aiFlags = 0, Form akWho = None) Global Native
+{JohnnyGuitar SetOnActorValueChangeEventHandler: while abOn, calls asFunc(aiCode, old, new) of akHost's asScript when akValue changes on the player (akWho), or asFunc(who, aiCode, old, new) for anyone else akWho passes (None for all). aiFlags 1: no rounding down, 2: the value really held.
+See: docs/fork/nvse_script_language.md#actor-value-events}
+
 ObjectReference Function MenuReference(Int aiMenu) Global Native
 {The container (1008) or vendor (1053) of the open menu; once the barter menu has closed, the vendor of the last sale.}
 

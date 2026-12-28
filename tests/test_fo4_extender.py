@@ -110,7 +110,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 153
+    assert sorted(declared) == sorted(registered) and len(declared) == 154
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -1435,6 +1435,42 @@ def test_an_output_argument_declares_its_variable(fo4_convert):
     assert 'Float Property fX = 0.0 Auto' in got and 'fX = rA.GetAngleX()' in got and 'fY = rA.GetAngleY()' in got
     assert 'iZ = rA.GetAngleZ() as Int' in got and 'fX = Game.GetPlayer().GetPositionX()' in got
     assert ';NE: rA.GetAngleEx' in got
+
+
+def test_an_actor_values_changes_are_heard_through_the_dll(fo4_convert):
+    """The player's radiation by code 54; everyone else's with xMarker; the handler gets code, old and new."""
+    lines = fo4_convert(_block(
+        'SetOnActorValueChangeEventHandler 1 (begin Function {int iC, float fA, float fB}\nset fX to fB - fA\nend) 0 54\n'
+        'SetOnNPCActorValueChangeEventHandler 1 MyUDF 1 xMarker 54\n'
+        'SetOnNPCActorValueChangeEventHandler 1 MyUDF 0 MyFaction 54\nSetOnActorValueChangeEventHandler 0 MyUDF 0 16', 'float fX\n'))
+    got = '\n'.join(lines)
+    assert 'ActorValue Property TES4AV_Rads Auto Const' in got
+    assert any(ln.startswith('F3NV_Extender.ListenForStat(Self, "TES4_TestScript", "TES4On_stat_TestScript_')
+               and ln.endswith(', True, TES4AV_Rads, 54, 0, Game.GetPlayer())') for ln in lines), got
+    assert '"TES4On_npcstat_MyUDF", True, TES4AV_Rads, 54, 1, None)' in got
+    assert 'If MyFaction\nF3NV_Extender.ListenForStat(' in got and ', 54, 0, MyFaction)\nEndIf' in got
+    assert 'F3NV_Extender.ListenForStat(None, "", "TES4On_stat_MyUDF", False, TES4AV_Health, 16, 0, Game.GetPlayer())' in got
+    assert 'Function TES4On_npcstat_MyUDF(Actor akWho, Int aiCode, Float afOld, Float afNew)' in got
+    assert 'TES4_MyUDF.TES4Call(None, akWho, aiCode, afOld, afNew)' in got
+
+
+def test_an_actor_value_fallout_4_lacks_stays_a_note(fo4_convert):
+    """Chameleon (49) and every value at once (no code) register nothing."""
+    got = '\n'.join(fo4_convert(_block('SetOnActorValueChangeEventHandler 1 MyUDF 0 49\n'
+                                       'SetOnActorValueChangeEventHandler 1 MyUDF', '')))
+    assert 'ListenForStat' not in got and got.count(';NE:') == 2
+
+
+def test_the_dll_hears_an_actor_value_in_one_place():
+    """The engine's one call that tells a value of its change is hooked."""
+    assert 'STAT_CHANGED_CALL(0xCC9FCB)' in EVENTS_CPP and 'HookStatChange()' in PLUGIN_CPP
+
+
+def test_an_argument_with_a_fallback_record_is_a_form(fo4_convert):
+    """The function sets it to a misc item, and callers pass armor."""
+    lines = fo4_convert(f'scn MyArgUDF\nref rA\nbegin Function {{rA}}\n  if rA == 0\n    set rA to MyItem\n  endif\nend',
+                        edid='MyArgUDF')
+    assert any('Function TES4Call(ObjectReference akCallingRef, Form rA' in ln for ln in lines), lines
 
 
 def test_a_ref_set_to_two_kinds_of_record_is_a_form(fo4_convert):

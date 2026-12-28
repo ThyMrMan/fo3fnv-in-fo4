@@ -2825,6 +2825,24 @@ Function InputEvent(Form akHost, String asScript, String asFunc, Int aiCode) Glo
 EndFunction
 
 ; fallout4: new
+Function StatEvent(Form akHost, String asScript, String asFunc, Form akWho, Int aiCode, Float afOld, Float afNew) Global
+  {F3NV.dll calls this for each listener of F3NV_Extender.ListenForStat: runs akHost's asScript.asFunc on its own thread, akWho first unless it is None, the player.}
+  ScriptObject inst = akHost.CastAs(asScript)
+  If !inst
+    Return
+  EndIf
+  Int at = (akWho != None) as Int
+  Var[] args = new Var[at + 3]
+  If akWho
+    args[0] = akWho as Actor
+  EndIf
+  args[at] = aiCode
+  args[at + 1] = afOld
+  args[at + 2] = afNew
+  inst.CallFunctionNoWait(asFunc, args)
+EndFunction
+
+; fallout4: new
 Function LoopEvent(Form akHost, String asScript, String asFunc, Form akRef, Int aiLoop) Global
   {F3NV.dll calls this for each turn of F3NV_Extender.SetMainLoop: runs akHost's asScript.asFunc(akRef), then says it is done.}
   ScriptObject inst = None
