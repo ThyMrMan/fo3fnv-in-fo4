@@ -2172,11 +2172,8 @@ EndFunction
 
 ; fallout4: new
 Function FailQuest(Quest akQuest) Global
-  {JIP LN FailQuest: fails all objectives on akQuest and stops it.}
-  If akQuest
-    akQuest.FailAllObjectives()
-    akQuest.Stop()
-  EndIf
+  {JIP LN FailQuest, for scripts converted before the game was asked itself.}
+  F3NV_Extender.FailQuest(akQuest)
 EndFunction
 
 ; fallout4: new
@@ -2843,6 +2840,42 @@ Int Function ActiveMenuMode() Global
     Return 1002
   EndIf
   Return 0
+EndFunction
+
+; fallout4: new
+Actor[] Function Teammates() Global
+  {FNV's list of the player's teammates: the companion wheel's, else those the game says follow the player.
+  See: docs/fork/nvse_script_language.md#teammates}
+  F3NV_State remembered = SourceState()
+  Actor[] all
+  If remembered && remembered.CompanionWheel as F3NV_CompanionWheel
+    all = (remembered.CompanionWheel as F3NV_CompanionWheel).Following()
+  EndIf
+  If !all
+    all = Game.GetPlayerFollowers()
+  EndIf
+  Actor[] mates = new Actor[0]
+  Int i = 0
+  While all && i < all.Length
+    If all[i] && all[i].IsPlayerTeammate()
+      mates.Add(all[i])
+    EndIf
+    i += 1
+  EndWhile
+  Return mates
+EndFunction
+
+; fallout4: new
+Var[] Function TeammateArray() Global
+  {JIP LN GetTeammates: the player's teammates as a CRUI_Array.}
+  Var[] arr = CRUI_Array.Construct("Array")
+  Actor[] mates = Teammates()
+  Int i = 0
+  While i < mates.Length
+    CRUI_Array.Append(arr, mates[i])
+    i += 1
+  EndWhile
+  Return arr
 EndFunction
 
 ; fallout4: new

@@ -64,7 +64,8 @@ _POLY_ARRAY_CALLS = {
 _EXTRA_NVSE = frozenset({'ar_exists', 'ar_next', 'ar_prev', 'ar_resize', 'dispatchevent', 'dispatcheventalt'})
 #: Zero-argument array commands, read bare: their Papyrus value and type.
 _ARRAY_CONSTANTS = {'ar_null': ('None', ARRAY_TYPE), 'ar_badnumericindex': (BAD_NUMERIC_INDEX, 'Float'),
-                    'ar_badstringindex': ('""', 'String')}
+                    'ar_badstringindex': ('""', 'String'),
+                    'getteammates': ('TES4Polyfill.TeammateArray()', ARRAY_TYPE)}
 #: A printf specifier in an sv_Construct format string.
 _FORMAT_SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d*)?[a-zA-Z])')
 
@@ -74,13 +75,17 @@ _FORMAT_SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d*)?[a-zA-Z])')
 # ---------------------------------------------------------------------------
 
 def _name(node) -> str:
-    """The lower-cased command a Call or bare Ident names, else ''."""
-    return node.name.lower() if isinstance(node, (N.Call, N.Ident)) else ''
+    """The lower-cased command a Call, Ident or dotted constant names, else ''."""
+    if isinstance(node, (N.Call, N.Ident)) or isinstance(node, N.Member) and node.name.lower() in _ARRAY_CONSTANTS:
+        return node.name.lower()
+    return ''
 
 
 def is_array(conv, node) -> bool:
     """Does `node` evaluate to an xNVSE array?"""
-    if isinstance(node, N.Ident) and _name(node) not in _ARRAY_CONSTANTS:
+    if _name(node) in _ARRAY_CONSTANTS:
+        return _ARRAY_CONSTANTS[_name(node)][1] == ARRAY_TYPE
+    if isinstance(node, N.Ident):
         return conv.type_of(node.name) == ARRAY_TYPE
     if isinstance(node, N.Member):
         return conv.remote_type_of(f'{E.emit_bare(conv, node.owner)}.{node.name}') == ARRAY_TYPE
