@@ -941,6 +941,7 @@ def _greetings(builder: CellBuilder, say: SayTopics, form_map: dict, shared: Hub
     home = _opener_home(builder, fid)
     opener = talks.greeting(builder.packages.greets, builder.packages.topics, builder.packages.once.write_list(), home)
     talks.topics += [opener] if opener and not home else []
+    talks.list_topics()
     talks.player_hello()
     branch, said = say.said_greeting(fid, form_map)
     builder.writer.add_record('GMST', pack_gmst(builder.new_id(f'GMST {PADDED_SETTING}'), PADDED_SETTING,
