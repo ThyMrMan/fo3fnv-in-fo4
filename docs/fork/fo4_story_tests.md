@@ -354,6 +354,15 @@ most `EMPTY_WAIT` (60 s) more, as `choose` does, and presses Tab again every
 wrong speaker's talk that lists nothing gets the same hold before the bridge
 hides it.
 
+<a id="bye-always"></a>**A route talk's `bye` runs even when its stage is done
+(#99).** Every step of a generated talk is skipped once the stage it is for is
+done, and `bye` was too. The NPC's line often sets that stage as it ends, so the
+talk stayed open: in the 2026-12-27 run Moira's menu was still up while the next
+steps gave the player 225 rads and waited 10 s for `MS03` to notice. The quest's
+timer rightly waits while the player talks (`held: dialogue` from 20:13:05 to
+20:14:52), so the check failed, and later ones with it. 371 steps in 58 cases
+had this. With no talk open `bye` does nothing.
+
 <a id="tab-pipboy"></a>**Tab only while the talk lists its choices
 (2026-12-09).** f3nv-0.28's `cg02_mrs_palmer` failed with the Pip-Boy open
 (`temp/test_queue/2026-12-09_134225/fo3_opening`). Amata's answer to "I

@@ -16,7 +16,7 @@ unless GetStageDone FNV_VMQ01 50 == 1 | check look {FalloutNV.esm:0009649B} | FN
 unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || The ghouls are no longer at REPCONN. || I'm looking for a man in a checkered coat. | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || You've had your needs neglected for far too long, haven't you? I can tell. || - | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check heard 60 Manny Vargas 0015FB9E | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
-unless GetStageDone FNV_VMQ01 50 == 1 | check bye | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+check bye | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check until 10 GetStageDone FNV_VMQ01 50 == 1 | FNV_VMQ01 stage 50: the route
 unless GetStageDone FNV_VMQ01 50 == 1 | run setstage FNV_VMQ01 50
 check until 10 GetStageDone FNV_VMQ01 50 == 1 | FNV_VMQ01 stage 50
@@ -31,7 +31,7 @@ unless GetStageDone FNV_VMQ01 100 == 1 | check look {FalloutNV.esm:0010C0BF} | F
 unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || Well, I'm not, and I believe you have something of mine. | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || - | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check heard 60 Jessup 00153A2D | FNV_VMQ01 stage 100: talk 1 with Jessup
-unless GetStageDone FNV_VMQ01 100 == 1 | check bye | FNV_VMQ01 stage 100: talk 1 with Jessup
+check bye | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check run coc FNV_TOPSRestaurant | FNV_VMQ01 stage 100: the route
 unless GetStageDone FNV_VMQ01 100 == 1 | check wait 2 | FNV_VMQ01 stage 100: the route
 unless GetStageDone FNV_VMQ01 100 == 1 | check ready 120 | FNV_VMQ01 stage 100: the route
