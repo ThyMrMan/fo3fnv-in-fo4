@@ -1002,11 +1002,21 @@ Function AnimPlayed(ObjectReference akRef, String asGroup, Float afSeconds) Glob
 EndFunction
 
 ; fallout4: new
+Bool Function Has3D(ObjectReference akRef) Global
+  {akRef has 3D, waiting out a load under way. WaitFor3DLoad never returns for an object that has nothing to load.
+  See: docs/fork/fo4_pipeline.md#unloaded-sound}
+  If !akRef || akRef.Is3DLoaded()
+    Return akRef as Bool
+  EndIf
+  Return (akRef as Actor || akRef.GetBaseObject().GetWorldModelPath() != "") && akRef.WaitFor3DLoad()
+EndFunction
+
+; fallout4: new
 Function ResumeAnim(ObjectReference akRef) Global
   {A region imposter just enabled (F3NV_ImposterGate) plays the animation a script last started on it (AnimPlayed), if it still runs.
   See: docs/fork/fo4_pipeline.md#imposter-plays}
   String running = SourceState().AnimRunning(akRef, Utility.GetCurrentRealTime())
-  If running != "" && (akRef.Is3DLoaded() || akRef.WaitFor3DLoad())
+  If running != "" && Has3D(akRef)
     akRef.PlayGamebryoAnimation(running)
   EndIf
 EndFunction

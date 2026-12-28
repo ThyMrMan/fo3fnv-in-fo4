@@ -7067,8 +7067,17 @@ when the target is Fallout 4.
 stage 104's `MQ01BehemothArriveMarker.PlaySound3D` became
 `Sound.Play(marker)`, and the marker stood unloaded while the sweep sat in
 Vault 101: "Object reference has no 3D". FO3 plays nothing there. For
-Fallout 4, `PlaySound3D` now plays inside `If <source>.Is3DLoaded()`
+Fallout 4, `PlaySound3D` now plays inside `If TES4Polyfill.Has3D(<source>)`
 (`commands_falloutnv.sound_at`), as `PlayGroup` already does.
+
+`Has3D` waits out a load under way, but only for an actor or a base with a
+model. `WaitFor3DLoad` (1.11.240, `+0x115F1B0`) queues the script until
+3D arrives, and for a reference with nothing to load it never does: Operation
+Anchorage's flicker trigger 00CD38 stopped at its sound for good (#522). A
+trigger box is no such reference in either game: a primitive gets an empty
+node (FO4 `TESObjectREFR::Load3D`; FO3 0x004F7B70 hangs the phantom on it), so
+its sounds play. 00CD38 is the one of the 286 flicker triggers without a primitive,
+and the only such caller found in both games and their DLC. FO3 plays nothing at it.
 
 <a id="said-greeting"></a>**Say GREETING.** A script's `Say GREETING`
 (CG02's Andy after his cake line, Big Town's residents, MQ05's intercoms:
