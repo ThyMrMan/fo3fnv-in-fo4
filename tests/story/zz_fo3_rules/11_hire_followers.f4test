@@ -1,0 +1,133 @@
+# Issue #661: a line whose script stops its own quest as it begins is still said to its end. Butch's, Charon's and
+# Clover's hire lines each have two responses and stop their hiring quest; the talk used to hang after the first.
+# Everyone is brought to the empty test cell, so nothing else talks or walks in.
+case fo3_hire_butch
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+# The save opens our level-up menu a few seconds after it loads (zz_mods_fo3/02_unofficial_patch says why Cancel).
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
+run set TES4Karma to 0
+# Trouble on the Homefront has ended with both leaders dead (stage 200): Butch is out of the vault and can be hired.
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | issue 661 control: Trouble on the Homefront runs
+run setstage FNV_MS16 200
+check until 20 GetStageDone FNV_MS16 200 == 1 | issue 661 control: Trouble on the Homefront is over
+wait 3
+run coc QASmoke
+wait 3
+check ready 120 | issue 661 control: the test cell loads
+run {Fallout3.esm:02A4E8}.enable
+run {Fallout3.esm:02A4E8}.moveto player 0 100 0
+wait 5
+check until 20 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | issue 661 control: Butch is there
+check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | issue 661 control: Butch is not a companion yet
+check talk 60 {Fallout3.esm:02A4E8} Butch | issue 661 Butch talks
+check choose 40 Still want to start that gang, Butch? | issue 661 Butch can be asked about his gang
+check choose 60 Come along with me, and we'll make an awesome gang. | issue 661 the hire line is listed
+check hear 30 Butch 0007FBFD | issue 661 Butch agrees
+check heard 40 Butch 0007FBFD | issue 661 Butch says his line to its end
+check closed 40 DialogueMenu | issue 661 the talk with Butch ends
+check until 20 {Fallout3.esm:02A4E8}.GetPlayerTeammate == 1 | issue 661 Butch is a companion
+check until 20 GetQuestRunning FNV_FollowersHireButch == 0 | issue 661 Butch's hiring quest has stopped
+run coc FNV_Vault101dMS16
+wait 5
+check ready 240 | issue 661 control: another cell loads
+check until 60 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | issue 661 Butch follows the player to another cell
+check errors 5 | issue 661 hiring Butch raises no script errors
+end
+
+case fo3_hire_charon
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
+# The player owns the contract and Charon has just shot Ahzrukhal: what his scene leaves behind is set by hand.
+run setstage FNV_FollowersHireCharon 100
+run {Fallout3.esm:02B8E2}.kill
+run setpqv FNV_DialogueUnderworld AhzrukhalDead 1
+run set TES4QVar_DialogueUnderworld_AhzrukhalDead to 1
+run coc QASmoke
+wait 3
+check ready 120 | issue 661 control: the test cell loads
+run {Fallout3.esm:02B8E1}.moveto player 0 100 0
+wait 5
+check until 20 {Fallout3.esm:02B8E1}.HasLoaded3D == 1 | issue 661 control: Charon is there
+run {Fallout3.esm:02B8E1}.setpv CharonKillAhzrukhalSceneTalkToPlayer 1
+check expect {Fallout3.esm:02B8E1}.GetPlayerTeammate == 0 | issue 661 control: Charon is not a companion yet
+check talk 60 {Fallout3.esm:02B8E1} Charon | issue 661 Charon talks
+check choose 40 What the fuck was that? | issue 661 Charon can be asked about it
+check hear 30 Charon 000370C4 | issue 661 Charon answers
+check heard 60 Charon 000370C4 | issue 661 Charon says his line to its end
+unmet bye 15 | diagnostic: the talk with Charon left by Tab (it had closed)
+check closed 40 DialogueMenu | issue 661 the talk with Charon ends
+check until 20 {Fallout3.esm:02B8E1}.GetPlayerTeammate == 1 | issue 661 Charon is a companion
+check until 20 GetQuestRunning FNV_FollowersHireCharon == 0 | issue 661 Charon's hiring quest has stopped
+check errors 5 | issue 661 hiring Charon raises no script errors
+end
+
+case fo3_hire_clover
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
+# Eulogy sells her only to an evil player.
+run set TES4Karma to -500
+run player.additem 0000000F 1500
+run coc QASmoke
+wait 3
+check ready 120 | issue 661 control: the test cell loads
+run {Fallout3.esm:026010}.moveto player 0 100 0
+run {Fallout3.esm:0384D8}.moveto player 150 100 0
+wait 5
+check until 20 {Fallout3.esm:026010}.HasLoaded3D == 1 | issue 661 control: Eulogy is there
+check until 20 {Fallout3.esm:0384D8}.HasLoaded3D == 1 | issue 661 control: Clover is there
+check expect {Fallout3.esm:0384D8}.GetPlayerTeammate == 0 | issue 661 control: Clover is not a companion yet
+check talk 60 {Fallout3.esm:026010} Eulogy Jones | issue 661 Eulogy talks
+check choose 40 I'm in the market for a bodyguard like yours. | issue 661 Eulogy can be asked for a bodyguard
+check choose 60 What makes her so special? | issue 661 Eulogy offers Clover
+check choose 60 Sounds like a good deal, and fun, too. Sold. | issue 661 Clover can be bought
+check hear 30 Eulogy Jones 00096E67 | issue 661 Eulogy sells her
+unmet bye 15 | diagnostic: the talk with Eulogy left by Tab (it had closed)
+# She walks up and speaks by herself; the talk is opened only when she has not begun it.
+unmet hear 40 Clover 00096E5F,00096E60 | measured: Clover greets the player by herself
+unless {Fallout3.esm:0384D8}.GetPlayerTeammate == 1 | check talk 60 {Fallout3.esm:0384D8} Clover | issue 661 Clover talks
+check heard 60 Clover 00096E5F,00096E60 | issue 661 Clover says her line to its end
+check closed 40 DialogueMenu | issue 661 the talk with Clover ends
+check until 20 {Fallout3.esm:0384D8}.GetPlayerTeammate == 1 | issue 661 Clover is a companion
+check until 20 GetQuestRunning FNV_FollowersHireClover == 0 | issue 661 Clover's hiring quest has stopped
+run set TES4Karma to 0
+check errors 5 | issue 661 hiring Clover raises no script errors
+end
