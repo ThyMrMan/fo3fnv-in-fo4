@@ -11,7 +11,7 @@ check errors | FNV_DLC04FF04 stage 50
 # stage 100 route talk: info 01008862
 # stage 100 else talk: info 0100F922
 # stage 100 else talk: info 0100F91E
-unless GetStageDone FNV_DLC04FF04 100 == 1 | check run player.setav TES4Speech 100 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check run player.setav TES4Speech 1000 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run player.additem {PointLookout.esm:01008868} 1 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | check run setpqv FNV_DLC04FF04 movedIn 1 | FNV_DLC04FF04 stage 100: the route

@@ -119,7 +119,7 @@ check errors | FNV_MS01 stage 45
 # stage 50 route talk: info 0002AB6B
 # stage 50 else talk: info 0002AB7E
 # stage 50 else talk: info 0002AB77
-unless GetStageDone FNV_MS01 50 == 1 | check run player.setav TES4Speech 100 | FNV_MS01 stage 50: the route
+unless GetStageDone FNV_MS01 50 == 1 | check run player.setav TES4Speech 1000 | FNV_MS01 stage 50: the route
 unless GetStageDone FNV_MS01 50 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red
 unless GetStageDone FNV_MS01 50 == 1 | check wait 5 | FNV_MS01 stage 50: talk 1 with Red
 unless GetStageDone FNV_MS01 50 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red

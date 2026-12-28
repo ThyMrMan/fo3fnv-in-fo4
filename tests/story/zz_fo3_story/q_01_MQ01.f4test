@@ -35,7 +35,7 @@ check errors | FNV_MQ01 stage 20
 # stage 40 else talk: info 000BADDF
 unless GetStageDone FNV_MQ01 40 == 1 | unless player.GetItemCount 0000000F >= 300 | check run player.additem 0000000F 300 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | unless player.GetItemCount 0000000F >= 100 | check run player.additem 0000000F 100 | FNV_MQ01 stage 40: the route
-unless GetStageDone FNV_MQ01 40 == 1 | check run player.setav TES4Speech 100 | FNV_MQ01 stage 40: the route
+unless GetStageDone FNV_MQ01 40 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_FavorAsked == 1 | check run player.moveto {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_FavorAsked == 1 | check wait 5 | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_FavorAsked == 1 | check look {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
@@ -268,7 +268,7 @@ check until 10 GetStageDone FNV_MQ01 150 == 1 | FNV_MQ01 stage 150
 check errors | FNV_MQ01 stage 150
 # stage 175 route talk: info 0003E5A5
 # stage 175 else talk: info 0003E5B2
-unless GetStageDone FNV_MQ01 175 == 1 | check run player.setav TES4Speech 100 | FNV_MQ01 stage 175: the route
+unless GetStageDone FNV_MQ01 175 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check wait 5 | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog

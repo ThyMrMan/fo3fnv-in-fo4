@@ -812,12 +812,44 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   talk, 19 kill, 5 activate, 3 trigger, 1 shoot; 94 by none usable).
 - <a id="fewest-needs"></a>**The way that needs least (2026-12-13).** Of
   the ways with the same number of steps, `Routes.way` takes the one whose
-  lines need the fewest things set. It took the first before. All nine of
+  lines ask for least: first the fewest quest variables forced off the 0
+  they start at, then the fewest other needs and tests the start of the
+  game does not meet. Forcing a variable is what puts a talk in a state the
+  game never has; an item is only carried. It took the first before. All nine of
   Moira's MS03 reports are one topic's lines, which every report opener
   offers, so each route opened with the food report and first set
   `MS03a1` back to 2 ("ready to report"). She then answered about food
   again (0002F061), and the stage never came: most of MS03's failed checks
   in the 2026-12-13 run are this fault of the test's.
+- <a id="set-on-the-way"></a>**A variable a line on the way sets
+  (2026-12-27).** An opener's result script may set what the line behind it
+  wants: Moira's "I got through Minefield alive" (`0002D2A7`) wants
+  `MS03a3 == 2` and sets it to 3, and the stage 34 lines want 3.
+  `Routes.tested` walks the way's lines in turn with what each sets outside
+  any `if`, so only the 2 is a need, and a line that wants another number
+  than the lines before leave counts as a clash. Before, both were needs,
+  the 3 was forced, and the opener was gone from the menu (34, 54 and 64
+  in the 2026-12-27 run).
+- <a id="any-of"></a>**One of several items or limbs (2026-12-27).** An OR
+  of item counts, or of limb conditions at 0, is met by its first: the
+  Minefield opener takes any of four mines, "This really hurts"
+  (`0002EA29`) any of six crippled limbs. The `limb` gate damages that limb
+  before the talk and heals it after. An OR of `== N` tests of one variable
+  is a need at the first N.
+- <a id="range"></a>**A range is met from both sides (2026-12-27).** A line
+  that wants a variable between two numbers gets a `most` gate beside its
+  least one. MS03 90 leaves `MS03c3` at 4; the archives' opener for 94 takes
+  1 to 3, so the test sets it back to 3. A `<` alone is no gate: it holds at
+  the start.
+- <a id="one-setup"></a>**One set-up per block (2026-12-27).** A block's
+  talks share the set-up done before the first one. A later talk is left
+  out when its gates want a variable no earlier talk's gates do: MS03 24's
+  third line wants `MoiraGhoul`, and with that forced Moira opened with her
+  ghoul greeting, which offers none of the reports.
+- <a id="unplayed-needs"></a>**What the test did not do is not a failure
+  (2026-12-27).** A need no played or awaited site sets (the mole rats MS03
+  40 wants killed) is `unmet expect`, then set from the console. Only a need
+  the run did something for is waited on and checked.
 - <a id="named-refs"></a>**The right one of several (2026-12-13).** When an
   object script sits on several placed references, the route takes first those
   a source script names (MS16 20: the script arms tranquility pod `000B5544`,
@@ -855,12 +887,16 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (`fo4_route_gates`). A line's lone conditions and the `if`s around a
   script's setter are read for: another quest's stage (MS16 starts once CG04
   and MQ05 are at 200), an item the player carries, a skill, a speech
-  challenge (Speech 100), a quest variable at least at a number, and the cell
-  a waiting script wants the player in. Each gets its console command before
+  challenge ([Speech 1000](#winning-speech)), a quest variable at least at a number, a crippled
+  limb ([any-of](#any-of)), and the cell a waiting script wants the player
+  in. Each gets its console command before
   the route, skipped when it already holds. A chain never sets a stage of a
   quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
   its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
-  anything joined by OR.
+  anything else joined by OR.
+- <a id="winning-speech"></a>**A speech challenge is played at Speech 1000.**
+  FO3 rolls it: a Very Hard one wins 40% of the time at Speech 100 (MS03 215
+  lost its roll and failed). 1000 is the highest threshold our roll writes.
 - <a id="body-counts"></a>**A body count is met by killing (2026-12-15,
   [#158](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/158)).** A
   variable gate whose quest variable an object script's OnDeath raises by 1
@@ -1004,7 +1040,8 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
     to move it, and undoes the state after the talk.
   - **A variable an earlier stage moved on is unmet, not failed** (`moved`).
     MS03 10 and 14 are two ways to hand in one job: stage 10's result sets
-    `MS03a1` to 4, and 14's line wants 3. The test still sets it back for 14.
+    `MS03a1` to 4, and 14's line wants 3. The test still sets it back for 14,
+    from the console alone: no line that would set it is offered any more.
   - **A condition is read with its own bytes** (`lone_conditions`). Two tests of
     one quest for the same number decode alike; the variable is only in the
     bytes. The planner took the first one's for both, so Marguerite's
@@ -1026,6 +1063,11 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (2026-12-14), the last one picked tried last: a notice box ended Desmond's
   talk (DLC04MQ02 10) right after the right pick, and the second talk could
   not pick it again.
+- <a id="lone-row"></a>**A guide picked before is picked again when it is
+  the only row** (2026-12-27), as a player must. With MS03's stages set again
+  for 225 and 250, all three chapters are ready to hand in; Moira takes them
+  in turn, and the one answer to each is "I'm taking a break from the
+  research." The step stopped at the second.
 - <a id="greeting-replies"></a>**The replies to a greeting are the last guides**
   (2026-12-14). Nadine (DLC04MQ03 50) and Obadiah Blackhall (DLC04FF02 10)
   open with a greeting that has choices of its own, and the topic list comes

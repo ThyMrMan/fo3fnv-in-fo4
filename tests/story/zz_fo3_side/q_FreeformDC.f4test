@@ -54,7 +54,7 @@ check errors | FNV_FreeformDC stage 13
 # stage 14 route talk: info 00025275
 # stage 14 else talk: info 0002527F
 # stage 14 else talk: info 00025280
-unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.setav TES4Speech 100 | FNV_FreeformDC stage 14: the route
+unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.setav TES4Speech 1000 | FNV_FreeformDC stage 14: the route
 unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.setav TES4SmallGuns 45 | FNV_FreeformDC stage 14: the route
 unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.setav TES4Repair 25 | FNV_FreeformDC stage 14: the route
 unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.moveto {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek

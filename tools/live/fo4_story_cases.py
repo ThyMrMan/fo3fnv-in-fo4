@@ -80,6 +80,8 @@ AT_MENU = ' [at the main menu]'
 BOX_SECONDS = 10
 #: ... and during a `choose` or `walk`, whose own steps never wait for a box.
 STEP_BOX_SECONDS = 1
+#: The most an `until` waits past its seconds for time message boxes were up.
+BOX_GRACE = 60
 #: Seconds `steer` gives a talk it opens again.
 STEER_TALK_SECONDS = 30
 #: What the results say of a case no game ran.
@@ -251,13 +253,16 @@ def condition(rest: str) -> tuple:
 
 
 def until(bridge: Bridge, rest: str, each=None) -> None:
-    """Polls `<seconds> <query> <op> <value>` once a second until it holds, calling `each` (when given) first."""
+    """Polls `<seconds> <query> <op> <value>` once a second until it holds, calling `each` (when given) first; time
+    it says a message box was up, which pauses the game, is not counted (at most BOX_GRACE s).
+    See: docs/fork/fo4_story_tests.md#boxes
+    """
     seconds, _, rest = rest.partition(' ')
     text, compare, value = condition(rest)
     deadline, last = time.time() + float(seconds), None
+    latest = deadline + BOX_GRACE
     while time.time() < deadline:
-        if each:
-            each()
+        began, boxed = time.time(), each and each()
         try:
             last = query(bridge, text)
         except CaseFailed as err:
@@ -265,6 +270,8 @@ def until(bridge: Bridge, rest: str, each=None) -> None:
         if isinstance(last, float) and compare(last, value):
             return
         time.sleep(1)
+        if boxed:
+            deadline = min(deadline + time.time() - began, latest)
     raise CaseFailed('%s still %s after %s s' % (text, last, seconds))
 
 

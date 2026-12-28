@@ -13,15 +13,17 @@ import math
 import re
 from collections import defaultdict
 
-from tools.live.fo4_setter_needs import CTDA_OPS, OPS
+from tools.live.fo4_route_gates import LIMBS, SOUND
+from tools.live.fo4_setter_needs import CTDA_OPS, NUMBER_SET, OPS, framed
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import (CARRIED, INFO_GOODBYE, line_cell, line_needs, or_groups,
-                                                   required_speakers, script_bases, script_lines, strip_comment)
+from tools.validate.preflight.quest_source import (CARRIED, INFO_GOODBYE, VARIABLE, coded_lines, condition_groups,
+                                                   line_cell, line_needs, or_groups, required_speakers, script_bases,
+                                                   script_lines, strip_comment, variable_tests)
 
 #: DIAL flag Top-level: the topic is listed in every talk with a speaker its lines allow.
 TOP_LEVEL = 0x02
-#: The CTDA function GetStage (FO3 and FNV).
-GET_STAGE = 58
+#: The CTDA functions GetActorValue, GetStage and GetIsID (FO3 and FNV).
+GET_ACTOR_VALUE, GET_STAGE, GET_IS_ID = 14, 58, 72
 #: The topic a talk opens with: its line is said, not picked.
 GREETING = 'GREETING'
 #: The most lines a choice chain holds, from the first pick to the setter's line.
@@ -48,6 +50,28 @@ REACHED_STEPS = ('trigger', 'activate')
 def hexes(fids, limit: 'int | None' = SHOWN_REFS) -> list:
     """FormIDs as 8-digit hex, the first `limit` (None: all)."""
     return ['%08X' % fid for fid in list(fids)[:limit]]
+
+
+def holds_at_start(cond: tuple) -> bool:
+    """Whether decoded CTDA `cond` holds at the start (0; a limb: SOUND)."""
+    limb = cond[2] == GET_ACTOR_VALUE and cond[3] in LIMBS
+    start = SOUND if limb else 0
+    return OPS[CTDA_OPS[min(cond[0] >> 5, 5)]](start, cond[1])
+
+
+def holds(tests: list, value: float) -> bool:
+    """Whether a variable at `value` meets one of variable_tests()' `tests`."""
+    return any(OPS[CTDA_OPS[min(op, 5)]](value, number) for op, number in tests)
+
+
+def always_set(text: str) -> dict:
+    """{(quest lower, variable lower): number} result `text` sets outside any `if`."""
+    frames, found = [], {}
+    for code, _line, _block in coded_lines(text):
+        framed(frames, code.strip())
+        found |= {} if frames else {(quest.lower(), var.lower()): float(number)
+                                    for quest, var, number in NUMBER_SET.findall(code.strip()) if quest}
+    return found
 
 
 def gap(here: tuple, there: tuple) -> float:
@@ -83,14 +107,14 @@ class Routes:
 
     def way(self, info, speakers: set):
         """(prompts, what its lines need set first (needs_of), its lines): the shortest picks from a talk's start to `info`
-        ([] for a greeting line), of those the ones needing least, along choices of lines `speakers` may say (a
-        greeting is said, never picked) and from a follow-up line to the line it follows; one whose lines clash()
+        ([] for a greeting line), of those the ones needing least (cost()), along choices of lines `speakers` may say
+        (a greeting is said, never picked) and from a follow-up line to the line it follows; one whose lines clash()
         only when no other does; None when MAX_DEPTH lines don't reach it.
         See: docs/fork/fo4_test_layers_plan.md#fewest-needs
         """
-        queue, seen, order = [(0, 0, len(self.needs_of([info])), 0, [info])], set(), 0
+        queue, seen, order = [(0, 0, 0, 0, [info])], set(), 0
         while queue:
-            _clash, turn, _count, _order, path = heapq.heappop(queue)
+            _clash, turn, _cost, _order, path = heapq.heappop(queue)
             if path[0].fid in seen:
                 continue
             seen.add(path[0].fid)
@@ -105,11 +129,12 @@ class Routes:
             for step in steps:
                 if step[0].fid not in seen and self.says(step[0], speakers):
                     order += 1
-                    heapq.heappush(queue, (self.clash(step), turn + 1, len(self.needs_of(step)), order, step))
+                    heapq.heappush(queue, (self.clash(step), turn + 1, self.cost(step), order, step))
         return None
 
     def clash(self, path: list) -> int:
-        """How many quests the lone GetStage tests of `path`'s lines want at stages no one stage meets.
+        """How many quests the lone GetStage tests of `path`'s lines want at stages no one stage meets, and how many
+        of its lines want a quest variable at another number than the lines before leave it (tested()).
         See: docs/fork/fo4_test_layers_plan.md#fresh-save
         """
         tests = defaultdict(list)
@@ -117,14 +142,48 @@ class Routes:
             for ctype, value, func, quest, _run_on in (g[0] for g in or_groups(info.conditions) if len(g) == 1):
                 if func == GET_STAGE and quest in self.source.quest_fids:
                     tests[quest].append((OPS[CTDA_OPS[min(ctype >> 5, 5)]], value))
-        return sum(not any(all(op(stage, value) for op, value in wants)
-                           for stage in (0, *self.source.stages.get(self.source.quest_fids[quest].lower(), ())))
-                   for quest, wants in tests.items() if len(wants) > 1)
+        apart = sum(not any(all(op(stage, value) for op, value in wants)
+                            for stage in (0, *self.source.stages.get(self.source.quest_fids[quest].lower(), ())))
+                    for quest, wants in tests.items() if len(wants) > 1)
+        return apart + self.tested(path)[1]
+
+    def tested(self, path: list) -> tuple:
+        """What `path`'s lines test, in turn, each result set on the way (always_set()): ({(quest lower, variable
+        lower): the number the first line wanting one wants it at, before any line sets it}, how many tests want a
+        variable at another number than the lines before leave it, {the tests neither that nor the start
+        (holds_at_start()) meets, GetIsID aside}).
+        See: docs/fork/fo4_test_layers_plan.md#set-on-the-way
+        """
+        wanted, now, clashing, left = {}, {}, 0, {}
+        for info in path:
+            for group in condition_groups(info):
+                key, tests = variable_tests(group, self.source.quest_fids, self.source.variables)
+                if key in now:
+                    clashing += not holds(tests, now[key])
+                    continue
+                if key and all(op == 0 for op, _value in tests):
+                    wanted[key] = now[key] = tests[0][1]
+                    continue
+                if not any(cond[2] == GET_IS_ID or holds_at_start(cond) for cond, _raw in group):
+                    left[tuple(group)] = (key, tests)
+            now |= always_set(info.result)
+        return wanted, clashing, {group for group, (key, tests) in left.items()
+                                  if key not in wanted or not holds(tests, wanted[key])}
 
     def needs_of(self, path: list) -> list:
-        """What the lines of `path` need set first (line_needs), each once."""
-        return list(dict.fromkeys(
-            n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables)))
+        """What `path`'s lines need set first (line_needs), each once (tested())."""
+        first = self.tested(path)[0]
+        found = (n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables))
+        return list(dict.fromkeys(n for n in found if n[0] != VARIABLE or first.get(n[1:3]) == n[3]))
+
+    def cost(self, path: list) -> tuple:
+        """(how many quest variables a test must force for `path`, off the 0 they start at; how much else it asks for:
+        its other needs_of() and the tests left (tested())).
+        See: docs/fork/fo4_test_layers_plan.md#fewest-needs
+        """
+        needs = self.needs_of(path)
+        forced = sum(n[0] == VARIABLE and n[3] != 0 for n in needs)
+        return forced, sum(n[0] != VARIABLE for n in needs) + len(self.tested(path)[2])
 
     def greets(self, info) -> bool:
         """Whether `info` is a greeting."""

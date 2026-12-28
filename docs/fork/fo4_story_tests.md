@@ -630,7 +630,10 @@ A message box pauses the game and every quest script, so one box the case
 does not know ("Tribal Pack items added to inventory.") ran `menu 400
 LooksMenu` to its end. While `menu`, `closed` or `until` wait, a box with
 **one** button that has been up 10 s is named in the log (`unexpected box
-accepted: <text>`) and accepted with Enter, then E, as `answer` does. A box
+accepted: <text>`) and accepted with Enter, then E, as `answer` does. `until`
+does not count the time a box was up (at most 60 s more): MS03's radiation
+step opened FO3's radiation tutorial, 15 s of a paused game against `until
+10`, and stage 20 failed though the quest was right. A box
 with a choice is left for the case: it fails with the box's text in its
 [evidence](#evidence). `menu MessageBoxMenu` keeps its own boxes.
 `settle <seconds>` waits that long taking such boxes after 1 s, then until

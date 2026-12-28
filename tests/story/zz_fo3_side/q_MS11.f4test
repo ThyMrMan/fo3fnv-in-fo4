@@ -10,7 +10,7 @@ check errors | FNV_MS11 start
 # stage 10 route talk: info 0001E367
 # stage 10 else talk: info 0001E366
 # stage 10 else talk: info 0001E363
-unless GetStageDone FNV_MS11 10 == 1 | check run player.setav TES4Speech 100 | FNV_MS11 stage 10: the route
+unless GetStageDone FNV_MS11 10 == 1 | check run player.setav TES4Speech 1000 | FNV_MS11 stage 10: the route
 unless GetStageDone FNV_MS11 10 == 1 | check run player.moveto {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
 unless GetStageDone FNV_MS11 10 == 1 | check wait 5 | FNV_MS11 stage 10: talk 1 with Lucas Simms
 unless GetStageDone FNV_MS11 10 == 1 | check look {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
@@ -26,7 +26,7 @@ check errors | FNV_MS11 stage 10
 # stage 15 route talk: info 00015028
 # stage 15 else talk: info 00014F00
 # stage 15 else talk: info 0003DA01
-unless GetStageDone FNV_MS11 15 == 1 | check run player.setav TES4Speech 100 | FNV_MS11 stage 15: the route
+unless GetStageDone FNV_MS11 15 == 1 | check run player.setav TES4Speech 1000 | FNV_MS11 stage 15: the route
 unless GetStageDone FNV_MS11 15 == 1 | check run player.moveto {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke
 unless GetStageDone FNV_MS11 15 == 1 | check wait 5 | FNV_MS11 stage 15: talk 1 with Mister Burke
 unless GetStageDone FNV_MS11 15 == 1 | check look {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke

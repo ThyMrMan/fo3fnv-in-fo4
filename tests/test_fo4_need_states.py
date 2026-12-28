@@ -75,19 +75,27 @@ def test_the_script_moves_a_held_variable_itself_before_the_talk():
 
 
 def test_a_variable_an_earlier_stage_moved_on_is_unmet():
-    """MS03 14 after stage 10, whose result set MS03a1 to 4: noted apart, still set back; without stage 10, checked."""
-    need = {'need': 'variable MS03 MS03a1 3', 'by': [], 'moved': [['ms03', 10]]}
+    """MS03 14 after stage 10, whose result set MS03a1 to 4: noted apart, still set back; without stage 10, checked.
+    With no site the test plays, noted apart too.
+    See: docs/fork/fo4_test_layers_plan.md#unplayed-needs
+    """
+    site = {'kind': 'info', 'live': True, 'route': {'refs': ['0002D2BC'], 'prompts': ['Done.']}}
+    need = {'need': 'variable MS03 MS03a1 3', 'by': [site], 'moved': [['ms03', 10]]}
     holds = 'GetGlobalValue TES4QVar_MS03_MS03a1 == 3'
     assert S.need_steps([talk(need)], frozenset({('ms03', 10)}))[0] == 'unmet expect ' + holds
     assert S.need_steps([talk(need)], frozenset({('ms03', 5)}))[0] == 'until 10 ' + holds
+    assert (S.needed([talk(need)], before=frozenset({('ms03', 10)})), len(S.needed([talk(need)]))) == ([], 1)
+    assert S.need_steps([talk(need | {'by': []})])[0] == 'unmet expect ' + holds
 
 
 def test_a_talk_needing_a_variable_lower_than_an_earlier_one_set_it_is_left_out():
-    """Marguerite: the fruit wants the batteries handed in, the batteries' own line wants them not."""
+    """Marguerite: the fruit wants the batteries handed in, the batteries' own line wants them not: the first stays.
+    See: docs/fork/fo4_test_layers_plan.md#one-setup
+    """
     batteries = {'test': 'variable', 'quest': 'DLC04FF03a', 'name': 'batteriesDone', 'least': 1}
     fruit = talk({'need': 'variable DLC04FF03a fruitDone 0', 'by': []}, gates=[batteries])
     own = talk({'need': 'variable DLC04FF03a batteriesDone 0', 'by': []})
-    assert S.agreeing([fruit, own]) == [fruit] and S.agreeing([own, fruit]) == [own, fruit]
+    assert S.agreeing([fruit, own]) == [fruit] and S.agreeing([own, fruit]) == [own]
 
 
 def test_two_variables_wanted_at_one_number_are_two_needs():
