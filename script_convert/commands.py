@@ -18,7 +18,7 @@ argument text -- so those are properties of the CALL and live on it.
 
 import re
 
-from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name
+from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES, CASTABLE,
     FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
@@ -112,9 +112,10 @@ class Call:
         """
         text = self._conv.arg_expr(n, self.extends, default)
         want = param_types(self.name).get(n)
-        if want and self._conv.type_of(text) in CASTABLE.get(want, ()):
-            return self._conv._cast(text, want)
-        return text
+        if not want or n >= len(self.args):
+            return text
+        got = self._conv.type_of(text) or _symbols.type_of_expr(self.args[n], self._conv.type_of)
+        return self._conv._cast(text, want) if got in CASTABLE.get(want, ()) else text
 
     def source(self, n: int, default: str = '') -> str:
         """Argument `n` as AUTHORED source text."""

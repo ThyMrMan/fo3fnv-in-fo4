@@ -23,8 +23,8 @@ UDF_RESULT_VAR = 'TES4_Result'
 UDF_CALLER_PARAM = 'akCallingRef'
 #: Commands that ask what kind of thing a reference is, or that no actor answers: the script expects more than actors.
 KIND_TESTS = frozenset({
-    'gettype', 'getobjecttype', 'isactor', 'getisitem', 'isloaddoor', 'getteleportdoor', 'getopenstate', 'getlocked',
-    'getlocklevel'})
+    'gettype', 'getobjecttype', 'isactor', 'getisitem', 'isloaddoor', 'getteleportdoor', 'getlinkeddoor', 'getopenstate',
+    'getlocked', 'getlocklevel'})
 
 #: TES4 misc-stat index (xEdit wbMiscStatEnum) -> Skyrim QueryStat name; '' = Skyrim tracks none.
 TES4_MISC_STAT_NAMES = (
@@ -323,7 +323,7 @@ RETURN_TYPES = dict(
     + [(n, 'ObjectReference') for n in (
         'getlinkedref', 'getmenutargetref', 'placeatme', 'getparentref', 'placeactoratme', 'getcontainer',
         'getcrosshairref', 'getcrosshairreference', 'getcustommapmarker', 'objectunderreticle', 'getprojectilerefsource',
-        'geteditorlocation', 'getiteminslot', 'akactionref', 'aknewcontainer',
+        'getteleportdoor', 'getlinkeddoor', 'geteditorlocation', 'getiteminslot', 'akactionref', 'aknewcontainer',
         'akoldcontainer', 'akcastref', 'akaggressor', 'akcaster')]
     + [(n, 'Actor') for n in (
         'gettargetactor', 'getcasteractor', 'getactorreference',

@@ -372,7 +372,7 @@ Int Function GetFormType(Form akForm) Global Native
 ; ---- Events and menus (events.cpp) ----
 
 Bool Function ListenForEvent(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
-{xNVSE SetEventHandler for an event of any reference: OnStartCombat, OnDeath, OnHit, OnLoad, OnMagicEffectHit, OnSell, OnCrosshairOn or OnCrosshairOff (these two with an FNV type code after a colon, if any). Calls asFunc(Form, Form) of akHost's asScript while the event's forms pass the filters (a form, a base or a FormList).
+{xNVSE SetEventHandler for an event of any reference: OnStartCombat, OnDeath, OnHit, OnLoad, OnMagicEffectHit, OnSell, OnFastTravel, OnCrosshairOn or OnCrosshairOff (the last two with an FNV type code after a colon, if any). Calls asFunc(Form, Form) of akHost's asScript while the event's forms pass the filters (a form, a base or a FormList).
 See: docs/fork/nvse_script_language.md#engine-events}
 
 Bool Function StopListening(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
@@ -388,6 +388,13 @@ See: docs/fork/nvse_script_language.md#crosshair}
 Bool Function CompassHostile(ObjectReference akActor) Global Native
 {JohnnyGuitar IsCompassHostile: whether the compass shows akActor as an enemy.
 See: docs/fork/nvse_script_language.md#compass}
+
+Bool Function LoadDoor(ObjectReference akRef) Global Native
+{xNVSE IsLoadDoor: whether akRef leads to another place.}
+
+ObjectReference Function TeleportDoor(ObjectReference akDoor) Global Native
+{JIP LN GetTeleportDoor: the door akDoor leads to; None when it leads nowhere.
+See: docs/fork/nvse_script_language.md#load-doors}
 
 ObjectReference Function CustomMapMarker() Global Native
 {JohnnyGuitar GetCustomMapMarker: the marker the player set on the map; None for none.}

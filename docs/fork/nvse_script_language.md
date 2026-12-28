@@ -452,6 +452,7 @@ used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
 | `OnLoad` | `TESObjectLoadedEvent`, loaded | the reference | none |
 | `OnMagicEffectHit` | `TESMagicEffectApplyEvent` | the target | the magic effect |
 | `OnSell` | `TESContainerChangedEvent` | the item | the player |
+| `SetOnFastTravelEventHandler` (JIP LN) | none; the engine's one call to fast travel (`0xD56D2D`) | the reference the player lands at | none |
 | `OnCrosshairOn`, `OnCrosshairOff` (JIP LN) | none; see [the crosshair](#crosshair) | the reference | none |
 
 A filter passes when it is the event's form, that reference's base, or a
@@ -465,6 +466,11 @@ script variable is passed as it is; empty, it is no filter in xNVSE either. A
 match starts `TES4Polyfill.EngineEvent`, which calls the script's `TES4On_<event>_<handler>`. As in xNVSE, listeners last until the
 game closes. Differences: the handler runs a moment after the event instead of
 inside it, and `Ar_List` filters stay a note.
+
+**Fast travel** used to be Papyrus's `OnPlayerTeleport`. That has no argument, so a
+handler that takes the marker was never called, and it also fires at every load
+door, where Fast Travel Expenses would have charged its fee
+([#653](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/653)).
 
 **A sale** is an item other than caps moving from the player to the vendor or
 the vendor's chest while the barter menu is open; Fallout 4's own sell event
@@ -519,6 +525,13 @@ yet played.
 
 Fallout 4's compass shows only enemies in combat with the player. FNV's also
 shows those that would attack. Not yet played.
+
+## <a id="load-doors"></a>Load doors
+
+`IsLoadDoor` (xNVSE) is `F3NV_Extender.LoadDoor`, and `GetTeleportDoor` (JIP LN) and
+`GetLinkedDoor` (xNVSE) are `TeleportDoor`: both read the reference's teleport data,
+as the originals do. Papyrus has only `GetTeleportCell`
+([#654](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/654)). Not yet played.
 
 ## <a id="get-refs"></a>GetRefs and GetRefsInCell
 

@@ -14,6 +14,9 @@
 // currentPackage, and temporary dynamic FFxxxxxx packages (dialogue/trespass/flee) or 0xCEF8BC's ClearActorPackage
 // replace currentPackage so DPLT's GetIsCurrentPackage==0 fallback overwrites the scheduled package. Hooking 0xC57AAE
 // returns the actor's running or last-picked scheduled package before DPLT runs.
+//
+// 0xD58330 fast travels the player to its second argument; its one call (0xD56D2D) tells the scripts first, where
+// JIP LN's SetOnFastTravelEventHandler does (0x93BF22 in FNV; docs/fork/nvse_script_language.md#engine-events).
 #include "condition.h"
 
 #include "f4se/GameForms.h"
@@ -41,6 +44,7 @@ using ActorTestFn = bool (*)(void *, UInt32, Actor *);
 using IsDeadFn = bool (*)(Actor *, bool);
 using Get3DFn = void *(*)(TESObjectREFR *);
 using UpdateGameTimeFn = void (*)(Actor *, float);
+using FastTravelFn = void (*)(Actor *, TESObjectREFR *, void *);
 using AVSingletonFn = void *(*)();
 using OpenSleepWaitFn = void (*)(UInt32 *, UInt8);
 using DispatchQueueFn = void (*)(void *, void *);
@@ -53,6 +57,7 @@ RelocAddr<PickDpltFn> PickDefaultPackageList(0x65DBD0);
 RelocAddr<PkgValidFn> IsPackageValid(0x75E770);
 RelocAddr<ActorTestFn> IsActorInCombat(0x1107A60);
 RelocAddr<UpdateGameTimeFn> UpdateGameTime(0xCE1C40);
+RelocAddr<FastTravelFn> FastTravel(0xD58330);
 RelocAddr<AVSingletonFn> GetAVSingleton(0x263440);
 RelocAddr<OpenSleepWaitFn> OpenSleepWaitMenu(0x107CC60);
 RelocAddr<DispatchQueueFn> DispatchInputQueue(0x1673AE0);
@@ -63,6 +68,7 @@ RelocAddr<uintptr_t> MOVE_CLEAR_PKG_CALL(0xCEF8BC);
 RelocAddr<uintptr_t> PICK_DPLT_CALL(0xC57AAE);
 RelocAddr<uintptr_t> PICK_SET_PKG_CALL(0xCF494F);
 RelocAddr<uintptr_t> FAST_TRAVEL_TIME_CALL(0xD585BA);
+RelocAddr<uintptr_t> FAST_TRAVEL_CALL(0xD56D2D);
 RelocAddr<uintptr_t> PLAYER_INPUT_DISPATCH_CALL(0xC34EE7);
 
 const UInt32 AV_ENDURANCE = 0x2C4, AV_HEAL_RATE = 0x2D9, DEFAULT_WAIT_VK = 0x54;
@@ -195,6 +201,11 @@ void CatchUpOnWait(void *processLists) {
     _MESSAGE("wait catch-up: moved %u offscreen scheduled actors in %llu ms", moved, GetTickCount64() - start);
 }
 
+void TellThenFastTravel(Actor *player, TESObjectREFR *landing, void *request) {
+    NoteFastTravel(landing);
+    FastTravel(player, landing, request);
+}
+
 // FO3/FNV fast-travel hourly heal (issue #21; docs/reference/fallout_sleep_wait_travel.md): each whole traveled hour
 // heals 2 seconds' worth at the player's Endurance-derived HealRate (5 at END 6..8, 10 at END 9..10) + HealRate AV.
 void OnFastTravelTime(Actor *player, float travelSeconds) {
@@ -311,13 +322,15 @@ bool HookWaitTravel() {
                  g_branchTrampoline.Write5Call(PICK_SET_PKG_CALL.GetUIntPtr(), uintptr_t(TrackPickedPackage));
     bool hFast = CallsTarget(FAST_TRAVEL_TIME_CALL.GetUIntPtr(), UpdateGameTime.GetUIntPtr()) &&
                  g_branchTrampoline.Write5Call(FAST_TRAVEL_TIME_CALL.GetUIntPtr(), uintptr_t(OnFastTravelTime));
+    bool hTell = CallsTarget(FAST_TRAVEL_CALL.GetUIntPtr(), FastTravel.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(FAST_TRAVEL_CALL.GetUIntPtr(), uintptr_t(TellThenFastTravel));
     bool hWait = CallsTarget(PLAYER_INPUT_DISPATCH_CALL.GetUIntPtr(), DispatchInputQueue.GetUIntPtr()) &&
                  g_branchTrampoline.Write5Call(PLAYER_INPUT_DISPATCH_CALL.GetUIntPtr(),
                                                uintptr_t(OnPlayerInputDispatch));
-    _MESSAGE("wait offscreen schedule catch-up %s, package keep=%d/%d/%d, fast-travel heal=%d, standing wait=%d",
+    _MESSAGE("wait offscreen schedule catch-up %s, package keep=%d/%d/%d, fast-travel heal=%d, event=%d, standing wait=%d",
              hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)", hMove, hDplt, hPick, hFast,
-             hWait);
-    return hooked && hMove && hDplt && hPick && hFast && hWait;
+             hTell, hWait);
+    return hooked && hMove && hDplt && hPick && hFast && hTell && hWait;
 }
 
 }  // namespace condition

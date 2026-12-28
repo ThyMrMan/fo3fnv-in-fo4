@@ -110,7 +110,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 151
+    assert sorted(declared) == sorted(registered) and len(declared) == 153
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -1063,8 +1063,8 @@ def test_slice5_jip_events_and_custom_event_bus(fo4_convert):
         'RegisterForHitEvent(akTarget)',
         'RegisterForRemoteEvent(MyActor as Actor, "OnCripple")',
         'Event Actor.OnCripple(Actor akSender, ActorValue akActorValue, Bool abCrippled)',
-        'RegisterForPlayerTeleport()',
-        'Event OnPlayerTeleport()',
+        'F3NV_Extender.ListenForEvent("onfasttravel", Self, "TES4_TestScript", "TES4On_onfasttravel_MyUDF", '
+        'None, None)',
         'CallFunctionNoWait("TES4Delayed_MyUDF_1_5000", new Var[0])',
         'Function TES4Delayed_MyUDF_1_5000()',
         'F3NV_Extender.RegisterCustomEvent("MCMExtUpdate", Self, "TES4_TestScript", "TES4Event_mcmextupdate_MyUDF")',
@@ -1409,6 +1409,33 @@ def test_a_yes_or_no_answer_is_cast_into_a_number(fo4_convert, call, want):
     """A Bool goes into neither an Int nor a Float without the cast."""
     got = fo4_convert(_block(f'set i to {call}\nset f to {call}', 'int i\nfloat f\n'))
     assert f'i = {want} as Int' in got and f'f = {want} as Float' in got
+
+
+def test_a_fast_travel_handler_gets_where_the_player_lands(fo4_convert):
+    """A handler with a parameter is called with the landing reference, one without is called bare; 0 ends either."""
+    text = '\n'.join(fo4_convert(_block(
+        'SetOnFastTravelEventHandler (begin Function {ref rMark}\n  set n to 1\nend) 1\n'
+        'SetOnFastTravelEventHandler (begin Function {}\n  set n to 2\nend) 1\n'
+        'SetOnFastTravelEventHandler MyUDF 0', 'int n\n')))
+    assert 'TES4Lambda1(akFirst)' in text and 'TES4Lambda2()' in text
+    assert 'F3NV_Extender.StopListening("onfasttravel", ' in text and 'OnPlayerTeleport' not in text
+
+
+def test_a_count_a_call_answers_is_cast(fo4_convert):
+    """RemoveItem takes an Int, and AuxVarGetFlt gives a Float."""
+    got = '\n'.join(fo4_convert(_block('player.RemoveItem Caps001 (rA.AuxVarGetFlt "*iCost")', 'ref rA\n')))
+    assert re.search(r'RemoveItem\(Caps001, F3NV_Extender\.AuxVarGetFlt\(.*\) as Int\)', got)
+
+
+def test_load_doors_are_read_through_the_dll(fo4_convert):
+    """IsLoadDoor is a yes or no, and the door it leads to a reference."""
+    got = fo4_convert(_block(
+        'if rDoor.IsLoadDoor\n  set rTo to rDoor.GetTeleportDoor\nendif\nset i to rDoor.IsLoadDoor\n'
+        'if rDoor.GetTeleportDoor == 0\n  set i to 2\nendif', 'ref rDoor\nref rTo\nint i\n'))
+    assert 'If F3NV_Extender.LoadDoor(rDoor)' in got
+    assert 'rTo = F3NV_Extender.TeleportDoor(rDoor)' in got
+    assert 'i = F3NV_Extender.LoadDoor(rDoor) as Int' in got
+    assert 'If F3NV_Extender.TeleportDoor(rDoor) == None' in got
 
 
 def test_the_compass_cloak_and_map_marker_commands_read_the_dll(fo4_convert):

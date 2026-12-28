@@ -436,6 +436,9 @@ void ListenForEngineEvents();
 // thread; none while `loading` (events.cpp).
 void NoteCrosshair(bool loading);
 
+// Send OnFastTravel with the reference the player will land at, on the game's thread (events.cpp).
+void NoteFastTravel(TESObjectREFR *landing);
+
 // Poll the keys, controls and gamepad buttons scripts listen to and run their main loop callbacks, with F4SE's task
 // interface (input.cpp; docs/fork/nvse_script_language.md#input); once, when the game has loaded.
 void ListenForKeys(void *taskInterface);

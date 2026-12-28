@@ -41,8 +41,6 @@ _MENU_EVENT = 'Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)'
 _HIT_EVENT = ('Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, '
               'Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, '
               'Bool abHitBlocked, String asMaterialName)')
-#: Opener for Fallout 4's OnPlayerTeleport event (registered via RegisterForPlayerTeleport).
-_TELEPORT_EVENT = 'Event OnPlayerTeleport()'
 
 # ---------------------------------------------------------------------------
 # Events
@@ -100,7 +98,7 @@ EVENTS = {
 }
 #: Events F3NV.dll sends for any reference (events.cpp).
 ENGINE_EVENTS = frozenset({'onstartcombat', 'ondeath', 'onhit', 'onload', 'onmagiceffecthit', 'onsell', 'oncrosshairon',
-                           'oncrosshairoff'})
+                           'oncrosshairoff', 'onfasttravel'})
 #: Events whose form at this place is a base record, not a reference.
 _BASE_FORM_AT = {'onadd': 0, 'showoff:onadd': 0, 'onsell': 0, 'onmagiceffecthit': 1}
 
@@ -335,12 +333,12 @@ def _is_engine_event(name: str) -> bool:
     return event in ENGINE_EVENTS and (not code or code.isdigit() and event.startswith('oncrosshair'))
 
 
-def _engine_event_handler(ctx, call, name: str, filters, register: bool):
-    """Handler argument 1 on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
+def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int = 1):
+    """Handler argument `at` on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
     it filters by was not made, as None is no filter.
     See: docs/fork/nvse_script_language.md#engine-events
     """
-    hname = call.source(1, '').strip()
+    hname = call.source(at, '').strip()
     if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
         return ctx.note(call.written())
     fn_name = f'TES4On_{name.replace(":", "_")}_{safe_property_name(hname)}'
@@ -546,19 +544,13 @@ def set_on_crippled_limb(ctx, call):
 
 
 def set_on_fast_travel(ctx, call):
-    """JIP `SetOnFastTravelEventHandler <handler> <1|0>`: FO4 RegisterForPlayerTeleport + OnPlayerTeleport."""
-    if not (_hosted(ctx) and len(call) >= 2):
+    """JIP `SetOnFastTravelEventHandler <handler> <1|0>`: the handler gets the reference the player lands at.
+    See: docs/fork/nvse_script_language.md#engine-events
+    """
+    flag = call.source(1, '').strip()
+    if flag not in ('0', '1'):
         return ctx.note(call.written())
-    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
-    if flag == '0':
-        return f'{prefix}UnregisterForPlayerTeleport()'
-    if flag != '1':
-        return ctx.note(call.written())
-    handled = _handler(ctx, call.source(0), ())
-    if handled is None:
-        return ctx.note(call.written())
-    _add_raw_arm(ctx, _TELEPORT_EVENT, '', handled)
-    return f'{prefix}RegisterForPlayerTeleport()'
+    return _engine_event_handler(ctx, call, 'onfasttravel', {}, flag == '1', 0)
 
 
 def set_on_quest_stage(ctx, call):
