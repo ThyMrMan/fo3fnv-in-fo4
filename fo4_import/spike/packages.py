@@ -36,6 +36,7 @@ from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, 
 from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.packages.aliases import script_given_names
 from record_convert.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
                                                     talks_to_npc)
 from record_convert.base.writer import pack_subrecord
@@ -205,6 +206,7 @@ class Packages:
         #: {FO4 package of a script UseWeapon call: the creature's built-in weapon it fires} (creature_gear).
         self.guns = {}
         self.packs = {r['FormID']: r for r in talking_packs(export_dir)}
+        self.packs.update(free_greets(export_dir, self.packs))
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
         self.carried = {int(r['FormID'], 16) for r in refs if self._carried(int(r['NAME'], 16))}
@@ -944,6 +946,18 @@ def talking_packs(export_dir) -> list:
     """
     actors = {r['FormID'].upper() for sig in ('ACHR', 'ACRE') for r in export_records(export_dir, sig)}
     return [find_talks(r, actors) for r in export_records(export_dir, 'PACK')]
+
+
+def free_greets(export_dir, packs: dict) -> dict:
+    """{FNV package: its record without conditions} of the Dialogue packages with the player among `packs` that
+    only scripts give (AddScriptPackage), which FO3/FNV start without testing them.
+    See: docs/fork/fo4_pipeline.md#script-package-conditions
+    """
+    given = script_given_names({sig: export_records(export_dir, sig) for sig in ('SCPT', 'INFO', 'QUST', 'NPC_', 'CREA')})
+    own = {fnv for sig in ('NPC_', 'CREA') for r in export_records(export_dir, sig) for fnv in listed(r)}
+    return {fnv: {k: v for k, v in rec.items() if not k.startswith('Condition')} for fnv, rec in packs.items()
+            if rec.get('PKDT.Type') == FNV_DIALOGUE and not talks_to_npc(rec) and fnv not in own
+            and rec.get('EditorID', '').lower() in given}
 
 
 def listed(npc: dict) -> list:

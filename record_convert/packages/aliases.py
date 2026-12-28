@@ -144,6 +144,20 @@ def _scan_qust_packages(recs, scan) -> None:
             s += 1
 
 
+def script_given_names(by_type: dict) -> set:
+    """Lower-case EditorIDs of the packages any script, line or quest stage of `by_type` gives an actor
+    (AddScriptPackage), whether or not the actor is known."""
+    names = set()
+
+    def scan(text: str, _owner: int = 0) -> None:
+        """Add the packages `text` names."""
+        names.update(m.group(2).lower() for line in _script_lines(text) for m in _ADD_SCRIPT_PACKAGE_RE.finditer(line))
+
+    for each in (_scan_scpt_packages, _scan_info_packages, _scan_qust_packages):
+        each(lambda sig: by_type.get(sig, ()), scan)
+    return names
+
+
 def build_script_assigned_packages(by_type: dict, fid_to_edid: dict,
                                    master_export: dict = None) -> dict:
     """pack_fid -> set(actor ref_fid) for packages forced on by script.

@@ -250,6 +250,22 @@ def test_an_actor_whose_packages_can_all_fail_keeps_the_last_one():
     assert packages.fallback_edit(actor, []) is None
 
 
+def test_a_greet_only_scripts_give_loses_its_conditions(monkeypatch):
+    """Clover's greet tests a flag that is never set: AddScriptPackage starts it anyway. A greet its actor also
+    lists, one no script gives (a comment names it) and a script's travel or NPC chat keep their conditions."""
+    def pack(name, kind='15', target='00000014'):
+        """A PACK record with one condition."""
+        return {'EditorID': name, 'PKDT.Type': kind, 'PTDT.Target': target, 'ConditionCount': '1', 'Condition[0].Raw': '00'}
+    packs = {'A1': pack('Greet'), 'A2': pack('Listed'), 'A3': pack('Unnamed'), 'A4': pack('Walk', '6'),
+             'A5': pack('Chat', target='00026010')}
+    calls = '\\r\\n'.join(f'CloverREF.addscriptpackage {n}' for n in ('Greet', 'Listed', 'Walk', 'Chat'))
+    export = {'INFO': ({'ResultScript': calls + '\\r\\n;CloverREF.AddScriptPackage Unnamed'},),
+              'NPC_': ({'AIPackageCount': '1', 'AIPackage[0]': 'A2'},)}
+    monkeypatch.setattr(PK, 'export_records', lambda _, sig: export.get(sig, ()))
+    freed = PK.free_greets('Fallout3.esm', packs)
+    assert freed == {'A1': {'EditorID': 'Greet', 'PKDT.Type': '15', 'PTDT.Target': '00000014'}}
+
+
 def test_what_rules_a_package_out():
     """A schedule, a condition, Once Per Day, a greeting or a linked reference does; a bare sandbox never fails."""
     assert PK.always_valid({'PKDT.Type': '12', 'PSDT.Time': '-1', 'PSDT.Date': '0', 'PKDT.Flags': '4'})
