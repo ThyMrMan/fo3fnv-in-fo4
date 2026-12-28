@@ -6795,6 +6795,18 @@ a template EITM: the Flamer (Fallout4.esm's `FlamerFXEnchFireHit` visuals;
 FNV's `FlamerEffectScript` plays the smoke and flames instead), the centaur
 spits (Fallout4.esm's Mirelurk hunter poison), FO3's Firelance and Burnmaster.
 
+<a id="effect-condition-forms"></a>**Forms an effect's conditions test (fixed in code 2026-12-28, not built).** The
+form map the conditions convert through held only what lines, packages and
+ambient idles test. An item, item list or actor that only an enchantment, spell
+or perk names was unknown: its test never converted, or was settled as never
+there, and a mod could not see its masters' record of it. All ten attack effects
+of BLTC's dart guns and needles test `GetItemCount AnimationRestrictedArmors == 0`
+(Fallout3.esm's list) and were dropped, so a sedative dart did not knock anyone
+out. `condition_forms.effect_tests` now hands every ENCH, SPEL and PERK condition
+to `master_forms` and `condition_map` as well. Of the exports, 1 to 27 such forms
+per record type in 18 plugins, among them the lists Cowboy, Grunt, Demolition
+Expert and Pyromaniac test, and the power armor exceptions of the EMP weapons.
+
 **No stagger.** FNV's WEAP has no stagger field and no hit staggers, so every
 weapon copy writes DNAM Stagger None (+124, `equipment._stats`): FNV 215 of
 222 copies change, FO3 123 of 130
