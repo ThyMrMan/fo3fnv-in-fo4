@@ -1,8 +1,12 @@
 """A mod that does not list the masters of its master (#488)."""
 
+from collections import Counter
+from types import SimpleNamespace
+
 from core.plugin_masters import index_order
 from fo4_import.base.source_ids import SourceIds
 from fo4_import.pipeline.export_index import export_records, unlisted_masters
+from fo4_import.spike.packages import Packages
 from script_convert.record_names import plugins_of, record_script
 
 FO4 = ['Fallout4.esm', 'Game.esm', 'DLC.esm', 'Patch.esm']
@@ -49,6 +53,18 @@ def test_ids_map_to_the_built_plugins():
     ids = SourceIds(['Game.esm', 'Patch.esm'], FO4, 4, ('DLC.esm',))
     assert [ids.fo4(i << 24 | 5) >> 24 for i in range(4)] == [1, 3, 4, 2]
     assert [ids.is_own(i << 24 | 5) for i in range(5)] == [False, False, True, False, True]
+
+
+def test_a_person_keeps_the_inherited_masters_packages():
+    """The converted DLC's package, in place; one it left out is counted as lost."""
+    packages = object.__new__(Packages)
+    packages.packs, packages.why, packages.made, packages.once = {}, {}, {}, SimpleNamespace(parked={})
+    packages.builder = SimpleNamespace(ids=SourceIds(['Game.esm', 'Patch.esm'], FO4, 4, ('DLC.esm',)), counts=Counter(),
+                                       in_masters=frozenset({0x02000005}), readiness=SimpleNamespace(add=lambda *_: None))
+    npc = {'FormID': '00000001', 'EditorID': 'Fawkes', 'AIPackageCount': '2', 'AIPackage[0]': '03000005',
+           'AIPackage[1]': '03000006'}
+    assert packages.for_npc(npc, {}) == [0x02000005]
+    assert sum(packages.builder.counts.values()) == 1
 
 
 def test_script_names_carry_the_right_plugin(tmp_path):

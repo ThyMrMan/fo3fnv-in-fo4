@@ -783,7 +783,11 @@ behind the source renumbers it.
   what the build reads (`export_index._renumbered`); a reference to one inside
   a patch record maps to the DLC's converted plugin, which the build's FO4
   masters already hold (`dependent_masters`). A source that lists them all is
-  numbered as before.
+  numbered as before. So a build can meet a person of the patch's whose
+  packages it has no record of (BLTC names Fawkes, whose first two are Broken
+  Steel's): `Packages` takes the converted DLC's own. Such a person is made
+  only to be named; one the mod does not edit is never written over the
+  patch's.
 
 ### <a id="mod-edits"></a>A mod's edits of its masters' records (2026-12-24, issues #258 and #261, not built)
 

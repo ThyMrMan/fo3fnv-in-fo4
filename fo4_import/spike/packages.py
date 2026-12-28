@@ -264,7 +264,7 @@ class Packages:
             lost += [] if fid else [fnv]
         for fnv in lost:
             reason = self.why.get(fnv, 'cyclic package reference')
-            detail = f'{self.packs[fnv].get("EditorID")} ({reason}; keeps {len(out)} of {total})'
+            detail = f'{self.packs.get(fnv, {}).get("EditorID", fnv)} ({reason}; keeps {len(out)} of {total})'
             self.builder.counts[f'package left out for {npc.get("EditorID")}: {detail}'] += 1
             self.builder.readiness.add(PACKAGE_LEFT_OUT, npc['FormID'], detail)
         return out
@@ -274,6 +274,8 @@ class Packages:
         does not convert, then counted and recorded in the readiness report by why. Items its conditions test
         are made and added to `form_map`. Its id is taken before it is written, so a fragment script naming it
         (or a package naming it back) resolves to it instead of writing it again."""
+        if fnv not in self.packs:
+            return self._unlisted(fnv)
         if fnv not in self.made and fnv not in self.making:
             rec = self.packs[fnv]
             self.making.add(fnv)
@@ -293,6 +295,13 @@ class Packages:
                 self.made[fnv] = self.builder.fnv_id(fnv)
                 self.made[fnv] = self._write(fnv, rec, plan, linked_test(rec) + conditions, form_map)
         return self.made.get(fnv, 0)
+
+    def _unlisted(self, fnv: str) -> int:
+        """An unlisted master's converted package `fnv`; 0 for none.
+        See: docs/fork/fo4_plugin_layout.md#unlisted-masters
+        """
+        fid = self.builder.ids.held(int(fnv, 16))
+        return fid if fid in (self.builder.in_masters or ()) else 0
 
     def tested(self, recs: list, form_map: dict, npcs=None) -> None:
         """Make now, into `form_map`, the packages (for their first NPC) and, given `npcs`, the actor bases FNV
