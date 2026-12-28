@@ -140,8 +140,8 @@ Polling reference scripts: about 530 in Fallout 3, 790 in New Vegas and
   they cost nothing.
 - Poll a `GetSecondsPassed` script at 0.25 s. It already measures real
   elapsed time (`assemble._elapsed_prologue`), so its counted timers stay
-  accurate. Keep 0.1 s only for `moves_in_poll`, the scripts that glide
-  references.
+  accurate. Keep 0.1 s only for `moves_in_poll` and `snaps_in_poll`, the
+  scripts that move references.
 
 ### 3. Dialogue state lives in actor values read many times per second
 

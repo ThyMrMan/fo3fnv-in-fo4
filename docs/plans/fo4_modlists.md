@@ -187,15 +187,19 @@ archives were made, nothing was played.
 |---|---:|---:|---:|
 | A World of Pain Revised | 45,074 | 0 | 3 |
 | Dry Wells Reloaded | 41,023 | 6, all on two audio markers ([#554](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/554)) | 474 |
+| Functional Post Game Ending | 44,669 | 0 | 457 |
 | Mr. House Assassins | 973 | 0 | 14 |
 | New Vegas Killer | 9,865 | 0 | 81 |
+| Uncanny Valley Research Center | 10,055 | 0 | 77 |
 | Zion Trail | 103,360 | 0 | 354 |
 
 What they turned up, each fixed in its own pull request: a mod's child world
 lost its parent's map (#545), a master interior its location (#546), a mod's or
 DLC's own people and factions the karma and crime rules (#550), an empty
-collision shape stopped the build (#551), and packages testing a race were left
-out (#556). Left as leads: script-switched music (#554) and a spell that only
+collision shape stopped the build (#551), packages testing a race were left
+out (#556), commands written by their second name did nothing (#569), a user
+function lost a number it returned (#571), and a script holding something in
+place ran too slowly (#574). Left as leads: script-switched music (#554) and a spell that only
 paralyzes (#557). Race to the Bottom's own archive is not in the downloads.
 
 **Not worth converting:** menu and HUD mods (Main And Pause Menus Overhaul,
