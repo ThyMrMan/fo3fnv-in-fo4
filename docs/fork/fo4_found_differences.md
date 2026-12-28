@@ -2974,14 +2974,17 @@ among [D17](#d17)'s open groups
 
 **Issue:** [#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71)
 
-**Case:** `zz_fo3_society/04_chatter` and `zz_nv_society/04_chatter` (not yet
-run), a measurement with the [`talking`](fo4_story_tests.md#talking) step: lines
+**Case:** `zz_fo3_society/04_chatter` and `zz_nv_society/04_chatter`, a
+measurement with the [`talking`](fo4_story_tests.md#talking) step: lines
 begun a minute by three or four people in Moriarty's Saloon and the Prospector
 Saloon over 180 s, and by Lucas Simms or Sunny Smiles attacking a player who
 never strikes back over 60 s. Each is checked against twice a rate made from the
 source's timers (town 2.3 a person a minute, fight 3.4), a model until the TTW
 and New Vegas recordings of the same files (`ttw_chatter`, `fnv_chatter`) give
-the source's own count
+the source's own count. `fnv_chatter` (2026-12-16): the four in the Prospector
+Saloon begin 0 lines in the 180 s, as ours do, and Sunny 3 in the 60 s; ours
+began 10 before [#256](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/256)'s
+fix and 1 on 2026-12-28
 
 **What differs:** NPCs talk far more. Combat barks: Fallout4.esm sets
 fCombatSpeakAttackChance 0.6 and fCombatSpeakHitChance 0.3, FalloutNV.esm and
