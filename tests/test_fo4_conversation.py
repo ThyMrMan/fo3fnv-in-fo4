@@ -12,7 +12,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import say_once as SO
 from fo4_import.spike import say_topics as SAY
-from fo4_import.spike.conversation import GREETING, Conversations, hub, hub_key, opener_forms, outside_lines
+from fo4_import.spike.conversation import GREETING, Conversations, hub, hub_key, opener_forms, outside_lines, part
 from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.quest import SPEAKER_ALIAS
 from fo4_import.spike.say_once import SayOnce
@@ -459,6 +459,18 @@ def test_a_masters_split_line_the_mod_leaves_alone_runs_on_in_the_masters_scene(
     step = ('part', 'M1', 2)
     assert talk._members(step) == [] and len(talk._members(step, True)) == 1
     assert talk.scene(step) == place and talk.scenes == []
+
+
+def test_only_the_first_part_of_a_split_line_tests_its_quest_running():
+    """Q2's line in Q1's scene stops Q2 as it begins: its second part has no test, or it could never be said.
+    See: docs/fork/fo4_pipeline.md#line-stops-its-quest
+    """
+    line = _said('L1', 'D1', 'Come along.', ResponseCount='2', ResultScript='StopQuest Two', **{'QSTI.Quest': 'Q2'})
+    say = _say([line], {'D1': {}})
+    quests = [{'FormID': 'Q1', 'EditorID': 'One'}, {'FormID': 'Q2', 'EditorID': 'Two'}]
+    talk = Conversations(say, quests[0], 1, FORMS, hub(say, quests, {'One': 1, 'Two': 2}, set()))
+    assert _ctdas_in(talk._running(part(line, 1))) == [(C.FO4.index('GetQuestRunning'), 2)]
+    assert talk._running(part(line, 2)) == b''
 
 
 def test_a_mods_topics_join_the_masters_list_though_no_line_leads_back_to_it():

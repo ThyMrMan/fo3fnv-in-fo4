@@ -31,6 +31,8 @@ from tools.validate.preflight.log_triage import classify, strip_stamp
 
 #: Script name prefixes of the converted scripts: both games' generated ones, the shared helpers and the polyfill.
 CONVERTED = ('FALLOUTNV_', 'FALLOUT3_', 'F3NV_', 'TES4Polyfill', 'TES4_')
+#: A cause `errors` leaves out: a record filling a property its script lost, as a mod's copy of the script may.
+STALE = 'stale|'
 #: Shorthand `@extender` expansion in `errors`: extender, hardcore and polyfill scripts.
 EXTENDER_SCRIPTS = ('F3NV_Extender', 'F3NV_Hardcore', 'TES4Polyfill')
 #: Token prefix expanding to every `.pex` packed in a plugin's Main BA2 plus every script attached in its VMADs.
@@ -180,13 +182,14 @@ def expand_prefixes(game, words: list) -> tuple:
 def errors(game, rest: str) -> None:
     """Fails listing, by cause, the errors converted scripts raised since the last `errors` or `load`, read after
     `[seconds]` (default SETTLE_SECONDS); further words are script prefixes (`@plugin:<Mod.esp>`, `@extender`, or
-    prefix names) replacing CONVERTED."""
+    prefix names) replacing CONVERTED. STALE causes are no errors."""
     words = shlex.split(rest)
     settle = float(words.pop(0)) if words and words[0].replace('.', '', 1).isdigit() else SETTLE_SECONDS
     prefixes = expand_prefixes(game, words)
     time.sleep(settle)
     state = sweep_of(game)
-    found = {key: n for key, n in state.errors.causes(prefixes).items() if key not in state.background}
+    found = {key: n for key, n in state.errors.causes(prefixes).items()
+             if key not in state.background and not key.startswith(STALE)}
     if found:
         raise CaseFailed('%d Papyrus error(s): %s' % (sum(found.values()),
                                                      '; '.join('%dx %s' % (n, key) for key, n in found.items())))
