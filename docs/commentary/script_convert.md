@@ -232,6 +232,11 @@ blocks**, of which 183 are types Oblivion never emits.
 | `onopen` | 2 | `OnOpen(ObjectReference akActionRef)` |
 | `onclose` | 1 | `OnClose(ObjectReference akActionRef)` |
 
+`IsActionRef` and `GetActionRef` in an `onopen` or `onclose` block read the
+event's own `akActionRef` (#583). They read the door itself, so The Long 15's
+town hall office door never locked behind the player. No script in the two
+games or their DLC reads the action ref in these blocks.
+
 Signatures are taken verbatim from
 `references/SkyrimCKWiki_210522/skyrim/<Event>_-_ObjectReference.html`, never
 invented. `oncombatend` reuses the existing `COMBAT_STATE_GUARDS` mechanism
