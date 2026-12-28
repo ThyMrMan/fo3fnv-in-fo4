@@ -320,8 +320,10 @@ built. The cell argument is the DLC's own interior.
   is Fallout3.esm's. A Topic property of the build's scripts that names a
   game topic now takes the game build's topic, found under the game build's
   own key (`DIAL <quest> <topic>`) in its ledger (`cell._master_topics`). A
-  topic the game build did not write stays empty: the DLC build adds no
-  game lines.
+  topic no game script says has no form there. When the plugin's own script
+  says one, the build copies its game lines into a Custom topic of its own
+  (`SayTopics.copy_topics`, #513): 4 topics in Goodies, 2 in Better
+  Brotherhood, 1 in YUP, none in a DLC.
 - <a id="dlc-station-quests"></a>**A DLC's override of a game station quest
   carries the whole radio program.** A later plugin's quest override wins in
   game, so it must hold everything the game build put on the quest: the

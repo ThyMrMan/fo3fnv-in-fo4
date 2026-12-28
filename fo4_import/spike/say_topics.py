@@ -43,7 +43,7 @@ from fo4_import.pipeline.export_index import (export_masters, export_records, ma
                                               oldest_first, own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
-from fo4_import.spike.script import FRAGMENT, prefix, record_name
+from fo4_import.spike.script import FRAGMENT, PACKAGE, prefix, record_name
 from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).
@@ -52,8 +52,10 @@ CONVERSATION, TOPIC_TYPE = '1', '0'
 GREETING = '000000C8'
 #: FNV's GOODBYE topic: the speaker's line when the player leaves a talk (conversation's [Leave] answer).
 GOODBYE_TOPIC = '000000D4'
-#: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_greeting).
+#: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_copies).
 SAID_GREETING_KEY, SAID_GREETING_EDID, SAID_GREETING_PROPERTY = 'said GREETING', 'FNV_GREETING_Said', 'GREETING'
+#: The speaker in a converted package script (lower case).
+PACKAGE_SPEAKER = 'akspeakerref'
 #: FNV's HELLO topic, the passing greeting.
 HELLO = '000000D2'
 #: FNV topics the engine plays itself (HELLO, GOODBYE, the barks) -> the FO4 topic kind its engine plays the same way.
@@ -116,13 +118,14 @@ REPUTATION_PCT = 'GetReputationPct'
 
 def said_greetings(export_dir: Path, scripts: list, greetings: list) -> list:
     """The `greetings` lines (FNV GREETING, in topic order) whose GetIsID names the base of a reference converted
-    `scripts` ((name, script_facts.Facts)) Say GREETING with, or a base carrying a script that says it on Self: the
-    lines such a Say plays.
+    `scripts` ((name, script_facts.Facts)) Say GREETING with, or a base carrying a script that says it on Self or
+    a package whose script says it: the lines such a Say plays.
     See: docs/fork/fo4_pipeline.md#said-greeting
     """
     names = {name for _, found in scripts for name in found.greeters}
     bases = {int(r['NAME'], 16) for sig in ('REFR', 'ACHR', 'ACRE') for r in export_records(export_dir, sig)
-             if (r.get('EditorID') or '').lower() in names} | self_greeters(export_dir, scripts)
+             if (r.get('EditorID') or '').lower() in names}
+    bases |= self_greeters(export_dir, scripts) | package_greeters(export_dir, scripts)
     return [rec for rec in greetings if any(c['func'] == 'GetIsID' and c['p1'] in bases and c['value'] == 1
                                             and not c['op_flags'] & COMPARE for c in parsed(rec))]
 
@@ -138,6 +141,18 @@ def self_greeters(export_dir: Path, scripts: list) -> set:
            if papyrus_script_name(r.get('EditorID', ''), prefix()).lower() in named}
     return {int(r['FormID'], 16) for sig in SCRIPTED_BASES for r in export_records(export_dir, sig)
             if r.get('SCRI', '').upper() in ids}
+
+
+def package_greeters(export_dir: Path, scripts: list) -> set:
+    """FNV actors listing a package whose converted script, one of `scripts` ((name, Facts)), has its speaker say
+    GREETING.
+    See: docs/fork/fo4_pipeline.md#said-greeting
+    """
+    named = {name for name, found in scripts if PACKAGE_SPEAKER in found.greeters}
+    packs = {r['FormID'].upper() for r in export_records(export_dir, 'PACK')
+             if record_name(PACKAGE, r['FormID']).lower() in named} if named else set()
+    return {int(r['FormID'], 16) for sig in ('NPC_', 'CREA') for r in export_records(export_dir, sig)
+            if any(key.startswith('AIPackage[') and value.upper() in packs for key, value in r.items())} if packs else set()
 
 
 def master_said(dials: dict, outside: list, scripts: list) -> list:
@@ -261,8 +276,13 @@ class SayTopics:
         self.said = (script_said(self.dials, said) | status_barks(self.dials) | wheel_topics(export_dir, self.dials))
         self.borrowed = borrowed_lines(self.dials, self.said, by_id)
         self.master_said = master_said(self.dials, self.outside, scripts)
-        self.greeting_said = said_greetings(export_dir, scripts, [
+        ours = builder.scripts.facts.maps[0]
+        self.own_said = {name.lower() for found in ours.values() for t in found.said for name in source_names(t, True)}
+        greetings = said_greetings(export_dir, scripts, [
             by_id[r['FormID'].upper()] for r in self.by_topic.get(GREETING, ()) if r['FormID'].upper() in by_id])
+        theirs = said_greetings(export_dir, list(ours.items()), self._outside(GREETING))
+        self.greeting_said = sorted(greetings + theirs, key=self.position) if theirs else greetings
+        self.copied = []
 
     def topics(self, quest: dict) -> list:
         """FNV FormIDs of `quest`'s Conversation topics, engine topics (self.engine), the topics a reply of its
@@ -274,6 +294,26 @@ class SayTopics:
                 seen.setdefault(dial, None)
             seen.update(dict.fromkeys(t for t in self.replies.get(dial.upper(), ()) if t not in seen))
         return list(seen)
+
+    def _outside(self, dial: str) -> list:
+        """The masters' lines of FNV topic `dial`, with their quest conditions."""
+        return [with_quest(rec, self.quest_conditions.get(rec.get('QSTI.Quest', '').upper(), []))
+                for rec in self.outside if rec['ParentDIAL'].upper() == dial.upper()]
+
+    def copy_topics(self, held: dict) -> dict:
+        """{script property: FO4 FormID} of the topics said_copies builds, kept in `copied` as (record key, FO4
+        EditorID, lines): GREETING, and each game topic the plugin's own scripts say that no build gave a form
+        (`held`: the FNV EditorIDs with one).
+        See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+        """
+        named = {SAID_GREETING_PROPERTY: (SAID_GREETING_KEY, SAID_GREETING_EDID, self.greeting_said)}
+        for dial in dict.fromkeys(rec['ParentDIAL'].upper() for rec in self.outside):
+            name = self.dials.get(dial, {}).get('EditorID') or ''
+            if dial != GREETING and name.lower() in self.own_said and name not in held:
+                named[name] = (f'said {dial}', f'FNV_{name}_Said', self._outside(dial))
+        found = {name: made for name, made in named.items() if made[2]}
+        self.copied = list(found.values())
+        return {name: self.builder.first_id(f'DIAL {key}') for name, (key, _, _) in found.items()}
 
     def with_masters(self, quest: str) -> list:
         """FNV quest `quest`'s lines (FormID) and its masters' (`outside`, with their quest's conditions), each where
@@ -318,18 +358,19 @@ class SayTopics:
         dlbr = R.pack_dlbr(branch, f'FNV_{quest["EditorID"]}Branch', quest_fid, custom[0]) if custom else None
         return dlbr, blobs
 
-    def said_greeting(self, quest_fid: int, form_map: dict) -> tuple:
-        """(DLBR, topic blob) of the Custom topic a script's Say GREETING plays (copies of greeting_said), in
-        generated quest `quest_fid`; (None, None) without such lines.
+    def said_copies(self, quest_fid: int, form_map: dict) -> tuple:
+        """([DLBR], [topic blob]) of the Custom topics holding copies of lines a script says (`copied`), in generated
+        quest `quest_fid`.
         See: docs/fork/fo4_pipeline.md#said-greeting
         """
-        if not self.greeting_said:
-            return None, None
-        fid, branch = (self.builder.new_id(f'{sig} {SAID_GREETING_KEY}') for sig in ('DIAL', 'DLBR'))
-        infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=SAID_GREETING_KEY, linked=self.say_target)
-                             for rec in self.greeting_said) if i]
-        record = R.pack_dial(fid, SAID_GREETING_EDID, quest_fid, R.TOPIC_CUSTOM, len(infos), branch)
-        return R.pack_dlbr(branch, f'{SAID_GREETING_EDID}Branch', quest_fid, fid), pack_topic(record, fid, infos)
+        branches, topics = [], []
+        for key, edid, lines in self.copied:
+            fid, branch = (self.builder.new_id(f'{sig} {key}') for sig in ('DIAL', 'DLBR'))
+            infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=key, linked=self.say_target)
+                                 for rec in lines) if i]
+            topics.append(pack_topic(R.pack_dial(fid, edid, quest_fid, R.TOPIC_CUSTOM, len(infos), branch), fid, infos))
+            branches.append(R.pack_dlbr(branch, f'{edid}Branch', quest_fid, fid))
+        return branches, topics
 
     def _quest_lines(self, quest: dict) -> list:
         """`quest`'s own lines, then the copies its said topics borrow (borrowed_lines)."""

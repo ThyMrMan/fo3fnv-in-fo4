@@ -7191,6 +7191,12 @@ GREETING when the player sneaks up on them, but none of their 5,367
 GREETING lines names them (907 stay possible once their base, voice and
 factions are settled), so their property stays empty and they stay
 silent where New Vegas plays a generic greeting.
+- **In a package's script** (#513) the speaker is every actor listing the
+  package (`package_greeters`): The Pitt's John-John, 4 lines over his
+  brother's body, and North Vegas's Mrs. Hostetler.
+- **In a mod's own script** the speaker's lines may be the game's. They are
+  copied with the mod's, in the game's order: 27 for Goodies' Mister Burke;
+  the Unofficial Fallout 3 Patch had only its own 48 of 110, YUP 7 of 57.
 
 **Topics and scenes bound before their quest runs.** CG03 stage 40's
 error was `TES4Walk_0002D4C5` on the ambush package `CG04Security02Ambush`,

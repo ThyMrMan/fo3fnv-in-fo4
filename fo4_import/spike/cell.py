@@ -93,8 +93,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike import voice
 from fo4_import.spike.dialogue import CELL_FO4
 from fo4_import.spike.dialogue_trace import register as register_trace
-from fo4_import.spike.say_topics import (SAID_GREETING_KEY, SAID_GREETING_PROPERTY, SayTopics, conditions_of,
-                                         script_vars)
+from fo4_import.spike.say_topics import SayTopics, conditions_of, script_vars
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS, objective_globals, quest_record, quest_var_globals
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike.quest_scope import QuestScope
@@ -958,12 +957,12 @@ def _greetings(builder: CellBuilder, say: SayTopics, form_map: dict, shared: Hub
     talks.topics += [opener] if opener and not home else []
     talks.list_topics()
     talks.player_hello()
-    branch, said = say.said_greeting(fid, form_map)
+    branches, said = say.said_copies(fid, form_map)
     builder.writer.add_record('GMST', pack_gmst(builder.new_id(f'GMST {PADDED_SETTING}'), PADDED_SETTING,
                                                 voice.SILENT_SECONDS))
     register_trace(builder.scripts)
-    talks.topics += [said] * bool(said)
-    own = ((fid, GREETINGS_EDID), talks.topics, talks.scenes, [branch] if branch else [])
+    talks.topics += said
+    own = ((fid, GREETINGS_EDID), talks.topics, talks.scenes, branches)
     return built, [own] + ([((home[0], home[2]), [opener], [], [])] if opener and home else [])
 
 
@@ -1069,8 +1068,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     builder.companion_wheel = CompanionWheel(builder, export_dir)
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
-    if say.greeting_said:
-        topics[SAID_GREETING_PROPERTY] = builder.first_id(f'DIAL {SAID_GREETING_KEY}')
+    topics.update(say.copy_topics(topics))
     builder.scripts.named.update({**cells, **placed, **actors, **builder.faction_names, **topics, **quests})
     builder.scripts.unique_actors = _unique_actors(builder, export_dir)
     builder.objectives = objective_globals(builder, quest_recs)
