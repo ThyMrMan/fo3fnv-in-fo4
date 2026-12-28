@@ -1,0 +1,58 @@
+# Updated Unofficial Fallout 3 Patch: the Republic of Dave after its election (issue #513). The patch adds two topics,
+# "Have you heard the election results?" (06003ACC) and "So, what are the results, Mister President?" (06003ACD), and
+# moves the game's own result lines under them.
+# The election itself is not played. The case sets what it leaves behind: Dave has won (Winner 1), Rosie ran
+# (HasOpponent 1), the votes are counted (Dave's votestatus 2) and the player is an ambassador (PCStatus 4, with the
+# global that mirrors it), which gives Dave and Rosie a greeting with no choices of its own.
+case mod_uf3p_dave_election
+load f3nvtest_cg04_exit_male
+unmet box 40 requires Command Extender | Dave election: no missing-extender warning at the start
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+# The save opens our level-up menu a few seconds after it loads (02_unofficial_patch says why it is left by Cancel).
+unmet menu 20 CRUI_LevelUp | diagnostic: Dave election: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: Dave election: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | Dave election control: no level-up menu holds the scripts
+run set timescale to 0
+run set gamehour to 12
+check until 10 GetQuestRunning FNV_DialogueRepublicDave == 1 | Dave election control: the republic's talk quest runs
+run setpqv FNV_DialogueRepublicDave PCStatus 4
+run set TES4QVar_DialogueRepublicDave_PCStatus to 4
+run setpqv FNV_DialogueRepublicDave HasOpponent 1
+run setpqv FNV_DialogueRepublicDave Winner 1
+run coc FNV_RepDaveCapitol
+wait 5
+check ready 240 | Dave election the capitol building loads
+settle 5
+# 1. Dave gives the result.
+run player.moveto {Fallout3.esm:02B89E} 0 -100 0
+wait 3
+check until 20 {Fallout3.esm:02B89E}.HasLoaded3D == 1 | Dave election control: Dave is there
+run {Fallout3.esm:02B89E}.setpv votestatus 2
+check talk 60 {Fallout3.esm:02B89E} Dave | Dave election Dave talks
+check choose 40 So, what are the results, Mister President? | Dave election the patch's topic is listed for Dave
+check hear 30 Dave 0003198A | Dave election he says he was re-elected
+check bye 30 | Dave election his talk ends
+check closed 30 DialogueMenu | Dave election his talk ends
+# 2. Rosie, who lost.
+run player.moveto {Fallout3.esm:0309C7} 0 -100 0
+wait 3
+check until 20 {Fallout3.esm:0309C7}.HasLoaded3D == 1 | Dave election control: Rosie is there
+check talk 60 {Fallout3.esm:0309C7} Rosie | Dave election Rosie talks
+check choose 40 Have you heard the election results? | Dave election the patch's topic is listed for Rosie
+check hear 30 Rosie 00031D50 | Dave election she says she did not win
+check bye 30 | Dave election her talk ends
+check closed 30 DialogueMenu | Dave election her talk ends
+run set timescale to 30
+check errors 5 "@plugin:Unofficial Fallout 3 Patch.esm" @extender | Dave election: no script errors
+report
+end
