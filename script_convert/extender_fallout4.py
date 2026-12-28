@@ -283,11 +283,12 @@ def form_valid(ctx, call):
 
 
 def form_name_or_weight(ctx, call):
-    """xNVSE/JIP `GetName`, `SetName`/`LNSetName`, `GetWeight`, `SetWeight`, `GetValueAlt` on Fallout 4."""
+    """xNVSE/JIP `GetName`/`LNGetName`, `SetName`/`LNSetName`, `GetWeight`, `SetWeight`, `GetValueAlt` on Fallout 4."""
     if not is_fallout4():
         return None
-    if call.name == 'getname':
-        return f'{_form_target(ctx, call, 0)}.GetName()'
+    if call.name in ('getname', 'lngetname'):
+        target = _form_target(ctx, call, 0)
+        return f'{target}.GetBaseObject().GetName()' if fits_reference(ctx.type_of(target)) else f'{target}.GetName()'
     if call.name == 'getweight':
         return f'{_form_target(ctx, call, 0)}.GetWeight()'
     if call.name == 'getvaluealt':
@@ -638,6 +639,7 @@ EXTENDER_HANDLERS = {
     'getnumericgamesetting': numeric_gmst,
     'isformvalid': form_valid,
     'getname': form_name_or_weight,
+    'lngetname': form_name_or_weight,
     'setname': form_name_or_weight,
     'lnsetname': form_name_or_weight,
     'getweight': form_name_or_weight,

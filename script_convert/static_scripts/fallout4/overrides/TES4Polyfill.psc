@@ -945,9 +945,8 @@ Bool Function PackageEndRepeats(Package akPackage, Actor akActor, Actor[] akEnde
 EndFunction
 
 ; fallout4: new
-Bool Function LimbGone(Actor akActor, Int aiLimb) Global
-  {FO3/FNV IsLimbGone: whether akActor's body part aiLimb (FNV's GetHitLocation numbers, 0 Torso to 13 Brain) is dismembered, as Fallout 4's body part of that name.
-  See: docs/fork/fo4_pipeline.md#ai-procedure}
+String Function LimbPart(Int aiLimb) Global
+  {Fallout 4's name of FO3/FNV body part aiLimb (GetHitLocation's numbers, 0 Torso to 13 Brain), "" for any other.}
   String[] parts = new String[14]
   parts[0] = "Torso"
   parts[1] = "Head1"
@@ -963,7 +962,45 @@ Bool Function LimbGone(Actor akActor, Int aiLimb) Global
   parts[11] = "RightLeg2"
   parts[12] = "RightLeg3"
   parts[13] = "Brain"
-  Return akActor && aiLimb >= 0 && aiLimb < 14 && akActor.IsDismembered(parts[aiLimb])
+  If aiLimb < 0 || aiLimb >= 14
+    Return ""
+  EndIf
+  Return parts[aiLimb]
+EndFunction
+
+; fallout4: new
+Bool Function LimbGone(Actor akActor, Int aiLimb) Global
+  {FO3/FNV IsLimbGone: whether akActor's body part aiLimb (LimbPart's numbers) is dismembered.
+  See: docs/fork/fo4_pipeline.md#ai-procedure}
+  String part = LimbPart(aiLimb)
+  Return akActor && part && akActor.IsDismembered(part)
+EndFunction
+
+; fallout4: new
+Function DismemberLimb(Actor akActor, Int aiLimb, Bool abExplode) Global
+  {JIP DismemberLimb: take akActor's body part aiLimb (LimbPart's numbers) off, or blow it up.
+  See: docs/fork/nvse_script_language.md#small-commands}
+  String part = LimbPart(aiLimb)
+  If akActor && part
+    akActor.Dismember(part, abExplode, !abExplode)
+  EndIf
+EndFunction
+
+; fallout4: new
+Bool Function InCombatWith(Actor akActor, ObjectReference akTarget) Global
+  {JIP IsInCombatWith: whether akTarget is one of akActor's combat targets.
+  See: docs/fork/nvse_script_language.md#small-commands}
+  Actor target = akTarget as Actor
+  Return akActor && target && akActor.GetAllCombatTargets().Find(target) >= 0
+EndFunction
+
+; fallout4: new
+Float Function Distance2D(ObjectReference akRef, ObjectReference akOther) Global
+  {JIP GetDistance2D: the distance between two references with their height left out.
+  See: docs/fork/nvse_script_language.md#small-commands}
+  Float x = akRef.X - akOther.X
+  Float y = akRef.Y - akOther.Y
+  Return Math.Sqrt(x * x + y * y)
 EndFunction
 
 ; fallout4: new
