@@ -77,6 +77,8 @@ _FORM_FLAG_OPS = {
     'setflagslow': (2, True), 'setflagshigh': (3, True),
     'getformflag': (6, True), 'ispersistent': (6, False),
 }
+#: Commands that name a base record: `<command> "name" [form]`, without a form the receiver's own.
+_SET_NAMES = ('setname', 'lnsetname', 'setfullnamealt', 'setactorfullnamealt')
 #: JIP AuxVar command (full + alias) -> (F3NV_Extender name, value args before idx, default idx or None).
 _AUXVAR_SPECS = {
     'auxiliaryvariablegetsize': ('AuxVarSize', 0, None), 'auxvarsize': ('AuxVarSize', 0, None),
@@ -283,7 +285,7 @@ def form_valid(ctx, call):
 
 
 def form_name_or_weight(ctx, call):
-    """xNVSE/JIP `GetName`/`LNGetName`, `SetName`/`LNSetName`, `GetWeight`, `SetWeight`, `GetValueAlt` on Fallout 4."""
+    """xNVSE/JIP `GetName`/`LNGetName`, a _SET_NAMES command, `GetWeight`, `SetWeight`, `GetValueAlt`, `GetItemValue`."""
     if not is_fallout4():
         return None
     if call.name in ('getname', 'lngetname'):
@@ -291,13 +293,23 @@ def form_name_or_weight(ctx, call):
         return f'{target}.GetBaseObject().GetName()' if fits_reference(ctx.type_of(target)) else f'{target}.GetName()'
     if call.name == 'getweight':
         return f'{_form_target(ctx, call, 0)}.GetWeight()'
-    if call.name == 'getvaluealt':
+    if call.name in ('getvaluealt', 'getitemvalue'):
         return f'{_form_target(ctx, call, 0)}.GetGoldValue()'
     if not len(call):
         return None
-    if call.name in ('setname', 'lnsetname'):
+    if call.name in _SET_NAMES:
         return f'{_form_target(ctx, call, 1)}.SetName({call.arg(0)})'
     return f'{_form_target(ctx, call, 1)}.SetWeight({ctx._cast(call.arg(0), "Float")})'
+
+
+def remove_item_target(ctx, call):
+    """JIP LN `ref.RemoveItemTarget item container [count]`: moves the items without a message; all for no count or 0."""
+    if not is_fallout4() or len(call) < 2:
+        return None
+    count = call.source(2, '0').strip()
+    count = '-1' if count == '0' else ctx._cast(call.arg(2), 'Int')
+    owner = ctx._convert_ref(call.ref, call.extends, as_receiver=True) if call.ref else ctx._self_reference(call.extends)
+    return f'{owner}.RemoveItem({call.arg(0)}, {count}, True, {call.arg(1)})'
 
 
 def _format_lead(ctx, call) -> tuple:
@@ -640,11 +652,12 @@ EXTENDER_HANDLERS = {
     'isformvalid': form_valid,
     'getname': form_name_or_weight,
     'lngetname': form_name_or_weight,
-    'setname': form_name_or_weight,
-    'lnsetname': form_name_or_weight,
+    'removeitemtarget': remove_item_target,
+    **dict.fromkeys(_SET_NAMES, form_name_or_weight),
     'getweight': form_name_or_weight,
     'setweight': form_name_or_weight,
     'getvaluealt': form_name_or_weight,
+    'getitemvalue': form_name_or_weight,
     'haskeyword': jip_keyword,
     'assignkeyword': jip_keyword,
     'messageexalt': message_ex_alt,

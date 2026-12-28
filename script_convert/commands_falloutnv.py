@@ -22,8 +22,8 @@ from script_convert.anim_action_falloutnv import anim_action, play_idle
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.extender_fallout4 import EXTENDER_HANDLERS, list_arg
 from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, remove_event_handler,
-                                             set_event_handler, set_on_crippled_limb, set_on_fast_travel, set_on_hit,
-                                             set_on_menu_event, set_on_note_added, set_on_quest_complete,
+                                             set_event_handler, set_on_crippled_limb, set_on_dying, set_on_fast_travel,
+                                             set_on_hit, set_on_menu_event, set_on_note_added, set_on_quest_complete,
                                              set_on_quest_stage, set_on_use_aid)
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
@@ -41,6 +41,8 @@ PLAY_SOURCE = re.compile(r'\.Play\((.+)\)\s*$')
 START_SNEAKING = Cmd('{ref}.StartSneaking()', ACTOR, flags='actor_only')
 #: Fallout 4's FNV IsActorRefEssential: the reference's essential flag, as SetActorRefEssential sets it.
 IS_ESSENTIAL = Cmd('{ref}.IsEssential()', ACTOR, flags='actor_only zero_arg cmp_bool')
+#: The Fallout animation types that are guns and launchers: 3 Pistol (Ballistic) to 9 Launcher.
+GUN_ANIM_TYPES = range(3, 10)
 #: FNV's achievement for finishing the game in Hardcore, and what stands in for it.
 HARDCORE_ACHIEVEMENT = '30'
 HARDCORE_REWARD = Cmd('F3NV_Hardcore.Reward(TES4Hardcore)', self_type=('TES4Hardcore', 'F3NV_Hardcore'), max_args=0)
@@ -275,6 +277,17 @@ def weapon_anim_type(ctx, call) -> str:
         ctx.sc.property_refs[name] = 'FormList'
     terms = (f'{kind} * ({name}.HasForm({weapon}) as Int)' for kind, name in WEAPON_ANIM_LISTS.items())
     return '(' + ' + '.join(terms) + ')'
+
+
+def weapon_ranged(ctx, call):
+    """`IsWeaponRanged <weapon>`: whether its Fallout animation type is a gun's or a launcher's.
+    See: docs/commentary/script_convert.md#fallout-weapon-anim-type
+    """
+    if not (is_fallout4() and len(call)):
+        return None
+    lists = [WEAPON_ANIM_LISTS[kind] for kind in GUN_ANIM_TYPES]
+    ctx.sc.property_refs.update(dict.fromkeys(lists, 'FormList'))
+    return '(' + ' || '.join(f'{name}.HasForm({call.arg(0)})' for name in lists) + ')'
 
 
 def _open_state_target(ctx, call) -> str:
@@ -643,6 +656,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'setonhiteventhandler': set_on_hit,
                     'setoncrippledlimbeventhandler': set_on_crippled_limb,
                     'setonfasttraveleventhandler': set_on_fast_travel,
+                    'setondyingeventhandler': set_on_dying,
                     'setonqueststageeventhandler': set_on_quest_stage,
                     'setjohnnyoncompletequesteventhandler': set_on_quest_complete,
                     'setonmenuopeneventhandler': set_on_menu_event,
@@ -659,6 +673,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'setopenstate': set_open_state,
                     'setdefaultopen': set_open_state,
                     'getweaponanimtype': weapon_anim_type,
+                    'isweaponranged': weapon_ranged,
                     'showmessage': show_message,
                     'swaptexture': swap_texture,
                     'getbroadcaststate': broadcast_state,

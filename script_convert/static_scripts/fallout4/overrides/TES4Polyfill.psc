@@ -2217,6 +2217,23 @@ Bool Function ListReplaceForm(FormList akList, Form akOld, Form akNew) Global
 EndFunction
 
 ; fallout4: new
+Int Function PlayerDetection() Global
+  {JIP LN GetPCDetectionState: 3 (danger) while the player fights, 2 (detected) when anyone but a teammate detects the player, else 0 (hidden). Never 1, caution.}
+  If Game.GetPlayer().IsInCombat()
+    Return 3
+  EndIf
+  Actor[] seen = TES4_FalloutCrime.TES4Witnesses()
+  Int i = 0
+  While i < seen.Length
+    If !seen[i].IsPlayerTeammate()
+      Return 2
+    EndIf
+    i += 1
+  EndWhile
+  Return 0
+EndFunction
+
+; fallout4: new
 Float Function ItemRefHealth(ObjectReference akRef, Bool abPercent = False) Global
   {JIP LN GetItemRefCurrentHealth: item condition as 0..1 when abPercent, else 0..100 (1.0/100.0 if untracked).}
   Float health = 1.0
