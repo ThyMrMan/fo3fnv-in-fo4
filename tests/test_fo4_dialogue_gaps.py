@@ -175,3 +175,19 @@ def test_an_answer_line_whose_condition_cannot_convert_is_counted():
     assert say.builder.counts == {'line left out (condition: GetDisposition)': 1}
     assert say.builder.readiness.entries == [{'kind': LINE_LEFT_OUT, 'owner': '001164BF',
                                               'detail': '00175680 (condition: GetDisposition)'}]
+
+
+def test_an_older_run_on_flag_becomes_the_run_on_field():
+    """FO3's 20-byte "run on target" converts as the same condition with the field; its other flags stay."""
+    old = CD.parse(raw('GetIsID', 1.0, 0x7, op=0x02 | CD.OR_NEXT)[:40])
+    assert (old['run_on'], old['op_flags']) == (CD.RUN_TARGET, CD.OR_NEXT)
+    assert old == CD.parse(raw('GetIsID', 1.0, 0x7, op=CD.OR_NEXT, run_on=CD.RUN_TARGET))
+    assert CD.parse(raw('GetDead', 1.0, op=0x08))['run_on'] == CD.RUN_REFERENCE
+    assert CD.parse(raw('GetIsID', 1.0, 0x7)[:40])['run_on'] == CD.RUN_SUBJECT
+
+
+def test_a_line_for_the_player_is_not_settled_by_its_speaker():
+    """An NPC speaker does not rule out a line for a target who is the player."""
+    settle = CD.speaker_settle({'GetIsID': 0x3B2A})
+    assert settle(CD.parse(raw('GetIsID', 1.0, 0x7, op=0x02)[:40])) is None
+    assert settle(CD.parse(raw('GetIsID', 1.0, 0x7)[:40])) is False

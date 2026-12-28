@@ -123,6 +123,25 @@ Mick lines need the items themselves (equipment substitutes), which is not dialo
 `SayTopics.left_out` is now the one place that counts a line left out and records its readiness entry; the menu
 answers use it too.
 
+### <a id="run-on-flags"></a>Fallout 3's older "run on target" flag (#512, not built)
+
+`Fallout3.esm` holds conditions in an older form that says where they run with a
+flag, not with the Run On field: `0x02` is the target, `0x08` a named reference.
+The game turns the flag into the field as it loads one
+(`TESConditionItem::Load`). `conditions.parse` now does the same; before, those
+conditions ran on the speaker. 549 dialogue conditions on 450 lines and 19
+package conditions have `0x02`, none `0x08`; the five DLC and `FalloutNV.esm`
+have neither. In the 2026-12-27 build 99 of the 450 lines asked whether the
+speaker is the player, so they were never said. The Unofficial Fallout 3 Patch
+re-saved 63 of the conditions, all as "run on target".
+
+Of the 19 package conditions, 10 test a named reference and now run on it
+([package targets](fo4_pipeline.md#package-target)). The other nine never pass, as in
+FO3: its package list gives conditions only the target's reference
+(`PackageList`, 0x5AC410), and a test without one fails. They are Janice
+Kaplinski's four "find someone" packages, whose target is a type, and
+`ArmitageSleep22x8`, which has none.
+
 ## Left out, with reasons
 
 - <a id="disposition"></a>**GetDisposition (14 lines).** FO4 has no disposition. No FNV script or result

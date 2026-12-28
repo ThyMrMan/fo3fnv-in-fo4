@@ -13,6 +13,7 @@ See: docs/fork/fo4_spikes.md#spike-1
 import re
 import struct
 from itertools import count, takewhile
+from types import MappingProxyType
 
 from fo4_import.pipeline.export_index import source_game
 from fo4_import.spike.records import RUN_REFERENCE, RUN_SUBJECT, RUN_TARGET, pack_ctda
@@ -77,6 +78,8 @@ UNMADE = 'unmade'
 HAS_EFFECT, EFFECT = 'HasMagicEffect', 'effect family'
 #: Form map key head of a numbered ForceGreet's parked copy (greet_once): (PARKED, FNV package) -> FO4 package.
 PARKED = 'parked'
+#: FO3's older flags for where a condition runs, as its engine loads them (TESConditionItem::Load): {flag: Run On}.
+FLAG_RUN_ON = MappingProxyType({0x02: RUN_TARGET, 0x08: RUN_REFERENCE})
 #: Condition flag (both games): compare against a global's value; the value field holds the global's FormID.
 USE_GLOBAL = 0x04
 _OPS = {0x00: lambda a, b: a == b, 0x20: lambda a, b: a != b, 0x40: lambda a, b: a > b,
@@ -104,9 +107,14 @@ def raws(rec: dict) -> list:
 
 
 def parse(raw_hex: str) -> dict:
-    """One FNV condition's fields: op_flags, value, func name, p1, p2, run_on, ref."""
+    """One FNV condition's fields: op_flags, value, func name, p1, p2, run_on, ref; a FLAG_RUN_ON flag as its run_on.
+    See: docs/fork/fo4_dialogue_gaps.md#run-on-flags
+    """
     raw = bytes.fromhex(raw_hex) + b'\0' * 28
     op_flags, value, func, p1, p2, run_on, ref = struct.unpack_from('<B3xfIIIII', raw)
+    for flag, where in FLAG_RUN_ON.items():
+        if op_flags & flag:
+            op_flags, run_on = op_flags & ~flag, where
     return {'op_flags': op_flags, 'value': value, 'func': FNV.name(func), 'p1': p1, 'p2': p2, 'run_on': run_on,
             'ref': ref, 'global': struct.unpack_from('<I', raw, 4)[0]}
 
