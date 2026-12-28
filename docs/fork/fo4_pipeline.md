@@ -5032,6 +5032,12 @@ ambient 87, 105, 138) and differ only in fog.
   vanilla's, as Project Mojave's do.
 - The climate copies `DefaultClimate` with FNV's weather list and sun
   timing; the worldspace points at it.
+- <a id="empty-climate"></a>**A climate with no weather list gets FNV's
+  default weather** (`DefaultWeather`, `0x15E`, #597). That is what FNV plays
+  when a climate gives none (`Sky`, `fnv_decomp` `sky.cpp`). The Long 15's
+  `ALNorthRoadClimate` has no list, and reading it ended the build
+  (`KeyError: b'WLST'`). In the two games and their DLC only
+  `UrbanTheMall` has none, and no worldspace uses it.
 - The ambient light (DALC) is FNV's color on the ground, with vanilla's
   direction around it
   ([ambient by direction](fo4_look.md#directional-ambient)).

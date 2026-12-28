@@ -36,7 +36,8 @@ def test_a_weather_takes_fnvs_class_fades_and_a_transition_on_fo4s_scale():
 
 
 def test_a_climate_keeps_its_weather_lists_globals_and_fo4s_moon(monkeypatch):
-    """NVDefaultClimate's night weather keeps VNight's converted global; the clear one none; TNAM byte 5 is 0x43."""
+    """NVDefaultClimate's night weather keeps VNight's converted global; the clear one none; TNAM byte 5 is 0x43.
+    A climate with no list gets FNV's default weather."""
     wlst = struct.pack('<IiI', 0x10, 1, 0x99) + struct.pack('<IiI', 0x11, 100, 0)
     source = {b'EDID': b'NVDefaultClimate', b'TNAM': bytes([36, 48, 108, 120, 0, 0x83]), b'WLST': wlst}
     monkeypatch.setattr(WT, '_fnv_records', lambda: {0x50: source})
@@ -50,6 +51,9 @@ def test_a_climate_keeps_its_weather_lists_globals_and_fo4s_moon(monkeypatch):
     subs = dict(subrecords(written[0][24:]))
     assert list(struct.iter_unpack('<IiI', subs[b'WLST'])) == [(0x110, 1, 0x01000999), (0x111, 100, 0)]
     assert subs[b'TNAM'][5] == 0x43
+    del source[b'WLST']
+    WT.climate(builder, 0x50)
+    assert dict(subrecords(written[1][24:]))[b'WLST'] == struct.pack('<IiI', WT.DEFAULT_WEATHER + 0x100, 100, 0)
 
 
 def test_a_weather_only_a_script_names_gets_its_id_now_and_is_written_after_the_worlds(monkeypatch):
