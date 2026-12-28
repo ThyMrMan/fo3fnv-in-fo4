@@ -110,6 +110,7 @@ bool Register(VirtualMachine *vm) {
     RegisterVats(vm);
     RegisterPickUp(vm);
     RegisterFactions(vm);
+    RegisterQuestFail(vm);
     RegisterBusy(vm);
     RegisterLocks(vm);
     RegisterWeight(vm);

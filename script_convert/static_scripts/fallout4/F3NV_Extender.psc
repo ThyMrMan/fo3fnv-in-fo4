@@ -416,6 +416,13 @@ Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
 Bool Function SetPerkTrait(Form akPerk, Int aiTrait, Int aiValue) Global Native
 {Writes BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
 
+Bool Function QuestFailed(Form akQuest) Global Native
+{GetQuestFailed: whether akQuest was failed, by a stage or by FailQuest.
+See: docs/fork/nvse_script_language.md#quest-failed}
+
+Function FailQuest(Form akQuest) Global Native
+{JIP LN FailQuest: marks akQuest failed and completed, unless it already is completed.}
+
 Int Function GetFactionFlags(Form akFaction) Global Native
 {JIP LN GetFactionFlags: reads TESFaction::data.flags bitmask.}
 
