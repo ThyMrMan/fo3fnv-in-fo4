@@ -13,7 +13,7 @@
 // Targetable objects (#96): Fallout 4 keeps DEST.Flags bit 0 (VATS Targetable), per-ref XOR override bit 26
 // (0x312F10), IsVATSTargetable (0x509D90), and VATSMenu's whole non-Actor pipeline (0xB16380, 0xB22ED0, 0xB1C120,
 // 0xB1C620, 0x6CC7D0), but 0xB154F0 / 0xB15DC0 / 0xB164B0 only sweep ProcessLists actors and Projectile::Manager.
-// Hooking the mine sweep calls (0xB15615, 0xB15E72, 0xB16732) sweeps loaded cells (TES::Singleton 0x32DD158) for
+// Hooking the mine sweep calls (0xB15615, 0xB15E72, 0xB16732) sweeps loaded cells (cell_refs.cpp) for
 // living, non-Actor destructible refs passing IsVATSTargetable and IsValidVATSTarget; F3NV_Combat.SetVATSTarget
 // exposes 0x312F10 to converted trap scripts.
 #include "condition.h"
@@ -49,7 +49,6 @@ RelocAddr<PerkFn> ApplyPerk(0x618860);
 RelocAddr<uintptr_t> CHANCE_CALL(0xB18B9C);
 RelocAddr<uintptr_t> PERK_CALL(0x6CCAC8);
 
-RelocPtr<UInt8 *> g_tes(0x32DD158);
 RelocPtr<float> fVATSMaxEngageDistance(0x2F22630);
 RelocAddr<IsTargetableFn> IsVatsTargetable(0x509D90);
 RelocAddr<GetHandleFn> GetRefHandle(0x5194C0);
@@ -118,48 +117,26 @@ void SetVatsRules(StaticFunctionTag *, float maxChance, float stealthMult, Actor
     _MESSAGE("V.A.T.S. rule: FO3/FNV's, cap %.2f, cloak x %.2f", maxChance, stealthMult);
 }
 
-// Visit every loaded, attached cell's references passing the fast destructible prefilter; stop when `fn` returns true.
+// Visit the loaded cells' references passing the fast destructible prefilter; stop when `fn` returns true.
 template <class Fn>
 void VisitVatsObjects(Fn &&fn) {
-    UInt8 *tes = *g_tes;
     auto *player = *g_player;
-    if (!tes || !player) return;
+    if (!player) return;
     float maxDist = *fVATSMaxEngageDistance;
     float maxSq = maxDist * maxDist;
-    auto scanCell = [&](TESObjectCELL *cell) -> bool {
-        if (!cell) return false;
-        if (*reinterpret_cast<UInt8 *>(reinterpret_cast<UInt8 *>(cell) + 0x44) != 8) return false;
-        auto *lock = reinterpret_cast<SimpleLock *>(reinterpret_cast<UInt8 *>(cell) + 0xC0);
-        SimpleLocker guard(lock);
-        for (UInt32 i = 0; i < cell->objectList.count; ++i) {
-            TESObjectREFR *ref = nullptr;
-            if (!cell->objectList.GetNthItem(i, ref) || !ref) continue;
-            if (ref->flags & FLAG_SKIP) continue;
-            bool destructible = (ref->flags & FLAG_DESTRUCTIBLE) != 0;
-            if (!destructible && !(ref->flags & FLAG_VATS_OVERRIDE)) continue;
-            if (ref->formType == kFormType_ACHR) continue;
-            float dx = ref->pos.x - player->pos.x;
-            float dy = ref->pos.y - player->pos.y;
-            float dz = ref->pos.z - player->pos.z;
-            if (dx * dx + dy * dy + dz * dz > maxSq) continue;
-            if (destructible && !IsVatsTargetable(ref)) continue;
-            if (fn(ref)) return true;
-        }
-        return false;
+    auto visit = [&](TESObjectREFR *ref) -> bool {
+        if (ref->flags & FLAG_SKIP) return false;
+        bool destructible = (ref->flags & FLAG_DESTRUCTIBLE) != 0;
+        if (!destructible && !(ref->flags & FLAG_VATS_OVERRIDE)) return false;
+        if (ref->formType == kFormType_ACHR) return false;
+        float dx = ref->pos.x - player->pos.x;
+        float dy = ref->pos.y - player->pos.y;
+        float dz = ref->pos.z - player->pos.z;
+        if (dx * dx + dy * dy + dz * dz > maxSq) return false;
+        if (destructible && !IsVatsTargetable(ref)) return false;
+        return fn(ref);
     };
-    auto *interior = *reinterpret_cast<TESObjectCELL **>(tes + 0x58);
-    if (interior) {
-        scanCell(interior);
-        return;
-    }
-    UInt8 *grid = *reinterpret_cast<UInt8 **>(tes + 0x18);
-    if (!grid) return;
-    UInt32 dim = *reinterpret_cast<UInt32 *>(grid + 0x10);
-    auto **cells = *reinterpret_cast<TESObjectCELL ***>(grid + 0x18);
-    if (!cells || !dim || dim > 32) return;
-    for (UInt32 i = 0; i < dim * dim; ++i) {
-        if (scanCell(cells[i])) return;
-    }
+    EachLoadedCell([&](TESObjectCELL *cell) { return EachCellRef(cell, visit); });
 }
 
 bool HasMineOrObjectTarget(void *list, UInt8 ***ctx) {

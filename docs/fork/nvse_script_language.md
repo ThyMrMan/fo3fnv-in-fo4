@@ -505,6 +505,32 @@ Fallout 4 lets the player activate things from its own distance, so a reference
 can come under the crosshair a little nearer or farther than in New Vegas. Not
 yet played.
 
+## <a id="get-refs"></a>GetRefs and GetRefsInCell
+
+`GetRefs <type> <depth> <taken> <distance> <angle> <base>` and
+`GetRefsInCell <cell> <type> ...` list the references of the loaded cells
+([#644](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/644)). Papyrus cannot:
+`FindAllReferencesWithKeyword` refuses an empty keyword (`0x1155430`) and gives
+an empty array, so every type but the actor ones used to find nothing.
+`F3NV_Extender.RefsInArea` (`cell_refs.cpp`) walks the cells as the game's own
+search does (`0x2DAA30`):
+
+- **Depth** counts exterior cells around the player's: 0 that cell, 1 three by
+  three, -1 all that are loaded. An interior is its one cell. The worldspace's
+  persistent references count by where they stand. `GetRefsInCell` counts from
+  the cell it is given, and lists nothing when it is given none.
+- **Type** is the FNV code: 0 any, 200 any actor, 201 any item, 42 people, 43
+  creatures (told apart by race, as `GetIsCreature` does), 51 projectiles, which
+  Fallout 4 keeps in a list of their own. The player is never in the list.
+- **Distance and angle** are measured from the calling reference, and ignored
+  without one. A base form limits the list to its references.
+- Weapon mods, caravan cards, chips and caravan money are miscellaneous items in
+  Fallout 4: 31 finds them, their own codes (103, 115, 108, 116) nothing.
+- A list holds 120 references, the nearest when there are more; xNVSE's has no
+  limit. An item somebody took is deleted here, so `<taken>` changes nothing.
+
+Not yet played.
+
 ## <a id="input"></a>Keys, controls and gamepad buttons
 
 | Script | Fallout 4 |

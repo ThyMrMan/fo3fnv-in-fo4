@@ -266,6 +266,24 @@ def _cell_arg(conv, node, extends: str) -> str:
     return text(conv, node, extends, 'Cell')
 
 
+def _refs_call(conv, node: N.Call, extends: str) -> str:
+    """GetRefs or GetRefsInCell; distance and angle count from the calling reference.
+
+    See: docs/fork/nvse_script_language.md#get-refs
+    """
+    args, name, call = node.args, 'GetRefs', []
+    if _name(node) == 'getrefsincell':
+        name, call, args = 'GetRefsInCell', [_cell_arg(conv, args[0], extends) if args else 'None'], args[1:]
+    call += [_int_arg(conv, args[i], extends) if len(args) > i else '0' for i in (0, 1)]
+    if len(args) > 3:
+        call += [f'({text(conv, args[3], extends, "Float")} as Float)',
+                 f'({text(conv, args[4], extends, "Float")} as Float)' if len(args) > 4 else '-1.0',
+                 text(conv, args[5], extends, 'Form') if len(args) > 5 else 'None']
+        own = 'Self' if extends in ('ObjectReference', 'Actor') else 'None'
+        call.append(text(conv, node.receiver, extends, 'ObjectReference') if node.receiver is not None else own)
+    return f'TES4Polyfill.{name}({", ".join(call)})'
+
+
 def _io_array_call(conv, node: N.Call, extends: str) -> 'str | None':
     """INI section/directory listing and cell/actor scan commands returning a CRUI_Array."""
     low, args = _name(node), node.args
@@ -286,14 +304,8 @@ def _io_array_call(conv, node: N.Call, extends: str) -> 'str | None':
     if low == 'getactorsbyprocessinglevel':
         lvl = _int_arg(conv, args[0], extends) if args else '0'
         return f'TES4Polyfill.GetActorsByLevel({lvl})'
-    if low == 'getrefs':
-        ft = _int_arg(conv, args[0], extends) if args else '-1'
-        depth = _int_arg(conv, args[1], extends) if len(args) > 1 else '0'
-        return f'TES4Polyfill.GetRefs({ft}, {depth}, None)'
-    if low == 'getrefsincell':
-        cell = _cell_arg(conv, args[0], extends) if args else 'None'
-        ft = _int_arg(conv, args[1], extends) if len(args) > 1 else '-1'
-        return f'TES4Polyfill.GetRefs({ft}, 0, {cell})'
+    if low in ('getrefs', 'getrefsincell'):
+        return _refs_call(conv, node, extends)
     if low in ('glta', 'getloadedtypearray'):
         ft = _int_arg(conv, args[0], extends) if args else '0'
         return f'TES4Polyfill.LoadedTypeForms({ft})'

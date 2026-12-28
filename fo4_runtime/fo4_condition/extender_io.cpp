@@ -563,6 +563,7 @@ int FnvToFo4FormType(SInt32 fnvType) {
     case 46: return kFormType_KEYM;
     case 47: return kFormType_ALCH;
     case 49: return kFormType_NOTE;
+    case 51: return kFormType_PROJ;
     case 52: return kFormType_LVLI;
     case 57: return kFormType_CELL;
     case 65: return kFormType_WRLD;

@@ -359,6 +359,10 @@ Int Function GetLoadedTypeCount(Int aiFnvType) Global Native
 {How many forms of FO3/FNV record type code aiFnvType the converted plugins hold; 42 (NPC) and 45 (leveled NPC) count creatures too, so 43 and 44 are 0.
 See: docs/fork/nvse_script_language.md#loaded-type}
 
+ObjectReference[] Function RefsInArea(Int aiFnvType, Int aiDepth, Cell akCell, Float afDistance, Float afAngle, Form akBase, ObjectReference akFrom) Global Native
+{xNVSE GetRefs and GetRefsInCell: up to 120 references, the nearest when there are more.
+See: docs/fork/nvse_script_language.md#get-refs}
+
 Form[] Function GetLoadedTypeSlice(Int aiFnvType, Int aiStart, Int aiCount = 100) Global Native
 {Up to 120 of the forms GetLoadedTypeCount counts, from aiStart.}
 
