@@ -485,6 +485,16 @@ def form_flag_call(ctx, call):
     return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 0)}, {op}, 0)'
 
 
+def sv_slice(ctx, call):
+    """xNVSE's `s[a:b]` on Fallout 4, and `s` once `s[a:b] = t` set it: both ends count, below 0 from the end.
+    See: docs/fork/nvse_script_language.md#slices
+    """
+    ends = f'{ctx._cast(call.arg(1), "Int")}, {ctx._cast(call.arg(2), "Int")}'
+    if call.name == 'sv_slice':
+        return f'TES4Polyfill.StrSlice({call.arg(0)}, {ends})'
+    return f'TES4Polyfill.StrSetSlice({call.arg(0)}, {ends}, {call.arg(3)})'
+
+
 def sv_ext_call(ctx, call):
     """xNVSE `sv_Erase`, `sv_GetChar`, `sv_Trim`, `sv_Regex*`, `ToNumber`, `sv_ToNumeric` on FO4."""
     if not is_fallout4() or not len(call):
@@ -737,6 +747,7 @@ EXTENDER_HANDLERS = {
     **dict.fromkeys(_WEAP_FORM_OPS, weapon_trait_call),
     **dict.fromkeys(_ARMOR_INT_OPS, armor_trait_call),
     **dict.fromkeys(_FORM_FLAG_OPS, form_flag_call),
+    'sv_slice': sv_slice, 'sv_setslice': sv_slice,
     **dict.fromkeys(('sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexmatch', 'sv_regexsearch',
                      'sv_regexreplace', 'tonumber', 'sv_tonumeric'), sv_ext_call),
     **dict.fromkeys(('sv_find', 'sv_count', 'sv_replace', 'sv_insert', 'sv_substring', 'sv_compare', 'sv_set'), sv_call),

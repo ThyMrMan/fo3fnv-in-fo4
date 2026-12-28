@@ -25,7 +25,7 @@ from __future__ import annotations
 import dataclasses
 from enum import Enum, auto
 
-from script_convert.source import file_functions
+from script_convert.source import file_functions, lambda_scope
 from script_convert.source.lexer import PRECEDENCE, T, Token, tokenize
 from script_convert.source.nodes import (
     Assign,
@@ -82,14 +82,16 @@ VAR_TYPES = frozenset({
     'string_var', 'array_var',
 })
 
-#: Prefix operators: sign, `$` (to string), and xNVSE's `!`, `#` (to number), `*` (unbox), `&` (box).
-UNARY_OPS = ('-', '+', '$', '!', '#', '*', '&')
+#: Prefix operators: sign, `$` (to string), and xNVSE's `!`, `~`, `#` (to number), `*` (unbox), `&` (box).
+UNARY_OPS = ('-', '+', '$', '!', '~', '#', '*', '&')
 
 #: Assignment operators of `let`, and of xNVSE's bare `x = y` (which it compiles as a `let`).
 ASSIGN_OPS = frozenset({'=', ':=', '+=', '-=', '*=', '/=', '^='})
 
 #: The Raw text of an xNVSE lambda: this, then its number; it names the LAMBDA_BLOCK holding the lambda's body.
-LAMBDA_PREFIX, LAMBDA_BLOCK = 'TES4Lambda', 'lambda'
+LAMBDA_PREFIX, LAMBDA_BLOCK = lambda_scope.LAMBDA_PREFIX, lambda_scope.LAMBDA_BLOCK
+#: What xNVSE's string slice `s[a:b]` is read as, and setting one, `s[a:b] = t`.
+SLICE, SET_SLICE = 'sv_Slice', 'sv_SetSlice'
 
 
 # Operators that bind their two operands into ONE argument in the OBSE `Call`
@@ -299,12 +301,13 @@ class Parser:
     def _parse_unary(self) -> Expr:
         """A prefixed operand: sign, OBSE/xNVSE `$` (to string), and xNVSE `!`, `#` (to number), `*` (unbox), `&` (box).
 
-        A prefix can only open an operand, so `*` and `&` here are never the binary operators.
+        A prefix can only open an operand, so `*` and `&` here are never the binary operators. A command it opens
+        takes its arguments first: `!IsFormValid rA || b` is `!(IsFormValid rA) || b`.
         See: docs/fork/nvse_script_language.md#operators
         """
         tok = self.accept_op(*UNARY_OPS)
         if tok:
-            return Unary(tok.text, self._parse_unary(), line=tok.line)
+            return Unary(tok.text, self._absorb_args(self._parse_unary()), line=tok.line)
         return self._parse_postfix()
 
     def _parse_postfix(self) -> Expr:
@@ -326,13 +329,23 @@ class Parser:
                 name = self.advance()
                 expr = Member(expr, _unquote(name.text), line=name.line)
             elif self.cur.is_op('['):
-                open_tok = self.advance()
-                idx = self.parse_expression()
-                self.accept_op(']')
-                expr = Index(expr, idx, line=open_tok.line)
+                expr = self._parse_subscript(expr)
             else:
                 break
         return expr
+
+    def _parse_subscript(self, target: Expr) -> Expr:
+        """`target[i]`, or xNVSE's slice `target[a:b]` as a SLICE call, whose missing end is the text's own.
+        See: docs/fork/nvse_script_language.md#slices
+        """
+        line = self.advance().line
+        first = Literal('0', line=line) if self.cur.is_op(':') else self.parse_expression()
+        if not self.accept_op(':'):
+            self.accept_op(']')
+            return Index(target, first, line=line)
+        last = Literal('-1', line=line) if self.cur.is_op(']') else self.parse_expression()
+        self.accept_op(']')
+        return Call(SLICE, (target, first, last), line=line)
 
     def _parse_primary(self) -> Expr:
         """A literal, a name, a parenthesised expression (marked `parenthesised` so the emitter echoes it), or Raw.
@@ -351,6 +364,11 @@ class Parser:
         if tok.kind is T.IDENT:
             return Ident(tok.text, line=tok.line)
         if tok.is_op('(') and (self.cur.is_ident('begin') or self.cur.text == '{'):
+            found = self._parse_lambda(tok.line)
+            self.accept_op(')')
+            return found
+        if tok.text == '{':
+            self.i -= 1
             return self._parse_lambda(tok.line)
         if tok.is_op('('):
             self._take_inline_type()
@@ -376,8 +394,8 @@ class Parser:
             self.declared.add(self.cur.text.lower())
 
     def _parse_lambda(self, line: int) -> Expr:
-        """An xNVSE lambda `(begin function {...} ... end)` or `({...} => expr)`: its block joins `lambdas`, and the
-        expression is its name.
+        """An xNVSE lambda `begin function {...} ... end` or `{...} => expr`, in brackets or not: its block joins
+        `lambdas`, and the expression is its name.
 
         See: docs/fork/fo4_plan_closing_drift.md#g18
         """
@@ -393,7 +411,6 @@ class Parser:
         else:
             block.body = self._parse_body(_BLOCK_TERMINATORS)
             self.accept_ident('end')
-        self.accept_op(')')
         block.name = f'{LAMBDA_PREFIX}{self.first_lambda + len(self.lambdas)}'
         self.lambdas.append(block)
         return Raw(block.name, line=line)
@@ -633,6 +650,8 @@ class Parser:
         """The `let` from its assignment operator on: `op` is '' for `=`/`:=`, else the compound's operator."""
         op = self.advance().text
         value = self.parse_expression()
+        if isinstance(target, Call) and target.name == SLICE:
+            target, value = target.args[0], Call(SET_SLICE, (*target.args, value), line=line)
         return Assign(target=target, value=value, op=op[:-1].lstrip(':'), is_let=True,
                       line=line, comment=self.take_line_end())
 
@@ -939,6 +958,8 @@ def _skip_wrapper(p: Parser) -> None:
 def _hoisted(script: Script, p: Parser, seen_vars: set) -> Script:
     """`script` with the lambdas `p` found as blocks, hoisted declarations, and lowered inline assignments."""
     script.blocks += p.lambdas
+    lambda_scope.own_variables(script)
+    lambda_scope.stored(script)
     _typed_params(script, seen_vars)
     _hoist_block_vars(script, seen_vars)
     for block in script.blocks:

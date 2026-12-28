@@ -85,9 +85,60 @@ def test_an_event_handler_is_a_remote_event(convert):
     _block('SetEventHandler "OnCellEnter" MyUDF "first"::DoorRef'),
     _block('SetEventHandler "OnActivate" MyUDF'),
     _block('SetEventHandler "OnActivate" MyUDF "first"::MyKey'),
-    _block('CallAfterSeconds bDone (begin function {}\nSomeRef.Enable\nend)'),
 ])
 def test_what_cannot_be_hoisted_stays_a_note(convert, source):
-    """Not FO4's event, no reference, or a dynamic wait: a note."""
+    """Not FO4's event, or no reference: a note."""
     out = convert(source)
     assert any(';NE:' in line for line in out) and not any(line.startswith('Function TES4Lambda') for line in out)
+def _udf(statements: str, takes: str = 'ref rA') -> str:
+    """A user function taking `takes` whose body is `statements`."""
+    return f'scn T\nint i\nfloat fD\nbegin function {{ {takes} }}\n{statements}\nend\n'
+
+
+def test_a_delayed_call_passes_its_arguments_and_a_delay_worked_out(convert):
+    """Each argument after the mode goes through a local of the declared type; mode 1 waits in menus too."""
+    out = convert(_block('CallAfterFrames bDone ({ref rX, int iX} => rX.Disable) 1 SomeRef 4'))
+    assert 'Function TES4Lambda1(Form akArg0, Int akArg1, Float afDelay)' in out
+    assert 'Utility.WaitMenuMode(afDelay * 0.0167)' in out
+    at = out.index('Var[] TES4_Args1 = new Var[3]')
+    assert out[at + 1:at + 7] == ['Form TES4_Args1_0 = SomeRef', 'TES4_Args1[0] = TES4_Args1_0', 'Int TES4_Args1_1 = 4',
+                                  'TES4_Args1[1] = TES4_Args1_1', 'Float TES4_Args1_2 = bDone as Float',
+                                  'TES4_Args1[2] = TES4_Args1_2']
+
+
+def test_call_when_gives_the_condition_its_argument(convert):
+    """Flag 3 passes the argument to both; the condition reads it as the type its parameter is."""
+    out = convert(_block('CallWhen MyUDF ({ref r} => r.GetDead) 3 SomeRef'))
+    body = _function(out, 'TES4When_MyUDF_akForm0')
+    assert body[0] == 'While !((akFormTest0 as Actor).IsDead())'
+    assert body[-1] == 'TES4_MyUDF.TES4Call(None, akForm0)'
+
+
+def test_a_lambda_in_a_user_function_is_given_the_locals_it_names(convert):
+    """What both the function and the lambda, or one inside it, name is passed; a sibling's variable is not."""
+    out = convert(_udf('set i to 5\nCallAfter 1 (begin function {}\nset i to i + 1\n'
+                       'CallAfter 2 ({} => rA.Disable)\nset fD to 1\nend)\nCallAfter 3 ({} => SomeRef.MoveTo fD)'))
+    assert any(line == 'Function TES4Lambda2(Int i, Form rA)' for line in out)
+    assert any(line == 'Function TES4Lambda1(Form rA)' for line in out)
+    assert 'Float fD = 0.0' in _function(out, 'TES4Lambda2')
+
+
+def test_two_lambdas_with_one_name_for_two_types_have_a_variable_each(convert):
+    """The number is `iv_L1`; the reference keeps the name, for the lambda written in its own as well."""
+    out = convert(_block('CallAfter 1 (begin function {int iV}\nset bDone to iV\nend) 0 2\n'
+                         'CallAfter 1 (begin function {ref iV}\nCallAfter 1 ({} => iV.Disable)\nend) 0 SomeRef'))
+    assert _function(out, 'TES4Lambda1') == ['Utility.Wait(1.0000)', 'iv_L1 = akArg0', 'bDone = iv_L1']
+    assert _function(out, 'TES4Lambda3')[:2] == ['Utility.Wait(1.0000)', 'iV = akArg0 as ObjectReference']
+    assert _function(out, 'TES4Lambda2')[-1] == 'iV.Disable()'
+    assert 'Int Property iv_L1 Auto Conditional' in out and 'ObjectReference Property iV Auto' in out
+
+
+def test_a_lambda_in_a_variable_is_called_for_its_result(convert):
+    """`call rFn` runs the lambda at once; its first SetFunctionValue types the result."""
+    out = convert(_block('string_var s\nref rFn = (begin function {int iV}\nif iV\nSetFunctionValue "Male"\nreturn\n'
+                         'endif\nSetFunctionValue "Female"\nend)\nlet s := $(call rFn 3) + ".ini"'))
+    assert 's = TES4Lambda1(3) + ".ini"' in out and not any(';NE:' in line for line in out)
+    at = out.index('String Function TES4Lambda1(Int akArg0)')
+    body = out[at + 1:out.index('EndFunction', at)]
+    assert body[1:] == ['String TES4_Result = ""', 'If iV', 'TES4_Result = "Male"', 'Return TES4_Result', 'EndIf',
+                        'TES4_Result = "Female"', 'Return TES4_Result']

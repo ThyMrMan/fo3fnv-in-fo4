@@ -351,7 +351,7 @@ def _bare(node) -> str:
         return node.name
     if isinstance(node, N.Member):
         return f'{_bare(node.owner)}.{node.name}'
-    return ''
+    return node.text if isinstance(node, N.Raw) else ''
 
 
 def _assigned_kinds(use: VarUsage, record_type_of) -> set:

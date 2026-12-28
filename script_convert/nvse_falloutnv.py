@@ -33,7 +33,7 @@ _ARITH = frozenset({'+', '-', '*', '/', '%'})
 #: xNVSE's integer operators -> F4SE's Math native.
 _BITWISE = {'|': 'LogicalOr', '&': 'LogicalAnd', '<<': 'LeftShift', '>>': 'RightShift'}
 #: Unary operators only xNVSE has.
-_NVSE_UNARY = frozenset({'*', '&', '#', '$'})
+_NVSE_UNARY = frozenset({'*', '&', '#', '$', '~'})
 #: Array commands that return an array.
 _ARRAY_MAKERS = frozenset({
     'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
@@ -158,7 +158,9 @@ def _lower(conv, node, extends: str, want: str):
 
 
 def _unary(conv, node: N.Unary, extends: str, want: str):
-    """`*` unbox, `&` box, `#` to number, `$` to string/name; `!` and the rest keep their operator."""
+    """`*` unbox, `&` box, `#` to number, `$` to string/name, `~` every bit turned; the rest keep their operator."""
+    if node.op == '~':
+        return _raw(node, f'Math.LogicalNot({text(conv, node.operand, extends, "Int")})')
     if node.op == '*':
         return _raw(node, _cast(f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want))
     if node.op == '&':
@@ -225,6 +227,8 @@ def _call(conv, node: N.Call, extends: str, want: str):
         return _raw(node, _array_call(conv, node, extends, want))
     receiver = _lower(conv, node.receiver, extends, _receiver_type(low)) if node.receiver is not None else None
     types = param_types(low)
+    if low == 'call' and node.args and conv.xref:
+        types = dict(enumerate(conv.xref.user_functions.takes.get(E.emit_source(node.args[0]).lower(), ()), 1))
     args = tuple(_lower(conv, a, extends, types.get(i, 'Form')) for i, a in enumerate(node.args))
     return dataclasses.replace(node, receiver=receiver, args=args)
 
@@ -386,6 +390,18 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
 def text(conv, node, extends: str, want: str = '') -> str:
     """Papyrus for `node` lowered for a `want` position."""
     return E.emit(conv, lower(conv, node, extends, want), extends)
+
+
+def typed_text(conv, node, extends: str, want: str) -> str:
+    """Papyrus for `node` as a `want`: an array, a number or text cast to it, or a form, where a bare 0 is none."""
+    if want == ARRAY_TYPE:
+        return array_text(conv, node, extends)
+    if want == 'Form' and isinstance(node, N.Literal) and not node.is_string:
+        return 'None'
+    got = type_of_expr(node, conv.type_of)
+    value = text(conv, node, extends, want)
+    plain = want in ('Int', 'Float', 'Bool', 'String') and got not in ('', want) and not uses_nvse(conv, node)
+    return conv._cast(value, want) if plain else value
 
 
 def as_form_list(conv, node, papyrus: str) -> str:

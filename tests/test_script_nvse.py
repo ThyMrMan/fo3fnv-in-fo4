@@ -46,6 +46,23 @@ def _declares(lines: list, ptype: str, name: str) -> bool:
 # Assignment, eval and operators
 # ---------------------------------------------------------------------------
 
+def test_a_command_after_not_takes_its_arguments(fallout4):
+    """`!cmd x || b` is `!(cmd x) || b`, and `~` turns every bit."""
+    out = _body('if eval !IsFormValid rA || rA.GetDead == 0\nlet i := ~i & 7\nendif', 'ref rA\nint i\n')
+    assert any(line.startswith('If !(rA != None) || !(rA.IsDead())') for line in out)
+    assert 'i = Math.LogicalAnd(Math.LogicalNot(i), 7)' in out
+
+
+def test_a_slice_of_a_string(fallout4):
+    """Both ends as written, a missing one the text's own; setting one sets the variable."""
+    out = _body('let s := s[2:]\nlet s := s[0:i]\ns[:1] = "x"\nlet s := a["n"][1:-2]',
+                'string_var s\nint i\narray_var a\n')
+    assert 's = TES4Polyfill.StrSlice(s, 2 as Int, -1 as Int)' in out
+    assert 's = TES4Polyfill.StrSlice(s, 0 as Int, i as Int)' in out
+    assert 's = TES4Polyfill.StrSetSlice(s, 0 as Int, 1 as Int, "x")' in out
+    assert 's = TES4Polyfill.StrSlice((CRUI_Array.Get(a, "n") as String), 1 as Int, -2 as Int)' in out
+
+
 def test_let_and_compound_assignment(fallout4):
     """`let`, a bare `=` and each compound operator are one assignment."""
     got = _body('  let i := 2\n  let i += 3\n  i -= 1\n  let f := i ^ 2\n  let f *= 2\n', 'int i\nfloat f\n')

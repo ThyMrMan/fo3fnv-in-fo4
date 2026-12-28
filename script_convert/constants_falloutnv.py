@@ -52,7 +52,7 @@ FALLOUT_HANDLED_COMMANDS = frozenset({
     'getminof', 'getmaxof', 'getnumericgamesetting', 'lnsetname', 'lngetname', 'getweight', 'setweight',
     'setonmenuopeneventhandler', 'setonmenucloseeventhandler', 'assignkeyword',
     'getvaluealt', 'messageexalt', 'sv_find', 'sv_count', 'sv_replace', 'sv_insert',
-    'sv_substring', 'sv_compare', 'getinifloat_cached', 'getinistring_cached',
+    'sv_substring', 'sv_slice', 'sv_setslice', 'sv_compare', 'getinifloat_cached', 'getinistring_cached',
     'getinifloatordefault', 'getinifloatordefault_cached',
     'getinistringordefault', 'getinistringordefault_cached',
     'basegetitemcount', 'baseadditem', 'baseremoveitem',

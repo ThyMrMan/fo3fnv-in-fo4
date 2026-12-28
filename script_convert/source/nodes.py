@@ -19,8 +19,8 @@ into the Papyrus output, so dropping them would lose authored intent.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field, replace
 
 # --------------------------------------------------------------------------
 # Expressions
@@ -354,3 +354,28 @@ def walk_exprs_in(body) -> Iterator[Expr]:
             yield from walk_expr(getattr(st, attr, None))
         for entry in getattr(st, 'elifs', None) or ():
             yield from walk_expr(entry[0])
+
+
+def map_expr(node, change: Callable):
+    """`node` rebuilt with `change(node)` for every node in it, children first."""
+    if node is None:
+        return None
+    fields, has_args = _child_fields(type(node))
+    new = {attr: map_expr(getattr(node, attr), change) for attr in fields if getattr(node, attr, None) is not None}
+    if has_args and node.args:
+        new['args'] = tuple(map_expr(arg, change) for arg in node.args)
+    return change(replace(node, **new) if new else node)
+
+
+def map_exprs_in(body: list, change: Callable) -> list:
+    """The statements of `body` with every expression in them rebuilt by `map_expr`."""
+    out = []
+    for st in body:
+        new = {attr: map_expr(getattr(st, attr), change) for attr in ('expr', 'cond', 'value', 'target', 'source')
+               if getattr(st, attr, None) is not None}
+        new |= {attr: map_exprs_in(getattr(st, attr), change) for attr in ('body', 'orelse', 'step')
+                if getattr(st, attr, None)}
+        if getattr(st, 'elifs', None):
+            new['elifs'] = [(map_expr(cond, change), map_exprs_in(inner, change), line) for cond, inner, line in st.elifs]
+        out.append(replace(st, **new) if new else st)
+    return out

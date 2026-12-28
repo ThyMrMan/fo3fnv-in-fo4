@@ -14,12 +14,14 @@ import re
 
 from fo4_import.spike.conditions import fnv_av_name
 from script_convert import nvse_falloutnv as _nvse, udf_fallout4 as _udf4
-from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, papyrus_quoted, papyrus_script_name,
-                                      safe_property_name)
+from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, UDF_RESULT_VAR, papyrus_quoted,
+                                      papyrus_script_name, safe_property_name)
 from script_convert.emit import expr as _expr, script as _script
 from script_convert.target import ARRAY_TYPE, av_property, fallout4_actor_values, is_fallout4
 from script_convert.source import nodes as N
+from script_convert.source.lambda_scope import is_lambda, lambdas_in
 from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
+from script_convert.symbols import type_of_expr
 
 #: A filter's xNVSE keys: the event's first and second form.
 FILTERS = {'first': 0, '1': 0, 'second': 1, '2': 1}
@@ -129,39 +131,92 @@ def host_prefix(ctx) -> str:
 
 
 def call_after(ctx, call):
-    """`CallAfterSeconds`/`CallAfter`/`CallAfterFrames <delay> <lambda|udf>`: run on its own thread after waiting."""
-    name, wait = call.source(1, '').strip(), call.source(0, '').strip()
-    if not (_starts(ctx) and re.fullmatch(r'[\d.]+', wait)):
+    """`CallAfterSeconds`/`CallAfter`/`CallAfterFrames <delay> <lambda|udf> [mode] [arguments]`: on its own thread after
+    waiting; mode 1 waits in menus too.
+    See: docs/fork/nvse_script_language.md#delayed-calls
+    """
+    name, delay = call.source(1, '').strip(), call.source(0, '').strip()
+    if not (_starts(ctx) and len(call) >= 2):
         return ctx.note(call.written())
-    seconds = float(wait) * (FRAME if call.name == 'callafterframes' else 1)
-    if _hoistable(ctx, name):
-        ctx.sc.lambdas[name] = [f'  Utility.Wait({seconds:.4f})']
-        return _started(ctx, name, _capture(ctx, call.extends, name, name))
-    handled = _handler(ctx, name, ())
-    if handled is None:
-        return ctx.note(call.written())
-    fn_name = f'TES4Delayed_{safe_property_name(name)}_{f"{seconds:.4f}".replace(".", "_")}'
-    ctx.sc.hoisted_funcs[fn_name] = ('', [f'  Utility.Wait({seconds:.4f})', f'  {handled}'])
-    return _started(ctx, fn_name)
+    frames, wait = call.name == 'callafterframes', 'WaitMenuMode' if call.source(2, '').strip() == '1' else 'Wait'
+    first, seconds = [], ''
+    if re.fullmatch(r'[\d.]+', delay):
+        seconds = f'{float(delay) * (FRAME if frames else 1):.4f}'
+    else:
+        first = [('Float', 'afDelay', _nvse.typed_text(ctx, call.args[0], call.extends, 'Float'))]
+    lines = [f'  Utility.{wait}({seconds or "afDelay" + (f" * {FRAME:.4f}" if frames else "")})']
+    kinds = _taken(ctx, name)
+    return _delayed(ctx, call, name, lines, _sent(ctx, call, 3, kinds), first,
+                    f'TES4Delayed_{safe_property_name(name)}_{(seconds or "afDelay").replace(".", "_")}')
 
 
 def call_when(ctx, call):
-    """`CallWhen <lambda|udf> (condition lambda)`: run on its own thread once the condition holds."""
-    name, condition = call.source(0, '').strip(), _block(ctx, call.source(1, ''))
-    value = _only_value(condition) if condition else None
-    if value is None or not _starts(ctx):
+    """`CallWhen <lambda|udf> <condition lambda|udf> [flags] [arguments]`: on its own thread once the condition holds;
+    flag 1 gives the arguments to the function, 2 to the condition.
+    See: docs/fork/nvse_script_language.md#delayed-calls
+    """
+    name, test = call.source(0, '').strip(), call.source(1, '').strip()
+    flags = call.source(2, '0').strip()
+    flags = int(flags) if flags.isdigit() else 0
+    if not _starts(ctx):
         return ctx.note(call.written())
-    wait = [f'  While !({_expr.emit(ctx, value, call.extends)})', f'    Utility.Wait({WHEN_TEST})', '  EndWhile']
-    if _hoistable(ctx, name):
-        ctx.sc.lambdas[name] = wait
-        return _started(ctx, name, _capture(ctx, call.extends, name, name, condition.name))
-    handled = _handler(ctx, name, ())
+    given = _sent(ctx, call, 3, _taken(ctx, test)) if flags & 2 else []
+    first = [(kind, f'ak{kind.strip("[]")}Test{i}', value) for i, (kind, value) in enumerate(given)]
+    held = _condition(ctx, call, test, first)
+    if not held or re.fullmatch(r'[\s()!]*(?:false|none|0)[\s()]*', held, re.I):
+        return ctx.note(call.written())
+    lines = [f'  While !({held})', f'    Utility.Wait({WHEN_TEST})', '  EndWhile']
+    return _delayed(ctx, call, name, lines, _sent(ctx, call, 3, _taken(ctx, name)) if flags & 1 else [], first,
+                    f'TES4When_{safe_property_name(name)}', test)
+
+
+def _condition(ctx, call, test: str, first: list) -> str:
+    """The Papyrus of condition `test` of a CallWhen, a lambda or user function given `first`; '' for neither."""
+    block = _block(ctx, test)
+    value = _only_value(block) if block else None
+    if value is None:
+        typed = _udf4.result_type(ctx, test) if test else ''
+        return _handler(ctx, test, tuple(name for _kind, name, _value in first)) or '' if typed and not block else ''
+    held = _nvse.text(ctx, value, call.extends, 'Bool')
+    for name, (kind, arg, _value) in zip(split_param_names(block.filter), first):
+        want = ctx.sc.var_types.get(name.lower(), 'Form')
+        read = arg if want in (kind, 'Form') else f'({arg} as {want})'
+        held = re.sub(rf'(?<![\w."]){re.escape(safe_property_name(name))}\b', read, held, flags=re.I)
+    return held
+
+
+def _delayed(ctx, call, name: str, lines: list, sent: list, first: list, wrapper: str, test: str = ''):
+    """The start of a function that runs `lines` (a wait) and then lambda or user function `name` with `sent`
+    [(type, value)]; it takes `first` [(type, name, value)] too. `wrapper` names the one made for a user function."""
+    values = [(kind, value) for kind, _name, value in first]
+    if _hoistable(ctx, name) and not _used_again(ctx, name):
+        captured = _capture(ctx, call.extends, name, *filter(None, (test,)))
+        ctx.sc.lambdas[name] = lines
+        ctx.sc.captures[name] = [(kind, arg) for kind, arg, _value in first] + captured
+        return _started(ctx, name, _filled(ctx, name, sent) + values + captured)
+    names = [(kind, f'ak{kind.strip("[]")}{i}') for i, (kind, _value) in enumerate(sent)]
+    ctx.sc.var_types.update({arg.lower(): kind for kind, arg in names + [(k, a) for k, a, _v in first]})
+    handled = _handler(ctx, name, tuple(arg for _kind, arg in names))
     if handled is None:
         return ctx.note(call.written())
-    fn_name = f'TES4When_{safe_property_name(name)}'
-    captured = _capture(ctx, call.extends, fn_name, condition.name)
-    ctx.sc.hoisted_funcs[fn_name] = (_takes(captured), [*wait, f'  {handled}'])
-    return _started(ctx, fn_name, captured)
+    fn_name = '_'.join([wrapper, *(arg for _kind, arg in names)])
+    captured = _capture(ctx, call.extends, test) if test else []
+    ctx.sc.hoisted_funcs[fn_name] = (_takes(names + [(k, a) for k, a, _v in first] + captured), [*lines, f'  {handled}'])
+    return _started(ctx, fn_name, sent + values + captured)
+
+
+def call_lambda(ctx, call):
+    """`Call <lambda> [arguments]`: its function, run at once, whose result a value is read from.
+    See: docs/fork/nvse_script_language.md#lambda-variables
+    """
+    name = call.source(0, '').strip()
+    if not _hoistable(ctx, name) or ctx.sc.lambdas.get(name):
+        return ctx.note(call.written())
+    captured = _capture(ctx, call.extends, name)
+    ctx.sc.lambdas[name], ctx.sc.captures[name] = [], captured
+    ctx.sc.lambda_results[name] = _udf4.result_type(ctx, name)
+    values = [value for _kind, value in _filled(ctx, name, _sent(ctx, call, 1, _taken(ctx, name)))]
+    return f'{host_prefix(ctx)}{name}({", ".join(values + [local for _kind, local in captured])})'
 
 
 def ar_foreach(ctx, call):
@@ -747,15 +802,58 @@ def set_on_menu_click(ctx, call):
 # Handlers
 # ---------------------------------------------------------------------------
 
-def _started(ctx, name: str, captured=()) -> str:
-    """The lines starting lambda or delayed function `name` on its own thread, passing it `captured`."""
-    if not captured:
+def _started(ctx, name: str, sent: list) -> str:
+    """The lines starting lambda or delayed function `name` on its own thread, passing it `sent` [(type, value)].
+
+    The game takes an argument of the declared type alone, so each goes through a local of that type.
+    See: docs/fork/nvse_script_language.md#calls-by-name
+    """
+    if not sent:
         return f'{host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
     ctx.sc.loop_locals += 1
-    args = f'TES4_Args{ctx.sc.loop_locals}'
-    return '\n'.join([f'Var[] {args} = new Var[{len(captured)}]',
-                      *(f'{args}[{i}] = {local}' for i, (_type, local) in enumerate(captured)),
-                      f'CallFunctionNoWait("{name}", {args})'])
+    args, lines = f'TES4_Args{ctx.sc.loop_locals}', []
+    for i, (kind, value) in enumerate(sent):
+        if kind == ARRAY_TYPE:
+            value = f'Utility.VarArrayToVar({value})'
+        elif ctx.sc.var_types.get(value.lower()) != kind and value != 'akSpeakerRef':
+            lines.append(f'{kind} {args}_{i} = {value}')
+            value = f'{args}_{i}'
+        lines.append(f'{args}[{i}] = {value}')
+    return '\n'.join([f'Var[] {args} = new Var[{len(sent)}]', *lines,
+                      f'{host_prefix(ctx)}CallFunctionNoWait("{name}", {args})'])
+
+
+def _carried(kind: str) -> str:
+    """The parameter type that carries a `kind`: Form for any reference or record."""
+    return kind if kind in _SCALARS or kind == ARRAY_TYPE else 'Form'
+
+
+def _taken(ctx, name: str) -> list:
+    """The type `_carried` gives each parameter of lambda or user function `name`; [] when unknown."""
+    block = _block(ctx, name)
+    if block:
+        return [_carried(ctx.sc.var_types.get(p.lower(), 'Form')) for p in split_param_names(block.filter)]
+    return [_carried(kind) for kind in ctx.xref.user_functions.takes.get(name.lower(), ())] if ctx.xref else []
+
+
+def _sent(ctx, call, start: int, kinds: list) -> list:
+    """[(type, value)] of a call's arguments from `start` on, as the `kinds` the function takes, no more than those."""
+    out = []
+    for i, node in enumerate(call.args[start:]):
+        kind = kinds[i] if i < len(kinds) else _carried(type_of_expr(node, ctx.type_of))
+        out.append((kind, _nvse.typed_text(ctx, node, call.extends, kind)))
+    return out[:len(kinds)] if kinds else out
+
+
+def _filled(ctx, name: str, sent: list) -> list:
+    """`sent` with an empty value for each parameter of lambda `name` it leaves out."""
+    return sent + [(kind, _UDF_LOCAL_INIT.get(kind, 'None')) for kind in _taken(ctx, name)[len(sent):]]
+
+
+def _used_again(ctx, name: str) -> bool:
+    """Whether lambda `name`, kept in a variable, is named at more than one place."""
+    bodies = [block.body for block in ctx._tree.blocks] + [ctx._tree.body]
+    return sum(is_lambda(e) and e.text == name for body in bodies for e in N.walk_exprs_in(body)) > 1
 
 
 def _names(body) -> set:
@@ -763,20 +861,37 @@ def _names(body) -> set:
     return {e.name.lower() for e in N.walk_exprs_in(body) if isinstance(e, N.Ident)}
 
 
-def _capture(ctx, extends: str, function: str, *lambdas: str) -> list:
-    """[(type, name)] of a fragment's locals that `function`, made of `lambdas`, takes; [] on any other script.
+def _lambda_names(ctx, name: str) -> set:
+    """The lowercased names lambda `name` and those written in it use, but for their own parameters."""
+    block = _block(ctx, name)
+    if block is None:
+        return set()
+    inner = set().union(*(_lambda_names(ctx, other) for other in lambdas_in(block)))
+    return (_names(block.body) | inner) - {p.lower() for p in split_param_names(block.filter)}
 
-    A fragment is one function, so its hoisted lambdas do not see its locals: the reference it runs on, and
-    each variable both the fragment and a lambda name.
+
+def _holds(ctx, block, names: set) -> bool:
+    """Whether one of the lambdas `names` is written in `block`, at any depth."""
+    inner = lambdas_in(block)
+    return bool(inner & names) or any(_holds(ctx, _block(ctx, name), names) for name in inner)
+
+
+def _capture(ctx, extends: str, *lambdas: str) -> list:
+    """[(type, name)] of the locals a function made of `lambdas` takes; [] on a script whose variables they share.
+
+    A fragment is one function, as a user function is, so the lambdas hoisted from it do not see its locals: the
+    reference a fragment runs on, and each variable named both in a lambda and in what it is written in.
     See: docs/fork/nvse_script_language.md#delayed-in-fragments
     """
-    if not ctx.sc.fragment:
+    if not (ctx.sc.fragment or _udf4.is_global(ctx._tree, ctx)):
         return []
-    shared = _names(ctx._tree.body) & set().union(*(_names(_block(ctx, name).body) for name in lambdas))
-    captured = [('ObjectReference', 'akSpeakerRef')] if extends == 'TopicInfo' else []
-    captured += [(ctx.sc.var_types[v.name.lower()], v.name) for v in ctx._tree.variables if v.name.lower() in shared]
-    ctx.sc.captures[function] = captured
-    return captured
+    outside = _names(ctx._tree.body).union(*(
+        _names(b.body) | {p.lower() for p in split_param_names(b.filter)}
+        for b in ctx._tree.blocks if _holds(ctx, b, set(lambdas))))
+    shared = outside & set().union(*(_lambda_names(ctx, name) for name in lambdas))
+    captured = [('ObjectReference', 'akSpeakerRef')] if ctx.sc.fragment and extends == 'TopicInfo' else []
+    return captured + [(ctx.sc.var_types[v.name.lower()], safe_property_name(v.name))
+                       for v in ctx._tree.variables if v.name.lower() in shared]
 
 
 def _takes(captured: list) -> str:
@@ -909,7 +1024,9 @@ def _handler(ctx, name: str, forms: tuple, caller: str = 'None') -> 'str | None'
         if not _hoistable(ctx, name):
             return None
         ctx.sc.lambdas[name] = []
-        return f'{name}({", ".join(forms[:len(split_param_names(_block(ctx, name).filter))])})'
+        kinds = _taken(ctx, name)
+        given = [f'{form} as Int' if kind == 'Int' and form.startswith('af') else form for kind, form in zip(kinds, forms)]
+        return f'{name}({", ".join(given + [_UDF_LOCAL_INIT.get(kind, "None") for kind in kinds[len(given):]])})'
     fid = ctx.xref.edid_to_formid.get(name.lower(), '') if ctx.xref else ''
     if not fid:
         return None
@@ -962,7 +1079,7 @@ def hoisted(conv, extends: str) -> list:
 
 
 def lambda_functions(conv, extends: str) -> dict:
-    """{name: (parameters, body)} of the lambdas converted commands name, and of those they name in turn."""
+    """{name: (parameters, body, result type)} of the lambdas converted commands name, and of those they name in turn."""
     out = {}
     while conv.sc.lambdas.keys() - out.keys():
         for name in sorted(conv.sc.lambdas.keys() - out.keys()):
@@ -971,9 +1088,9 @@ def lambda_functions(conv, extends: str) -> dict:
 
 
 def functions(made: dict) -> list:
-    """The Papyrus of `made` functions, {name: (parameters, body)}, in its order."""
-    return [line for name, (params, body) in made.items()
-            for line in ('', f'Function {name}({params})', *body, 'EndFunction')]
+    """The Papyrus of `made`, {name: (parameters, body[, result type])}."""
+    return [line for name, (params, body, *result) in made.items()
+            for line in ('', f'{" ".join([*filter(None, result), "Function"])} {name}({params})', *body, 'EndFunction')]
 
 
 #: Initial values for local variables declared inside a Global UDF's hoisted lambda.
@@ -998,19 +1115,36 @@ def _lambda_locals(conv, param_names: set, body: list) -> list:
 
 
 def _function(conv, name: str, extends: str) -> tuple:
-    """Lambda `name`'s function as (parameters, body): what it captures, or its parameters into the script's
-    variables (locals in a Global UDF); then the wait and its statements."""
+    """Lambda `name`'s function as (parameters, body, result type): the wait, its parameters into the script's variables
+    (locals in a Global UDF), as late as that since another call sets the same ones, then its statements."""
     block = _block(conv, name)
     params = [safe_property_name(p) for p in split_param_names(block.filter)]
     types = [conv.sc.var_types.get(p.lower(), 'Form') for p in params]
     captured = conv.sc.captures.get(name, [])
-    takes = _takes(captured) or ', '.join(f'{t if t in _SCALARS else "Form"} akArg{i}' for i, t in enumerate(types))
+    takes = _takes([(_carried(t), f'akArg{i}') for i, t in enumerate(types)] + captured)
     is_glob = _udf4.is_global(conv._tree, conv)
     sets = [f'  {t + " " if is_glob else ""}{p} = akArg{i}'
-            + ('' if t == 'Form' or t in _SCALARS else f' as {t}')
+            + ('' if t == _carried(t) else f' as {t}')
             for i, (p, t) in enumerate(zip(params, types))]
-    conv.sc.in_hoisted = True
-    body = _script.emit_body(conv, block.body, extends, 1)
-    conv.sc.in_hoisted = False
-    extra = _lambda_locals(conv, {p.lower() for p in params} | {local.lower() for _t, local in captured}, body)
-    return takes, [*sets, *extra, *conv.sc.lambdas[name], *body]
+    result = conv.sc.lambda_results.get(name, '')
+    conv.sc.in_hoisted, conv.sc.hoisted_result = True, result
+    body = _returning(conv, block, result, extends) if result else _script.emit_body(conv, block.body, extends, 1)
+    conv.sc.in_hoisted, conv.sc.hoisted_result = False, ''
+    known = {p.lower() for p in params} | {local.lower() for _t, local in captured}
+    return takes, [*conv.sc.lambdas[name], *sets, *_lambda_locals(conv, known, body), *body], result
+
+
+def set_result(conv, stmt, extends: str) -> str:
+    """A hoisted lambda's `SetFunctionValue`; nothing where no caller reads a result."""
+    if not conv.sc.hoisted_result:
+        return ';SetFunctionValue: nothing reads this handler\'s result'
+    value = _nvse.typed_text(conv, stmt.value, extends, conv.sc.hoisted_result) if stmt.value else '0'
+    return f'{UDF_RESULT_VAR} = {value}'
+
+
+def _returning(conv, block, result: str, extends: str) -> list:
+    """The body of a lambda returning a `result`: what its SetFunctionValue sets, or the one expression it is."""
+    if not any(isinstance(st, N.SetFunctionValue) for st in N.walk_stmts(block.body)):
+        return [f'  Return {_nvse.typed_text(conv, _only_value(block), extends, result)}']
+    return [f'  {result} {UDF_RESULT_VAR} = {_UDF_LOCAL_INIT.get(result, "None")}',
+            *_script.emit_body(conv, block.body, extends, 1), f'  Return {UDF_RESULT_VAR}']

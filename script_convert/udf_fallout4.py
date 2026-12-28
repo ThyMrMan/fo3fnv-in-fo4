@@ -14,9 +14,10 @@ import os
 import re
 
 from script_convert.constants import FALLOUT4_UDF_HOST_PREFIX, is_generated_script_type
-from script_convert.symbols import fits_reference, form_property
-from script_convert.target import is_fallout4
-from script_convert.source.parser import LAMBDA_BLOCK
+from script_convert.symbols import fits_reference, form_property, type_of_expr
+from script_convert.target import is_fallout4, variable_type
+from script_convert.source import nodes as N
+from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, VAR_TYPES
 
 #: A local's starting value by Papyrus type; any object type starts as None.
 _INITIAL = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}
@@ -99,9 +100,12 @@ def set_result(conv, value: str, got: str) -> str:
 def result_type(conv, name: str) -> str:
     """The Papyrus type user function `name` returns, '' for a script known to return nothing.
 
-    Its script is converted to find out, once per graph; a function asking for its own type back gets ''.
+    Its script is converted to find out, once per graph; a function asking for its own type back gets ''. A lambda's
+    is that of its first value.
     See: docs/fork/nvse_script_language.md#function-result
     """
+    if name.startswith(LAMBDA_PREFIX):
+        return _lambda_result(conv, name)
     low = name.lower()
     source = conv.xref.user_functions.sources.get(low) if is_fallout4() and conv.xref else None
     if source is None:
@@ -119,6 +123,37 @@ def result_type(conv, name: str) -> str:
     if not pending:
         known[low] = found
     return found
+
+
+def _lambda_result(conv, name: str) -> str:
+    """The type of the first value lambda `name` sets, or of the one expression it is; '' for none."""
+    block = next((b for b in conv._tree.blocks if b.name == name), None)
+    if block is None:
+        return ''
+    values = [st.value for st in N.walk_stmts(block.body) if isinstance(st, N.SetFunctionValue) and st.value]
+    if values:
+        return type_of_expr(values[0], conv.type_of) or 'Int'
+    body = [st for st in block.body if not isinstance(st, (N.Comment, N.Blank))]
+    return type_of_expr(body[0].expr, conv.type_of) if len(body) == 1 and isinstance(body[0], N.ExprStmt) else ''
+
+
+#: The header of a script that is one function: its parameters.
+_HEADER = re.compile(r'^\s*begin\s+function\s*\{([^}\n]*)', re.M | re.I)
+
+
+def parameter_types(source: str) -> list:
+    """The Papyrus type of each parameter of the user function `source` is, declared in its header or above it."""
+    found = _HEADER.search(source)
+    words = found.group(1).replace(',', ' ').split() if found else []
+    kinds = '|'.join(VAR_TYPES)
+    out = []
+    for i, word in enumerate(words):
+        if word.lower() in VAR_TYPES:
+            continue
+        kind = words[i - 1] if i and words[i - 1].lower() in VAR_TYPES else \
+            next(iter(re.findall(rf'^\s*({kinds})\s+{re.escape(word)}\b', source, re.M | re.I)), 'ref')
+        out.append(variable_type(kind))
+    return out
 
 
 # ---------------------------------------------------------------------------

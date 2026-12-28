@@ -42,6 +42,7 @@ from script_convert.message_menus import PAGE_OPTIONS
 from script_convert.poll_motion import axis_key, rate_scale
 from script_convert.player_health_fallout4 import player_health
 from script_convert.emit import expr as _expr
+from script_convert.source.lambda_scope import LAMBDA_PREFIX
 from script_convert.constants import PLAYER_BASE_FORMID, is_player, typed_already
 from script_convert.constants_falloutnv import (FALLOUT_COMMAND_ALIASES,
                                                 FALLOUT_UNMAPPED_ACTOR_VALUES)
@@ -292,6 +293,8 @@ def udf_call(ctx, call) -> str:
     target = call.source(0).strip().rstrip(',')
     if not target:
         return None
+    if target.startswith(LAMBDA_PREFIX):
+        return _lambdas.call_lambda(ctx, call)
     fid = ctx.xref.edid_to_formid.get(target.lower(), '') if ctx.xref else ''
     if not re.fullmatch(r'\w+', target) or (not fid and target.lower() in ctx.sc.var_types):
         return ctx.note(f'Call {target} - a function chosen at run time')

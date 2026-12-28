@@ -30,7 +30,7 @@ from script_convert import resolve_name as _resolve
 from script_convert import symbols as _symbols
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.source import lexer as L, nodes as N
-from script_convert.source.parser import LAMBDA_PREFIX
+from script_convert.source.lambda_scope import is_lambda
 
 # Papyrus binds `as` tighter than the arithmetic operators, so a cast applied
 # to one operand does not type the whole expression.  These are the operators
@@ -245,7 +245,7 @@ def emit(conv, node: N.Expr, extends: str) -> str:
         return _binop(conv, node, extends)
 
     if isinstance(node, N.Raw):
-        return conv.note('xNVSE lambda - not converted', 'None') if node.text.startswith(LAMBDA_PREFIX) else node.text
+        return conv.note('xNVSE lambda - not converted', 'None') if is_lambda(node) else node.text
 
     return ''
 
