@@ -203,6 +203,18 @@ def test_a_functions_own_event_passes_its_host_as_self(tmp_path):
     assert 'X.TES4Call(None, Self)' in out and 'Listen(TES4Host_X)' in out and 'Property TES4Host_X' not in out
 
 
+def test_a_form_an_event_function_declares_is_a_parameter_too(tmp_path):
+    """Agua Fria's startup call passed two forms its function had only as its event functions' properties."""
+    (tmp_path / 'X.psc').write_text(
+        'ScriptName X extends Quest\n{Converted from TES4: X}\n\nMessage Property Shown Auto Const\n\n'
+        'Function TES4Call(ObjectReference akCallingRef) Global\n  Y.TES4Call(None)\nEndFunction\n\n'
+        'Function TES4Event_a(Var[] akArgs)\n  Shown.Show()\nEndFunction\n', encoding='utf-8')
+    udf_fallout4.finish_calls(str(tmp_path), {'x': [], 'y': [('Shown', 'Message')]}, {'X': ([('Y', ('None',))], {})})
+    out = (tmp_path / 'X.psc').read_text(encoding='utf-8')
+    assert 'Function TES4Call(ObjectReference akCallingRef, Message Shown) Global' in out
+    assert 'Y.TES4Call(None, Shown)' in out and out.count('Property Shown') == 1
+
+
 def test_a_handlers_code_is_an_int_to_its_function():
     """A function whose parameter is a Float takes the code as it is."""
     text = 'Function TES4On_onkeydown_X(Int aiCode)\n  X.TES4Call(None, aiCode)\nEndFunction'
