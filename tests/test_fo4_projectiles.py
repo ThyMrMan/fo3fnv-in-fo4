@@ -100,8 +100,26 @@ def test_without_override_drops_only_override_projectile():
     head = struct.pack('<II', 0, 2) + bytes(8)
     data = head + prop.pack(4, 0, 80, 0x1234, 440, 0.0) + prop.pack(1, 2, 72, 0, 0, 0.0)
     out = guns.without_override(data)
-    assert guns.overrides_projectile(data) and not guns.overrides_projectile(out)
+    projectile = frozenset({guns.PROP_OVERRIDE_PROJECTILE})
+    assert guns.sets(data, projectile) and not guns.sets(out, projectile)
     assert out == struct.pack('<II', 0, 1) + bytes(8) + prop.pack(1, 2, 72, 0, 0, 0.0)
+
+
+def test_a_part_setting_a_dropped_property_is_a_copy_without_it():
+    """The Alien Blaster's magazine sets Ammo and NPCAmmoList: its copy sets neither; a part setting none stays.
+    See: docs/fork/fo4_weapon_routes_plan.md#template-leaks
+    """
+    prop = struct.Struct('<B3xB3xH2xIIf')
+    head = struct.pack('<II', 0, 3) + bytes(8)
+    mag = head + prop.pack(4, 0, 75, 0x1, 440, 0.0) + prop.pack(4, 0, 61, 0x2, 440, 0.0) + prop.pack(1, 1, 29, 0, 0, 0.0)
+    other = struct.pack('<II', 0, 1) + bytes(8) + prop.pack(1, 1, 29, 0, 0, 0.0)
+    made, written = guns.Guns.__new__(guns.Guns), []
+    made.mods, made.strings = {0x10: [(b'EDID', b'Mag\0'), (b'DATA', mag)], 0x11: [(b'EDID', b'Grip\0'), (b'DATA', other)]}, {}
+    made._add_copy = lambda fnv, fid, subs: written.append(dict(subs)) or 0x01000099
+    obts = struct.pack('<I14x', 2) + struct.pack('<I3xI3x', 0x10, 0x11)
+    [(_, out)] = made.own_parts(0x5, {'EditorID': 'WeapAlienBlaster'}, [(b'OBTS', obts)], guns.AMMO_PROPERTIES)
+    assert guns.includes(out) == [0x01000099, 0x11]
+    assert [p for _, _, p, _ in guns.properties(written[0][b'DATA'])] == [29]
 
 
 @pytest.mark.skipif(not FALLOUT4_ESM.exists(), reason='needs Fallout4.esm')

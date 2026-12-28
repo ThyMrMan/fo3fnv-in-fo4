@@ -67,10 +67,12 @@ CAMERA_Z = struct.Struct('<B3xB3xH2xfIf')
 FLOAT, ADD, PROP_CAMERA_Z = 1, 2, 72
 #: OMOD property OverrideProjectile (xEdit's wbWeaponPropertyEnum 80); a property's kind is at 8.
 PROP_OVERRIDE_PROJECTILE = 80
+#: Part properties setting a gun's ammo and its NPC Add Ammo List (xEdit's Ammo, NPCAmmoList).
+AMMO_PROPERTIES = frozenset({61, 75})
 #: Part properties rescaling FNV's cone or sway: min, max, increase, sneak and sights mults, base stability.
 CONE_PROPERTIES = frozenset({33, 34, 35, 38, 47, 66})
-#: Part properties a copied part drops: the cone's, and OutOfRangeDamageMult (FNV's guns have no falloff).
-DROPPED_PROPERTIES = CONE_PROPERTIES | {6}
+#: Part properties a copied part drops: the cone's, the ammo's, OutOfRangeDamageMult (FNV's guns have no falloff).
+DROPPED_PROPERTIES = CONE_PROPERTIES | AMMO_PROPERTIES | {6}
 #: derive_formid sites of a gun's own Anims keyword (key: its FNV FormID) and of the one additive subgraph race.
 KEYWORD_SITE, RACE_SITE = 'FNV gun anims KYWD', 'FNV gun anims RACE'
 RACE_EDID = 'FNV_HumanRaceSubGraphDataAdditive'
@@ -436,18 +438,18 @@ class Guns:
             self.builder.writer.add_record('RACE', pack_fo4_record('RACE', fid, 0, b''.join(
                 pack_subrecord(s.decode(), as_text(s, b)) for s, b in subs)))
 
-    def own_projectile(self, fnv: int, rec: dict, block: list) -> list:
-        """Object template `block` of FNV gun `rec` with each vanilla part setting OverrideProjectile a copy without it,
-        so the gun's FNAM override flies.
-        See: docs/fork/fo4_pipeline.md#nv-ammo
+    def own_parts(self, fnv: int, rec: dict, block: list, dropped: frozenset) -> list:
+        """Object template `block` of FNV gun `rec` with each vanilla part setting one of the `dropped` properties a copy
+        without them, so the gun's own projectile (FNAM override) and ammo stay.
+        See: docs/fork/fo4_weapon_routes_plan.md#template-leaks
         """
         out = []
         for sig, body in block:
             if sig == b'OBTS':
                 obts, start = bytearray(body), includes_at(body)
                 for i, fid in enumerate(includes(body)):
-                    if fid in self.mods and overrides_projectile(dict(self.mods[fid]).get(b'DATA', bytes(8))):
-                        subs = [(s, b if s in (b'MODL', b'MODT') else self._part_sub(s, b, rec, None, 0.0, True))
+                    if fid in self.mods and sets(dict(self.mods[fid]).get(b'DATA', bytes(8)), dropped):
+                        subs = [(s, b if s in (b'MODL', b'MODT') else self._part_sub(s, b, rec, None, 0.0, PROP_OVERRIDE_PROJECTILE in dropped))
                                 for s, b in self.mods[fid] if s != LOOSE]
                         struct.pack_into('<I', obts, start + INCLUDE_SIZE * i, self._add_copy(fnv, fid, subs))
                 body = bytes(obts)
@@ -563,9 +565,9 @@ def _default(template: list) -> tuple:
     raise ValueError('no default object template combination')
 
 
-def overrides_projectile(data: bytes) -> bool:
-    """Whether an OMOD DATA sets OverrideProjectile."""
-    return any(prop == PROP_OVERRIDE_PROJECTILE for _, _, prop, _ in properties(data))
+def sets(data: bytes, wanted: frozenset) -> bool:
+    """Whether an OMOD DATA sets one of the `wanted` properties."""
+    return any(prop in wanted for _, _, prop, _ in properties(data))
 
 
 def without_override(data: bytes, dropped: frozenset = frozenset({PROP_OVERRIDE_PROJECTILE})) -> bytes:
