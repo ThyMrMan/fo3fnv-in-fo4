@@ -16,7 +16,7 @@ Shader mods do that. Our part is to give them files they read correctly.
 | [Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders) | 6256fbc, 2026-12-19 | Beta. Runs on 1.11.240. Nearly every feature is off by default |
 | [CreationEngineRaytracing](https://github.com/Gistix/CreationEngineRaytracing) | 6ce046f, 2026-12-25 | Early test release, v0.0.1: path tracing and ray traced bounce light |
 | [Fallout4-RT](https://github.com/theSchizz92/Fallout4-RT) (f4rhi) | ff64f59, 2026-12-26 | 1.0, source only. **Cannot run our games**: it is a rebuilt 1.10.163 exe ([check](#f4rhi)) |
-| Kim2091's Fallout 4 path tracing | not readable | Early access for supporters. What it needs is not known |
+| [Fallout 4 RTX](https://github.com/Kim2091/Fallout-4-RTX) (Kim2091) | 58244ef, 2026-12-28 | Alpha 1.4.0, free: full path tracing through RTX Remix. Runs on 1.11.240, reads version 8 archives, and hooks no function `F3NV.dll` hooks. Read, not run. Works without Community Shaders, ENB or ReShade only. Our fake bounce lights need a mark it looks for ([#564](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/564)) |
 
 Both readable mods are GPL-3.0. We read what they expect and copy no code. They
 change often, so check a row below again before building on it.
