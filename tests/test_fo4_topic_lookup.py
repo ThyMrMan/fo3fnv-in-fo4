@@ -37,7 +37,8 @@ def _scripts(tmp_path, named: dict) -> ObjectScripts:
     """ObjectScripts of a DLC (PointLookout.esm on Fallout4.esm and Fallout3.esm) knowing the forms `named`."""
     scripts = object.__new__(ObjectScripts)
     scripts.builder = SimpleNamespace(writer=SimpleNamespace(masters=['Fallout4.esm', 'Fallout3.esm']),
-                                      plugin_file='PointLookout.esm', items=SimpleNamespace(by_name=lambda name: None))
+                                      plugin_file='PointLookout.esm', items=SimpleNamespace(by_name=lambda name: None),
+                                      in_masters=None)
     scripts.dir, scripts.forms, scripts.messages, scripts.helper_index = tmp_path, {}, {}, 3
     scripts.named, scripts.unique_actors = NameMap(named), {}
     return scripts

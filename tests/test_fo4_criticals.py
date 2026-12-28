@@ -276,7 +276,7 @@ def test_a_stand_in_drops_fo4s_clothing_bonus_and_carries_fnvs_own_effects():
 
 def test_a_fo3_armors_weight_slows_its_wearer_from_its_enchantment():
     """FO3: an armor of weight 15 with no DR or effect still gets an enchantment: SpeedMult -0.4 x 15 / 150 of the
-    player's 82.6 or an NPC's 100 drawn, -1.1 x 0.3 x 15 / 150 (player) or -0.3 x 15 / 150 holstered.
+    player's 82.6 or anyone else's 100 drawn; -0.3 x 15 / 150 holstered, x 1.1 but for creatures.
     See: docs/reference/fallout_player_stats.md#speed-ours
     """
     raw = []
@@ -290,8 +290,8 @@ def test_a_fo3_armors_weight_slows_its_wearer_from_its_enchantment():
     assert dict(out)[b'EITM'] == struct.pack('<I', 0x400)
     equipment.write_enchantments()
     magnitudes = [round(struct.unpack_from('<f', body)[0], 3) for sig, body in raw if sig == b'EFIT']
-    assert magnitudes == [-3.304, -4.0, -2.726, -3.0]
-    assert sum(sig == b'CTDA' for sig, _ in raw) == 8
+    assert magnitudes == [-3.304, -4.0, -4.0, -2.726, -3.3, -3.0]
+    assert sum(sig == b'CTDA' for sig, _ in raw) == 16
 
 
 FO3_WEIGHT = {'fMoveWeightMin': 0.0, 'fMoveWeightMax': 150.0, 'fMoveEncumEffect': 0.4, 'fMoveEncumEffectNoWea': 0.3,

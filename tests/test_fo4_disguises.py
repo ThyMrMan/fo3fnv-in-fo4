@@ -39,7 +39,8 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
                 (b'DNAM', bytes(dnam))]
     written, attached, marked = [], [], []
     scripts = SimpleNamespace(vmad=lambda scpt: attached.append((scpt, list(marked))) or b'ours', name=lambda s: None)
-    builder = SimpleNamespace(counts=collections.Counter(), type_keywords=SimpleNamespace(of=lambda fnv: []),
+    builder = SimpleNamespace(counts=collections.Counter(), keywords={E.FEATURED: 0},
+                              type_keywords=SimpleNamespace(of=lambda fnv: []),
                               writer=_writer(written), scripts=scripts,
                               items=SimpleNamespace(writing=lambda fnv, fid: marked.append((fnv, fid))))
     eq = E.Equipment.__new__(E.Equipment)

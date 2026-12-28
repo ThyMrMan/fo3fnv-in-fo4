@@ -43,6 +43,7 @@ from fo4_import.nif import file as nif_file
 from fo4_import.nif import hknp_mesh, hknp_write
 from fo4_import.nif.elric import havok_start
 from fo4_import.pipeline.mesh_cache import cached_files
+from output_layout import assets_for
 
 #: Relative-array members of a convex polytope: (element size, struct format of one element).
 POLYTOPE_ARRAYS = {'vertices': (16, '<3fI'), 'planes': (16, '<4f'), 'faces': (4, '<HBB'), 'indices': (1, '<B')}
@@ -380,7 +381,7 @@ def meshes(args: list, export_dir: 'Path | None') -> list:
     for arg in args:
         path = Path(arg)
         if not path.exists() and export_dir is not None:
-            path = export_dir / 'meshes' / arg
+            path = assets_for(export_dir) / 'meshes' / arg
         out += sorted(path.rglob('*.nif')) if path.is_dir() else [path]
     return out
 

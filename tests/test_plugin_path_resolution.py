@@ -69,6 +69,15 @@ ALLOWED = {
     ('asset_convert/sources/mod_ingest.py', 'remove'): 'builds the group folder',
     ('asset_convert/sources/mod_ingest.py', 'seed_from_export'):
         'both sides are group folder names it was handed',
+    ('fo4_import/base/source.py', 'record_dir'): 'resolver',
+    ('fo4_import/pipeline/build_plan.py', 'in_root'): 'resolver',
+    ('fo4_import/app/new_mods.py', 'exported'): 'the registry is asked first',
+    ('fo4_import/pipeline/texture_packs.py', 'other_exports'): 'the two games and their DLC, never a mod',
+    ('fo3fnv_export/export_falloutnv.py', '_master_file'): 'a master file beside its plugin in a Data folder',
+    ('fo4_import/base/install.py', 'source_stack'): 'a master file beside its plugin in a Data folder',
+    ('fo4_import/app/stages.py', 'packs_plugin'): 'a mod manager folder',
+    ('fo4_import/base/ba2_pack.py', 'restore_sounds'): 'files named in an archive',
+    ('fo4_import/pipeline/work_cache.py', 'prune_unnamed'): 'cache folders',
     ('script_convert/context_setup.py', 'deploy_static_scripts'):
         'root is already one plugin folder; name is a .psc filename',
 }
@@ -85,6 +94,11 @@ def _py_files():
         for fn in fns:
             if fn.endswith('.py'):
                 yield os.path.join(dp, fn)
+
+
+def _shown(path) -> str:
+    """`path` from the repo root, slashes forward; one elsewhere in full."""
+    return str(path).removeprefix(ROOT + os.sep).replace(os.sep, '/')
 
 
 def _enclosing_functions(tree):
@@ -274,7 +288,7 @@ def _file_bound_names(tree, owner, consts) -> set:
 
 
 def _violations_in(path, consts):
-    rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+    rel = _shown(path)
     try:
         src = open(path, encoding='utf-8').read()
         tree = ast.parse(src)
@@ -399,7 +413,7 @@ ASSET_ALLOWED = {
 
 
 def _asset_violations_in(path):
-    rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+    rel = _shown(path)
     try:
         src = open(path, encoding='utf-8').read()
         tree = ast.parse(src)

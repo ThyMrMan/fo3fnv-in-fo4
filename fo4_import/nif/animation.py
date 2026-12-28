@@ -79,16 +79,15 @@ def with_parents(root, wanted) -> list:
 def add_nodes(nif: NifFile, kept: list, root, flags: int) -> dict:
     """FO4 NiNodes for `kept` (parents first), each under its parent's; {id(FNV node): FO4 index}, root 0.
     A rotation is written in the file's order (pyffi's matrix transposed)."""
-    index = {id(root): 0}
+    index, parents = {id(root): 0}, parent_map(root)
     for node in kept:
-        parent = next(p for p in root.tree() if hasattr(p, 'children') and node in p.children)
         index[id(node)] = len(nif.blocks)
         nif.blocks.append(('NiNode', {
             'name': nif.string(node.name.decode('cp1252')), 'extra': [], 'controller': NONE, 'flags': flags,
             'translation': (node.translation.x, node.translation.y, node.translation.z),
             'rotation': tuple(v for column in zip(*node.rotation.as_list()) for v in column), 'scale': node.scale,
             'collision': NONE, 'children': []}))
-        nif.blocks[index[id(parent)]][1]['children'].append(index[id(node)])
+        nif.blocks[index[id(parents[id(node)])]][1]['children'].append(index[id(node)])
     return index
 
 

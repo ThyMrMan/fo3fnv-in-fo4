@@ -28,6 +28,10 @@ from fo4_import.spike.healing_skills import FOOD
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
+#: FO4 casting types; an effect's must be its spell's. See: docs/fork/fo4_perks.md#scripted-abilities
+CONSTANT, FIRE_AND_FORGET, CONCENTRATION = 0, 1, 2
+#: FNV effect range -> FO4 delivery: self, touch, aimed.
+DELIVERY = {'Self': 0, 'Touch': 1, 'Target': 2}
 #: Limb condition actor values (both games' names).
 LIMBS = ('PerceptionCondition', 'EnduranceCondition', 'LeftAttackCondition', 'RightAttackCondition',
          'LeftMobilityCondition', 'RightMobilityCondition')
