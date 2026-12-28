@@ -2660,7 +2660,12 @@ to spawn.
   script binds (new game, or the player is already there). OnCellAttach only
   fires when a cell *becomes* attached, so without OnLoad the poll never
   started. That kept Arielle (MG04Restore) standing still: her package waits on
-  `startconv == 1`, which only her GameMode body sets.
+  `startconv == 1`, which only her GameMode body sets. A script with an
+  `OnLoad` block of its own opens it with the same start (#608). It used
+  to get none, so an actor moved into the player's cell, or enabled there,
+  stayed without its poll: Goodies' Jericho never drew with the player. That
+  held for 541 shipped scripts: 245 of FO3 and its DLC (Clover, Charon), 218
+  of FNV and its DLC (Boone, ED-E, the Sierra Madre's ghosts), 78 of mods.
 - **OnInit**, behind the poll gate. OnInit alone is not enough on a placed
   reference because it runs before the 3D exists (that silenced Valen Dreth).
   The gate keeps the anti-storm property: an unconditional OnInit register made
