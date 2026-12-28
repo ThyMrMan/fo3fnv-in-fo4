@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from fo4_import.base import source_fault
 from fo4_import.nif import bgsm
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import file as F
@@ -190,6 +191,21 @@ def test_a_swap_without_a_mask_stops_reflecting(tmp_path):
     statics._swapped_spec(root, tmp_path / 'data', mat, 'textures\\metal\\plain_n.dds')
     assert not mat['env_mapping'] and not mat['textures']['envmap'] and not mat['specular']
     assert mat['smoothness'] == C.MATTE and not mat['textures']['smooth_spec']
+
+
+def test_a_swap_with_a_missing_normal_map_keeps_the_materials_own(tmp_path, monkeypatch):
+    """The Long 15's dev shirt names a normal map it does not ship: the diffuse swaps, the fault counts."""
+    monkeypatch.setattr(source_fault, 'FAULTS', {})
+    root, data, mat = _export(tmp_path), tmp_path / 'data', _material(_export(tmp_path)).data
+    own = data / 'Materials' / 'fnv' / 'own.bgsm'
+    own.parent.mkdir(parents=True)
+    own.write_bytes(bgsm.write(mat))
+    Image.fromarray(np.full((16, 16, 3), 128, np.uint8), 'RGB').save(root / 'textures/metal/shirt.dds', 'DDS')
+    made = statics.swapped_material(root, data, 'materials\\fnv\\own.bgsm',
+                                    ('textures\\metal\\shirt.dds', 'textures\\metal\\gone_n.dds'))
+    new = bgsm.read(statics._material_file(data, made).read_bytes())['textures']
+    assert 'shirt' in new['diffuse'] and new['normal'] == mat['textures']['normal']
+    assert new['smooth_spec'] == mat['textures']['smooth_spec'] and len(source_fault.FAULTS) == 1
 
 
 def test_distant_meshes_do_not_reflect():
