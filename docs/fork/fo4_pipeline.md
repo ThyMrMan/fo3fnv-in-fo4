@@ -8124,6 +8124,13 @@ It reads with our own reader (`nif/fnv_reader`), and with pyffi only a file
 of another version or with a block ours could not read
 ([fnv_nif_reader](research/fnv_nif_reader.md#integration)).
 
+<a id="fnv-nif-stray-weights"></a>**Bone weights of vertices that are not
+there.** The Long 15's Stanton outfit was cut down after it was skinned: its
+`Scene Root:85` shape has 110 vertices, and 3 bones still weight 83 more.
+That ended the build (`list index out of range`, #594). FNV draws from the
+skin's partitions, which name only the 110, so `fnv_reader` leaves such
+weights out as it reads. 2 of the mod's 773 meshes have them.
+
 ## <a id="water-heights"></a>Water heights (built 2026-10-17)
 
 The worldspace copied the Commonwealth's DNAM (default water 450) and every

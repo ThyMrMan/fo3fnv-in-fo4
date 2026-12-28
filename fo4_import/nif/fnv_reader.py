@@ -81,6 +81,11 @@ class Records(Values):
         """Every field of `value` into element `index`."""
         copy_row(self[index], value)
 
+    def keep(self, mask: np.ndarray) -> None:
+        """Hold only the elements where `mask` is true."""
+        self.array = self.array[mask]
+        self.columns = columns(self.array)
+
 
 # ---------------------------------------------------------------------------
 # The read file
@@ -295,6 +300,22 @@ def _resolve(c: _Cursor, data: NifData) -> None:
             [find(i) for i in value] if array else find(value)
 
 
+def _without_strays(blocks: list) -> None:
+    """Drop each skin weight in `blocks` naming a vertex its shape does not have; FNV draws the skin's partitions,
+    which never name one.
+    See: docs/fork/fo4_pipeline.md#fnv-nif-stray-weights
+    """
+    for geom in blocks:
+        skin = getattr(geom, 'skin_instance', None)
+        if skin is None or skin.data is None or geom.data is None:
+            continue
+        for bone in skin.data.bone_list:
+            held = bone.vertex_weights.array['index'] < geom.data.num_vertices if len(bone.vertex_weights) else None
+            if held is not None and not held.all():
+                bone.vertex_weights.keep(held)
+                bone.num_vertices = int(held.sum())
+
+
 def read_bytes(raw: bytes) -> NifData:
     """The NifData of an FNV/FO3 NIF's bytes (stray bytes before its header line skipped)."""
     raw = raw[header_start(raw):]
@@ -305,6 +326,7 @@ def read_bytes(raw: bytes) -> NifData:
         data.blocks.append(_block(c, data, at, kind, size))
     roots = c.many('i', c.take('I'))
     _resolve(c, data)
+    _without_strays(data.blocks)
     data.roots = [data.blocks[i] for i in roots if 0 <= i < len(data.blocks)]
     return data
 
