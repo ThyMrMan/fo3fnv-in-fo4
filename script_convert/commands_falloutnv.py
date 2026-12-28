@@ -334,7 +334,7 @@ def sound_at(ctx, call):
 
 def loaded_3d(obj: str) -> str:
     """Fallout 4: `obj` has 3D, waiting out a load under way (EnableNoWait)."""
-    return f'{obj}.Is3DLoaded() || {obj}.WaitFor3DLoad()'
+    return f'TES4Polyfill.Has3D({obj})'
 
 
 def enable_child(ctx, call):

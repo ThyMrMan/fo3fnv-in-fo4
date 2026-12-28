@@ -3324,7 +3324,8 @@ an unloaded cell, PA `to player -2147483648`; the failing runs `to player
 `enable` now converts to `EnableNoWait()`, as is FO3's (765 calls in
 Fallout3.esm, 1,957 in FalloutNV.esm), and `SetBroadcastState` too.
 
-The playgroup and PlaySound3D guards wait out a load under way (`Is3DLoaded() || WaitFor3DLoad()`).
+The playgroup and PlaySound3D guards wait out a load under way
+(`TES4Polyfill.Has3D`, [unloaded sound](fo4_pipeline.md#unloaded-sound)).
 
 Earlier: the case sets it aside, moves the player to CG03StartMarkerREF
 (01D73B) and sets stage 10 so the run goes on

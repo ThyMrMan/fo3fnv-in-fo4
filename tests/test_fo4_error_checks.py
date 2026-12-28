@@ -55,13 +55,13 @@ def test_enable_and_disable_on_an_enable_child_do_nothing(monkeypatch, tmp_path)
 def test_a_3d_sound_plays_only_at_a_loaded_source(monkeypatch, tmp_path):
     """PlaySound3D waits on its source's 3D: FO3 played nothing unloaded."""
     out = converted(monkeypatch, tmp_path, '  Marker.PlaySound3D Boom')
-    assert 'If Marker.Is3DLoaded()' in out and 'Boom.Play(Marker)' in out
+    assert 'If TES4Polyfill.Has3D(Marker)' in out and 'Boom.Play(Marker)' in out
 
 
 def test_a_bare_3d_sound_in_a_quest_script_has_no_guard(monkeypatch, tmp_path):
-    """A quest has no 3D: a bare PlaySound3D (played at None) keeps no Is3DLoaded."""
+    """A quest has no 3D: a bare PlaySound3D (played at None) keeps no guard."""
     out = converted(monkeypatch, tmp_path, '  PlaySound3D Boom')
-    assert 'Boom.Play(None)' in out and 'Is3DLoaded' not in out
+    assert 'Boom.Play(None)' in out and 'Has3D' not in out
 
 
 def test_a_fallout_quest_without_objectives_displays_none(monkeypatch, tmp_path):
