@@ -248,6 +248,23 @@ def test_a_flying_copy_shows_fnvs_model_lights_and_impact_force():
     assert struct.unpack_from('<f', proj[b'DNAM'], C.IMPACT_AT) == (2.0,)
 
 
+def test_a_beam_that_explodes_in_fnv_explodes_on_a_stand_in_without_a_blast():
+    """Liberty Prime's laser: the flag and a copy of BULLET_BLAST with FNV's radius; without FNV's flag, or on a
+    stand-in naming a blast it does not set off, nothing changes.
+    See: docs/fork/fo4_pipeline.md#exploding-beams
+    """
+    laser = {'FormID': '00000002', 'EditorID': 'L', 'DATA.Flags': '10', 'DATA.Explosion': '00000040'}
+    for named, flags, blast in ((0, '10', 0x800), (0, '8', 0), (0x21, '10', 0x21)):
+        written = {}
+        copies = _copies([], written)
+        copies.vanilla[0x10][2] = (b'DNAM', _stand_in(0x8, named) + bytes(64))
+        copies.vanilla[C.BULLET_BLAST] = copies.vanilla.pop(0x20)
+        copies.copy(0x10, {**laser, 'DATA.Flags': flags})
+        dnam = written['PROJ'][b'DNAM']
+        assert struct.unpack_from('<I', dnam, C.EXPLOSION_AT) == (blast,)
+        assert bool(struct.unpack_from('<H', dnam)[0] & C.EXPLODES) == ('EXPL' in written) == (blast == 0x800)
+
+
 def test_a_bullet_and_a_flamer_keep_fo4s_model(monkeypatch):
     """A beam stand-in shows FNV's mesh only for FNV's own beam, its end named; a flame stand-in never."""
     copies = _copies([])

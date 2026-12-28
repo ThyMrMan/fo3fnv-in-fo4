@@ -2,8 +2,8 @@
 
 Each FNV projectile flies its stand-in (spike.projectiles) as a copy: its range FNV's; its speed and gravity
 FNV's when the stand-in flies (Missile or Lobber; FO4's bullets and lasers are hitscan beams, where speed means
-nothing); its explosion, when both the stand-in explodes and FNV's projectile has one, a copy of the stand-in's
-with FNV's damage, force and radius (FNV's one radius as the outer, the inner scaled with it). A copy shows FNV's
+nothing); its explosion, when FNV's projectile has one, a copy of the stand-in's (BULLET_BLAST for a beam or bullet
+without one) with FNV's damage, force and radius (FNV's one radius as the outer, the inner 0). A copy shows FNV's
 model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights and impact force; an explosion FNV's
 model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
 weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer, else the table's for one FNV sets off another
@@ -37,6 +37,8 @@ LIGHT_AT, FLASH_LIGHT_AT, IMPACT_AT = 16, 20, 48
 SOURCE_AT = 60
 #: PROJ flags Explosion and Alt. Trigger (the same bits in FNV and FO4); the types that fly (Missile, Lobber, Arrow).
 EXPLODES, ALT_TRIGGER, FLYING = 0x2, 0x4, (1, 2, 0x40)
+#: Fallout4.esm's ExplosiveProjectileExplosion (its exploding bullets'), copied where the stand-in sets off none.
+BULLET_BLAST = 0x1B5EDC
 #: The Beam type, the same in both games.
 BEAM = 4
 #: PROJ flags an inert thrown copy takes from FNV's (the same bits): Muzzle Flash, Can Be Picked Up, Pins Limbs.
@@ -189,8 +191,7 @@ class ProjectileCopies:
         if cache_key not in self.made:
             dnam = bytearray(flight(found[b'DNAM'], rec, speed_scale if scaled else 1.0))
             dnam = bytearray(thrown(dnam, rec, self.fuses)) if is_thrown else dnam
-            explosion = self._explosion(struct.unpack_from('<I', dnam, EXPLOSION_AT)[0], rec, dnam)
-            struct.pack_into('<I', dnam, EXPLOSION_AT, explosion)
+            self._explode(dnam, rec)
             if source and len(dnam) >= SOURCE_AT + 4:
                 struct.pack_into('<I', dnam, SOURCE_AT, source)
             form_key = f'{fnv:08X} x{speed_scale:g}' if scaled else fnv
@@ -205,11 +206,19 @@ class ProjectileCopies:
             self.builder.counts['PROJ (stand-in copy)'] += 1
         return self.made[cache_key]
 
-    def _explosion(self, stand_in: int, rec: dict, dnam: bytes) -> int:
-        """The copy's explosion: explosion() when both explode, else `stand_in`."""
-        fnv = int(rec.get('DATA.Explosion') or '0', 16)
-        exploding = struct.unpack_from('<H', dnam, FLAGS_AT)[0] & EXPLODES
-        return self.explosion(stand_in, fnv) if exploding else stand_in
+    def _explode(self, dnam: bytearray, rec: dict) -> None:
+        """Give PROJ DNAM `dnam` FNV PROJ `rec`'s explosion(): on the stand-in's when it explodes, on BULLET_BLAST
+        (and the flag) when it names none and FNV's explodes; else unchanged.
+        See: docs/fork/fo4_pipeline.md#exploding-beams
+        """
+        fnv, own = int(rec.get('DATA.Explosion') or '0', 16), struct.unpack_from('<I', dnam, EXPLOSION_AT)[0]
+        flags = struct.unpack_from('<H', dnam, FLAGS_AT)[0]
+        if not own and fnv in self.explosions and int(rec.get('DATA.Flags') or 0) & EXPLODES:
+            own, flags = BULLET_BLAST, flags | EXPLODES
+            self.builder.counts['PROJ copies given an explosion'] += 1
+        if flags & EXPLODES:
+            struct.pack_into('<H', dnam, FLAGS_AT, flags)
+            struct.pack_into('<I', dnam, EXPLOSION_AT, self.explosion(own, fnv))
 
     def explosion(self, stand_in: int, fnv: int) -> int:
         """The copy of Fallout4.esm explosion `stand_in` with FNV explosion `fnv`'s numbers, enchantment, model,
