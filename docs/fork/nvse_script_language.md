@@ -246,6 +246,17 @@ is all JIP LN's does in FNV (0x60CAF0). The earlier `FailQuest` failed every
 objective and stopped the quest without marking it failed, so the quest did not
 read as completed or failed afterwards. Not yet played.
 
+## <a id="teammates"></a>GetTeammates and GetPlayerTeammateCount
+
+FNV keeps a list of the player's teammates, one told to wait included. Fallout
+4's `Game.GetPlayerFollowers()` holds only those following now, and others a
+package treats as followers. The companion wheel already follows each
+teammate as `SetPlayerTeammate` makes or drops it
+(`F3NV_CompanionWheel.Following`), so `TES4Polyfill.Teammates` takes that list,
+or the game's before the wheel has one, and keeps who still is a teammate.
+Nuclear Sunset calls `GetTeammates` 30 times and `GetPlayerTeammateCount` 7;
+Zion Trail's warning about bringing companions was `If false`. Not yet played.
+
 ## <a id="script-helpers"></a>Helpers a script carries
 
 A conversion that needs state of the script's own calls a helper function
