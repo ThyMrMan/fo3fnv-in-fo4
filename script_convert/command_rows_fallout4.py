@@ -299,6 +299,12 @@ _EXTENDER = {
     'dispatchevent': Cmd('TES4Polyfill.DispatchEvent({a0}, None)', flags='bare_bool cmp_bool'),
     'dispatcheventalt': Cmd('TES4Polyfill.DispatchEvent({a0}, None)', flags='bare_bool cmp_bool'),
     'getactivemenumode': Cmd('TES4Polyfill.ActiveMenuMode()', flags='zero_arg'),
+    #: See: docs/fork/nvse_script_language.md#small-commands
+    'isincombatwith': Cmd('TES4Polyfill.InCombatWith({ref}, {a0})', ACTOR, flags='actor_only bare_bool cmp_bool', max_args=1),
+    'getdistance2d': Cmd('TES4Polyfill.Distance2D({ref}, {a0})', OBJREF, max_args=1),
+    'dismemberlimb': Cmd('TES4Polyfill.DismemberLimb({ref}, {i0}, {b1})', ACTOR, flags='actor_only',
+                         defaults={1: '0'}, max_args=2),
+    'getgamedayspassed': Cmd('GameDaysPassed.GetValue()', self_type=('GameDaysPassed', 'GlobalVariable'), max_args=0),
     'sethardcorestagethreshold': Cmd(f'{_HARDCORE[0]}.SetStageThreshold("{{s0}}", {{f1}})', self_type=_HARDCORE, max_args=2),
     'getperkflag': Cmd('F3NV_Extender.GetPerkTrait({p0}, {c1})', types={0: 'Form'}, max_args=2),
     'setperkflag': Cmd('F3NV_Extender.SetPerkTrait({p0}, {c1}, {c2})', types={0: 'Form'}, max_args=3),
