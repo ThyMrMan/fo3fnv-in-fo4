@@ -3307,6 +3307,10 @@ per sex. Pre-War Casualwear was played first (2026-10-08), then the rest
   model (`MO2S`-`MO5S`, as vanilla's `HighSchoolJacketSwap`), the ARMO
   after its ground model (`MO2S`). 20 swaps; Pre-War Businesswear (dirty)
   has none, as in FNV.
+  A set whose normal map no export layer holds keeps the material's own
+  normal and specular maps, and the missing file is a counted source fault
+  (#599): The Long 15's `ALOutfitL15Dev` names `l15devshirtm_n.dds` and
+  ships only the woman's. Reading it for its mask ended the build.
 
 - **FNV:** an outfit is skinned to the Bip01 skeleton in its bind pose
   (`characters\_male\skeleton.nif`, both sexes), and holds the whole body

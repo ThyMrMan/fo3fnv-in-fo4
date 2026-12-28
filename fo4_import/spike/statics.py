@@ -232,7 +232,8 @@ def swap_material(export_dir: Path, model: str, node: str, texture: str, data_di
 
 def swapped_material(export_dir: Path, data_dir: Path, material: str, textures: tuple) -> str:
     """Material `material` (already in `data_dir`) showing FNV texture set `textures` (diffuse, normal or ''),
-    written with its textures beside it; its path (retextured(): named by its contents).
+    written with its textures beside it; its path (retextured(): named by its contents). A normal map no export
+    layer holds (a counted source fault) leaves the material's own.
 
     The normal map's alpha becomes the specular map, at the glossiness of
     the material's own map, as convert_static does; without a mask in it
@@ -246,8 +247,9 @@ def swapped_material(export_dir: Path, data_dir: Path, material: str, textures: 
     mat['textures']['diffuse'] = fo4_texture(diffuse).replace('\\', '/')
     copy_texture(export_dir, data_dir, diffuse)
     if normal:
-        mat['textures']['normal'] = fo4_texture(normal).replace('\\', '/')
         copy_texture(export_dir, data_dir, normal)
+    if normal and export_file(export_dir, normal.replace('\\', '/')).is_file():
+        mat['textures']['normal'] = fo4_texture(normal).replace('\\', '/')
         _swapped_spec(export_dir, data_dir, mat, normal)
     new = retextured(material, own, mat)
     if new != material:
