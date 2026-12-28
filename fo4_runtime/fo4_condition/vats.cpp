@@ -85,13 +85,18 @@ float Value(TESObjectREFR *ref, ActorValueInfo *av) {
     return ref && av ? ref->actorValueOwner.GetValue(av) : 0.0f;
 }
 
+// Whether `target` is a cloaked actor and the player does not see cloaks; false until SetVatsRules.
+bool HiddenFromPlayer(StaticFunctionTag *, TESObjectREFR *target) {
+    return target && target->formType == kFormType_ACHR && Value(target, g_cloak.load()) > 0.0f &&
+           Value(*g_player, g_sees.load()) <= 0.0f;
+}
+
 // `chance` against `target` by FNV's rule: times the cloak multiplier while the target is cloaked and the player
 // does not see cloaks, then capped; as is until SetVatsRules.
 float Ruled(float chance, TESObjectREFR *target) {
     float cap = g_cap.load();
     if (cap < 0.0f) return chance;
-    bool cloaked = target && target->formType == kFormType_ACHR && Value(target, g_cloak.load()) > 0.0f;
-    if (cloaked && Value(*g_player, g_sees.load()) <= 0.0f) chance *= g_stealth.load();
+    if (HiddenFromPlayer(nullptr, target)) chance *= g_stealth.load();
     return chance < cap ? chance : cap;
 }
 
@@ -202,6 +207,8 @@ void RegisterVats(VirtualMachine *vm) {
         "SetVatsRules", COMBAT_SCRIPT, SetVatsRules, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, TESObjectREFR *, bool>(
         "SetVATSTarget", COMBAT_SCRIPT, SetVATSTarget, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, TESObjectREFR *>(
+        "HiddenFromPlayer", COMBAT_SCRIPT, HiddenFromPlayer, vm));
 }
 
 }  // namespace condition

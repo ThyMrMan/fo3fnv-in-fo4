@@ -123,6 +123,7 @@ bool Register(VirtualMachine *vm) {
     RegisterInput(vm);
     RegisterCrosshair(vm);
     RegisterCellRefs(vm);
+    RegisterCompass(vm);
     RegisterTexts(vm);
     RegisterQuestItems(vm);
     RegisterAuxVars(vm);

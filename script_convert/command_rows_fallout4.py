@@ -18,6 +18,8 @@ SendAssaultAlarm records its crime and StopCombatAlarmOnActor ends the player's 
 See: docs/fork/fo4_spikes.md#spike-3-target
 """
 
+import re
+
 from script_convert.command_rows import ACTOR, AV, COMMAND_ROWS, MAP, OBJREF, RAW, Cmd
 from script_convert.constants_falloutnv import ENEMY_LIST
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
@@ -126,6 +128,10 @@ _EXTENDER = {
     'getaltcontrol': Cmd('F3NV_Extender.ControlKey({c0}, True)', defaults={0: '-1'}, max_args=1),
     **dict.fromkeys(('getcrosshairref', 'getcrosshairreference'),
                     Cmd('F3NV_Extender.CrosshairRef()', max_args=0)),
+    'iscompasshostile': Cmd('F3NV_Extender.CompassHostile({ref})', OBJREF, flags='zero_arg bare_bool cmp_bool'),
+    'isactorinvisibletoplayer': Cmd('F3NV_Combat.HiddenFromPlayer({ref})', OBJREF,
+                                    flags='zero_arg bare_bool cmp_bool'),
+    'getcustommapmarker': Cmd('F3NV_Extender.CustomMapMarker()', max_args=0),
     'objectunderreticle': Cmd('F3NV_Extender.RefInSight({f0}, {f1})', defaults={0: '0.0', 1: '0.0'}, max_args=2),
     'scriptwait': Cmd('Utility.Wait(({f0}) / 60.0)'),
     'movetoeditorposition': Cmd('{ref}.MoveToMyEditorLocation()', OBJREF, max_args=0),
@@ -429,6 +435,10 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
 }.items()}
 
 
+#: A row that is one call and nothing else: `X.Name({ref}, {a0})`.
+_WHOLE_CALL_RE = re.compile(r'(?:[\w{}]+\.)*(\w+)\([^()]*\)')
+
+
 def _flagged(flag: str) -> frozenset:
     """Commands whose Fallout 4 row carries `flag`."""
     return frozenset(name for name, row in COMMAND_ROWS.items() if flag in getattr(FALLOUT4_ROWS.get(row), 'flags', ()))
@@ -438,5 +448,8 @@ def _flagged(flag: str) -> frozenset:
 #: See: docs/fork/fo4_pipeline.md#caprica-temp-alias
 COMPARISON_BOOL = _flagged('cmp_bool')
 BOOL_VALUED = COMPARISON_BOOL | _flagged('bare_bool')
+#: The Papyrus calls those rows write, in lower case: each answers with a Bool.
+BOOL_CALLS = frozenset(match.group(1).lower() for name in BOOL_VALUED
+                       if (match := _WHOLE_CALL_RE.fullmatch(FALLOUT4_ROWS[COMMAND_ROWS[name]].emit)))
 #: Commands a Fallout 4 row answers with a number (GetLocked's 0/1/2), whatever Skyrim's row says.
 NUMBER_VALUED = _flagged('number')

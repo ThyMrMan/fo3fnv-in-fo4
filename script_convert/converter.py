@@ -851,12 +851,8 @@ class ScriptConverter:
             return f'{target} = {self._cast(value, "Actor")}'
 
         if want and got and want != got:
-            # A Float expression assigned to an Int variable: TES4 truncated,
-            # Papyrus refuses to compile.  The cast is what TES4 meant.
-            if want == 'Int' and got in ('Float', 'Bool'):
-                # TES4 stored a test's answer in a `short`; Papyrus will not
-                # put a Bool (or a Float) in an Int without the cast.
-                return f'{target} = {self._cast(value, "Int")}'
+            if want == 'Int' and got == 'Float' or want in ('Int', 'Float') and got == 'Bool':
+                return f'{target} = {self._cast(value, want)}'
             # Int -> Float needs NOTHING: Papyrus converts freely UP, and the
             # cast only differs from HEAD's output while changing no meaning.
             if want == 'Float' and got == 'Int':
@@ -1964,7 +1960,7 @@ class ScriptConverter:
             return canon
         if is_generated_script_type(cur):
             return script_as_actor(canon)
-        return f'({canon} as Actor)' if self.sc.var_types.get(low) == 'ObjectReference' else canon
+        return f'({canon} as Actor)' if self.sc.var_types.get(low) in ('ObjectReference', 'Form') else canon
 
     def _placed_object(self, name: str) -> bool:
         """Whether `name` names a placed non-actor (REFR): no call makes it an Actor."""
@@ -2427,7 +2423,7 @@ def _call_return_type(value: str) -> str:
     per-name sets asked it.
     """
     name = _outermost_call(value)
-    return RETURN_TYPES.get(name, '') if name else ''
+    return RETURN_TYPES.get(name, 'Bool' if name in _fo4_rows.BOOL_CALLS else '') if name else ''
 
 
 def _outermost_call(value: str) -> str:

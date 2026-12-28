@@ -509,6 +509,17 @@ Fallout 4 lets the player activate things from its own distance, so a reference
 can come under the crosshair a little nearer or farther than in New Vegas. Not
 yet played.
 
+## <a id="compass"></a>The compass, cloaks and the map marker
+
+| Script | Fallout 4 ([#650](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/650)) |
+|---|---|
+| `IsCompassHostile` (JohnnyGuitar) | `F3NV_Extender.CompassHostile`: the test Fallout 4's own compass makes (`0xDA55C0`), at FO3/FNV's range |
+| `IsActorInvisibleToPlayer` (ShowOff) | `F3NV_Combat.HiddenFromPlayer`: cloaked, and the player has no Enhanced Sensors; the test V.A.T.S. makes |
+| `GetCustomMapMarker` (JohnnyGuitar) | `F3NV_Extender.CustomMapMarker`: the marker the player set, the player's `+0xBC4` |
+
+Fallout 4's compass shows only enemies in combat with the player. FNV's also
+shows those that would attack. Not yet played.
+
 ## <a id="get-refs"></a>GetRefs and GetRefsInCell
 
 `GetRefs <type> <depth> <taken> <distance> <angle> <base>` and

@@ -349,6 +349,9 @@ void ResetWaitPackages();
 // Redirect GetCompassRange (0xDA19F0 -> 0x9D0460) to FNV 3000/1500 (sneak) or FO3 3000/1500 (interior); false if not.
 bool HookCompass();
 
+// Register F3NV_Extender's natives CompassHostile and CustomMapMarker (docs/fork/nvse_script_language.md#compass).
+void RegisterCompass(VirtualMachine *vm);
+
 // ---- FO3/FNV deep-water holstering and NPC drowning (water.cpp; issue #36) ----
 
 // Holster drawn weapons on swim start (0xC6591E -> 0xCA5F90) and drown submerged converted NPCs at 0 breath
