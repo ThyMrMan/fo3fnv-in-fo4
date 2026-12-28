@@ -136,30 +136,39 @@ def motion_samples(motion, frames: int) -> list:
     return [(float(x), float(y), float(z), float(a)) for (x, y, z), a in zip(trans, yaw)]
 
 
-def patch_motion(path: Path, samples: list) -> None:
-    """Fill the clip's zero hkaDefaultAnimatedReferenceFrame samples with `samples`, in place."""
-    data = bytearray(path.read_bytes())
-    pf = packfile.read(bytes(data))
+def with_motion(clip: bytes, samples: list) -> bytes:
+    """Our `clip` with its zero hkaDefaultAnimatedReferenceFrame samples filled with `samples`."""
+    data, pf = bytearray(clip), packfile.read(clip, only=frozenset())
     rel = next(s for s, c in pf.virtual if c == 'hkaDefaultAnimatedReferenceFrame')
     member = next(m for m in pf.cl.members('hkaDefaultAnimatedReferenceFrame') if m.name == 'referenceFrameSamples')
     at = pf.local[rel + member.offset]
     count = struct.unpack_from('<i', data, pf.base + rel + member.offset + 8)[0]
     if count != len(samples):
-        raise ValueError(f'{path.name}: {count} samples, {len(samples)} frames')
+        raise ValueError(f'{count} samples, {len(samples)} frames')
     for i, s in enumerate(samples):
         struct.pack_into('<4f', data, pf.base + at + 16 * i, *s)
-    path.write_bytes(bytes(data))
+    return bytes(data)
 
 
-def travel_as(path: Path, vanilla: bytes) -> None:
-    """Give our clip at `path`, made over vanilla clip `vanilla`, that clip's root motion, by share of its length.
+def patch_motion(path: Path, samples: list) -> None:
+    """with_motion() of the clip at `path`, in place."""
+    path.write_bytes(with_motion(path.read_bytes(), samples))
+
+
+def traveling(clip: bytes, vanilla: bytes) -> bytes:
+    """Our `clip`, made over vanilla clip `vanilla`, with that clip's root motion, by share of its length.
     See: docs/fork/fo4_combat_feel.md#travel
     """
     theirs = np.array(root_motion(vanilla).samples, float)
     if len(theirs) < 2:
-        return
-    at = np.linspace(0.0, len(theirs) - 1, fo4_animation_header(path.read_bytes()).num_frames)
-    patch_motion(path, np.stack([np.interp(at, range(len(theirs)), way) for way in theirs.T], axis=1).tolist())
+        return clip
+    at = np.linspace(0.0, len(theirs) - 1, fo4_animation_header(clip).num_frames)
+    return with_motion(clip, np.stack([np.interp(at, range(len(theirs)), way) for way in theirs.T], axis=1).tolist())
+
+
+def travel_as(path: Path, vanilla: bytes) -> None:
+    """traveling() of the clip at `path`, in place."""
+    path.write_bytes(traveling(path.read_bytes(), vanilla))
 
 
 def base_of(role: str, clips) -> str:

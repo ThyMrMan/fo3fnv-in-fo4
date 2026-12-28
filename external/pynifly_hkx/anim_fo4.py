@@ -1774,15 +1774,13 @@ def _build_anim_data_section(anim: AnimationData, name_offs: Dict[str, int]) -> 
 
 
 def write_fo4_animation(filepath: str, anim: AnimationData) -> None:
-    """Write an AnimationData to a FO4 HKX binary file.
+    """fo4_animation_bytes(`anim`) written to `filepath`."""
+    with open(filepath, 'wb') as f:
+        f.write(fo4_animation_bytes(anim))
 
-    Parameters
-    ----------
-    filepath : str
-        Output path for the .hkx file.
-    anim : AnimationData
-        Must have tracks, duration, num_frames, frame_duration populated.
-    """
+
+def fo4_animation_bytes(anim: AnimationData) -> bytes:
+    """`anim` (its tracks, duration, num_frames and frame_duration filled) as a FO4 HKX binary file."""
     if not anim.frame_duration:
         anim.frame_duration = anim.duration / max(1, anim.num_frames - 1) if anim.num_frames > 1 else 1.0 / 30.0
     anim.num_blocks, anim.block_duration = block_layout(anim.num_frames, anim.max_frames_per_block or 256,
@@ -1826,10 +1824,7 @@ def write_fo4_animation(filepath: str, anim: AnimationData) -> None:
                                   local_fix_abs, global_fix_abs,
                                   virt_fix_abs, data_end)
 
-    result = hdr + shdr0 + shdr1 + shdr2 + cn_data + data_section
-
-    with open(filepath, 'wb') as f:
-        f.write(result)
+    return hdr + shdr0 + shdr1 + shdr2 + cn_data + data_section
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

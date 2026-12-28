@@ -28,23 +28,17 @@ def _bone_track(tr, n_frames, ref) -> TrackData:
 
     Rotations arrive as w,x,y,z and are emitted as pynifly's x,y,z,w.
     """
+    def channel(name: str, rest, order: tuple) -> list:
+        """tr's `name` over the frames, else `rest` at each, its columns in `order`."""
+        own = None if tr is None else getattr(tr, name)
+        if own is None:
+            row = [float(rest[k]) for k in order]
+            return [row.copy() for _ in range(n_frames)]
+        return np.asarray(own[:n_frames], float).reshape(n_frames, -1)[:, order].tolist()
+
     ref_t, ref_q_wxyz, ref_s = ref
-    td = TrackData()
-    for f in range(n_frames):
-        t = tr.translations[f] if tr is not None and \
-            tr.translations is not None else ref_t
-        td.translations.append([float(t[0]), float(t[1]), float(t[2])])
-
-        if tr is not None and tr.rotations is not None:
-            w, x, y, z = tr.rotations[f]
-        else:
-            w, x, y, z = ref_q_wxyz
-        td.rotations.append([float(x), float(y), float(z), float(w)])
-
-        s = float(tr.scales[f]) if tr is not None and \
-            tr.scales is not None else float(ref_s)
-        td.scales.append([s, s, s])
-    return td
+    return TrackData(channel('translations', ref_t, (0, 1, 2)), channel('rotations', ref_q_wxyz, (1, 2, 3, 0)),
+                     channel('scales', (ref_s,), (0, 0, 0)))
 
 
 def _merged_tracks(clip: DecodedClip, bone_names: list) -> dict:

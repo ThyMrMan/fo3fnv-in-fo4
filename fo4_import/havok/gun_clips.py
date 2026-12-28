@@ -59,30 +59,34 @@ See: docs/fork/fo4_spikes.md#spike-4-gun-clips
 """
 
 import collections
+import functools
 import hashlib
 import json
 import math
 import pickle
 import struct
+import sys
 import zlib
 from dataclasses import dataclass, field, replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 
-from asset_convert.havok.clip_retarget import (Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat, retarget_clip,
-                                               two_bone, world_positions)
+from asset_convert.havok.clip_retarget import (Skeleton, clip_worlds, compose, quat_wxyz_to_mat, retarget_clip, two_bone,
+                                               world_positions)
 from asset_convert.havok.gun_vocabulary_falloutnv import (ANIM_TYPE_CLASS, ATTACK_ACTIONS, ATTACK_ANIMS,
                                                        FIRST_PERSON_ARMS, FNV_AUTOMATIC, RELOAD_LETTERS)
 from asset_convert.havok.hkx_anim import clip_to_animation_data, held_to, loop_clip, slice_clip
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from asset_convert.havok.pose_arrays import (composed, dots, each, lengths, mats_to_quats, one_side, quats_to_mats,
+                                             slerps)
 from fo4_import.havok.kf_cache import gun_clip
 from fo4_import.nif import fnv_file
-from external.pynifly_hkx.anim_fo4 import fo4_animation_header, parse_fo4_skeleton, write_fo4_animation
+from external.pynifly_hkx.anim_fo4 import fo4_animation_bytes, fo4_animation_header, parse_fo4_skeleton
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import staging_root
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.havok.gun_blend import carry_weight, slerp, toward
+from fo4_import.havok.gun_blend import carry_weight, toward
 from fo4_import.havok.gun_layers import SCOPE_WOBBLE, SWAY_CLIP, neutral_clip, sway_clip
 from fo4_import.havok.gun_spin import CHARGES, part, spun
 from fo4_import.havok.gun_third import (ASSEMBLY, IK_LEFT, INJURED, LEFT_HAND, PAIRED, RELAXED, SLAVES, SNEAKS, STEPS,
@@ -94,7 +98,7 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.gun import SIGHTING, bone_for, part_bone, spare_bones
 from fo4_import.pipeline.elric_cache import write_new, write_stored
 from fo4_import.pipeline.work_cache import lookup_versioned, store_bytes, store_versioned, stored_bytes
-from fo4_import.rig.assets import travel_as
+from fo4_import.rig.assets import traveling
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 ANIMATIONS = 'Fallout4 - Animations.ba2'
@@ -223,6 +227,12 @@ def file_id(folders, graph: str) -> int:
     return crc('|'.join(folders)) << 32 | crc(graph)
 
 
+@functools.lru_cache(maxsize=1 << 16)
+def clip_stem(path: str) -> str:
+    """The clip name, lower case, of an animation's `path`."""
+    return path.rsplit('\\', 1)[-1].lower()[:-4]
+
+
 def with_folder(folders: list, ours: str) -> list:
     """`folders` with `ours` before the first folder that is not a paired one."""
     at = next((i for i, f in enumerate(folders) if not f.lower().endswith('\\paired')), len(folders))
@@ -321,13 +331,10 @@ def _matrix(rotation_wxyz, translation) -> np.ndarray:
     return compose(translation, quat_wxyz_to_mat(rotation_wxyz))
 
 
-def _track(name: str, mats: list, scales: 'np.ndarray | None' = None) -> BoneTrack:
-    """A BoneTrack of per-frame row-vector local matrices, its quaternions kept on one hemisphere, `scales` its own."""
-    q = np.array([mat_to_quat_wxyz(m[:3, :3] / np.linalg.norm(m[0, :3])) for m in mats])
-    for k in range(1, len(q)):
-        if np.dot(q[k], q[k - 1]) < 0:
-            q[k] = -q[k]
-    return BoneTrack(bone=name, rotations=q, translations=np.array([m[3, :3] for m in mats]), scales=scales)
+def _track(name: str, mats: np.ndarray, scales: 'np.ndarray | None' = None) -> BoneTrack:
+    """A BoneTrack of per-frame row-vector local matrices, `scales` its own."""
+    turns = mats_to_quats(mats[:, :3, :3] / lengths(mats[:, 0, :3])[:, None, None])
+    return BoneTrack(bone=name, rotations=one_side(turns), translations=mats[:, 3, :3].copy(), scales=scales)
 
 
 def shown(clip, part: str) -> 'np.ndarray | None':
@@ -386,39 +393,38 @@ class Rig:
         """FO4's camera bone in the world at `frame` of retargeted clip `moved`."""
         return world_positions(moved, self.dst, frame)[self.dst.index[self.view.camera[1]]]
 
-    def fnv_gun(self, clip, frame: int) -> np.ndarray:
-        """FNV's gun in the world at `frame` of `clip`, camera shift added."""
-        out = world_positions(clip, self.src, frame)[self.src.index[FNV_WEAPON]].copy()
-        out[3, :3] += self.shift
+    def fnv_gun(self, clip, frames=slice(None)) -> np.ndarray:
+        """FNV's gun in the world at `frames` of `clip`, camera shift added."""
+        out = clip_worlds(clip, self.src, frames)[self.src.index[FNV_WEAPON]].copy()
+        out[:, 3, :3] += self.shift
         return out
 
 
-def hold(rig: Rig, moved, f: int, hand: np.ndarray, arm: tuple = RIGHT_ARM) -> np.ndarray:
-    """Frame `f` of retargeted clip `moved` (tracks changed in place) with `arm` (upper arm, forearm, hand) bent so
-    its hand is at world frame `hand` (row-vector 4x4), the elbow kept on its side; the posed worlds."""
+def hold(rig: Rig, moved, hands: np.ndarray, arm: tuple = RIGHT_ARM, frames=slice(None)) -> np.ndarray:
+    """Retargeted clip `moved` (tracks changed in place) with `arm` (upper arm, forearm, hand) bent at `frames` so
+    its hand is at world frames `hands` (a row-vector 4x4 each), the elbow kept on its side; the posed worlds."""
     dst = rig.dst
-    world = world_positions(moved, dst, f)
+    world = clip_worlds(moved, dst, frames)
     chain = [dst.index[n] for n in arm]
-    fixes = two_bone(world, chain, hand[3, :3], world[chain[1]][3, :3] - world[chain[0]][3, :3])
-    tracks = {t.bone: t for t in moved.tracks}
-    new = world.copy()
+    shoulder, elbow = (world[i][:, 3, :3] for i in chain[:2])
+    fixes = two_bone(world, chain, hands[:, 3, :3], elbow - shoulder)
+    tracks, new = {t.bone: t for t in moved.tracks}, world.copy()
     for di, p in enumerate(dst.parents):
-        local = world[di] if p < 0 else world[di] @ np.linalg.inv(world[p])
-        posed = local if p < 0 else local @ new[p]
+        if p < 0:
+            continue
+        new[di] = world[di] @ np.linalg.inv(world[p]) @ new[p]
         owner = _arm_segment(dst, chain, di)
         if dst.names[di] in tracks and owner is not None:
-            rot = hand[:3, :3] if di == chain[2] else world[di][:3, :3] @ fixes[owner]
-            posed = compose(posed[3, :3], rot)
-            local_rot = rot @ np.linalg.inv(new[p][:3, :3])
-            tracks[dst.names[di]].rotations[f] = mat_to_quat_wxyz(local_rot)
-        new[di] = posed
+            rot = hands[:, :3, :3] if di == chain[2] else world[di][:, :3, :3] @ fixes[owner]
+            new[di] = composed(new[di][:, 3, :3], rot)
+            tracks[dst.names[di]].rotations[frames] = mats_to_quats(rot @ np.linalg.inv(new[p][:, :3, :3]))
     return new
 
 
-def _roll(local: np.ndarray, rest: np.ndarray) -> float:
-    """Radians `local` rolls its bone about the parent's +X from `rest`."""
-    cur, ref = local[1, 1:], rest[1, 1:]
-    return math.atan2(ref[0] * cur[1] - ref[1] * cur[0], float(np.dot(ref, cur)))
+def _rolls(local: np.ndarray, rest: np.ndarray) -> np.ndarray:
+    """Radians each of `local` rolls its bone about the parent's +X from `rest`."""
+    cur, ref = local[:, 1, 1:], rest[1, 1:]
+    return each(math.atan2, ref[0] * cur[:, 1] - ref[1] * cur[:, 0], dots(ref, cur))
 
 
 def share_twist(rig: Rig, moved) -> None:
@@ -433,16 +439,13 @@ def share_twist(rig: Rig, moved) -> None:
             continue
         rest = {b: dst.local[dst.index[b]][:3, :3] for b in (hand, *twists)}
         under = rest[twists[1]] @ rest[twists[0]]
-        out = {b: np.empty((len(moved.times), 4)) for b in twists}
-        for f, q in enumerate(tracks[hand].rotations):
-            local = quat_wxyz_to_mat(q)
-            half = _roll(local, rest[hand]) / 6
-            turn = quat_wxyz_to_mat((math.cos(half), math.sin(half), 0.0, 0.0))
-            turned = {b: turn @ rest[b] for b in twists}
-            tracks[hand].rotations[f] = mat_to_quat_wxyz(local @ under @ np.linalg.inv(turned[twists[1]] @ turned[twists[0]]))
-            for b in twists:
-                out[b][f] = mat_to_quat_wxyz(turned[b])
-        moved.tracks += [BoneTrack(bone=b, rotations=out[b], translations=None) for b in twists]
+        local = quats_to_mats(tracks[hand].rotations)
+        half = _rolls(local, rest[hand]) / 6
+        zero = np.zeros(len(half))
+        turn = quats_to_mats(np.stack([each(math.cos, half), each(math.sin, half), zero, zero], axis=1))
+        turned = [turn @ rest[b] for b in twists]
+        tracks[hand].rotations[:] = mats_to_quats(local @ under @ np.linalg.inv(turned[1] @ turned[0]))
+        moved.tracks += [BoneTrack(bone=b, rotations=mats_to_quats(t), translations=None) for b, t in zip(twists, turned)]
 
 
 def fill_from(moved, anim, rig: Rig) -> None:
@@ -498,7 +501,7 @@ def curl_left(moved, curl: dict, weights: np.ndarray) -> None:
     """Left fingers turned `weights` (per frame) to `curl` ({bone: wxyz})."""
     for t in moved.tracks:
         if t.bone in curl and t.rotations is not None:
-            t.rotations = np.array([slerp(np.asarray(q, float), curl[t.bone], w) for q, w in zip(t.rotations, weights)])
+            t.rotations = slerps(t.rotations, curl[t.bone], weights)
 
 
 def finish(rig: Rig, gun: 'Gun', clip, moved, held: np.ndarray, vanilla, grip: tuple) -> None:
@@ -552,9 +555,9 @@ def onto(ours: np.ndarray, finger: np.ndarray, gap: 'float | None') -> 'np.ndarr
 
 
 def moved_by(frame: np.ndarray, move: 'np.ndarray | None') -> np.ndarray:
-    """A copy of row-vector `frame` moved by `move` (None: not)."""
+    """A copy of row-vector `frame` (or a stack) moved by `move`, if any."""
     out = frame.copy()
-    out[3, :3] += 0.0 if move is None else move
+    out[..., 3, :3] += 0.0 if move is None else move
     return out
 
 
@@ -579,7 +582,7 @@ def centered(rig: Rig, gun: 'Gun', clip, moved) -> 'np.ndarray | None':
     """
     if rig.view.camera is None or SIGHTING not in gun.frames:
         return None
-    eye = gun.frames[SIGHTING] @ rig.fnv_gun(clip, 0) @ np.linalg.inv(rig.camera(moved, 0))
+    eye = gun.frames[SIGHTING] @ rig.fnv_gun(clip, [0])[0] @ np.linalg.inv(rig.camera(moved, 0))
     out = np.eye(4)
     out[3, 0] = -eye[3, 0]
     return out
@@ -719,20 +722,25 @@ def left_targets(rig: Rig, moved, vanilla: 'tuple | None') -> 'tuple | None':
     return None if np.linalg.norm(move[3, :3]) < SAME_HOLD and turn < SAME_TURN else (vanilla[0], ours)
 
 
-def as_decoded(anim, names: list) -> 'DecodedClip | None':
-    """Vanilla clip `anim` (anim_fo4: a track per bone of `names`, x y z w) as a DecodedClip; None unless every
-    animated track has the same frame count and full_tracks."""
+def whole_frames(anim, names: list) -> int:
+    """The frames of vanilla clip `anim` (anim_fo4: a track per bone of `names`) when every animated track has the
+    same count and full_tracks; else 0."""
     if anim is None or not full_tracks(anim, names):
-        return None
-    lengths = {len(t.rotations) for t in anim.tracks if t.rotations} | \
-        {len(t.translations) for t in anim.tracks if t.rotations}
-    if len(lengths) != 1:
+        return 0
+    counts = {len(channel) for t in anim.tracks if t.rotations for channel in (t.rotations, t.translations)}
+    return counts.pop() if len(counts) == 1 else 0
+
+
+def as_decoded(anim, names: list) -> 'DecodedClip | None':
+    """Vanilla clip `anim` (x y z w turns) as a DecodedClip; None without whole_frames."""
+    count = whole_frames(anim, names)
+    if not count:
         return None
     tracks = [BoneTrack(bone=b, rotations=np.array([(w, x, y, z) for x, y, z, w in t.rotations], float),
                         translations=np.asarray(t.translations, float))
               for b, t in zip(names, anim.tracks) if t.rotations]
     return DecodedClip(name='vanilla', duration=float(anim.duration), cycle_type=0, frequency=1.0,
-                       times=np.linspace(0.0, float(anim.duration), lengths.pop()), tracks=tracks)
+                       times=np.linspace(0.0, float(anim.duration), count), tracks=tracks)
 
 
 def carried_left(rig: Rig, clip, left: tuple) -> bool:
@@ -744,28 +752,25 @@ def carried_left(rig: Rig, clip, left: tuple) -> bool:
     vanilla, ours = left
     move = np.linalg.inv(vanilla) @ ours
     weapon, hand = rig.dst.index[WEAPON], rig.dst.index[LEFT_HAND]
-    moved = False
-    for f in range(len(clip.times)):
-        world = world_positions(clip, rig.dst, f)
-        held = world[hand] @ np.linalg.inv(world[weapon])
-        w = carry_weight(float(np.linalg.norm(held[3, :3] - vanilla[3, :3])))
-        if w > 0.0:
-            target = toward(held, held @ move, w) @ world[weapon]
-            if np.linalg.norm(hold(rig, clip, f, target, LEFT_ARM)[hand][3, :3] - target[3, :3]) > REACHED:
-                return False
-            moved = True
-    if moved:
-        continuous(clip)
-    return moved
+    world = clip_worlds(clip, rig.dst)
+    held = world[hand] @ np.linalg.inv(world[weapon])
+    share = carry_weight(lengths(held[:, 3, :3] - vanilla[3, :3]))
+    frames = np.flatnonzero(share > 0.0)
+    if not len(frames):
+        return False
+    held = held[frames]
+    target = toward(held, held @ move, share[frames]) @ world[weapon][frames]
+    if (lengths(hold(rig, clip, target, LEFT_ARM, frames)[hand][:, 3, :3] - target[:, 3, :3]) > REACHED).any():
+        return False
+    continuous(clip)
+    return True
 
 
 def continuous(clip) -> None:
-    """Each of `clip`'s rotation tracks kept on one quaternion hemisphere, frame to frame, in place."""
+    """one_side() of each of `clip`'s rotation tracks, in place."""
     for t in clip.tracks:
         if t.rotations is not None:
-            for k in range(1, len(t.rotations)):
-                if np.dot(t.rotations[k], t.rotations[k - 1]) < 0:
-                    t.rotations[k] = -t.rotations[k]
+            one_side(t.rotations)
 
 
 def _arm_segment(dst: Skeleton, chain: list, di: int) -> 'int | None':
@@ -832,15 +837,15 @@ class Gun:
                 parts[bone] = (receiver[bone], np.linalg.inv(frame), name)
         return cls(matrix, parts, frames)
 
-    def part_local(self, clip, name: str, frame: int) -> np.ndarray:
-        """FNV part `name`'s frame at `frame` of `clip` (its rest where the clip has no channel)."""
+    def part_locals(self, clip, name: str) -> np.ndarray:
+        """FNV part `name`'s frame at each frame of `clip` (its rest where the clip has no channel)."""
         rest = self.frames[name]
         track = next((t for t in clip.tracks if t.bone == name), None)
-        if track is None:
-            return rest
-        rot = quat_wxyz_to_mat(track.rotations[frame]) if track.rotations is not None else rest[:3, :3]
-        at = track.translations[frame] if track.translations is not None else rest[3, :3]
-        return compose(at, rot)
+        if track is None or (track.rotations is None and track.translations is None):
+            return np.stack([rest] * len(clip.times))
+        rot = quats_to_mats(track.rotations) if track.rotations is not None else rest[:3, :3]
+        return composed(track.translations if track.translations is not None else rest[3, :3], rot)
+
 
     def tracks(self, rig: Rig, src_clip, moved, held: np.ndarray, grip: np.ndarray, weights) -> list:
         """The Weapon, part and left-hand target tracks of a retargeted clip: the gun where FNV's is (camera
@@ -848,66 +853,66 @@ class Gun:
         bone's local in vanilla's hand: hold() bends the arm to it), its parts where FNV's clip moves them; the
         left hand as left_hand() puts it (`weights`: grip_weights per frame), the left target on it (in first
         person only unless the hand is always on `grip`)."""
-        left = rig.dst.index[LEFT_HAND]
-        aimed = grip is None or weights is None or weights.min() < 1.0 or rig.view.camera is None
-        out = {name: [] for name in (WEAPON, *([IK_LEFT] if aimed else []), *self.parts)}
-        for f in range(len(src_clip.times)):
-            placed = self.inverse @ rig.fnv_gun(src_clip, f)
-            on_gun = None
-            if self.anchor is not None:
-                camera = rig.camera(moved, f)
-                on_gun = world_positions(moved, rig.dst, f)[left] @ np.linalg.inv(placed)
-                placed = placed @ np.linalg.inv(camera) @ self.anchor @ camera
-            if rig.view.camera is None and weights is not None:
-                if grip is None:
-                    on_gun = world_positions(moved, rig.dst, f)[left] @ np.linalg.inv(placed)
-                to = moved_by(on_gun, self.reach) if grip is None else grip
-                placed = self.in_reach(rig, moved, f, placed, to, weights[f])
-            world = hold(rig, moved, f, np.linalg.inv(held) @ placed)
-            out[WEAPON].append(held)
-            world = self.left_hand(rig, moved, f, world, (placed, on_gun, grip, held), 0.0 if weights is None else weights[f])
-            if aimed:
-                out[IK_LEFT].append(world[left] @ np.linalg.inv(placed))
-            for bone, (rest, rest_inv, name) in self.parts.items():
-                out[bone].append(rest @ self.inverse @ rest_inv @ self.part_local(src_clip, name, f) @ self.matrix)
+        left, count = rig.dst.index[LEFT_HAND], len(src_clip.times)
+        placed, on_gun = self.inverse @ rig.fnv_gun(src_clip), None
+        if self.anchor is not None:
+            world = clip_worlds(moved, rig.dst)
+            camera, on_gun = world[rig.dst.index[rig.view.camera[1]]], world[left] @ np.linalg.inv(placed)
+            placed = placed @ np.linalg.inv(camera) @ self.anchor @ camera
+        if rig.view.camera is None and weights is not None:
+            if grip is None:
+                on_gun = clip_worlds(moved, rig.dst)[left] @ np.linalg.inv(placed)
+            to = moved_by(on_gun, self.reach) if grip is None else grip
+            placed = self.in_reach(rig, moved, placed, to, weights)
+        world = hold(rig, moved, np.linalg.inv(held) @ placed)
+        hand = self.left_hand(rig, moved, world, (placed, on_gun, grip, held), np.zeros(count) if weights is None else weights)
+        out = {WEAPON: np.stack([held] * count)}
+        if grip is None or weights is None or weights.min() < 1.0 or rig.view.camera is None:
+            out[IK_LEFT] = hand @ np.linalg.inv(placed)
+        for bone, (rest, rest_inv, name) in self.parts.items():
+            out[bone] = rest @ self.inverse @ rest_inv @ self.part_locals(src_clip, name) @ self.matrix
         return [_track(name, mats, shown(src_clip, self.parts[name][2]) if name in self.parts else None)
                 for name, mats in out.items()]
 
     @staticmethod
-    def in_reach(rig: Rig, moved, f: int, placed: np.ndarray, grip: np.ndarray, weight: float) -> np.ndarray:
-        """Gun frame `placed` moved `weight` of the way toward the left shoulder until the arm reaches left grip
+    def in_reach(rig: Rig, moved, placed: np.ndarray, grip: np.ndarray, weights: np.ndarray) -> np.ndarray:
+        """Gun frames `placed` moved `weights` of the way toward the left shoulder until the arm reaches left grip
         `grip` (FNV holds a pistol in one hand, at arm's length, and a heavy gun's side handle near it)."""
-        world = world_positions(moved, rig.dst, f)
-        shoulder, elbow, hand = (world[rig.dst.index[b]][3, :3] for b in LEFT_ARM)
-        length = REACH_SHARE * float(np.linalg.norm(elbow - shoulder) + np.linalg.norm(hand - elbow))
-        off = shoulder - (grip @ placed)[3, :3]
-        short = max(0.0, 1.0 - length / float(np.linalg.norm(off)))
+        world = clip_worlds(moved, rig.dst)
+        shoulder, elbow, hand = (world[rig.dst.index[b]][:, 3, :3] for b in LEFT_ARM)
+        length = REACH_SHARE * (lengths(elbow - shoulder) + lengths(hand - elbow))
+        off = shoulder - (grip @ placed)[:, 3, :3]
+        short = np.maximum(0.0, 1.0 - length / lengths(off))
         out = placed.copy()
-        out[3, :3] += weight * short * off
+        out[:, 3, :3] += (weights * short)[:, None] * off
         return out
 
-    def left_hand(self, rig: Rig, moved, f: int, world: list, hold_at: tuple, weight: float) -> list:
-        """Frame `f`'s worlds with the left arm bent to its target, `world` unchanged without one: `weight` of the
-        way onto vanilla's grip (hold_at: gun frame, FNV's left hand on the unmoved gun or None, grip, held), else
-        FNV's hand (on_gun, on the moved gun) moved `weight` of `reach`."""
+    def left_hand(self, rig: Rig, moved, world: np.ndarray, hold_at: tuple, weights: np.ndarray) -> np.ndarray:
+        """The left hand's worlds with its arm bent to its target, as in `world` in a frame without one: `weights`
+        of the way onto vanilla's grip (hold_at: gun frames, FNV's left hand on the unmoved gun or None, grip,
+        held), else FNV's hand (on_gun, on the moved gun) moved `weights` of `reach`."""
         placed, on_gun, grip, held = hold_at
-        left, hand = rig.dst.index[LEFT_HAND], rig.dst.index[HAND]
-        if weight > 0.0 and grip is not None:
-            return hold(rig, moved, f, toward(world[left], grip @ held @ world[hand], weight), LEFT_ARM)
-        reach = weight > 0.0 and self.reach is not None
-        if on_gun is None and not reach:
-            return world
-        target = (world[left] if on_gun is None else on_gun @ placed).copy()
-        if reach:
-            target[3, :3] += weight * (self.reach @ placed[:3, :3])
-        return hold(rig, moved, f, target, LEFT_ARM)
+        ours, on = world[rig.dst.index[LEFT_HAND]], np.flatnonzero(weights > 0.0)
+        target = (ours if on_gun is None else on_gun @ placed).copy()
+        if grip is not None:
+            gripped = grip @ held @ world[rig.dst.index[HAND]][on]
+            target[on] = toward(ours[on], gripped, weights[on])
+        elif self.reach is not None:
+            target[on, 3, :3] += weights[on, None] * (self.reach @ placed[on][:, :3, :3])
+        elif on_gun is None:
+            return ours
+        frames = np.arange(len(weights)) if on_gun is not None else on
+        out = ours.copy()
+        if len(frames):
+            out[frames] = hold(rig, moved, target[frames], LEFT_ARM, frames)[rig.dst.index[LEFT_HAND]]
+        return out
 
     def sight_lift(self, rig: Rig, src_clip, moved) -> 'float | None':
         """How far above FO4's camera FNV's eye point (##SightingNode) sits in the clip's first frame, along
         the camera's up; None without one."""
         if SIGHTING not in self.frames or not rig.view.camera:
             return None
-        eye = (self.frames[SIGHTING] @ rig.fnv_gun(src_clip, 0))[3, :3]
+        eye = (self.frames[SIGHTING] @ rig.fnv_gun(src_clip, [0])[0])[3, :3]
         camera = world_positions(moved, rig.dst, 0)[rig.dst.index[rig.view.camera[1]]]
         return float(np.dot(eye - camera[3, :3], camera[1, :3]))
 
@@ -935,7 +940,9 @@ class GunClips:
         self.player = next(r.form_id for r, _ in walk(fo4, b'KYWD') if first_sub(r.body, b'EDID') == PLAYER.encode() + b'\0')
         self.anim_text = {int(n[len(ANIM_TEXT):-4]): n for n in self.archives.names(ANIM_TEXT)
                           if n[len(ANIM_TEXT):-4].isdigit()}
-        self.rigs, self.added, self.headers, self.written = {}, [], {}, []
+        self.rigs, self.added, self.headers, self.lists = {}, [], {}, {}
+        #: The files _convert makes, {path under the data folder: bytes} (a path's case is no difference).
+        self.written = {}
         self.third = fo4_skeleton(self.archives.read(THIRD_SKELETON))[0]
         #: The clip file stamps (read_stamps, write_stored), read on first use.
         self.stamps = None
@@ -983,13 +990,15 @@ class GunClips:
     @staticmethod
     def clip_paths(files: list) -> dict:
         """{clip name, lower case: resolved path} of AnimTextData files."""
-        return {line.rsplit('\\', 1)[-1].lower()[:-4]: line for _, lines in files for line in lines[4:]}
+        return {clip_stem(line): line for _, lines in files for line in lines[4:]}
 
     def resolved(self, entry: dict) -> list:
         """The vanilla AnimTextData files (id, lines) of an entry's folder list."""
         high = crc('|'.join(entry['paths']))
-        return [(fid, self.archives.read(name).decode('cp1252').splitlines())
-                for fid, name in sorted(self.anim_text.items()) if fid >> 32 == high]
+        if high not in self.lists:
+            self.lists[high] = [(fid, [sys.intern(line) for line in self.archives.read(name).decode('cp1252').splitlines()])
+                                for fid, name in sorted(self.anim_text.items()) if fid >> 32 == high]
+        return self.lists[high]
 
     def _template_anim(self, resolved: dict, view: int = 1):
         """The first of the template's HELD_FROM[view] clips that reads (`resolved`: its clip paths); None without one."""
@@ -1059,20 +1068,24 @@ class GunClips:
         if found is None:
             made, added, files = self.recorded(args)
             keep(inputs, (made, added, files))
-            for rel, data in files.items():
-                write_new(self.data_dir / rel, data)
+            self.put(files)
             found = made, added
         made, added = found
         self.added += [owned(entry, own) for entry in added]
         return None if made is None else replace(made, replaces={kw: own[kw] for kw in made.replaces})
 
+    def put(self, files: dict) -> None:
+        """Write `files` ({path under the data folder: bytes})."""
+        for rel, data in files.items():
+            write_new(self.data_dir / rel, data)
+
     def recorded(self, args: tuple) -> tuple:
-        """(_convert(*args), the entries it adds, {data-folder path: bytes} of the files it writes); the entries
-        are left for convert() to add."""
-        start, self.written = len(self.added), []
+        """(_convert(*args), the entries it adds, {data-folder path: bytes} of the files it makes); convert() adds the
+        entries and writes the files (put)."""
+        start, self.written = len(self.added), {}
         made = self._convert(*args)
         added, self.added = self.added[start:], self.added[:start]
-        return made, added, {p.relative_to(self.data_dir).as_posix(): p.read_bytes() for p in dict.fromkeys(self.written)}
+        return made, added, {path.as_posix(): data for path, data in self.written.items()}
 
     def key(self, rec: dict, keywords: tuple, gun_path: Path, *shape) -> tuple:
         """What _convert reads beyond Fallout4.esm and the game's archives, no FormID among it: its cache key.
@@ -1113,7 +1126,7 @@ class GunClips:
                 ours = (folder, mine) if mine else None
                 continue
             paths = with_folder(entry['paths'], folder)
-            self.file_data(entry, paths, files, {name.lower(): folder for name in written[view.perspective]})
+            self.written.update(self.file_data(paths, files, {n.lower(): folder for n in written[view.perspective]}))
             self.added.append(aimed(dict(entry, paths=paths), replaces))
         made = {}
         self.added += [aimed(self._with_targets(gun, rec['EditorID'], e, made, ours), replaces) for e in self.entries
@@ -1158,7 +1171,7 @@ class GunClips:
             copied = gun_folder(edid, folder)
             paths += [copied, folder] if copied.lower() in carried else [folder]
         paths = with_folder(paths, ours[0]) if mine else paths
-        self.file_data(entry, paths, files, moved)
+        self.written.update(self.file_data(paths, files, moved))
         return dict(entry, paths=paths)
 
     def _posed(self, gun: Gun, edid: str, name: str, path: str, pose: str) -> 'str | None':
@@ -1192,7 +1205,7 @@ class GunClips:
         See: docs/fork/fo4_gun_animation.md#third-person-clips
         """
         rig, anim = self.rig(VIEWS[1]), self._third_anim(path)
-        if not gun.rules or anim is None or as_decoded(anim, rig.dst.names) is None:
+        if not gun.rules or not whole_frames(anim, rig.dst.names):
             return None
         moved = stride(self._stance(gun, gun.stances[name]), float(anim.duration))
         fill_from(moved, anim, rig)
@@ -1272,7 +1285,7 @@ class GunClips:
         gun.reach = left_reach(rig, gun, clip, gap)
         weights = grip_weights(clip_name, len(clip.times))
         finish(rig, gun, clip, moved, held, anim or template, (grip[0] if vanilla_left else None, weights, grip[1]))
-        if clip_name.startswith(ON_LEGS) and as_decoded(anim, rig.dst.names) is not None:
+        if clip_name.startswith(ON_LEGS) and whole_frames(anim, rig.dst.names):
             walk_legs(moved, anim, rig.dst)
             continuous(moved)
         keys = [] if clip_name.lower() in SLAVES else clip.text_keys
@@ -1305,35 +1318,30 @@ class GunClips:
             out[self._write_clip(folder, path, made).stem] = CARRIED
         return out
 
-    def file_data(self, entry: dict, paths: list, files: list, moved: dict, extra: 'dict | None' = None) -> None:
-        """Each of the template entry's AnimTextData files again under the id of its new folder list `paths`, each
-        clip in `moved` ({clip name, lower case: folder}) pointed at its folder; `extra` ({clip filename: folder})
-        appended when not already listed."""
-        high = crc('|'.join(paths))
-        out_dir = self.data_dir / 'Meshes' / 'AnimTextData' / 'AnimationFileData'
-        out_dir.mkdir(parents=True, exist_ok=True)
+    @staticmethod
+    def file_data(paths: list, files: list, moved: dict, extra: 'dict | None' = None) -> dict:
+        """{path under the data folder: bytes} of a template entry's AnimTextData `files` (resolved) again under the
+        id of its new folder list `paths`, each clip in `moved` ({clip name, lower case: folder}) pointed at its
+        folder; `extra` ({clip filename: folder}) appended when not already listed."""
+        high, out = crc('|'.join(paths)), {}
         for fid, lines in files:
             new_id = high << 32 | fid & 0xFFFFFFFF
-            items = [f'{moved[line.rsplit(chr(92), 1)[-1].lower()[:-4]]}\\{line.rsplit(chr(92), 1)[-1]}'
-                     if line.rsplit('\\', 1)[-1].lower()[:-4] in moved else line for line in lines[4:]]
+            items = [f'{moved[clip_stem(line)]}\\{line.rsplit(chr(92), 1)[-1]}' if clip_stem(line) in moved else line
+                     for line in lines[4:]]
             if extra:
-                present = {line.rsplit('\\', 1)[-1].lower()[:-4] for line in items}
+                present = {clip_stem(line) for line in items}
                 items += [f'{folder}\\{filename}' for filename, folder in extra.items()
                           if filename.lower()[:-4] not in present]
             count = [str(len(items))] if extra else lines[3:4]
             body = lines[:2] + [str(new_id)] + count + items
-            (out_dir / f'{new_id}.txt').write_bytes(('\r\n'.join(body) + '\r\n').encode('cp1252'))
-            self.written.append(out_dir / f'{new_id}.txt')
+            path = PureWindowsPath('Meshes', 'AnimTextData', 'AnimationFileData', f'{new_id}.txt')
+            out[path] = ('\r\n'.join(body) + '\r\n').encode('cp1252')
+        return out
 
-    def _write_clip(self, folder: str, vanilla: str, anim, travels: bool = False) -> Path:
-        """Write `anim` into `folder` under vanilla clip path `vanilla`'s file name, recorded (_recorded), with that
-        clip's root motion when it `travels` as vanilla's does; the path."""
-        path = self.data_dir / 'Meshes' / folder / vanilla.rsplit('\\', 1)[-1]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_fo4_animation(str(path), anim)
-        if travels:
-            travel_as(path, self.archives.read('meshes\\' + vanilla.lower()))
-        self.written.append(path)
+    def _write_clip(self, folder: str, vanilla: str, anim, travels: bool = False) -> PureWindowsPath:
+        """Add `anim` to `written` as `folder`'s copy of clip `vanilla`; its path."""
+        path, clip = PureWindowsPath('Meshes', folder, vanilla.rsplit('\\', 1)[-1]), fo4_animation_bytes(anim)
+        self.written[path] = traveling(clip, self.archives.read('meshes\\' + vanilla.lower())) if travels else clip
         return path
 
     def race(self, edid: str, own=None) -> 'list | None':

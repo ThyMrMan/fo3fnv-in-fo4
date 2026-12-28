@@ -523,7 +523,7 @@ graphs rebuild byte-identical.
 
 ### <a id="accum-root-identity"></a>The accum root plays as identity; NonAccum carries the 90°
 
-**Code:** `clip_retarget.py` `_source_locals`/`retarget_clip`,
+**Code:** `clip_retarget.py` `clip_worlds`/`retarget_clip`,
 `kf_decode.py` `split_root_motion` / `ACCUM_ROOT_BONES`,
 `hkx_anim.py` `_drop_unanimated_root`.
 
@@ -536,7 +536,7 @@ all 94 author NonAccum at 83–90° yaw (the skeleton's `Bip01` rest is the
 same 90°). The engine applies the identity to `Bip01`, so NonAccum's 90° is
 the whole facing.
 
-The retarget did neither. `_source_locals` posed a track-less root at the
+The retarget did neither. `clip_worlds` (then `_source_locals`) posed a track-less root at the
 NIF rest (90°), and `split_root_motion` flattened NonAccum's rotation to
 identity whenever it held translation motion (`mtidle` breathes). The two
 errors cancelled on `mtidle`, and `1hpforward` authors a `Bip01` track (so

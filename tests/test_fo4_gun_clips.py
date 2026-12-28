@@ -123,7 +123,7 @@ def test_a_sighted_clip_puts_the_eye_point_on_the_cameras_axis():
     gun.add_eye()
     assert gun.eye_made and np.allclose(gun.frames['##SightingNode'][3, :3], (2.0, 6.0, 0.0))
     held = compose(np.array([6.0, -4.5, -20.0]), np.eye(3))
-    rig = SimpleNamespace(view=SimpleNamespace(camera=('Camera1st', 'Camera')), fnv_gun=lambda clip, f: held,
+    rig = SimpleNamespace(view=SimpleNamespace(camera=('Camera1st', 'Camera')), fnv_gun=lambda clip, f: [held],
                           camera=lambda moved, f: np.eye(4))
     move = centered(rig, gun, None, None)
     eye = gun.frames['##SightingNode'] @ held @ move

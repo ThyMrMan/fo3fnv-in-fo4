@@ -396,8 +396,8 @@ cached. The sculpt fit was most of a face's time, all of it in
   *Built:* the first gun to reach `Guns._clips` runs `warm_clips`. It guesses
   the plugin's own guns (gun type, model, no non-`fnv` table entry) and
   chooses and builds each quietly: no count, fault or FormID. It then makes
-  the missing ones in `gun_clip_pool` (whole guns, each worker writing its own
-  temporary folder). Every gun then replays from the cache in build order, so
+  the missing ones in `gun_clip_pool` (whole guns, each worker handing back its
+  files). Every gun then replays from the cache in build order, so
   records don't depend on which worker finishes first. Measured: the pool's
   output is identical to a one-at-a-time run for both reference guns. A
   wrong guess costs pool time only. The guess runs on every build, even a
@@ -1031,6 +1031,37 @@ after a worker's first gun on a template. A cold gun-clip refill
 (the 2026-11-13 chain: 3,603 s in `item WEAP`) should fall by roughly half;
 the [pool's spread](#weap-profile-2026-11-13) and the third-person target
 clips' own count are separate work.
+
+### <a id="whole-clip-poses"></a>Poses worked out for a whole clip at once (2026-12-28)
+
+The guns stage was 60% of the DLC and mod stage time (7,997 of 13,356 s over
+37 plugins): 412 clip sets made cold at 13 to 31 s of one core each. A profile
+of one gun put the time in the pose math, done bone by bone and frame by
+frame, not in the clip codec.
+
+- **`asset_convert/havok/pose_arrays.py`** has the same math over a stack of
+  frames. `clip_worlds`, `retarget_clip`, `two_bone`, `hold`, `walk_legs`,
+  `share_twist` and `Gun.tracks` pose all frames in one pass.
+- **The bytes stay the same,** so `GUN_CLIPS_VERSION` does not change and kept
+  guns stay kept. NumPy's `matmul` and `inv` run the single-matrix routine once
+  per matrix of a stack. Dot products and lengths go through `matmul` too,
+  since `sum` adds in another order, and `math` functions stay `math`
+  functions (`each`), since NumPy's may round otherwise.
+- **Clips are built in memory.** A gun opened about 6,600 files: every clip was
+  written, read back, patched with its root motion, and read again to be
+  handed over, and a template's file lists were read again for each entry.
+  Now a worker writes nothing and reads each list once.
+
+**Measured** on the saved jobs of 201 guns (Fallout 3, New Vegas, Gun
+Runners' Arsenal, Old World Blues, New Millenia; `temp/gun_replay_all.py`,
+seven at once): 6,248 worker seconds before, 1,787 after, 1,001 s against
+288 s of wall time. Every gun's files, entries and results have the same
+digest. The melee classes (330 files), 46 human idles and 32 creature clips,
+which share the code, are the same bytes as well, melee in 15 s against 46 s
+and idles in 12 s against 38 s.
+
+The creature, human and melee clip caches name the changed functions, so they
+are made once more in the next build, then kept as before.
 
 ## <a id="left-out"></a>Routes considered and not taken
 

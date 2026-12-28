@@ -73,7 +73,9 @@ def with_left_ik(world: list, dst: Skeleton) -> list:
     """`world` (a frame per bone of `dst`) with the left arm bent so the hand takes WeaponIKTargetL's frame."""
     chain = [dst.index[b] for b in LEFT_ARM]
     target = world[dst.index[IK_LEFT]]
-    turns = two_bone(world, chain, target[3, :3], world[chain[1]][3, :3] - world[chain[0]][3, :3])
+    posed = np.asarray(world)[:, None]
+    elbow = posed[chain[1]][:, 3, :3] - posed[chain[0]][:, 3, :3]
+    turns = [turn[0] for turn in two_bone(posed, chain, target[None, 3, :3], elbow)]
     arm, fore, hand = (under(dst, i) for i in chain)
     out = list(world)
     for i, p in enumerate(dst.parents):

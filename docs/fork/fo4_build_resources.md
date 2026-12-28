@@ -704,6 +704,13 @@ hash the same as before; the commit stays at 1.13–1.14 GB where it climbed to
 `WORKER_BYTES` stays at 1 GB. (Since 2026-11-30 nothing is kept: those copies
 [are no longer written](fo4_gun_animation.md#assembly).)
 
+Since 2026-12-28 `WORKER_BYTES` is 512 MB. The largest worker of 22 builds
+committed 0.20 to 0.26 GB, New Millenia's 0.38 GB at most, and with builds
+side by side the 1 GB reserve left room for two or three workers. With
+[whole-clip poses](fo4_build_speed.md#whole-clip-poses) a worker writes no
+file and peaks at 0.20 GB, the same after one gun as after eight (eight FNV
+and eight New Millenia guns, `temp/gun_worker_peak.py`).
+
 ## <a id="side-by-side"></a>Builds side by side (#263)
 
 **Code:** `fo4_import/pipeline/side_by_side.py` (`Slots`),

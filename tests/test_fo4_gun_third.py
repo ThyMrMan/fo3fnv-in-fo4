@@ -67,11 +67,11 @@ def test_third_person_entries_search_the_guns_folder_first():
     """A third-person entry gets the gun's own folder before every vanilla one but paired, and its file data points
     the clips we wrote there."""
     clips = G.GunClips.__new__(G.GunClips)
-    clips.written, clips.data_dir = [], None
+    clips.written = {}
     files = [(5, ['3', '1', '5', '2', 'Actors\\Character\\Animations\\Weapon\\Grip\\WPNIdleReady.hkx',
                   'Actors\\Character\\Animations\\Weapon\\Grip\\WPNReload.hkx'])]
     clips.resolved, wrote = (lambda entry: files), {}
-    clips.file_data = lambda entry, paths, f, moved: wrote.update(paths=paths, moved=moved)
+    clips.file_data = lambda paths, f, moved: wrote.update(paths=paths, moved=moved) or {}
     entry = {'paths': ['Actors\\Character\\Animations\\Paired', 'Actors\\Character\\Animations\\Weapon\\Grip']}
     gun = SimpleNamespace(pose=None, stances={})
     out = clips._with_targets(gun, 'WeapX', entry, {}, ('Actors\\FNV\\Character\\Animations\\WeapX', {'wpnidleready'}))
@@ -86,8 +86,8 @@ def test_each_entry_finds_the_stride_made_from_its_own_vanilla_walk():
     clips = G.GunClips.__new__(G.GunClips)
     walk = 'Actors\\Character\\Animations\\Weapon\\Pistol\\Player\\WPNWalkForwardReady.hkx'
     clips.resolved = lambda entry: [(5, ['3', '1', '5', '1', walk])]
-    wrote = {}
-    clips.file_data = lambda entry, paths, f, moved: wrote.update(moved=moved)
+    wrote, clips.written = {}, {}
+    clips.file_data = lambda paths, f, moved: wrote.update(moved=moved) or {}
     ours = T.gun_folder('WeapX', walk.rsplit('\\', 1)[0])
     entry = {'paths': ['Actors\\Character\\Animations\\Weapon\\Pistol\\Player']}
     gun = SimpleNamespace(pose=None, stances={})
@@ -155,8 +155,7 @@ def test_a_gun_held_at_arms_length_comes_within_the_left_arms_reach():
     """The gun moves toward the left shoulder until the arm reaches the grip; one within reach stays."""
     names = list(G.LEFT_ARM)
     rig = SimpleNamespace(dst=Skeleton(names, [-1, 0, 1], [compose((10.0 * (i > 0), 0, 0), np.eye(3)) for i in range(3)]))
-    clip = DecodedClip(name='m', duration=1.0, cycle_type=0, frequency=1.0, times=np.zeros(1), tracks=[])
-    far, grip = compose((0.0, 40.0, 0.0), np.eye(3)), np.eye(4)
-    assert np.allclose(G.Gun.in_reach(rig, clip, 0, far, grip, 1.0)[3, :3], (0.0, 20.0 * G.REACH_SHARE, 0.0))
-    near = compose((0.0, 15.0, 0.0), np.eye(3))
-    assert np.allclose(G.Gun.in_reach(rig, clip, 0, near, grip, 1.0), near)
+    clip = DecodedClip(name='m', duration=1.0, cycle_type=0, frequency=1.0, times=np.zeros(2), tracks=[])
+    placed = np.stack([compose((0.0, 40.0, 0.0), np.eye(3)), compose((0.0, 15.0, 0.0), np.eye(3))])
+    far, near = G.Gun.in_reach(rig, clip, placed, np.eye(4), np.ones(2))
+    assert np.allclose(far[3, :3], (0.0, 20.0 * G.REACH_SHARE, 0.0)) and np.allclose(near, placed[1])

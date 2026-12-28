@@ -19,10 +19,10 @@ from pathlib import Path
 
 import numpy as np
 
-from asset_convert.havok.clip_retarget import (Skeleton, compose, quat_wxyz_to_mat, retarget_clip, rotation_between,
-                                               world_positions)
+from asset_convert.havok.clip_retarget import (Skeleton, compose, quat_wxyz_to_mat, retarget_clip, world_positions)
 from asset_convert.havok.hkx_anim import clip_to_animation_data
 from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
+from asset_convert.havok.pose_arrays import turns_between
 from external.pynifly_hkx.anim_fo4 import parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
@@ -368,7 +368,7 @@ def matching_pose(fnv: Skeleton, fo4: Skeleton, bones: dict = BONES, ends: dict 
     for bone, end in ends.items():
         span = fnv.world[fnv.index[end]][3, :3] - fnv.world[fnv.index[bone]][3, :3]
         fo4_span = fo4.world[fo4.index[bones[end]]][3, :3] - fo4.world[fo4.index[bones[bone]]][3, :3]
-        turns[bone] = rotation_between(span, fo4_span, np.array([0.0, 0.0, 1.0]))
+        turns[bone] = turns_between(span, fo4_span, np.array([0.0, 0.0, 1.0]))[0]
     turns.update({bone: turns[leader] for bone, leader in follow.items()})
     deltas = {}
     for bone, turn in turns.items():
