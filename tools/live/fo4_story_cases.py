@@ -62,8 +62,10 @@ OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
 HEAR_SECONDS = 300
 #: The console's reply to a command it ignores while the player is in no cell; seconds `run` retries it.
 IGNORED, RUN_SECONDS = 'please start the game or go into a cell first', 30
-#: How `tdetect` names the state it left detection in ('AI Detection is  Off'), and how often `detection` sends it.
-DETECTION, DETECTION_TRIES = 'AI Detection is', 5
+#: How `tdetect` and `tgm` name the state they left ('AI Detection is  Off', 'God Mode enabled.').
+TOGGLES = {'tdetect': 'AI Detection is', 'tgm': 'God Mode'}
+#: How often switch() sends its toggle.
+TOGGLE_TRIES = 5
 #: Seconds a message box has to close after each key `answer` presses.
 PRESS_SECONDS = 3
 #: The keys `answer` accepts a box with, in turn: Fallout 4's Accept is Enter and E.
@@ -628,28 +630,30 @@ def console(game, rest: str) -> None:
         raise CaseFailed('the game did not write save %s' % name.strip())
 
 
-def detection(bridge: Bridge, rest: str) -> None:
-    """`detection off|on`: sends the console's toggle `tdetect` until its reply names the wanted state (none while a
-    load holds the main thread). The runner turns it back on after the case (`detection_back`).
-    See: docs/fork/fo4_story_tests.md#detection
-    """
-    for _ in range(DETECTION_TRIES):
-        reply = T.send(bridge, 'tdetect').strip()
-        print('    tdetect -> %r' % reply, flush=True)
-        if DETECTION in reply and reply.lower().split()[-1] == rest:
+def switch(bridge: Bridge, toggle: str, wanted: str) -> None:
+    """Sends console toggle `toggle` (TOGGLES) until its reply names the `wanted` state; it gives none while a load
+    holds the main thread."""
+    for _ in range(TOGGLE_TRIES):
+        reply = T.send(bridge, toggle).strip()
+        print('    %s -> %r' % (toggle, reply), flush=True)
+        if TOGGLES[toggle] in reply and reply.lower().rstrip('.').split()[-1] == wanted:
             return
         time.sleep(1)
-    raise CaseFailed('detection is not %s: %s' % (rest, reply or 'no reply'))
+    raise CaseFailed('%s did not leave it %s: %s' % (toggle, wanted, reply or 'no reply'))
 
 
-def detection_back(game, case: 'Case') -> None:
-    """Turns AI detection back on after a `case` that set it, passed or failed: the toggle outlives a load. A game
-    that no longer answers is left, as its relaunch starts with detection on."""
-    if any(verb == 'detection' for _, verb, _ in case.steps):
-        try:
-            detection(game.bridge, 'on')
-        except (CaseFailed, BridgeError) as err:
-            print('    detection not restored: %s' % err, flush=True)
+def toggles_back(game, case: 'Case') -> None:
+    """AI detection on and god mode off again after a `case` that set them, passed or failed: both outlive a load. A
+    game that no longer answers is left, as its relaunch starts that way.
+    See: docs/fork/fo4_story_tests.md#detection
+    """
+    used = {(verb, rest if verb == 'run' else '') for _, verb, rest in case.steps}
+    for step, toggle, wanted in ((('detection', ''), 'tdetect', 'on'), (('run', 'tgm'), 'tgm', 'disabled')):
+        if step in used:
+            try:
+                switch(game.bridge, toggle, wanted)
+            except (CaseFailed, BridgeError) as err:
+                print('    not restored: %s' % err, flush=True)
 
 
 def ready(bridge: Bridge, rest: str) -> None:
@@ -815,7 +819,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
     bridge, front = game.bridge, game.front
     rest = rest if verb in WRAPPERS else game.refs.fill(rest)
     step_boxes = Boxes(bridge, front, after=STEP_BOX_SECONDS)
-    steps = {'run': lambda: console(game, rest), 'detection': lambda: detection(bridge, rest),
+    steps = {'run': lambda: console(game, rest), 'detection': lambda: switch(bridge, 'tdetect', rest),
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
@@ -1050,7 +1054,7 @@ def play(run: Run, game: Game, case: Case, results: list) -> bool:
     began = time.time()
     failure = run_case(game, case)
     failure += AT_MENU if failure and at_menu(game) else ''
-    detection_back(game, case)
+    toggles_back(game, case)
     results.append((case.name, failure))
     print('%s  %s  (%.0f s)%s' % ('FAIL' if failure else 'ok  ', case.name, time.time() - began,
                                   '\n      ' + failure if failure else ''), flush=True)
