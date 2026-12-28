@@ -142,6 +142,7 @@ _EXTENDER = {
     'clearbit': Cmd('Math.LogicalAnd({i0}, Math.LogicalNot(Math.LeftShift(1, {i1})))', max_args=2),
     'getbit': Cmd('Math.RightShift(Math.LogicalAnd({i0}, Math.LeftShift(1, {i1})), {i1})', max_args=2),
     'listremoveform': Cmd('{p0}.RemoveAddedForm({p1})', types={0: 'FormList', 1: 'Form'}, max_args=2),
+    'removeformfromformlist': Cmd('{p0}.RemoveAddedForm({p1})', types={0: 'FormList', 1: 'Form'}, max_args=2),
     'getparentworldspace': Cmd('{ref}.GetWorldSpace()', OBJREF, flags='zero_arg'),
     'gpw': Cmd('{ref}.GetWorldSpace()', OBJREF, flags='zero_arg'),
     'isreference': Cmd('({a0} != None && {a0} is ObjectReference)', flags='bare_bool cmp_bool'),
@@ -302,6 +303,10 @@ _EXTENDER = {
     'dispatcheventalt': Cmd('TES4Polyfill.DispatchEvent({a0}, None)', flags='bare_bool cmp_bool'),
     'getactivemenumode': Cmd('TES4Polyfill.ActiveMenuMode()', flags='zero_arg'),
     #: See: docs/fork/nvse_script_language.md#small-commands
+    'getpcdetectionstate': Cmd('TES4Polyfill.PlayerDetection()', flags='zero_arg'),
+    'getglobaltimemultiplier': Cmd('1.0', flags='zero_arg'),
+    'clamp': Cmd('Math.Min(Math.Max({f0}, {f1}), {f2})', max_args=3),
+    'stopidle': Cmd('{ref}.PlayAnimation("IdleForceDefaultState")', ACTOR, flags='zero_arg'),
     'isincombatwith': Cmd('TES4Polyfill.InCombatWith({ref}, {a0})', ACTOR, flags='actor_only bare_bool cmp_bool', max_args=1),
     'getdistance2d': Cmd('TES4Polyfill.Distance2D({ref}, {a0})', OBJREF, max_args=1),
     'dismemberlimb': Cmd('TES4Polyfill.DismemberLimb({ref}, {i0}, {b1})', ACTOR, flags='actor_only',

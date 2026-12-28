@@ -327,12 +327,12 @@ def _one_sender(ctx, event, filters) -> bool:
     return isinstance(name, str) and _listens(ctx, name)
 
 
-def _engine_event_handler(ctx, call, filters, register: bool):
-    """`SetEventHandler` / `RemoveEventHandler` for an ENGINE_EVENTS event of any reference, via F3NV_Extender; none
-    when a record it filters by was not made, as None is no filter.
+def _engine_event_handler(ctx, call, name: str, filters, register: bool):
+    """Handler argument 1 on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
+    it filters by was not made, as None is no filter.
     See: docs/fork/nvse_script_language.md#engine-events
     """
-    name, hname = call.source(0, '').strip('"').lower(), call.source(1, '').strip()
+    hname = call.source(1, '').strip()
     if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
         return ctx.note(call.written())
     fn_name = f'TES4On_{name}_{safe_property_name(hname)}'
@@ -393,7 +393,7 @@ def set_event_handler(ctx, call):
         return _external_event_handler(ctx, call)
     event, filters = EVENTS.get(ev_name), _filters(call)
     if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
-        return _engine_event_handler(ctx, call, filters, True)
+        return _engine_event_handler(ctx, call, ev_name, filters, True)
     if event is None:
         return _custom_event_handler(ctx, call, True)
     if not _hosted(ctx) or filters is None:
@@ -420,6 +420,16 @@ def set_event_handler(ctx, call):
     items = ([f'{prefix}AddInventoryEventFilter({texts.get(0, "None")})']
              if event.inventory and not has_list and not _has_unfiltered_on_add(ctx._tree) else [])
     return '\n'.join([*items, f'{prefix}RegisterForRemoteEvent({sender}, "{event.name}")'])
+
+
+def set_on_dying(ctx, call):
+    """`SetOnDyingEventHandler <1|0> <handler> <flags> [<person, base or flst>]`: the death event of any reference.
+    See: docs/fork/nvse_script_language.md#engine-events
+    """
+    flag, who = call.source(0, '').strip(), call.source(3, '').strip()
+    if len(call) < 2 or flag not in ('0', '1'):
+        return ctx.note(call.written())
+    return _engine_event_handler(ctx, call, 'ondeath', {0: who} if who else {}, flag == '1')
 
 
 def set_on_quest_complete(ctx, call):
@@ -562,7 +572,7 @@ def remove_event_handler(ctx, call):
     ev_name = call.source(0, '').strip('"').lower()
     event, filters = EVENTS.get(ev_name), _filters(call)
     if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
-        return _engine_event_handler(ctx, call, filters, False)
+        return _engine_event_handler(ctx, call, ev_name, filters, False)
     if event is None:
         return _custom_event_handler(ctx, call, False)
     if not _hosted(ctx) or filters is None:

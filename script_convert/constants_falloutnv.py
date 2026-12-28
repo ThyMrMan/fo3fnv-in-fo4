@@ -251,7 +251,9 @@ FALLOUT_COMMAND_ROWS = {
     'getactivemenumode': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg'),
     **{k: dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)')
        for k in ('isincombatwith', 'getdistance2d', 'getgamedayspassed', 'dismemberlimb', 'getquestfailed',
-                 'getplayerteammatecount')},
+                 'getplayerteammatecount', 'getpcdetectionstate', 'clamp', 'actorhaseffect', 'isweaponranged',
+                 'getitemvalue')},
+    'getglobaltimemultiplier': dict(emit='1.0', flags='zero_arg'),
     'getntheffectbase': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'getaddeditemrefso': dict(emit='None', note='{f} - no Papyrus equivalent (read as None)', flags='zero_arg'),
     **{k: dict(note='{f} {a} - no Papyrus equivalent')
@@ -260,7 +262,8 @@ FALLOUT_COMMAND_ROWS = {
                  'callafter', 'callafter_old', 'callafterseconds_old', 'callwhen_old',
                  'setbasekarma', 'sethardcorestagethreshold', 'setperkflag', 'setperklevel',
                  'setfactionflags', 'removetheffect', 'removentheffect', 'addneweffect',
-                 'sendstealingalarm')},
+                 'sendstealingalarm', 'setondyingeventhandler', 'removeformfromformlist', 'removeitemtarget',
+                 'stopidle', 'setfullnamealt', 'setactorfullnamealt')},
     'setenemy': dict(emit='{p0}.SetEnemy({p1}, {b2}, {b3})',
                      types={0: 'Faction', 1: 'Faction'}, defaults={2: '0', 3: '0'}),
     'setally': dict(emit='{p0}.SetAlly({p1}, {b2}, {b3})',

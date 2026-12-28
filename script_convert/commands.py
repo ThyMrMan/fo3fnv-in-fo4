@@ -855,9 +855,9 @@ def is_playable(ctx, call) -> str:
     return f'TES4Polyfill.IsPlayable({target})'
 
 
-@command('hasmagiceffect')
+@command('hasmagiceffect', 'actorhaseffect')
 def has_magic_effect(ctx, call) -> str:
-    """HasMagicEffect X -- the family test of MGEF X; declines for anything else."""
+    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else."""
     edid = call.source(0, '').strip('"')
     if not _is_mgef(ctx.xref, edid):
         return None

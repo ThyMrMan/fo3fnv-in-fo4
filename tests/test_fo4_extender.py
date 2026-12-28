@@ -132,7 +132,7 @@ def test_a_refused_draw_is_asked_for_again():
 def test_polyfill_defines_every_extender_helper():
     """TES4Polyfill and F3NV_Hardcore FO4 scripts define all extender helpers."""
     for name in ('IsRefInList', 'ListAddForm', 'ListReplaceForm', 'ListRemoveNthForm', 'ListReplaceNthForm',
-                 'AddItemAlt', 'EquipItemAlt', 'FailQuest', 'SetBit', 'ListToArray', 'StringsToArray',
+                 'PlayerDetection', 'AddItemAlt', 'EquipItemAlt', 'FailQuest', 'SetBit', 'ListToArray', 'StringsToArray',
                  'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
                  'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
                  'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',
@@ -157,6 +157,25 @@ def test_small_jip_commands_use_fallout_4s_own_calls(fo4_convert):
     assert 'TES4Polyfill.InCombatWith(' in text and 'TES4Polyfill.Distance2D(rA, Game.GetPlayer()) < 512' in text
     assert re.findall(r'DismemberLimb\(.*?, (\d+), (\w+)\)', text) == [('1', 'true'), ('5', 'false')]
     assert 'fDays = GameDaysPassed.GetValue()' in got and 'fDays = GameDaysPassed.GetValue() + 1' in got
+    assert not any(mark in text for mark in (';NE:', ';TODO'))
+
+
+def test_the_commands_quest_mods_use(fo4_convert):
+    """Being seen, dividing by the time multiplier, moving items, renaming, stopping an idle, clamping."""
+    got = fo4_convert(_block('  if GetPCDetectionState > 0 && player.GetPCDetectionState < 3\n    rA.StopIdle\n  endif\n'
+                             '  set f to f + GetSecondsPassed/GetGlobalTimeMultiplier\n  set i to clamp (20 * (GetItemValue MyItem)) 1 1000\n'
+                             '  player.RemoveItemTarget MyItem rA 2\n  player.RemoveItemTarget MyItem rA\n'
+                             '  player.RemoveItemTarget MyItem rA 0 0\n  RemoveFormFromFormlist MyList MyItem\n'
+                             '  rA.SetFullNameAlt "Mary"\n  SetFullNameAlt "Mary" MyItem',
+                             'ref rA\nfloat f\nint i\n'))
+    text = '\n'.join(got)
+    assert 'If TES4Polyfill.PlayerDetection() > 0 && TES4Polyfill.PlayerDetection() < 3' in got
+    assert re.search(r'^f = f \+ \S+ / 1\.0$', text, re.M) and 'IdleForceDefaultState' in text
+    assert 'i = Math.Min(Math.Max((20 * MyItem.GetGoldValue()) as Float, 1 as Float), 1000 as Float) as Int' in got
+    assert [line.split('RemoveItem')[1] for line in got if '.RemoveItem(' in line] == \
+        [f'(MyItem, {n}, True, rA)' for n in ('2 as Int', '-1', '-1')]
+    assert 'MyList.RemoveAddedForm(MyItem)' in got
+    assert 'rA.GetBaseObject().SetName("Mary")' in got and 'MyItem.SetName("Mary")' in got
     assert not any(mark in text for mark in (';NE:', ';TODO'))
 
 
@@ -1261,6 +1280,20 @@ def test_an_event_without_one_reference_listens_through_the_dll(fo4_convert):
     assert listen.format('onsell', 'None, None').replace('ListenForEvent', 'StopListening') in got
     assert 'RegisterForRemoteEvent(MyActor as Actor, "OnDeath")' in got and not any('"ondeath"' in ln for ln in got)
     assert 'FormList Property MyList Auto Const' in got
+
+
+def test_a_dying_handler_listens_to_the_death_event(fo4_convert):
+    """SetOnDyingEventHandler names who, and 0 stops it."""
+    got = fo4_convert(_block('SetOnDyingEventHandler 1 MyUDF 0 MyList\nSetOnDyingEventHandler 0 MyUDF 0 MyList'))
+    line = 'F3NV_Extender.{0}("ondeath", Self, "TES4_TestScript", "TES4On_ondeath_MyUDF", MyList, None)'
+    assert line.format('ListenForEvent') in got and line.format('StopListening') in got
+
+
+def test_a_ranged_weapon_is_in_a_gun_list(fo4_convert):
+    """IsWeaponRanged asks the FormLists of the gun and launcher animation types."""
+    got = fo4_convert(_block('  if IsWeaponRanged MyWeap\n    set i to 1\n  endif', 'int i\n'))
+    test = next(line for line in got if 'TES4WeapAnimType' in line and line.startswith('If '))
+    assert [f'TES4WeapAnimType{n}.HasForm(MyWeap)' in test for n in (2, 3, 9, 10)] == [False, True, True, False]
 
 
 def test_a_filter_that_was_not_made_listens_to_nothing(fo4_convert):

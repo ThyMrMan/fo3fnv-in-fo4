@@ -253,6 +253,7 @@ RETURN_TYPES = dict(
     #: Float reads, under both authored and emitted elapsed-time spellings.
     + [(n, 'Float') for n in (
         'getactorvalue', 'getbaseactorvalue', 'getsecondspassed',
+        'clamp', 'getglobaltimemultiplier',
         'getdistance', 'getdistance3d', 'getdistance2d', 'getgamedayspassed', 'getheadingangle', 'getscale', 'getlevel',
         'getwalkspeed', 'getcurrenttime', 'randomfloat', 'getheight',
         'getwidth', 'getlength', 'getvalue', 'getvaluepercentage',
@@ -300,7 +301,8 @@ RETURN_TYPES = dict(
         'getnthlevitemcount', 'llistgetnthcount', 'getlevitemindexbyform', 'llistgetformindex',
         'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
         'getflagslow', 'getflagshigh', 'getsourcemodindex', 'gettype', 'getrefcount',
-        'getoptionalpatch', 'getnumitems')]
+        'getoptionalpatch', 'getnumitems', 'getpcdetectionstate',
+        'getitemvalue')]
 
     #: String reads.
     + [(n, 'String') for n in (

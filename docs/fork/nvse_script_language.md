@@ -250,6 +250,30 @@ by Uncanny Valley (16 calls), by no game or DLC.
 | `IsInCombatWith` | whether the target is in `Actor.GetAllCombatTargets()` | 51 |
 | `GetDistance2D` | the distance from the X and Y positions | 26 |
 
+Added for Into the Deep and The Long 15 (calls in every mod at hand):
+
+| Command | Becomes | Calls |
+|---|---|---:|
+| `RemoveItemTarget` | `RemoveItem` with its container argument, without a message | 13 |
+| `StopIdle` | what `PickIdle` without an idle does: back to the default state | 56 |
+| `GetPCDetectionState` | `TES4Polyfill.PlayerDetection()`: 3 in combat, 2 when anyone but a teammate detects the player, else 0. JIP's 1 (caution) is never given | 14 |
+| `SetFullNameAlt`, `SetActorFullNameAlt` | the base record's `SetName`. F4SE does not save a changed name, FNV does | 11 |
+| `GetGlobalTimeMultiplier` | 1: scripts divide `GetSecondsPassed` by it, and ours is real time already | 8 |
+| `Clamp` | `Math.Min` of `Math.Max` | 6 |
+| `GetItemValue` | The form's `GetGoldValue()` | 2 |
+| `RemoveFormFromFormlist` | `RemoveAddedForm`, so only a form a script added | 6 |
+| `ActorHasEffect` | the same test as `HasMagicEffect` | 5 |
+| `SetOnDyingEventHandler` | the death event ([any reference](#engine-events)), a moment later than FNV's | 2 |
+| `IsWeaponRanged` | the FormLists of the gun and launcher animation types | 1 |
+
+Read as 0, `GetPCDetectionState` left Long 15's break-in tests always true, so
+every burglary was seen, and `GetGlobalTimeMultiplier` divided by zero in the
+timers of Into the Deep's elevators and radiation. Not yet played.
+
+Not converted: `SetRefFlag 256` (a door's Inaccessible flag, which our build
+turns into a lock; every call at hand comes with a `Lock` or `Unlock`),
+`SetCombatDisabled`, `SetMapMarkerName`, `ShowBookMenu`, `SetLoadScreenTexture`.
+
 `GetGameDaysPassed [year month day]` counts from that date in FNV, by default
 2281-10-13, six days before the game starts. The converted games run on
 Fallout 4's calendar, so the date is dropped and the count starts with the
@@ -342,7 +366,7 @@ used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
 | xNVSE event | Fallout 4 event | First form | Second form |
 |---|---|---|---|
 | `OnStartCombat` | `TESCombatEvent`, state 1 | the actor | its target |
-| `OnDeath` | `TESDeathEvent`, once dead | the dead | the killer |
+| `OnDeath`, `SetOnDyingEventHandler` | `TESDeathEvent`, once dead | the dead | the killer |
 | `OnHit` | `TESHitEvent` | who was hit | the attacker |
 | `OnLoad` | `TESObjectLoadedEvent`, loaded | the reference | none |
 | `OnMagicEffectHit` | `TESMagicEffectApplyEvent` | the target | the magic effect |
