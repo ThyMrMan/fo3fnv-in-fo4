@@ -15,6 +15,7 @@ See: docs/fork/fo4_look.md#route-horizon
 
 import collections
 
+from fo4_import.base.imposters import imposters
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.support_records import pack_script_quest
 from fo4_import.base.vmad import object_scripts, quest_fragments
@@ -23,7 +24,6 @@ from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.placement import disabled_at_start, enable_parent
-from fo4_import.spike.regions import imposters
 from fo4_import.spike.script import fo4_forms
 from fo4_import.spike.script_effects import CONSTANT, DELIVERY
 

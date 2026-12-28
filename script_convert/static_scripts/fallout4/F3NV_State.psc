@@ -171,6 +171,18 @@ Int Function AnimPlaying(ObjectReference akRef, String asGroup, Float afNow)
   Return ((asGroup == "" || asGroup == AnimGroups[i]) && afNow >= AnimStarts[i] && afNow < AnimEnds[i]) as Int
 EndFunction
 
+String Function AnimRunning(ObjectReference akRef, Float afNow)
+  {The remembered animation still running on akRef at real time afNow, "" for none. A repeating one runs until another is played, whatever the session: the clock starts over with each.}
+  Int i = -1
+  If AnimRefs
+    i = AnimRefs.Find(akRef)
+  EndIf
+  If i >= 0 && (AnimEnds[i] >= 500000000.0 || (afNow >= AnimStarts[i] && afNow < AnimEnds[i]))
+    Return AnimGroups[i]
+  EndIf
+  Return ""
+EndFunction
+
 Function Ate(ObjectReference akCorpse)
   {The player ate akCorpse (StartCannibal).}
   If !Eaten

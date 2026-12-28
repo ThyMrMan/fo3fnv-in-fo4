@@ -45,12 +45,13 @@ bool Function ParentShows()
 EndFunction
 
 Function SetShown(bool abShown)
-  {Enable or disable every reference.}
+  {Enable or disable every reference; one enabled goes on with the animation a script started on it.}
   shown = abShown
   int i = 0
   while i < Cards.Length
     if abShown
       Cards[i].Enable()
+      TES4Polyfill.ResumeAnim(Cards[i])
     else
       Cards[i].Disable()
     endif

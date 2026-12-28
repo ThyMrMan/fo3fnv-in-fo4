@@ -1,7 +1,7 @@
 """FNV's region imposters the build keeps: distant night lights, and the things that stand where they show.
 
 FNV shows a region imposter only from inside the regions listing it, and
-the converter leaves imposters out (regions.imposters) because each copies
+the converter leaves imposters out (base.imposters) because each copies
 a real object nearby. Some copy nothing. The Strip's night glow over
 the Mojave and the lit windows, tubes and beams of its casinos give light,
 and their base runs a script lighting them by the hour (glow_cards). A
@@ -15,13 +15,13 @@ See: docs/fork/fo4_pipeline.md#distant-lights
 """
 import functools
 
+from fo4_import.base.imposters import imposters
 from fo4_import.nif.convert_static import NifFormat, material_fades
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.far_imposters import BASES, backdrops, scripted
 from fo4_import.spike.locations import inside
 from fo4_import.spike.region_watch import polygons
-from fo4_import.spike.regions import imposters
 
 #: The FNV script function a light's script reads the hour with, lower case.
 HOUR = 'getcurrenttime'

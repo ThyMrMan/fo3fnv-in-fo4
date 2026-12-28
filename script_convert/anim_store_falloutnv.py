@@ -10,10 +10,12 @@ See: docs/fork/fo4_plan_closing_drift.md#g16
 import functools
 import re
 
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.base.imposters import imposters
+from fo4_import.base.install import use_source
+from fo4_import.pipeline.export_index import export_records, plugin_sources
 
-#: This worker's shared keys, the scripts (EditorIDs, lower) touching one, and whether any asks of idles scripts play.
-SHARED = {'keys': frozenset(), 'scripts': frozenset(), 'idles': False}
+#: This worker's shared keys, scripts (EditorIDs, lower) touching one, whether any asks of idles, region imposters.
+SHARED = {'keys': frozenset(), 'scripts': frozenset(), 'idles': False, 'imposters': frozenset()}
 _COMMENT = re.compile(r';[^\n]*')
 _USE = re.compile(r'(?:\b(\w+)\s*\.\s*)?\b(playgroup|isanimplaying)\b', re.I)
 _ASKS_IDLE = re.compile(r'\bgetanimaction\s*[=!]=\s*13\b', re.I)
@@ -133,5 +135,23 @@ def find_shared(by_type: dict, xref) -> dict:
 def shared(ctx, ref: str) -> bool:
     """Whether `ref`'s ('' Self) animations use the shared record here."""
     edid = (ctx.sc.edid or '').lower()
-    return edid in SHARED['scripts'] or bool(ctx.xref) and not SHARED['keys'].isdisjoint(
+    return edid in SHARED['scripts'] or is_imposter(ctx, ref) or bool(ctx.xref) and not SHARED['keys'].isdisjoint(
         keys_of(ctx.xref, edid, ref or '', {}))
+
+
+# ---------------------------------------------------------------------------
+# Region imposters
+# ---------------------------------------------------------------------------
+
+def imposter_ids(export_dir: str) -> frozenset:
+    """The region imposters' FormIDs, as in the export, its masters' too."""
+    sources = plugin_sources(export_dir)
+    use_source(sources[0][0], sources[1:])
+    return frozenset(f'{ref:08X}' for ref in imposters())
+
+
+def is_imposter(ctx, ref: str) -> bool:
+    """Whether `ref` names a region imposter.
+    See: docs/fork/fo4_pipeline.md#imposter-plays
+    """
+    return bool(ref and ctx.xref) and ctx.xref.edid_to_formid.get(ref.lower(), '').upper() in SHARED['imposters']

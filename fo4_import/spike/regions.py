@@ -16,8 +16,6 @@ are read from FalloutNV.esm (the export has neither).
 See: docs/fork/fo4_pipeline.md#region-weather
 """
 
-import collections
-import functools
 import struct
 
 from fo4_import.base.install import source_walk
@@ -26,8 +24,8 @@ from fo4_import.spike.weathers import fnv_weather
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
-#: FNV/FO4 region data types: a weather list, a sound list; FNV's imposter list (RDID: references).
-WEATHER, SOUND, IMPOSTER = 3, 7, 8
+#: FNV/FO4 region data types: a weather list, a sound list.
+WEATHER, SOUND = 3, 7
 #: FNV region sound chance: a percentage x 10,000; FO4's is a fraction.
 CHANCE_SCALE = 1_000_000
 #: A region sound's weather flags: pleasant, cloudy, rainy, snowy.
@@ -38,21 +36,6 @@ REGION_SITE = 'FNV weather region'
 AREAS = (b'RPLI', b'RPLD')
 #: Each converted entry type's FNV data subrecord.
 DATA = {WEATHER: b'RDWT', SOUND: b'RDSD'}
-
-
-@functools.cache
-def imposters() -> dict:
-    """{FNV reference: frozenset of the FNV regions showing it as an imposter} (RDAT type IMPOSTER's RDID list).
-    See: docs/fork/fo4_pipeline.md#imposters
-    """
-    out = collections.defaultdict(set)
-    for rec, _ in source_walk(b'REGN'):
-        kind = None
-        for tag, data in subrecords(rec.body):
-            kind = struct.unpack_from('<I', data)[0] if tag == b'RDAT' else kind
-            for (ref,) in struct.iter_unpack('<I', data) if tag == b'RDID' and kind == IMPOSTER else ():
-                out[ref].add(rec.form_id)
-    return {ref: frozenset(regions) for ref, regions in out.items()}
 
 
 def regions_of(builder) -> 'Regions':
