@@ -2666,6 +2666,11 @@ on both sides.
   - VEND, the buy/sell list, and VENC, the placed chest;
   - VENV: 0–24 h, radius 500, buys stolen and non-stolen items;
   - PLVD type 12.
+- **A chest without a model (#602).** A mod may leave its merchant container
+  without one: the player never sees it. It takes vanilla's
+  `ContainerMarker.nif`, which only the editor shows and 123 of
+  Fallout4.esm's 471 containers use, most of them vendor chests. No
+  container of FO3, FNV or their DLC lacks a model; The Long 15 has two.
 - **Buy/sell list (changed 2026-12-04, not built).** Every vendor is a
   general store, like 61 vanilla vendors: `VendorItemsMisc` (no-sale and
   key items) with Everything Not In List. FNV's services bits filter only
