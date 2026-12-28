@@ -130,6 +130,19 @@ materials are read when a cell loads.
      out but still far too yellow; the graveyard lantern looks right.
      FO4's shoulder compresses bright channels, so check the window here
      before touching its glow.
+   - **<a id="interior-blur"></a>No depth of field indoors** (2026-12-27,
+     not played, [#523](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/523)).
+     `BASE_IMAGESPACE` blurs from 500 units and fully from 3,500, at
+     strength 1. FO3/FNV don't blur a room, and theirs are big: 212
+     FO3 and 113 FNV interiors (DLC included) are over 4,000 units
+     wide, so the Zeta bridge windows, metro halls and Hoover Dam's
+     far ends were smeared. An interior's DNAM now has strength 0, as
+     Fallout 4's ISSubway does; weathers keep vanilla's blur outdoors.
+     The 134 interiors that name no imagespace took FO4's
+     DefaultImageSpaceF4, with the same blur and FO4's grading. They
+     now take the source's own `00000160` DefaultImageSpaceInterior,
+     the record the engine makes at startup when no plugin has it
+     (`tesdatahandler.cpp`); its grading is neutral.
 2. **<a id="route-neon"></a>Neon, starting at Goodsprings** (built
    2026-11-09, not played). The saloon's OPEN sign never looked right and,
    with the flashing "SAL", read dim, not lit. Found by running
