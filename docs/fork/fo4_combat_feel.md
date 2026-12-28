@@ -182,9 +182,9 @@ After the play test:
     Fallout4.esm zeroes) and `fAITrespassWarningTimer` 5 → 10. The mechanics
     session read both values but not how FO4 uses them, so that an owner now
     warns twice before the alarm is untested.
-  - <a id="hit-barks"></a>hit barks (D71) are **not** carried: the source's
-    `fCombatSpeakHitChance` and `fCombatSpeakHitThreshold` (0.01 each) need a
-    timer FO4 lacks.
+  - <a id="hit-barks"></a>hit barks (D71): the source's
+    `fCombatSpeakHitChance` and `fCombatSpeakHitThreshold` (0.01 each), with a
+    timer FO4 lacks in `F3NV.dll` (`barks.cpp`).
     - Both games bark when a hit takes more than the threshold share of max
       health, or on a roll under the chance (✔ Fallout4.exe 0xcd3d24;
       FalloutNV.exe `actor.cpp:129807`).
@@ -193,14 +193,35 @@ After the play test:
       [Audio], `actor.cpp:130025`). FO4 has no such setting, and its hit
       function calls the Hit topic with no timer.
     - Measured on Officer Kendall against the radroaches (a roach bite is
-      6.4 % of his health), Hit lines per fight:
+      6.4 % of his health), Hit lines per fight, before the timer was built:
       - FO4's own values: 2.1 (nine fights);
       - both carried: 5 and 4 (two fights);
       - TTW: 2, 2 and 0.
-      FO4's barks also start under a second after the last one ends.
-    - So the values stay FO4's until the shared timer is rebuilt.
-    - The attack bark (`fCombatSpeakAttackChance`, 0.6 against 0.01) is not
-    carried: its reader was found in neither exe.
+  - <a id="attack-barks"></a>attack barks (D71, in code, not built):
+    `fCombatDialogueAttackMinElapsedTime` 5 and `MaxElapsedTime` 5 → 30.
+    - **The rule, the same in all three exes:** starting an attack asks for an
+      Attack line; after one, the actor's next waits a random time between the
+      two settings. FNV `TryStartDialogue` 0x9839b0; FO3 reads both at
+      0x80f2b4; FO4 tests the wait at 0xe8fb30 and rolls it at 0xe8fc60.
+    - **No chance is rolled.** `fCombatSpeakAttackChance` (0.6 against 0.01),
+      `fCombatSpeakPowerAttackChance` and `fCombatSpeakTauntChance` have no
+      reader in Fallout4.exe, direct or through a pointer. Fallout3.exe has none
+      for the attack chance, and FNV's callers test no chance before the call.
+    - **Why it was missed:** FO4 reads the wait through a table of bark kinds
+      (0x2f376d0, 21 rows of 56 bytes: name, timer, min, max, global wait,
+      distance), so a search for direct reads finds nothing and the settings
+      were listed as dead.
+    - **Measured on Sunny Smiles** attacking a player who never strikes back,
+      60 s: 10, 11 and 10 lines (builds of 2026-12-23 to 25). Running the rule
+      over the attacks traced in those three fights gives 10, 11 and 10 with
+      5–5 s, and 3.2 on average with 5–30 s (over the case's 6.9 limit in
+      0.03 % of 20,000 draws).
+    - The count of 1 in the nine runs up to 2026-12-19 was not a fight: she
+      drew, searched (combat state 2), put the gun away after 10 s and landed
+      no attack. The settings were the same then.
+    - FO4 uses the same two settings for Bash, Block and Throw Grenade lines;
+      FNV has its own 1–5 s for grenades
+      ([drift](fo4_drift.md#recorded)). They reach vanilla FO4 actors too.
   - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
     Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
     make the player's mines hurt them in any of the three:

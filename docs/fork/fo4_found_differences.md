@@ -2994,14 +2994,17 @@ each of our chats is its own quest with a 24 h reset, which limits repeats
 
 **Area:** chatter
 
-**Status on 2026-12-13:** hit barks open: carrying the source's 0.01 chance and
-threshold was built and run (2026-12-06) and made Kendall bark more, 5 and 4
-Hit lines a fight against 2.1 on FO4's values and TTW's 2, 2, 0. FNV holds
-every hit bark behind a shared 2–4 s timer that FO4 lacks, so the values stay
-FO4's until that timer is rebuilt ([hit barks](fo4_combat_feel.md#hit-barks)).
-Attack barks (reader not found) and NPC chats open
+**Status on 2026-12-27:** hit barks carried, with FNV's shared 2–4 s timer in
+`F3NV.dll` ([hit barks](fo4_combat_feel.md#hit-barks)); NPC chat settings
+carried. Attack barks
+([#256](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/256)) fixed in code,
+not built: Sunny Smiles spoke 10, 11 and 10 times in 60 s because Fallout4.esm
+waits 5 s between attack lines where both sources wait 5–30 s
+([attack barks](fo4_combat_feel.md#attack-barks)). No game reads
+fCombatSpeakAttackChance. Lucas Simms says no attack line at all
+([#509](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/509))
 
-**Mechanism and levers:** Lever: the two GMSTs in our plugin, which also
+**Mechanism and levers:** Lever: the GMSTs in our plugin, which also
 changes vanilla FO4 actors (barks are in [D17](#d17)'s open groups)
 
 ### <a id="d72"></a>D72: Companions: hidden while the player sneaks, stronger with Charisma
