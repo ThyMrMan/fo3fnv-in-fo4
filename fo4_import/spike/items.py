@@ -46,6 +46,8 @@ ITEM_TYPES = ('MISC', 'LVLI', 'ALCH', 'WEAP', 'ARMO', 'AMMO', 'BOOK', 'KEYM', 'N
               *CASINO_ITEMS)
 #: FO4 container DATA flags kept from FNV (same bit): Respawns.
 CONTAINER_FLAGS = 0x2
+#: The model of a container FNV gives none, seen only in the editor: 123 of Fallout4.esm's 471 use it.
+CONTAINER_MARKER = 'Markers\\EditorMarkers\\ContainerMarker.nif'
 #: Item type list property -> its FO3/FNV type code (RemoveAllTypedItems).
 TYPE_LIST_CODES = {name: code for code, name in ITEM_TYPE_LISTS.items()}
 #: Cell builder maps {FNV FormID: FO4 FormID} of the non-item forms it has made, which a form list may hold.
@@ -312,10 +314,9 @@ class Items:
         return fid
 
     def _container(self, rec: dict) -> 'int | None':
-        """A container with the contents that convert; a vendor chest's, those its vendors show (vendor_rule)."""
-        if 'Model.MODL' not in rec:
-            return None
-        model, bounds = self.builder.mesh(rec['Model.MODL'])
+        """A container with the contents that convert; a vendor chest's, those its vendors show (vendor_rule). One
+        without a model is a hidden store: vanilla's marker."""
+        model, bounds = self.builder.mesh(rec['Model.MODL']) if 'Model.MODL' in rec else (CONTAINER_MARKER, None)
         fnv = int(rec['FormID'], 16)
         rule = self.vendor_rule(fnv) if self.vendor_rule else None
         item = self.item if rule is None else (lambda fid: self.kept(fid, *rule))

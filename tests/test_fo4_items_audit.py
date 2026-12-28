@@ -65,6 +65,20 @@ def test_a_form_list_keeps_items_and_forms_the_build_made_and_counts_the_rest():
     assert builder.counts['form list entry dropped (EXPL)'] == 1 and builder.counts['FLST'] == 1
 
 
+def test_a_container_without_a_model_is_made_with_vanillas_marker():
+    """A mod's merchant chest with no model: a CONT on ContainerMarker.nif holding its item, not dropped.
+    See: docs/fork/fo4_pipeline.md#vendors"""
+    builder = _list_builder(sounds=SimpleNamespace(field=lambda rec, key: 0),
+                            destruction=SimpleNamespace(of=lambda fnv: b''))
+    chest = {'FormID': '00000020', 'EditorID': 'VendorChest', 'Item[0].FormID': '00000010', 'Item[0].Count': '3'}
+    items = I.Items(builder, {0x10: ('WEAP', {'FormID': '00000010'}), 0x20: ('CONT', chest)}, {},
+                    {'WEAP': lambda fid, rec: 0x03000010})
+    assert items.item(0x20) == 0x03000020
+    subs = dict(subrecords(builder.written[0][24:]))
+    assert subs[b'MODL'] == b'Markers\\EditorMarkers\\ContainerMarker.nif\0'
+    assert struct.unpack('<Ii', subs[b'CNTO']) == (0x03000010, 3)
+
+
 def test_a_caravan_card_is_a_misc_with_fnvs_name_value_and_keyword(monkeypatch):
     """A Caravan card (CCRD) is a MISC: FNV's name, model and value, its card keyword; a form that is no item
     type is counted by its type.
