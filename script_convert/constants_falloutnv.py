@@ -68,7 +68,7 @@ FALLOUT_HANDLED_COMMANDS = frozenset({
     'setweaponcritchance', 'setweaponsemiautofiredelay', 'setweaponcliprounds', 'setweaponnumprojectiles',
     'setweaponflags1', 'setweaponisautomatic', 'setweaponrumbleleftmotor', 'setweaponrumblerightmotor',
     'setweaponrumbleduration', 'setweaponrumblewavelength', 'getweaponammo', 'setweaponammo',
-    'getweaponprojectile', 'setweaponprojectile', 'getarmorar', 'getarmordt', 'setarmordt',
+    'getprojectilerefweapon', 'getprojectilerefsource', 'getweaponprojectile', 'setweaponprojectile', 'getarmorar', 'getarmordt', 'setarmordt',
     'getarmoreffectivedr', 'getarmoreffectivedt', 'getequipmentbipedmask', 'setequipmentbipedmask',
     'getarmorclass', 'setarmorclass', 'gethealth', 'sethealth', 'getflagslow', 'getflagshigh',
     'setflagslow', 'setflagshigh', 'setformflag', 'setpersistent', 'getformidstring', 'getformidstring2',

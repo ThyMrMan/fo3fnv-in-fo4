@@ -4,6 +4,7 @@
 #include "condition.h"
 
 #include "f4se/GameFormComponents.h"
+#include "f4se/GameHandle.h"
 #include "f4se/GameRTTI.h"
 #include "f4se/GameTypes.h"
 #include "f4se/PapyrusArgs.h"
@@ -273,6 +274,19 @@ bool SetWeaponFloat(StaticFunctionTag *, TESForm *form, SInt32 trait, float val)
     }
 }
 
+// JIP LN GetProjectileRefSource (trait 0: the shooter) and GetProjectileRefWeapon (1) of a projectile in the world.
+// Fallout4.exe 1.11.240: a projectile's hit (0xE37220) copies the hit's weapon from +0x238; +0x1A8 is the shooter's
+// handle, as the mine disarm reads it (mine_xp.cpp).
+TESForm *ProjectileForm(StaticFunctionTag *, TESForm *form, SInt32 trait) {
+    if (!form || form->formType < kFormType_PMIS || form->formType > kFormType_PBAR) return nullptr;
+    auto *at = reinterpret_cast<UInt8 *>(form);
+    if (trait == 1) return *reinterpret_cast<TESForm **>(at + 0x238);
+    UInt32 handle = *reinterpret_cast<UInt32 *>(at + 0x1A8);
+    NiPointer<TESObjectREFR> shooter;
+    if (trait == 0 && handle) LookupREFRByHandle(handle, shooter);
+    return shooter.get();
+}
+
 // Weapon form traits: 0 ammo, 1 projectile.
 TESForm *GetWeaponForm(StaticFunctionTag *, TESForm *form, SInt32 trait) {
     TESForm *base = BaseOf(form);
@@ -489,6 +503,8 @@ void RegisterExtenderTraits(VirtualMachine *vm) {
         "GetWeaponForm", EXTENDER_SCRIPT, GetWeaponForm, vm));
     vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, bool, TESForm *, SInt32, TESForm *>(
         "SetWeaponForm", EXTENDER_SCRIPT, SetWeaponForm, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, TESForm *, TESForm *, SInt32>(
+        "ProjectileForm", EXTENDER_SCRIPT, ProjectileForm, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, SInt32, TESForm *, SInt32>(
         "GetArmorInt", EXTENDER_SCRIPT, GetArmorInt, vm));
     vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, bool, TESForm *, SInt32, SInt32>(
@@ -521,7 +537,7 @@ void RegisterExtenderTraits(VirtualMachine *vm) {
         "FormFlags", EXTENDER_SCRIPT, FormFlags, vm));
     AnyThread(vm, {"MathOp", "CharTest", "AsciiToChar", "CharToAscii", "NumToHex", "ToNumber",
                     "StrErase", "StrGetChar", "StrTrim", "StrSplit", "StrRegex",
-                    "GetWeaponFloat", "SetWeaponFloat", "GetWeaponForm", "SetWeaponForm", "GetArmorInt", "SetArmorInt",
+                    "GetWeaponFloat", "SetWeaponFloat", "GetWeaponForm", "SetWeaponForm", "ProjectileForm", "GetArmorInt", "SetArmorInt",
                     "LeveledListCount", "LeveledListGetNthForm", "LeveledListSetNthForm", "LeveledListNthInt",
                     "LeveledListFind", "LeveledListTrait", "FormIDString", "StringToForm", "SourceModIndex"});
 }

@@ -105,7 +105,17 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 147
+    assert sorted(declared) == sorted(registered) and len(declared) == 148
+
+
+def test_a_projectiles_weapon_and_shooter(fo4_convert):
+    """GetProjectileRefWeapon is a form, GetProjectileRefSource a reference; both read the projectile in the world."""
+    got = fo4_convert(_block('set r to GetLinkedRef\nset w to r.GetProjectileRefWeapon\nset s to r.GetProjectileRefSource\n'
+                             'if GetWeaponType (r.GetProjectileRefWeapon) == 10\nset n to 1\nendif', 'ref r\nref w\nref s\nint n\n'))
+    assert 'Form Property w Auto' in got and 'ObjectReference Property s Auto' in got
+    assert 'w = F3NV_Extender.ProjectileForm(r, 1)' in got
+    assert any(ln.startswith('s = ') and 'F3NV_Extender.ProjectileForm(r, 0) as ObjectReference' in ln for ln in got), got
+    assert 'If F3NV_Extender.GetWeaponFloat(F3NV_Extender.ProjectileForm(r, 1), 20) == 10' in got
 
 
 def test_the_dll_knows_every_weapon_type_keyword_in_order():
