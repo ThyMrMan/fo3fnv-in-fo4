@@ -1611,6 +1611,18 @@ def test_a_left_out_package_is_in_the_readiness_report_and_a_tested_item_is_made
     assert packages.package('00000102', forms) == 0x77 and forms == {0x500: 0x900500}
 
 
+def test_a_package_testing_a_race_converts_to_the_race_its_actors_get():
+    """Zion Trail's vault sandbox runs for the mod's own ghoul race: the test becomes one of FO4's ghoul race."""
+    race = struct.pack('<B3xfIIIII', 0, 1.0, CD.FNV.index('GetIsRace'), 0x0500EBF4, 0, 0, 0).hex()
+    packs = {'0501E7EE': {'FormID': '0501E7EE', 'EditorID': 'ZkbV616Sandbox256', 'PKDT.Type': PK.FNV_TRAVEL,
+                          'ConditionCount': '1', 'Condition[0].Raw': race}}
+    packages, forms = _packages_for(packs, {}), {}
+    assert packages.package('0501E7EE', forms) == 0
+    packages, forms = _packages_for(packs, {}), {}
+    packages.builder.npcs = SimpleNamespace(trait_forms=lambda: {0x0500EBF4: 0xEAFB6})
+    assert packages.package('0501E7EE', forms) and forms[0x0500EBF4] == 0xEAFB6
+
+
 def test_a_package_testing_another_package_makes_that_one_first():
     """ArmitageMuddyRudder tests GetIsCurrentPackage ZimmerDrink11x7, which no NPC made yet: it is made first and
     the test converts; two packages testing each other stay left out, as before.
