@@ -1,0 +1,67 @@
+# Issue #306: surfaces whose source mesh turns the shine off look dull, near and far. In the build they have no shine
+# and 0.36 smoothness; the shiny piece beside each has full shine and 1.0. Clear weather at 10:00, sun on them.
+# 1. The REPCONN headquarters (0E81FE, shine off all over) with the radio tower on its roof (0E81FD, shiny). Far and
+#    near are the same framing, so the building should not change brightness between the two pictures.
+# 2. The stone retaining walls (0A68CC, 0A68CB, 0A68C8, shine off) at the Novac road ramp (157DD4) and cliff (0A68BE), both shiny.
+# Judge by eye: no wet gleam or white patch on the building or the walls, and neither brighter than its shiny neighbor in the
+# same sun. New Vegas's rocks are themselves shiny in the source, so rock is not the dull side here.
+# Run with --size 1920x1080.
+case fnv_shine_off
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run tcl
+run tm
+
+# 1. The REPCONN headquarters: its distant version from four cells away, then the full mesh.
+run cow FNV_WastelandNV 2 6
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run fov 30 30
+run player.setpos x 8800
+run player.setpos y 28300
+run player.setpos z 8500
+run player.setangle x 14
+run player.setangle z 335
+wait 5
+shot nv_shine_repconn_far
+run cow FNV_WastelandNV 1 8
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run fov 75 75
+run player.setpos x 4800
+run player.setpos y 36800
+run player.setpos z 6000
+run player.setangle x 12
+run player.setangle z 335
+wait 5
+shot nv_shine_repconn_near
+
+# 2. The retaining walls at the Novac road ramp.
+run cow FNV_WastelandNV -13 -16
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -52300
+run player.setpos y -62500
+run player.setpos z 7200
+run player.setangle x 27
+run player.setangle z 0
+wait 5
+shot nv_shine_novac_walls
+
+run player.setangle x 0
+run fov
+run tcl
+run tm
+run tgm
+run set timescale to 30
+end

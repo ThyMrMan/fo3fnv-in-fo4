@@ -1,0 +1,33 @@
+# Issue #262's control: with no mod loaded, the two records of zz_mods_fnv/13_yup_edits_reach read as New Vegas wrote
+# them: FNV_PerkKamikaze (094EC3) takes 15 damage resistance, and the REPCONN sign (0E85FD) says "price of".
+case nv_edits_control
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run {FalloutNV.esm:104C0F}.moveto player 0 100 0
+wait 2
+run {FalloutNV.esm:104C0F}.removespell {FalloutNV.esm:094EC3}
+run {FalloutNV.esm:104C0F}.setav TES4FalloutDamageResist 50
+run {FalloutNV.esm:104C0F}.setav ActionPoints 100
+wait 1
+check until 5 {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist == 50 | issue 262 control: Doc has 50 resistance
+check until 5 {FalloutNV.esm:104C0F}.GetAV ActionPoints == 100 | issue 262 control: Doc has 100 Action Points
+run {FalloutNV.esm:104C0F}.addspell {FalloutNV.esm:094EC3}
+check until 15 {FalloutNV.esm:104C0F}.GetAV ActionPoints >= 105 | issue 262 control: the ability works on him
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist < -9999 | diagnostic: Doc's resistance with the ability (35 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist <= 40 | issue 262 control: the game's own ability takes 15 resistance
+run {FalloutNV.esm:104C0F}.removespell {FalloutNV.esm:094EC3}
+run coc FNV_RepconHQ01
+wait 3
+ready 120
+settle 5
+run {FalloutNV.esm:0E85FD}.activate player
+check box 15 put a price of space exploration | issue 262 control: the sign has the game's own words
+shot nv_repconn_sign
+settle 3
+report
+end

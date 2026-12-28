@@ -1,0 +1,52 @@
+# Issue #298: with every mod loaded the Ammo Type hotkey reaches the rounds that were logged as left out. The Service
+# Rifle's (0E9C3B) list begins 5.56mm (004240), Hollow Point (13E441), Armor Piercing (140A9F), Surplus, .223; all five
+# were in the old "left out" log. The player carries the first three only, so three uses go round once.
+# Two readings for each change: the keyword the loaded round puts on the gun (4872DF Hollow Point, B40D9A Armor
+# Piercing, 4227CC plain 5.56mm), and which round a shot uses up. A round is loaded a moment after the hotkey item is used.
+# The last change is made with the real key: the item is put on favorite 7 (slot 6) and `7` is pressed.
+case vnv_ammo_hotkey
+run coc QASmoke
+wait 5
+ready 240
+settle 75
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 30 player.GetItemCount {FalloutNV.esm:CE2F7E} >= 1 | issue 298 control: the player has the Ammo Type item
+run player.removeitem {FalloutNV.esm:0E9C3B} 99
+run player.removeitem {FalloutNV.esm:004240} 10000
+run player.removeitem {FalloutNV.esm:13E441} 10000
+run player.removeitem {FalloutNV.esm:140A9F} 10000
+run player.removeitem {FalloutNV.esm:13E440} 10000
+run player.removeitem {FalloutNV.esm:160C41} 10000
+run player.additem {FalloutNV.esm:0E9C3B} 1
+run player.additem {FalloutNV.esm:004240} 50
+run player.additem {FalloutNV.esm:13E441} 50
+run player.additem {FalloutNV.esm:140A9F} 50
+run player.equipitem {FalloutNV.esm:0E9C3B}
+run {FalloutNV.esm:104C0F}.moveto player 0 300 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+check expect player.WornHasKeyword {FalloutNV.esm:4872DF} == 0 | issue 298 control: no Hollow Point loaded yet
+check expect player.WornHasKeyword {FalloutNV.esm:B40D9A} == 0 | issue 298 control: no Armor Piercing loaded yet
+run player.equipitem {FalloutNV.esm:CE2F7E}
+check until 15 player.WornHasKeyword {FalloutNV.esm:4872DF} == 1 | issue 298 the first use loads the Hollow Point
+wait 2
+run player.equipitem {FalloutNV.esm:CE2F7E}
+check until 15 player.WornHasKeyword {FalloutNV.esm:B40D9A} == 1 | issue 298 the second use loads the Armor Piercing
+check expect player.WornHasKeyword {FalloutNV.esm:4872DF} == 0 | issue 298 and takes the Hollow Point out
+run player.equipitem {FalloutNV.esm:0E9C3B}
+wait 3
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:0E9C3B} from 240 | issue 298 control: a shot lands
+check expect player.GetItemCount {FalloutNV.esm:140A9F} < 50 | issue 298 that shot used an Armor Piercing round
+check expect player.GetItemCount {FalloutNV.esm:004240} == 50 | issue 298 and no plain 5.56mm round
+check expect player.GetItemCount {FalloutNV.esm:13E441} == 50 | issue 298 and no Hollow Point
+run player.cf "Actor.MarkItemAsFavorite" {FalloutNV.esm:CE2F7E} 6
+wait 2
+press 7
+check until 15 player.WornHasKeyword {FalloutNV.esm:4227CC} == 1 | issue 298 the hotkey itself goes round to plain 5.56mm
+check expect player.WornHasKeyword {FalloutNV.esm:B40D9A} == 0 | issue 298 and takes the Armor Piercing out
+check errors 5 F3NV_Ammo | issue 298 the hotkey raises no errors
+report
+end

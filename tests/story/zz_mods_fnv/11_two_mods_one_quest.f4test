@@ -1,0 +1,33 @@
+# Issue #259: two mods change the game's follower quest FNV_VNPCFollowers. Goodies, loaded last, holds the record the
+# game uses, and YUP the script on it. The script looks up two things through links only that last copy can hold:
+#   Ammo5mmRobot (YUP 0615A8): every 10 seconds or so a Lily without one is given one. The game's own script never does.
+#   VFSSimonREF (1185D4): while Simon has frisked the player (SimonSearched 1) that pass is skipped.
+# With a link empty the script stops at an error: 96 to 133 of them in a run before the fix, and Lily gets nothing.
+# Simon's search is switched on and off by his own trigger at the Strip gate (1715B6), activated for him.
+# Controls: Lily's round is taken from her while Simon's switch is on, and must stay gone until it is off again.
+case vnv_two_mods_one_quest
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+unless GetQuestRunning FNV_VNPCFollowers == 1 | run startquest FNV_VNPCFollowers
+check until 10 GetQuestRunning FNV_VNPCFollowers == 1 | issue 259 control: the follower quest runs
+check until 60 {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} >= 1 | issue 259 the quest gives Lily YUP's round
+run cow FNV_FreesideWorld 0 0
+ready 120
+settle 5
+run {FalloutNV.esm:1715B6}.activate {FalloutNV.esm:1185D4}
+wait 12
+run {FalloutNV.esm:13D830}.removeitem {YUP - Base Game + All DLC.esm:000615A8} 10000
+wait 2
+check expect {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} == 0 | issue 259 control: Lily's round is taken
+wait 25
+check expect {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} == 0 | issue 259 the quest reads Simon's search and waits
+run {FalloutNV.esm:1715B6}.activate {FalloutNV.esm:1185D4}
+check until 60 {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} >= 1 | issue 259 the search over, the quest gives her one again
+check errors 5 FALLOUTNV_VNPCFollowersQuestSCRIPT | issue 259 the follower quest raises no errors
+report
+end

@@ -1,0 +1,42 @@
+# Issue #262: YUP's edits to the game's own records reach the game: a message's words and an ability's effects. The
+# same steps without mods, with the game's own values expected: zz_nv_spots/10_edits_control.
+# 1. The ability FNV_PerkKamikaze (094EC3): the game gives 10 Action Points and takes 15 damage resistance, YUP's only
+#    gives the points. Given to Doc Mitchell with 100 points and 50 resistance: 110 and 50 here, 110 and 35 without mods.
+# 2. Sign 05 in the REPCONN museum (0E85FD, message 0EACD1): the game says "you put a price of space exploration", YUP
+#    "you can't put a price on space exploration". Control: sign 07 (0E85FF), which YUP leaves alone.
+# Dialogue wording is in 07_yup_edits_win.
+case vnv_yup_edits_reach
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run {FalloutNV.esm:104C0F}.moveto player 0 100 0
+wait 2
+run {FalloutNV.esm:104C0F}.removespell {FalloutNV.esm:094EC3}
+run {FalloutNV.esm:104C0F}.setav TES4FalloutDamageResist 50
+run {FalloutNV.esm:104C0F}.setav ActionPoints 100
+wait 1
+check until 5 {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist == 50 | issue 262 control: Doc has 50 resistance
+check until 5 {FalloutNV.esm:104C0F}.GetAV ActionPoints == 100 | issue 262 control: Doc has 100 Action Points
+run {FalloutNV.esm:104C0F}.addspell {FalloutNV.esm:094EC3}
+check until 15 {FalloutNV.esm:104C0F}.GetAV ActionPoints >= 105 | issue 262 control: the ability works on him
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist < -9999 | diagnostic: Doc's resistance with the ability (50 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist >= 45 | issue 262 YUP's ability takes no resistance
+run {FalloutNV.esm:104C0F}.removespell {FalloutNV.esm:094EC3}
+run coc FNV_RepconHQ01
+wait 3
+ready 120
+settle 5
+run {FalloutNV.esm:0E85FF}.activate player
+check box 15 This sleek and purple R77-293A | issue 262 control: a sign YUP leaves alone shows its message
+settle 3
+run {FalloutNV.esm:0E85FD}.activate player
+check box 15 put a price on space exploration | issue 262 the sign has YUP's words
+shot vnv_yup_repconn_sign
+settle 3
+report
+end
