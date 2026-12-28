@@ -437,18 +437,22 @@ def test_a_case_passing_after_a_failure_makes_no_checkpoint(monkeypatch):
 
 
 class Toggle:
-    """A console whose `tdetect` flips detection, on at first, as the game's does."""
+    """A console whose `tdetect` flips detection, on at first, and `tgm` god mode, off at first, as the game's do."""
 
     def __init__(self, replies: int = 99):
         """Answers `replies` times, then as a dead game."""
-        self.on, self.left = True, replies
+        self.on, self.god, self.left = True, False, replies
 
     def console(self, text):
-        """Flips detection and names its state."""
-        assert text == 'tdetect'
+        """Flips the named state and names it."""
         if not self.left:
             raise BridgeError('E_GONE', 'no game')
-        self.on, self.left = not self.on, self.left - 1
+        self.left -= 1
+        if text == 'tgm':
+            self.god = not self.god
+            return 'God Mode %s.\n' % ('enabled' if self.god else 'disabled')
+        assert text == 'tdetect'
+        self.on = not self.on
         return 'AI Detection is  %s\n' % ('On' if self.on else 'Off')
 
 
@@ -477,9 +481,21 @@ def test_detection_already_as_wanted_is_left_so(monkeypatch):
     """`detection on` while on: the first toggle turns it off, the second back on; a dead game is no new failure."""
     monkeypatch.setattr(C.time, 'sleep', lambda s: None)
     bridge = Toggle()
-    C.detection(bridge, 'on')
+    C.switch(bridge, 'tdetect', 'on')
     assert bridge.on
-    C.detection_back(SimpleNamespace(bridge=Toggle(0)), C.Case('a', [(1, 'detection', 'off')]))
+    C.toggles_back(SimpleNamespace(bridge=Toggle(0)), C.Case('a', [(1, 'detection', 'off')]))
+
+
+@pytest.mark.parametrize('sent', [1, 2])
+def test_god_mode_is_off_after_a_case_that_toggled_it(monkeypatch, sent):
+    """Whether the case left it on or turned it off itself; a case that never used it sends nothing."""
+    monkeypatch.setattr(C.time, 'sleep', lambda s: None)
+    bridge, steps = Toggle(), [(1, 'run', 'tgm')] * sent
+    for _, _, line in steps:
+        bridge.console(line)
+    C.toggles_back(SimpleNamespace(bridge=bridge), C.Case('a', steps))
+    assert not bridge.god and bridge.on
+    C.toggles_back(SimpleNamespace(bridge=Toggle(0)), C.Case('a', [(1, 'run', 'tmm 1')]))
 
 
 def test_no_case_sends_the_bare_toggle():

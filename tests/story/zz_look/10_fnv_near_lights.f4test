@@ -152,6 +152,7 @@ until 30 GetQuestRunning FNV_VHDIndependentBattle == 1
 run setpqv FNV_VHDIndependentBattle bSecuritronVaultActive 1
 run {FalloutNV.esm:1465E7}.cf "ObjectReference.SetDestroyed" false
 wait 2
+run {FalloutNV.esm:1465E7}.unlock
 run {FalloutNV.esm:1465E7}.activate player
 wait 3
 ready 120

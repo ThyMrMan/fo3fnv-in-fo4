@@ -52,7 +52,7 @@ run player.moveto {NewVegasBountiesII.esp:0201AF2D} 0 110 0
 run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
 wait 2
 check look {NewVegasBountiesII.esp:0201AF2D} | the picture faces its subject
-wait 1
+wait 6
 shot mod_bounties2_larry
 # 4. Larry signs the player up: his answer and his 68-second briefing are voiced, and the briefing's end gives the
 # Bounty Collar.

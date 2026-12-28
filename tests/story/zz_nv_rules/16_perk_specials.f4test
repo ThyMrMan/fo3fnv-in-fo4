@@ -34,4 +34,5 @@ run player.addperk {DeadMoney.esm:011468}
 check until 25 player.IsOverEncumbered == 0 | D39 Heavyweight halves weight of weapons >= 10 lb (76.25 -> 38.12 lb <= 55)
 run player.removeperk {DeadMoney.esm:011468}
 check until 15 player.IsOverEncumbered == 1 | D39 removing Heavyweight restores weapon weight (76.25 lb > 55)
+report
 end

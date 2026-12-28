@@ -1,6 +1,7 @@
 # Weapons of the New Millenia (Weapons.of.the.New.Millenia.esm): a pistol, a rifle and a shotgun, each fired past its
 # clip, so each reloads; and a silencer on the pistol and the rifle. The mod adds no place and no person.
 # `{...:GUN/slot}` is the object mod made of that gun's mod slot. Doc Mitchell is the target.
+# The pictures are taken from 240 units: nearer than about 100 the game lowers the gun (WPNIdleGunDown).
 case mod_new_millenia_guns
 run coc QASmoke
 wait 5
@@ -32,6 +33,10 @@ wait 2
 run player.equipitem {Weapons.of.the.New.Millenia.esm:01004BAC}
 check until 10 player.WornHasKeyword {Fallout4.esm:1E05D6} == 1 | Colt M1911 takes its suppressor
 check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004BAC} | Colt M1911 fires with its suppressor
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
 shot mod_new_millenia_colt
 # 2. The rifle: L96A1, ten .308 rounds. Its silencer is slot 0.
 run player.removeitem {FalloutNV.esm:06B53C} 10000
@@ -50,6 +55,10 @@ wait 2
 run player.equipitem {Weapons.of.the.New.Millenia.esm:01004EB5}
 check until 10 player.WornHasKeyword {Fallout4.esm:1E05D6} == 1 | L96A1 takes its silencer
 check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01004EB5} | L96A1 fires with its silencer
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
 shot mod_new_millenia_l96
 # 3. The shotgun: M37 Ithaca, five 20 gauge shells, loaded one at a time. One shell is many hits, so each shot is
 # its own step and the shells used are counted.
@@ -67,6 +76,10 @@ check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} 
 check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
 check shoot 1 {FalloutNV.esm:104C0F} {Weapons.of.the.New.Millenia.esm:01000B7A} | M37 Ithaca fires 6 shells, one at a time, over a reload
 check until 5 player.GetItemCount {FalloutNV.esm:0E86F2} <= 54 | M37 Ithaca used 6 shells from a tube of 5
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
 shot mod_new_millenia_ithaca
 wait 1
 check errors 5 @plugin:Weapons.of.the.New.Millenia.esm @extender | Weapons of the New Millenia: no script errors

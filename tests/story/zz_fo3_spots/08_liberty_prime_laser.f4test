@@ -3,7 +3,8 @@
 # 1. The Pentagon fly-by of Take it Back!: when the player walks into its trigger (04C5FE), the script waits about 12
 #    seconds and has Prime use the laser (328F1A) ten times on an Enclave vertibird (04C5FD). The script hands him the gun as
 #    he starts, so the count goes 0 to 1 at the first shot. The pictures after it should show the beam from his head.
-# 2. Prime is set on an Enclave soldier held in place. He also has Fallout 4's own laser here, so this shows that he
+# 2. Prime is set on an Enclave soldier held in place on the open ground before him: on the boulder to his side (800 300)
+#    the beam went just over his head for 40 s, 2026-12-28. He also has Fallout 4's own laser here, so this shows that he
 #    fights, not which gun. Only the soldier's lost health is checked: the trace is not known to report Prime's shots.
 # Broken Steel's walk with Prime has him use the same gun by the same script call and is not played here.
 
@@ -68,7 +69,7 @@ check errors 5 FALLOUT3_MQ11LDPentagonFlyby | issue 341 the fly-by raises no err
 # 2. A fight.
 run {Fallout3.esm:07FC32}.enable
 wait 2
-run {Fallout3.esm:07FC32}.moveto {Fallout3.esm:05FD25} 800 300 50
+run {Fallout3.esm:07FC32}.moveto {Fallout3.esm:05FD25} 100 900 50
 wait 2
 run {Fallout3.esm:07FC32}.cf "Actor.SetRestrained" true
 run {Fallout3.esm:07FC32}.setav health 5000
