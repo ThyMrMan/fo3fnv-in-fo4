@@ -217,6 +217,21 @@ def test_the_loose_copies_wait_in_the_stash_with_their_dates(tmp_path, monkeypat
     assert {name: (data / name).read_bytes() for name in FILES} == FILES
 
 
+def test_a_folder_windows_will_not_move_goes_file_by_file(tmp_path, monkeypatch):
+    """While another program looks through a folder, both moves still take every file, dates kept."""
+    data = _packed(tmp_path, monkeypatch)
+    dated = {name: (data / name).stat().st_mtime_ns for name in FILES}
+    stash = BP.stash_dir(data, 'P.esm')
+    with os.scandir(data / 'Meshes' / 'fnv') as held:
+        next(held)
+        assert BP.drop_packed(data, 'P.esm') == len(FILES) and BP.stashed(data, 'P.esm')
+    assert {name: (stash / name).read_bytes() for name in FILES} == FILES
+    with os.scandir(stash / 'Meshes' / 'fnv') as held:
+        next(held)
+        assert BP.restore_packed(data, 'P.esm') == len(FILES)
+    assert {name: (data / name).stat().st_mtime_ns for name in FILES} == dated
+
+
 def test_a_stash_the_archive_moved_on_from_is_not_used(tmp_path, monkeypatch):
     """A stash whose stamp no longer matches the Main archive is deleted and the archive restores the files;
     loose files that are not exactly the archive's PACKED entries are deleted, not stashed."""
