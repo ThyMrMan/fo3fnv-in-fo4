@@ -310,7 +310,10 @@ def pc_moved_cell(ctx, call):
 
 
 def set_open_state(ctx, call):
-    """FO3/FNV SetOpenState, two-state activators included; declines elsewhere."""
+    """FO3/FNV SetOpenState and SetDefaultOpen, two-state activators included; declines elsewhere.
+
+    See: docs/fork/nvse_script_language.md#default-open
+    """
     if not (ctx.xref and ctx.xref.is_fallout()):
         return None
     arg = call.arg(0)
@@ -654,6 +657,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'removescriptpackage': player_package,
                     'getopenstate': get_open_state,
                     'setopenstate': set_open_state,
+                    'setdefaultopen': set_open_state,
                     'getweaponanimtype': weapon_anim_type,
                     'showmessage': show_message,
                     'swaptexture': swap_texture,

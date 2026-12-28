@@ -96,8 +96,16 @@ _ARITHMETIC_JOIN = frozenset({'*', '/', '+', '%', '&&', '||',
                               '==', '!=', '<', '>', '<=', '>=', '&', '|'})
 
 
-#: xNVSE/JIP LN commands' second names -> the name the converter has. See: docs/fork/nvse_script_language.md#short-names
+#: Commands' second names -> the name the converter has. See: docs/fork/nvse_script_language.md#short-names
 SHORT_NAMES = {
+    'addfac': 'AddToFaction', 'advlevel': 'AdvancePCLevel', 'advskill': 'AdvancePCSkill',
+    'enablefast': 'EnableFastTravel', 'equipobject': 'EquipItem', 'getar': 'GetActionRef',
+    'getlineofsight': 'GetLOS', 'getpcms': 'GetPCMiscStat', 'getweather': 'GetIsCurrentWeather',
+    'getweatherpct': 'GetCurrentWeatherPercent', 'hasdlc': 'IsDLCInstalled', 'modpcms': 'ModPCMiscStat',
+    'modpcs': 'ModPCSkill', 'removefac': 'RemoveFromFaction', 'setgs': 'SetGameSetting',
+    'swaptextureonref': 'SwapTexture', 'unequipobject': 'UnequipItem',
+    'fsin': 'dSin', 'fcos': 'dCos', 'ftan': 'dTan', 'fasin': 'dAsin', 'facos': 'dAcos', 'fatan': 'dAtan',
+    'fatan2': 'dAtan2', 'fsqrt': 'Sqrt',
     'dbprintc': 'DebugPrint', 'flr': 'Floor', 'gbf': 'GetBaseForm',
     'gbo': 'GetBaseObject', 'getac': 'GetArmorClass', 'getcellowner': 'GetParentCellOwner',
     'geteqobj': 'GetEquippedObject', 'getleveledlistflags': 'LListGetFlags', 'getnthobject': 'GetInventoryObject',

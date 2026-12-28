@@ -80,6 +80,18 @@ def test_a_short_name_converts_as_its_full_one(fallout4):
     assert short == full and not any(';NE:' in line or ';TODO' in line for line in short)
 
 
+def test_the_games_own_second_names_convert(fallout4):
+    """GetLineOfSight is GetLOS, and GetAR is GetActionRef."""
+    got = _body('  if player.GetLineOfSight r == 0\n    set r to GetAR\n  endif\n', 'ref r\n')
+    assert any('HasDetectionLOS(r)' in line for line in got)
+    assert got == _body('  if player.GetLOS r == 0\n    set r to GetActionRef\n  endif\n', 'ref r\n')
+
+
+def test_jip_trigonometry_is_in_degrees(fallout4):
+    """JIP LN's fSin, like xNVSE's dSin and Papyrus's Math.sin, takes degrees."""
+    assert any('Math.sin(f as Float)' in line and ';NE' not in line for line in _body('  set f to 8 * (fSin f)\n', 'float f\n'))
+
+
 def test_a_variable_with_a_commands_short_name_stays_a_variable(fallout4):
     """A script's own `gbo` is not GetBaseObject."""
     assert 'gbo = gbo + 1' in _body('  set gbo to gbo + 1\n', 'int gbo\n')
