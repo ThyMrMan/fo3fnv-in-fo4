@@ -178,7 +178,7 @@ def test_only_the_listed_modules_read_converted_scripts():
     """Each fo4_import module reading a .psc file's text is in script_view.READERS, compiles scripts, or reads the
     pinned Cleanroom UI sources (cleanroom.py)."""
     from fo4_import.spike.script_view import READERS
-    compilers = {'fo4_import/base/caprica.py', 'fo4_import/base/papyrus.py', 'fo4_import/pipeline/build_inputs.py',
+    compilers = {'fo4_import/base/caprica.py', 'fo4_import/base/papyrus.py', 'fo4_import/base/salvage.py', 'fo4_import/pipeline/build_inputs.py',
                  'fo4_import/cleanroom.py'}
     found = set()
     for path in (ROOT / 'fo4_import').rglob('*.py'):

@@ -1033,8 +1033,8 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     held = {int(r['FormID'], 16) for r in own_records(export_dir, 'QUST')} if builder.built else set()
     contents = {int(r['FormID'], 16) for sig in held_types(export_dir) if builder.built
                 for r in own_records(export_dir, sig)}
-    quest_recs = QuestScope(export_dir, builder.scripts.dir).included(builder.bases, refs, placed_actors, held,
-                                                                      contents)
+    quest_recs = QuestScope(export_dir, builder.scripts.facts).included(builder.bases, refs, placed_actors, held,
+                                                                        contents)
     builder.counts['QUST in the build'] = len(quest_recs)
     quests = {r['EditorID']: builder.fnv_id(r['FormID']) for r in quest_recs}
     converts = builder.bases.keys() | {int(r['FormID'], 16) for sig in placed_types('item')

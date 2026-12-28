@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from fo4_import.spike import named_refs as NR
 from fo4_import.spike import radio as RA
 from fo4_import.spike import say_topics as SAY
+from fo4_import.spike.script_facts import facts
 from script_convert import target
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -98,10 +99,10 @@ def is_id(base: int, value: float = 1.0) -> str:
 def test_say_greeting_plays_the_lines_naming_its_speaker(tmp_path):
     """Only GREETING lines whose GetIsID == 1 names a base a script's Say GREETING speaker places are its lines."""
     export_file(tmp_path, 'REFR', [['FormID=00000A00', 'EditorID=AndyREF', 'NAME=00000B00']])
-    texts = ['TES4Polyfill.SayWhenFree(AndyREF, Greeting, Player)']
+    scripts = [('andyscript', facts('TES4Polyfill.SayWhenFree(AndyREF, Greeting, Player)'))]
     lines = [{'FormID': f'00000C0{n}', 'Condition[0].Raw': raw}
              for n, raw in enumerate([is_id(0xB00), is_id(0xB00, 0.0), is_id(0xB01)])]
-    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, texts, lines)] == ['00000C00']
+    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, scripts, lines)] == ['00000C00']
 
 
 def test_say_greeting_on_self_plays_the_lines_naming_the_scripts_actor(tmp_path):
@@ -112,9 +113,9 @@ def test_say_greeting_on_self_plays_the_lines_naming_the_scripts_actor(tmp_path)
     export_file(tmp_path, 'SCPT', [['FormID=00000800', 'EditorID=LepScript']])
     export_file(tmp_path, 'NPC_', [['FormID=00000B00', 'SCRI=00000800'], ['FormID=00000B01']])
     name = SAY.papyrus_script_name('LepScript', SAY.prefix())
-    texts = [f'ScriptName {name} extends Actor\n  TES4Polyfill.SayWhenFree(Self, GREETING, Player)']
+    scripts = [(name.lower(), facts('  TES4Polyfill.SayWhenFree(Self, GREETING, Player)'))]
     lines = [{'FormID': f'00000C0{n}', 'Condition[0].Raw': raw} for n, raw in enumerate([is_id(0xB00), is_id(0xB01)])]
-    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, texts, lines)] == ['00000C00']
+    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, scripts, lines)] == ['00000C00']
 
 
 def test_a_dlc_script_names_the_game_topics_its_properties_name():
@@ -124,8 +125,8 @@ def test_a_dlc_script_names_the_game_topics_its_properties_name():
     dials = {'00071959': {'EditorID': 'MQ11PrimeActivationLine'}, '00071960': {'EditorID': 'Other'}}
     outside = [{'QSTI.Quest': '00014E91', 'ParentDIAL': '00071959'}, {'QSTI.Quest': '00014E91', 'ParentDIAL': '00071959'},
                {'QSTI.Quest': '00014E91', 'ParentDIAL': '00071960'}]
-    texts = ['ScriptName S extends Quest\n' + topic_property('MQ11PrimeActivationLine')]
-    assert SAY.master_said(dials, outside, texts) == [('00014E91', '00071959')]
+    scripts = [('s', facts('ScriptName S extends Quest\n' + topic_property('MQ11PrimeActivationLine')))]
+    assert SAY.master_said(dials, outside, scripts) == [('00014E91', '00071959')]
 
 
 def test_the_radio_band_opens_once_past_its_top():

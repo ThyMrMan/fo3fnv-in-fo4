@@ -36,7 +36,7 @@ from fo4_import.pipeline import stage_timer as ST
 from fo4_import.pipeline import work_cache as WC
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.first_build import FirstBuild
-from fo4_import.spike import say_topics as SAY
+from fo4_import.spike import script_facts as SF
 from record_convert.base.writer import pack_subrecord
 
 MODULE = '''"""A module."""
@@ -765,9 +765,9 @@ def test_a_rebuilt_masters_folders_are_no_input(recording):
 
 
 def test_bulk_reads_of_a_masters_scripts_are_one_answer(recording, monkeypatch):
-    """The scan for spoken lines keeps what the game's scripts say, not each file: a silent script changed or added
-    leaves the DLC current, one saying another topic makes it build; a script read for itself is still an input."""
-    monkeypatch.setattr(SAY, 'STAGE', recording / 'memo')
+    """The scan of the game's scripts keeps their facts, not each file: a silent script changed or added leaves the
+    DLC current, one saying another topic or starting a quest makes it build; one read for itself is an input."""
+    monkeypatch.setattr(SF, 'STAGE', recording / 'memo')
     own, game = recording / 'scripts' / 'Dlc.esm', recording / 'scripts' / 'Game.esm'
 
     def write(name: str, text: str) -> None:
@@ -782,7 +782,8 @@ def test_bulk_reads_of_a_masters_scripts_are_one_answer(recording, monkeypatch):
     write('Talker', 'ScriptName Talker\nTES4Polyfill.SayWhenFree(a, Tour, None)')
     write('Silent', 'ScriptName Silent')
     write('Read', 'ScriptName Read')
-    assert SAY.free_said(SAY.script_texts(SAY.Layered((own, game)))) == {'tour'}
+    found = SF.script_facts(SF.Layered((own, game)))
+    assert found['talker'].said == ['tour'] and not [f for f in BI._SEEN['reads'] if f.endswith('.psc')]
     (game / 'Read.psc').read_text(encoding='utf-8')
     dlc = _dlc_asks_nothing(_game(recording / 'game' / 'Game.esm', []), recording / 'dlc')
     kept = json.loads(BI.inputs_path(dlc).read_text(encoding='utf-8'))
@@ -791,7 +792,30 @@ def test_bulk_reads_of_a_masters_scripts_are_one_answer(recording, monkeypatch):
     write('New', 'ScriptName New')
     assert BP.check(dlc) == (BP.CURRENT, '')
     write('Silent', 'ScriptName Silent\nTES4Polyfill.SayWhenFree(a, Other, None)')
-    assert BP.check(dlc) == (BP.BUILD, f'{SAY.SAID} {game}')
+    assert BP.check(dlc) == (BP.BUILD, f'{SF.SAID} {game}')
+    write('Silent', 'ScriptName Silent\n; edited again')
+    assert BP.check(dlc) == (BP.CURRENT, '')
+    write('Silent', 'ScriptName Silent\nVMS01.SetStage(10)')
+    assert BP.check(dlc) == (BP.BUILD, f'{SF.SAID} {game}')
+
+
+def test_a_masters_scripts_are_opened_once(recording, monkeypatch):
+    """A second build takes the game's scripts from the summary, opening only one changed since; the own scripts are
+    each read again, as inputs; an own script stands in for the game's of the same name."""
+    opened, read = [], SF._read
+    monkeypatch.setattr(SF, 'STAGE', recording / 'memo')
+    monkeypatch.setattr(SF, '_read', lambda path: opened.append(path.stem) or read(path))
+    own, game = recording / 'scripts' / 'Dlc.esm', recording / 'scripts' / 'Game.esm'
+    for folder, name, topic in ((own, 'Both', 'Mine'), (game, 'Both', 'Theirs'), (game, 'Other', 'Tour')):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f'{name}.psc').write_text(f'TES4Polyfill.SayWhenFree(a, {topic}, None)', encoding='utf-8')
+    folders = SF.Layered((own, game))
+    first = SF.script_facts(folders)
+    assert sorted(opened) == ['Both', 'Both', 'Other'] and first['both'].said == ['mine']
+    opened.clear()
+    (game / 'Other.psc').write_text('VMS01.Start()', encoding='utf-8')
+    assert SF.script_facts(folders)['other'].starts == ['VMS01'] and sorted(opened) == ['Both', 'Other']
+    assert not SF.script_facts(None)
 
 
 def test_a_folder_python_searched_for_modules_is_no_input(recording, monkeypatch):

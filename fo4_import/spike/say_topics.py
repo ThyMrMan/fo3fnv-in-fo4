@@ -16,14 +16,9 @@ left out and counted.
 See: docs/fork/fo4_spikes.md#spike-2-vcg01
 """
 
-import functools
-import hashlib
-import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from fo4_import.base.file_stamps import Stamps
 from fo4_import.base.vmad import info_fragments, object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike.barks import ENGINE_BARKS, named_barks, replies
@@ -44,12 +39,11 @@ from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, MAX_KEY, SLOT_KEY as REPUTATION_KEY
 from record_convert.record_types.reputation_falloutnv import KARMA_AV
-from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, master_views,
+from fo4_import.pipeline.export_index import (export_masters, export_records, master_records, master_views,
                                               oldest_first, own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
-from fo4_import.pipeline.build_inputs import aside, asked
-from fo4_import.spike.script import FRAGMENT, STAGE, declared_properties, prefix, record_name
+from fo4_import.spike.script import FRAGMENT, prefix, record_name
 from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).
@@ -58,14 +52,6 @@ CONVERSATION, TOPIC_TYPE = '1', '0'
 GREETING = '000000C8'
 #: FNV's GOODBYE topic: the speaker's line when the player leaves a talk (conversation's [Leave] answer).
 GOODBYE_TOPIC = '000000D4'
-#: A converted Say: TES4Polyfill.SayWhenFree(speaker, Topic, target).
-SAY_FREE = re.compile(r'SayWhenFree\([^,]+,\s*(\w+)\s*,')
-#: A converted Say GREETING by a named reference: the reference.
-SAY_GREETING = re.compile(r'SayWhenFree\((\w+),\s*greeting\s*,', re.I)
-#: build_inputs question kind: what a master's converted scripts say (said_now answers it again).
-SAID = 'master spoken lines in'
-#: A converted script's name line: the script's name.
-SCRIPT_NAME = re.compile(r'^\s*ScriptName\s+(\w+)', re.I | re.M)
 #: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_greeting).
 SAID_GREETING_KEY, SAID_GREETING_EDID, SAID_GREETING_PROPERTY = 'said GREETING', 'FNV_GREETING_Said', 'GREETING'
 #: FNV's HELLO topic, the passing greeting.
@@ -128,88 +114,38 @@ REPUTATION_FIRST_SLOT = {'GetReputation': 0, 'GetReputationThreshold': 2}
 REPUTATION_PCT = 'GetReputationPct'
 
 
-def script_texts(scripts_dir) -> list:
-    """The converted scripts' texts in `scripts_dir` (a folder, a Layered one, or None); what a master's folder (any
-    but the first) says is logged as a question (SAID), not each of its files."""
-    folders = [Path(f).joinpath(*scripts_dir.parts) for f in scripts_dir.folders] if isinstance(
-        scripts_dir, Layered) else [Path(scripts_dir)] if scripts_dir else []
-    out = []
-    for folder in filter(Path.is_dir, folders):
-        with aside([folder] if folder != folders[0] else []):
-            texts = {path.stem.lower(): _text(path) for path in folder.glob('*.psc')}
-        out += texts.values()
-        if folder != folders[0]:
-            asked(SAID, str(folder), _said_digest({stem: said(text) for stem, text in texts.items()}))
-    return out
-
-
-def _text(path: Path) -> str:
-    """A converted script's text."""
-    return path.read_text(encoding='utf-8', errors='replace')
-
-
-def said(text: str) -> list:
-    """All that free_said, said_greetings and master_said take from converted script `text`: the topics it says, who
-    greets, its name when it does, its Topic properties; [] when nothing."""
-    greeters = sorted({m.group(1).lower() for m in SAY_GREETING.finditer(text)})
-    found = [sorted({m.group(1).lower() for m in SAY_FREE.finditer(text)}), greeters,
-             sorted({prop for kind, prop in declared_properties(text) if kind == 'Topic'})]
-    return [*found, *(m.group(1) for m in [SCRIPT_NAME.search(text)] if m and greeters)] if any(found) else []
-
-
-def _said_digest(scripts: dict) -> str:
-    """A SHA-1 of `scripts` ({name: said()}), those saying nothing left out."""
-    return hashlib.sha1(json.dumps(sorted((n, s) for n, s in scripts.items() if s)).encode()).hexdigest()
-
-
-@functools.cache
-def said_now(folder: str) -> str:
-    """The answer to SAID about scripts `folder` now, a script read again only when its stamp changed; taken once per
-    plan (build_plan.fresh_reads)."""
-    stamps = Stamps(STAGE / f'said_{hashlib.sha1(folder.lower().encode()).hexdigest()[:12]}.json')
-    out = _said_digest({path.stem.lower(): stamps.value(path, lambda p: said(_text(p)))
-                        for path in Path(folder).glob('*.psc')})
-    stamps.save()
-    return out
-
-
-def free_said(texts: list) -> set:
-    """Topics (lower) the converted script `texts` say with SayWhenFree."""
-    return {m.group(1).lower() for text in texts for m in SAY_FREE.finditer(text)}
-
-
-def said_greetings(export_dir: Path, texts: list, greetings: list) -> list:
+def said_greetings(export_dir: Path, scripts: list, greetings: list) -> list:
     """The `greetings` lines (FNV GREETING, in topic order) whose GetIsID names the base of a reference converted
-    script `texts` Say GREETING with, or a base carrying a script that says it on Self: the lines such a Say plays.
+    `scripts` ((name, script_facts.Facts)) Say GREETING with, or a base carrying a script that says it on Self: the
+    lines such a Say plays.
     See: docs/fork/fo4_pipeline.md#said-greeting
     """
-    names = {m.group(1).lower() for text in texts for m in SAY_GREETING.finditer(text)}
+    names = {name for _, found in scripts for name in found.greeters}
     bases = {int(r['NAME'], 16) for sig in ('REFR', 'ACHR', 'ACRE') for r in export_records(export_dir, sig)
-             if (r.get('EditorID') or '').lower() in names} | self_greeters(export_dir, texts)
+             if (r.get('EditorID') or '').lower() in names} | self_greeters(export_dir, scripts)
     return [rec for rec in greetings if any(c['func'] == 'GetIsID' and c['p1'] in bases and c['value'] == 1
                                             and not c['op_flags'] & COMPARE for c in parsed(rec))]
 
 
-def self_greeters(export_dir: Path, texts: list) -> set:
-    """FNV bases carrying (SCRI) a converted script of `texts` that says GREETING on Self.
+def self_greeters(export_dir: Path, scripts: list) -> set:
+    """FNV bases carrying (SCRI) one of converted `scripts` ((name, Facts)) that says GREETING on Self.
     See: docs/fork/fo4_pipeline.md#said-greeting
     """
-    scripts = {m.group(1).lower() for text in texts if any(s.group(1).lower() == 'self' for s in SAY_GREETING.finditer(
-        text)) for m in [SCRIPT_NAME.search(text)] if m}
-    if not scripts:
+    named = {name for name, found in scripts if 'self' in found.greeters}
+    if not named:
         return set()
     ids = {r['FormID'].upper() for r in export_records(export_dir, 'SCPT')
-           if papyrus_script_name(r.get('EditorID', ''), prefix()).lower() in scripts}
+           if papyrus_script_name(r.get('EditorID', ''), prefix()).lower() in named}
     return {int(r['FormID'], 16) for sig in SCRIPTED_BASES for r in export_records(export_dir, sig)
             if r.get('SCRI', '').upper() in ids}
 
 
-def master_said(dials: dict, outside: list, texts: list) -> list:
+def master_said(dials: dict, outside: list, scripts: list) -> list:
     """[(FNV quest, topic)] of the masters' lines `outside` whose topic (`dials`) a Topic property of converted
-    script `texts` names: the game topics a DLC build's scripts fill from the game build.
+    `scripts` ((name, Facts)) names: the game topics a DLC build's scripts fill from the game build.
     See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
     """
-    names = {name.lower() for text in texts for kind, prop in declared_properties(text) if kind == 'Topic'
+    names = {name.lower() for _, found in scripts for kind, prop in found.properties if kind == 'Topic'
              for name in source_names(prop, fallout4=True)}
     return list(dict.fromkeys((rec.get('QSTI.Quest', ''), rec['ParentDIAL']) for rec in outside
                               if (dials.get(rec['ParentDIAL'], {}).get('EditorID') or '').lower() in names))
@@ -309,13 +245,13 @@ class SayTopics:
         self.replies = replies(self.dials, export_records(export_dir, 'INFO'), self.engine)
         self.script_vars = builder.script_vars
         self.say_target = form_id(FALLOUT4_HELPER_SAY_TARGET_KEYWORD, builder.scripts.helper_index)
-        texts = script_texts(builder.scripts.dir)
-        self.said = (script_said(self.dials, free_said(texts)) | status_barks(self.dials)
-                     | wheel_topics(export_dir, self.dials))
+        scripts = [item for folder in builder.scripts.facts.maps for item in folder.items()]
+        said = {topic for _, found in scripts for topic in found.said}
+        self.said = (script_said(self.dials, said) | status_barks(self.dials) | wheel_topics(export_dir, self.dials))
         self.borrowed = borrowed_lines(self.dials, self.said, by_id)
-        self.master_said = master_said(self.dials, self.outside, texts)
-        self.greeting_said = said_greetings(export_dir, texts, [by_id[r['FormID'].upper()] for r in
-                                                                self.by_topic.get(GREETING, ()) if r['FormID'].upper() in by_id])
+        self.master_said = master_said(self.dials, self.outside, scripts)
+        self.greeting_said = said_greetings(export_dir, scripts, [
+            by_id[r['FormID'].upper()] for r in self.by_topic.get(GREETING, ()) if r['FormID'].upper() in by_id])
 
     def topics(self, quest: dict) -> list:
         """FNV FormIDs of `quest`'s Conversation topics, engine topics (self.engine), the topics a reply of its

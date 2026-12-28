@@ -34,7 +34,8 @@ from fo4_import.spike.npcs import USE_FACTIONS, USE_INVENTORY, USE_TRAITS
 from fo4_import.spike.packages import talking_packs
 from fo4_import.spike.records import RUN_SUBJECT
 from fo4_import.spike.say_topics import CONVERSATION, GREETING, TOPIC_TYPE, raws
-from fo4_import.spike.script import FRAGMENT, PACKAGE, QUEST, declared_properties, prefix, record_name
+from fo4_import.spike.script import FRAGMENT, PACKAGE, QUEST, prefix, record_name
+from fo4_import.spike.script_facts import Facts
 from script_convert.constants import FALLOUT4_WALK_PREFIX, papyrus_script_name
 
 #: FNV records that hold others (_holds): actors, containers, leveled lists.
@@ -51,17 +52,17 @@ TRAITS = {'GetIsVoiceType': 'VTCK.Voice', 'GetIsRace': 'RNAM.Race', 'GetIsClass'
 IN_LIST = 'IsInList'
 #: FNV leveled actor lists: a placed actor or template naming one may be any of its entries.
 LEVELED_ACTORS = ('LVLN', 'LVLC')
-#: A converted call starting or advancing a quest, or writing its variable (TES4Add_<variable>, assignment).
-STARTS = re.compile(r'\b(?:TES4Start|TES4SetStage|StartForObjective|TES4Polyfill\.SetStage)\(\s*\(?(\w+)'
-                    r'|\b(\w+)\.(?:SetStage\(|Start\(|TES4Add_\w+\(|\w+\s*=(?!=))')
+#: The facts of a script that was not converted.
+NO_FACTS = Facts((), (), (), ())
 
 
 class QuestScope:
     """FNV quests by what names them; `included()` gives a build's."""
 
-    def __init__(self, export_dir: Path, scripts_dir: 'Path | None'):
-        """Index FNV's quests, scripts, lines, packages and actor bases; converted scripts in `scripts_dir`."""
-        self.dir, self.read = scripts_dir, {}
+    def __init__(self, export_dir: Path, facts: dict):
+        """Index FNV's quests, scripts, lines, packages and actor bases; the converted scripts' `facts`
+        (script_facts)."""
+        self.facts, self.read = facts, {}
         self.quests = {int(r['FormID'], 16): r for r in export_records(export_dir, 'QUST') if r.get('EditorID')}
         self.names = {r['EditorID'].lower(): fid for fid, r in self.quests.items()}
         self.scripts = {int(r['FormID'], 16): r.get('EditorID', '') for r in export_records(export_dir, 'SCPT')}
@@ -229,14 +230,11 @@ class QuestScope:
         """(quests a converted script's properties name, quests it starts, sets a stage on or writes a variable of),
         by FNV EditorID; empty when it was not converted."""
         if script not in self.read:
-            path = self.dir / f'{script}.psc' if self.dir else None
-            text = path.read_text(encoding='utf-8') if path and path.exists() else ''
-            declared = declared_properties(text)
+            _, _, declared, starts = self.facts.get(script.lower(), NO_FACTS)
             named = {self.names[p.lower()] for _, p in declared if p.lower() in self.names}
             topics = [p.lower() for kind, p in declared if kind == 'Topic'] + [self._walked(p) for _, p in declared]
             named |= {q for topic in topics for q in self.topic_quests.get(topic, ())}
-            started = {self.names[n.lower()] for m in STARTS.finditer(text) for n in m.groups()
-                       if n and n.lower() in self.names}
+            started = {self.names[n.lower()] for n in starts if n.lower() in self.names}
             self.read[script] = (named, started)
         return self.read[script]
 

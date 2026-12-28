@@ -14,22 +14,20 @@ import json
 from pathlib import Path
 
 from fo4_import.base.file_stamps import Stamps
-from fo4_import.spike.quest_scope import STARTS
-from fo4_import.spike.say_topics import SAY_FREE
 from fo4_import.spike.script import STAGE, declared_properties, stage_fragments
+from fo4_import.spike.script_facts import facts
 
 #: The modules (repo paths) whose code reads a converted script's text; record stages among them take only view().
 READERS = frozenset(f'fo4_import/spike/{name}.py' for name in (
-    'attach', 'companion_wheel', 'equipment', 'packages', 'perks', 'quest', 'quest_scope', 'say_topics', 'script', 'script_links',
+    'attach', 'companion_wheel', 'equipment', 'packages', 'perks', 'quest', 'script', 'script_facts', 'script_links',
     'script_view'))
 
 
 def view(text: str) -> list:
-    """What the record stages read from one converted script (`text`): its first line, properties, stage
-    fragments, the topics it says when free, the quests it starts or writes."""
+    """What the record stages read from a script: its first line, facts, fragments."""
+    found = facts(text)
     return [text.split('\n', 1)[0].strip(), declared_properties(text), stage_fragments(text),
-            sorted({m.group(1).lower() for m in SAY_FREE.finditer(text)}),
-            sorted({name for m in STARTS.finditer(text) for name in m.groups() if name})]
+            found.said, found.greeters, found.starts]
 
 
 def _digest(path: Path) -> str:
