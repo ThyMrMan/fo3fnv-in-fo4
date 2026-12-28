@@ -587,16 +587,8 @@ bool IsCreature(TESForm *base) {
     return true;
 }
 
-// xNVSE GetType: the FNV type code of `form`, or of a reference's base; 0 when FNV has no such type.
 SInt32 GetFormType(StaticFunctionTag *, TESForm *form) {
-    auto *ref = form ? DYNAMIC_CAST(form, TESForm, TESObjectREFR) : nullptr;
-    TESForm *base = ref && ref->baseForm ? ref->baseForm : form;
-    if (!base) return 0;
-    if (base->formType == kFormType_NPC_ && IsCreature(base)) return 43;
-    for (SInt32 type = 1; type <= LAST_FNV_TYPE; ++type) {
-        if (FnvToFo4FormType(type) == base->formType) return type;
-    }
-    return 0;
+    return FnvFormType(form);
 }
 
 // The converted plugins' forms of type `fnvType`: the source game has none of Fallout 4's.
@@ -805,6 +797,17 @@ bool WriteIniSynced(const char *setting, const char *value, const char *file, co
     if (McmIniPath(path, mcm) && ReadOneIni(mcm, section, key, existing))
         WritePrivateProfileStringA(section.c_str(), key.c_str(), text, mcm.string().c_str());
     return ok;
+}
+
+SInt32 FnvFormType(TESForm *form) {
+    auto *ref = form ? DYNAMIC_CAST(form, TESForm, TESObjectREFR) : nullptr;
+    TESForm *base = ref && ref->baseForm ? ref->baseForm : form;
+    if (!base) return 0;
+    if (base->formType == kFormType_NPC_ && IsCreature(base)) return 43;
+    for (SInt32 type = 1; type <= LAST_FNV_TYPE; ++type) {
+        if (FnvToFo4FormType(type) == base->formType) return type;
+    }
+    return 0;
 }
 
 void RegisterExtenderIO(VirtualMachine *vm) {

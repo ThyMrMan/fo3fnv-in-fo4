@@ -29,8 +29,8 @@ _BASE_ESMS = ('FalloutNV.esm', 'Fallout3.esm')
 #: Filename prefixes for game-restart (`gr_`) and load/new-game (`ln_`, `gl_`) ScriptRunner files.
 _RESTART_PREFIXES = ('gr_',)
 _LOAD_PREFIXES = ('ln_', 'gl_')
-#: Matches a ScriptRunner line invoking a named UDF (`call FooUDF`).
-_CALL_RE = re.compile(r'^\s*call\s+([A-Za-z_]\w*)\b', re.I)
+#: Matches a ScriptRunner line invoking a named UDF (`call FooUDF`), not one from a file (`call CompileScript "..."`).
+_CALL_RE = re.compile(r'^\s*call\s+(?!CompileScript\b)([A-Za-z_]\w*)\b', re.I)
 #: Where ScriptRunner files and the functions `CompileScript` loads are, under a mod's root.
 _RUNNER_DIR, _FUNCTION_DIR = ('nvse', 'plugins', 'scripts'), ('nvse', 'user_defined_functions')
 #: FormID keys of the scripts made of function files: this, then their number.

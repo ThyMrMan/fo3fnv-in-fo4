@@ -273,6 +273,14 @@ bool HookVendorRestock();
 // through g_branchTrampoline (set up); false when not.
 bool HookSleeperPick();
 
+// ---- What is under the crosshair (crosshair.cpp; docs/fork/nvse_script_language.md#crosshair) ----
+
+// The handle of the reference the game's crosshair picked; 0 for none. Any thread.
+UInt32 CrosshairHandle();
+
+// Register F3NV_Extender's natives CrosshairRef and RefInSight.
+void RegisterCrosshair(VirtualMachine *vm);
+
 // ---- Pack Rat and Heavyweight item weight modifiers (weight.cpp; issue #40) ----
 
 // Patch PlayerCharacter::AdjustItemWeight (vtable slot 0x256CD00) to apply registered perk item-weight rules; false
@@ -400,8 +408,15 @@ void RegisterExtenderTraits(VirtualMachine *vm);
 // Register F3NV_Extender's INI section, directory, JSON and custom event natives (extender_io.cpp).
 void RegisterExtenderIO(VirtualMachine *vm);
 
+// xNVSE GetType: the FNV type code of `form`, or of a reference's base; 0 when FNV has no such type (extender_io.cpp).
+SInt32 FnvFormType(TESForm *form);
+
 // Join the game's events xNVSE handlers may listen to (events.cpp); once, when the game has loaded.
 void ListenForEngineEvents();
+
+// Send OnCrosshairOff and OnCrosshairOn when the crosshair's reference has changed since the last call, on the game's
+// thread; none while `loading` (events.cpp).
+void NoteCrosshair(bool loading);
 
 // Poll the keys, controls and gamepad buttons scripts listen to and run their main loop callbacks, with F4SE's task
 // interface (input.cpp; docs/fork/nvse_script_language.md#input); once, when the game has loaded.

@@ -265,6 +265,7 @@ void Pass() {
     Clock::time_point time = Clock::now();
     float passed = std::min(std::chrono::duration<float>(time - last).count(), LONGEST_PASS);
     last = time;
+    NoteCrosshair(Loading());
     for (int way = 0; way < 2; ++way) g_wheelNow[way] = g_wheelTurns[way].exchange(0) > 0;
     std::vector<Heard> heard;
     std::vector<Loop> due;

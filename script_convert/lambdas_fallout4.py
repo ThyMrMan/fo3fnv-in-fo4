@@ -99,7 +99,8 @@ EVENTS = {
     'postloadgame': _POST_LOAD, 'loadgame': _LOAD,
 }
 #: Events F3NV.dll sends for any reference (events.cpp).
-ENGINE_EVENTS = frozenset({'onstartcombat', 'ondeath', 'onhit', 'onload', 'onmagiceffecthit', 'onsell'})
+ENGINE_EVENTS = frozenset({'onstartcombat', 'ondeath', 'onhit', 'onload', 'onmagiceffecthit', 'onsell', 'oncrosshairon',
+                           'oncrosshairoff'})
 #: Events whose form at this place is a base record, not a reference.
 _BASE_FORM_AT = {'onadd': 0, 'showoff:onadd': 0, 'onsell': 0, 'onmagiceffecthit': 1}
 
@@ -328,6 +329,12 @@ def _one_sender(ctx, event, filters) -> bool:
     return isinstance(name, str) and _listens(ctx, name)
 
 
+def _is_engine_event(name: str) -> bool:
+    """Whether F3NV.dll sends event `name` (OnCrosshairOn:27 has a type code)."""
+    event, _, code = name.partition(':')
+    return event in ENGINE_EVENTS and (not code or code.isdigit() and event.startswith('oncrosshair'))
+
+
 def _engine_event_handler(ctx, call, name: str, filters, register: bool):
     """Handler argument 1 on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
     it filters by was not made, as None is no filter.
@@ -336,7 +343,7 @@ def _engine_event_handler(ctx, call, name: str, filters, register: bool):
     hname = call.source(1, '').strip()
     if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
         return ctx.note(call.written())
-    fn_name = f'TES4On_{name}_{safe_property_name(hname)}'
+    fn_name = f'TES4On_{name.replace(":", "_")}_{safe_property_name(hname)}'
     if register:
         handled = _handler(ctx, hname, ('akFirst', 'akSecond'))
         if handled is None:
@@ -395,7 +402,7 @@ def set_event_handler(ctx, call):
     if (heard := _input_event(ctx, call)) and len(call) == 2:
         return _listen_for_input(ctx, call, heard[0], call.source(1), 'True', heard[1])
     event, filters = EVENTS.get(ev_name), _filters(call)
-    if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
+    if _is_engine_event(ev_name) and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
         return _engine_event_handler(ctx, call, ev_name, filters, True)
     if event is None:
         return _custom_event_handler(ctx, call, True)
@@ -576,7 +583,7 @@ def remove_event_handler(ctx, call):
         return _listen_for_input(ctx, call, heard[0], call.source(1), 'False', heard[1])
     ev_name = call.source(0, '').strip('"').lower()
     event, filters = EVENTS.get(ev_name), _filters(call)
-    if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
+    if _is_engine_event(ev_name) and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
         return _engine_event_handler(ctx, call, ev_name, filters, False)
     if event is None:
         return _custom_event_handler(ctx, call, False)

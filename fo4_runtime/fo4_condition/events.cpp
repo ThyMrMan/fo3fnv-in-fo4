@@ -5,6 +5,7 @@
 // event needs a reference to listen to, xNVSE's handlers do not. A sink does nothing while nobody listens to its event.
 // Listeners live until the game closes, as xNVSE's do; a match starts TES4Polyfill.EngineEvent, which calls the
 // listening script. A sale is an item moving from the player to the vendor's chest while the barter menu is open.
+// JIP LN's two crosshair events have no source in the game: input.cpp's pass asks for them each frame.
 #include "condition.h"
 #include "papyrus_call.h"
 
@@ -33,8 +34,9 @@ const UInt32 PLAYER = 0x14, CAPS = 0xF;
 const size_t CONTAINER_REF = 0x428, VENDOR_CHEST = 0x470, VENDOR_ACTOR = 0x474;
 const SInt32 FNV_CONTAINER = 1008, FNV_BARTER = 1053;
 
-enum Kind { kCombat, kDeath, kHit, kLoad, kMagic, kSell, kKinds };
-const char *KINDS[kKinds] = {"onstartcombat", "ondeath", "onhit", "onload", "onmagiceffecthit", "onsell"};
+enum Kind { kCombat, kDeath, kHit, kLoad, kMagic, kSell, kCrosshairOn, kCrosshairOff, kKinds };
+const char *KINDS[kKinds] = {"onstartcombat", "ondeath", "onhit", "onload", "onmagiceffecthit", "onsell",
+                              "oncrosshairon", "oncrosshairoff"};
 
 struct CombatEvent {
     TESObjectREFR *actor, *target;
@@ -70,10 +72,11 @@ struct Listener {
     UInt32 host;
     std::string script, func;
     UInt32 filters[2];  // 0 for none
+    SInt32 type;        // the FNV type code the first form must have (OnCrosshairOn:27); 0 for any
 
     bool operator==(const Listener &other) const {
         return host == other.host && script == other.script && func == other.func && filters[0] == other.filters[0] &&
-               filters[1] == other.filters[1];
+               filters[1] == other.filters[1] && type == other.type;
     }
 };
 
@@ -83,11 +86,19 @@ std::atomic<bool> g_heard[kKinds];
 std::unordered_map<UInt32, SInt32> g_sold;  // item -> how many the last sale moved
 UInt32 g_vendor = 0;                        // the last sale's vendor
 
+// The event `name` names, without the type code after its colon.
 int KindOf(const char *name) {
-    for (int kind = 0; name && kind < kKinds; ++kind) {
-        if (!_stricmp(name, KINDS[kind])) return kind;
+    const char *colon = name ? strchr(name, ':') : nullptr;
+    size_t length = colon ? size_t(colon - name) : name ? strlen(name) : 0;
+    for (int kind = 0; length && kind < kKinds; ++kind) {
+        if (strlen(KINDS[kind]) == length && !_strnicmp(name, KINDS[kind], length)) return kind;
     }
     return -1;
+}
+
+SInt32 TypeOf(const char *name) {
+    const char *colon = strchr(name, ':');
+    return colon ? atoi(colon + 1) : 0;
 }
 
 // ---- Filters ----
@@ -136,9 +147,11 @@ void Call(const Listener &listener, TESForm *first, TESForm *second) {
 
 void Send(Kind kind, TESForm *first, TESForm *second) {
     std::vector<Listener> matched;
+    SInt32 type = kind >= kCrosshairOn ? FnvFormType(first) : 0;
     {
         std::lock_guard<std::mutex> hold(g_listen);
         for (const Listener &listener : g_listeners[kind]) {
+            if (listener.type && listener.type != type) continue;
             if (Passes(listener.filters[0], first) && Passes(listener.filters[1], second)) matched.push_back(listener);
         }
     }
@@ -214,15 +227,17 @@ void Join(uintptr_t getter) {
 
 // ---- Natives ----
 
-Listener Made(TESForm *host, const BSFixedString &script, const BSFixedString &func, TESForm *first, TESForm *second) {
-    return {host->formID, script.c_str(), func.c_str(), {first ? first->formID : 0, second ? second->formID : 0}};
+Listener Made(const BSFixedString &event, TESForm *host, const BSFixedString &script, const BSFixedString &func,
+              TESForm *first, TESForm *second) {
+    return {host->formID, script.c_str(), func.c_str(), {first ? first->formID : 0, second ? second->formID : 0},
+            TypeOf(event.c_str())};
 }
 
 bool ListenForEvent(StaticFunctionTag *, BSFixedString event, TESForm *host, BSFixedString script, BSFixedString func,
                     TESForm *first, TESForm *second) {
     int kind = KindOf(event.c_str());
     if (kind < 0 || !host || !script.c_str() || !func.c_str()) return false;
-    Listener made = Made(host, script, func, first, second);
+    Listener made = Made(event, host, script, func, first, second);
     std::lock_guard<std::mutex> hold(g_listen);
     auto &list = g_listeners[kind];
     if (std::find(list.begin(), list.end(), made) == list.end()) list.push_back(made);
@@ -235,7 +250,7 @@ bool StopListening(StaticFunctionTag *, BSFixedString event, TESForm *host, BSFi
                    TESForm *first, TESForm *second) {
     int kind = KindOf(event.c_str());
     if (kind < 0 || !host || !script.c_str() || !func.c_str()) return false;
-    Listener asked = Made(host, script, func, first, second);
+    Listener asked = Made(event, host, script, func, first, second);
     std::lock_guard<std::mutex> hold(g_listen);
     auto &list = g_listeners[kind];
     size_t before = list.size();
@@ -274,6 +289,23 @@ void ListenForEngineEvents() {
     Join<LoadedEvent, kLoad>(0x5324D0);
     Join<MagicEvent, kMagic>(0x532330);
     Join<ContainerEvent, kSell>(0x5313C0);
+}
+
+void NoteCrosshair(bool loading) {
+    static UInt32 last = 0;
+    if (!g_heard[kCrosshairOn] && !g_heard[kCrosshairOff]) {
+        last = 0;
+        return;
+    }
+    NiPointer<TESObjectREFR> ref;
+    if (UInt32 handle = CrosshairHandle()) LookupREFRByHandle(handle, ref);
+    UInt32 now = ref ? ref->formID : 0, was = last;
+    if (now == was) return;
+    last = now;
+    if (loading) return;
+    TESForm *left = was ? LookupFormByID(was) : nullptr;
+    if (left) Send(kCrosshairOff, left, nullptr);
+    if (ref) Send(kCrosshairOn, ref, nullptr);
 }
 
 void RegisterEngineEvents(VirtualMachine *vm) {

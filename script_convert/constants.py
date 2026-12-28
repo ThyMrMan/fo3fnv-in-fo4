@@ -21,6 +21,8 @@ UDF_RESULT_VAR = 'TES4_Result'
 
 #: A user function's calling reference, its implicit `Self`. See: docs/commentary/script_convert.md#udf-calling-reference
 UDF_CALLER_PARAM = 'akCallingRef'
+#: Commands that ask what kind of thing a reference is, so the script expects more kinds than actors.
+KIND_TESTS = frozenset({'gettype', 'getobjecttype', 'isactor', 'getisitem'})
 
 #: TES4 misc-stat index (xEdit wbMiscStatEnum) -> Skyrim QueryStat name; '' = Skyrim tracks none.
 TES4_MISC_STAT_NAMES = (
@@ -317,6 +319,7 @@ RETURN_TYPES = dict(
     #: Reference-valued names; the `ak*` event parameters need a downcast.
     + [(n, 'ObjectReference') for n in (
         'getlinkedref', 'getmenutargetref', 'placeatme', 'getparentref', 'placeactoratme', 'getcontainer',
+        'getcrosshairref', 'getcrosshairreference', 'objectunderreticle',
         'geteditorlocation', 'getiteminslot', 'akactionref', 'aknewcontainer',
         'akoldcontainer', 'akcastref', 'akaggressor', 'akcaster')]
     + [(n, 'Actor') for n in (

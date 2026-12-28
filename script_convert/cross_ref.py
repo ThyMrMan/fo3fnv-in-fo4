@@ -7,7 +7,7 @@ import os
 import re
 
 from script_convert.constants import (
-    PLACED_REF_SIGS, PLAYER_ALIAS_EXTENDS, SCHOOL_ENCHANT_SHADER,
+    KIND_TESTS, PLACED_REF_SIGS, PLAYER_ALIAS_EXTENDS, SCHOOL_ENCHANT_SHADER,
     is_player, papyrus_script_name
 )
 from script_convert.target import variable_type
@@ -1189,11 +1189,15 @@ _ARITHMETIC_RE = re.compile(r'[\w)]\s*[-+*/]\s*[\w(.]')
 _ACTOR_CALL_RE = re.compile(
     r'(\w+)\s*\.\s*(?:' + '|'.join(re.escape(f) for f in sorted(ACTOR_ONLY_FUNCTIONS - OBJREF_SHARED_FUNCTIONS))
     + r')(?:\s|$|\()', re.IGNORECASE)
+#: `var.GetType` or `GetType var`: the script asks what kind of thing the variable holds.
+_KIND_TEST_RE = re.compile(r'(\w+)\s*\.\s*(?:{0})\b|(?<![\w.])(?:{0})\s+(\w+)'.format('|'.join(sorted(KIND_TESTS))),
+                           re.IGNORECASE)
 
 
 def _script_declarations(records: list) -> tuple:
     """(sources, ref vars, all vars, actor vars), each keyed by lowercase script EditorID: the SCTX text, its
-    `ref` names, {name: Papyrus type}, and the ref names given an Actor-only call outside a comment."""
+    `ref` names, {name: Papyrus type}, and the ref names given an Actor-only call outside a comment, but for those
+    whose kind the script asks for."""
     sources, ref_vars, all_vars, actor_vars = {}, {}, {}, {}
     for rec in records:
         edid, sctx = rec.get('EditorID', ''), rec.get('SCTX', '')
@@ -1211,7 +1215,10 @@ def _script_declarations(records: list) -> tuple:
                 typed[m.group(2).lower()] = variable_type(m.group(1).lower())
         if refs:
             ref_vars[scn_low] = refs
-            actor_used = {m.group(1).lower() for m in _ACTOR_CALL_RE.finditer(_strip_comments(sctx))} & refs
+            code = _strip_comments(sctx)
+            actor_used = {m.group(1).lower() for m in _ACTOR_CALL_RE.finditer(code)} & refs
+            if actor_used:
+                actor_used -= {(m.group(1) or m.group(2)).lower() for m in _KIND_TEST_RE.finditer(code)}
             if actor_used:
                 actor_vars[scn_low] = actor_used
         if typed:
