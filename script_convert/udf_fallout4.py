@@ -27,7 +27,7 @@ _PROPERTY = re.compile(r'^[ \t]*([\w\[\]]+)[ \t]+Property[ \t]+(\w+)', re.M | re
 #: The Global TES4Call parameter list, whose parameter types `passed()` also checks for casts.
 _CALL_HEADER = re.compile(r'^Function[ \t]+TES4Call\(([^)]*)\)[ \t]+Global', re.M | re.I)
 #: Hoisted instance Event/Function opener inside a Global UDF hosting events/timers.
-_HOISTED_INSTANCE = re.compile(r'^(?:Event |Function TES4(?:Lambda|Event_|Delayed_))', re.M)
+_HOISTED_INSTANCE = re.compile(r'^(?:Event |Function TES4(?:Lambda|Event_|Delayed_|On_|When_|Ext_))', re.M)
 #: ScriptName line on a converted `.psc`.
 _SCRIPT_NAME = re.compile(r'^ScriptName[ \t]+(\w+)[^\n]*', re.M | re.I)
 #: A call of a user function: (its script).

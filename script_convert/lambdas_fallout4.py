@@ -240,7 +240,8 @@ def _new_game_handler(ctx, call):
     handled = _handler(ctx, call.source(1), ()) if _hosted(ctx) and len(call) >= 2 else None
     if handled is None:
         return ctx.note(call.written())
-    return f'If F3NV_Extender.NewGame({papyrus_quoted(ctx.sc.edid or "Script")})\n  {handled}\nEndIf'
+    host = _host_prefix(ctx) if handled.startswith(LAMBDA_PREFIX) else ''
+    return f'If F3NV_Extender.NewGame({papyrus_quoted(ctx.sc.edid or "Script")})\n  {host}{handled}\nEndIf'
 
 
 def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
