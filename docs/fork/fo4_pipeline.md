@@ -2861,6 +2861,21 @@ the first. `RemoveScriptPackage` takes it away.
   complete" at the next re-evaluation. Here it stays until replaced or
   removed: a Travel package's actor keeps standing at its destination
   until the script moves it on.
+- <a id="script-package-conditions"></a>**A script's greeting starts
+  whatever its conditions say (not yet built).** `AddScriptPackage` in both
+  engines (Fallout3.exe 0x78e940, FalloutNV.exe 0x5cc4f0) sets the package
+  as the actor's current one and applies it; no condition or schedule is
+  tested, and it holds until it is done. Here the alias tested them.
+  Found on Clover (Fallout 3): `FollowersCloverGreetPlayer` tests
+  `Followers.CloverFired == 1`, which is 0 when Eulogy sells her, so she
+  never greeted the player and could not be hired.
+  - `packages.free_greets` drops the conditions of a Dialogue package
+    with the player that only scripts give. Its end does not need them:
+    the talk takes it off (`Talked`).
+  - A script's other packages keep theirs. FO3/FNV drop one when it is
+    done, and ours has only its conditions to end it: Fallout 3 hands out
+    67 packages, 23 with conditions (16 of them Dialogue); New Vegas 352,
+    100 with conditions (27 Dialogue).
 - <a id="script-package-release"></a>**Searching every alias (2026-11-04,
   after play; not yet played).** `Release` takes an actor the quest has no
   record of out of every package alias, one `RemoveRef` per alias; each

@@ -1,6 +1,6 @@
 # Issue #661: a line whose script stops its own quest as it begins is still said to its end. Butch's, Charon's and
 # Clover's hire lines each have two responses and stop their hiring quest; the talk used to hang after the first.
-# Everyone is brought to the empty test cell, so nothing else talks or walks in.
+# Charon, Clover and Eulogy are brought to the empty test cell, so nothing else talks or walks in.
 case fo3_hire_butch
 load f3nvtest_cg04_exit_male
 settle 20
@@ -25,12 +25,11 @@ check until 10 GetQuestRunning FNV_MS16 == 1 | issue 661 control: Trouble on the
 run setstage FNV_MS16 200
 check until 20 GetStageDone FNV_MS16 200 == 1 | issue 661 control: Trouble on the Homefront is over
 wait 3
-run coc QASmoke
-wait 3
-check ready 120 | issue 661 control: the test cell loads
-run {Fallout3.esm:02A4E8}.enable
-run {Fallout3.esm:02A4E8}.moveto player 0 100 0
+# His end-of-quest package keeps him at the bar in Rivet City; moved elsewhere he walks off to it.
+run player.moveto {Fallout3.esm:02A4E8} 0 -100 0
 wait 5
+check ready 240 | issue 661 control: the bar loads
+settle 5
 check until 20 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | issue 661 control: Butch is there
 check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | issue 661 control: Butch is not a companion yet
 check talk 60 {Fallout3.esm:02A4E8} Butch | issue 661 Butch talks
