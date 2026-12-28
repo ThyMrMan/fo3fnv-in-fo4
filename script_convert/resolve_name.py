@@ -95,12 +95,12 @@ BARE_READINGS = {
 
 #: Bare reads with no Papyrus equivalent and no side effect, so the honest value is 0.
 BARE_INERT = frozenset({
-    'getisalerted', 'israining', 'menumode', 'istimepassing',
-    'getcurrentaiprocedure', 'getcurrentaipackage',
-    'getiscurrentpackage', 'isidleplaying', 'getbookread', 'gettalkedtopc',
+    'israining', 'istimepassing',
+    'getcurrentaipackage',
+    'getiscurrentpackage', 'isidleplaying', 'getbookread',
     'getcrimeknown', 'getstartingpos', 'getisplayerbirthsign',
     'hasbeenpickedup', 'hasvariable', 'getownership',
-    'isonguard', 'isindangerouswater', 'getarmorrating', 'isspelltarget',
+    'isonguard', 'isindangerouswater', 'isspelltarget',
     'isswimming', 'getspellcount', 'getrestrained',
     'getpcfactionattack', 'getpcfactionsteal', 'getpcfactionmurder',
 })

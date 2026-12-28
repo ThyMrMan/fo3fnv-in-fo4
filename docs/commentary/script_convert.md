@@ -627,6 +627,16 @@ in a dialogue fragment, where `Self` is the TopicInfo; YUP's
 `FALLOUTNV_PM__00177BD8` (`Self.GetParentCell()`) failed to compile
 (2026-11-14).
 
+`BARE_INERT` answers `0` before any command row is looked up, so it holds only
+names Fallout 4 has no reading for. Five names with a row sat in it until
+2026-12-28: `GetIsAlerted`, `MenuMode`, `GetArmorRating`,
+`GetCurrentAIProcedure` and `GetTalkedToPC`. `Ref.GetTalkedToPC` converted and
+the bare form read "never talked". Converting every script of the exports both
+ways changed 13 scripts of Fallout3.esm, 11 of FalloutNV.esm, 37 of YUP, 14 of
+Goodies and 20 more in eight other plugins: Gob, Dukov and Victoria Watts never
+knew the player had talked to them, and a Goodies follower never put its gun
+away.
+
 `GetDisabled` goes through `TES4Polyfill.GetDisabled`, not the bare native:
 a destroyed reference must not report as disabled. Oblivion keeps the two as
 independent bits, and closing a gate sets only destroyed, so its poll
