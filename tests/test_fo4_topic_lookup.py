@@ -11,11 +11,12 @@ from fo4_import.base.vmad import info_fragments, object_scripts, read_entry
 from fo4_import.spike.attach import NameMap, ObjectScripts
 from fo4_import.spike.radio_program import PLAYLIST_SCRIPT, Program
 from fo4_import.spike.script import declared_properties
+from script_convert.package_events import WALK_FILE, WALK_SCENE
 from script_convert.symbols import form_property
 from script_convert.target import FALLOUT4, SKYRIM, TARGET_ENV
 from script_convert.topic_lookup import TopicForm, named_topics
 from tools.release.fo4_hotfix import needs_build
-from tools.validate.fo4_audit import attachments
+from tools.validate.fo4_audit import attachments, check_properties
 
 #: The helper scripts Fallout 4 builds ship.
 STATICS = Path(__file__).parent.parent / 'script_convert' / 'static_scripts' / 'fallout4'
@@ -68,6 +69,18 @@ def test_the_audit_counts_a_looked_up_topic_as_its_property():
     plugin = SimpleNamespace(records={5: (b'INFO', 0, [(b'VMAD', vmad)])}, index=2,
                              files={'fallout4.esm': 0, 'fallout3.esm': 1})
     assert list(attachments(plugin)) == [(5, 'X', {'Own': 0x0200359F, 'Base': 0x01ABCDEF})]
+
+
+def test_the_audit_counts_a_walk_up_scene_and_skips_script_variables(tmp_path):
+    """A package gives its walk-up scene as an id and a file; a property without Const is a variable. The form the
+    build left out is the one reported."""
+    vmad = object_scripts([('F3NV_Pack_Guard', {}, {WALK_SCENE: ('int', 0x359F), WALK_FILE: ('string', 'Own.esm')})])
+    (tmp_path / 'F3NV_Pack_Guard.psc').write_text(
+        'ScriptName F3NV_Pack_Guard\nScene Property TES4Walk_Guard Auto Const\nActor Property Follower Auto\n'
+        'Faction Property Missing Auto Const\n', encoding='utf-8')
+    plugin = SimpleNamespace(records={5: (b'PACK', 0, [(b'VMAD', vmad)])}, index=2, files={'fallout4.esm': 0},
+                             edid=str, defined={0x0200359F}, unread=())
+    assert check_properties(plugin, tmp_path) == ([('5', 'F3NV_Pack_Guard', 'Missing')], [])
 
 
 def test_a_hotfix_of_a_newly_looked_up_topic_is_refused(tmp_path, monkeypatch):

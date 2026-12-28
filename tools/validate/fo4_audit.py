@@ -34,6 +34,8 @@ from fo4_import.base.vmad import Unsupported, read_entry, read_wstring
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, use_prefix
 from fo4_import.spike.script_links import looked_up
+from script_convert.constants import FALLOUT4_WALK_PREFIX
+from script_convert.package_events import WALK_FILE, WALK_SCENE
 from script_convert.topic_lookup import named_topics
 from script_convert.atomic_adds import PREFIX as ADD_PREFIX
 from record_convert.base.plugin_reader import subrecords, walk
@@ -49,11 +51,16 @@ USE_STATS, USE_FACTIONS, USE_AI_DATA = 0x2, 0x4, 0x10
 VALUE_TYPES = frozenset({'int', 'float', 'bool', 'string'})
 #: Property prefixes a polyfill does without: a player seat, combat approaches, Oblivion's confidence emulation.
 OPTIONAL_PROPERTIES = ('TES4Pose_', 'TES4CombatApproaches', 'TES4ConfidenceFaction', 'TES4FleeMarginFaction',
-                       'TES4FleeHealthScale', 'TES4ConfidenceFlee')
+                       'TES4FleeHealthScale', 'TES4ConfidenceFlee', 'TES4WalkTrigger')
 #: (script, property), lower case, that the build's own scripts leave None by design (fo4_preflight.md).
 OPTIONAL_SCRIPT_PROPERTIES = frozenset({('f3nv_falloutlock', 'password'), ('f3nv_pipboytab', 'shown'),
                                         ('f3nv_scriptpackages', 'hub'), ('f3nv_survivalneed', 'caffeine'),
-                                        ('f3nv_voidactor', 'voidrace')})
+                                        ('f3nv_voidactor', 'voidrace'), ('f3nv_dialoguepackage', 'tes4daydone'),
+                                        ('f3nv_hardcoreneed', 'skill'), ('f3nv_impostergate', 'enableparent'),
+                                        ('f3nv_newgame', 'openingendquest'),
+                                        ('f3nv_radioplaylist', 'npcreceiver')})
+#: A property declared without Const: a variable scripts set, not a form the build fills.
+_VARIABLE = re.compile(r'(?m)^\s*\w+ Property (\w+) Auto\s*$')
 PERSISTENT = 0x400
 #: Fallout4.esm FormIDs below this are forms the engine makes itself (the player 0x14, Aggression 0x2BC).
 ENGINE_FORMS = 0x800
@@ -148,7 +155,8 @@ def fnv_names(export: Path) -> set:
 
 def attachments(plugin: Plugin):
     """(FormID, script, {property: FormID}) of every script a VMAD of the plugin attaches; a topic the script looks
-    up by id and file (topic_lookup) counts as its property."""
+    up by id and file (topic_lookup) counts as its property, a walk-up scene (WALK_SCENE) as its
+    FALLOUT4_WALK_PREFIX one."""
     for fid, (sig, _, subs) in plugin.records.items():
         vmad = dict(subs).get(b'VMAD')
         try:
@@ -158,7 +166,10 @@ def attachments(plugin: Plugin):
         for script, objects, values in attached:
             topics = {prop: plugin.files.get(file.lower(), plugin.index) << 24 | oid
                       for prop, (oid, file) in named_topics(values).items()}
-            yield fid, script, {**objects, **topics}
+            scene, file = (values.get(name, (0, 0))[1] for name in (WALK_SCENE, WALK_FILE))
+            walk = {FALLOUT4_WALK_PREFIX + script.rpartition('_')[2]:
+                    plugin.files.get(file.lower(), plugin.index) << 24 | scene} if scene else {}
+            yield fid, script, {**objects, **topics, **walk}
 
 
 def source(scripts: Path, script: str) -> str:
@@ -173,7 +184,7 @@ def check_properties(plugin: Plugin, scripts: Path) -> tuple:
     for fid, script, objects in attachments(plugin):
         if script not in declared:
             text = source(scripts, script)
-            own = looked_up(text)
+            own = looked_up(text) | {n.lower() for n in _VARIABLE.findall(text)}
             declared[script] = [n for t, n in declared_properties(text) if t.lower() not in VALUE_TYPES
                                 and not t.endswith('[]') and not assigned(text, n) and n.lower() not in own
                                 and not n.startswith(OPTIONAL_PROPERTIES)

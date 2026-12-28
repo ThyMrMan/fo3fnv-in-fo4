@@ -11,6 +11,7 @@ import struct
 from collections import defaultdict
 from pathlib import Path
 
+from script_convert.package_events import WALK_FILE, WALK_SCENE
 from script_convert.topic_lookup import FILE as TOPIC_FILE, ID as TOPIC_ID
 from tools.esm.esm_reader import read_tes5_file
 
@@ -154,8 +155,9 @@ def vmad_scripts(data: bytes, fragment_at: int = 0) -> list:
 
 def _file_form_refs(values: dict) -> list:
     """[(property name lower, local id, file name)] from topic lookup (`__id`/`__file`) and radio playlist
-    (`stepids` + `stepfile`/`stepfiles`) properties."""
-    refs = []
+    (`stepids` + `stepfile`/`stepfiles`) properties, and a package's walk-up scene (WALK_SCENE + WALK_FILE)."""
+    walk, file = (values.get(name.lower(), ('', 0))[1] for name in (WALK_SCENE, WALK_FILE))
+    refs = [(WALK_SCENE.lower(), walk, file)] if walk and file else []
     for key, (kind, val) in values.items():
         if kind == 'int' and key.endswith(_TOPIC_ID):
             stem = key[:-len(_TOPIC_ID)]

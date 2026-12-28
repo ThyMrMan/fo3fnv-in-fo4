@@ -19,6 +19,7 @@ EndEvent
 
 Function Ending()
   Stinger.Play(Game.GetPlayer())
+  Game.GetPlayer().AddToFaction(TES4ConfidenceFaction)
 EndFunction
 '''
 
@@ -46,3 +47,13 @@ def test_a_name_in_a_timer_comment_is_not_a_use():
     """A `;NE: TODO` note names its forms only in a comment."""
     text = QUEST.replace('  EndIf\nEndEvent', '  EndIf\n  ;NE: TODO: SetCellImageSpace Home Stinger\nEndEvent')
     assert not P.timer_uses(text, 'Stinger') and P.timer_uses(text, 'TunnelerBrute')
+
+
+def test_a_property_no_code_uses_is_not_reported(tmp_path):
+    """Named only in its declaration, a comment or a text argument, an empty property does nothing."""
+    text = QUEST.replace('Event', 'Spell Property Spare Auto\n\nEvent', 1)
+    text = text.replace('Function Ending()', 'Function Ending()\n  Debug.Trace("Spare")\n  ;NE: TODO: Spare')
+    (tmp_path / 'FALLOUTNV_Quest.psc').write_text(text, encoding='utf-8')
+    unfilled = [('Quest', 'FALLOUTNV_Quest', p) for p in ('Spare', 'Stinger')]
+    found = P.unfilled_findings('Test.esm', unfilled, tmp_path, set())
+    assert [f.key.split('.')[-1] for f in found] == ['Stinger']

@@ -16,7 +16,7 @@ from fo4_import.nif.blocks import pack_effect, pack_texture_set
 from fo4_import.nif.file import NifFile, write
 from tests.test_preflight_fo4 import OWN, fo4_index, rec, u32
 from tests.test_preflight_audits import zs
-from tools.validate.preflight import asset_nif, build_history, dlc_overrides, quest_targets
+from tools.validate.preflight import asset_nif, build_history, built_masters, dlc_overrides, quest_targets
 from tools.validate.preflight.asset_load import norm
 from tools.validate.preflight.plugin_index import PluginIndex
 
@@ -201,6 +201,16 @@ def test_dlc_overrides_shared_with_another_dlc(tmp_path):
     assert {(f.key, f.severity, f.detail) for f in found} == {
         ('dlc|A.esm|shared-identical|B.esm|QUST', 'review', ('G.esm 000005',)),
         ('dlc|A.esm|shared|B.esm|QUST', 'error', ('G.esm 000006',))}
+
+
+def test_a_build_is_read_against_the_folders_its_stamp_names(tmp_path):
+    """The stamp's export; the default when the folder is gone or the stamp names none."""
+    used, plugin = tmp_path / 'used', tmp_path / 'A.esm'
+    used.mkdir()
+    command = f'build --export {used.as_posix()} --scripts {tmp_path.as_posix()}/gone'
+    plugin.with_name('A.esm.build.json').write_text(json.dumps({'command': command}))
+    found = [built_masters.stamp_folder(plugin, option, tmp_path) for option in ('--export', '--scripts', '--out')]
+    assert found == [used, tmp_path, tmp_path]
 
 
 def group(label: int, kind: int, body: bytes) -> bytes:
