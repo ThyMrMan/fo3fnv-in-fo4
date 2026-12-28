@@ -131,7 +131,8 @@ def _print_manifest(manifest) -> None:
         print(f'BSAs    : {len(manifest.bsas)}')
     if manifest.nested:
         print(f'Nested  : {len(manifest.nested)} archive(s)')
-    print(f"Plugins : {', '.join(manifest.plugins)}")
+    made = manifest.script_plugin
+    print(f"Plugins : {', '.join(manifest.plugins) or (made and f'none; {made} is made for its scripts')}")
 
 
 def _warn_missing_masters(missing: dict) -> None:

@@ -18,7 +18,8 @@ from fo4_import.app.widgets import PathRow
 
 #: The tooltip of the add-mod button.
 ADD_MOD_TIP = ('A mod made for the chosen game: pick the folder holding its .esm or .esp (unpacked, or in your old '
-               'mod manager). It converts on top of the game, into a folder of its own.')
+               'mod manager), or for New Vegas only script files. It converts on top of the game, into a folder of '
+               'its own.')
 
 
 class TargetBox(QGroupBox):
@@ -142,9 +143,11 @@ class TargetBox(QGroupBox):
     def _add_mod(self) -> None:
         """Pick a mod folder and the plugin in it to convert; it becomes the target."""
         folder = QFileDialog.getExistingDirectory(self, 'Choose a mod folder')
-        plugins = [p.name for p in addons.mod_plugins(Path(folder))] if folder else []
+        master = stages.GAMES[self.settings['source']]['master']
+        plugins = addons.convertible(Path(folder), master, S.export_root(self.settings)) if folder else []
         if folder and not plugins:
-            QMessageBox.information(self, 'No plugin', f'{folder} holds no .esm or .esp plugin.')
+            QMessageBox.information(self, 'No plugin', f'{folder} holds no .esm or .esp plugin and no scripts that run '
+                                    'without one.')
         if not plugins:
             return
         plugin, ok = (plugins[0], True) if len(plugins) == 1 else \

@@ -46,6 +46,7 @@ from pathlib import Path
 
 from asset_convert.sources import archive
 from asset_convert.sources import bsa_extract
+from asset_convert.sources import script_mods
 from asset_convert.sources import source_registry
 
 MANIFEST_NAME = '.mod_ingest_manifest.json'
@@ -100,6 +101,12 @@ class ArchiveManifest:
     def asset_only(self) -> bool:
         """True for a mod that ships assets but no plugin (a replacer/pack)."""
         return not self.plugins
+
+    @property
+    def script_plugin(self) -> str:
+        """The plugin made for a mod of only script files; '' for any other."""
+        scripts = not self.plugins and script_mods.runs_scripts(m.path for m in self.members)
+        return script_mods.plugin_name(self.label) if scripts else ''
 
     @property
     def target_name(self) -> str:
@@ -168,7 +175,7 @@ DATA_DIRS = frozenset({
     'distantlod', 'facegen', 'fonts', 'menus', 'obse', 'pluggy', 'scripts',
     'shaders', 'trees', 'config', 'mapmarkers', 'lsdata',
     'animation', 'bookart', 'distantland', 'icons', 'mwse', 'splash',
-    'docs', 'screenshots', 'screens', 'ss',
+    'docs', 'screenshots', 'screens', 'ss', 'nvse',
 })
 
 #: Loose top-level extensions that make an archive a simple (type 1) package.
@@ -264,10 +271,12 @@ def _recount_members(man) -> None:
     """Rebuild the payload-relative member list, counts and totals.
 
     Everything outside the active payload roots is dropped, so re-running this
-    after a sub-package choice describes exactly what will be installed.
+    after a sub-package choice describes exactly what will be installed. A
+    Mod Organizer mod's `optional/` holds the plugins switched off in it.
     """
     man.members, man.plugins, man.bsas, man.nested = [], [], [], []
     man.counts, man.total_bytes, man.fomod = {}, 0, None
+    organized = man.is_folder and any(m.path.lower() == 'meta.ini' for m in man.raw_members)
     for m in man.raw_members:
         rel = _payload_relative(m.path, man.payload_root)
         if rel is None:
@@ -276,7 +285,7 @@ def _recount_members(man) -> None:
         man.total_bytes += m.size
         ext = os.path.splitext(rel)[1].lower()
         if ext in PLUGIN_EXTS:
-            man.plugins.append(rel)
+            man.plugins += [] if organized and rel.lower().startswith('optional/') else [rel]
         elif ext == '.bsa':
             man.bsas.append(rel)
         elif ext in archive.ARCHIVE_EXTS and man.max_depth > 0:
@@ -384,7 +393,7 @@ def inspect(path, max_depth=MAX_NEST_DEPTH) -> ArchiveManifest:
     # screenshots lands entirely there, and importing it would create an empty
     # source. Require a plugin, a BSA, or at least one real asset category.
     real_assets = any(man.counts.get(c) for c in bsa_extract.ASSET_CATEGORIES)
-    if not man.plugins and not man.bsas and not real_assets:
+    if not man.plugins and not man.bsas and not real_assets and not man.script_plugin:
         raise IngestError(
             f'{path.name} contains no plugin and no assets, so there is '
             f'nothing to convert.')
@@ -679,144 +688,110 @@ def _registry_entry(man, path, name, key, group_id, group_name, rel,
     }
 
 
-def ingest(path, export_dir, plugin_members=None, keep_archive=True,
-           force=False, log=print, manifest=None, asset_target=None,
-           index=None, subpackages=None):
-    """Import `path` (archive or folder) into `export_dir`.
+def _already_imported(man, group_dir, names, chosen, key) -> bool:
+    """Whether `group_dir` was imported from this exact source (`key`) and holds every plugin of `chosen`. An
+    asset-only mod's name is a label, never a file there, so only plugins are looked for."""
+    if (_read_manifest(group_dir) or {}).get('key') != key:
+        return False
+    have = {q.name.lower() for q in (group_dir / source_registry.SOURCE_SUBDIR).glob('*')}
+    return not chosen or all(name.lower() in have for name in names)
 
-    `plugin_members` selects plugins (default: all), `subpackages` selects
-    BAIN options (default: all), `keep_archive` retains the archive under
-    `_source/`, `asset_target` overrides the export tree the ASSETS go to so
-    several sources stack in order, and `index` records provenance.
-    Returns a dict of per-plugin results.
-    See: docs/commentary/asset_convert_mod_ingest.md#payload-roots
-    """
-    path = Path(path)
-    export_dir = Path(export_dir)
-    man = manifest or inspect(path)
-    if subpackages is not None:
-        man = select_subpackages(man, subpackages)
 
-    chosen = _resolve_members(plugin_members, man)
-
-    key = _cache_key(path, man.is_folder)
-    group_id = f"{_slug(man.label)}-{(key.get('sha1') or str(key['size']))[:8]}"
-
-    # An asset-only mod is registered under its own name -- there is no plugin
-    # to name it after, but its assets still need an export/<name>/ folder.
-    names = [Path(p).name for p in chosen] or [man.target_name]
-
-    # Idempotence: if every registered name already carries a manifest with
-    # this exact key, there is nothing to do.
-    if not force:
-        group_dir = export_dir / (source_registry._sanitize_folder(man.label)
-                                  or names[0])
-        got = (_read_manifest(group_dir) or {})
-        # Re-import when the archive changed OR when this run would add a
-        # plugin the group folder does not already hold: a --plugin-member
-        # import of one plugin must not mark the whole mod as done.
-        #
-        # Only PLUGINS are looked for. An asset-only mod registers under its
-        # own label, which is not a file and never lands in _source/ (only the
-        # retained archive does), so requiring it here could never be satisfied
-        # and every run re-extracted the whole archive.
-        have = {q.name.lower()
-                for q in (group_dir / source_registry.SOURCE_SUBDIR).glob('*')
-                } if group_dir.is_dir() else set()
-        missing = [n for n in names if chosen and n.lower() not in have]
-        if got.get('key') == key and not missing:
-            log(f"  {path.name}: already imported (unchanged), skipping.")
-            return {n: {'cached': True} for n in names}
-
+def _log_start(path, man, names, chosen, log) -> None:
+    """Say what is about to be imported."""
     log(f"Importing {path.name}")
     log(f"  Layout: {layout_description(man.payload_root)}")
-    if chosen:
-        log(f"  Plugins: {', '.join(names)}")
-    else:
-        log("  No plugin (asset-only mod) -- Export/Import/Scripts will be "
-            "unavailable")
+    log(f"  Plugins: {', '.join(names)}" if chosen else
+        "  No plugin (asset-only mod) -- Export/Import/Scripts will be unavailable")
     if man.bsas:
         log(f"  BSAs: {len(man.bsas)}")
 
-    results = {}
-    primary = names[0]
-    # ONE asset tree per mod, named for the mod. Every plugin in the archive
-    # reads from it, so there is nothing to copy or hard-link per plugin.
-    # `asset_target` overrides that so several mods can be merged into one tree
-    # in load order -- plugins are never pooled that way.
-    group_name = source_registry._sanitize_folder(man.label) or primary
-    asset_name = asset_target or group_name
-    primary_dir = export_dir / asset_name
 
+def _unpack(path, man, chosen, made, primary_dir, export_dir, index, log) -> None:
+    """Unpack the source into `primary_dir`: its BSAs, its loose files over them, then the `chosen` plugins into
+    `_source/`. `made` is the plugin written for a mod with only script files ('' for others)."""
     with tempfile.TemporaryDirectory(prefix='tesconv_ingest_') as staging:
         staged = Path(staging) / 'payload'
         staged.mkdir(parents=True, exist_ok=True)
         _stage(path, staged, man, log)
-
-        counts = {}
-
-        # 1) BSAs first -- loose files must be able to overwrite them.
-        for rel in man.bsas:
-            bsa_path = staged / rel
-            if not bsa_path.is_file():
-                continue
-            log(f"  Extracting {Path(rel).name}...")
-            # Into the GROUP folder, the same tree the loose payload lands
-            # in -- otherwise loose files could not overwrite BSA content.
-            bsa_extract.extract_bsa(bsa_path, str(export_dir), force=True,
-                                    source_name=asset_name)
-            bsa_path.unlink(missing_ok=True)
-
-        # 2) Loose payload overlays whatever the BSAs wrote.
-        placed = _place_payload(staged, primary_dir, counts, log,
-                                index=index, source=man.label)
+        if made:
+            (staged / made).write_bytes(script_mods.header(script_mods.masters(staged, export_dir)))
+        for bsa_path in (staged / rel for rel in man.bsas):
+            if bsa_path.is_file():
+                log(f"  Extracting {bsa_path.name}...")
+                bsa_extract.extract_bsa(bsa_path, str(export_dir), force=True, source_name=primary_dir.name)
+                bsa_path.unlink(missing_ok=True)
+        placed = _place_payload(staged, primary_dir, {}, log, index=index, source=man.label)
         log(f"  Placed {placed} loose files")
         if index is not None:
             index['per_source'][man.label] = placed
+        _place_plugins(staged, chosen, primary_dir / source_registry.SOURCE_SUBDIR)
 
-        # 3) The plugin binaries: all into the ONE shared _source/.
-        dest_dir = primary_dir / source_registry.SOURCE_SUBDIR
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        for rel in chosen:
-            name = Path(rel).name
-            staged_plugin = staged / rel
-            if not staged_plugin.is_file():
-                raise IngestError(f'plugin missing after extraction: {rel}')
-            dest = dest_dir / name
-            if dest.exists():
-                dest.unlink()
-            shutil.move(str(staged_plugin), str(dest))
 
-    # 4) Retain the archive so re-import survives the download being deleted.
-    retained = ''
-    if keep_archive and not man.is_folder:
-        # Created here, not just in the plugin loop: an asset-only mod has no
-        # plugin to write into _source/, but still retains its archive there.
-        src_dir = primary_dir / source_registry.SOURCE_SUBDIR
-        src_dir.mkdir(parents=True, exist_ok=True)
-        dest = src_dir / path.name
-        if not dest.is_file() or dest.stat().st_size != path.stat().st_size:
-            log(f"  Retaining archive ({path.stat().st_size / 1024**2:.0f} MB)")
-            shutil.copy2(path, dest)
-        retained = os.path.relpath(dest, export_dir.parent).replace('\\', '/')
+def _place_plugins(staged, chosen, dest_dir) -> None:
+    """Move the staged `chosen` plugins into `dest_dir`; IngestError for one the source did not give."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for rel in chosen:
+        if not (staged / rel).is_file():
+            raise IngestError(f'plugin missing after extraction: {rel}')
+        dest = dest_dir / Path(rel).name
+        dest.unlink(missing_ok=True)
+        shutil.move(str(staged / rel), str(dest))
 
+
+def _retain(path, primary_dir, export_dir, log) -> str:
+    """Keep a copy of archive `path` in `primary_dir`'s `_source/`, so importing again survives the download being
+    deleted; its path from the folder above `export_dir`."""
+    dest = primary_dir / source_registry.SOURCE_SUBDIR / path.name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.is_file() or dest.stat().st_size != path.stat().st_size:
+        log(f"  Retaining archive ({path.stat().st_size / 1024**2:.0f} MB)")
+        shutil.copy2(path, dest)
+    return os.path.relpath(dest, export_dir.parent).replace('\\', '/')
+
+
+def ingest(path, export_dir, plugin_members=None, keep_archive=True,
+           force=False, log=print, manifest=None, asset_target=None,
+           index=None, subpackages=None):
+    """Import `path` (archive or folder) into `export_dir`: {plugin: its result}.
+
+    `plugin_members` selects plugins (default: all), `subpackages` BAIN options (default: all), `keep_archive` retains
+    the archive under `_source/`, `asset_target` names another export folder for the ASSETS so several sources stack in
+    order, and `index` records provenance.
+    See: docs/commentary/asset_convert_mod_ingest.md#payload-roots
+    """
+    path, export_dir = Path(path), Path(export_dir)
+    man = manifest or inspect(path)
+    if subpackages is not None:
+        man = select_subpackages(man, subpackages)
+    made = man.script_plugin
+    man.plugins = [made] if made else man.plugins
+    chosen = _resolve_members(plugin_members, man)
+    key = _cache_key(path, man.is_folder)
+    group_id = f"{_slug(man.label)}-{(key.get('sha1') or str(key['size']))[:8]}"
+    names = [Path(p).name for p in chosen] or [man.target_name]
+    group_name = source_registry.sanitize_folder(man.label) or names[0]
+    if not force and _already_imported(man, export_dir / group_name, names, chosen, key):
+        log(f"  {path.name}: already imported (unchanged), skipping.")
+        return {n: {'cached': True} for n in names}
+
+    _log_start(path, man, names, chosen, log)
+    primary_dir = export_dir / (asset_target or group_name)
+    _unpack(path, man, chosen, made, primary_dir, export_dir, index, log)
+    retained = _retain(path, primary_dir, export_dir, log) if keep_archive and not man.is_folder else ''
     counts = _count_tree(primary_dir)
     caps = capabilities_for(primary_dir, has_plugin=bool(chosen))
-    for i, name in enumerate(names):
-        entry = _registry_entry(man, path, name, key, group_id, group_name,
-                                chosen[i] if chosen else '', bool(chosen),
-                                retained, counts, caps, primary_dir,
-                                export_dir)
-        source_registry.put(export_dir, name, entry)
-        _write_manifest(primary_dir, {'key': key, 'group_id': group_id})
-        results[name] = {'cached': False, 'counts': counts,
-                         'capabilities': caps}
-
-    total = sum(counts.values())
-    if chosen:
-        log(f"  Imported {len(names)} plugin(s): " + ', '.join(names))
-    else:
-        log(f"  Imported asset-only mod {primary!r} ({total} files)")
+    results = {}
+    for name, rel in zip(names, chosen or ['']):
+        entry = _registry_entry(man, path, name, key, group_id, group_name, rel, bool(chosen),
+                                retained, counts, caps, primary_dir, export_dir)
+        source_registry.put(export_dir, name, {**entry, 'plugin_made': bool(made)})
+        results[name] = {'cached': False, 'counts': counts, 'capabilities': caps}
+    if made and (source_registry.get(export_dir, man.label) or {}).get('plugin') == '':
+        source_registry.remove(export_dir, man.label)
+    _write_manifest(primary_dir, {'key': key, 'group_id': group_id})
+    log(f"  Imported {len(names)} plugin(s): " + ', '.join(names) if chosen else
+        f"  Imported asset-only mod {names[0]!r} ({sum(counts.values())} files)")
     return results
 
 
@@ -832,13 +807,16 @@ def labeled(man: ArchiveManifest, label: str) -> ArchiveManifest:
 
 
 def own_label(man: ArchiveManifest, export_dir) -> str:
-    """`man`'s label, or '<label> (<first plugin>)' when that name's export folder is another mod's: one that has
-    plugins and shares none with `man`.
+    """`man`'s label, or '<label> (<first plugin>)' ('<label> (scripts)' for a script-only mod) when that name's export
+    folder is another mod's: one that has plugins and shares none with `man`.
     See: docs/commentary/asset_convert_mod_ingest.md#same-named-mods
     """
     label = man.label.lower()
-    held = {str(name).lower() for row in source_registry.load(export_dir).get('sources', {}).values()
-            if str(row.get('group_label')).lower() == label for name in row.get('group_plugins') or ()}
+    rows = [row for row in source_registry.load(export_dir).get('sources', {}).values()
+            if str(row.get('group_label')).lower() == label]
+    held = {str(name).lower() for row in rows for name in row.get('group_plugins') or ()}
+    if man.script_plugin and held and not any(row.get('plugin_made') for row in rows):
+        return f'{man.label} (scripts)'
     mine = [Path(p).name for p in man.plugins]
     if not mine or not held or held & {name.lower() for name in mine}:
         return man.label
@@ -970,8 +948,7 @@ def reingest(plugin, export_dir, log=print, force=False,
     members = entry.get('group_plugins') or (
         [entry['plugin']] if entry.get('plugin') else [])
 
-    if not members:
-        # Asset-only mod: nothing to select, re-run the whole payload.
+    if not members or man.script_plugin:
         return ingest(src, export_dir, keep_archive=True, force=force,
                       log=log, manifest=man)
 

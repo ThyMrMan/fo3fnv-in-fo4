@@ -185,6 +185,34 @@ with plugins and none of them is in the new one, the new one is called
 write over each other's meshes. A mod sharing a plugin with the folder is an
 update of it and keeps the name.
 
+#### <a id="script-mods"></a>Mods with only script files
+
+JIP LN runs every `NVSE\Plugins\Scripts\gr_*.txt`, `ln_*.txt` and `gl_*.txt`
+it finds, so a New Vegas mod can be nothing but such files. In the Nuclear
+Sunset modlist 227 of the 250 mods with loose scripts have no plugin. The
+import gives such a mod one (`script_mods`): `<mod name>.esp` in its `_source/`,
+a header with no records. The export, the script conversion and the build then
+treat it as any other mod, and its scripts go into the
+[ScriptRunner quest](../fork/nvse_script_language.md).
+
+Its masters are `FalloutNV.esm` and each DLC whose own EditorIDs the scripts
+name, read from the DLC's export, so the DLC have to be exported before the mod
+is imported. Names shorter than four letters are not counted: Old World Blues has
+a record called `1` and one called `z`. A DLC that is no master is not needed to
+play the mod, and what the scripts call by the name of another mod stays out, as
+it does for a mod with a plugin.
+
+Of those 227 mods 217 get a plugin, and 2 are assets with functions for another
+mod. The other 8 are right to be refused: four
+are hidden in Mod Organizer (`nvse.mohidden`), and four hold only functions or
+settings laid over another mod, with which they have to be imported
+([one mod in several downloads](#several-downloads)). A plugin in the `optional`
+folder of a Mod Organizer mod (its folder holds a `meta.ini`) is switched off
+there, and the import passes it over: 7 of the 227 have one.
+
+An add-on of only scripts that has the same name as an imported mod with a
+plugin is called `<name> (scripts)`.
+
 ### 3.2 Nested archives
 
 - **`.bsa` inside** — streamed to a temp file, run through the existing

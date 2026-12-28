@@ -243,7 +243,7 @@ def variant_folder(export_dir, plugin: str):
     if not here or _norm(here) == _norm(home):
         return None
     label = label_for_directory(here).replace('.', ' ')
-    return _sanitize_folder(f'{plugin} ({label})')
+    return sanitize_folder(f'{plugin} ({label})')
 
 
 def copies(export_dir, plugin: str) -> list:
@@ -356,13 +356,8 @@ def groups(export_dir) -> list:
 #  Asset folder resolution — the GROUP tree
 # ---------------------------------------------------------------------------
 
-def _sanitize_folder(name: str) -> str:
-    """A mod label reduced to something safe to use as a folder name.
-
-    Labels come from archive filenames, so they can carry characters Windows
-    forbids in a path. Collapsing them here keeps the folder name derivable
-    from the label alone -- no second field to keep in sync.
-    """
+def sanitize_folder(name: str) -> str:
+    """A mod label as a folder name: what Windows forbids in a path becomes `_`."""
     cleaned = ''.join('_' if c in r'<>:"/\|?*' else c for c in (name or ''))
     cleaned = ' '.join(cleaned.split()).strip(' .')
     return cleaned
@@ -380,7 +375,7 @@ def asset_root_name(export_dir, plugin: str) -> str:
     entry = get(export_dir, plugin)
     if not entry:
         return variant_folder(export_dir, plugin) or plugin
-    label = _sanitize_folder(entry.get('group_label') or '')
+    label = sanitize_folder(entry.get('group_label') or '')
     return label or plugin
 
 
