@@ -806,6 +806,20 @@ def test_a_water_phantom_is_left_out_of_the_collision():
     assert nif.blocks == [('BSFadeNode', {'children': []})]
 
 
+def test_a_body_scaled_to_nothing_is_left_out_of_the_collision():
+    """The Long 15 hides a gate's chain by its scale, 0: its body goes, and its place still reads (unturned)."""
+    root, node = CO.NifFormat.NiNode(), CO.NifFormat.NiNode()
+    root.add_child(node)
+    node.translation.x, node.scale = 5.0, 0.0
+    assert CO.node_transform(node, root) == ((5.0, 0.0, 0.0), CO.IDENTITY, 0.0)
+    node.collision_object = CO.NifFormat.bhkCollisionObject()
+    node.collision_object.body = CO.NifFormat.bhkRigidBody()
+    node.collision_object.body.shape = CO.NifFormat.bhkBoxShape()
+    nif = SimpleNamespace(blocks=[('BSFadeNode', {'children': []})])
+    CO.collision_nodes(nif, root, 0, 0)
+    assert nif.blocks == [('BSFadeNode', {'children': []})]
+
+
 def test_a_body_whose_shape_is_empty_is_left_out_of_the_collision():
     """No shape, or a MOPP tree over none (Zion Trail's pillar LOD); a tree over a box is not empty."""
     tree = type('bhkMoppBvTreeShape', (), {'shape': None})()
