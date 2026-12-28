@@ -5,7 +5,8 @@
 // event needs a reference to listen to, xNVSE's handlers do not. A sink does nothing while nobody listens to its event.
 // Listeners live until the game closes, as xNVSE's do; a match starts TES4Polyfill.EngineEvent, which calls the
 // listening script. A sale is an item moving from the player to the vendor's chest while the barter menu is open.
-// JIP LN's two crosshair events have no source in the game: input.cpp's pass asks for them each frame.
+// JIP LN's two crosshair events have no source in the game: input.cpp's pass asks for them each frame. Its fast
+// travel event comes from wait_travel.cpp's hook.
 #include "condition.h"
 #include "papyrus_call.h"
 
@@ -34,9 +35,9 @@ const UInt32 PLAYER = 0x14, CAPS = 0xF;
 const size_t CONTAINER_REF = 0x428, VENDOR_CHEST = 0x470, VENDOR_ACTOR = 0x474;
 const SInt32 FNV_CONTAINER = 1008, FNV_BARTER = 1053;
 
-enum Kind { kCombat, kDeath, kHit, kLoad, kMagic, kSell, kCrosshairOn, kCrosshairOff, kKinds };
+enum Kind { kCombat, kDeath, kHit, kLoad, kMagic, kSell, kCrosshairOn, kCrosshairOff, kFastTravel, kKinds };
 const char *KINDS[kKinds] = {"onstartcombat", "ondeath", "onhit", "onload", "onmagiceffecthit", "onsell",
-                              "oncrosshairon", "oncrosshairoff"};
+                              "oncrosshairon", "oncrosshairoff", "onfasttravel"};
 
 struct CombatEvent {
     TESObjectREFR *actor, *target;
@@ -147,7 +148,7 @@ void Call(const Listener &listener, TESForm *first, TESForm *second) {
 
 void Send(Kind kind, TESForm *first, TESForm *second) {
     std::vector<Listener> matched;
-    SInt32 type = kind >= kCrosshairOn ? FnvFormType(first) : 0;
+    SInt32 type = kind == kCrosshairOn || kind == kCrosshairOff ? FnvFormType(first) : 0;
     {
         std::lock_guard<std::mutex> hold(g_listen);
         for (const Listener &listener : g_listeners[kind]) {
@@ -306,6 +307,10 @@ void NoteCrosshair(bool loading) {
     TESForm *left = was ? LookupFormByID(was) : nullptr;
     if (left) Send(kCrosshairOff, left, nullptr);
     if (ref) Send(kCrosshairOn, ref, nullptr);
+}
+
+void NoteFastTravel(TESObjectREFR *landing) {
+    if (g_heard[kFastTravel]) Send(kFastTravel, landing, nullptr);
 }
 
 void RegisterEngineEvents(VirtualMachine *vm) {

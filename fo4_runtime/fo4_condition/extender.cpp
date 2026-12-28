@@ -606,6 +606,22 @@ bool SetOpenKey(StaticFunctionTag *, TESForm *refForm, TESForm *keyForm) {
     return true;
 }
 
+// DoorTeleportData::linkedDoor, a handle (CommonLibF4 DoorTeleportData.h); ExtraTeleport::teleportData is at +0x18.
+TESObjectREFR *TeleportDoor(StaticFunctionTag *, TESObjectREFR *door) {
+    BSExtraData *extra = door && door->extraDataList ? door->extraDataList->GetByType(kExtraData_Teleport) : nullptr;
+    auto *data = extra ? *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(extra) + 0x18) : nullptr;
+    UInt32 handle = data ? *reinterpret_cast<UInt32 *>(data + 0x08) : 0;
+    NiPointer<TESObjectREFR> linked;
+    if (handle) LookupREFRByHandle(handle, linked);
+    return linked;
+}
+
+bool LoadDoor(StaticFunctionTag *, TESObjectREFR *ref) {
+    if (!ref || !ref->extraDataList) return false;
+    return ref->extraDataList->GetByType(kExtraData_Teleport) ||
+           ref->extraDataList->GetByType(kExtraData_RandomTeleportMarker);
+}
+
 // JIP LN SetWeaponOut on `actor`; FO4 Papyrus has DrawWeapon but nothing that puts a weapon away.
 void SetWeaponDrawn(StaticFunctionTag *, Actor *actor, bool drawn) {
     if (actor) DrawWeapon(actor, drawn);
@@ -725,6 +741,10 @@ void RegisterExtender(VirtualMachine *vm) {
         "Fmod", EXTENDER_SCRIPT, Fmod, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, TESForm *>(
         "SetOpenKey", EXTENDER_SCRIPT, SetOpenKey, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, TESObjectREFR *, TESObjectREFR *>(
+        "TeleportDoor", EXTENDER_SCRIPT, TeleportDoor, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, TESObjectREFR *>(
+        "LoadDoor", EXTENDER_SCRIPT, LoadDoor, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, Actor *, bool>(
         "SetWeaponDrawn", EXTENDER_SCRIPT, SetWeaponDrawn, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, Actor *>(

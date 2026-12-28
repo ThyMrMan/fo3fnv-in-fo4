@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from script_convert.constants import (
     BASE_FORM_TYPES, EVENT_REF_PARAMS, MISMATCH_TYPES, OP_MAP,
-    PAPYRUS_BOOL_FUNCTIONS, SELF_NAMES, is_generated_script_type
+    PAPYRUS_BOOL_FUNCTIONS, RETURN_TYPES, SELF_NAMES, is_generated_script_type
 )
 from script_convert.command_rows import PAPYRUS_VALUE_TYPES
 from script_convert.emit.commands import (
@@ -49,12 +49,9 @@ REF_TYPES = frozenset({'objectreference', 'actor', 'actorbase'})
 
 _VALUE_TYPES_LOW = frozenset(t.lower() for t in PAPYRUS_VALUE_TYPES)
 
-#: Calls that RETURN a reference, so `x.GetContainer() == 0` is also a null
-#: test even though the receiver's own type says nothing.
-_REF_RETURNING = frozenset({
-    'getcontainer', 'getlinkedref', 'getparentref', 'getself',
-    'getactionref', 'getcombattarget',
-})
+#: Calls that return a reference, so `x.GetContainer() == 0` is also a null test.
+_REF_RETURNING = frozenset({'getself', 'getactionref'}) | {
+    name for name, kind in RETURN_TYPES.items() if kind in ('ObjectReference', 'Actor')}
 
 
 def is_ref_typed(conv, node: N.Expr) -> bool:
