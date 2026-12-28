@@ -2630,6 +2630,15 @@ the rest.
   07:21. `creation_kit.run` then closed a CK quiet for `CK_QUIET` (15 min)
   or with no first file after `CK_FIRST` (30 min), and `facegen.complete`
   failed a stage whose export stopped early. All of it went with the CK run.
+- <a id="mod-chain"></a>**A mod built on another mod (2026-12-28).** BLTC names
+  Fallout3.esm and the Unofficial Fallout 3 Patch as masters, and the Patch
+  names the five DLC. The build's check for old faces (`facegen.outdated`)
+  looked for them only in the folders of BLTC's own masters, so the second
+  build, the first with faces to check, stopped with `master anchorage.esm
+  not in ...`. `facegen_skin.mod_chain` now follows each master's build stamp
+  (`--plugin-dirs`) to its own masters, however deep. The build's inputs
+  record leaves those reads out: the faces stage draws every face again after
+  each build, so a DLC rebuild must not make the mod stale.
 - <a id="faces-stamp"></a>**Faces belong to one build of the plugin
   (2026-11-13).** A rebuild writes the plugin without the faces stage's
   slider patches, FaceGen or archives, and before this a base rebuild inside

@@ -114,18 +114,42 @@ def test_a_face_is_read_from_its_plugin_not_a_dlc_of_it(tmp_path, monkeypatch):
     assert (seen(game, 'Game.esm'), seen(dlc, 'DLC.esm')) == ('silver', 'black')
 
 
+def _stamped(plugin: Path, dirs: list) -> None:
+    """A build stamp for `plugin` that names `dirs` as --plugin-dirs."""
+    stamp = stamp_path(plugin)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(json.dumps({'argv': ['--out', 'x', '--plugin-dirs', *map(str, dirs), '--resources', 'y']}))
+
+
 def test_masters_are_found_where_the_plugins_build_found_them(tmp_path, monkeypatch):
     """The folders a plugin's build stamp names as --plugin-dirs come before the profile's mod folders, so a game
     the selected MO2 profile does not enable still gives its master (f3nv-0.14's failed Dead Money faces)."""
     mod, game, other = tmp_path / 'mod', tmp_path / 'game', tmp_path / 'other'
     mod.mkdir()
+    game.mkdir()
     (mod / 'DLC.esm').write_bytes(b'')
-    stamp = stamp_path(mod / 'DLC.esm')
-    stamp.parent.mkdir(parents=True, exist_ok=True)
-    stamp.write_text(json.dumps({'argv': ['--out', 'x', '--plugin-dirs', str(game), '--resources', 'y']}))
+    _stamped(mod / 'DLC.esm', [game])
     monkeypatch.setattr(facegen_skin.own_facegen, 'profile_order', lambda *_: ([other], ['DLC.esm']))
     monkeypatch.setattr(facegen_skin, 'without_tests', lambda dirs, order: dirs)
     assert facegen_skin.profile_dirs(mod) == [game, other]
+
+
+def test_old_faces_are_found_in_a_mod_built_on_another_mod(tmp_path):
+    """A master's own master, in a folder only that master's build names, is found, and the face of a person the
+    plugin no longer has is listed (BLTC on the Unofficial Patch on the DLC, 2026-12-28).
+    See: docs/fork/fo4_facegen_plan.md#mod-chain
+    """
+    dlc, patch, mod = (tmp_path / name for name in ('dlc', 'patch', 'mod'))
+    _npc_plugin(dlc / 'DLC.esm', [], 0x800, 'silver')
+    _npc_plugin(patch / 'Patch.esm', ['DLC.esm'], 0x01000801, 'black')
+    _npc_plugin(mod / 'Mod.esp', ['Patch.esm'], 0x01000802, 'red')
+    _stamped(patch / 'Patch.esm', [dlc])
+    _stamped(mod / 'Mod.esp', [patch])
+    face = mod / facegen.FACEGEN_DIRS[0] / 'Mod.esp' / '00000900.nif'
+    face.parent.mkdir(parents=True)
+    face.write_bytes(b'')
+    assert facegen_skin.mod_chain([mod, patch]) == [mod, patch, dlc]
+    assert facegen.outdated(mod / 'Mod.esp', mod, [patch]) == [face]
 
 
 def test_a_failing_npc_is_reported_not_raised(monkeypatch):

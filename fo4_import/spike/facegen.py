@@ -36,6 +36,7 @@ from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.face import calibration, facegeom, npc_skin
 from fo4_import.face.tint import skin_tone_layers
 from fo4_import.nif import file as nif_file
+from fo4_import.pipeline.build_inputs import aside
 from fo4_import.pipeline.build_steps import last_stages, stamp_path
 from fo4_import.pipeline.stage_timer import charged, records, report, sample
 from fo4_import.spike import facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
@@ -175,12 +176,15 @@ def drawn_parts(nif_bytes: bytes) -> set:
 
 def outdated(plugin_path: Path, data_dir: Path, master_dirs=()) -> list:
     """`plugin_path`'s FaceGeom NIFs in `data_dir` drawing other head parts than their NPC_ now has, or whose
-    NPC_ the plugin no longer has (masters and their files from `data_dir`, then `master_dirs`).
+    NPC_ the plugin no longer has (masters and their files from `data_dir`, then `master_dirs` and their mod_chain).
     See: docs/fork/fo4_spikes.md#stale-facegen
     """
     nifs, plugin = sorted((data_dir / FACEGEN_DIRS[0] / plugin_path.name).glob('*')), plugin_path.name
-    src = facegeom.Sources(plugin_path, [data_dir, *master_dirs]) if nifs else None
-    stale = []
+    if not nifs:
+        return []
+    dirs, stale = facegen_skin.mod_chain([data_dir, *master_dirs]), []
+    with aside(dirs[1:]):
+        src = facegeom.Sources(plugin_path, dirs)
     for path in nifs:
         if src.record(plugin.lower(), int(path.stem, 16) & 0xFFFFFF) is None:
             stale.append(path)

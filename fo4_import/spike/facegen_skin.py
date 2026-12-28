@@ -25,6 +25,7 @@ from fo4_import.base.install import FALLOUT4_ESM, masters_of
 from fo4_import.face import face_tint, facegeom, npc_skin, own_facegen, reshape, sculpt, slider_fit, tint, wrap
 from fo4_import.face.bake import face_shape
 from fo4_import.pipeline import creation_kit
+from fo4_import.pipeline.build_inputs import aside
 from fo4_import.pipeline.build_steps import stamp_flag
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.face_fit import brow_overlay, record_subrecords
@@ -99,15 +100,26 @@ def description(data: bytes) -> str:
     return next((facegeom.zstr(d) for t, d in subrecords(data[24:24 + size]) if t == b'SNAM'), '')
 
 
+def mod_chain(folders: list) -> list:
+    """`folders`, then the folders the builds of the plugins in each found their masters in (--plugin-dirs), and
+    theirs in turn; a running build's record leaves out what this reads.
+    See: docs/fork/fo4_facegen_plan.md#mod-chain
+    """
+    out = [Path(folder) for folder in folders]
+    for folder in out:
+        with aside([folder]):
+            found = [Path(d) for p in sorted(folder.iterdir()) if p.suffix.lower() in PLUGIN_SUFFIXES
+                     for d in stamp_flag(p, '--plugin-dirs')]
+        out += [d for d in dict.fromkeys(found) if d not in out and d.is_dir()]
+    return out
+
+
 def profile_dirs(data_dir: Path) -> list:
-    """The mod folders the CK sees, but `data_dir` (module doc), after the folders the builds of
-    `data_dir`'s plugins found their masters in (--plugin-dirs), which the profile may not enable.
+    """`data_dir`'s mod_chain(), then the mod folders the CK sees, but `data_dir`.
     See: docs/fork/fo4_facegen_plan.md#build-faces
     """
     dirs = without_tests(*own_facegen.profile_order(creation_kit.profile_dir(), creation_kit.MO2, (data_dir.name,)))
-    built = [Path(d) for p in sorted(data_dir.iterdir()) if p.suffix.lower() in PLUGIN_SUFFIXES
-             for d in stamp_flag(p, '--plugin-dirs')]
-    return list(dict.fromkeys([*built, *dirs]))
+    return list(dict.fromkeys([*mod_chain([data_dir])[1:], *dirs]))
 
 
 def sources(plugin_path: Path, data_dir: Path) -> facegeom.Sources:
