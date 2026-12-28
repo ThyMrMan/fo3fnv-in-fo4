@@ -222,9 +222,10 @@ file in `NVSE/user_defined_functions` with `CompileScript "x.gek"`. The list has
   scripts in 811 plugins: this list's 416, 191 from three other installed lists and
   204 imported or built here. An earlier note of 73 files here was wrong, so a reader
   for that syntax is not worth writing yet.
-- *We convert few of them.* A mod needs a plugin to be converted, and 227 of
-  the 250 mods have none (736 of the 809 files). `CompileScript` has no
-  conversion.
+- *We converted few of them when this was counted.* 227 of the 250 mods have no
+  plugin (736 of the 809 files), and `CompileScript` had no conversion. Since
+  then 217 of the 227 get a plugin made for them (#622) and `CompileScript`
+  converts (#627), so the table below is from before both.
 
 As a measure, all 809 went through the script converter as if from one plugin.
 "Nothing left out" means the converted script has no note of a dropped
