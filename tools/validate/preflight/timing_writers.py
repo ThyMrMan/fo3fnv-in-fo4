@@ -30,7 +30,7 @@ _COMMAND = re.compile(r'\b(setstage|startquest|stopquest|completequest|addtopic|
 _BEGIN = re.compile(r'^\s*begin\s+(\w+)', re.I)
 
 #: The start of a Papyrus function or event.
-_FUNCTION = re.compile(r'^\s*(?:\w+\s+)?(?:function|event)\s+(\w+)', re.I)
+_FUNCTION = re.compile(r'^\s*(?:\w+\s+)?(?:function|event)\s+(?:\w+\.)?(\w+)', re.I)
 
 #: Converted Stop, CompleteQuest and objective calls; the quest expression is absent for the script's own quest.
 _STOP = re.compile(r'(?:([\w.()]+)\.)?(?<![\w])(Stop|CompleteQuest)\(\s*\)')
