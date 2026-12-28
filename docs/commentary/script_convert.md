@@ -1885,7 +1885,7 @@ Two recurring shapes, both found in the animation handlers:
   `Debug.SendAnimationEvent(ref, "<edid>")`; Skyrim defines no such event, so the
   idle never plays and nothing is logged (`"fastforward"` survives into output
   this way, next to correctly-mapped events like `moveStart`).
-- **Unconditional target-type assumption.** *The correct API depends on WHAT THE
+- <a id="playgroup-target"></a>**Unconditional target-type assumption.** *The correct API depends on WHAT THE
   TARGET IS, not on whether the call names a reference.* `PlayGroup` routed every
   explicit-ref call to `Debug.SendAnimationEvent` (behavior-graph actors only), so
   `CGPrisonSecretWallRef.playgroup forward 1` — an ACTI whose NIF carries a

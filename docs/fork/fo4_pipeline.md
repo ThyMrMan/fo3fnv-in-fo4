@@ -8357,7 +8357,7 @@ sounds were the first to share files.
 `install.use_source` names the plugin a build reads, FalloutNV.esm until then.
 `cell.build` called it, but two tables are read before that and kept for the
 whole run: `sounds.looping_sounds` (`scope_models`, by way of
-`master_bases.takes`) and `regions.imposters` (`exteriors`). So a build of
+`master_bases.takes`) and `imposters.imposters` (`exteriors`). So a build of
 Fallout 3 or of any DLC had New Vegas's. `run.build_all` now names the source
 before its first step.
 - **Loops lost,** as bases with a loop of their own and the references placing
@@ -11245,7 +11245,7 @@ from inside a region that lists it: region data type 8 (Imposter), an
 (`StripImposter` 222, `StripImposterBlackMountain` 195,
 `StripImposterJacobstown` 190, the Freeside worlds' 3 to 9 each). That is
 how the Strip's skyline shows from Black Mountain without doubling up
-close. FO4 has no region-gated references, so `regions.imposters()` reads
+close. FO4 has no region-gated references, so `imposters.imposters()` reads
 the lists from FalloutNV.esm and `Exterior` leaves those references out;
 the distant skyline is object LOD's job. The exceptions are the lights
 ([distant lights](#distant-lights)) and the things that stand where they
@@ -11425,6 +11425,50 @@ Leaving a far region's list out is right only when it copies something real.
   Their solid parts have no opacity and their particle emitters no sequence
   until a script plays them, as in FNV, so nothing should show before the
   ending.
+
+<a id="imposter-plays"></a>**A play on an imposter that is still hidden (#319, written 2026-12-27, not built or played).**
+The Fort's fire never showed from Legate Camp, though its reference was on.
+- **What FNV shows.** Nothing, in an ordinary run. Only
+  `VHDIndependentEndingTriggerSCRIPT` plays it (`vLegateCampFortFireFX.playgroup
+  backward 1`), in an Independent or House battle and only while
+  `VHDIndependentBattle.bSecuritronVaultActive` is exactly 1; then it turns its
+  trigger off.
+  - The switch in the east power plant sets 1. The next trigger, on the way out
+    (154238, `VHDSecuritronVaultSCRIPT`), sets 2 and the quest's script 3 two
+    seconds later. That trigger is also the only thing that sets stage 40,
+    "Deal with the Legate". So a player who follows the quest reaches the camp
+    at 3 and sees no fire; one who gets round that trigger sees it.
+  - `fortfirefx.nif` rests with its four glow sheets at alpha 0 and all 45
+    emitters idle. `Forward` is an explosion, played by no script.
+    `Backward` loops: 4 fires, 4 smokes and the 4 glows at alpha 1. Our mesh
+    carries all of it.
+  - So a picture taken without that script shows nothing, in FNV as in FO4.
+- **Why ours stayed dark even at 1.** The gate door sets the player down inside
+  the trigger's box, so the script runs on arrival. FNV only culls an imposter
+  outside its region (`SetImposterVisible` 0x004F24E0, `SetAppCulled`), and
+  `PlayGroup` (0x005C0DF0) needs no more than its 3D. Ours is disabled until
+  the region watch's next look (every 2 s) and the ability's condition.
+  `WaitFor3DLoad` returns false at once for a disabled reference (1.11.240,
+  `+0x115F1B0`, form flag 0x800), so the play was skipped and nothing repeated it (stage 50
+  turns the trigger on once more, at the end of the camp's fight).
+- **What it is not.** A static plays sequences: `PlayGamebryoAnimation`
+  (`+0x115AAA0`) asks for 3D and a controller manager, never the base's type,
+  and a cell updates every reference whose mesh has BSXFlags bit 0 and
+  controllers (`AttachReference3D` in the 1.10.163 source).
+- **The rule.** A `PlayGroup` on a reference some region lists
+  (`anim_store_falloutnv.is_imposter`) is recorded before the 3D test
+  (`TES4Polyfill.AnimPlayed`). The gate, having enabled a reference, plays what
+  is recorded and still running (`ResumeAnim`): a repeating sequence always, a
+  one-time one within its own length. Leaving the region and coming back works
+  the same way.
+- **What it reaches.** Six references in both games and their DLC, in four
+  scripts. FO3 has no imposters.
+
+  | Plugin | References | Played |
+  |---|---|---|
+  | FalloutNV | the Fort's fire | on arrival, inside the trigger |
+  | LonesomeRoad | 3 far radio towers' lamps | 0, 1 and 2 s after a trigger 144 units from where the way in lands |
+  | LonesomeRoad | the 2 nuclear explosions (73 s) | by the ending's triggers, walked to, so normally shown by then |
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,

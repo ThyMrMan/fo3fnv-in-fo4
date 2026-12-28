@@ -5,6 +5,7 @@ See: docs/fork/fo4_plan_closing_drift.md#g16
 
 import struct
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,8 @@ from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
 from record_convert.base.plugin_reader import subrecords
 
+#: The Fallout 4 helper scripts.
+SCRIPTS = Path(S.__file__).parent / 'static_scripts' / 'fallout4'
 #: (FormID, EditorID, signature) of the graph's records; the note makes it a Fallout export.
 RECORDS = (('00000001', 'SomeRef', 'ACHR'), ('00000002', 'MyTopic', 'DIAL'), ('00000003', 'Note', 'NOTE'),
            ('00000004', 'Stinger', 'MUSC'), ('00000005', 'StealthBoy', 'ALCH'), ('00000006', 'Invis', 'MGEF'),
@@ -83,6 +86,31 @@ def test_a_script_testing_for_a_played_idle_has_idles_recorded():
         return S.find_shared({'SCPT': [{'EditorID': 'X', 'SCTX': text}]}, None)['idles']
     assert idles('if (TunnelerREF.GetAnimAction == 13)\\r\\nendif') and idles('if getAnimAction != 13\\r\\nendif')
     assert not idles('if GetAnimAction == 2\\r\\nendif') and not idles('; if GetAnimAction == 13')
+
+
+def _played(graph, ref: str) -> list:
+    """The lines `<ref>.PlayGroup Backward 1` converts to, `ref` an activator."""
+    graph.record_type['00000001'] = graph.record_type['00000007'] = 'ACTI'
+    lines = [line.strip() for line in _converted(graph, f'{ref}.PlayGroup Backward 1').splitlines()]
+    return [line for line in lines if ref in line and 'Property' not in line]
+
+
+def test_a_play_on_a_region_imposter_is_recorded_before_its_3d_is_asked_for(graph, monkeypatch):
+    """The Fort's fire is disabled as its script plays it: the gate finds the record. Another object keeps none.
+    See: docs/fork/fo4_pipeline.md#imposter-plays
+    """
+    monkeypatch.setitem(S.SHARED, 'imposters', frozenset({'00000007'}))
+    asked, play = 'If {0}.Is3DLoaded() || {0}.WaitFor3DLoad()', '{0}.PlayGamebryoAnimation("Backward")'
+    assert _played(graph, 'BoxRef') == ['TES4Polyfill.AnimPlayed(BoxRef, "Backward", 0.0000)', asked.format('BoxRef'),
+                                        play.format('BoxRef')]
+    assert _played(graph, 'SomeRef') == [asked.format('SomeRef'), play.format('SomeRef')]
+
+
+def test_the_gate_resumes_what_was_played_once_it_has_enabled_a_reference():
+    """Enable, then ResumeAnim, on the same card; hiding resumes nothing."""
+    lines = [line.strip() for line in (SCRIPTS / 'F3NV_ImposterGate.psc').read_text(encoding='utf-8').splitlines()]
+    at = lines.index('Cards[i].Enable()')
+    assert lines[at + 1:at + 4] == ['TES4Polyfill.ResumeAnim(Cards[i])', 'else', 'Cards[i].Disable()']
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 # Issue #292: six of the Strip's own signs and lights were missing up close. They show on the Strip at any hour.
-# Issue #319: the Fort's fire, seen across the river from high above Legate Camp, over its cliffs.
+# Issue #319: the Fort's fire, seen across the river from high above Legate Camp, over its cliffs. FNV
+# lights it only from the trigger inside the camp's gate (1554E8), in an Independent or House battle with
+# bSecuritronVaultActive at 1, so the case sets that and goes in by the gate (docs/fork/fo4_pipeline.md#imposter-plays).
 # Run with --size 1920x1080 and judge the pictures by eye.
 
 case strip_signs_near
@@ -141,14 +143,24 @@ run set timescale to 0
 run set gamehour to 21
 run player.unequipall
 run fov 75 75
-run tcl
-run tm
-run player.moveto {FalloutNV.esm:169561}
+run player.moveto {FalloutNV.esm:1465E7}
 wait 2
 ready 120
 settle 8
+run startquest FNV_VHDIndependentBattle
+until 30 GetQuestRunning FNV_VHDIndependentBattle == 1
+run setpqv FNV_VHDIndependentBattle bSecuritronVaultActive 1
+run {FalloutNV.esm:1465E7}.cf "ObjectReference.SetDestroyed" false
+wait 2
+run {FalloutNV.esm:1465E7}.activate player
+wait 3
+ready 120
+settle 8
+check until 30 {FalloutNV.esm:1554E8}.GetDisabled == 1 | issue 319 the trigger inside the gate ran
+run tcl
+run tm
 run fw {FalloutNV.esm:176574} 1
-check until 30 {FalloutNV.esm:15F3FC}.GetDisabled == 0 | issue 319 the Fort burns, seen from Legate Camp
+check until 30 {FalloutNV.esm:15F3FC}.GetDisabled == 0 | issue 319 the Fort's fire is on, seen from Legate Camp
 run player.setpos x 108663
 run player.setpos y 20071
 run player.setpos z 14000

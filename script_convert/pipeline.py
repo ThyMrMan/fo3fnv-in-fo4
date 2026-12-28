@@ -224,7 +224,8 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
     _quest_vars.GLOBALS.clear()
     _quest_vars.GLOBALS.update(quest_var_globals or {})
     _adds.CALLS, _adds.OWNED = atomic_adds or ({}, {})
-    _anim_store.SHARED.update(anim_shared or {'keys': frozenset(), 'scripts': frozenset(), 'idles': False})
+    _anim_store.SHARED.update(anim_shared or {'keys': frozenset(), 'scripts': frozenset(), 'idles': False,
+                                              'imposters': frozenset()})
     ScriptConverter.conversation_chains = conversation_chains or {}
     ScriptConverter.force_greet_slots = force_greet_slots or {}
     ScriptConverter.force_flee_slots = force_flee_slots or {}
@@ -353,7 +354,8 @@ def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefG
     if not (target.is_fallout4() and export_is_fallout(export_dir)):
         return None, None
     terminals = load_records(export_dir, ('TERM',))
-    return _adds.find_adds(by_type, xref, chain), _anim_store.find_shared({**chain, **terminals}, xref)
+    shared = _anim_store.find_shared({**chain, **terminals}, xref)
+    return _adds.find_adds(by_type, xref, chain), {**shared, 'imposters': _anim_store.imposter_ids(export_dir)}
 
 
 def _voice_durations(export_dir: str) -> dict:

@@ -13,12 +13,12 @@ import functools
 
 import numpy as np
 
+from fo4_import.base.imposters import imposters
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.lit_shapes import bounds, corners
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file, export_records, script_words
 from fo4_import.spike.placement import place
-from fo4_import.spike.regions import imposters
 from fo4_import.spike.scol import rotation
 
 #: Base record types an imposter reference places.

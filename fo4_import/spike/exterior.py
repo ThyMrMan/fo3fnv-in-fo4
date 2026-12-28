@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from fo4_import.base.imposters import imposters
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.grass import Grasses
 from fo4_import.spike.land_layers import land_textures
@@ -28,7 +29,7 @@ from fo4_import.spike.navmesh import grid_parent
 from fo4_import.spike.exterior_spaces import ExteriorSpaces
 from fo4_import.spike.music import music_of
 from fo4_import.spike.glow_cards import kept_imposters
-from fo4_import.spike.regions import imposters, regions_of
+from fo4_import.spike.regions import regions_of
 from fo4_import.spike.weather_imagespace import world_imagespace
 from fo4_import.spike.weathers import climate
 from fo4_import.nif.convert_static import fo4_texture, spec_map_path, texture_source

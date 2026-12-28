@@ -999,9 +999,19 @@ EndFunction
 
 ; fallout4: new
 Function AnimPlayed(ObjectReference akRef, String asGroup, Float afSeconds) Global
-  {FO3/FNV PlayGroup on a reference another script's IsAnimPlaying reads: remembered for AnimPlaying.
+  {FO3/FNV PlayGroup on a reference another script's IsAnimPlaying reads, or on a region imposter: remembered for AnimPlaying and ResumeAnim.
   See: docs/fork/fo4_plan_closing_drift.md#g16}
   SourceState().AnimPlayed(akRef, asGroup, Utility.GetCurrentRealTime(), afSeconds)
+EndFunction
+
+; fallout4: new
+Function ResumeAnim(ObjectReference akRef) Global
+  {A region imposter just enabled (F3NV_ImposterGate) plays the animation a script last started on it (AnimPlayed), if it still runs.
+  See: docs/fork/fo4_pipeline.md#imposter-plays}
+  String running = SourceState().AnimRunning(akRef, Utility.GetCurrentRealTime())
+  If running != "" && (akRef.Is3DLoaded() || akRef.WaitFor3DLoad())
+    akRef.PlayGamebryoAnimation(running)
+  EndIf
 EndFunction
 
 ; fallout4: new

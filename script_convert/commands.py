@@ -37,6 +37,7 @@ from script_convert.target import (STANDINGS_PROPERTY, STANDINGS_SCRIPT, anim_ev
                                    self_as_actor)
 from script_convert.commands_falloutnv import FALLOUT_HANDLERS, loaded_3d
 from script_convert.anim_playing_falloutnv import linked_bases, played
+from script_convert.anim_store_falloutnv import is_imposter
 from script_convert.message_menus import PAGE_OPTIONS
 from script_convert.poll_motion import axis_key, rate_scale
 from script_convert.player_health_fallout4 import player_health
@@ -498,24 +499,12 @@ def add_topic(ctx, call) -> str:
 
 @command('playgroup')
 def play_group(ctx, call) -> str:
-    """PlayGroup -- the API depends on WHAT THE TARGET IS.
+    """PlayGroup by what its target is: an actor's behavior graph takes an event (also an unknown target: inert on
+    an object), an object plays its mesh's own sequence. On Fallout 4 only one with 3D plays; a region imposter's
+    play is recorded first, for the gate that shows it.
 
-    Animated OBJECTS (activators/doors/statics with a NiControllerManager) keep
-    their TES4 sequences, so `PlayGroup Forward 0` is
-    `PlayAnimation("Forward")`.  Debug.SendAnimationEvent only works on
-    behavior-graph ACTORS and silently does nothing on an activator, while
-    PlayAnimation on an ACTOR corrupts its behavior graph
-    (BShkbAnimationGraph/hkbRagdollDriver crash).
-
-    Routing explicit-ref calls to SendAnimationEvent unconditionally was wrong:
-    `CGPrisonSecretWallRef.playgroup forward 1` (CharacterGen's secret door,
-    base ACTI prisonSecretWall01, whose NIF carries the Forward sequence)
-    became SendAnimationEvent(..., "moveStart") and did nothing, so Renault
-    threw the switch and the wall never moved -- while the SELF-call on the
-    very next line converted correctly, making two identical TES4 statements
-    behave differently.  Resolve the base record and treat only real actors as
-    actors; an UNKNOWN target keeps the graph event, which is inert on an
-    object but never corrupts an actor.
+    See: docs/commentary/script_convert.md#playgroup-target
+    See: docs/fork/fo4_pipeline.md#imposter-plays
     """
     anim = call.source(0, 'Idle').rstrip(',').strip('"').strip("'") or 'Idle'
     if call.ref:
@@ -524,25 +513,17 @@ def play_group(ctx, call) -> str:
         is_actor = bool(sigs & {'NPC_', 'CREA', 'ACHR', 'ACRE'}) if sigs else True
     else:
         is_actor = call.extends in ('Actor', 'TopicInfo', 'ActiveMagicEffect')
-
     if is_actor:
-        # SendAnimationEvent takes an ObjectReference, and TES4 aims PlayGroup
-        # at doors and animated statics as often as at actors, so promoting the
-        # property to Actor would leave the VM unable to bind a REFR.
         event = ANIM_GROUP_EVENTS.get(anim.lower(), anim)
-        ref = ctx._resolve_objref_ref(call.ref, call.extends)
-        return anim_event_call(ref, event)
-
-    # NiControllerSequence names in Oblivion NIFs are capitalized. Fallout 4 keeps the NIF's own sequences and
-    # plays them by their FNV name, as vanilla scripts do (DN158_YangtzeReactorScript).
-    obj = (ctx._resolve_objref_ref(call.ref, call.extends) if call.ref
-           else ctx._implicit_self(call.extends))
-    play = (f'{obj}.PlayGamebryoAnimation("{anim}")' if is_fallout4()
-            else f'{obj}.PlayAnimation("{anim.capitalize()}")')
-    lines = [play] + ([f'TES4Polyfill.ReleaseBreakaway({obj})'] if _needs_havok_release(ctx, call) else [])
-    if is_fallout4():
-        lines = [f'If {loaded_3d(obj)}'] + [f'  {line}' for line in lines + played(ctx, call, obj, anim)] + ['EndIf']
-    return '\n  '.join(lines)
+        return anim_event_call(ctx._resolve_objref_ref(call.ref, call.extends), event)
+    obj = ctx._resolve_objref_ref(call.ref, call.extends) if call.ref else ctx._implicit_self(call.extends)
+    release = [f'TES4Polyfill.ReleaseBreakaway({obj})'] if _needs_havok_release(ctx, call) else []
+    if not is_fallout4():
+        return '\n  '.join([f'{obj}.PlayAnimation("{anim.capitalize()}")', *release])
+    record = played(ctx, call, obj, anim)
+    before, after = (record, []) if is_imposter(ctx, call.ref) else ([], record)
+    inside = [f'{obj}.PlayGamebryoAnimation("{anim}")', *release, *after]
+    return '\n  '.join([*before, f'If {loaded_3d(obj)}', *(f'  {line}' for line in inside), 'EndIf'])
 
 
 def _needs_havok_release(ctx, call) -> bool:
