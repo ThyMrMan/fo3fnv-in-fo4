@@ -1790,7 +1790,7 @@ class ScriptConverter:
         See: docs/commentary/script_convert.md#last-activator
         """
         ev = self._current_event.lower()
-        if 'onactivate' in ev or 'ontrigger' in ev or 'onread' in ev:
+        if any(kind in ev for kind in ('onactivate', 'ontrigger', 'onread', 'onopen', 'onclose')):
             return 'akActionRef'
         if 'onequipped' in ev or 'onunequipped' in ev:
             return 'akActor'

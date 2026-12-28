@@ -963,6 +963,14 @@ End
         assert ('GetBaseObject() as Door' in result) is not fallout
         assert ('Event OnClose' in result) is not fallout
 
+    @pytest.mark.parametrize('event', ['OnOpen', 'OnClose'])
+    def test_a_door_opened_or_closed_knows_who_did_it(self, converter, event):
+        """The Long 15's town hall door asks `IsActionRef player` as it closes: its event's own actor."""
+        converter.xref._is_fallout = True
+        source = f'ScriptName GateScript\nBegin {event}\n  if IsActionRef player\n    Lock 255\n  endif\nEnd\n'
+        result = converter.convert_standalone('GateScript', source, 'ObjectReference', 'GateScript')
+        assert 'If akActionRef == Game.GetPlayer()' in result
+
     @pytest.mark.parametrize('extra', ['', 'Begin GameMode\n  set used to 0\nEnd\n',
                                        'Begin OnLoad\n  set used to 0\nEnd\n'])
     @pytest.mark.parametrize('papyrus, blocked', [('fallout4', ('OnLoad', 'OnInit')), ('skyrim', ('OnLoad',))])
