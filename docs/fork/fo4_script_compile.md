@@ -164,10 +164,21 @@ after the line was written: `myself4 = FFERepeatB.TempRef4`, with no cast, broke
 Unofficial Fallout 3 Patch's `FFER57SlaveSCRIPT`. It reads the Fallout 4 rows now
 ([#491](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/491)).
 
-A variable the script asks the kind of (`GetType`, `GetObjectType`, `IsActor`, `GetIsItem`)
-stays an `ObjectReference`, and each actor call casts it. A crosshair handler that shows one
+A variable the script asks the kind of (`GetType`, `GetObjectType`, `IsActor`, `GetIsItem`),
+or asks what only a door or a container can answer (`IsLoadDoor`, `GetTeleportDoor`,
+`GetOpenState`, `GetLocked`, `GetLockLevel`), stays an `ObjectReference`, and each actor call
+casts it. So does one that has to be a `Form`
+([#649](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/649)). A crosshair handler that shows one
 prompt for a person and another for a door otherwise got `akFirst as Actor`: nothing at all
 for the door ([#633](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/633)).
+
+## <a id="bool-in-number"></a>A yes or no answer kept in a number
+
+`set bLoaded to IsModLoaded "DeadMoney.esm"` puts a `Bool` in an `Int`, which Papyrus refuses
+without `as Int`. The cast came from a list of function names that lacked `IsModLoaded` and
+every call a Fallout 4 row writes, so such lines were dropped. The rows' own `bare_bool` and
+`cmp_bool` flags now say which calls those are
+([#649](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/649)).
 
 ## <a id="dropped-statements"></a>A statement that cannot compile
 

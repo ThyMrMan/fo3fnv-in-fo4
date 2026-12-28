@@ -281,7 +281,7 @@ COMMAND_ROWS = {
     #: GetRace: ref.GetRace() -> ref.GetRace()
     'getrace': Cmd('{ref}.GetRace()', AV, flags='actor_only'),
     #: IsInInterior: ref.IsInInterior -> ref.GetParentCell().IsInterior()
-    'isininterior': Cmd('{ref}.GetParentCell().IsInterior()', AV, flags='bare_bool cmp_bool objref_self'),
+    'isininterior': Cmd('{ref}.GetParentCell().IsInterior()', OBJREF, flags='bare_bool cmp_bool objref_self'),
     #: GetContainer: item.GetContainer -> item.GetContainer()
     'getcontainer': Cmd('{ref}.GetContainer()', OBJREF),
     #: Crime/fame/infamy writes: argument 0 cast to what the setter declares.

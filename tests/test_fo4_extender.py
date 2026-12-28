@@ -28,6 +28,7 @@ EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
 CROSSHAIR_CPP = (ROOT / 'fo4_runtime/fo4_condition/crosshair.cpp').read_text(encoding='utf-8')
 CELL_REFS_CPP = (ROOT / 'fo4_runtime/fo4_condition/cell_refs.cpp').read_text(encoding='utf-8')
+COMPASS_CPP = (ROOT / 'fo4_runtime/fo4_condition/compass.cpp').read_text(encoding='utf-8')
 INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
@@ -93,7 +94,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     """The extender files, events, crosshair, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
                 ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp ',
-                ' cell_refs.cpp '):
+                ' cell_refs.cpp ', ' compass.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
@@ -102,13 +103,14 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
     assert 'HookStageDone()' in PLUGIN_CPP and 'RegisterQuestFail(vm)' in PLUGIN_CPP
     assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
-    assert 'RegisterCellRefs(vm)' in PLUGIN_CPP
+    assert 'RegisterCellRefs(vm)' in PLUGIN_CPP and 'RegisterCompass(vm)' in PLUGIN_CPP
     assert 'RegisterInput(vm)' in PLUGIN_CPP and 'ListenForKeys(' in PLUGIN_CPP and 'ResetLoops()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
-                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 149
+                            + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
+                            + COMPASS_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 151
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -1378,13 +1380,45 @@ def test_the_crosshair_commands_read_the_dll(fo4_convert):
     assert not any('no Papyrus equivalent' in text for text in got)
 
 
-@pytest.mark.parametrize('asks', ('rWho.GetType == 42', 'GetType rWho == 42', 'rWho.IsActor'))
+@pytest.mark.parametrize('asks', ('rWho.GetType == 42', 'GetType rWho == 42', 'rWho.IsActor', 'rWho.IsLoadDoor',
+                                  'rWho.GetOpenState == 1'))
 def test_a_reference_whose_kind_is_asked_is_not_only_an_actor(fo4_convert, asks):
     """A crosshair reference may be a door: its actor calls are cast and the variable keeps every kind."""
     got = fo4_convert(_block(
         f'set rWho to GetCrosshairRef\nif {asks}\n  if rWho.GetDead\n    set i to 1\n  endif\nendif', 'ref rWho\nint i\n'))
     assert 'rWho = F3NV_Extender.CrosshairRef()' in got
     assert any('(rWho as Actor).IsDead()' in text for text in got)
+
+
+def test_a_form_variable_is_cast_for_each_call(fo4_convert):
+    """A `ref` filled with a stored form is a Form: actor and reference calls both cast it."""
+    got = '\n'.join(fo4_convert(_block(
+        'set rWho to AuxVarGetRef "x" 0\nif rWho.IsLoadDoor\nset i to 2\nendif\nif rWho.IsActorsAIOff\nset i to 1\nendif\n'
+        'if rWho.GetPlayerTeammate\nset i to 1\nendif\nif rWho.IsInInterior\nset i to 1\nendif\n'
+        'if rWho.GetDisabled\nset i to 1\nendif', 'ref rWho\nint i\n')))
+    assert 'TES4Polyfill.GetDisabled((rWho as ObjectReference), ' in got
+    assert 'Form Property rWho' in got
+    assert '(rWho as Actor).IsAIEnabled()' in got and '(rWho as Actor).IsPlayerTeammate()' in got
+    assert '(rWho as ObjectReference).GetParentCell().IsInterior()' in got
+
+
+@pytest.mark.parametrize('call, want', (
+    ('IsModLoaded "DeadMoney.esm"', 'TES4Polyfill.IsModLoaded("DeadMoney.esm")'),
+    ('IsKeyPressed 5', 'F3NV_Extender.KeyPressed(5 as Int)')))
+def test_a_yes_or_no_answer_is_cast_into_a_number(fo4_convert, call, want):
+    """A Bool goes into neither an Int nor a Float without the cast."""
+    got = fo4_convert(_block(f'set i to {call}\nset f to {call}', 'int i\nfloat f\n'))
+    assert f'i = {want} as Int' in got and f'f = {want} as Float' in got
+
+
+def test_the_compass_cloak_and_map_marker_commands_read_the_dll(fo4_convert):
+    """Each is a call; the marker is a reference and a hostile one still an actor for the calls that need one."""
+    got = fo4_convert(_block(
+        'set rWho to GetCustomMapMarker\nset i to rWho.IsCompassHostile\n'
+        'if rWho.IsActorInvisibleToPlayer == 0\n  set i to 2\nendif', 'ref rWho\nint i\n'))
+    assert 'rWho = F3NV_Extender.CustomMapMarker()' in got
+    assert 'i = F3NV_Extender.CompassHostile(rWho) as Int' in got
+    assert 'If !(F3NV_Combat.HiddenFromPlayer(rWho))' in got
 
 
 def test_a_dying_handler_listens_to_the_death_event(fo4_convert):

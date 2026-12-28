@@ -117,6 +117,8 @@ def _ref(conv, row, ref_name, extends):
     # script whose Self is not an Actor needs the cast, or it fails to compile.
     if row.subj == ACTOR and ref == 'Self' and extends != 'Actor':
         ref = self_as_actor()
+    if ref_name and 'objref_self' in row.flags and conv.type_of(ref) == 'Form':
+        ref = f'({conv._cast(ref, "ObjectReference")})'
     return ref
 
 

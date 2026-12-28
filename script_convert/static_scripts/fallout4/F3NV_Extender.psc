@@ -385,6 +385,13 @@ ObjectReference Function CrosshairRef() Global Native
 {xNVSE GetCrosshairRef: the reference the crosshair is on, near enough to activate; None for none.
 See: docs/fork/nvse_script_language.md#crosshair}
 
+Bool Function CompassHostile(ObjectReference akActor) Global Native
+{JohnnyGuitar IsCompassHostile: whether the compass shows akActor as an enemy.
+See: docs/fork/nvse_script_language.md#compass}
+
+ObjectReference Function CustomMapMarker() Global Native
+{JohnnyGuitar GetCustomMapMarker: the marker the player set on the map; None for none.}
+
 ObjectReference Function RefInSight(Float afMin, Float afMax) Global Native
 {ObjectUnderReticle: the first reference of any kind on the crosshair's line from afMin to afMax units away; None when that is the ground or nothing.}
 
