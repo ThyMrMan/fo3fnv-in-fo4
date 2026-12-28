@@ -11126,7 +11126,11 @@ the 2026-11-09 build: 46,886 files, 2.29 GB (26,820 AnimTextData `.txt`,
   archive's size and time; when anything repacked Main since (a faces run
   that did not restore, a deploy), the stash is deleted and the restore
   writes from the archive as before. The faces stage brings the stash back
-  too, so its drop stashes a complete set again.
+  too, so its drop stashes a complete set again. Windows refuses to
+  rename a folder while any program has something in it open (that
+  failed the FalloutNV.esm build of 2026-12-26 and the DLC
+  Enhancements.esp build of 2026-12-28 in their last step); its files
+  then move one by one.
   Measured on a D: copy of the 2026-11-12 Main and record, staging on D:
   too, two warm builds' archive steps in a row:
 

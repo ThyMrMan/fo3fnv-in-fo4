@@ -20,6 +20,7 @@ See: docs/fork/fo4_spikes.md#spike-4-exterior
 See: docs/fork/fo4_tool_audit.md#rebuild
 """
 
+import contextlib
 import functools
 import glob
 import hashlib
@@ -477,6 +478,14 @@ def stashed(data_dir: Path, plugin: str) -> bool:
     return bool(stat) and stamp.get('archive') == [stat.st_size, stat.st_mtime_ns]
 
 
+def _move_folder(folder: Path, target: Path) -> None:
+    """Move `folder` in one rename; left in place while a program holds it open.
+    See: docs/fork/fo4_pipeline.md#loose-stash
+    """
+    with contextlib.suppress(PermissionError):
+        os.replace(folder, target)
+
+
 def _stash(data_dir: Path, plugin: str) -> int:
     """Move the loose PACKED files into stash_dir() (each top folder in one rename), stamped with the Main
     archive's size and time, when they are exactly the archive's PACKED entries and the stash is on the Data
@@ -495,7 +504,7 @@ def _stash(data_dir: Path, plugin: str) -> int:
         return 0
     whole = {folder.lower() for folder, ending in PACKED if ending is None}
     for top in [name for name in os.listdir(data) if name.lower() in whole]:
-        os.replace(data / top, stash / top)
+        _move_folder(data / top, stash / top)
     for name, path in loose.items():
         if path.is_file():
             (stash / name).parent.mkdir(parents=True, exist_ok=True)
@@ -515,7 +524,7 @@ def _unstash(data_dir: Path, plugin: str) -> int:
     (stash / STAMP).unlink(missing_ok=True)
     for top in os.listdir(stash) if files else ():
         if not (Path(data_dir) / top).exists():
-            os.replace(stash / top, Path(data_dir) / top)
+            _move_folder(stash / top, Path(data_dir) / top)
     for path in sorted(p for p in stash.rglob('*') if p.is_file()) if files else ():
         target = Path(data_dir) / path.relative_to(stash)
         if target.exists():
