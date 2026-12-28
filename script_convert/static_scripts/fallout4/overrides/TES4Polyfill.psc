@@ -2172,11 +2172,8 @@ EndFunction
 
 ; fallout4: new
 Function FailQuest(Quest akQuest) Global
-  {JIP LN FailQuest: fails all objectives on akQuest and stops it.}
-  If akQuest
-    akQuest.FailAllObjectives()
-    akQuest.Stop()
-  EndIf
+  {JIP LN FailQuest, for scripts converted before the game was asked itself.}
+  F3NV_Extender.FailQuest(akQuest)
 EndFunction
 
 ; fallout4: new

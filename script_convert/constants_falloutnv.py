@@ -250,7 +250,7 @@ FALLOUT_COMMAND_ROWS = {
                  'glta', 'getloadedtypearray', 'getperkflag', 'getperklevel', 'getfactionflags', 'getnumeffects')},
     'getactivemenumode': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg'),
     **{k: dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)')
-       for k in ('isincombatwith', 'getdistance2d', 'getgamedayspassed', 'dismemberlimb')},
+       for k in ('isincombatwith', 'getdistance2d', 'getgamedayspassed', 'dismemberlimb', 'getquestfailed')},
     'getntheffectbase': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'getaddeditemrefso': dict(emit='None', note='{f} - no Papyrus equivalent (read as None)', flags='zero_arg'),
     **{k: dict(note='{f} {a} - no Papyrus equivalent')

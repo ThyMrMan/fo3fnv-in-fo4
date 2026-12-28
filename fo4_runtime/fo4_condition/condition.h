@@ -226,6 +226,9 @@ bool HookPickUp();
 // Register F3NV_Factions' native Among.
 void RegisterFactions(VirtualMachine *vm);
 
+// Register F3NV_Extender's QuestFailed and FailQuest.
+void RegisterQuestFail(VirtualMachine *vm);
+
 // ---- What a poll asks before its body (busy.cpp; docs/reference/fallout_script_timing.md#busy) ----
 
 // Forget the talk's speaker as a save loads or a game starts: the scripts, which keep their own, are asked again.

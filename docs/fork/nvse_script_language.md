@@ -232,6 +232,21 @@ Fallout 4's calendar, so the date is dropped and the count starts with the
 game. Scripts nearly always compare two such counts, which gives the same
 answer. Not yet played.
 
+## <a id="quest-failed"></a>GetQuestFailed and FailQuest
+
+A failed quest is completed too, in FNV and in Fallout 4: the engine's Fail
+Quest sets both flags on the quest (`TESQuest` +0xF4, completed 0x02, failed
+0x40; 0x66A9F0). Papyrus can ask only for the first, and cannot fail a quest.
+`GetQuestFailed` therefore became nothing, and Dry Wells' "completed and not
+failed" test passed for a failed quest as well; `if GetQuestFailed x == 0 && ...`
+became `If 0 && ...` and never ran. The Nuclear Sunset list calls it 32 times.
+
+Both now ask `F3NV.dll` (`quest_fail.cpp`): `F3NV_Extender.QuestFailed` reads
+the flag and `F3NV_Extender.FailQuest` calls the engine's own function, which
+is all JIP LN's does in FNV (0x60CAF0). The earlier `FailQuest` failed every
+objective and stopped the quest without marking it failed, so the quest did not
+read as completed or failed afterwards. Not yet played.
+
 ## <a id="script-helpers"></a>Helpers a script carries
 
 A conversion that needs state of the script's own calls a helper function
