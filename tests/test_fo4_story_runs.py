@@ -251,10 +251,16 @@ def test_a_save_made_with_other_plugins_is_refused_at_once(tmp_path, monkeypatch
     later.check('one')
     later.check('one')
     assert capsys.readouterr().out.count('another build') == 1
-    with pytest.raises(C.CaseFailed, match='without b.esp; with c.esp'):
+    with pytest.raises(C.CaseFailed, match='without b.esp'):
         K.Saves(instance(tmp_path, ['A.esm', 'C.esp'])).check('one')
     with pytest.raises(C.CaseFailed, match='no save'):
         later.check('gone')
+
+
+def test_a_save_stays_good_when_plugins_were_added():
+    """A mod added anywhere does no harm; the save's own plugins swapped do."""
+    assert K.difference(['A.esm', 'B.esm'], ['A.esm', 'Mod.esm', 'b.esm', 'Mod.esp']) == ''
+    assert K.difference(['A.esm', 'B.esm'], ['B.esm', 'A.esm', 'Mod.esp']) == 'in another load order'
 
 
 def test_a_rebuilt_plugin_changes_the_stamp(tmp_path):

@@ -1,5 +1,5 @@
 """The story cases' sandbox saves: written and confirmed on disk, stamped with the plugins they were made with, and
-refused when the running instance has others.
+refused when the running instance lacks one.
 
 See: docs/fork/fo4_story_tests.md#checkpoints
 """
@@ -44,14 +44,16 @@ def setup(inst: T.Instance) -> dict:
 
 
 def difference(made: list, now: list) -> str:
-    """How plugin list `made` differs from `now`, '' when they match (any case, ignoring ARCHIVE_ONLY)."""
+    """What of plugin list `made` is missing from `now` or in another order there, '' when nothing (any case, ignoring
+    ARCHIVE_ONLY). Plugins only in `now` do no harm: the game starts them in the save, as for a player.
+    See: docs/fork/fo4_story_tests.md#checkpoints
+    """
     old = [p.lower() for p in made if p.lower() not in ARCHIVE_ONLY]
-    new = [p.lower() for p in now if p.lower() not in ARCHIVE_ONLY]
-    parts = []
-    for word, names in (('without', [p for p in old if p not in new]), ('with', [p for p in new if p not in old])):
-        more = ' and %d more' % (len(names) - NAMED) if len(names) > NAMED else ''
-        parts += ['%s %s%s' % (word, ', '.join(names[:NAMED]), more)] if names else []
-    return '; '.join(parts) or ('in another load order' if old != new else '')
+    new = [p.lower() for p in now]
+    gone = [p for p in old if p not in new]
+    if gone:
+        return 'without %s%s' % (', '.join(gone[:NAMED]), ' and %d more' % (len(gone) - NAMED) if gone[NAMED:] else '')
+    return '' if [p for p in new if p in old] == old else 'in another load order'
 
 
 class Saves:
@@ -74,8 +76,8 @@ class Saves:
         return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
 
     def check(self, name: str) -> None:
-        """Fails at once when save `name` is missing or was made with other plugins; prints once when its build is
-        another or unknown."""
+        """Fails at once when save `name` is missing or was made with plugins this run lacks or orders otherwise;
+        prints once when its build is another or unknown."""
         if not self.file(name).is_file():
             raise CaseFailed('no save %s in the sandbox; run the cases before it with --checkpoints' % name)
         made = self.stamp(name)

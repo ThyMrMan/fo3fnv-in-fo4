@@ -294,8 +294,12 @@ any plugin's game-data-ready handler. The ten New Vegas archives hold 4.3 GB of
 whole (20 s, asked twice) and only then counts it as a checkpoint; three FO3
 runs asked for one an open terminal had kept the game from saving. Each has a stamp in
 `_profile/checkpoints/<save>.json`: the instance's enabled plugins and a
-hash of their sizes and times. Loading one made with other plugins fails at
-once, naming them; one from another build, or unstamped, is noted and used.
+hash of their sizes and times. Loading one whose plugins this run lacks, or has
+in another order, fails at once, naming them; one from another build, or
+unstamped, is noted and used. Plugins added since do no harm: the game starts
+them in the save, as it does for a player who adds a mod to a running game. To
+2026-12-28 they were refused too, and the five Fallout 3 mod cases, which add
+their mod to `f3nvtest_cg04_exit_male`, never began.
 A light plugin (`.esl`) that only changes its masters' records is left out of
 the list (`only_overrides`): a save holds none of its ids, so a patch mod can
 come and go (2026-12-26, the look patches of #401).
