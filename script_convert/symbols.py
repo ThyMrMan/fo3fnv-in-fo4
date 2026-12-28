@@ -362,12 +362,20 @@ def _assigned_kinds(use: VarUsage, record_type_of) -> set:
     return kinds
 
 
+def _holds_other_kinds(use: VarUsage, record_type_of) -> bool:
+    """Whether a variable typed by a call's base record is also a reference, or is set to another kind of record."""
+    if fits_reference(use.form_type):
+        return False
+    return use.objref_receiver or any(not fits_reference(kind) and kind != use.form_type
+                                      for kind in _assigned_kinds(use, record_type_of))
+
+
 def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
     """Resolved Papyrus type for one `ref` variable's `VarUsage`, or '' if unchanged."""
     if use.is_int_flag:
         return 'Int'
     if use.form_type and use.form_type != 'Form':
-        return 'Form' if use.objref_receiver and not fits_reference(use.form_type) else use.form_type
+        return 'Form' if _holds_other_kinds(use, record_type_of) else use.form_type
     if use.actor_usage:
         return 'Actor'
     if use.int_assign:

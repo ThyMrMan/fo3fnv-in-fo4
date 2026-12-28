@@ -24,8 +24,12 @@ Oblivion.esm (2,393) before and after: the output is byte-identical.
 `+= -= *= /= ^=` all become one assignment; a compound one is spelled out
 (`x = x + e`), and `^=` becomes `Math.Pow`. `int a, b` and `int i = 5`
 declare every name and keep the value as an assignment where it was, and
-`if eval (int i = 5) > 0` becomes that and `if i > 0` (13 in 9 of the 80 mods,
-most of them around the setup of a key; an `elseif`'s stays a note).
+`if eval (int i = 5) > 0` becomes that and `if i > 0`. A type inside brackets
+declares its variable wherever it stands: in an `elseif`, after `&&`
+(`(ref rArmor = Player.GetEqObj 10) && ...`), or where a command puts its answer
+(`GetAngleEx (float x) (float y) (float z)`): 26 lines in 12 mods
+([#626](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/626)). `GetAngleEx` and
+`GetPosEx` (JIP LN) set each variable from its own axis.
 A compound one is cast to its target's type as a `set` is: Extra Goodies'
 `NVDLC02FollowersBanterSCRIPT` writes `fTimer -= GetSecondsPassed` into a
 `short`, and `fTimer = fTimer - TES4_SecondsPassed` (Float into Int) failed
@@ -525,6 +529,12 @@ yet played.
 
 Fallout 4's compass shows only enemies in combat with the player. FNV's also
 shows those that would attack. Not yet played.
+
+## <a id="pip-boy-mode"></a>GetPipBoyMode
+
+JohnnyGuitar gives the engine's own state: 0 closed, 3 open, 4 closing, the rest on
+the way up. Papyrus knows open or not, so it reads 3 or 0
+([#626](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/626)). Not yet played.
 
 ## <a id="load-doors"></a>Load doors
 

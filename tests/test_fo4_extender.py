@@ -1427,6 +1427,42 @@ def test_a_count_a_call_answers_is_cast(fo4_convert):
     assert re.search(r'RemoveItem\(Caps001, F3NV_Extender\.AuxVarGetFlt\(.*\) as Int\)', got)
 
 
+def test_an_output_argument_declares_its_variable(fo4_convert):
+    """GetAngleEx and GetPosEx set each `(float x)` from its axis; an Int one is cast."""
+    got = '\n'.join(fo4_convert(_block(
+        'rA.GetAngleEx (float fX) (float fY) (iZ)\nPlayer.GetPosEx fX fY fY\nrA.GetAngleEx fX fY fY 1',
+        'ref rA\nint iZ\n')))
+    assert 'Float Property fX = 0.0 Auto' in got and 'fX = rA.GetAngleX()' in got and 'fY = rA.GetAngleY()' in got
+    assert 'iZ = rA.GetAngleZ() as Int' in got and 'fX = Game.GetPlayer().GetPositionX()' in got
+    assert ';NE: rA.GetAngleEx' in got
+
+
+def test_a_ref_set_to_two_kinds_of_record_is_a_form(fo4_convert):
+    """Worn armor, else a misc item: neither record's own type holds both."""
+    got = '\n'.join(fo4_convert(_block(
+        'set rArmor to Player.GetEquippedObject 10\nset rArmor to MyItem\nset rHat to Player.GetEquippedObject 10',
+        'ref rArmor\nref rHat\n')))
+    assert 'Form Property rArmor' in got and 'Armor Property rHat' in got
+
+
+def test_a_value_of_nothing_converted_is_zero(fo4_convert):
+    """GetValue of a call with no conversion calls nothing on None."""
+    got = '\n'.join(fo4_convert(_block('set i to GetValue (rWeap.GetWeaponItemMod 1)', 'int i\nref rWeap\n')))
+    assert 'None.' not in got and 'i = 0  ;NE: TODO: (rWeap.GetWeaponItemMod 1)' in got
+
+
+def test_an_animation_read_in_a_function_asks_its_host(fo4_convert):
+    """A Global function reads GetAnimAction through its own quest."""
+    lines = fo4_convert('scn MyAnimUDF\nref rA\nint i\nbegin Function {rA}\n  set i to rA.GetAnimAction\nend', edid='MyAnimUDF')
+    assert any('TES4Host_MyAnimUDF.TES4_AnimAction(' in line for line in lines)
+
+
+def test_the_pip_boy_mode_is_open_or_not(fo4_convert):
+    """GetPipBoyMode reads 3 while the Pip-Boy is open, else 0."""
+    got = fo4_convert(_block('if GetPipBoyMode != 0\n  set i to 1\nendif', 'int i\n'))
+    assert 'If ((UI.IsMenuOpen("PipboyMenu") as Int) * 3) != 0' in got
+
+
 def test_load_doors_are_read_through_the_dll(fo4_convert):
     """IsLoadDoor is a yes or no, and the door it leads to a reference."""
     got = fo4_convert(_block(

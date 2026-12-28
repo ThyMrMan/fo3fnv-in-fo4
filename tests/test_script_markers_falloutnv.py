@@ -8,7 +8,7 @@ import pytest
 from script_convert import anim_action_falloutnv as _anim
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph, authored_trigger_blocks
-from script_convert.constants import papyrus_script_name
+from script_convert.constants import papyrus_script_name, record_type_to_papyrus
 from script_convert.emit import script as _S
 from script_convert import symbols as _symbols
 from script_convert import udf_fallout4 as _udf4
@@ -353,6 +353,14 @@ def test_a_form_declared_as_another_type_is_cast_for_the_function():
     text = 'Quest Property TFGenericQuest Auto Const\nForm Property Other Auto Const\n'
     forms = [('TFGenericQuest', 'FALLOUTNV_TFGenericScript'), ('Other', 'Form')]
     assert _udf4.passed(text, forms) == ['TFGenericQuest as FALLOUTNV_TFGenericScript', 'Other']
+
+
+def test_a_form_two_scripts_type_apart_is_passed_through_form():
+    """Papyrus casts no ImageSpaceModifier to an ObjectReference, or back."""
+    assert record_type_to_papyrus('IMAD') == 'ImageSpaceModifier'
+    text = 'ImageSpaceModifier Property NightISFX Auto Const\nObjectReference Property Goo Auto Const\n'
+    forms = [('NightISFX', 'ObjectReference'), ('Goo', 'Actor')]
+    assert _udf4.passed(text, forms) == ['(NightISFX as Form) as ObjectReference', 'Goo as Actor']
 
 
 def test_dlc_installed_asks_for_the_plugin(converter):

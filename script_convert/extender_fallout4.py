@@ -285,17 +285,27 @@ def form_valid(ctx, call):
     return f'({_subject_form(ctx, call, 0)} != None)'
 
 
+#: The base record's native each FNV reading command is on Fallout 4.
+_FORM_READS = {'getname': 'GetName', 'lngetname': 'GetName', 'getweight': 'GetWeight', 'getvaluealt': 'GetGoldValue',
+               'getitemvalue': 'GetGoldValue'}
+
+
+def _form_read(ctx, call) -> str:
+    """A _FORM_READS command: its native on the form asked about, or an empty value where that form did not convert."""
+    native, target = _FORM_READS[call.name], _form_target(ctx, call, 0)
+    if target == 'None':
+        return '""' if native == 'GetName' else '0'
+    if native == 'GetName' and fits_reference(ctx.type_of(target)):
+        target = f'{target}.GetBaseObject()'
+    return f'{target}.{native}()'
+
+
 def form_name_or_weight(ctx, call):
     """xNVSE/JIP `GetName`/`LNGetName`, a _SET_NAMES command, `GetWeight`, `SetWeight`, `GetValueAlt`, `GetItemValue`."""
     if not is_fallout4():
         return None
-    if call.name in ('getname', 'lngetname'):
-        target = _form_target(ctx, call, 0)
-        return f'{target}.GetBaseObject().GetName()' if fits_reference(ctx.type_of(target)) else f'{target}.GetName()'
-    if call.name == 'getweight':
-        return f'{_form_target(ctx, call, 0)}.GetWeight()'
-    if call.name in ('getvaluealt', 'getitemvalue'):
-        return f'{_form_target(ctx, call, 0)}.GetGoldValue()'
+    if call.name in _FORM_READS:
+        return _form_read(ctx, call)
     if not len(call):
         return None
     if call.name in _SET_NAMES:
@@ -629,6 +639,19 @@ def form_type(ctx, call):
     return f'F3NV_Extender.GetFormType({_subject_form(ctx, call, 0)})' if is_fallout4() else None
 
 
+def read_axes(ctx, call):
+    """JIP LN `ref.GetAngleEx x y z` and `ref.GetPosEx x y z`: each variable set from its own axis; the angles in the
+    model's own space (a fourth argument) stay a note."""
+    if not is_fallout4():
+        return None
+    if len(call) < 3 or call.source(3, '0').strip() != '0':
+        return ctx.note(call.written())
+    read = 'GetAngle' if call.name == 'getangleex' else 'GetPosition'
+    ref = ctx._resolve_objref_ref(call.ref, call.extends)
+    return '\n'.join(ctx._typed_assign(call.arg(i), f'{ref}.{read}{axis}()', None, call.extends)
+                     for i, axis in enumerate('XYZ'))
+
+
 def is_in_list(ctx, call):
     """`<form variable>.IsInList <list>`: the form or its base in the list; other receivers keep the command's row."""
     if not is_fallout4() or not call.ref or len(call) != 1:
@@ -652,6 +675,7 @@ def sold_item(ctx, call):
 
 #: FOSE/xNVSE/JIP command name -> handler, merged into `commands_falloutnv.FALLOUT_HANDLERS`.
 EXTENDER_HANDLERS = {
+    'getangleex': read_axes, 'getposex': read_axes,
     'getgamerestarted': game_restarted,
     'getgameloaded': game_loaded,
     'fileexists': file_exists,

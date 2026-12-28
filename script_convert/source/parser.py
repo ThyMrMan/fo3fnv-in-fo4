@@ -184,6 +184,7 @@ class Parser:
         self.saw_leading_comma = False
         self.else_takes_condition = else_takes_condition
         self.declared = set()
+        self.inline: list[VarDecl] = []
         self.lambdas: list[Block] = []
         self.first_lambda = first_lambda
 
@@ -352,6 +353,7 @@ class Parser:
         if tok.is_op('(') and (self.cur.is_ident('begin') or self.cur.text == '{'):
             return self._parse_lambda(tok.line)
         if tok.is_op('('):
+            self._take_inline_type()
             inner = self.parse_expression()
             if isinstance(inner, (Ident, Member, Index)) and self.cur.kind is T.OP and self.cur.text in ASSIGN_OPS:
                 op = self.advance().text
@@ -361,6 +363,17 @@ class Parser:
             self.accept_op(')')
             return dataclasses.replace(inner, parenthesised=True)
         return Raw(tok.text, line=tok.line)
+
+    def _take_inline_type(self) -> None:
+        """The type in xNVSE's `(int x = e)` or `(float x)`: x joins `inline`, and the rest reads as without it.
+        See: docs/fork/nvse_script_language.md#assignment
+        """
+        if not (self.cur.is_ident(*VAR_TYPES) and self.toks[self.i + 1].kind is T.IDENT):
+            return
+        if self.toks[self.i + 2].is_op(')', *ASSIGN_OPS):
+            kind = self.advance()
+            self.inline.append(VarDecl(vtype=kind.text.lower(), name=self.cur.text, line=kind.line))
+            self.declared.add(self.cur.text.lower())
 
     def _parse_lambda(self, line: int) -> Expr:
         """An xNVSE lambda `(begin function {...} ... end)` or `({...} => expr)`: its block joins `lambdas`, and the
@@ -663,25 +676,6 @@ class Parser:
         return Call(value.name, args, recv, self.saw_leading_comma,
                     line=value.line)
 
-    def _take_condition_declaration(self) -> bool:
-        """`if [eval] (int x = e) > 0`, xNVSE's: rewrites the tokens ahead as `int x = e`, then `if [eval] x > 0`.
-        See: docs/fork/nvse_script_language.md#assignment
-        """
-        start = self.i + 1 + self.toks[self.i + 1].is_ident('eval')
-        head = self.toks[start:start + 4]
-        if not (len(head) == 4 and head[0].is_op('(') and head[1].is_ident(*VAR_TYPES) and head[2].kind is T.IDENT
-                and head[3].is_op('=', ':=')):
-            return False
-        end, depth = start + 1, 1
-        while depth and self.toks[end].kind not in (T.NEWLINE, T.EOF):
-            depth += self.toks[end].is_op('(') - self.toks[end].is_op(')')
-            end += 1
-        if depth:
-            return False
-        self.toks[self.i:end] = [*self.toks[start + 1:end - 1], dataclasses.replace(head[0], kind=T.NEWLINE, text='\n'),
-                                 *self.toks[self.i:start], head[2]]
-        return True
-
     def _parse_if(self, line: int) -> Stmt:
         """`if <cond> ... [elseif ...] [else ...] endif`.
 
@@ -822,8 +816,7 @@ _KEYWORD_PARSERS = {
                     lambda p, tok, line, _i: p._unmatched_closer(tok, line)),
     'set': lambda p, _tok, line, i: p._parse_set(line, i),
     'let': lambda p, _tok, line, i: p._parse_let(line, i),
-    'if': lambda p, _tok, line, _i: (p._declaration(p.cur.text.lower(), line) if p._take_condition_declaration()
-                                     else p._parse_if(line)),
+    'if': lambda p, _tok, line, _i: p._parse_if(line),
     'while': lambda p, _tok, line, _i: p._parse_while(line),
     'return': lambda p, _tok, line, _i: p._parse_return(line),
     'setfunctionvalue': lambda p, _tok, line, _i: p._parse_set_function_value(line),
@@ -926,7 +919,7 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
         else:
             script.body.append(stmt)
 
-    return _hoisted(script, p.lambdas, seen_vars)
+    return _hoisted(script, p, seen_vars)
 
 
 def _rest_of_header(p: Parser) -> str:
@@ -943,14 +936,16 @@ def _skip_wrapper(p: Parser) -> None:
     p.take_line_end()
 
 
-def _hoisted(script: Script, lambdas: list, seen_vars: set) -> Script:
-    """`script` with its `lambdas` as blocks, hoisted declarations, and lowered inline assignments."""
-    script.blocks += lambdas
+def _hoisted(script: Script, p: Parser, seen_vars: set) -> Script:
+    """`script` with the lambdas `p` found as blocks, hoisted declarations, and lowered inline assignments."""
+    script.blocks += p.lambdas
     _typed_params(script, seen_vars)
     _hoist_block_vars(script, seen_vars)
     for block in script.blocks:
         block.body = _lower_inline_assigns(block.body)
     script.body = _lower_inline_assigns(script.body)
+    for decl in p.inline:
+        _hoist(script, seen_vars, decl)
     return script
 
 

@@ -37,7 +37,7 @@ FALLOUT_BLOCK_FILTER_PARAM = {
 #: FO3/FNV names only commands_falloutnv handles, so the parser reads them AS commands.
 FALLOUT_HANDLED_COMMANDS = frozenset({
     'setobjectivedisplayed', 'setobjectivecompleted', 'setobjectivefailed',
-    'setquestdelay', 'setonnoteaddedeventhandler', 'setonqueststageeventhandler',
+    'getangleex', 'getposex', 'setquestdelay', 'setonnoteaddedeventhandler', 'setonqueststageeventhandler',
     'auxiliaryvariablegetsize', 'auxvarsize', 'auxiliaryvariablegettype', 'auxvartype',
     'auxiliaryvariablegetfloat', 'auxvargetflt', 'auxiliaryvariablegetref', 'auxvargetref',
     'auxiliaryvariablegetstring', 'auxvargetstr', 'auxiliaryvariablesetfloat', 'auxvarsetflt',
@@ -202,6 +202,7 @@ FALLOUT_COMMAND_ROWS = {
     'getmessagedisabled': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'getmenutargetref': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'objectunderreticle': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
+    'getpipboymode': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
     'getcustommapmarker': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'isloaddoor': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
     **dict.fromkeys(('getteleportdoor', 'getlinkeddoor'),

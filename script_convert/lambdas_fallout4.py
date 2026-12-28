@@ -122,7 +122,7 @@ def _host_obj(ctx) -> str:
     return prop
 
 
-def _host_prefix(ctx) -> str:
+def host_prefix(ctx) -> str:
     """Receiver prefix (`TES4Host_<edid>.` in a Global UDF, else `''`)."""
     return f'{_host_obj(ctx)}.' if _is_udf_host(ctx) else ''
 
@@ -239,7 +239,7 @@ def _new_game_handler(ctx, call):
     handled = _handler(ctx, call.source(1), ()) if _hosted(ctx) and len(call) >= 2 else None
     if handled is None:
         return ctx.note(call.written())
-    host = _host_prefix(ctx) if handled.startswith(LAMBDA_PREFIX) else ''
+    host = host_prefix(ctx) if handled.startswith(LAMBDA_PREFIX) else ''
     return f'If F3NV_Extender.NewGame({papyrus_quoted(ctx.sc.edid or "Script")})\n  {host}{handled}\nEndIf'
 
 
@@ -303,7 +303,7 @@ def _cell_event_handler(ctx, call, entering: bool):
     _add_arm(ctx, _LOC_CHANGE, test, handled)
     if not entering:
         _add_arm(ctx, _LOC_CHANGE, '', f'F3NV_Extender.AuxVarSetRef(Game.GetPlayer(), "__f3nv_last_cell", {cur}, 0, "")')
-    return f'{_host_prefix(ctx)}RegisterForRemoteEvent(Game.GetPlayer(), "OnLocationChange")'
+    return f'{host_prefix(ctx)}RegisterForRemoteEvent(Game.GetPlayer(), "OnLocationChange")'
 
 
 def _on_add_list_test(ctx, items: tuple) -> str:
@@ -384,7 +384,7 @@ def _external_event_handler(ctx, call):
         return ctx.note(call.written())
     fn_name = f'TES4Ext_{safe_property_name(ev_raw)}'
     ctx.sc.hoisted_funcs[fn_name] = ('String asModName, String asId', [f'  {handled}'])
-    return f'{_host_prefix(ctx)}RegisterForExternalEvent({papyrus_quoted(ev_raw)}, {papyrus_quoted(fn_name)})'
+    return f'{host_prefix(ctx)}RegisterForExternalEvent({papyrus_quoted(ev_raw)}, {papyrus_quoted(fn_name)})'
 
 
 def set_event_handler(ctx, call):
@@ -423,7 +423,7 @@ def set_event_handler(ctx, call):
     _add_arm(ctx, event, ' && '.join([event.test] * bool(event.test) + tests), handled)
     raw_sender = event.fixed_sender or texts[event.listened]
     sender = f'{raw_sender} as Actor' if event.sender == 'Actor' and not event.fixed_sender else raw_sender
-    prefix = _host_prefix(ctx)
+    prefix = host_prefix(ctx)
     has_list = isinstance(filters.get(0), tuple)
     items = ([f'{prefix}AddInventoryEventFilter({texts.get(0, "None")})']
              if event.inventory and not has_list and not _has_unfiltered_on_add(ctx._tree) else [])
@@ -444,7 +444,7 @@ def set_on_quest_complete(ctx, call):
     """JohnnyGuitar `SetJohnnyOnCompleteQuestEventHandler <1|0> <handler> <flags> <quest|flst>` via OnQuestShutdown."""
     if not (_hosted(ctx) and len(call) >= 4):
         return ctx.note(call.written())
-    flag, prefix = call.source(0).strip(), _host_prefix(ctx)
+    flag, prefix = call.source(0).strip(), host_prefix(ctx)
     raw = call.source(3).strip()
     if flag not in ('0', '1') or not raw:
         return ctx.note(call.written())
@@ -479,14 +479,14 @@ def set_on_note_added(ctx, call):
     if handled is None:
         return ctx.note(call.written())
     _add_arm(ctx, _NOTE, _NOTE.test, handled)
-    return f'{_host_prefix(ctx)}RegisterForRemoteEvent({_NOTE.fixed_sender}, "{_NOTE.name}")'
+    return f'{host_prefix(ctx)}RegisterForRemoteEvent({_NOTE.fixed_sender}, "{_NOTE.name}")'
 
 
 def set_on_use_aid(ctx, call):
     """JIP `SetOnUseAidItemEventHandler <handler> <1|0> [aidOrList]`: listens to player OnItemEquipped for potions."""
     if not (_hosted(ctx) and len(call) >= 2):
         return ctx.note(call.written())
-    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    flag, prefix = call.source(1).strip(), host_prefix(ctx)
     if flag == '0':
         return f'{prefix}UnregisterForRemoteEvent(Game.GetPlayer(), "OnItemEquipped")'
     if flag != '1':
@@ -508,7 +508,7 @@ def set_on_hit(ctx, call):
     """JIP `SetOnHitEventHandler <handler> <1|0> [target]`: FO4 RegisterForHitEvent + re-arming OnHit."""
     if not (_hosted(ctx) and len(call) >= 2):
         return ctx.note(call.written())
-    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    flag, prefix = call.source(1).strip(), host_prefix(ctx)
     raw = call.source(2).strip() if len(call) >= 3 else ''
     target = _filter_form(ctx, raw, call.extends) if raw and _listens(ctx, raw) else 'Game.GetPlayer()'
     if flag == '0':
@@ -528,7 +528,7 @@ def set_on_crippled_limb(ctx, call):
     """JIP `SetOnCrippledLimbEventHandler <handler> <1|0> [actor]`: FO4 remote Actor.OnCripple."""
     if not (_hosted(ctx) and len(call) >= 2):
         return ctx.note(call.written())
-    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    flag, prefix = call.source(1).strip(), host_prefix(ctx)
     raw = call.source(2).strip() if len(call) >= 3 else ''
     target = _filter_form(ctx, raw, call.extends) if raw and _listens(ctx, raw) else 'Game.GetPlayer()'
     sender = target if target == 'Game.GetPlayer()' else f'{target} as Actor'
@@ -565,7 +565,7 @@ def set_on_quest_stage(ctx, call):
     if not ctx.sc.var_types.get(quest_src.lower()):
         ctx.sc.property_refs.setdefault(quest, 'Quest')
     _add_arm(ctx, _STAGE, f'akSender == {quest} && auiStageID == {call.arg(3)}', handled)
-    return f'{_host_prefix(ctx)}RegisterForRemoteEvent({quest}, "{_STAGE.name}")'
+    return f'{host_prefix(ctx)}RegisterForRemoteEvent({quest}, "{_STAGE.name}")'
 
 
 def remove_event_handler(ctx, call):
@@ -585,7 +585,7 @@ def remove_event_handler(ctx, call):
         return ctx.note(call.written())
     raw_sender = event.fixed_sender or _filter_form(ctx, filters[event.listened], call.extends)
     sender = f'{raw_sender} as Actor' if event.sender == 'Actor' and not event.fixed_sender else raw_sender
-    return f'{_host_prefix(ctx)}UnregisterForRemoteEvent({sender}, "{event.name}")'
+    return f'{host_prefix(ctx)}UnregisterForRemoteEvent({sender}, "{event.name}")'
 
 
 def set_on_menu_event(ctx, call):
@@ -594,7 +594,7 @@ def set_on_menu_event(ctx, call):
         return ctx.note(call.written())
     menu_id = call.source(2).strip()
     fo4_menu = MENU_NAMES.get(menu_id)
-    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    flag, prefix = call.source(1).strip(), host_prefix(ctx)
     if not fo4_menu or flag not in ('0', '1'):
         return ctx.note(call.written())
     if flag == '0':
@@ -726,7 +726,7 @@ def set_on_menu_click(ctx, call):
 def _started(ctx, name: str, captured=()) -> str:
     """The lines starting lambda or delayed function `name` on its own thread, passing it `captured`."""
     if not captured:
-        return f'{_host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
+        return f'{host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
     ctx.sc.loop_locals += 1
     args = f'TES4_Args{ctx.sc.loop_locals}'
     return '\n'.join([f'Var[] {args} = new Var[{len(captured)}]',
