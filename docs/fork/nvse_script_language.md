@@ -216,6 +216,26 @@ uses one, and no script at hand has one as a variable or an EditorID. A pair is
 listed when the converter handles one of its names: add the short name with the
 command's row.
 
+The games' own commands have two names as well. In the command tables of
+`FalloutNV.exe` (845 commands) and `Fallout3.exe` (772), 308 have a second
+name, and the converter knew only one of 50 pairs. Two of those are used:
+`GetLineOfSight` (we had only `GetLOS`) by Point Lookout (6 calls), Old World
+Blues (1) and Uncanny Valley (2), and `GetAR` for `GetActionRef` by one mod (14
+calls). The Point Lookout calls make the swamp's hallucinations vanish when
+looked at and appear only out of sight; the Old World Blues one lets the giant
+roboscorpion use its weapon once it sees the player. Names a script could
+mean otherwise (`this`, `save`, `an`, `craft`) are left out. JIP LN's `fSin`,
+`fCos`, `fTan`, `fAsin`, `fAcos`, `fAtan` and `fAtan2` do what xNVSE's `dSin`
+and the rest do, in degrees, and are read as those.
+
+## <a id="default-open"></a>SetDefaultOpen
+
+`SetDefaultOpen` sets the reference's "Open by Default" flag, then opens or
+closes it at once without its animation (`FalloutNV.exe` `0x5CEBF0`). Fallout 4
+scripts cannot set the flag, and `SetOpen` leaves the door in that state in the
+save, so it converts as `SetOpenState` does. The door plays its animation. Used
+by Uncanny Valley (16 calls), by no game or DLC.
+
 ## <a id="small-commands"></a>Small JIP LN commands on Fallout 4's own calls
 
 | Command | Becomes | Calls in Nuclear Sunset |
