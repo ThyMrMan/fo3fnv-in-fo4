@@ -13,6 +13,12 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
+# The save opens our level-up menu a few seconds after it loads, and an open menu pauses every quest script (2026-12-28:
+# held 80 s, until the first coc). It is left by Cancel, as zz_fo3_quest_rules/04_mabel_chat does.
+unmet menu 20 CRUI_LevelUp | diagnostic: Vault 691 the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: Vault 691 the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | Vault 691 control: no level-up menu holds the scripts
 # 1. Its start-up quest gives the first objective by itself.
 check until 60 GetStageDone FNV_KDFindingEntranceTunnel 10 == 1 | Vault 691 start-up quest reached stage 10
 check until 30 GetQuestRunning FNV_kdUnlockingV691 == 1 | Vault 691 main quest runs
