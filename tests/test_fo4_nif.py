@@ -28,6 +28,7 @@ from fo4_import.nif import headgear as H
 from fo4_import.nif import outfit as O
 from fo4_import.nif.particle_blocks import PARTICLE_BLOCKS
 from fo4_import.nif import retarget as RT
+from fo4_import.nif import shader_anim as SA
 from fo4_import.nif import stairs as S
 from fo4_import.nif import tree as T
 from fo4_import.nif import weapon as W
@@ -1047,6 +1048,29 @@ def test_refraction_surface_is_a_materialless_refraction_shader():
     assert kind == 'BSLightingShaderProperty' and shader['name'] == -1 and shader['texture_set'] == 1
     assert (shader['flags1'], shader['flags2'], shader['refraction']) == (*C.REFRACT_FLAGS, 0.03)
     assert texture_set['textures'][:2] == [f'textures\\{C.fo4_texture(t)}' for t in textures]
+
+
+def test_refraction_strength_animates_only_a_refracting_surface():
+    """FNV's strength controller becomes lighting variable 0 with its keys on a surface that refracts; a lit
+    shape that does not, and an unlit one, get none."""
+    interp, keys = C.NifFormat.NiFloatInterpolator(), C.NifFormat.NiFloatData()
+    interp.data, keys.data.num_keys, keys.data.interpolation = keys, 2, 1
+    keys.data.keys.update_size()
+    keys.data.keys[1].time, keys.data.keys[1].value = 1.0, 0.25
+    lit = {'controller': -1, 'shader_type': 0}
+    nif = F.NifFile()
+    nif.blocks += [('BSLightingShaderProperty', {**lit, 'flags1': C.REFRACT_FLAGS[0]}),
+                   ('BSLightingShaderProperty', {**lit, 'flags1': 0x80000000}),
+                   ('BSEffectShaderProperty', {'controller': -1, 'flags1': C.REFRACT_FLAGS[0]})]
+    at = {'peaks': {}, 'shapes': {'wave': (0, 0, 'Lighting', -1), 'window': (0, 1, 'Lighting', -1),
+                                  'spark': (0, 2, 'Effect', -1)}}
+    fnv = 'BSRefractionStrengthController'
+    made = [SA.add_running(nif, at, (name, SA.CHANNELS[fnv, ''], interp), (fnv, {}, 1.0)) for name in at['shapes']]
+    assert made == [1, 0, 0]
+    kind, block = nif.blocks[nif.blocks[0][1]['controller']]
+    assert (kind, block['variable'], block['target']) == ('BSLightingShaderPropertyFloatController', 0, 0)
+    data = nif.blocks[nif.blocks[block['interpolator']][1]['data']][1]
+    assert data['keys'] == {'kind': 1, 'keys': [(0.0, 0.0), (1.0, 0.25)]}
 
 
 def test_attaching_moves_the_roots_children_and_a_named_root_moves_alone():

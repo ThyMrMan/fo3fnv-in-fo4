@@ -5139,9 +5139,16 @@ refraction strength. `convert_static._refract_blocks` writes that, at FNV's
 `refraction_strength`, on FNV's diffuse and normal. FNV has 84 such shapes
 in 69 meshes (explosions, the glowing ones' burst, Mr. Handy and Mr. Gutsy
 jets, the ghoul body effects of Point Lookout and Dead Money, the Helios
-laser, Zeta shields, the gas traps); 47 have strength 0 and refract only by
-`sf_fire_refraction`'s animation, which is not carried, so in FO4 they
-draw nothing.
+laser, Zeta shields, the gas traps); 47 have strength 0 at rest.
+- **Strength animation (#526, not played).** A `BSRefractionStrengthController`
+  raises the strength while the effect plays. It is carried as vanilla's
+  `BSLightingShaderPropertyFloatController` on variable 0 (dozens of vanilla
+  meshes), FNV's keys unchanged: they peak at 0.03 to 0.4, the Helios
+  laser at 1.15; vanilla rests at 0 to 0.797. Both games and their DLC
+  have 104 meshes with one: 85 on a refracting surface (100 controllers,
+  all carried), 19 on windows, plants, signs and lamps that do not
+  refract, which get none.
+- `sf_fire_refraction`'s own animation (its period) is not carried.
 
 <a id="glow"></a>**Glow maps** (lighting pass, step 3). FNV lights a lit shape's glow
 map (texture set slot 2) with the shape's `NiMaterialProperty` emissive
@@ -7184,6 +7191,14 @@ GREETING when the player sneaks up on them, but none of their 5,367
 GREETING lines names them (907 stay possible once their base, voice and
 factions are settled), so their property stays empty and they stay
 silent where New Vegas plays a generic greeting.
+- **In a package's script** (#513) the speaker is every actor listing the
+  package (`package_greeters`): The Pitt's John-John, 4 lines over his
+  brother's body, and North Vegas's Mrs. Hostetler.
+- **In a mod's own script** the speaker's lines may be the game's. They are
+  copied too, in the game's order: Goodies for Fallout 3 has a script of
+  Mister Burke's that the game lacks, with 27 game lines and none of its
+  own. A copy the game build already made keeps its id and is dropped as
+  unchanged: 43 of YUP's 48.
 
 **Topics and scenes bound before their quest runs.** CG03 stage 40's
 error was `TES4Walk_0002D4C5` on the ambush package `CG04Security02Ambush`,

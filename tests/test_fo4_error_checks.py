@@ -118,6 +118,33 @@ def test_say_greeting_on_self_plays_the_lines_naming_the_scripts_actor(tmp_path)
     assert [r['FormID'] for r in SAY.said_greetings(tmp_path, scripts, lines)] == ['00000C00']
 
 
+def test_say_greeting_in_a_package_plays_the_lines_naming_who_holds_it(tmp_path):
+    """A package script's speaker is the actor listing the package (The Pitt's John-John); another's lines stay out."""
+    for sig, records in (('REFR', []), ('PACK', [['FormID=00000D00']]),
+                         ('NPC_', [['FormID=00000B00', 'AIPackage[0]=00000D00'], ['FormID=00000B01']])):
+        export_file(tmp_path, sig, records)
+    name = SAY.record_name(SAY.PACKAGE, '00000D00').lower()
+    scripts = [(name, facts('  TES4Polyfill.SayWhenFree(akSpeakerRef, Greeting, TrogRef)'))]
+    lines = [{'FormID': f'00000C0{n}', 'Condition[0].Raw': raw} for n, raw in enumerate([is_id(0xB00), is_id(0xB01)])]
+    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, scripts, lines)] == ['00000C00']
+
+
+def test_a_game_topic_only_a_mods_script_says_is_copied_into_the_mod():
+    """copy_topics keeps the master's lines of a topic the plugin's own scripts say that has no form yet; one with a
+    form, one nobody says and GREETING without lines are left alone.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+    """
+    say = object.__new__(SAY.SayTopics)
+    say.dials = {'00000D01': {'EditorID': 'Alarm'}, '00000D02': {'EditorID': 'Held'}, '00000D03': {'EditorID': 'Quiet'}}
+    say.outside = [{'FormID': f'00000C0{n}', 'ParentDIAL': f'00000D0{n}', 'QSTI.Quest': '00000E01'} for n in (1, 2, 3)]
+    say.quest_conditions, say.own_said, say.greeting_said = {'00000E01': [is_id(0xB00)]}, {'alarm', 'held'}, []
+    say.builder = SimpleNamespace(first_id=lambda key: key)
+    assert say.copy_topics({'Held': 1}) == {'Alarm': 'DIAL said 00000D01'}
+    (key, edid, lines), = say.copied
+    assert (key, edid, [r['FormID'] for r in lines]) == ('said 00000D01', 'FNV_Alarm_Said', ['00000C01'])
+    assert SAY.raws(lines[0]) == [is_id(0xB00)]
+
+
 def test_a_dlc_script_names_the_game_topics_its_properties_name():
     """master_said lists (quest, topic) of the game's lines whose topic a script's Topic property names.
     See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
