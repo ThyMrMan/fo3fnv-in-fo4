@@ -16,10 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
-from asset_convert.havok.clip_retarget import (Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat, retarget_clip,
-                                               rotation_between)
+from asset_convert.havok.clip_retarget import Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat, retarget_clip
 from asset_convert.havok.hkx_anim import clip_to_animation_data
 from asset_convert.havok.kf_decode import BoneTrack
+from asset_convert.havok.pose_arrays import one_side, turns_between
 from external.pynifly_hkx.anim_fo4 import parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
@@ -226,7 +226,7 @@ def moved_clip(clip, actor: StandIn, fo4: Skeleton, fnv: Skeleton):
     for f in range(len(clip.times)):
         for bone, turn in _followers(actor, fo4, posed(moved, fo4, f)).items():
             turns[bone][f] = turn
-    return replace(moved, tracks=moved.tracks + [BoneTrack(bone=b, rotations=_smooth(q)) for b, q in turns.items()])
+    return replace(moved, tracks=moved.tracks + [BoneTrack(bone=b, rotations=one_side(q)) for b, q in turns.items()])
 
 
 def posed(clip, skeleton: Skeleton, frame: int) -> np.ndarray:
@@ -252,17 +252,9 @@ def _followers(actor: StandIn, fo4: Skeleton, local: np.ndarray) -> dict:
     for bone, end in ((a, b) for rod in actor.rods for a, b in (rod, rod[::-1])):
         i, k = fo4.index[bone], fo4.index[end]
         rest = (fo4.world[k][3, :3] - fo4.world[i][3, :3]) @ np.linalg.inv(fo4.world[i][:3, :3])
-        turn = rotation_between(rest @ world[i][:3, :3], world[k][3, :3] - world[i][3, :3], np.array([0.0, 0.0, 1.0]))
+        turn = turns_between(rest @ world[i][:3, :3], world[k][3, :3] - world[i][3, :3], np.array([0.0, 0.0, 1.0]))[0]
         out[bone] = mat_to_quat_wxyz(world[i][:3, :3] @ turn @ np.linalg.inv(world[fo4.parents[i]][:3, :3]))
     return out
-
-
-def _smooth(turns: np.ndarray) -> np.ndarray:
-    """Quaternions `turns` kept to one hemisphere frame by frame."""
-    for k in range(1, len(turns)):
-        if np.dot(turns[k], turns[k - 1]) < 0:
-            turns[k] = -turns[k]
-    return turns
 
 
 def _converted(clip, actor: StandIn, skeleton: bytes, fnv: Path, events: list, motion, out: Path) -> bytes:

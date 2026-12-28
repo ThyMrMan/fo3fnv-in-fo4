@@ -12,6 +12,7 @@ from external.pynifly_hkx.anim_fo4 import AnimationData, TrackData, write_fo4_an
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.havok import melee_clips as MC
 from fo4_import.havok.anim_offsets import motion
+from fo4_import.havok.gun_clips import GunClips
 from fo4_import.havok.melee_clips import (ANIMS, SPEC_1HM, SPEC_2HM, SPEC_H2H, SPEC_H2H_3, SPEC_H2H_5, insert_folders,
                                           over_aim, planned_names, traded)
 from fo4_import.rig.assets import patch_motion, travel_as
@@ -169,6 +170,20 @@ def test_a_swing_without_fingers_keeps_the_aims_grip():
     assert made['Hand'] is clip.tracks[0] and len(clip.tracks) == 1
     assert made['Finger'].translations[:, 0].tolist() == [7, 7, 7, 7] and made['Finger'].rotations is None
     assert len(aim.tracks[1].translations) == 2
+
+
+def test_an_entrys_new_file_lists_are_written_in_the_data_folder(tmp_path):
+    """The template entry's AnimTextData files again under the new folder list's id, our clip in our folder."""
+    vanilla, ours = 'Actors\\Character\\Animations\\1HM', SPEC_1HM.folder(0)
+    files = [(5, ['3', '1', '5', '2', f'{vanilla}\\AttackA.hkx', f'{vanilla}\\Other.hkx'])]
+    clips = GunClips.__new__(GunClips)
+    clips.data_dir, clips.added, clips.resolved = tmp_path, [], lambda entry: files
+    entry = {'flags': b'\0' * 4, 'paths': [vanilla], 'graph': 'Actors\\Character\\Behaviors\\Melee.hkx', 'target': [1]}
+    MC.MeleeClips(clips)._add_entry(entry, SPEC_1HM, {MC.perspective(entry): {'attacka': ours}})
+    (listed,) = (tmp_path / 'Meshes' / 'AnimTextData' / 'AnimationFileData').iterdir()
+    lines = listed.read_text().splitlines()
+    assert lines[2] == listed.stem and lines[4:] == [f'{ours}\\AttackA.hkx', f'{vanilla}\\Other.hkx']
+    assert clips.added[0]['paths'] == [ours, vanilla]
 
 
 def _written(path, frames: int):

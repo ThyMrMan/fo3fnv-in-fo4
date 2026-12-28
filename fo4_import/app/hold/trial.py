@@ -246,9 +246,10 @@ class Workshop:
         choice, subs, args = ready
         for view in VIEWS:
             shutil.rmtree(self.out / 'Meshes' / view.folder.replace(B, '/') / rec['EditorID'], ignore_errors=True)
-        made, added, _ = self.clips.recorded(args)
+        made, added, files = self.clips.recorded(args)
         if made is None:
             return None
+        self.clips.put(files)
         _, names = clip_names(rec)
         ours = [owned(e, {k: k for k in made.replaces}) for e in added]
         out = Trial(rec['EditorID'], ANIM_TYPE_CLASS[int(rec['DNAM.FalloutAnimType'])], choice.weapon,

@@ -20,6 +20,8 @@ import numpy as np
 
 from asset_convert.havok.hkx_skeleton import Bone, find_skeleton_root
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from asset_convert.havok.pose_arrays import (across, composed, dots, lengths, mats_to_quats, one_side, quats_to_mats,
+                                             turns_about, turns_between)
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 apply_patches()
 from pyffi.formats.nif import NifFormat
@@ -57,26 +59,6 @@ def mat_to_quat_wxyz(m) -> np.ndarray:
     return q / np.linalg.norm(q)
 
 
-def axis_angle(axis, angle) -> np.ndarray:
-    """Row-convention 3x3 turning vectors `angle` radians about `axis`."""
-    k = np.asarray(axis, dtype=np.float64)
-    k = k / np.linalg.norm(k)
-    skew = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    col = np.eye(3) + np.sin(angle) * skew + (1 - np.cos(angle)) * skew @ skew
-    return col.T
-
-
-def rotation_between(u, v, fallback_axis) -> np.ndarray:
-    """Row-convention 3x3 turning direction `u` onto `v`; a half turn about
-    `fallback_axis` when they are opposite."""
-    un, vn = u / np.linalg.norm(u), v / np.linalg.norm(v)
-    axis = np.cross(un, vn)
-    s, c = np.linalg.norm(axis), float(np.dot(un, vn))
-    if s > 1e-9:
-        return axis_angle(axis, np.arctan2(s, c))
-    return np.eye(3) if c > 0 else axis_angle(fallback_axis, np.pi)
-
-
 def compose(translation, rot3, scale=1.0) -> np.ndarray:
     """Row-convention 4x4 from a translation, a 3x3 rotation and a scale."""
     m = np.eye(4)
@@ -96,7 +78,7 @@ class Skeleton:
         self.world = self.fk(self.local)
 
     def fk(self, local) -> np.ndarray:
-        """World matrices for per-bone locals (parents precede children)."""
+        """World matrices for per-bone locals, one or a stack of frames each (parents precede children)."""
         world = np.empty_like(local)
         for i, p in enumerate(self.parents):
             world[i] = local[i] if p < 0 else local[i] @ world[p]
@@ -163,43 +145,38 @@ def posed_world(skel: Skeleton, deltas: dict) -> np.ndarray:
     return world
 
 
-def _source_locals(clip: DecodedClip, src: Skeleton, frame: int) -> np.ndarray:
-    """Per-bone local matrices at `frame`, rest where a channel is absent.
+#: Target bones taking the source's WORLD translation deviation (body height); the rest keep their rest offset.
+TRANSLATED_BONES = ('NPC COM [COM ]',)
+#: Bones whose mesh is authored in the SOURCE frame. See: docs/commentary/asset_convert_falloutnv.md#weapon-bone-verbatim
+VERBATIM_BONES = ('Weapon',)
+
+
+def clip_worlds(clip: DecodedClip, skel: Skeleton, frames=slice(None)) -> np.ndarray:
+    """World matrices of `skel` posed by `clip` (its own bone names) at `frames`: (bones, frames, 4, 4), a bone at
+    rest where a channel is absent.
 
     The root plays as identity: the accumulation child (`Bip01 NonAccum`)
     carries the body height and facing, so the NIF's rest root transform
     is never applied.
     See: docs/commentary/asset_convert_falloutnv.md#accum-root-identity
     """
-    local = src.local.copy()
-    for i, p in enumerate(src.parents):
-        if p < 0:
-            local[i] = np.eye(4)
-    for tr in clip.tracks:
-        i = src.index.get(tr.bone)
-        if i is None:
-            continue
-        rest = src.local[i]
+    local = np.repeat(skel.local[:, None], len(np.asarray(clip.times)[frames]), axis=1)
+    local[[p < 0 for p in skel.parents]] = np.eye(4)
+    tracks = [(skel.index[t.bone], t) for t in clip.tracks if t.bone in skel.index]
+    turned = [t.rotations[frames] for _, t in tracks if t.rotations is not None]
+    turns = iter(quats_to_mats(np.concatenate(turned)).reshape(len(turned), -1, 3, 3) if turned else ())
+    for i, tr in tracks:
+        rest = skel.local[i]
         scale = float(np.linalg.norm(rest[0, :3]))
-        rot = (quat_wxyz_to_mat(tr.rotations[frame]) * scale
-               if tr.rotations is not None else rest[:3, :3])
-        t = (tr.translations[frame] if tr.translations is not None
-             else rest[3, :3])
-        local[i] = compose(t, rot / scale, scale)
-    return local
-
-
-#: Target bones that take the source's WORLD translation deviation (the
-#: accumulation bone carrying body height); every other bone keeps its rest
-#: offset, and the root stays at the origin like the source's.
-TRANSLATED_BONES = ('NPC COM [COM ]',)
-#: Bones whose mesh is authored in the SOURCE frame. See: docs/commentary/asset_convert_falloutnv.md#weapon-bone-verbatim
-VERBATIM_BONES = ('Weapon',)
+        rot = rest[:3, :3] if tr.rotations is None else next(turns) * scale
+        at = rest[3, :3] if tr.translations is None else tr.translations[frames]
+        local[i] = composed(at, rot / scale, scale)
+    return skel.fk(local)
 
 
 def world_positions(clip: DecodedClip, skel: Skeleton, frame: int) -> np.ndarray:
-    """World matrices of `skel` posed by `clip` (its own bone names)."""
-    return skel.fk(_source_locals(clip, skel, frame))
+    """clip_worlds at the one `frame`: a matrix per bone."""
+    return clip_worlds(clip, skel, [frame])[:, 0]
 
 
 def _anchor_shift(src: Skeleton, dst: Skeleton, src_pose, mapped: dict,
@@ -219,45 +196,43 @@ def _anchor_shift(src: Skeleton, dst: Skeleton, src_pose, mapped: dict,
                  + src_pose[si][3, :3]) for di, si in mapped.items()}
 
 
-def _pose_frame(rig: dict, src_world, rots, trans, f: int,
-                fix: dict = None) -> np.ndarray:
-    """Write frame `f` of every mapped bone's local rotation/translation;
-    returns the posed world matrices. `fix` post-multiplies the world
-    rotation of the mapped bones it names (the arm IK's correction).
+def _posed(rig: dict, src_world, fix: dict) -> tuple:
+    """(the target's world matrices, {mapped bone: local rotations}, {translated bone: local translations}) for the
+    source's `src_world`, every frame at once. `fix` post-multiplies the world rotation of the mapped bones it
+    names (the arm IK's correction).
 
     See: docs/commentary/asset_convert_falloutnv.md#weapon-bone-verbatim
     """
-    fix = fix or {}
-    dst, mapped, shift = rig['dst'], rig['mapped'], rig['shift']
-    src_pose, src_pose_rot_inv = rig['src_pose'], rig['src_pose_rot_inv']
-    dst_world = np.empty_like(dst.world)
+    dst, mapped, src_pose = rig['dst'], rig['mapped'], rig['src_pose']
+    count = src_world.shape[1]
+    world, turns, trans = np.empty((len(dst.parents), count, 4, 4)), {}, {}
+    ground = np.repeat(np.eye(4)[None], count, axis=0)
     for di, p in enumerate(dst.parents):
         rest = dst.local[di]
-        parent_rot = np.eye(3) if p < 0 else dst_world[p][:3, :3]
-        parent_t = np.zeros(3) if p < 0 else dst_world[p][3, :3]
+        parent = ground if p < 0 else world[p]
+        parent_rot, parent_t = parent[:, :3, :3], parent[:, 3, :3]
         si = mapped.get(di)
         if si is None:
             rot = rest[:3, :3] @ parent_rot
         elif di in rig['verbatim']:
-            rot = src_world[si][:3, :3]
+            rot = src_world[si][:, :3, :3]
         else:
-            dev = src_pose_rot_inv[si] @ src_world[si][:3, :3]
-            rot = dst.world[di][:3, :3] @ dev
+            rot = dst.world[di][:3, :3] @ (rig['src_pose_rot_inv'][si] @ src_world[si][:, :3, :3])
             if di in fix:
                 rot = rot @ fix[di]
-        t = rest[3, :3] @ parent_rot + parent_t
+        at = rest[3, :3] @ parent_rot + parent_t
         if di in rig['verbatim']:
-            t = parent_t + src_world[si][3, :3] - src_world[
-                rig['src_parents'][si]][3, :3]
-        elif di in trans:
-            t = t + (src_world[si][3, :3] - src_pose[si][3, :3]
-                     + shift.get(di, 0.0))
-        if di in trans:
-            trans[di][f] = (t - parent_t) @ np.linalg.inv(parent_rot)
-        dst_world[di] = compose(t, rot)
+            at = parent_t + src_world[si][:, 3, :3] - src_world[rig['src_parents'][si]][:, 3, :3]
+        elif di in rig['translated']:
+            at = at + (src_world[si][:, 3, :3] - src_pose[si][3, :3] + rig['shift'].get(di, 0.0))
+        world[di] = composed(at, rot)
         if si is not None:
-            rots[di][f] = mat_to_quat_wxyz(rot @ np.linalg.inv(parent_rot))
-    return dst_world
+            back = np.linalg.inv(parent_rot)
+            turns[di] = rot @ back
+            if di in rig['translated']:
+                trans[di] = ((at - parent_t)[:, None] @ back)[:, 0]
+    quats = mats_to_quats(np.concatenate(list(turns.values()))).reshape(len(turns), count, 4) if turns else ()
+    return world, dict(zip(turns, quats)), trans
 
 
 def _ik_setup(src: Skeleton, dst: Skeleton, mapped: dict, verbatim: set,
@@ -286,59 +261,42 @@ def _ik_setup(src: Skeleton, dst: Skeleton, mapped: dict, verbatim: set,
     return out
 
 
-def _perp(v, axis) -> np.ndarray:
-    """`v` without its component along `axis`."""
-    n = axis / np.linalg.norm(axis)
-    return v - n * np.dot(v, n)
-
-
-def _chain_fix(chain: dict, src_world, dst_world, offset) -> tuple:
-    """(upper arm, forearm) world corrections putting the hand on the source hand's position (+ `offset`), elbow
-    on the source elbow's side (two_bone)."""
-    su, sf, sh = chain['src']
-    elbow = _perp(src_world[sf][3, :3] - src_world[su][3, :3], src_world[sh][3, :3] - src_world[su][3, :3])
-    return two_bone(dst_world, chain['dst'], src_world[sh][3, :3] + offset, elbow)
-
-
-def two_bone(dst_world, chain, target, elbow) -> tuple:
-    """(upper arm, forearm) world corrections putting the hand of `chain` (target upper arm, forearm, hand
-    indices) on world point `target`, the elbow toward world direction `elbow` (off the shoulder-to-target line).
+def two_bone(world, chain, target, elbow) -> tuple:
+    """(upper arm, forearm) world corrections per frame of `world` (clip_worlds) putting the hand of `chain` (target
+    upper arm, forearm, hand indices) on world points `target`, the elbow toward world directions `elbow` (off the
+    shoulder-to-target line).
 
     Two-bone IK over the target's own segment lengths: bend the elbow to
     the reach, swing the chain onto the target, roll it about the
     shoulder-to-hand line to the elbow direction.
     See: docs/commentary/asset_convert_falloutnv.md#first-person-hands-spread
     """
-    du, df, dh = chain
-    S, E, H = (dst_world[i][3, :3] for i in (du, df, dh))
-    target = target - S
-    a, b = E - S, H - E
-    la, lb = np.linalg.norm(a), np.linalg.norm(b)
-    reach = np.clip(np.linalg.norm(target), abs(la - lb) + 1e-4,
-                    la + lb - 1e-4)
-    bend = np.eye(3)
+    shoulder, joint, hand = (world[i][:, 3, :3] for i in chain)
+    target = target - shoulder
+    a, b = joint - shoulder, hand - joint
+    la, lb = lengths(a), lengths(b)
+    reach = np.clip(lengths(target), abs(la - lb) + 1e-4, la + lb - 1e-4)
     n = np.cross(-a, b)
-    if np.linalg.norm(n) > 1e-9:
-        cur = np.arccos(np.clip(np.dot(-a, b) / (la * lb), -1, 1))
-        want = np.arccos(np.clip((la * la + lb * lb - reach * reach)
-                                 / (2 * la * lb), -1, 1))
-        bend = axis_angle(n, want - cur)
-    swing = rotation_between(a + b @ bend, target, n)
-    pole_src = _perp(elbow, target)
-    pole_cur = _perp(a @ swing, target)
-    roll = np.eye(3)
-    if np.linalg.norm(pole_src) > 1e-6 and np.linalg.norm(pole_cur) > 1e-6:
-        roll = rotation_between(pole_cur, pole_src, target)
+    bent = lengths(n) > 1e-9
+    n = np.where(bent[:, None], n, (1.0, 0.0, 0.0))
+    cur = np.arccos(np.clip(dots(-a, b) / (la * lb), -1, 1))
+    want = np.arccos(np.clip((la * la + lb * lb - reach * reach) / (2 * la * lb), -1, 1))
+    bend = turns_about(n, np.where(bent, want - cur, 0.0))
+    swing = turns_between(a + (b[:, None] @ bend)[:, 0], target, n)
+    pole_src, pole_cur = across(elbow, target), across((a[:, None] @ swing)[:, 0], target)
+    off = (lengths(pole_src) > 1e-6) & (lengths(pole_cur) > 1e-6)
+    roll = turns_between(np.where(off[:, None], pole_cur, target), np.where(off[:, None], pole_src, target), target)
     return swing @ roll, bend @ swing @ roll
 
 
 def _arm_fix(rig: dict, src_world, dst_world) -> dict:
-    """{target bone: world correction} for every IK chain's segments."""
+    """{target bone: world corrections} for every IK chain's segments: the hand on the source hand's position
+    (anchor-relative), the elbow on the source elbow's side (two_bone)."""
     fix = {}
     for chain in rig['ik']:
-        seg = _chain_fix(chain, src_world, dst_world, rig['ik_offset'])
-        for di, k in chain['owner'].items():
-            fix[di] = seg[k]
+        shoulder, joint, hand = (src_world[i][:, 3, :3] for i in chain['src'])
+        turns = two_bone(dst_world, chain['dst'], hand + rig['ik_offset'], across(joint - shoulder, hand - shoulder))
+        fix.update({di: turns[k] for di, k in chain['owner'].items()})
     return fix
 
 
@@ -360,37 +318,25 @@ def retarget_clip(clip: DecodedClip, src: Skeleton, dst: Skeleton,
              and src.parents[src.index[s]] >= 0]
     src_pose = posed_world(src, deltas)
     mapped = {di: si for si, di in pairs}
-    n_frames = len(clip.times)
     verbatim = {di for di in mapped if dst.names[di] in VERBATIM_BONES
                 and src.parents[mapped[di]] >= 0}
-    rots = {di: np.empty((n_frames, 4)) for di in mapped}
-    trans = {di: np.empty((n_frames, 3)) for di in mapped
-             if dst.names[di] in translated or di in verbatim}
+    translated = {di for di in mapped if dst.names[di] in translated or di in verbatim}
     rig = {'dst': dst, 'mapped': mapped, 'src_pose': src_pose,
-           'verbatim': verbatim, 'src_parents': src.parents,
+           'verbatim': verbatim, 'translated': translated, 'src_parents': src.parents,
            'src_pose_rot_inv': np.array([np.linalg.inv(w[:3, :3])
                                          for w in src_pose]),
            'shift': _anchor_shift(src, dst, src_pose,
-                                  {di: mapped[di] for di in trans}, anchor),
+                                  {di: mapped[di] for di in translated}, anchor),
            'ik': _ik_setup(src, dst, mapped, verbatim, bone_map, ik_chains),
            'ik_offset': (np.zeros(3) if anchor is None else
                          dst.world[dst.index[anchor[1]]][3, :3]
                          - src.world[src.index[anchor[0]]][3, :3])}
-    for f in range(n_frames):
-        src_world = src.fk(_source_locals(clip, src, f))
-        world = _pose_frame(rig, src_world, rots, trans, f)
-        if rig['ik']:
-            _pose_frame(rig, src_world, rots, trans, f,
-                        _arm_fix(rig, src_world, world))
-
-    tracks = []
-    for di in sorted(mapped):
-        q = rots[di]
-        for k in range(1, n_frames):          # keep one hemisphere
-            if np.dot(q[k], q[k - 1]) < 0:
-                q[k] = -q[k]
-        tracks.append(BoneTrack(bone=dst.names[di], rotations=q,
-                                translations=trans.get(di)))
+    src_world = clip_worlds(clip, src)
+    world, rots, trans = _posed(rig, src_world, {})
+    if rig['ik']:
+        _, rots, trans = _posed(rig, src_world, _arm_fix(rig, src_world, world))
+    tracks = [BoneTrack(bone=dst.names[di], rotations=one_side(rots[di]), translations=trans.get(di))
+              for di in sorted(mapped)]
     return DecodedClip(name=name or clip.name, duration=clip.duration,
                        cycle_type=clip.cycle_type, frequency=clip.frequency,
                        times=clip.times, tracks=tracks,

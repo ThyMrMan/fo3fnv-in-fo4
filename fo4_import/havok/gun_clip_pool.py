@@ -1,6 +1,6 @@
 """Gun clips made cold in worker processes, a whole gun per job (GunClips.recorded), before the build replays them.
 
-A worker converts into a data folder of its own and hands back the files; the caller keeps them (gun_clips.keep).
+A worker hands back a gun's files; the caller keeps them (gun_clips.keep).
 Workers hand out no FormID (a kept value holds placeholders for the gun's own keywords) and write no shared
 folder, so the build that then replays every gun from the cache writes the same records whatever order the
 workers finish in.
@@ -10,7 +10,6 @@ See: docs/fork/fo4_build_speed.md#keys
 
 import concurrent.futures
 import mmap
-import tempfile
 from pathlib import Path
 
 from core.build_resources import pool_workers
@@ -23,19 +22,18 @@ from fo4_import.pipeline.export_index import Layered
 from fo4_import.pipeline.stage_timer import counted
 
 #: What a gun clip worker commits, for the worker count (build_resources.pool_workers).
-WORKER_BYTES = 1 << 30
-#: A worker process's GunClips and the temporary data folder it writes into (_start).
+WORKER_BYTES = 1 << 29
+#: A worker process's GunClips (_start).
 _worker = {}
 
 
 def _start(meshes: tuple, caches: tuple) -> None:
     """A worker's start: join the pool job; the caller's (work, mesh) cache folders; a GunClips over the export
-    meshes `meshes` ((layer folders, parts): Layered's) writing into a folder of its own."""
+    meshes `meshes` ((layer folders, parts): Layered's); it writes no file."""
     join_pool_job()
     work_cache.CACHE, mesh_cache.CACHE = caches
-    _worker['data'] = tempfile.TemporaryDirectory()
     with open(FALLOUT4_ESM, 'rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as esm:
-        _worker['clips'] = GunClips(esm, Layered(meshes[0], *meshes[1]), Path(_worker['data'].name))
+        _worker['clips'] = GunClips(esm, Layered(meshes[0], *meshes[1]), Path())
 
 
 def _convert(args: tuple) -> 'tuple | None':

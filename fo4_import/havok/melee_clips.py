@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from asset_convert.havok.clip_retarget import world_positions
+from asset_convert.havok.clip_retarget import clip_worlds
 from asset_convert.havok.hkx_anim import clip_to_animation_data, slice_clip
 from external.pynifly_hkx.anim_fo4 import write_fo4_animation
 from fo4_import.havok.gun_clips import (HAND, LEFT_ARM, LEFT_HAND, VIEWS, WEAPON, GunClips, Rig, annotations,
@@ -192,13 +192,11 @@ def pin_left(rig: Rig, clip, moved) -> None:
     if FNV_LEFT not in rig.src.index or FNV_WEAPON not in rig.src.index:
         return
     idx, src_l, src_w = rig.dst.index, rig.src.index[FNV_LEFT], rig.src.index[FNV_WEAPON]
-    for f in range(len(moved.times)):
-        wf = world_positions(clip, rig.src, f)
-        local = (wf[src_l] @ np.linalg.inv(wf[src_w]) @ TURN_Y)[3, :3]
-        wo = world_positions(moved, rig.dst, f)
-        target = wo[idx[LEFT_HAND]].copy()
-        target[3, :3] = (np.append(local, 1.0) @ wo[idx[WEAPON]])[:3]
-        hold(rig, moved, f, target, LEFT_ARM)
+    theirs, ours = clip_worlds(clip, rig.src), clip_worlds(moved, rig.dst)
+    local = (theirs[src_l] @ np.linalg.inv(theirs[src_w]) @ TURN_Y)[:, 3, :3]
+    target = ours[idx[LEFT_HAND]].copy()
+    target[:, 3, :3] = (np.insert(local, 3, 1.0, axis=1)[:, None] @ ours[idx[WEAPON]])[:, 0, :3]
+    hold(rig, moved, target, LEFT_ARM)
 
 
 def over_aim(clip, aim):
@@ -408,6 +406,6 @@ class MeleeClips:
             if moved or extra:
                 ours = [spec.folder(persp)] + ([spec.folder(persp, spec.base_tag)] if spec.base_tag else [])
                 paths = insert_folders(entry['paths'], ours)
-                self.clips.file_data(entry, paths, files, moved, extra or None)
+                self.clips.put(self.clips.file_data(paths, files, moved, extra or None))
                 entry = dict(entry, paths=paths)
         self.clips.added.append(entry)
