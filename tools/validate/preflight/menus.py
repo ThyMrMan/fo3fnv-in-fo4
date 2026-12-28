@@ -3,19 +3,23 @@ movies' translation keys against the English file (fo4_import.base.translations)
 
 CleanroomDialogue.dll lists a Player Dialogue action's option only when the links file
 links it to an answer topic holding a line, so: every option of the
-plugin's own menus has a link; every link names such an option and an answer
-topic (the plugin's or a built master's) with a line; every skill check names
-an INFO and an actor value that exist.
+plugin's menus (its own, and the masters' menus it adds lines to) has a link;
+every link names such an option and an answer topic (the plugin's or a built
+master's) with a line; every skill check names an INFO and an actor value that
+exist, Fallout4.esm's included.
 
 See: docs/fork/fo4_dialogue_menu_plan.md#converter
 See: docs/fork/swf_framework.md#translations
 """
 
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 from fo4_import.base import translations
+from fo4_import.base.install import fallout4_esm
 from fo4_import.dialogue_menu import LINKS
+from record_convert.base.plugin_reader import records as read_records
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.plugin_index import load_plugin, u32
 
@@ -26,6 +30,12 @@ SAMPLES = 5
 #: Each translation fault's severity: a missing key shows raw in game; an unused one is only clutter.
 TRANSLATION_SEVERITY = {'key missing from en.txt': 'error', 'en.txt key no movie uses': 'review',
                         'key only in another language': 'error'}
+
+
+@lru_cache(maxsize=None)
+def game_ids(sig: str) -> frozenset:
+    """The FormIDs of Fallout4.esm's records of type `sig`."""
+    return frozenset(r.form_id for r in read_records(fallout4_esm(), sig.encode(), bodies=()))
 
 
 def player_topics(index) -> set:
@@ -56,6 +66,7 @@ class Records:
         """`index` the plugin's, `masters` its built masters' paths."""
         self.index, self.paths, self.loaded = index, {Path(p).name.lower(): Path(p) for p in masters}, {}
         self.counts = {None: Counter(info.parent_dial for info in index.by_type['INFO'])}
+        self.menus = dict.fromkeys(player_topics(index), True)
 
     def _master(self, fid: int) -> tuple:
         """(the master index holding `fid`, `fid` in its numbering), or (None, None)."""
@@ -74,6 +85,22 @@ class Records:
         master, local = self._master(fid)
         return master.by_fid.get(local) if master else None
 
+    def is_a(self, fid: 'int | None', sig: str) -> bool:
+        """Whether `fid` is a record of type `sig`, in Fallout4.esm too (which has no built plugin)."""
+        if fid is None:
+            return False
+        rec, masters = self.get(fid), self.index.masters
+        if rec is None and fid >> 24 < len(masters) and masters[fid >> 24].lower() == 'fallout4.esm':
+            return fid & 0xFFFFFF in game_ids(sig)
+        return getattr(rec, 'type', None) == sig
+
+    def is_menu(self, dial: int) -> bool:
+        """Whether a Player Dialogue action of the plugin or of topic `dial`'s own master offers `dial`'s lines."""
+        if dial not in self.menus:
+            master, local = self._master(dial) if dial >> 24 < len(self.index.masters) else (None, None)
+            self.menus[dial] = master is not None and local in player_topics(master)
+        return self.menus[dial]
+
     def lines(self, dial: int) -> int:
         """How many INFOs answer topic `dial` holds (the plugin's and its master's)."""
         own = self.counts[None][dial]
@@ -85,11 +112,7 @@ class Records:
 
 def link_rows(records: Records, options: set, links: list, checks: list) -> dict:
     """{kind: rows} of the links file's faults against the plugin's menu `options`."""
-    linked = {option for option, _ in links}
-
-    def kind(fid: 'int | None', sig: str) -> bool:
-        """Whether `fid` is a record of type `sig`."""
-        return fid is not None and getattr(records.get(fid), 'type', None) == sig
+    linked, kind = {option for option, _ in links}, records.is_a
     return {'option without a link': [f'{o:08X}' for o in sorted(options - linked)],
             'link from no menu option': [f'{o:08X}' if o is not None else '?' for o, _ in links if o not in options],
             'link to no answer topic': [f'{o:08X} -> {a:08X}' if a is not None else f'{o:08X} -> ?'
@@ -112,14 +135,14 @@ def plugin_links(index, plugin: Path) -> tuple:
 
 def audit(game: str, index, plugin: Path, masters: list) -> list:
     """One error per kind of links fault in built `plugin` (masters: its built masters' paths)."""
-    topics = player_topics(index)
-    options = {info.form_id for info in index.by_type['INFO'] if info.parent_dial in topics and index.is_own(
-        info.form_id)}
+    records = Records(index, masters)
+    options = {info.form_id for info in index.by_type['INFO'] if index.is_own(info.form_id)
+               and records.is_menu(info.parent_dial)}
     path = links_path(plugin)
     if options and not path.is_file():
         return [Finding('dialogue', f'dialogue|{game}|menu|no links file', 'error',
                         f'{len(options)} menu options but no {path.name}: F3NV.dll lists none of them', ())]
-    found = link_rows(Records(index, masters), options, *plugin_links(index, plugin))
+    found = link_rows(records, options, *plugin_links(index, plugin))
     return [Finding('dialogue', f'dialogue|{game}|menu|{kind}', 'error', f'{len(rows)} {kind} in {path.name}',
                     tuple(rows[:SAMPLES])) for kind, rows in found.items() if rows]
 

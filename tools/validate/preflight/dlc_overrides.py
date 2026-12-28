@@ -8,7 +8,7 @@
 - A voice file under `Sound/Voice/<plugin>/` whose INFO the DLC does not own.
 - A copy of a master's own-rig creature file (a `Meshes/Actors/<rig>` folder holding `CharacterAssets/skeleton.nif` in the
   master's folder and not in Fallout 4) or a master worldspace's LOD (`LODSettings`, `Meshes/Terrain`,
-  `Textures/Terrain`).
+  `Textures/Terrain`), unless only the capitals of its names differ from the master's.
 - A master record this build and another finished DLC build beside it (a sibling profile or mod folder) both
   override: overrides do not stack, so the plugin loaded last wins. A review when both DLCs' sources override it.
 - A file under the folders the build lists (stale_files.roots) that no file list names: stale when older than the
@@ -210,6 +210,12 @@ def master_files(files: Files, rigs: tuple, lods: tuple, theirs: set) -> list:
                   if p.startswith(lods) or p.startswith(rigs) and p in theirs)
 
 
+def recased(files: Files, shipped: Files, path: str) -> bool:
+    """Whether `files`' copy of `path` differs from `shipped`'s only in capitals."""
+    ours, theirs = files.read(path), shipped.read(path)
+    return ours is not None and theirs is not None and ours != theirs and ours.lower() == theirs.lower()
+
+
 def unlisted_files(plugin: Path) -> tuple:
     """([stale], [made by the build]): files under the listed folders no file list beside the plugin names, older
     than the build's start or not."""
@@ -238,14 +244,15 @@ def audit(game: str, index, plugin: Path, masters: list, export_dir: Path) -> li
         return []
     same, kept = identical_overrides(plugin, index, masters)
     print(f'  dlc: masters {", ".join(p.name for p in masters)}; {kept} identical overrides kept as group heads')
-    files, shipped = Files([Path(plugin).parent]), Files([Path(p).parent for p in masters])
+    files, shipped = Files([Path(plugin).parent]), Files([Path(p).parent for p in reversed(masters)])
     theirs = {*shipped.loose(), *shipped.archived()}
     out = identical_findings(game, index, same, export_dir)
     out += _finding(game, 'copied-lines', 'own INFOs copy a master\'s line the DLC does not change',
                     copied_lines(plugin, index, export_dir))
     out += _finding(game, 'voice', 'voice files are for INFOs the DLC does not own', foreign_voice(index, files, plugin))
+    copies = master_files(files, *master_prefixes(masters, Files([FALLOUT4_DIR / 'Data'])), theirs)
     out += _finding(game, 'master-files', 'files are a master\'s own-rig creature or worldspace LOD files',
-                    master_files(files, *master_prefixes(masters, Files([FALLOUT4_DIR / 'Data'])), theirs))
+                    [p for p in copies if not recased(files, shipped, p)])
     out += shared_findings(game, index, plugin, masters, export_dir)
     stale, made = unlisted_files(plugin)
     out += _finding(game, 'stale', 'files in the listed folders predate the build and are on no file list', stale)

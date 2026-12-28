@@ -18,6 +18,7 @@ markers, and records that moved or changed.
 - [Running it](#running)
 - [Why the Skyrim audits missed the FO4 build](#why)
 - [The FO4 dialogue model](#fo4-dialogue)
+- [A mod's lines in a master's menu](#mod-menus)
 - [Assets](#assets) and [shader names](#materials)
 - [The previous build](#previous-build)
 - [Quest-stage and actor targets](#targets)
@@ -99,6 +100,18 @@ A quest the build does not hold is one `start|<plugin>|unbuilt|<quest>`
 finding (an error when the source reaches its stages, else a review), not one
 per stage. A script the build never attached is reported as such, not as a
 compile failure, since the build compiles only attached scripts.
+
+### <a id="mod-menus"></a>A mod's lines in a master's menu
+
+`--audit menus` (`menus.py`) counts as a menu option every own line under a
+topic that a Player Dialogue action offers, in the plugin's scenes or in those
+of the topic's own master: a mod adds its lines to the game's shared menu
+(`FNV_Shared_Scene0_0_P`). A skill check may name Fallout4.esm's actor values,
+which have no built plugin. Before [#470](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/470)
+both read as errors: 184 links and 34 checks over Honest Hearts, NVWillow,
+Autumn Leaves, Russell and New Vegas Bounties I and II. All 218 were false. An
+own option in a master's menu that has no link is now an error too; none of
+the 19 built plugins checked has one.
 
 ## <a id="assets"></a>Assets
 
@@ -215,7 +228,8 @@ flags what is its master's (each a finding with samples):
   is FO4's; a DLC's own mesh there, such as HH's green gecko, is not one) or
   files of a master worldspace's LOD
   (`LODSettings/<world>.lod`, `Meshes/Terrain/<world>/`,
-  `Textures/Terrain/<world>/`).
+  `Textures/Terrain/<world>/`). A copy that differs from the master's only in
+  the capitals of a name (Russell's `antqueen.nif`) is not reported.
 - `shared|<other plugin>|<SIG>`: a master record this build and another
   finished DLC build beside it (a sibling profile or mod folder whose stamp
   says finished) both override. Overrides do not stack: the plugin loaded last
