@@ -3,7 +3,8 @@
 FNV animates a shape's material through a sequence's controlled block naming
 the shape, the property and the controller type: NiAlphaController (alpha),
 NiTextureTransformController (`0-0-TT_TRANSLATE_U`: scroll), NiMaterialColorController
-(`SELF_ILLUM`: emissive colour), BSMaterialEmittanceMultController. FO4 drives the
+(`SELF_ILLUM`: emissive colour), BSMaterialEmittanceMultController,
+BSRefractionStrengthController (a shock wave's distortion). FO4 drives the
 same values on the shape's shader property, as vanilla sentrybotfacelight.nif
 and ashpile01.nif: a BS{Effect,Lighting}ShaderProperty{Float,Color}Controller
 whose controlled variable is the block's controller ID ("5"), with FNV's
@@ -21,7 +22,7 @@ from asset_convert.havok.kf_decode import SPLINE_DEGREE, eval_bspline
 from fo4_import.nif.blocks import NONE, SHADER_GLOW
 from fo4_import.nif.glow_scale import map_keys
 
-#: (FNV controller type, FNV channel) -> (FO4 value kind, effect shader variable, lighting shader variable).
+#: (FNV controller type, FNV channel) -> (FO4 value kind, effect shader variable, lighting shader variable), NONE: none.
 CHANNELS = {
     ('NiAlphaController', ''): ('Float', 5, 12),
     ('NiTextureTransformController', 'TT_TRANSLATE_U'): ('Float', 6, 20),
@@ -30,11 +31,14 @@ CHANNELS = {
     ('NiTextureTransformController', 'TT_SCALE_V'): ('Float', 9, 23),
     ('NiMaterialColorController', 'SELF_ILLUM'): ('Color', 0, 1),
     ('BSMaterialEmittanceMultController', ''): ('Float', 0, 11),
+    ('BSRefractionStrengthController', ''): ('Float', NONE, 0),
 }
 #: FNV controller types that light a shape: on a cut-out glow shape they drive its overlay.
 EMISSIVE = ('NiMaterialColorController', 'BSMaterialEmittanceMultController')
 #: FNV's emittance multiplier (dropped on blended unlit shapes) and NiAlphaProperty's blend bit.
 EMITTANCE, ALPHA_BLEND = 'BSMaterialEmittanceMultController', 1
+#: FNV's refraction strength controller, and the lighting shader flag (flags1) of a surface that refracts.
+REFRACTION, REFRACTS = 'BSRefractionStrengthController', 0x8000
 #: NiAlphaProperty destination factor ONE: an additive blend (NEON_ALPHA, a neon tube).
 ADDITIVE = 0
 #: The neon overlay's name suffix (convert_static's cut-out glow).
@@ -188,7 +192,7 @@ def _target(nif, fnv_type: str, found: tuple, name: str, at: dict) -> 'tuple | N
     """(shape name, shader index, shader type, FO4 controller type, variable) that FNV channel `found` of
     controller type `fnv_type` on shape `name` drives among `at['shapes']`; None when the shape is not converted
     or FO4 leaves the channel out (emittance on a blended unlit shape; emission on a lit shape with no glow map,
-    which FNV's shader never reads).
+    which FNV's shader never reads; refraction strength on a shape that does not refract).
     See: docs/fork/fo4_pipeline.md#lit-emission-without-glow
     """
     shapes = at['shapes']
@@ -200,6 +204,8 @@ def _target(nif, fnv_type: str, found: tuple, name: str, at: dict) -> 'tuple | N
     _, shader, shader_kind, alpha = shapes[name]
     unread = shader_kind == 'Lighting' and nif.blocks[shader][1]['shader_type'] != SHADER_GLOW
     if fnv_type == EMITTANCE and blended_unlit(nif, alpha, name, shader_kind) or fnv_type in EMISSIVE and unread:
+        return None
+    if fnv_type == REFRACTION and not (shader_kind == 'Lighting' and nif.blocks[shader][1]['flags1'] & REFRACTS):
         return None
     kind = f'BS{shader_kind}ShaderProperty'
     return name, shader, kind, f'{kind}{value_kind}Controller', effect_var if shader_kind == 'Effect' else lit_var

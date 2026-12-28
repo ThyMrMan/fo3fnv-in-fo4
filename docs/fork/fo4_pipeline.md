@@ -5139,9 +5139,16 @@ refraction strength. `convert_static._refract_blocks` writes that, at FNV's
 `refraction_strength`, on FNV's diffuse and normal. FNV has 84 such shapes
 in 69 meshes (explosions, the glowing ones' burst, Mr. Handy and Mr. Gutsy
 jets, the ghoul body effects of Point Lookout and Dead Money, the Helios
-laser, Zeta shields, the gas traps); 47 have strength 0 and refract only by
-`sf_fire_refraction`'s animation, which is not carried, so in FO4 they
-draw nothing.
+laser, Zeta shields, the gas traps); 47 have strength 0 at rest.
+- **Strength animation (#526, not played).** A `BSRefractionStrengthController`
+  raises the strength while the effect plays. It is carried as vanilla's
+  `BSLightingShaderPropertyFloatController` on variable 0 (dozens of vanilla
+  meshes), FNV's keys unchanged: they peak at 0.03 to 0.4, the Helios
+  laser at 1.15; vanilla rests at 0 to 0.797. Both games and their DLC
+  have 104 meshes with one: 85 on a refracting surface (100 controllers,
+  all carried), 19 on windows, plants, signs and lamps that do not
+  refract, which get none.
+- `sf_fire_refraction`'s own animation (its period) is not carried.
 
 <a id="glow"></a>**Glow maps** (lighting pass, step 3). FNV lights a lit shape's glow
 map (texture set slot 2) with the shape's `NiMaterialProperty` emissive
