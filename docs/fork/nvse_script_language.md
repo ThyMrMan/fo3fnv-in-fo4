@@ -190,6 +190,10 @@ file of the same mod.
   `F3NVFile_shovels_bury_people_onhit_gek`. `script_runner` adds the files the
   plugin's scripts and ScriptRunner files load, and those that they load in turn;
   no other file is converted.
+- **A path may leave that folder:** `"..\CompileScript\ModernMinimap\MainLoop.gek"`
+  is `Data\NVSE\CompileScript\ModernMinimap\MainLoop.gek`. Six surveyed uses are
+  such, the main loops of Modern Minimap and Local Map Overhaul
+  ([#647](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/647)).
 - **The command is that name** (`source/file_functions`), put in when a script is
   read. `Call`, event handlers and delayed calls then take it as they take any
   function's name. A variable set once, to a file, is that name too.

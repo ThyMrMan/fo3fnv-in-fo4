@@ -15,8 +15,8 @@ GAME = 'FalloutNV.esm'
 DLC = ('DeadMoney.esm', 'HonestHearts.esm', 'OldWorldBlues.esm', 'LonesomeRoad.esm', 'GunRunnersArsenal.esm')
 #: Where JIP LN looks for the files it runs, a payload path in lower case, and the names it takes.
 _RUN_FILE = re.compile(r'nvse/plugins/scripts/(?:gr|ln|gl)_[^/]*\.txt')
-#: Any script file a mod carries, in lower case: those and the functions they load by path.
-_SCRIPT_FILE = re.compile(r'nvse/(?:plugins/scripts|user_defined_functions)/.*\.(?:txt|gek)')
+#: Any script file a mod carries, in lower case: those and the functions they load by path, a `.gek` in any folder.
+_SCRIPT_FILE = re.compile(r'nvse/(?:(?:plugins/scripts|user_defined_functions)/.*\.txt|.*\.gek)')
 #: What in a script is no name: comments and strings.
 _NOT_CODE = re.compile(rb';[^\n]*|"[^"\n]*"')
 #: The shortest EditorID counted as a use of a DLC: shorter ones are also variable names.

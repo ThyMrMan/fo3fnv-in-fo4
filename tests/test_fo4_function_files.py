@@ -14,6 +14,7 @@ from script_convert.target import TARGET_ENV
     ('CallAfter 1 (CompileScript "x\\y.txt" 0)\n', 'callafter 1 F3NVFile_x_y_txt'),
     ('ref rF = CompileScript "x.gek"\nCall rF 2\n', 'ref rf call F3NVFile_x_gek 2'),
     ('set rF to CompileScript "x.gek"\nset rF to 0\nCall rF\n', 'set rf to F3NVFile_x_gek set rf to 0 call rf'),
+    ('Call (CompileScript "..\\Other\\a\\..\\x.gek")\n', 'call F3NVFile_other_x_gek'),
     ('Call (CompileScript ("x.gek")) 1\n', 'call F3NVFile_x_gek 1'),
     ('Call (CompileScript sPath)\n', 'call ( compilescript spath )'),
 ])
@@ -46,6 +47,20 @@ def test_function_files_become_scripts_a_plugin_can_call(tmp_path, monkeypatch):
     assert 'call F3NVFile_run_gr_a_txt' in runner and 'CompileScript' not in runner and 'CallAfter 1' in runner
     assert xref.record_type[xref.edid_to_formid['f3nvfile_dir_one_gek']] == 'SCPT'
     assert list(xref.user_functions.sources) == ['f3nvfile_dir_two_txt']
+
+
+def test_a_function_file_can_be_outside_the_functions_folder(tmp_path):
+    """`..` leaves it, whether or not the mod has that folder; the folder's own file wins, and only scripts count."""
+    nvse = tmp_path / 'NVSE'
+    for name in ('CompileScript/Mod/Loop.gek', 'Plugins/x.dll'):
+        (nvse / name).parent.mkdir(parents=True, exist_ok=True)
+        (nvse / name).write_text('begin Function {}\nend\n', encoding='utf-8')
+    name = file_functions.script_name('..\\CompileScript\\Mod\\Loop.gek').lower()
+    assert sr.function_files((tmp_path,)) == {name: nvse / 'CompileScript/Mod/Loop.gek'}
+    own = nvse / 'user_defined_functions/compilescript/mod/loop.gek'
+    own.parent.mkdir(parents=True)
+    own.write_text('begin Function {}\nend\n', encoding='utf-8')
+    assert sr.function_files((tmp_path,)) == {name: own}
 
 
 def test_typed_parameters_need_no_comma():

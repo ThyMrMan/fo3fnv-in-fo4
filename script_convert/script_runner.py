@@ -9,6 +9,7 @@ The functions those files and the plugin's own scripts load with `CompileScript`
 See: docs/fork/nvse_script_language.md#function-files
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -32,7 +33,9 @@ _LOAD_PREFIXES = ('ln_', 'gl_')
 #: Matches a ScriptRunner line invoking a named UDF (`call FooUDF`), not one from a file (`call CompileScript "..."`).
 _CALL_RE = re.compile(r'^\s*call\s+(?!CompileScript\b)([A-Za-z_]\w*)\b', re.I)
 #: Where ScriptRunner files and the functions `CompileScript` loads are, under a mod's root.
-_RUNNER_DIR, _FUNCTION_DIR = ('nvse', 'plugins', 'scripts'), ('nvse', 'user_defined_functions')
+_RUNNER_DIR, _FUNCTION_DIR = ('nvse', 'plugins', 'scripts'), 'user_defined_functions'
+#: The names of the files a function can be in.
+_FUNCTION_FILES = ('.gek', '.txt')
 #: FormID keys of the scripts made of function files: this, then their number.
 _FUNCTION_FORMID = 'F3NV_FN'
 #: The kinds of record in the pipeline's context whose scripts can name a function file.
@@ -103,11 +106,16 @@ def find_scripts(dirs: tuple) -> tuple:
 
 
 def function_files(dirs: tuple) -> dict:
-    """{script EditorID (lower): file} of the function files under `dirs`, an earlier folder's first."""
+    """{script EditorID (lower): file} of the function files under `dirs`, an earlier folder's first.
+
+    One outside the functions' own folder is named by the way there from it, as `..\\Other\\On.gek`.
+    """
     out = {}
-    for folder in filter(None, (_folder(Path(base), _FUNCTION_DIR) for base in dirs)):
-        for path in sorted(p for p in folder.rglob('*') if p.is_file()):
-            out.setdefault(file_functions.script_name(path.relative_to(folder).as_posix()).lower(), path)
+    for nvse in filter(None, (_folder(Path(base), ('nvse',)) for base in dirs)):
+        paths = (p for p in nvse.rglob('*') if p.suffix.lower() in _FUNCTION_FILES and p.is_file())
+        ways = sorted((os.path.relpath(str(p).lower(), str(nvse / _FUNCTION_DIR).lower()), p) for p in paths)
+        for way, path in sorted(ways, key=lambda pair: pair[0].startswith('..')):
+            out.setdefault(file_functions.script_name(way).lower(), path)
     return out
 
 
