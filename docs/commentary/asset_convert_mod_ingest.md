@@ -202,6 +202,14 @@ a record called `1` and one called `z`. A DLC that is no master is not needed to
 play the mod, and what the scripts call by the name of another mod stays out, as
 it does for a mod with a plugin.
 
+Of those 227 mods 217 get a plugin, and 2 are assets with functions for another
+mod. The other 8 are right to be refused: four
+are hidden in Mod Organizer (`nvse.mohidden`), and four hold only functions or
+settings laid over another mod, with which they have to be imported
+([one mod in several downloads](#several-downloads)). A plugin in the `optional`
+folder of a Mod Organizer mod (its folder holds a `meta.ini`) is switched off
+there, and the import passes it over: 7 of the 227 have one.
+
 An add-on of only scripts that has the same name as an imported mod with a
 plugin is called `<name> (scripts)`.
 

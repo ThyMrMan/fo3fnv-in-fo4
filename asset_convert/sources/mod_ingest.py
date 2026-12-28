@@ -271,10 +271,12 @@ def _recount_members(man) -> None:
     """Rebuild the payload-relative member list, counts and totals.
 
     Everything outside the active payload roots is dropped, so re-running this
-    after a sub-package choice describes exactly what will be installed.
+    after a sub-package choice describes exactly what will be installed. A
+    Mod Organizer mod's `optional/` holds the plugins switched off in it.
     """
     man.members, man.plugins, man.bsas, man.nested = [], [], [], []
     man.counts, man.total_bytes, man.fomod = {}, 0, None
+    organized = man.is_folder and any(m.path.lower() == 'meta.ini' for m in man.raw_members)
     for m in man.raw_members:
         rel = _payload_relative(m.path, man.payload_root)
         if rel is None:
@@ -283,7 +285,7 @@ def _recount_members(man) -> None:
         man.total_bytes += m.size
         ext = os.path.splitext(rel)[1].lower()
         if ext in PLUGIN_EXTS:
-            man.plugins.append(rel)
+            man.plugins += [] if organized and rel.lower().startswith('optional/') else [rel]
         elif ext == '.bsa':
             man.bsas.append(rel)
         elif ext in archive.ARCHIVE_EXTS and man.max_depth > 0:

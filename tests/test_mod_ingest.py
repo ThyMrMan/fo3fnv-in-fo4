@@ -803,3 +803,12 @@ def test_a_script_mod_does_not_take_the_folder_of_a_mod_with_its_name(tmp_path):
     lone = mod_ingest.inspect(_script_mod(tmp_path, 'Lone', 'Player.Kill'))
     mod_ingest.ingest(lone.path, export, log=lambda *_: None)
     assert mod_ingest.own_label(mod_ingest.inspect(lone.path), export) == 'Lone'
+
+
+def test_a_plugin_switched_off_in_mod_organizer_is_not_the_mods(tmp_path):
+    """Mod Organizer keeps it in `optional/`; without its `meta.ini` that folder is the mod's own."""
+    mod = _folder(tmp_path / 'Suits', {'NVSE/Plugins/Scripts/gr_Suits.txt': b'x', 'optional/Suits.esp': b'x'})
+    assert mod_ingest.inspect(mod).plugins == ['optional/Suits.esp']
+    (mod / 'meta.ini').write_text('[General]')
+    man = mod_ingest.inspect(mod)
+    assert (man.plugins, man.script_plugin) == ([], 'Suits.esp')
