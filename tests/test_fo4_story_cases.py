@@ -534,6 +534,17 @@ def test_trespass_fails_when_the_dll_cannot_answer():
         C.trespass(Trespass(BridgeError('the player has no parent cell', 'E_NOCELL')), '')
 
 
+def test_replies_waits_for_the_pattern(monkeypatch):
+    """`replies` asks again until the reply holds the pattern, and fails with the last reply."""
+    answers = ['::flickering_var = -1', '::flickering_var = 1']
+    monkeypatch.setattr(C.T, 'send', lambda bridge, line: answers.pop(0) if len(answers) > 1 else answers[0])
+    monkeypatch.setattr(C.time, 'sleep', lambda seconds: None)
+    C.replies(None, r'5 flickering\w*[^\w-]+1\b 0300CD38.sv')
+    assert answers == ['::flickering_var = 1']
+    with pytest.raises(C.CaseFailed, match='the last: .*flickering_var = 1'):
+        C.replies(None, r'0.05 flickering\w*[^\w-]+(-1|0)\b 0300CD38.sv')
+
+
 def test_unless_runs_its_step_when_its_query_cannot_be_answered():
     """`unless player.GetItemCount {X} >= 1 | check run player.additem ...` with X absent: the case goes on."""
     def fill(text):
