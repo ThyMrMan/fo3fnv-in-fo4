@@ -52,7 +52,7 @@ FORM_DUMPS = {'MiscObject': 'MISC', 'Potion': 'ALCH', 'GlobalVariable': 'GLOB'}
 EDITOR_ID_TYPES = (*FORM_DUMPS.values(), 'AVIF')
 #: Types filled only by engine objects (FormID below ENGINE_IDS): the same form in both games, e.g. GameHour.
 ENGINE_ONLY = frozenset({'GlobalVariable'})
-_PROPERTY = re.compile(r'^(\w+)\s+Property\s+(\w+)', re.I | re.M)
+PROPERTY = re.compile(r'^(\w+)\s+Property\s+(\w+)', re.I | re.M)
 TRACE_SCRIPT = 'FNVSpike_SceneTrace'
 TRACE_LOG = 'FNVSpikeTrace'
 #: compile_into's staging folders (one per output Scripts folder).
@@ -86,7 +86,7 @@ def stage_fragments(psc: str) -> list:
 
 def declared_properties(psc: str) -> list:
     """[(type, name)] of a script's properties, in declaration order."""
-    return _PROPERTY.findall(psc)
+    return PROPERTY.findall(psc)
 
 
 @functools.cache

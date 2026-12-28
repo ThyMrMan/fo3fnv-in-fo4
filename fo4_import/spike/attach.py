@@ -15,6 +15,8 @@ Fallout4.esm forms are not used otherwise.
 See: docs/fork/fo4_spikes.md#spike-2-vcg01
 """
 
+import collections
+import functools
 import re
 from pathlib import Path
 
@@ -35,6 +37,7 @@ from script_convert.player_health_fallout4 import HEALTH_GAP
 from fo4_import.spike.combat_feel import PlayerRules
 from fo4_import.spike.script import base_forms, declared_properties, fill, prefix
 from fo4_import.spike.script_effects import ScriptEffects
+from fo4_import.spike.script_facts import script_facts
 from fo4_import.spike.script_links import ScriptLinks, looked_up
 from fo4_import.spike import weathers
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
@@ -162,6 +165,11 @@ class ObjectScripts:
         self.export_dir, self.actor_bases, self.base_names, self.unique_actors = export_dir, None, None, {}
         self.speech_needs, self.explosion_names, self.pending_actors, self.udf_hosts = None, None, {}, {}
         self.links = ScriptLinks(builder, export_dir, scripts_dir)
+
+    @functools.cached_property
+    def facts(self) -> collections.ChainMap:
+        """script_facts() of the build's converted scripts and its masters'."""
+        return script_facts(self.dir)
 
     def name(self, scpt: int) -> 'str | None':
         """The converted script of FNV script `scpt`; None when it was not converted."""

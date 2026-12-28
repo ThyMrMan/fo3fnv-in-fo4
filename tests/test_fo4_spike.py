@@ -66,6 +66,7 @@ from fo4_import.spike import placement as PL
 from fo4_import.spike import poses as P
 from fo4_import.spike import records as R
 from fo4_import.spike import script as SC
+from fo4_import.spike.script_facts import facts
 from fo4_import import helpers_plugin as HP
 from fo4_import.spike import skeleton as S
 from fo4_import.spike import voice as V
@@ -717,7 +718,7 @@ def test_a_topic_a_script_says_is_built_as_a_scripted_topic():
              '000000C8': {'DATA.Type': '0', 'EditorID': 'GREETING'}}
     said = {'tourstop', 'top', 'startcombatresponse', 'greeting'}
     assert SAY.script_said(dials, said) == {'T1', 'T3', 'T4'}
-    assert SAY.SAY_FREE.findall('TES4Polyfill.SayWhenFree(akSpeakerRef, TourStop, None)') == ['TourStop']
+    assert facts('TES4Polyfill.SayWhenFree(akSpeakerRef, TourStop, None)').said == ['tourstop']
 
 
 def test_a_said_topic_borrows_its_shared_lines_into_their_quest():
@@ -1919,12 +1920,10 @@ def test_an_npc_takes_its_fnv_voice_type_in_place_of_its_bodys():
 
 
 def test_quest_scope_counts_writes_to_a_quests_variables():
-    """A script starting, advancing, adding to or setting a quest's variable pulls the quest in; a read or a
-    comparison does not (VCG01's psych test answers tally in VCG01Test)."""
+    """Starting, advancing or writing a quest pulls it in; a read or test doesn't."""
     text = ('VCG01Test.TES4Add_nBarter((2))\nVMS01.LookingForStealthBoys = 1\nTES4SetStage(VCG02, 10)\n'
             'VDoctors.Start()\nIf Generic.Cost == 3\nx = VFreeformNellis.State\nTES4Polyfill.SetStage(CG03Test, 9)\n')
-    found = {n for m in QS.STARTS.finditer(text) for n in m.groups() if n}
-    assert found == {'VCG01Test', 'VMS01', 'VCG02', 'VDoctors', 'CG03Test'}
+    assert facts(text).starts == ['CG03Test', 'VCG01Test', 'VCG02', 'VDoctors', 'VMS01']
 
 
 def test_quest_scope_builds_an_empty_quest_a_built_quests_script_reads():

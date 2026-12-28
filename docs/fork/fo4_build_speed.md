@@ -1934,6 +1934,32 @@ None of the 2,304 animated or jointed meshes of both games and their DLC has a
 node with two parents, and a third of six plugins' (643) convert to the same
 bytes both ways.
 
+### <a id="script-summary"></a>What the converted scripts say, kept per plugin (2026-12-28, #613)
+
+The `quest scope` stage asks two things of the converted scripts, the
+masters' included: which topics they say (`SayTopics`), and which quests they
+name or start (`QuestScope`). Each opened the files for itself. ClassicPack,
+a DLC with two scripts, opened FalloutNV.esm's 18,631 for the first and about
+13,000 of them again for the second. An open of a file not read lately costs
+about 3 ms: the first question took 48.2 s on Fallout3.esm's 14,535 scripts,
+and the stage was 47 of the 150 s of Butch Overhaul's build and 48 s of
+Vault 691's.
+
+`spike/script_facts.py` now takes both answers from a script at once and
+keeps them by file stamp in one summary per plugin
+(`script_stage/facts_<hash>.json`). A plugin's build reads its own scripts
+whole, as they are its inputs, and leaves the summary up to date; the builds
+on it read that and open only what changed since. The build's record holds one
+question per master folder, a digest of the facts, where it held the 13,000
+files, so a master's script edited in its body alone no longer makes its mods
+build again.
+
+Checked over the scripts of Fallout3.esm and BrokenSteel.esm (16,073): the old
+scan took 52.8 s, the new one 0.4 s from the summaries, with the same topics
+said (275), GREETING speakers (13), Topic properties (305), and properties and
+started quests of every script. The summary's name holds the patterns looked for
+(`RULES`), so changing one reads every script again.
+
 ## <a id="open"></a>Open questions
 
 - Publish face fits as a release asset of this repository, as the navmesh

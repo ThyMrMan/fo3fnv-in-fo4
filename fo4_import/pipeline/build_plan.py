@@ -49,7 +49,7 @@ from fo4_import.pipeline.first_build import first_builds
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.side_by_side import Job, Slots
 from fo4_import.pipeline.stage_timer import clocked
-from fo4_import.spike import facegen, say_topics
+from fo4_import.spike import facegen, script_facts
 from record_convert.base.plugin_reader import walk
 
 CURRENT, BUILD, AFTER = 'current', 'build', 'after'
@@ -166,7 +166,7 @@ def _asked(rec: dict) -> 'str | None':
     """The first question the build asked about its mods (build_inputs.asked) that now has another answer."""
     for kind, arg, answer in rec.get('asked', []):
         asks = {mod_dirs.FOUND: mod_dirs.ask, player_body.ASKED: player_body.ask, source.ASKED: source.ask,
-                say_topics.SAID: say_topics.said_now}
+                script_facts.SAID: script_facts.said_now}
         if (asks[kind](arg) if kind in asks else creation_kit.ask(kind, arg)) != answer:
             return f'{kind} {arg}'.rstrip()
     return None
@@ -290,7 +290,7 @@ def fresh_reads() -> None:
     See: docs/fork/fo4_plugin_layout.md#plan-memos
     See: docs/fork/fo4_plugin_layout.md#lean-plan
     """
-    for memo in (file_stat, built_walk, held, read_ledger, say_topics.said_now, _inputs):
+    for memo in (file_stat, built_walk, held, read_ledger, script_facts.said_now, _inputs):
         memo.cache_clear()
     master_files.forget()
 
