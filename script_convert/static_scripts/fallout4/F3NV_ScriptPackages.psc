@@ -4,6 +4,10 @@ ScriptName F3NV_ScriptPackages extends Quest Hidden
 Package[] Property Packages Auto Const
 Package[] Property Talks Auto Const
 {The packages among Packages that are FO3/FNV Dialogue packages, done once their actor has talked.}
+Package[] Property GunPackages Auto Const
+{The Use Weapon packages among Packages whose weapon is a creature's built-in one, which its Fallout 4 stand-in does not carry (Arm).}
+Weapon[] Property Guns Auto Const
+{The weapon of each of GunPackages, in the same order.}
 Int Property Holds Auto Const
 {How many aliases follow the package aliases, each holding one actor at its placed spot until it gets a script package.}
 F3NV_ScriptPackages Property Hub Auto Const
@@ -101,6 +105,17 @@ Function Add(Actor akActor, Package akPackage)
     args[0] = akActor
     args[1] = i
     owner.CallFunctionNoWait("TraceLater", args)
+  EndIf
+EndFunction
+
+Function Arm(Actor akActor, Package akPackage)
+  {Give `akActor` the built-in weapon Use Weapon package `akPackage` fires (GunPackages), unless it has one: neither game has an actor use a weapon it lacks. The quest holds the pairs because a package's own script is attached only while one of its fragments runs, so a cast to it is None. See docs/fork/fo4_weapon_routes_plan.md#creature-gear}
+  Int i = -1
+  If GunPackages
+    i = GunPackages.Find(akPackage)
+  EndIf
+  If i >= 0 && akActor.GetItemCount(Guns[i]) == 0
+    akActor.AddItem(Guns[i], 1, True)
   EndIf
 EndFunction
 

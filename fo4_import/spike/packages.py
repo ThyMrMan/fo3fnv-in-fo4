@@ -200,6 +200,8 @@ class Packages:
             self.navmeshes.setdefault(rec.get('DATA.Cell'), []).append(rec)
         self.why, self.pending, self.scripted, self.making, self.runners = {}, set(), set(), set(), None
         self.calls, self.walk_packs = {}, {}
+        #: {FO4 package of a script UseWeapon call: the creature's built-in weapon it fires} (creature_gear).
+        self.guns = {}
         self.packs = {r['FormID']: r for r in talking_packs(export_dir)}
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}

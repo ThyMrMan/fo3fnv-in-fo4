@@ -32,7 +32,7 @@ run tm
 run player.moveto {Zeta.esm:007C3D} 0 -90 0
 wait 1
 run player.setangle z 0
-run player.setangle x -5
+run player.setangle x 12
 wait 1
 shot zeta_bridge_before
 run player.setangle x -20
@@ -44,7 +44,7 @@ shot zeta_bridge_before_down
 run player.moveto {Zeta.esm:007C3D} 0 -90 0
 wait 1
 run player.setangle z 0
-run player.setangle x -5
+run player.setangle x 12
 wait 1
 run {Zeta.esm:007C3D}.activate player
 shot zeta_player_1_a
@@ -55,7 +55,7 @@ wait 9
 run player.moveto {Zeta.esm:007C3D} 0 -90 0
 wait 1
 run player.setangle z 0
-run player.setangle x -5
+run player.setangle x 12
 wait 1
 run {Zeta.esm:007C3D}.activate player
 shot zeta_player_2_a
@@ -66,7 +66,7 @@ wait 9
 run player.moveto {Zeta.esm:007C3D} 0 -90 0
 wait 1
 run player.setangle z 0
-run player.setangle x -5
+run player.setangle x 12
 wait 1
 run {Zeta.esm:007C3D}.activate player
 shot zeta_player_3_a
