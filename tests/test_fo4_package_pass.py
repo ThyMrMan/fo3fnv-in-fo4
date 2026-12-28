@@ -141,8 +141,8 @@ def test_a_script_use_weapon_call_is_one_package_shooting_the_linked_target():
                                                      add_record=lambda sig, data: added.append(data)),
                               scripts=SimpleNamespace(helper_index=1, used=[]), counts=Counter(),
                               items=SimpleNamespace(by_name={'weapNVServiceRifle': 0x0200BEEF}.get, gear={}))
-    packages = _bare_packages(builder=builder, calls={}, vanilla={'UseWeapon': body}, slots={'UseWeapon': slots},
-                              packs={}, scripted=set(), made={})
+    packages = _bare_packages(builder=builder, calls={}, guns={}, vanilla={'UseWeapon': body},
+                              slots={'UseWeapon': slots}, packs={}, scripted=set(), made={})
     prop = 'TES4UseWeapon_weapNVServiceRifle__DukeShootStairsREF__4__1__1__0__0'
     named = {'DukeShootStairsREF': 0x0201AAAA}.get
     assert UW.use_weapon_package(packages, prop, named) == UW.use_weapon_package(packages, prop, named) == 0x0A00F00D
@@ -154,7 +154,9 @@ def test_a_script_use_weapon_call_is_one_package_shooting_the_linked_target():
     values = [d for t, d in subs if t == b'CNAM']
     assert values[slots['Volleys To Fire']] == struct.pack('<i', 4) and values[slots['Volley Fire?']] == b'\0'
     assert [values[slots[n]] for n in ('Crouch Reload?', 'Hold When Blocked?', 'Always Hit?')] == [b'\1', b'\1', b'\0']
-    assert packages.scripted_made() == [(prop, 0x0A00F00D)]
+    assert packages.scripted_made() == [(prop, 0x0A00F00D)] and not packages.guns
+    builder.items.gear, packages.calls = {0x1234: 0x0200BEEF}, {}
+    assert UW.use_weapon_package(packages, prop, named) == 0x0A00F00D and packages.guns == {0x0A00F00D: 0x0200BEEF}
 
 
 def _combat_packages() -> tuple:

@@ -107,9 +107,13 @@ the FNAM override, the template's ammunition, none of its parts (vanilla's
   leveled lists and containers are as before; `Items.form` (script properties
   and form lists) gives the copy.
 - **`UseWeapon`** needs the actor to have the weapon. FNV's creature carries
-  it, our stand-in does not, so the package names it (`Gun`) and
-  `TES4Polyfill.UseWeapon` gives it to the actor first. It stays with the actor,
-  as in FNV.
+  it, our stand-in does not, so the [script-package quest](fo4_pipeline.md#script-packages)
+  lists it (`GunPackages`, `Guns`) and `TES4Polyfill.UseWeapon` gives it to the
+  actor first. It stays with the actor, as in FNV. The first version had the
+  weapon on the package's own script and gave nothing: Fallout 4 attaches a
+  package's script only while one of its fragments runs, so a cast to it is
+  None (Liberty Prime ran the package without the laser; in about 2,800 traced
+  packages none shows a script).
 - **When:** the copies are written at the start of `build_finish.finish`, once
   the creatures are known, before the sounds, meshes and closing records.
 

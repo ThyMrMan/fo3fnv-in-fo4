@@ -71,8 +71,8 @@ def held_actors(builder) -> list:
 
 def write_script_packages(builder) -> int:
     """Write the build's script-package quest (quest_id) for the packages scripts named (Packages.scripted_made),
-    the FNV Dialogue ones among them (Talks), and the held actors (held_actors); a plugin's own one names the
-    game's (Hub). How many packages."""
+    the FNV Dialogue ones among them (Talks), those firing a built-in weapon (GunPackages, Guns), and the held actors
+    (held_actors); a plugin's own one names the game's (Hub). How many packages."""
     made, quest, hub = builder.packages.scripted_made(), quest_id(builder), hub_id(builder)
     edid, links = (EDID, {}) if quest == hub else (f'{EDID}_{Path(builder.export_dir).stem}', {'Hub': hub})
     packages, held = [fid for _, fid in made], held_actors(builder)
@@ -83,6 +83,8 @@ def write_script_packages(builder) -> int:
     builder.writer.add_record('KYWD', R.pack_kywd(keyword, own, 0))
     vmad = quest_fragments('', [], scripts=[(SCRIPT_PACKAGES_SCRIPT, {**links, 'InPackage': keyword},
                                              {'Packages': ('objects', packages), 'Talks': ('objects', talks),
+                                              'GunPackages': ('objects', list(builder.packages.guns)),
+                                              'Guns': ('objects', list(builder.packages.guns.values())),
                                               'Holds': ('int', len(held))})])
     aliases = [(i, f'Package{i}', None, (fid,), 0, 0, (keyword,)) for i, fid in enumerate(packages)]
     aliases += [(len(packages) + i, f'Hold{i}', ref, (STAY_AT_EDITOR,), 0, 0, (), True) for i, ref in enumerate(held)]

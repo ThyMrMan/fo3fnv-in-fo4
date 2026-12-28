@@ -34,14 +34,18 @@ check until 20 {Fallout3.esm:05FD25}.GetDisabled == 0 | issue 341 control: Liber
 check until 20 {Fallout3.esm:04C5FD}.GetDisabled == 0 | issue 341 control: the vertibird is there
 check expect {Fallout3.esm:05FD25}.GetItemCount {Fallout3.esm:328F1A} == 0 | issue 341 control: Prime has not been handed the laser yet
 # 1. The fly-by.
-run player.moveto {Fallout3.esm:05FD25} -400 -1100 50
+# The pictures are taken from the air behind him: walls stand close on every side.
+run tcl
+run player.moveto {Fallout3.esm:05FD25} -900 -1500 1100
 wait 3
 look {Fallout3.esm:05FD25}
 shot fo3_prime_before
+run tcl
 run player.moveto {Fallout3.esm:04C5FE} 0 -400 0
 wait 2
 check walk 20 {Fallout3.esm:04C5FE} | issue 341 control: the player walks into the fly-by's trigger
-run player.moveto {Fallout3.esm:05FD25} -400 -1100 50
+run tcl
+run player.moveto {Fallout3.esm:05FD25} -900 -1500 1100
 wait 2
 look {Fallout3.esm:05FD25}
 check until 40 {Fallout3.esm:05FD25}.GetItemCount {Fallout3.esm:328F1A} >= 1 | issue 341 the script hands Prime his laser and has him use it
@@ -83,6 +87,7 @@ shot fo3_prime_fights_6
 check until 40 {Fallout3.esm:07FC32}.GetAV Health < 4990 | issue 341 Prime's fire hurts the soldier
 unmet gunfire 8 {Fallout3.esm:05FD25} {Fallout3.esm:07FC32} | diagnostic: Prime's traced shots in 8 seconds
 run {Fallout3.esm:05FD25}.stopcombat
+run tcl
 run tgm
 run set timescale to 30
 report

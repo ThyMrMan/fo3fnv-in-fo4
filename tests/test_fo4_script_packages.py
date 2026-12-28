@@ -40,13 +40,13 @@ def _builder(monkeypatch, dlc: bool = False) -> SimpleNamespace:
     writer = SimpleNamespace(derive_formid=formid, own_formid=formid, own_index=0x0A,
                              add_record=lambda sig, blob: written.append(blob))
     packs = {r['FormID']: r for r in EXPORT['PACK']}
-    packages = SimpleNamespace(packs=packs, scripted_made=lambda: [('GSRingoDialoguePackage', FO4_GREET)])
+    packages = SimpleNamespace(packs=packs, guns={FO4_GREET: 0x0A00BEEF}, scripted_made=lambda: [('GSRingoDialoguePackage', FO4_GREET)])
     return SimpleNamespace(export_dir='DeadMoney.esm', packages=packages, actor_refs=REFS, counts=Counter(), writer=writer,
                            scripts=SimpleNamespace(used=[]), written=written)
 
 
 def test_held_actors_are_those_given_a_dialogue_package_waiting_at_their_editor_location(monkeypatch):
-    """Ringo's live call holds him; the commented-out call and the sandbox package hold no one."""
+    """Ringo's live call holds him; a commented-out one or a sandbox package none."""
     builder = _builder(monkeypatch)
     assert SP.held_actors(builder) == [REFS[0x104C7D]]
     assert builder.counts['held actor outside the build'] == 0
@@ -90,6 +90,16 @@ def test_the_game_build_writes_the_hub_with_no_hub_of_its_own(monkeypatch):
     SP.write_script_packages(builder)
     fid, edid, (script, objects, _) = _quest(builder)
     assert (fid, edid, script) == (0x0A00F000, SP.EDID, SCRIPT_PACKAGES_SCRIPT) and 'Hub' not in objects
+
+
+def test_the_quest_pairs_a_built_in_weapon_with_its_package(monkeypatch):
+    """GunPackages and Guns, in one order: a package's own script is not attached when UseWeapon wants the weapon.
+    See: docs/fork/fo4_weapon_routes_plan.md#creature-gear
+    """
+    builder = _builder(monkeypatch)
+    SP.write_script_packages(builder)
+    _, _, (_, _, values) = _quest(builder)
+    assert values['GunPackages'] == ('objects', [FO4_GREET]) and values['Guns'] == ('objects', [0x0A00BEEF])
 
 
 def test_package_aliases_put_the_quests_keyword_on_their_actors(monkeypatch):
