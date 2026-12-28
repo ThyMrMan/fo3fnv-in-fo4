@@ -1,14 +1,16 @@
-"""FNV lights in Fallout 4's modern style: each cell's main (Key) lights cast shadows.
+"""FNV lights in Fallout 4's modern style: main (Key) lights cast shadows, fills are marked as fills.
 
 FNV names each light by its lighting role (Key, Fill, Amb, Kicker) and no
 FNV light casts a shadow. Each Key light gets a copy that casts an
 omnidirectional shadow; in each cell the SHADOW_CAP widest Key references
 place the copy, and the rest, and every other role, keep FNV's shadowless
 light, as vanilla's fill, bounce and ambient lights are. The copy's near
-clip keeps the fixture around the light out of its shadow map.
+clip keeps the fixture around the light out of its shadow map. A Fill or
+Amb light is Non Specular, vanilla's own mark on such a light.
 
 See: docs/fork/fo4_look.md#route-lights
 See: docs/fork/fo4_look.md#light-near-clip
+See: docs/fork/fo4_look.md#fill-marker
 """
 import re
 import struct
@@ -22,6 +24,8 @@ from record_convert.base.writer import pack_subrecord
 SITE = 'FNV shadow light'
 #: FO4 LIGH DATA flag Shadow OmniDirectional (xEdit wbDefinitionsFO4), and the flags' offset in DATA.
 SHADOW_OMNI, FLAGS_AT = 0x1000, 12
+#: FO4 LIGH DATA flag Non Specular, and the EditorID words of FNV's fill and ambient lights.
+NON_SPECULAR, FILL_WORDS = 0x8000, {'fill', 'amb', 'ambi', 'ambient'}
 #: Shadow near clip (DATA float at NEAR_CLIP_AT): vanilla's commonest on placed shadow lights, as at its fixtures.
 NEAR_CLIP, NEAR_CLIP_AT = 64.0, 24
 #: Shadow-casting lights per cell: Fallout4.esm's 90th percentile over its 442 lit interiors (median 1).
@@ -31,9 +35,19 @@ HEADER = 24
 WORD = re.compile(r'[A-Z][a-z]+|[a-z]+|[A-Z]+(?![a-z])')
 
 
+def role_words(edid: str) -> set:
+    """The words of a light's EditorID, lowercase."""
+    return {w.lower() for w in WORD.findall(edid)}
+
+
 def is_key(edid: str) -> bool:
     """Whether an FNV light EditorID names a Key light (a word 'Key', any case)."""
-    return 'key' in {w.lower() for w in WORD.findall(edid)}
+    return 'key' in role_words(edid)
+
+
+def fill_flag(rec: dict) -> int:
+    """NON_SPECULAR for a fill or ambient FNV LIGH `rec` with no mesh, else 0."""
+    return NON_SPECULAR if FILL_WORDS & role_words(rec.get('EditorID', '')) and not rec.get('Model.MODL') else 0
 
 
 def shadow_copy(record: bytes, fid: int) -> bytes:
