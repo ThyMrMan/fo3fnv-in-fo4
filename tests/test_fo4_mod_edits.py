@@ -122,7 +122,7 @@ def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), voice
     say = SimpleNamespace(lines={r['FormID']: r for r in lines if 'ResponseCount' in r}, say_target=0x900,
                           outside=[r for r in X.export_records(mod, 'INFO') if r['FormID'] not in {x['FormID'] for x in lines}],
                           quest_conditions={r['FormID']: raws(r) for r in X.export_records(mod, 'QUST')},
-                          voiced=list(voiced), once=None, tags=SimpleNamespace(of=_tag),
+                          voiced=list(voiced), once=None, checks=[], tags=SimpleNamespace(of=_tag),
                           dials={r['FormID']: r for r in X.export_records(mod, 'DIAL')}, converted=_converted,
                           vmad=lambda rec, marked: object_scripts([(f'TIF_{rec["FormID"]}', {}, {}), *marked]))
     edits = LineEdits(builder, say)
@@ -233,8 +233,9 @@ def test_a_line_is_moved_when_its_topic_is_not_the_one_the_oldest_master_has_it_
 
 
 def test_a_skill_check_the_mod_adds_tags_the_option_and_counts_when_said(tmp_path):
-    """HELLO becomes a Science 30 check: its option shows it, its answer counts it."""
-    found, _, _ = _edits(tmp_path, [_line(HELLO, 'Hello.', ('10',), **{KNAM: 'Science'})], shows='Ask.')
+    """HELLO becomes a Science 30 check: its option shows it, its answer counts it and has the menu DLL's row."""
+    found, edits, places = _edits(tmp_path, [_line(HELLO, 'Hello.', ('10',), **{KNAM: 'Science'})], shows='Ask.')
+    assert edits.say.checks == [(places[f'{HELLO} 1 at answer 1'], 0x02000040, 30)]
     assert _of(found[f'option 1 {DIAL}'], b'RNAM', b'NAM1') == [b'[Science 30] Ask.\0'] * 2
     assert CHECK_SCRIPT.encode() in _of(found[f'{HELLO} 1 at answer 1'], b'VMAD')[0]
 

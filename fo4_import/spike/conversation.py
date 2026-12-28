@@ -50,8 +50,8 @@ from fo4_import.spike.dialogue_trace import CHOICE_VMAD, scene_vmad
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.readiness import CHOICE_UNANSWERED
 from fo4_import.spike.script_packages import quest_id
-from fo4_import.spike.skill_tags import shown, tagged
-from fo4_import.spike.speech_checks import FAILED, ROLLS, checked, helpers
+from fo4_import.spike.skill_tags import tagged
+from fo4_import.spike.speech_checks import FAILED, ROLLS, check_rows, checked, helpers
 from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, parsed,
                                          raws, with_conditions, with_quest)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
@@ -593,10 +593,8 @@ class Conversations:
         tag = self.say.tags.of(checked(rec))
         info = self._line(rec, None, place=place, prompt=tagged(self._prompt(rec, dial), tag),
                           helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once), menu=menu)
-        check = shown(tag)
-        av = self.form_map.get(('av', check[0])) if check else None
-        if info and av:
-            self.say.checks.append((struct.unpack_from('<I', info, 12)[0], av, check[1]))
+        if info:
+            self.say.checks += check_rows(struct.unpack_from('<I', info, 12)[0], tag, self.form_map)
         return info
 
     def _exit(self) -> int:

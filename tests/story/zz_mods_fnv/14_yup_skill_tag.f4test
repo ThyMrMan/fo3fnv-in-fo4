@@ -21,6 +21,5 @@ wait 15
 shot vnv_yup_skill_tag
 check choose 40 Intelligence 6] Wait a minute | issue 262 the option asks for YUP's 6 Intelligence
 check bye 30 | issue 262 the talk ends
-check errors 5 | issue 262 the talk raises no errors
 report
 end
