@@ -21,7 +21,7 @@ from fo4_import.spike.line_edits import NEVER, LineEdits, living
 from fo4_import.spike.master_forms import master_forms
 from fo4_import.spike.master_talk import scene_topics
 from fo4_import.spike.npcs import MADE_SITE
-from fo4_import.spike.say_topics import Said, raws
+from fo4_import.spike.say_topics import Said, moved_lines, raws
 from fo4_import.spike.skill_tags import KNAM, Tag
 from fo4_import.spike.speech_checks import CHECK_SCRIPT
 from record_convert.base.plugin_reader import subrecords, walk
@@ -219,6 +219,17 @@ def test_a_line_moved_to_another_topic_is_said_where_the_mod_says_it_alone(tmp_p
     assert (b'CTDA', NEVER[0][1]) in found[f'{TWICE} 1 at answer 1']
     (tmp_path / 'unsaid').mkdir()
     assert not _edits(tmp_path / 'unsaid', [moved])[0]
+
+
+def test_a_line_is_moved_when_its_topic_is_not_the_one_the_oldest_master_has_it_in(tmp_path):
+    """The DLC moves TWICE and a mod over both leaves it there: its key is still the DLC's, by the new topic. A line
+    in its old topic and one no master holds are not moved."""
+    there, own = _line(TWICE, 'Two.', ParentDIAL='0000B001'), _line('02000101', 'New.', ParentDIAL='0000B001')
+    _plugin(tmp_path, GAME, [], INFO=[_line(HELLO, 'Hello.'), _line(TWICE, 'Twice.')])
+    _plugin(tmp_path, 'Dlc.esm', [GAME], INFO=[there])
+    mod = _plugin(tmp_path, MOD, [GAME, 'Dlc.esm'])
+    lines = {rec['FormID']: rec for rec in (_line(HELLO, 'Howdy.'), there, own)}
+    assert moved_lines(mod, lines) == {TWICE}
 
 
 def test_a_skill_check_the_mod_adds_tags_the_option_and_counts_when_said(tmp_path):
