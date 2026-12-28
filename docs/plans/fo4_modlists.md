@@ -158,8 +158,8 @@ its first profile. Read only: nothing was imported, built or played.
   are whole. Their plugins can differ from the list's patched ones.
 - TTW, YUPTTW (its unofficial patch) and the game files are not in the list's folder and
   not in this profile's load order: the user installs them by hand.
-- 241 mods carry loose scripts (351 files). 73 of the files use xNVSE's newer
-  C-like syntax, which the converter does not read.
+- 250 mods carry loose script files, 227 of them without a plugin
+  ([sorted below](#loose-scripts)).
 - 63 of the 139 use no command the converter lacks.
 
 **What to try first**, by how much of their scripts converts (own records;
@@ -210,6 +210,39 @@ a vendor chest with no model (#602), conditions asking whether a quest failed
 (#604, needs the new `F3NV.dll`), and a conversation that another one starts
 (#611). Left as leads: script-switched music (#554), a spell that only
 paralyzes (#557), and two rarer extender commands (#573). Race to the Bottom's own archive is not in the downloads.
+
+<a id="loose-scripts"></a>**Loose script files** (sorted 2026-12-28). JIP LN runs
+the files in `NVSE/Plugins/Scripts` by their first letters (`gr_` as the game
+starts, `ln_` on a load or a new game). A script can also take a function from a
+file in `NVSE/user_defined_functions` with `CompileScript "x.gek"`. The list has
+809 files: 351 of the first kind and 458 function files.
+
+- *None uses xNVSE's newer C-like syntax.* xNVSE takes a script for it when its
+  first word is `name` (`Hooks_Script.cpp`). No loose file has it, and none of the
+  scripts in 811 plugins: this list's 416, 191 from three other installed lists and
+  204 imported or built here. An earlier note of 73 files here was wrong, so a reader
+  for that syntax is not worth writing yet.
+- *We convert few of them.* A mod needs a plugin to be converted, and 227 of
+  the 250 mods have none (736 of the 809 files). `CompileScript` has no
+  conversion.
+
+As a measure, all 809 went through the script converter as if from one plugin.
+"Nothing left out" means the converted script has no note of a dropped
+statement; nothing was compiled or played.
+
+| What a file does | Files | Nothing left out |
+|---|---:|---:|
+| Menus, HUD, keys, settings pages | 314 | 3 |
+| Models, sounds, animations, screen effects | 126 | 5 |
+| Game rules, people, items, karma | 362 | 76 |
+| Nothing (comments only) | 7 | 7 |
+
+By mod: 85 touch menus and 61 only change how things look or sound beside that.
+104 are game rules alone, and 31 of those convert with nothing left out. The
+groups come from the words in the script, so a few files sit in the wrong one.
+What the 104 miss most is `CompileScript` (102 of the 362 files), then timers
+(`AuxTimerStart`), functions run every few frames (`SetGameMainLoopCallback`),
+dialogue events (`SetOnDialogTopicEventHandler`) and `SetRace`.
 
 **Not worth converting:** menu and HUD mods (Main And Pause Menus Overhaul,
 JustAssortedMods, Vanilla UI Plus, Helmet Overlay) make most of the missing
