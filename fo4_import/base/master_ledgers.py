@@ -9,6 +9,7 @@ See: docs/fork/fo4_plugin_layout.md#master-ledger-keys
 """
 
 import re
+from ast import literal_eval
 
 #: A source FormID in a key's text: 8 upper-case hex digits, or an own head's lower-case ones before its `_`.
 TOKEN = re.compile(r'(?<![0-9A-Za-z_])(?:[0-9A-F]{8}(?![0-9A-Za-z])|[0-9a-f]{8}(?=_))')
@@ -87,6 +88,17 @@ class MasterLedgers:
             if oid is not None and (self.hold is None or index << 24 | oid in self.hold):
                 return index << 24 | oid
         return None
+
+    def spelled(self, site: str, key: str) -> str:
+        """`key` (text naming a source EditorID, whose case FO3/FNV ignore) as the masters' record at `site` spells
+        it: as it is when a master holds that, else a master's key alike but for case, else as it is.
+        See: docs/fork/fo4_plugin_layout.md#master-ledger-case
+        """
+        if not self.ledgers or self.find(site, key) is not None:
+            return key
+        alike = (literal_eval(kept) for _, ledger in sorted(self.ledgers.items())
+                 for kept in ledger.sites.get((ID, site), {}) if kept.lower() == repr(key).lower())
+        return next((kept for kept in alike if self.find(site, kept) is not None), key)
 
     def numbering(self) -> dict:
         """`maps` and `own` as JSON-ready data (read_numbering)."""

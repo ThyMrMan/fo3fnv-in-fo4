@@ -24,7 +24,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_forms
 from fo4_import.spike.controls import fo4_controls
 from fo4_import.spike.music import music_of
-from fo4_import.spike.npcs import reserved_actor
+from fo4_import.spike.npcs import MADE_SITE, reserved_actor
 from fo4_import.spike.quest import QVAR_SITE, objective_key
 from fo4_import.spike.readables import Readables
 from fo4_import.spike import conditions as C
@@ -428,10 +428,11 @@ class ObjectScripts:
 
     def talk(self, prop: str) -> int:
         """The FormID of the scene a `TES4Talk_<topic>` property starts, reserved once per topic in any case (FNV
-        names ignore case); its first spelling keys it."""
+        names ignore case); a master's spelling keys it, else its first."""
         if prop not in self.talks:
             same = next((fid for name, fid in self.talks.items() if name.lower() == prop.lower()), None)
-            self.talks[prop] = same or self.builder.new_id(f'SCEN {prop}')
+            self.talks[prop] = same or self.builder.new_id(
+                self.builder.writer.master_ledgers.spelled(MADE_SITE, f'SCEN {prop}'))
         return self.talks[prop]
 
     def entries(self, scpt: int) -> list:
