@@ -224,8 +224,9 @@ def _declare(text: str, forms: list, is_function: bool) -> str:
     UDF hosting instance events) gains properties."""
     code = _NOT_CODE.sub('', text)
     if is_function:
-        missing = [(p, t) for p, t in forms
-                   if not re.search(rf'\b\w+(?:\[\])?\s+{re.escape(p)}\b', code, re.I)]
+        body = _CALL_BODY.search(code)
+        called = body.group() if body else code
+        missing = [(p, t) for p, t in forms if not re.search(rf'\b\w+(?:\[\])?\s+{re.escape(p)}\b', called, re.I)]
         if missing:
             text = re.sub(r'(Function TES4Call\(.*)\) Global', lambda m: m.group(1) + ''.join(
                 f', {t} {p}' for p, t in missing) + ') Global', text, count=1)
