@@ -192,6 +192,17 @@ def test_words_in_a_string_declare_no_form(tmp_path):
     assert 'Potion Property Stimpak Auto' in out and 'Y.TES4Call(None, Stimpak)' in out
 
 
+def test_a_functions_own_event_passes_its_host_as_self(tmp_path):
+    """JSawyer's companion stimpak handler turns itself off and on: only TES4Call has the host as a parameter."""
+    (tmp_path / 'X.psc').write_text(
+        'ScriptName X extends Quest\n{Converted from TES4: X}\n'
+        'Function TES4Call(ObjectReference akCallingRef, X TES4Host_X) Global\n  Listen(TES4Host_X)\nEndFunction\n\n'
+        'Function TES4Event_menuclick_X(Var[] akArgs)\n  X.TES4Call(None)\nEndFunction\n', encoding='utf-8')
+    udf_fallout4.finish_calls(str(tmp_path), {'x': [('TES4Host_X', 'X')]}, {'X': ([('X', ('None',))], {})})
+    out = (tmp_path / 'X.psc').read_text(encoding='utf-8')
+    assert 'X.TES4Call(None, Self)' in out and 'Listen(TES4Host_X)' in out and 'Property TES4Host_X' not in out
+
+
 def test_a_handlers_code_is_an_int_to_its_function():
     """A function whose parameter is a Float takes the code as it is."""
     text = 'Function TES4On_onkeydown_X(Int aiCode)\n  X.TES4Call(None, aiCode)\nEndFunction'

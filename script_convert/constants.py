@@ -774,6 +774,7 @@ CASTABLE = {
     'Faction': ('Form', 'ObjectReference'),
     'Perk': ('Form', 'ObjectReference'),
     'ObjectReference': ('Form',),
+    'Actor': ('Form', 'ObjectReference'),
 }
 
 #: The types an OBSE user function declares when nothing narrows its `ref`.

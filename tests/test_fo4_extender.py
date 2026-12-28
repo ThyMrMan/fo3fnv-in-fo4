@@ -1390,6 +1390,12 @@ def test_a_reference_whose_kind_is_asked_is_not_only_an_actor(fo4_convert, asks)
     assert any('(rWho as Actor).IsDead()' in text for text in got)
 
 
+def test_a_reference_handed_over_as_an_actor_is_cast(fo4_convert):
+    """A `ref` asked `IsActor` stays a reference, also as KillActor's killer."""
+    got = fo4_convert(_block('set rWho to GetLinkedRef\nif rWho.IsActor\n  rWho.killactor rWho 7\nendif', 'ref rWho\n'))
+    assert '(rWho as Actor).Kill(rWho as Actor)' in got
+
+
 def test_a_form_variable_is_cast_for_each_call(fo4_convert):
     """A `ref` filled with a stored form is a Form: actor and reference calls both cast it."""
     got = '\n'.join(fo4_convert(_block(

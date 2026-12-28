@@ -137,6 +137,10 @@ A caller that declares a passed form as another type casts it to the
 function's: The Frontier's `TFGenericScript` declares its own quest
 `TFGenericQuest` as `Quest`, and `TFLoadMapMarkersFunction` takes it as
 `FALLOUTNV_TFGenericScript`, which Papyrus will not convert implicitly.
+A function that is its own event's handler (JSawyer's
+`NVJSawyerEvOnStimpakUseCompanion`, the companion wheel's stimpak button) is
+called from an event function on its own host quest, which passes `Self` as the
+host.
 
 A command with an implicit reference (`GetItemCount X`, `RemoveItem X`)
 acts on the calling reference, `akCallingRef`; written bare in a Global
