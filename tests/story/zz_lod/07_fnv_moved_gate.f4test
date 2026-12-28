@@ -3,8 +3,9 @@
 # 0.93 size (New Vegas and YUP), to 97470, 19254, 6236, turned 329 degrees at full size.
 # None of the objects two mods both change has a distant version in this build, so the order between YUP and the later
 # mods can't be seen from afar; this is a later mod's change over New Vegas's own row instead.
-# Judge by eye: one gate, not two, on the same spot with the same turn far and near, a little right of and nearer than the
-# old one. The old spot, first in the last picture, is bare. Run with --size 1920x1080 --keep-going, all mods loaded.
+# Judge by eye: one gate, not two, on the same spot with the same turn far and near, at the end of the road. The old spot,
+# nearer on the road, is bare in both. The gate faces east and hills hide it from the west, so both look from the east.
+# Run with --size 1920x1080 --keep-going, all mods loaded.
 case vnv_lod_moved_gate
 run coc FNV_GSDocMitchellHouse
 wait 5
@@ -20,46 +21,33 @@ run set gamehour to 10
 run tcl
 run tm
 
-# 1. From three cells west, where the gate is its distant version.
-run cow FNV_WastelandNV 20 4
+# 1. From three cells east, high over the road, where the gate is its distant version.
+run cow FNV_WastelandNV 26 4
 ready 120
 settle 4
 run fw {FalloutNV.esm:0FFC88} 1
 run fov 30 30
-run player.setpos x 84500
-run player.setpos y 19254
-run player.setpos z 10000
-run player.setangle x 16
-run player.setangle z 90
+run player.setpos x 107000
+run player.setpos y 20073
+run player.setpos z 10500
+run player.setangle x 22
+run player.setangle z 265
 wait 5
 shot vnv_gate_far
 
-# 2. The same direction from close by, where it is the full mesh.
-run cow FNV_WastelandNV 23 4
-ready 120
-settle 4
-run fw {FalloutNV.esm:0FFC88} 1
-run fov 75 75
-run player.setpos x 94300
-run player.setpos y 19254
-run player.setpos z 7800
-run player.setangle x 26
-run player.setangle z 90
-wait 5
-shot vnv_gate_near
-
-# 3. From the east, the old spot in front of the gate.
+# 2. The same direction from close by, where it is the full mesh, with the old spot on the road in front of it.
 run cow FNV_WastelandNV 24 4
 ready 120
 settle 4
 run fw {FalloutNV.esm:0FFC88} 1
+run fov 75 75
 run player.setpos x 102300
 run player.setpos y 20073
 run player.setpos z 7800
 run player.setangle x 26
 run player.setangle z 270
 wait 5
-shot vnv_gate_old_spot
+shot vnv_gate_near
 check expect {FalloutNV.esm:144EE4}.GetPos X < 98000 | issue 365 control: the gate stands where Goodies puts it
 check expect {FalloutNV.esm:144EE4}.GetPos X > 97000 | issue 365 control: and not further west
 

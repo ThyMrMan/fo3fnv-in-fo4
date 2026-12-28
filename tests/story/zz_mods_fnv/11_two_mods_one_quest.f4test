@@ -4,6 +4,7 @@
 #   VFSSimonREF (1185D4): while Simon has frisked the player (SimonSearched 1) that pass is skipped.
 # With a link empty the script stops at an error: 96 to 133 of them in a run before the fix, and Lily gets nothing.
 # Simon's search is switched on and off by his own trigger at the Strip gate (1715B6), activated for him.
+# The add-ons' start boxes come up about then and stop the clock, so they get time to pass before the last check.
 # Controls: Lily's round is taken from her while Simon's switch is on, and must stay gone until it is off again.
 case vnv_two_mods_one_quest
 run coc FNV_GSDocMitchellHouse
@@ -27,6 +28,7 @@ check expect {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:
 wait 25
 check expect {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} == 0 | issue 259 the quest reads Simon's search and waits
 run {FalloutNV.esm:1715B6}.activate {FalloutNV.esm:1185D4}
+settle 40
 check until 60 {FalloutNV.esm:13D830}.GetItemCount {YUP - Base Game + All DLC.esm:000615A8} >= 1 | issue 259 the search over, the quest gives her one again
 check errors 5 FALLOUTNV_VNPCFollowersQuestSCRIPT | issue 259 the follower quest raises no errors
 report
