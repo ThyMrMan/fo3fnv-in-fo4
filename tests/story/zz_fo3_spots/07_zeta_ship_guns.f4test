@@ -1,6 +1,7 @@
 # Issue #341 (docs/fork/fo4_weapon_routes_plan.md#creature-gear): Mothership Zeta's bridge fires the ship's guns from
 # a marker below the bridge (FireWeapon), and the enemy ship fires back. The guns were never built, so nothing was
-# fired. The bridge fight is started at its stage 52, past the talking.
+# fired. The bridge fight is started at its stage 52, past the talking. The script flies the enemy ship and the aim
+# marker in with a 66 s move before that, so the case plays both: without it no ship was in the windows (2026-12-28).
 # Judge by eye: a beam to the enemy ship in the `player_1` or `player_2` pictures, one from it in some `enemy` ones.
 # The ship loses health on its own timer whether or not a beam shows, so nothing here can be checked by a number.
 
@@ -24,8 +25,12 @@ wait 2
 ready 120
 settle 20
 check until 10 GetQuestRunning FNV_DLC05BridgeLD == 1 | issue 341 control: the bridge quest runs
-run setstage FNV_DLC05BridgeLD 52
 run {Zeta.esm:00ABFC}.enable
+wait 3
+run {Zeta.esm:00ABFC}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
+run {Zeta.esm:00BCF6}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
+wait 70
+run setstage FNV_DLC05BridgeLD 52
 check until 10 GetStage FNV_DLC05BridgeLD == 52 | issue 341 control: the ship fight is on
 check until 15 {Zeta.esm:00ABFC}.GetDisabled == 0 | issue 341 control: the enemy ship is there
 run tm
