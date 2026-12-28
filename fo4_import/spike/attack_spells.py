@@ -21,6 +21,7 @@ Each effect of the spell:
   (lowered, then recovered) when FNV's recovers, copied onto any other actor
   value;
 - a script effect is script_effects', delivered as the spell is;
+- a paralysis on the actor hit is vanilla ParalyzeEffect;
 - any other, and an effect of the other range, is left out, counted; a spell
   with none is not written.
 
@@ -34,7 +35,7 @@ from fo4_import.base.writer import pack_fo4_record
 from record_convert.base.writer import pack_subrecord
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
-from fo4_import.spike.consumable_effects import AV_AT, effect_pair
+from fo4_import.spike.consumable_effects import AV_AT, PARALYZE, effect_pair
 from fo4_import.spike.perks import ATTACK_TEMPLATES, DETRIMENTAL, RECOVER, pack_spell
 from fo4_import.spike.script_effects import DELIVERY, FIRE_AND_FORGET
 from record_convert.base.plugin_reader import first_sub
@@ -157,6 +158,8 @@ class AttackSpells:
         if not victim and (spell.get(f'{key}.Type') == SELF) != on_self:
             return None
         scripted = self.builder.scripts.effects.effect(edid, FIRE_AND_FORGET, DELIVERY[SELF if on_self else 'Touch'])
+        if not scripted and not on_self and perks.effects.paralyzes(edid):
+            return PARALYZE
         flags = int(perks.fnv_effects.get(edid, {}).get('DATA.Flags', 0) or 0)
         av = int(spell.get(f'{key}.ActorValue', -1) or -1)
         name = C.fnv_av_name(av) if 0 <= av < len(C.FNV_AV_NAMES) else ''

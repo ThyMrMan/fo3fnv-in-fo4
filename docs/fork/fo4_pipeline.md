@@ -6233,6 +6233,24 @@ each limb by 100).
   - Not routed: the family stand-ins (`script_effects.FAMILY_STAND_INS`),
     since a vanilla effect is shared by every source and a `HasMagicEffect`
     on it would match them all.
+- <a id="paralysis"></a>**Paralysis (not built,
+  [#557](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/557)).** FNV's
+  Paralysis archetype (24) had no route, so its effects were left out. It is
+  now Fallout4.esm's `ParalyzeEffect` (0x18526E: by touch; not on an actor in
+  power armor or immune to paralysis): as it is on the actor an attack spell,
+  an explosion or a weapon hits (`attack_spells`), and as a copy cast on self
+  (`FNV_ParalyzeSelf`) in a spell a script casts or a critical hit applies,
+  whose other effects are self effects.
+  - Census: 6 effects, 8 spells and one enchantment in the two games and their
+    DLC. Now carried: Miss Fortune's 9 s (its script), the Compliance
+    Regulator's 10 s and the Revelation's 9 s (critical hits), Zeta's cryo
+    grenades and traps (3 s) and the cryo lab's aliens (15 s). No reference:
+    `DLC05CryoParalyze`, `NVDLC03AntennaClubParalysisAE`. Paralyzing Palm is
+    FO4's own perk effect, as before.
+  - An actor's own spell list never takes one (`perks.ability`; Ranger
+    Stella lists Paralyzing Palm): cast on self, it would fell its owner.
+  - The Revelation's test that spares the player is dropped, as every test
+    this path cannot write is.
 - Drift ([drift](fo4_drift.md#recorded)): addiction
   (FNV's `UMON` usage monitor and withdrawal spells), weapon poisons,
   Damage Threshold, critical chance, Rebound's AP regeneration, Cateye, and

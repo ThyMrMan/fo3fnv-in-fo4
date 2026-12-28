@@ -257,11 +257,12 @@ class Perks:
     def ability(self, fnv: int) -> 'int | None':
         """The FO4 ability of FNV spell `fnv` (an actor's), written with the perks (its conditions need their
         form map); a script-effect ability (the glowing one's glow) is ScriptEffects'; None, counted, when no
-        effect has an FO4 counterpart."""
-        spell = self.spells.get(fnv)
-        if spell is None or not any(self.constant_target(spell, f'Effect[{j}]')
-                                    for j in range(int(spell.get('EffectCount', 0) or 0))):
-            scripted = spell and self.builder.scripts.effects.spell(spell['EditorID'])
+        effect has an FO4 counterpart or one paralyzes (it would be cast on the actor)."""
+        spell = self.spells.get(fnv) or {}
+        keys = [f'Effect[{j}]' for j in range(int(spell.get('EffectCount', 0) or 0))]
+        if not any(self.constant_target(spell, key) for key in keys):
+            held = spell and not any(self.effects.paralyzes(spell[f'{key}.EFID']) for key in keys)
+            scripted = self.builder.scripts.effects.spell(spell['EditorID']) if held else None
             self.builder.counts['actor ability left out' if not scripted else 'actor ability (script effect)'] += 1
             return scripted or None
         self.pending.add(fnv)

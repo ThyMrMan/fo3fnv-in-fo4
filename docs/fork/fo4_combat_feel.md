@@ -197,6 +197,12 @@ After the play test:
       - FO4's own values: 2.1 (nine fights);
       - both carried: 5 and 4 (two fights);
       - TTW: 2, 2 and 0.
+  - <a id="search-barks"></a>a searching enemy's lines (in code, not built,
+    [#508](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/508)):
+    `fCombatDetectionDialogueIdleMinElapsedTime` 10 → 5 and `MaxElapsedTime`
+    25 → 15. Read through the same kind of table as the attack barks: the
+    Alert Idle and Lost Idle rows (0x2f37b70, 0x2f37ba8) hold pointers to both,
+    checked in the exe. It reaches Fallout 4's own actors too.
   - <a id="attack-barks"></a>attack barks (D71, in code, not built):
     `fCombatDialogueAttackMinElapsedTime` 5 and `MaxElapsedTime` 5 → 30.
     - **The rule, the same in all three exes:** starting an attack asks for an

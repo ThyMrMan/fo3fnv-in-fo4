@@ -26,7 +26,7 @@ def _spells(scripted: dict = None) -> AS.AttackSpells:
         fnv_effects=EFFECTS, helper_index=0,
         vanilla={AS.LOWERS: (0x100, {b'DATA': bytes(data[:0x44]) + HEALTH.to_bytes(4, 'little') + bytes(0x18)}),
                  AS.RECOVERS: (0x200, {b'DATA': bytes(data[:0x44]) + AGILITY.to_bytes(4, 'little') + bytes(0x18)})},
-        effects=SimpleNamespace(copy=lambda template, av, *_: copies.append((template, av)) or 0x300 + len(copies)))
+        effects=SimpleNamespace(paralyzes=lambda edid: edid == 'DLC05Paralysis', copy=lambda template, av, *_: copies.append((template, av)) or 0x300 + len(copies)))
     spells = AS.AttackSpells.__new__(AS.AttackSpells)
     spells.builder = SimpleNamespace(perks=perks, counts=Counter(), scripts=SimpleNamespace(
         effects=SimpleNamespace(effect=lambda edid, cast, delivery: (scripted or {}).get(edid))))
@@ -52,6 +52,13 @@ def test_a_script_effect_is_script_effects_in_fnvs_range():
     own = {'e.EFID': 'DeathclawKnockdownEffect', 'e.ActorValue': '-1', 'e.Type': 'Self'}
     assert spells._effect(touch, 'e', False) == 0x400 and spells._effect(own, 'e', True) == 0x500
     assert spells._effect(touch, 'e', True) is None
+
+
+def test_a_paralysis_on_the_actor_hit_is_vanillas_by_touch():
+    """Zeta's cryo grenade: ParalyzeEffect on the victim, none on the attacker."""
+    cryo = {'e.EFID': 'DLC05Paralysis', 'e.ActorValue': '47', 'e.Type': 'Touch'}
+    assert _spells()._effect(cryo, 'e', False, True) == AS.PARALYZE
+    assert _spells()._effect({**cryo, 'e.Type': 'Self'}, 'e', True) is None
 
 
 def test_each_effect_carries_its_conditions_and_one_whose_conditions_fail_is_left_out():

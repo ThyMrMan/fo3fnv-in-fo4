@@ -226,6 +226,15 @@ def test_the_source_games_gap_between_attack_barks_is_carried():
     assert 'fCombatSpeakAttackChance' not in out
 
 
+def test_the_source_games_gap_between_a_searching_enemys_lines_is_carried():
+    """FO3's and FNV's 5-15 s replaces Fallout4.esm's 10-25 s.
+    See: docs/fork/fo4_combat_feel.md#search-barks
+    """
+    gap = {'fCombatDetectionDialogueIdleMinElapsedTime': 5.0, 'fCombatDetectionDialogueIdleMaxElapsedTime': 15.0}
+    out = F.fo4_settings(gap)
+    assert {name: out[name] for name in gap} == gap
+
+
 def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
     """The 22 live settings for hit barks, social chatter, coupled death force/impulse, auto-aim and combat music
     carry the source game's values; dead and incompatible settings stay out."""
