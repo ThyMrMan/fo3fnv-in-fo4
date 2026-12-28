@@ -543,6 +543,25 @@ def test_a_child_world_sharing_its_parents_ground_names_its_parent():
     assert b'ICON' not in out and b'MNAM' not in out and out[b'NAMA'] == b'x'
 
 
+def _child(flags: int, built: tuple, in_masters, monkeypatch) -> dict:
+    """A child of world 0xDA726 with PNAM `flags`, parented from the Commonwealth's map; `built` here, or in a master."""
+    monkeypatch.setattr(EX, 'export_records', lambda _dir, _sig: [{'FormID': '000DA726'}])
+    monkeypatch.setattr(EX, '_world_map', lambda *_: {b'ICON': b'mojave\0', b'MNAM': struct.pack('<ii4h', 0, 0, -39, 39, 29, -29)})
+    world = SimpleNamespace(world={'WNAM.Parent': '000DA726', 'PNAM.Flags': str(flags)}, export_dir=None)
+    builder = SimpleNamespace(built_worlds=frozenset(built), in_masters=in_masters, data_dir=None,
+                              fnv_id=lambda fid: 0x02000000 | int(fid, 16))
+    return EX.Exterior._parented(world, builder, {b'ICON': b'commonwealth\0', b'MNAM': bytes(16)})
+
+
+def test_a_child_whose_parent_a_master_built_has_the_parents_map(monkeypatch):
+    """A mod's Strip shows the Mojave's map as the game's does, and a child sharing land stays linked."""
+    held = frozenset({0x020DA726})
+    assert _child(4, (), held, monkeypatch) == _child(4, (0xDA726,), None, monkeypatch)
+    assert _child(4, (), held, monkeypatch)[b'ICON'] == b'mojave\0'
+    assert b'WNAM' in _child(3, (), held, monkeypatch)
+    assert _child(4, (), None, monkeypatch)[b'ICON'] == b'commonwealth\0'
+
+
 def test_a_child_map_moves_the_parents_map_bounds_by_the_map_offset():
     """Offset (-16400, 90000), scale 1: the bounds move 4 cells east, 22 south."""
     world = {'ONAM.Scale': '1.0', 'ONAM.CellXOffset': '-16400.0', 'ONAM.CellYOffset': '90000.0'}

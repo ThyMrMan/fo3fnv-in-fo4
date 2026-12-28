@@ -12269,6 +12269,12 @@ cells (`child_map`). This uses FO4's map transform (`0x574500`): parent =
 NAM0 and NAM9 (FNV's authored values); each map edge goes through the
 inverse. FO4's ONAM stays the Commonwealth's identity.
 
+*A mod's child world (not played).* The parent counts as built when this
+run or one of the plugin's masters built it. Before, only this run counted,
+so a mod adding anything to the Strip, whose parent only FalloutNV.esm
+holds, put the Commonwealth's map and bounds back. Three overrides in the
+built mods had it: Goodies' two Divide worlds and YUPDate's Freeside North.
+
 *Map size (2026-11-09, not played).* The play-test showed the map too
 small, with icons too large and the bottom still cut off. FNV's image is
 1,024 pixels a side; the Commonwealth's `WorldMap_d.dds` is 2,048. The
