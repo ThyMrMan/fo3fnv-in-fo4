@@ -295,7 +295,7 @@ is all JIP LN's does in FNV (0x60CAF0). The earlier `FailQuest` failed every
 objective and stopped the quest without marking it failed, so the quest did not
 read as completed or failed afterwards. Not yet played.
 
-**As a condition (#ISSUE, not played).** The extenders' `GetQuestFailed` (index
+**As a condition (#604, not played).** The extenders' `GetQuestFailed` (index
 8549) also gates lines, packages, objective targets and message buttons. No
 Fallout 4 condition reads the failed flag, so each such line was left out. The
 census: The Long 15 asks 237 times about 29 quests (219 lines, 7 packages, 9
