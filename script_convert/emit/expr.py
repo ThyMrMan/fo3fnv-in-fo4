@@ -354,7 +354,7 @@ _SELF_SPELLINGS = frozenset(SELF_NAMES) | {'this'}
 
 
 def _self_cast(conv, a, b, node, extends):
-    """`Self == <Actor- or script-typed thing>` in an ObjectReference script.
+    """`Self == <Actor- or script-typed thing>`; an effect script's Self is its target.
 
     `Self` is the script's own type, and Papyrus refuses to compare it with an
     Actor or with a DIFFERENT script class.  TES4 had one reference type and
@@ -377,7 +377,8 @@ def _self_cast(conv, a, b, node, extends):
     if otype != 'Actor' and not (isinstance(b, N.Member)
                                  and is_generated_script_type(otype)):
         return None
-    return self_as_actor(), emit(conv, b, extends)
+    own = conv._self_reference(extends)
+    return self_as_actor() if own == 'Self' else own, emit(conv, b, extends)
 
 
 def _bool_as_int(conv, a, b, node, extends):

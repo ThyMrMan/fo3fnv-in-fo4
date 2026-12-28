@@ -155,3 +155,24 @@ def test_a_ref_set_on_every_run_is_not_guarded(monkeypatch, tmp_path):
     """A ref some block sets outside any If keeps its calls as they are."""
     source = MAYBE_SET.replace('  if n >= 1\n', '  set actor1 to GetSelf\n  if n >= 1\n')
     assert 'If actor1' not in lines(converted(monkeypatch, graph(tmp_path), source))
+
+
+QUEST_VARIABLE_TEST = ('scn T\nref mySelf\nbegin %s\n  if mySelf == Q.victim\n    set Q.victim to mySelf\n'
+                       '  endif\nend\n')
+
+
+@pytest.mark.parametrize('block, extends, own', [
+    ('ScriptEffectStart', 'ActiveMagicEffect', 'akTarget'), ('OnLoad', 'ObjectReference', '((Self as ObjectReference) as Actor)')])
+def test_self_compared_with_a_quests_actor(monkeypatch, tmp_path, block, extends, own):
+    """An effect script compares its target, any other script its own reference.
+
+    See: docs/commentary/script_convert.md#self-compared-to-a-script-typed-ref
+    """
+    export_file(tmp_path, 'SCPT', [['FormID=00000800', 'EditorID=T', 'SCHR.Type=0'],
+                                   ['FormID=00000801', 'EditorID=QScript', 'SCHR.Type=1', 'SCTX=scn QScript\\r\\nref victim']])
+    export_file(tmp_path, 'QUST', [['FormID=00000802', 'EditorID=Q', 'SCRI=00000801']])
+    xref = CrossRefGraph()
+    xref.load_from_export(str(tmp_path), workers=1)
+    monkeypatch.setenv(target.TARGET_ENV, target.FALLOUT4)
+    out = ScriptConverter(xref).convert_standalone('T', QUEST_VARIABLE_TEST % block, extends, 'T')
+    assert f'If {own} == Q.victim' in lines(out)
