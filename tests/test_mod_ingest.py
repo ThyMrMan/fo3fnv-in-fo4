@@ -18,6 +18,7 @@ from asset_convert.sources import archive
 from asset_convert.sources import bsa_extract
 from asset_convert.sources import mod_ingest
 from asset_convert.sources import source_registry
+from core import plugin_masters
 from fo3fnv_export import mods
 
 
@@ -749,3 +750,56 @@ def test_two_mods_of_one_name_keep_their_own_files(tmp_path):
     names = [source_registry.asset_root(exp, plugin) for plugin in ('Goodies.esp', 'Goodies.esm')]
     assert [root.name for root in names] == ['Goodies', 'Goodies (Goodies.esm)']
     assert [(root / 'meshes/a.nif').read_bytes() for root in names] == [b'NV', b'FO3']
+
+
+# ---------------------------------------------------------------------------
+#  Mods with only script files
+# ---------------------------------------------------------------------------
+
+def _script_mod(root, name, text):
+    """A mod folder `root/name` holding one ScriptRunner file."""
+    return _folder(root / name, {'NVSE/Plugins/Scripts/gr_Start.txt': text.encode()})
+
+
+def _exported(export, plugin, *editor_ids):
+    """An export of `plugin` with records named `editor_ids`."""
+    (export / plugin).mkdir(parents=True)
+    (export / plugin / 'NPC_.txt').write_text(''.join(f'EditorID={e}\n' for e in editor_ids))
+
+
+def test_a_mod_of_only_scripts_gets_a_plugin(tmp_path):
+    """It masters the game and the DLC its code names (not its comments, its strings or a one-letter EditorID)."""
+    export = tmp_path / 'export'
+    _exported(export, 'FalloutNV.esm', 'Player', 'Shared')
+    _exported(export, 'OldWorldBlues.esm', 'NVDLC03Doctor', 'z', 'Shared')
+    _exported(export, 'DeadMoney.esm', 'NVDLC01Dean')
+    text = 'set z to Shared\nNVDLC03Doctor.Kill ; NVDLC01Dean\nprint "NVDLC01Dean"\n'
+    mod = _script_mod(tmp_path, 'Unique Doctors', text)
+    assert list(mod_ingest.ingest(mod, export, log=lambda *_: None)) == ['Unique Doctors.esp']
+    binary = source_registry.plugin_binary(export, 'Unique Doctors.esp')
+    assert plugin_masters.get_masters_from_binary(str(binary)) == ['FalloutNV.esm', 'OldWorldBlues.esm']
+    assert source_registry.record_dir(export, 'Unique Doctors.esp') == export / 'Unique Doctors'
+    assert (export / 'Unique Doctors' / 'misc' / 'nvse' / 'plugins' / 'scripts').is_dir()
+    assert mod_ingest.ingest(mod, export, log=lambda *_: None) == {'Unique Doctors.esp': {'cached': True}}
+    assert not mod_ingest.reingest('Unique Doctors.esp', export, log=lambda *_: None, force=True)['Unique Doctors.esp']['cached']
+
+
+def test_a_mod_of_only_scripts_loses_its_old_entry_without_a_plugin(tmp_path):
+    """Imported as assets only by an earlier version, it is listed once, under its plugin."""
+    export = tmp_path / 'export'
+    mod = _script_mod(tmp_path, 'Doctors', 'Player.Kill')
+    source_registry.put(export, 'Doctors', {'plugin': '', 'group_label': 'Doctors', 'group_plugins': []})
+    mod_ingest.ingest(mod, export, log=lambda *_: None)
+    assert [row[2] for row in source_registry.groups(export)] == [['Doctors.esp']]
+
+
+def test_a_script_mod_does_not_take_the_folder_of_a_mod_with_its_name(tmp_path):
+    """An add-on of only scripts named as an imported mod with a plugin is told apart; importing it again is not."""
+    export = tmp_path / 'export'
+    main = _folder(tmp_path / 'a' / 'Goodies', {'Goodies.esp': _tes4_plugin_bytes()})
+    mod_ingest.ingest(main, export, log=lambda *_: None)
+    man = mod_ingest.inspect(_script_mod(tmp_path / 'b', 'Goodies', 'Player.Kill'))
+    assert mod_ingest.own_label(man, export) == 'Goodies (scripts)'
+    lone = mod_ingest.inspect(_script_mod(tmp_path, 'Lone', 'Player.Kill'))
+    mod_ingest.ingest(lone.path, export, log=lambda *_: None)
+    assert mod_ingest.own_label(mod_ingest.inspect(lone.path), export) == 'Lone'

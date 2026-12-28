@@ -16,7 +16,7 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 
-from asset_convert.sources import source_registry
+from asset_convert.sources import mod_ingest, script_mods, source_registry
 from fo4_import.app import settings as S
 from fo4_import.base.install import masters_of
 from fo4_import.pipeline.build_steps import stamp_path
@@ -121,6 +121,20 @@ def mod_plugins(folder: Path) -> list:
         else []
     return sorted((p for root in roots for p in root.iterdir() if p.suffix.lower() in PLUGIN_SUFFIXES),
                   key=lambda p: p.name.lower())
+
+
+def convertible(folder: Path, master: str, export_root: Path) -> list:
+    """The names of the plugins mod folder `folder` converts as: those it holds, else the one the import makes for a
+    New Vegas mod of only script files (`master`: the chosen game's plugin); [] when it has neither."""
+    names = [p.name for p in mod_plugins(folder)]
+    if names or master != script_mods.GAME:
+        return names
+    try:
+        man = mod_ingest.inspect(folder)
+    except mod_ingest.IngestError:
+        return []
+    made = mod_ingest.labeled(man, mod_ingest.own_label(man, export_root)).script_plugin
+    return [made] if made else []
 
 
 def source_file(settings: dict, source: str, chosen: Target, export_root: Path) -> 'Path | None':

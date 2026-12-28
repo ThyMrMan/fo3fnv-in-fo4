@@ -112,6 +112,18 @@ def test_a_mod_folder_is_imported_then_exported(tmp_path, monkeypatch):
     assert ST.master_dirs(s, 'falloutnv') == [out, built]
 
 
+def test_a_mod_of_only_scripts_is_offered_as_the_plugin_its_import_makes(tmp_path):
+    """New Vegas only: its folder has no plugin, so the name is the mod's; a folder of readmes offers nothing."""
+    mod, other = tmp_path / 'Primm Karma', tmp_path / 'Notes'
+    (mod / 'NVSE' / 'Plugins' / 'Scripts').mkdir(parents=True)
+    (mod / 'NVSE' / 'Plugins' / 'Scripts' / 'gr_PrimmKarma.txt').write_text('RewardKarma 50')
+    other.mkdir()
+    (other / 'readme.txt').write_text('x')
+    assert addons.convertible(mod, 'FalloutNV.esm', tmp_path) == ['Primm Karma.esp']
+    assert addons.convertible(mod, 'Fallout3.esm', tmp_path) == []
+    assert addons.convertible(other, 'FalloutNV.esm', tmp_path) == []
+
+
 @pytest.fixture
 def round_of_mods(tmp_path, monkeypatch) -> dict:
     """The game built from `checkout/export` into `mods/Game`, its saved settings, and three mods exported there: A on

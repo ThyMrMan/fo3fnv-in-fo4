@@ -296,7 +296,8 @@ builds on the test machine. `settings.pack_entries` reads and checks the list.
 The Convert screen's **What to convert** box picks the game, a DLC or pack
 found in its Data folder (a plugin whose header lists the game's master), or
 a mod folder the user adds (**Add a mod folder...**; a mod with several
-plugins asks which). The choice is saved per source game (`addons`:
+plugins asks which; a New Vegas mod of only script files is listed under
+[the plugin its import makes](../commentary/asset_convert_mod_ingest.md#script-mods)). The choice is saved per source game (`addons`:
 plugin, mod folder, output folder; `target`) by `fo4_import/app/addons.py`
 and `target_box.py`.
 
