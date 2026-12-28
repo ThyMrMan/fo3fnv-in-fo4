@@ -80,6 +80,29 @@ def test_a_short_name_converts_as_its_full_one(fallout4):
     assert short == full and not any(';NE:' in line or ';TODO' in line for line in short)
 
 
+@pytest.mark.parametrize(('short', 'full'), [
+    ('set i to r.GetObjectType', 'set i to r.GetType'), ('set i to GetObjectType r', 'set i to GetType r'),
+    ('set i to r.IsPA', 'set i to r.IsPowerArmor'), ('set i to GetClipSize r', 'set i to GetWeaponClipRounds r'),
+    ('set i to GetNumProj r', 'set i to GetWeaponNumProjectiles r'), ('SetNumProj 3 r', 'SetWeaponNumProjectiles 3 r'),
+    ('set f to GetFireRate r', 'set f to GetWeaponFireRate r'), ('set i to r.GetValue', 'set i to r.GetItemValue'),
+    ('set i to GetIsAutomatic r', 'set i to GetWeaponIsAutomatic r')])
+def test_item_and_weapon_short_names_convert(fallout4, short, full):
+    """A form or weapon command's second name gives what the first one does."""
+    got, want = (_body(f'  {line}\n', 'ref r\nint i\nfloat f\n') for line in (short, full))
+    assert got == want and not any(';NE:' in line or ';TODO' in line for line in got)
+
+
+@pytest.mark.parametrize(('line', 'want'), [
+    ('set r to rObj.GetContainer', '(rObj as ObjectReference).GetContainer()'),
+    ('set f to rObj.GetSize', '(rObj as ObjectReference).GetScale()'),
+    ('rObj.OpenDoor', '(rObj as ObjectReference).SetOpen(true)')])
+def test_a_references_command_casts_a_plain_form(fallout4, line, want):
+    """A `rObj` that is a Form parameter is cast for a function only references have."""
+    src = f'scn MyUDF\nref r\nfloat f\nref rObj\nbegin Function {{rObj}}\n  set f to rObj.GetObjectType\n  {line}\nend\n'
+    got = ScriptConverter(CrossRefGraph()).convert_standalone("MyUDF", src, "Quest", "MyUDF")
+    assert want in got, got
+
+
 def test_the_games_own_second_names_convert(fallout4):
     """GetLineOfSight is GetLOS, and GetAR is GetActionRef."""
     got = _body('  if player.GetLineOfSight r == 0\n    set r to GetAR\n  endif\n', 'ref r\n')

@@ -119,6 +119,21 @@ SHORT_NAMES = {
     'inttohex': 'NumToHex', 'removenthlevitem': 'LListRemoveNthForm', 'setammo': 'SetWeaponAmmo',
     'setbaseitemvalue': 'SetValue', 'setkey': 'SetOpenKey', 'setleveledlistflags': 'LListSetFlags',
     'setobjecthealth': 'SetHealth', 'setprojectile': 'SetWeaponProjectile', 'sgv': 'SetGlobalValue',
+    'getobjecttype': 'GetType', 'getvalue': 'GetItemValue', 'getenchantment': 'GetObjectEffect',
+    'ggtm': 'GetGlobalTimeMultiplier', 'pinto_cat': 'Ar_Cat', 'ispa': 'IsPowerArmor', 'getbasehealth': 'GetHealth',
+    'getebm': 'GetEquipmentBipedMask', 'setebm': 'SetEquipmentBipedMask',
+    'getarmorarmorrating': 'GetArmorAR', 'setarmorarmorrating': 'SetArmorAR',
+    'getarmordamagethreshold': 'GetArmorDT', 'setarmordamagethreshold': 'SetArmorDT',
+    'getweaptype': 'GetWeaponType', 'getweapproj': 'GetWeaponProjectile', 'getammo': 'GetWeaponAmmo',
+    'setdamage': 'SetAttackDamage', 'getanimreloadtime': 'GetWeaponAnimReloadTime',
+    'getfiredelaymin': 'GetWeaponFireDelayMin', 'getfiredelaymax': 'GetWeaponFireDelayMax',
+    'getrumbleleft': 'GetWeaponRumbleLeftMotor', 'getrumbleright': 'GetWeaponRumbleRightMotor',
+    'getrumbleduration': 'GetWeaponRumbleDuration', 'getrumblewavelen': 'GetWeaponRumbleWavelength',
+    **{f'{verb}{short}'.lower(): f'{verb}Weapon{full}' for verb in ('Get', 'Set') for short, full in (
+        ('AP', 'ActionPoints'), ('AnimAttackMult', 'AnimAttackMult'), ('AnimMult', 'AnimMult'),
+        ('ClipSize', 'ClipRounds'), ('CritPerc', 'CritChance'), ('FireRate', 'FireRate'),
+        ('IsAutomatic', 'IsAutomatic'), ('MaxRange', 'MaxRange'), ('MinRange', 'MinRange'),
+        ('NumProj', 'NumProjectiles'), ('Reach', 'Reach'))},
 }
 
 

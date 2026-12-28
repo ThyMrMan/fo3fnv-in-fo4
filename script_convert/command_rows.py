@@ -253,14 +253,14 @@ COMMAND_ROWS = {
     'sca': Cmd('{ref}.StopCombatAlarm()', ACTOR),
     'stopcombatalarmonactor': Cmd('{ref}.StopCombatAlarm()', ACTOR, flags='zero_arg'),
     #: ClearOwnership
-    'clearownership': Cmd('{ref}.SetActorOwner(Game.GetPlayer().GetActorBase())', SELF, flags='zero_arg'),
+    'clearownership': Cmd('{ref}.SetActorOwner(Game.GetPlayer().GetActorBase())', OBJREF, flags='zero_arg'),
     #: Reset → ref.Reset()
     'reset': Cmd('{ref}.Reset()', AV, flags='branch_only objref_self'),
     #: DeleteFullActorCopy
     'deletefullactorcopy': Cmd('{ref}.Delete()', AV, flags='branch_only'),
-    'opendoor': Cmd('{ref}.SetOpen(true)', SELF),
-    'closedoor': Cmd('{ref}.SetOpen(false)', SELF),
-    'getsize': Cmd('{ref}.GetScale()', SELF),
+    'opendoor': Cmd('{ref}.SetOpen(true)', OBJREF),
+    'closedoor': Cmd('{ref}.SetOpen(false)', OBJREF),
+    'getsize': Cmd('{ref}.GetScale()', OBJREF),
     #: ResetHealth: TES4 ResetHealth -> RestoreActorValue("Health", 9999)
     'resethealth': Cmd('{ref}.RestoreActorValue("Health", 9999)', AV, flags='actor_only branch_only'),
     #: Skyrim takes no args, so the TES4 package argument is dropped.
@@ -283,7 +283,7 @@ COMMAND_ROWS = {
     #: IsInInterior: ref.IsInInterior -> ref.GetParentCell().IsInterior()
     'isininterior': Cmd('{ref}.GetParentCell().IsInterior()', AV, flags='bare_bool cmp_bool objref_self'),
     #: GetContainer: item.GetContainer -> item.GetContainer()
-    'getcontainer': Cmd('{ref}.GetContainer()', SELF),
+    'getcontainer': Cmd('{ref}.GetContainer()', OBJREF),
     #: Crime/fame/infamy writes: argument 0 cast to what the setter declares.
     'setcrimegold': Cmd(f'TES4Polyfill.SetCrimeGold({CRIME_FACTION}, {{i0}})', self_type=CRIME_REALMS, flags='actor_only'),
     'modcrimegold': Cmd(f'{CRIME_FACTION}.ModCrimeGold({{c0}}, false)', self_type=CRIME_REALMS, flags='actor_only'),
@@ -374,8 +374,6 @@ COMMAND_ROWS = {
     'getitems': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'getmousecontrol': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'getnumericinisetting': Cmd(note='GetNumericINISetting has no Papyrus equivalent (read as 0)'),
-    #: Bare literal. See: docs/commentary/script_convert.md#reads-skyrim-cannot-answer
-    'getobjecttype': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     #: The engine tracks no "last ridden" horse, and SKSE adds none.
     'getplayerhaslastriddenhorse': Cmd(note='{f} has no Skyrim equivalent', flags='bare_bool zero_arg'),
     'getrestrained': Cmd(note='GetRestrained', flags='zero_arg'),
