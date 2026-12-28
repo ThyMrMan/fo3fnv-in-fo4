@@ -2695,6 +2695,12 @@ on them. `spike/locations.py` builds them from what FNV authored:
   centre, else the root. An interior takes the location of the exterior
   door leading into it (doors by FormID, nearest first), passed on through
   interior doors, as `interiors.reached` walks them.
+- <a id="master-locations"></a>**A master's interiors** (`with_masters`, not
+  played). A mod's build knows only the worldspaces the mod touches, so an
+  interior of another one found no door and its override dropped the
+  master's XLCN: about 300 of the 1,399 interior overrides in the 64 built
+  plugins, 16 of Old World Blues' 16. The override now keeps the master's
+  location, and a new room behind it takes the same.
 - **Fields.** Vanilla's commonest layout: EDID, FULL, PNAM parent, MNAM
   marker, RNAM, ANAM 1.0 (393 vanilla locations; keywords left out until a
   quest needs one). The CK-computed reference lists (LCPR, LCUN, LCEC …)
