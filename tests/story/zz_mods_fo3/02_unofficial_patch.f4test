@@ -1,0 +1,90 @@
+# Updated Unofficial Fallout 3 Patch (Unofficial Fallout 3 Patch.esm), the largest Fallout 3 mod built: 60,274 records.
+# Issue #485: it adds quests whose EditorIDs (MS03, MS08, MS11, DLC01Quest02) the game's own already have, so the game's
+# own must still answer to those names.
+# Its handler script (UUF3PGenericHandlerQuest) counts a start, then locks Craterside Supply from 20 to 8 o'clock. It
+# also warns when it doesn't find FOSE or Command Extender. The build stands in for FOSE only, so its second box is to
+# be expected: the `unmet` line says whether it came, and `settle` accepts it.
+case mod_uf3p
+load f3nvtest_cg04_exit_male
+unmet box 40 requires Command Extender | Unofficial Patch: no missing-extender warning at the start
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+# 1. Its start-up quests and the game's own quests of the shared names.
+check until 30 GetQuestRunning FNV_UUF3PGenericHandlerQuest == 1 | Unofficial Patch handler quest runs
+check until 30 GetGlobalValue FNV_UUF3PGameLoaded == 1 | Unofficial Patch handler script counted the start (0 in the plugin)
+check until 30 GetQuestRunning FNV_EVPBumps == 1 | Unofficial Patch daily quest runs
+check expect GetStageDone FNV_MS11 10 == 0 | issue 485 control: The Power of the Atom has not begun
+run setstage FNV_MS11 10
+check until 10 GetStageDone FNV_MS11 10 == 1 | issue 485 the name MS11 is still The Power of the Atom, which has a stage 10
+check expect GetStageDone FNV_MS03 10 == 0 | issue 485 control: the Wasteland Survival Guide has not begun
+run setstage FNV_MS03 10
+check until 10 GetStageDone FNV_MS03 10 == 1 | issue 485 the name MS03 is still the Wasteland Survival Guide
+# 2. Craterside Supply's opening hours, from a cell far away.
+run coc QASmoke
+wait 3
+ready 120
+run set timescale to 0
+run set gamehour to 12
+check until 60 {Fallout3.esm:003A1D}.GetLocked == 0 | Unofficial Patch control: Craterside Supply is open at noon
+run set gamehour to 21
+check until 60 {Fallout3.esm:003A1D}.GetLocked == 1 | Unofficial Patch locks Craterside Supply at 21:00
+check until 10 {Fallout3.esm:003A43}.GetLocked == 1 | Unofficial Patch locks its inner door too
+run set gamehour to 9
+check until 60 {Fallout3.esm:003A1D}.GetLocked == 0 | Unofficial Patch opens Craterside Supply at 9:00
+run set timescale to 30
+# 3. Cells it edits, one after another: each loads, with the player in it.
+run coc FNV_MegatonMoriartysSaloon
+wait 3
+check ready 120 | Unofficial Patch Moriarty's Saloon loads
+check until 10 player.GetInCell FNV_MegatonMoriartysSaloon == 1 | Unofficial Patch the player is in Moriarty's Saloon
+shot mod_uf3p_saloon
+run coc FNV_Tenpenny01
+wait 3
+check ready 120 | Unofficial Patch Tenpenny Tower loads
+check until 10 player.GetInCell FNV_Tenpenny01 == 1 | Unofficial Patch the player is in Tenpenny Tower
+run coc FNV_RCHangarDeckMid
+wait 3
+check ready 120 | Unofficial Patch Rivet City's midship deck loads
+check until 10 player.GetInCell FNV_RCHangarDeckMid == 1 | Unofficial Patch the player is in Rivet City
+run coc FNV_DunwichBuilding01
+wait 3
+check ready 120 | Unofficial Patch the Dunwich Building loads
+check until 10 player.GetInCell FNV_DunwichBuilding01 == 1 | Unofficial Patch the player is in the Dunwich Building
+# 4. Megaton outdoors: Lucas Simms is there and talks.
+run set gamehour to 12
+run player.moveto {Fallout3.esm:003B46} 0 -120 0
+wait 5
+ready 240
+settle 10
+check until 20 {Fallout3.esm:003B46}.HasLoaded3D == 1 | Unofficial Patch Lucas Simms stands in Megaton
+check look {Fallout3.esm:003B46} | the picture faces its subject
+wait 1
+shot mod_uf3p_megaton
+check talk 60 {Fallout3.esm:003B46} Lucas Simms | Unofficial Patch Lucas Simms talks
+check bye 30 | Unofficial Patch the talk ends
+check closed 30 DialogueMenu | Unofficial Patch the talk ends
+# 5. A gun whose record it changes (its sounds and critical hits), over a reload.
+run coc QASmoke
+wait 3
+ready 120
+run {Fallout3.esm:003B46}.moveto player 0 250 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.modav health 100000
+run player.additem {Fallout3.esm:004321} 1
+run player.additem {Fallout3.esm:004241} 200
+run player.equipitem {Fallout3.esm:004321}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:004321} == 1 | Unofficial Patch control: the 10mm submachine gun is in hand
+check shoot 5 {Fallout3.esm:003B46} {Fallout3.esm:004321} | Unofficial Patch the 10mm submachine gun hits
+check errors 5 "@plugin:Unofficial Fallout 3 Patch.esm" @extender | Unofficial Patch: no script errors
+report
+end

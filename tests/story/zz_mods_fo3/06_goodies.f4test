@@ -1,0 +1,59 @@
+# Goodies (Goodies.esm), which sits on Fallout 3, all five add-ons and the Unofficial Patch: a new drink, new effects on
+# the unique guns, and companion scripts that draw a gun when the player does.
+case mod_goodies
+load f3nvtest_cg04_exit_male
+settle 40
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 3
+ready 120
+# 1. Ice Cold Nuka-Cola Quantum: 30 action points and a bottle cap.
+run player.additem {Goodies.esm:07000EA8} 1
+check until 10 player.GetItemCount {Goodies.esm:07000EA8} == 1 | Goodies control: an Ice Cold Quantum is held
+unmet expect player.GetAV ActionPoints < -9999 | measured: action points before the drink
+run player.equipitem {Goodies.esm:07000EA8}
+check until 15 player.GetItemCount {Goodies.esm:07000EA8} == 0 | Goodies the Ice Cold Quantum is drunk
+wait 3
+unmet expect player.GetAV ActionPoints < -9999 | measured: action points after the drink (30 more expected)
+# 2. The Firelance, whose critical hit is one of the mod's own effects.
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 250 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.modav health 100000
+run player.additem {Fallout3.esm:0C80BA} 1
+run player.additem {Fallout3.esm:029364} 60
+run player.equipitem {Fallout3.esm:0C80BA}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:0C80BA} == 1 | Goodies control: the Firelance is in hand
+check shoot 3 {Fallout3.esm:003B46} {Fallout3.esm:0C80BA} | Goodies the Firelance hits
+wait 1
+shot mod_goodies_firelance
+# 3. JerichoSCRIPT: a hired Jericho takes his gun out when the player does, and puts it away.
+run coc QASmoke
+wait 3
+ready 120
+run cgf "TES4Polyfill.SetWeaponOut" player false
+check until 10 player.IsWeaponOut == 0 | Goodies control: the player's gun is away
+run {Fallout3.esm:003B5D}.moveto player 0 200 0
+wait 3
+run {Fallout3.esm:003B5D}.cf "Actor.SetPlayerTeammate" 1 0 0
+check until 10 {Fallout3.esm:003B5D}.IsWeaponOut == 0 | Goodies control: Jericho's gun is away
+run setpqv FNV_Followers JerichoHired 1
+run set TES4QVar_Followers_JerichoHired to 1
+run player.cf "Actor.DrawWeapon"
+check until 10 player.IsWeaponOut >= 1 | Goodies control: the player's gun is out
+check until 20 {Fallout3.esm:003B5D}.IsWeaponOut >= 1 | Goodies Jericho draws when the player does
+# 4. The dead Enclave soldier it adds to the wasteland, in the unique Tesla armor.
+check expect {Goodies.esm:07004C35}.GetDead == 1 | Goodies the Enclave soldier it adds is dead
+check errors 5 @plugin:Goodies.esm @extender | Goodies: no script errors
+report
+end

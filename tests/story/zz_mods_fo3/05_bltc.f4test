@@ -1,0 +1,59 @@
+# BLTC (BLTC.esp): new consumables whose effects run scripts, and dart guns that carry them. It needs the Unofficial
+# Patch. The case opens a pack of cigarettes, whose script fills the player's pocket, checks the timed effect of one,
+# and knocks Lucas Simms out with a sedative dart (its script BLTCAlzAtkScr) until he comes round.
+case mod_bltc
+load f3nvtest_cg04_exit_male
+settle 40
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check until 30 GetQuestRunning FNV_bltcODQuest == 1 | BLTC its quest runs
+# 1. A pack holds 20: using it is one smoked and 19 left over.
+run coc QASmoke
+wait 3
+ready 120
+run player.forceav charisma 5
+check until 10 player.GetAV Charisma == 5 | BLTC control: Charisma 5
+run player.additem {BLTC.esp:0200654D} 1
+check expect player.GetItemCount {BLTC.esp:020057F9} == 0 | BLTC control: no loose cigarettes held
+run player.equipitem {BLTC.esp:0200654D}
+check until 15 player.GetItemCount {BLTC.esp:0200654D} == 0 | BLTC the pack is used up
+check until 15 player.GetItemCount {BLTC.esp:020057F9} == 19 | BLTC the pack's script gives 19 cigarettes
+check until 10 player.GetAV Charisma == 6 | BLTC a smoke adds 1 Charisma
+check until 180 player.GetAV Charisma == 5 | BLTC it wears off after 120 seconds
+# 2. The sedative dart gun: 10 seconds out cold.
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 250 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.modav health 100000
+run player.additem {BLTC.esp:02055BAF} 1
+run player.additem {Fallout3.esm:02936E} 20
+run player.equipitem {BLTC.esp:02055BAF}
+wait 3
+check expect player.GetEquipped {BLTC.esp:02055BAF} == 1 | BLTC control: the dart gun is in hand
+check expect {Fallout3.esm:003B46}.GetUnconscious == 0 | BLTC control: Lucas is awake
+check look {Fallout3.esm:003B46} | the picture faces its subject
+wait 1
+shot mod_bltc_dart_gun
+check shoot 1 {Fallout3.esm:003B46} {BLTC.esp:02055BAF} | BLTC the dart hits Lucas
+check until 10 {Fallout3.esm:003B46}.GetUnconscious == 1 | BLTC the dart knocks Lucas out
+check until 60 {Fallout3.esm:003B46}.GetUnconscious == 0 | BLTC Lucas comes round
+check expect {Fallout3.esm:003B46}.GetDead == 0 | BLTC Lucas lives
+# 3. Megaton's clinic, where it posts a guard.
+run coc FNV_MegatonClinic
+wait 3
+check ready 120 | BLTC Megaton's clinic loads
+check until 20 {BLTC.esp:0205A4F9}.HasLoaded3D == 1 | BLTC the clinic guard is there
+check look {BLTC.esp:0205A4F9} | the picture faces its subject
+wait 1
+shot mod_bltc_clinic
+check errors 5 @plugin:BLTC.esp @extender | BLTC: no script errors
+report
+end

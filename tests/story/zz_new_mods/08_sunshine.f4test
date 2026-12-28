@@ -1,0 +1,60 @@
+# Sunshine On My Shoulders (Sunshine On My Shoulders.esm), the first weather mod built: it changes 20 of New Vegas'
+# weathers and their screen tints. Goodsprings is seen from the places, hours and weather of zz_look/01_fnv_light_water,
+# so its nv_light_goodsprings pictures without the mod are the ones to compare with.
+# Run with --size 1920x1080 and judge by eye: morning and noon warmer than without it.
+case mod_sunshine
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 12
+run fov 75 75
+run tcl
+run tm
+run cow FNV_WastelandNV -18 0
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+check until 15 GetCurrentWeatherPercent >= 1 | Sunshine control: the clear weather is fully in
+wait 6
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+run player.setangle z 20
+wait 4
+shot mod_sunshine_noon_a
+run player.setangle z 200
+wait 4
+shot mod_sunshine_noon_b
+run set gamehour to 6
+wait 6
+run player.setangle z 20
+wait 4
+shot mod_sunshine_sunrise_a
+run player.setangle z 200
+wait 4
+shot mod_sunshine_sunrise_b
+run set gamehour to 19
+wait 6
+run player.setangle z 20
+wait 4
+shot mod_sunshine_sunset_a
+run set gamehour to 0
+wait 6
+shot mod_sunshine_midnight_a
+# Its Strip weather, at night over Freeside.
+run set gamehour to 21
+run fw {FalloutNV.esm:161241} 1
+check until 15 GetCurrentWeatherPercent >= 1 | Sunshine control: the Strip's weather is fully in
+wait 6
+shot mod_sunshine_strip_weather
+run tm
+run tcl
+check errors 5 "@plugin:Sunshine On My Shoulders.esm" @extender | Sunshine: no script errors
+report
+end

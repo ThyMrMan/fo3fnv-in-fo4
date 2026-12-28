@@ -1,0 +1,63 @@
+# Butch Overhaul (DMButchOverhaul.esp): Butch can be hired in Vault 101 during Trouble on the Homefront, and hiring him
+# gives the player a perk. Its script edits read other quests and count deaths (issue #484).
+# The case starts that quest, meets Butch on the vault's lower level and hires him by the mod's own talk.
+case mod_butch_overhaul
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check until 30 GetQuestRunning FNV_DMButchOverhaul == 1 | Butch Overhaul its quest runs
+# 1. Butch in the vault, with Trouble on the Homefront under way.
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | Butch Overhaul control: Trouble on the Homefront runs
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run coc FNV_Vault101dMS16
+wait 5
+check ready 240 | Butch Overhaul the vault's lower level loads
+settle 5
+run player.moveto {Fallout3.esm:02A4E8} 0 -100 0
+wait 5
+check until 20 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | Butch Overhaul Butch is there
+check look {Fallout3.esm:02A4E8} | the picture faces its subject
+wait 1
+shot mod_butch
+# 2. Nothing of being hired holds yet.
+check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | Butch Overhaul control: he is not a companion yet
+check expect player.HasPerk {DMButchOverhaul.esp:01001386} == 0 | Butch Overhaul control: the player lacks his perk
+check expect {Fallout3.esm:02A4E8}.GetItemCount {Fallout3.esm:01A334} == 0 | Butch Overhaul control: he has no 10mm pistol
+unmet expect player.GetAV ActionPoints < -9999 | measured: action points before the perk
+# 3. The mod's talk, whose last answer hires him.
+check talk 60 {Fallout3.esm:02A4E8} Butch | Butch Overhaul Butch talks
+check choose 40 Can I ask you something? | Butch Overhaul the mod's topic is listed
+check hear 30 Butch 010022A7 | Butch Overhaul he answers it
+check choose 40 Remind me how exactly you feel about leaving 101 | Butch Overhaul the talk goes on
+check choose 60 Why not ditch the vault right now? | Butch Overhaul the talk goes on
+check choose 60 I'd definitely feel safer with someone I know | Butch Overhaul the last choice is listed
+check hear 30 Butch 01005E89 | Butch Overhaul he agrees
+check until 5 {Fallout3.esm:02A4E8}.IsTalking == 1 | Butch Overhaul his answer is being spoken
+check heard 40 Butch 01005E89 | Butch Overhaul his answer ends
+check closed 40 DialogueMenu | Butch Overhaul the talk ends
+# 4. What hiring him does.
+check until 20 {Fallout3.esm:02A4E8}.GetPlayerTeammate == 1 | Butch Overhaul Butch is a companion
+check until 20 player.HasPerk {DMButchOverhaul.esp:01001386} == 1 | Butch Overhaul the player has Tunnel Snakes Rule!
+check until 10 {Fallout3.esm:02A4E8}.GetItemCount {Fallout3.esm:01A334} == 1 | Butch Overhaul he was given a 10mm pistol
+unmet expect player.GetAV ActionPoints < -9999 | measured: action points with the perk (15 more expected)
+check until 20 GetQuestRunning FNV_DMButchOverhaul == 0 | Butch Overhaul its quest stops once he is hired
+# 5. He follows the player out of the cell.
+run coc QASmoke
+wait 5
+ready 120
+check until 60 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | Butch Overhaul he follows the player to another cell
+check errors 5 @plugin:DMButchOverhaul.esp @extender | Butch Overhaul: no script errors
+report
+end

@@ -1148,6 +1148,20 @@ copies of `FNV`:
 | `FNV_NewMods` | after `TribalPack.esm`: `NVWillow.esp` (a master by its flag), `Weapons.of.the.New.Millenia.esm`, `SomeguySeries.esm`; after `FastAddItemMenu.esp`: `AutumnLeaves.esp`, `NewVegasBounties.esp`, `NewVegasBountiesII.esp`, `Russell.esp` |
 | `FNV_JSawyer` | after `FastAddItemMenu.esp`: `JSawyer Ultimate.esp`, alone, as it changes the numbers other cases count on |
 
+**Six more, written 2026-12-28, not run yet.** Sunshine goes in `zz_new_mods/`,
+the five Fallout 3 mods in `tests/story/zz_mods_fo3/`. `FO3_Mods` is a copy of
+`FO3`:
+
+| Profile | Added plugins, in load order |
+|---|---|
+| `FNV_NewMods` | `Sunshine On My Shoulders.esm`, after the masters |
+| `FO3_Mods` | `Unofficial Fallout 3 Patch.esm`, `Vault 691.esm`, `Goodies.esm`, then `BLTC.esp`, `DMButchOverhaul.esp` |
+
+- **Every Fallout 3 case may open with a box:** the Unofficial Patch warns that
+  Command Extender is missing. `settle` accepts it, and `mod_uf3p` records it.
+- **Sunshine is judged against pictures without it:** its case stands where
+  `zz_look/01_fnv_light_water` stands, at the same hours and in the same weather.
+
 - **Voiced or silent:** a line without a recording is over in 2 seconds or
   less a part, so `IsTalking` still 1 well after that is a recording playing.
 - **`HasLoaded3D` does not prove the right model:** the red marker of a missing

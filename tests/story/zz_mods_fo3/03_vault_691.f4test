@@ -1,0 +1,65 @@
+# Vault 691 (Vault 691.esm): a quest mod with a vault of its own, 13 cells, 16 people and recorded lines.
+# The case gives the player the two things its main quest is about (the vault's key and the Necronomicon), as finding
+# them does, and checks what their scripts set off; the way through the tunnels is not played.
+case mod_vault_691
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+# 1. Its start-up quest gives the first objective by itself.
+check until 60 GetStageDone FNV_KDFindingEntranceTunnel 10 == 1 | Vault 691 start-up quest reached stage 10
+check until 30 GetQuestRunning FNV_kdUnlockingV691 == 1 | Vault 691 main quest runs
+check expect GetStageDone FNV_kdUnlockingV691 60 == 0 | Vault 691 control: the main quest is not at stage 60
+# 2. The maintenance tunnels. Osborne waits there disabled until the player walks into a trigger.
+run coc FNV_Vault69101
+wait 5
+check ready 240 | Vault 691 the maintenance tunnels load
+check until 10 player.GetInCell FNV_Vault69101 == 1 | Vault 691 the player is in the maintenance tunnels
+wait 3
+shot mod_vault_691_tunnels
+check expect {Vault 691.esm:01024024}.GetDisabled == 1 | Vault 691 control: Osborne starts disabled
+check expect {Vault 691.esm:01029842}.GetDisabled == 1 | Vault 691 control: his trigger starts disabled
+# 3. The key and the book, whose OnAdd scripts move the quest and enable the trigger.
+run player.additem {Vault 691.esm:010229FE} 1
+check until 20 GetStageDone FNV_kdUnlockingV691 21 == 1 | Vault 691 the key sets stage 21
+check until 20 GetStageDone FNV_kdUnlockingV691 60 == 1 | Vault 691 the key sets stage 60
+check until 20 {Vault 691.esm:01029842}.GetDisabled == 0 | Vault 691 the key enables Osborne's trigger
+check expect GetStageDone FNV_kdUnlockingV691 31 == 0 | Vault 691 control: stage 31 waits for the book
+run player.additem {Vault 691.esm:0102402A} 1
+check until 20 GetStageDone FNV_kdUnlockingV691 31 == 1 | Vault 691 the Necronomicon sets stage 31
+run player.moveto {Vault 691.esm:01029842}
+check until 30 {Vault 691.esm:01024024}.GetDisabled == 0 | Vault 691 walking into the trigger brings Osborne
+check until 20 {Vault 691.esm:01024024}.HasLoaded3D == 1 | Vault 691 Osborne has a body
+# 4. The vault itself.
+run coc FNV_Vault69102a
+wait 5
+check ready 240 | Vault 691 the vault loads
+check until 10 player.GetInCell FNV_Vault69102a == 1 | Vault 691 the player is in the vault
+wait 3
+shot mod_vault_691_inside
+# 5. Mitzy, who keeps the bar, greets a stranger with a recorded line that sets her quest's first stage.
+run coc FNV_Vault69104
+wait 5
+check ready 240 | Vault 691 the bar loads
+settle 5
+check until 20 {Vault 691.esm:0100976B}.HasLoaded3D == 1 | Vault 691 Mitzy is in the bar
+check expect GetStageDone FNV_kdMitzyDialog 1 == 0 | Vault 691 control: she has not met the player
+run player.moveto {Vault 691.esm:0100976B} 0 -100 0
+wait 3
+check talk 60 {Vault 691.esm:0100976B} Mitzy | Vault 691 Mitzy talks
+check hear 30 Mitzy 0102B350 | Vault 691 Mitzy greets a stranger
+check until 5 {Vault 691.esm:0100976B}.IsTalking == 1 | Vault 691 her greeting is being spoken
+check heard 40 Mitzy 0102B350 | Vault 691 her greeting ends
+check until 10 GetStageDone FNV_kdMitzyDialog 1 == 1 | Vault 691 her greeting's script ran
+check choose 30 I should prolly get goin' | Vault 691 her choices are listed
+check closed 40 DialogueMenu | Vault 691 the talk ends
+check errors 5 "@plugin:Vault 691.esm" @extender | Vault 691: no script errors
+report
+end
