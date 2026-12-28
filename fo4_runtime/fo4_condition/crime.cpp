@@ -87,10 +87,7 @@ bool PlayerHoldingMinorCrimeWeapon() {
         TESForm *item = data->equipData.entries[i].item;
         if (!item || item->formType != TESObjectWEAP::kTypeID) continue;
         auto *weap = static_cast<TESObjectWEAP *>(item);
-        if (KeywordListHas(&weap->keyword, MINOR_CRIME_KEYWORD) ||
-            KeywordListHas(weap->weapData.keywords, MINOR_CRIME_KEYWORD)) {
-            return true;
-        }
+        if (WeaponCarries(weap, MINOR_CRIME_KEYWORD)) return true;
     }
     return false;
 }
@@ -185,6 +182,10 @@ bool ReportViolentMinor(void *crime) {
 }
 
 }  // namespace
+
+bool WeaponCarries(const TESObjectWEAP *weapon, const char *keyword) {
+    return KeywordListHas(&weapon->keyword, keyword) || KeywordListHas(weapon->weapData.keywords, keyword);
+}
 
 bool HookAssault() {
     uintptr_t site = ASSAULT_HOSTILE_CALL.GetUIntPtr();

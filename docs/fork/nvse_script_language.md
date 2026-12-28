@@ -269,6 +269,23 @@ mean otherwise (`this`, `save`, `an`, `craft`) are left out. JIP LN's `fSin`,
 `fCos`, `fTan`, `fAsin`, `fAcos`, `fAtan` and `fAtan2` do what xNVSE's `dSin`
 and the rest do, in degrees, and are read as those.
 
+## <a id="weapon-type"></a>GetWeaponType
+
+A Fallout 4 weapon has no field for FNV's 14 weapon types, but the build gives
+every converted weapon a keyword for its own (`FNV_WeaponAnim<type>`,
+[type tests](fo4_perks.md#type-tests)). `GetWeaponType` reads that keyword in
+`F3NV.dll` (`F3NV_Extender.GetWeaponFloat`, trait 20), so weapons already built
+answer without a new build. One of Fallout 4's own weapons has none and gives
+the nearest type: fists 0, one-handed 1, two-handed 2, pistol 3, rifle 5,
+automatic 6, heavy gun 8, grenade 10, mine 11. Until then every weapon read as
+0. Five of 80 script-only mods call it, 8 times, and Master Build 5 times.
+
+A command read on a reference without arguments (`ref.LNGetName`) is known by
+`KNOWN_COMMANDS`. A handler missing there was taken for a variable of the
+reference's script and stayed raw text the compiler rejects; `LNGetName` was,
+29 times in 5 mods. Add a new handler that takes no argument to
+`FALLOUT_HANDLED_COMMANDS`.
+
 ## <a id="default-open"></a>SetDefaultOpen
 
 `SetDefaultOpen` sets the reference's "Open by Default" flag, then opens or

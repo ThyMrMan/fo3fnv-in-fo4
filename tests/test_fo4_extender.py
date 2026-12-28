@@ -13,6 +13,7 @@ import pytest
 
 from fo4_import.spike import attach as fo4_attach, conditions as C, globals as fo4_globals, items as fo4_items, script_runner as fo4_script_runner
 from fo4_import.spike.say_topics import conditions_of
+from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
 from script_convert import lambdas_fallout4, pipeline as sc_pipeline, script_runner as sr, udf_fallout4
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -105,6 +106,27 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP)
     assert sorted(declared) == sorted(registered) and len(declared) == 147
+
+
+def test_the_dll_knows_every_weapon_type_keyword_in_order():
+    """GetWeaponFloat reads the keywords type_tests stamps, in FNV's order."""
+    listed = re.search(r'FNV_WEAPON_TYPES\[\] = \{(.*?)\};', EXTENDER_TRAITS_CPP, re.S)[1]
+    assert re.findall(r'"(\w+)"', listed) == [anim_keyword(n) for n in range(len(ANIM_TYPES))]
+
+
+@pytest.mark.parametrize('line', ['set n to GetWeaponType MyWeap', 'set n to GetWeapType MyWeap'])
+def test_a_weapons_type_is_its_fnv_type(fo4_convert, line):
+    """GetWeaponType reads trait 20."""
+    assert 'n = F3NV_Extender.GetWeaponFloat(MyWeap, 20) as Int' in fo4_convert(_block(line, 'int n\n'))
+
+
+@pytest.mark.parametrize(('line', 'want'), [
+    ('if r.LNGetName == "Floor Sit"', 'If r.GetBaseObject().GetName() == "Floor Sit"'),
+    ('if r.LNGetName != ""', 'If r.GetBaseObject().GetName() != ""')])
+def test_lngetname_on_a_reference_is_a_call(fo4_convert, line, want):
+    """A bare `ref.LNGetName` is the command, not a variable of the reference's script."""
+    got = fo4_convert(_block(f'set r to GetLinkedRef\n{line}\nset n to 1\nendif', 'ref r\nint n\n'))
+    assert want in got, got
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.

@@ -273,7 +273,7 @@ RETURN_TYPES = dict(
         'getweaponfiredelaymax', 'getweaponsemiautofiredelay', 'getweaponcliprounds',
         'getweaponnumprojectiles', 'getweaponflags1', 'getweaponisautomatic',
         'getweaponhasscope', 'getweaponrumbleleftmotor', 'getweaponrumblerightmotor',
-        'getweaponrumbleduration', 'getweaponrumblewavelength')]
+        'getweaponrumbleduration', 'getweaponrumblewavelength', 'getweapontype')]
     + [('get%s%s' % (kind, axis), 'Float')
        for kind in ('position', 'angle') for axis in 'xyz']
 
