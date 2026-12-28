@@ -1,0 +1,40 @@
+# Issue #99: a crippled limb of the player's stays crippled, as in FO3, until something heals it. MS03's "This really
+# hurts, you know" tests a limb at exactly 0, so what Fallout 4 leaves a limb at after more damage than it had matters.
+# The `unmet` lines only write down each value.
+case fo3_player_limbs
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 3
+ready 120
+check expect player.GetAV PerceptionCondition >= 99 | issue 99 control: the head starts whole
+run player.damageav PerceptionCondition 100
+wait 1
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 1 s after 100 damage
+check expect player.GetAV PerceptionCondition <= 0 | issue 99 control: 100 damage cripples the head
+wait 10
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 11 s after
+wait 30
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 41 s after
+wait 50
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 91 s after
+check expect player.GetAV PerceptionCondition <= 0 | issue 99 a crippled head does not heal by itself
+run player.restoreav PerceptionCondition 100
+run player.damageav EnduranceCondition 150
+wait 1
+unmet expect player.GetAV EnduranceCondition < -9999 | diagnostic: the torso after 150 damage
+check expect player.GetAV EnduranceCondition == 0 | issue 99 more damage than the limb had leaves it at 0
+run player.restoreav EnduranceCondition 200
+run player.damageav PerceptionCondition 100
+run player.restoreav health 100000
+run player.damageav health 60000
+wait 2
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head after Health was restored and damaged
+check expect player.GetAV PerceptionCondition <= 0 | issue 99 restoring Health leaves the head crippled
+run player.restoreav health 100000
+run player.restoreav PerceptionCondition 200
+report
+end
