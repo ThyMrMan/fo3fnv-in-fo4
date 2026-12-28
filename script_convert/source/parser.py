@@ -96,6 +96,29 @@ _ARITHMETIC_JOIN = frozenset({'*', '/', '+', '%', '&&', '||',
                               '==', '!=', '<', '>', '<=', '>=', '&', '|'})
 
 
+#: xNVSE/JIP LN commands' second names -> the name the converter has. See: docs/fork/nvse_script_language.md#short-names
+SHORT_NAMES = {
+    'dbprintc': 'DebugPrint', 'flr': 'Floor', 'gbf': 'GetBaseForm',
+    'gbo': 'GetBaseObject', 'getac': 'GetArmorClass', 'getcellowner': 'GetParentCellOwner',
+    'geteqobj': 'GetEquippedObject', 'getleveledlistflags': 'LListGetFlags', 'getnthobject': 'GetInventoryObject',
+    'getnumlevsavebakeditems': 'LListGetSaveBakedCount', 'getnumobjects': 'GetNumItems',
+    'getrawformidstring': 'GetFormIDString2', 'gffm': 'GetFormFromMod', 'gpc': 'GetParentCell',
+    'inttohex': 'NumToHex', 'removenthlevitem': 'LListRemoveNthForm', 'setammo': 'SetWeaponAmmo',
+    'setbaseitemvalue': 'SetValue', 'setkey': 'SetOpenKey', 'setleveledlistflags': 'LListSetFlags',
+    'setobjecthealth': 'SetHealth', 'setprojectile': 'SetWeaponProjectile', 'sgv': 'SetGlobalValue',
+}
+
+
+def _full_names(toks: list[Token]) -> list[Token]:
+    """`toks` with each command's short name as its full one, except a name the script declares as a variable."""
+    if not any(t.kind is T.IDENT and t.text.lower() in SHORT_NAMES for t in toks):
+        return toks
+    declared = {b.text.lower() for a, b in zip(toks, toks[1:]) if a.kind is T.IDENT and a.text.lower() in VAR_TYPES}
+    names = {short: full for short, full in SHORT_NAMES.items() if short not in declared}
+    return [dataclasses.replace(t, text=names[t.text.lower()]) if t.kind is T.IDENT and t.text.lower() in names else t
+            for t in toks]
+
+
 def _unquote(text: str) -> str:
     """Strip Oblivion's optional quotes from an EditorID spelling."""
     if len(text) >= 2 and text[0] == '"':
@@ -812,7 +835,7 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
     one odd line cannot fail the whole script (and, through the property-type
     graph, every script that names it). The other two arguments are Parser's.
     """
-    p = Parser(tokenize(source), else_takes_condition, first_lambda)
+    p = Parser(_full_names(tokenize(source)), else_takes_condition, first_lambda)
     script = Script()
     seen_vars: set[str] = set()
     in_body = False
