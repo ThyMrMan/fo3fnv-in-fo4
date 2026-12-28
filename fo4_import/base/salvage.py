@@ -86,6 +86,8 @@ def compile_without(files: list, folder: Path, out_dir: Path, imports: str, comp
         for name, row in list(work.items()):
             if (out_dir / f'{row[0].stem}.pex').is_file():
                 done[name] = row[2]
+                if not row[2]:
+                    row[0].unlink()
                 del work[name]
                 continue
             cut = without(row[1], faults[name]) if name in faults else None

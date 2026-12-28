@@ -276,11 +276,22 @@ def _fo4_batches(files: list, out_dir: Path, imports: str, workers: int) -> dict
     return {name.lower(): messages for name, messages in own.items()}
 
 
-def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, fast: bool = True) -> tuple:
-    """({script: [own errors]}, names with a .pex after) from compiling `names`, their old .pex deleted first."""
+def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, fast: bool,
+                   dropped: dict) -> tuple:
+    """({script: [own errors]}, names with a .pex after) from compiling `names`, then _salvage of those that fail.
+
+    `dropped` ({script: [statements]}) is updated in place. The old .pex of `names`, and each kept source `dropped`
+    does not hold once `names` are out of it, go first: a stale one hides the script's current source.
+    """
+    kept = _stamps_memo(out_dir, _SALVAGED)
     for name in names:
         (out_dir / f'{name}.pex').unlink(missing_ok=True)
+        dropped.pop(name, None)
+    for path in kept.glob('*.psc'):
+        if path.stem.lower() not in dropped:
+            path.unlink()
     own = _compile_chunks([f for f in files if f.stem.lower() in names], out_dir, imports, workers, fast)
+    dropped.update(_salvage(files, own, kept, out_dir, imports))
     return own, {p.stem.lower() for p in out_dir.glob('*.pex')}
 
 
@@ -327,22 +338,20 @@ def compile_fallout4(args) -> tuple:
     users = users_index(words, set(hashes))
     todo = needs_compile(hashes, apis, state, users, words) | missing_pex(state, out_dir)
     _tally(todo, files)
-    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, getattr(args, 'caprica', True))
-    kept = _stamps_memo(out_dir, _SALVAGED)
-    dropped = {**{n: s['dropped'] for n, s in state.items() if n not in todo and s.get('dropped')},
-               **_salvage(files, own, kept, out_dir, imports)}
-    pex |= set(dropped)
+    fast = getattr(args, 'caprica', True)
+    dropped = {n: s['dropped'] for n, s in state.items() if n in hashes and s.get('dropped')}
+    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, fast, dropped)
     flipped = {n for n in todo if n in state and state[n].get('ok') != (n in pex)}
     more = users_of(users, flipped) - todo
     if more:
         print(f'{len(more)} more use one that started or stopped compiling')
-        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, getattr(args, 'caprica', True))
+        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, fast, dropped)
         own, todo = {**own, **extra}, todo | more
     retry = {n for n in todo if n not in pex and n not in own}
     if retry:
         print(f'{len(retry)} failed with no error of their own; compiling them again in one batch')
-        extra, pex = _compile_named(files, retry, out_dir, f'{kept};{imports}' if dropped else imports, 1,
-                                    getattr(args, 'caprica', True))
+        found = f'{_stamps_memo(out_dir, _SALVAGED)};{imports}' if dropped else imports
+        extra, pex = _compile_named(files, retry, out_dir, found, 1, fast, dropped)
         own = {**own, **extra}
     scripts = {n: {**(state[n] if n not in todo else {'ok': n in pex, 'own': own.get(n, [])}),
                    'sha': hashes[n], 'api': apis[n], 'dropped': dropped.get(n, [])} for n in hashes}

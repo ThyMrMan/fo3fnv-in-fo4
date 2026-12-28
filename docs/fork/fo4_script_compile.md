@@ -180,6 +180,8 @@ the loop endless).
 
 - The converted source is left as it was. The changed copy goes to
   `output/fo4_cache/compile_stamps/<output folder>/salvaged`, where scripts that use it find it.
+  It goes when the script is compiled again or has no source any more, so an old copy never
+  hides the corrected script.
 - Every dropped line is printed with its error, and the script keeps its errors in
   `compile_state.json` (`own`, and the lines in `dropped`), so the compile baseline still
   counts them. A dropped line is a lead: check that it is the mod's mistake, not ours.

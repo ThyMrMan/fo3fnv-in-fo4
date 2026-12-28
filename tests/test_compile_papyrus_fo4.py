@@ -221,6 +221,40 @@ def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_
     assert CP.missing_pex(state, tmp_path / 'out') == {'shared'}
 
 
+def test_a_kept_copy_goes_when_its_script_changes_or_has_no_source(tmp_path, monkeypatch):
+    """Corrected Shared compiles whole; User, failing in the same run, is salvaged with no old Shared to import."""
+    bad, seen = {'shared', 'alone'}, []
+
+    def caprica(files, out_dir, imports, workers):
+        """The scripts in `bad` have a source error."""
+        done = {f.stem.lower() for f in files} - bad
+        for name in done:
+            (out_dir / f'{name}.pex').write_bytes(b'pex')
+        return done, {f.stem.lower(): ['no'] for f in files if f.stem.lower() in bad}, 1
+
+    def compile_without(files, folder, out_dir, imports, compile_folder):
+        """Each compiles without one statement; records the copies it finds."""
+        folder.mkdir(parents=True, exist_ok=True)
+        seen.append({p.stem for p in folder.glob('*.psc')})
+        for f in files:
+            (folder / f.name).write_text('changed', encoding='utf-8')
+            (out_dir / f'{f.stem}.pex').write_bytes(b'pex')
+        return {f.stem.lower(): ['nGone.Say()'] for f in files}
+    args, _batches = _build(tmp_path, monkeypatch, OVERRIDE, caprica)
+    monkeypatch.setattr(CP.salvage, 'compile_without', compile_without)
+    CP.compile_fallout4(args)
+    assert {p.stem for p in CP._STAMPS_CACHE.rglob('*.psc')} == {'Shared', 'Alone'}
+    bad.clear()
+    bad.add('user')
+    (tmp_path / 'src' / 'Alone.psc').unlink()
+    for name in ('Shared', 'User'):
+        path = tmp_path / 'src' / f'{name}.psc'
+        path.write_text(path.read_text(encoding='utf-8') + '\nFunction Fresh()\nEndFunction\n', encoding='utf-8')
+    compiled, own, _names = CP.compile_fallout4(args)
+    assert compiled == {'shared', 'user'} and own == {'User': ['no']} and seen == [set(), set()]
+    assert {p.stem for p in CP._STAMPS_CACHE.rglob('*.psc')} == {'User'}
+
+
 def test_header_hashes_are_kept_per_header_folder_for_every_output_folder(tmp_path, monkeypatch):
     """A second plugin (another output folder) importing the same header folder reads none of its files: the
     memo is the header folder's, not the output folder's."""
