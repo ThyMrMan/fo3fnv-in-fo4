@@ -51,7 +51,7 @@ from fo4_import.spike.npc_skills import level_combat_ability, merged_prps, with_
 from fo4_import.spike.level_health import level_health
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.creature_attacks import attack_list, fnv_groups, race_attacks, with_attacks
-from fo4_import.rig.build import Rigs
+from fo4_import.rig.build import Rigs, with_body
 from fo4_import.rig.records import ALLOW_PC_DIALOGUE, CANT_OPEN_DOORS, NO_COMBAT_IN_WATER, SWIMS
 from fo4_import.rig.gun_mods import GunMods
 from fo4_import.spike.creature_routes import TARGETS, Routes
@@ -387,6 +387,11 @@ class Creatures:
         self.own_rigs()
         rig = self.routes.rig(skeleton_folder(rec['Model.MODL']))
         members = [r for r in self.records.values() if skeleton_folder(r.get('Model.MODL', '')) == rig.folder]
+        bodied = with_body(self.export_dir, rig, rec, members)
+        if bodied is None:
+            self._stand_in(fid, rec, entry, packages, stats)
+            return
+        rec = bodied
         style = self.builder.combat_styles.record(self.source(rec, USE_TRAITS))
         flags = rig_race_flags(self.records, self.by_model.get(rig.folder, members), members)
         race = self.rigs.race(rig, rec, style, self.sounds.rig(rig, members), flags)

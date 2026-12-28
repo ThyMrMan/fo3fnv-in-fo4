@@ -168,6 +168,20 @@ of the lowercased name. `build.model` writes that file and `records.body_path`
 names it, so the mesh and its ARMA agree. The skin's EditorID and FormID
 still come from the full name, so nothing moves.
 
+### <a id="missing-body"></a>A body file that is missing
+
+The Long 15's four vultures (`ALWBVulture`, `ALWBWildVulture`, two more) name
+`vulture.nif` and `vulture2.nif` on New Vegas's raven rig. Neither New Vegas
+nor the mod ships those files, and reading one ended the build (#592).
+`build.with_body` leaves out a missing part and counts it as a source fault.
+A creature with no part left wears the body of the first creature on its rig
+that has one, here the raven; with none, it stands in as its Fallout 4 target.
+FO3/FNV would show no body at all.
+
+24 of New Vegas's creatures and 30 of Old World Blues' miss a part too, but
+all of them stand in as a Fallout 4 creature or a speaker, whose FNV body is
+not read.
+
 ## <a id="anim-info"></a>AnimTextData: ours since 2026-11-11
 
 The game reads a race's graphs through AnimTextData: animation offsets,
