@@ -164,6 +164,15 @@ def test_master_rigs_are_found_loose_or_in_the_main_archive(tmp_path):
     assert rigs == ('meshes\\actors\\fnvgecko\\', 'meshes\\actors\\fnvrat\\') and lods == ()
 
 
+def test_a_copy_differing_only_in_capitals_is_recased():
+    """recased: capitals alone, not an equal file, other bytes or one the master lacks."""
+    def held(raw):
+        """Files whose every path reads `raw`."""
+        return SimpleNamespace(read=lambda path: raw)
+    assert dlc_overrides.recased(held(b'antqueen'), held(b'AntQueen'), 'a')
+    assert not any(dlc_overrides.recased(held(b'antqueen'), held(other), 'a') for other in (b'antqueen', b'ant', None))
+
+
 def record(sig: bytes, fid: int, body: bytes = b'') -> bytes:
     """A plugin record: its 24-byte header, then `body`."""
     return sig + struct.pack('<IIIIHH', len(body), 0, fid, 0, 131, 0) + body

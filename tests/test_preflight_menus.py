@@ -63,10 +63,34 @@ def test_a_masters_answer_topic_counts_its_lines(tmp_path, monkeypatch):
     """A link to a master's answer topic (a DLC reusing it in place) is checked in that master's own numbering."""
     master = PluginIndex([rec('DIAL', 0x01000900), rec('INFO', 0x01000901, parent_dial=0x01000900)], ['Fallout4.esm'])
     monkeypatch.setattr(M, 'load_plugin', lambda path: master)
-    records = M.Records(SimpleNamespace(by_fid={}, by_type={'INFO': []}, masters=('Fallout4.esm', 'Game.esm')),
+    records = M.Records(SimpleNamespace(by_fid={}, by_type={'INFO': [], 'SCEN': []}, masters=('Fallout4.esm', 'Game.esm')),
                         [tmp_path / 'Game.esm'])
     assert records.get(0x01000900).type == 'DIAL' and records.lines(0x01000900) == 1
     assert records.lines(0x01000902) == 0
+
+
+def test_an_own_line_in_a_masters_menu_is_an_option(tmp_path, monkeypatch):
+    """A mod's line in the menu topic of its master's scene needs a link and may have one."""
+    menu = [('PTOP', struct.pack('<I', 0x01000900))]
+    master = PluginIndex([rec('DIAL', 0x01000900), rec('SCEN', 0x01000901, menu)], ['Fallout4.esm'])
+    monkeypatch.setattr(M, 'load_plugin', lambda path: master)
+    names = ['Fallout4.esm', 'Game.esm', PLUGIN]
+    option, answer, line = 0x02000800, 0x02000801, 0x02000802
+    index = PluginIndex([rec('INFO', option, parent_dial=0x01000900), rec('DIAL', answer),
+                         rec('INFO', line, parent_dial=answer)], names[:2], fo4=True)
+    for links, found in (([(option, answer)], set()), ([(line, answer)], {'option without a link',
+                                                                        'link from no menu option'})):
+        write_links(tmp_path / LINKS / 'Test.txt', rows(names, links, []))
+        assert {f.key.split('|')[3] for f in M.audit(PLUGIN, index, tmp_path / PLUGIN,
+                                                     [tmp_path / 'Game.esm'])} == found
+
+
+def test_a_check_on_fallout_4s_own_actor_value_passes(tmp_path, monkeypatch):
+    """A skill check names Fallout4.esm's S.P.E.C.I.A.L.; an id it does not hold is still a fault."""
+    monkeypatch.setattr(M, 'game_ids', lambda sig: frozenset({0x2C2}) if sig == 'AVIF' else frozenset())
+    links = [(OPTION, ANSWER), (OTHER, ANSWER)]
+    assert kinds(tmp_path, links, [(LINE, 0x2C2, 6)]) == set()
+    assert kinds(tmp_path, links, [(LINE, 0x2C3, 6)]) == {'skill check on a missing form'}
 
 
 def test_a_greeting_line_starting_its_scene_by_tsce_is_found():
