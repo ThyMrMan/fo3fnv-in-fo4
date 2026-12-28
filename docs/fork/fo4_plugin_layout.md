@@ -814,6 +814,16 @@ faults made a mod's edits land beside those records instead of on them.
   unmapped match could also be the wrong DLC's. A DLC has one master, so its
   map changes nothing. The ids a mod's old copies had are given up: saves
   made with a mod on several DLCs lose what hangs on those copies.
+- <a id="master-ledger-case"></a>**A conversation's key is asked in any
+  case** (`MasterLedgers.spelled`, #579). FNV names ignore case. Into the
+  Deep's scripts write `StartConversation player greeting` where New Vegas's
+  write `GREETING`, so the scene's key, `SCEN TES4Talk_greeting`, matched
+  nothing and the mod reserved an id of its own. The conversation builder
+  then put the greeting in New Vegas's scene, as it should, and nothing was
+  ever written under the reserved id: 5 references to a missing record, and
+  the boss's intercom, the water treatment intercom, the mad doctor and the
+  clinic started no conversation. None of the 241 conversation keys in the
+  shipped ledgers differs from a master's only by case, so no id moves.
 - <a id="plugin-own-records"></a>**A record every plugin has its own of**
   (`LedgerWriter.own_formid`). The [run-time list adds](#dlc-lists) quest
   and perks, the condition and Ammo Type rows, the challenges' quest, the

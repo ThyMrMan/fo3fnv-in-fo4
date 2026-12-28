@@ -14,6 +14,7 @@ from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, master_ledgers
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record, pack_quest, pack_topic
 from fo4_import.spike import list_adds
+from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.cell import COPY_SITE, CellBuilder, held_content
 from fo4_import.spike.edits_inside import Edits
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE
@@ -108,6 +109,22 @@ def test_a_mod_asks_each_master_in_that_masters_numbering(tmp_path):
     assert asks.find(SITE, (0x01000801, 2)) is None and asks.find(SITE, '03000800 gun') is None
     assert asks.given(3, '01000800 gun') == '02000800 gun'
     assert MasterLedgers(asks.ledgers, *read_numbering(asks.numbering())).find(SITE, '02000800 gun') == 0x03000911
+
+
+def test_a_conversation_in_another_case_starts_the_masters_scene(tmp_path):
+    """The exact spelling first, then another case a master still holds; a topic no master has gets an own id."""
+    game = Ledger(tmp_path / 'FalloutNV.formids.tsv')
+    for name, oid in (('GREETING', 0x901), ('Hello', 0x902), ('HELLO', 0x903), ('Gone', 0x904)):
+        game.put(ID, MADE_SITE, f'SCEN TES4Talk_{name}', oid)
+    game.save()
+    writer = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
+    writer.use_master_ledgers(MasterLedgers(master_ledgers(writer.masters, (tmp_path,)),
+                                            hold={0x01000901, 0x01000902, 0x01000903}))
+    builder = SimpleNamespace(writer=writer, new_id=lambda key: writer.derive_formid(MADE_SITE, key))
+    scripts = SimpleNamespace(talks={}, builder=builder)
+    ids = [ObjectScripts.talk(scripts, f'TES4Talk_{name}') for name in ('greeting', 'Greeting', 'HELLO', 'gone', 'Mine')]
+    assert ids[:3] == [0x01000901, 0x01000901, 0x01000903]
+    assert {fid >> 24 for fid in ids[3:]} == {writer.own_index}
 
 
 def test_a_plugins_own_record_is_never_a_masters_under_the_same_key(tmp_path):
