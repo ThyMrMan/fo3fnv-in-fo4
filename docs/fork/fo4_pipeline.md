@@ -8643,6 +8643,20 @@ outer radius: the 40 mm grenade does 100 (the Broadsider shell 550), the
 missile 200. Plasma stand-ins carry `ExplosionMissileShell` without the
 flag, so they still don't explode.
 
+<a id="exploding-beams"></a>**Beams and bullets that explode (not built,
+[#563](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/563)).** FO4's plain
+laser and bullet stand-ins name no explosion, so a source beam's was dropped:
+Liberty Prime's laser (200 damage, radius 128) hit nothing in 15 traced shots.
+The copy now sets the Explosion flag and takes a copy of
+`ExplosiveProjectileExplosion` with the source's numbers, model, light, sounds
+and impacts, as vanilla's own exploding beams do (`LibertyPrimeLaserProjectile`,
+`GaussRifleProjectile`: type 4, flag 0x2). By plugin: Fallout 3 2 (Prime, the
+Zhu-Rong pistol's fire burst), Broken Steel's Tesla Cannon and 4 chain effects
+(the chain effects again in New Vegas's DLC), Zeta 8 (ship guns, death ray),
+New Vegas Archimedes I, Old World Blues the laser stinger, Lonesome Road the
+Arc Welder and ED-E's arc. A stand-in that names a blast without the flag
+(plasma, flamers, spit) keeps it as it is.
+
 <a id="explosion-falloff"></a>**Explosion falloff and flags (not built).**
 FO4 deals full damage inside an explosion's inner radius and falls off to
 the outer; FNV has one radius and falls off from the center. The copy kept
