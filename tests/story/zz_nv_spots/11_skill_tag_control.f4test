@@ -1,0 +1,25 @@
+# Issue #262's control: with no mod loaded, Frank Weathers' Perception option shows New Vegas's own 5. With YUP it is 6:
+# zz_mods_fnv/14_yup_skill_tag, which explains the steps.
+case nv_skill_tag_control
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_AerotechTent
+wait 5
+ready 120
+settle 10
+run player.setav Perception 8
+run player.moveto {FalloutNV.esm:0F83A6} 0 90 0
+wait 3
+check talk 40 {FalloutNV.esm:0F83A6} Frank Weathers | issue 262 control: Frank Weathers talks
+check choose 40 come all the way out to New Vegas? | issue 262 control: he is asked why he came
+check choose 40 What happened to your family? | issue 262 control: he is asked about his family
+wait 15
+shot nv_skill_tag
+check choose 40 Perception 5] Wait a minute | issue 262 control: the option asks for the game's own 5 Perception
+check bye 30 | issue 262 the talk ends
+report
+end

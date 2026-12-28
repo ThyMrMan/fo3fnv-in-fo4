@@ -1,0 +1,26 @@
+# Issue #262: a skill check YUP changes shows its new number in the menu. Frank Weathers (0F83A6, Aerotech tent) has an
+# option New Vegas offers above 5 Perception and YUP from 6 on (INFO 000FB90A): the same people get it, and only the tag
+# differs, [Perception 5] or [Perception 6]. Without mods: zz_nv_spots/11_skill_tag_control.
+# He talks about his family once asked why he came (it sets iFamilyDialogue). The words start inside the bracket, as
+# `choose` drops a whole [tag].
+case vnv_yup_skill_tag
+run coc FNV_AerotechTent
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run player.setav Perception 8
+run player.moveto {FalloutNV.esm:0F83A6} 0 90 0
+wait 3
+check talk 40 {FalloutNV.esm:0F83A6} Frank Weathers | issue 262 control: Frank Weathers talks
+check choose 40 come all the way out to New Vegas? | issue 262 control: he is asked why he came
+check choose 40 What happened to your family? | issue 262 control: he is asked about his family
+wait 15
+shot vnv_yup_skill_tag
+check choose 40 Perception 6] Wait a minute | issue 262 the option asks for YUP's 6 Perception
+check bye 30 | issue 262 the talk ends
+check errors 5 | issue 262 the talk raises no errors
+report
+end
