@@ -5,7 +5,8 @@ Modern FNV mods (Goodies, ExtraGoodies, YUPDate, Agua Fria, Bad Touch, Sunshine 
 Fallout 4, `attach` wraps any discovered `gr_` (game restart) and `ln_`/`gl_` (load/new game) files into one
 synthetic Quest script (`F3NVScriptRunner_<stem>`) using `begin MenuMode 4` + `GetGameRestarted`/`GetGameLoaded`, so
 it flows through the normal script converter and `udf_fallout4.finish_calls` (binding every callee UDF's forms).
-See: docs/fork/nvse_script_language.md
+The functions those files and the plugin's own scripts load with `CompileScript` are added as scripts of their own.
+See: docs/fork/nvse_script_language.md#function-files
 """
 
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, source_data
 from script_convert import mcm_extender
 from script_convert.constants import safe_property_name
+from script_convert.source import file_functions
 from script_convert.target import is_fallout4
 
 #: EditorID prefix of the synthesized ScriptRunner Quest script.
@@ -29,6 +31,14 @@ _RESTART_PREFIXES = ('gr_',)
 _LOAD_PREFIXES = ('ln_', 'gl_')
 #: Matches a ScriptRunner line invoking a named UDF (`call FooUDF`).
 _CALL_RE = re.compile(r'^\s*call\s+([A-Za-z_]\w*)\b', re.I)
+#: Where ScriptRunner files and the functions `CompileScript` loads are, under a mod's root.
+_RUNNER_DIR, _FUNCTION_DIR = ('nvse', 'plugins', 'scripts'), ('nvse', 'user_defined_functions')
+#: FormID keys of the scripts made of function files: this, then their number.
+_FUNCTION_FORMID = 'F3NV_FN'
+#: The kinds of record in the pipeline's context whose scripts can name a function file.
+_WORK = ('scpt_work', 'info_work', 'qust_work', 'pack_work', 'term_work', 'perk_work')
+#: A block of a function or lambda opening or closing on a line, and an early end of the script.
+_OPENS, _CLOSES, _RETURNS = (re.compile(p, re.I) for p in (r'\bbegin\s+function\b', r'^\s*end\b', r'^\s*return\b'))
 
 
 # ---------------------------------------------------------------------------
@@ -60,10 +70,10 @@ def mod_dirs(export_dir) -> tuple:
     return tuple(roots)
 
 
-def _scripts_dir(root: Path) -> 'Path | None':
-    """Case-insensitive `NVSE/Plugins/Scripts` folder under `root`, or None."""
+def _folder(root: Path, parts: tuple) -> 'Path | None':
+    """The folder `parts` (lower case, matched in any case) under `root`, or None."""
     cur = root
-    for part in ('nvse', 'plugins', 'scripts'):
+    for part in parts:
         if not cur.is_dir():
             return None
         match = next((p for p in cur.iterdir() if p.is_dir() and p.name.lower() == part), None)
@@ -77,7 +87,7 @@ def find_scripts(dirs: tuple) -> tuple:
     """([gr_*.txt paths], [ln_*/gl_*.txt paths]) found under `dirs`, deduplicated by lowercase name and sorted."""
     gr, ln, seen = [], [], set()
     for base in dirs:
-        folder = _scripts_dir(Path(base))
+        folder = _folder(Path(base), _RUNNER_DIR)
         if not folder:
             continue
         for path in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
@@ -92,39 +102,84 @@ def find_scripts(dirs: tuple) -> tuple:
     return gr, ln
 
 
+def function_files(dirs: tuple) -> dict:
+    """{script EditorID (lower): file} of the function files under `dirs`, an earlier folder's first."""
+    out = {}
+    for folder in filter(None, (_folder(Path(base), _FUNCTION_DIR) for base in dirs)):
+        for path in sorted(p for p in folder.rglob('*') if p.is_file()):
+            out.setdefault(file_functions.script_name(path.relative_to(folder).as_posix()).lower(), path)
+    return out
+
+
+def _named_files(texts, files: dict) -> dict:
+    """{EditorID: source} of the `files` that `texts` load, and those that they load in turn."""
+    found, queue = {}, list(texts)
+    while queue:
+        for path in file_functions.USE.findall(queue.pop()):
+            name = file_functions.script_name(path)
+            if name not in found and name.lower() in files:
+                found[name] = f'scn {name}\n{_read(files[name.lower()])}'
+                queue.append(found[name])
+    return dict(sorted(found.items()))
+
+
 # ---------------------------------------------------------------------------
 # Synthesis
 # ---------------------------------------------------------------------------
 
+def _read(path: Path) -> str:
+    """A script file's text."""
+    return path.read_text(encoding='cp1252', errors='replace')
+
+
 def _read_lines(path: Path) -> list:
     """Non-empty lines of ScriptRunner text file `path`."""
-    return [line for line in path.read_text(encoding='cp1252', errors='replace').splitlines() if line.strip()]
+    return [line for line in _read(path).splitlines() if line.strip()]
 
 
-def synthesize(edid: str, gr_files: list, ln_files: list, mcm_configs: 'list | None' = None) -> str:
+def _run_lines(paths: list, early: dict) -> list:
+    """The lines running ScriptRunner files `paths`: their own, or a call of the one in `early` (_early_files)."""
+    lines = []
+    for path in paths:
+        name = file_functions.script_name(f'run {path.name}')
+        lines.append(f'    ; ScriptRunner {path.name}')
+        lines += [f'    call {name}'] if name in early else [f'    {ln}' for ln in _read_lines(path)]
+    return lines
+
+
+def synthesize(edid: str, gr_files: list, ln_files: list, mcm_configs: 'list | None' = None, early=()) -> str:
     """TES4 Quest script source (`begin MenuMode 4`) running `gr_files` on restart, `ln_files` on load/new game,
-    and FO4 MCM live-sync handlers for `mcm_configs`."""
+    and FO4 MCM live-sync handlers for `mcm_configs`; files in `early` run as functions (_early_files)."""
     mcm = mcm_configs or []
     lines = [f'scn {edid}']
     if mcm:
         lines.append('short TES4_McmDirty')
     lines.append('begin MenuMode 4')
     if gr_files:
-        lines.append('  if (GetGameRestarted)')
-        for path in gr_files:
-            lines.append(f'    ; ScriptRunner {path.name}')
-            lines += [f'    {ln}' for ln in _read_lines(path)]
-        lines.append('  endif')
+        lines += ['  if (GetGameRestarted)', *_run_lines(gr_files, early), '  endif']
     if ln_files:
-        lines.append('  if (GetGameLoaded)')
-        for path in ln_files:
-            lines.append(f'    ; ScriptRunner {path.name}')
-            lines += [f'    {ln}' for ln in _read_lines(path)]
-        lines.append('  endif')
+        lines += ['  if (GetGameLoaded)', *_run_lines(ln_files, early), '  endif']
     if mcm:
         lines += mcm_extender.sync_tes4_lines(mcm)
     lines.append('end')
     return '\n'.join(lines) + '\n'
+
+
+def _ends_early(path: Path) -> bool:
+    """Whether ScriptRunner file `path` returns outside a function it holds."""
+    depth = 0
+    for line in _read_lines(path):
+        if not depth and _RETURNS.match(line):
+            return True
+        depth += len(_OPENS.findall(line)) - bool(depth and _CLOSES.match(line))
+    return False
+
+
+def _early_files(paths: list) -> dict:
+    """{EditorID: source} of the `paths` that end early, made functions."""
+    names = {path: file_functions.script_name(f'run {path.name}') for path in paths if _ends_early(path)}
+    return {name: '\n'.join([f'scn {name}', 'begin Function {}', *_read_lines(path), 'end'])
+            for path, name in names.items()}
 
 
 def _belongs(path: Path, own_scpts: set) -> bool:
@@ -149,11 +204,27 @@ def attach(export_dir: str, ctx: dict) -> bool:
     gr = [p for p in gr if _belongs(p, own_scpts)]
     ln = [p for p in ln if _belongs(p, own_scpts)]
     mcm = mcm_extender.find_configs(dirs, plugin)
-    if not (gr or ln or mcm):
-        return False
-    edid = script_edid(plugin)
+    early = _early_files([*gr, *ln]) if len(gr) + len(ln) + bool(mcm) > 1 else {}
+    runner = synthesize(script_edid(plugin), gr, ln, mcm, early) if gr or ln or mcm else ''
+    files = function_files(dirs)
+    texts = [text for kind in _WORK for rec in ctx.get(kind, ()) for text in rec.values()
+             if isinstance(text, str) and file_functions.COMMAND in text.lower()] if files else []
+    for number, (name, text) in enumerate({**early, **_named_files([*texts, runner, *early.values()], files)}.items()):
+        _add_script(ctx, f'{_FUNCTION_FORMID}{number}', name, text)
+    if runner:
+        _add_script(ctx, RUNNER_FORMID, script_edid(plugin), runner)
+    return bool(runner)
+
+
+def _add_script(ctx: dict, formid: str, edid: str, text: str) -> None:
+    """Give the pipeline's `ctx` a script no record holds; other scripts can call it by name."""
     xref = ctx['initargs'][0]
-    xref.script_formid_to_type[RUNNER_FORMID] = 1
-    ctx['scpt_work'].append({'FormID': RUNNER_FORMID, 'EditorID': edid, 'SCTX': synthesize(edid, gr, ln, mcm)})
+    xref.script_formid_to_type[formid] = 1
+    if formid != RUNNER_FORMID:
+        xref.edid_to_formid[edid.lower()] = formid
+        xref.formid_to_edid[formid] = xref.script_formid_to_edid[formid] = edid
+        xref.record_type[formid] = 'SCPT'
+        if 'setfunctionvalue' in text.lower():
+            xref.user_functions.sources[edid.lower()] = text
+    ctx['scpt_work'].append({'FormID': formid, 'EditorID': edid, 'SCTX': text})
     ctx['stats']['scpt_total'] += 1
-    return True

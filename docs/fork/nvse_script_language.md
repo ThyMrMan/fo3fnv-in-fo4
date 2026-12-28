@@ -174,6 +174,31 @@ the reference it runs on (`akSpeakerRef`) and any variable both sides name are
 passed as arguments. Lambdas are numbered across all of a script's fragments.
 Event handlers set from a result script stay a note.
 
+### <a id="function-files"></a>Functions in files of their own
+
+`CompileScript "<path>"` gives the function in a file under
+`Data\NVSE\user_defined_functions` (`.gek` or `.txt`, one `begin Function`
+each). A mod with loose scripts keeps nearly all its functions there: 885 of the
+924 uses in the Nuclear Sunset modlist name the path as a literal, 862 of those a
+file of the same mod.
+
+- **The file is a script** named by its path in lower case:
+  `CompileScript "Shovels Bury People/OnHit.gek"` is
+  `F3NVFile_shovels_bury_people_onhit_gek`. `script_runner` adds the files the
+  plugin's scripts and ScriptRunner files load, and those that they load in turn;
+  no other file is converted.
+- **The command is that name** (`source/file_functions`), put in when a script is
+  read. `Call`, event handlers and delayed calls then take it as they take any
+  function's name. A variable set once, to a file, is that name too.
+- A path built at run time, and a file of another mod, stay in the comment they
+  were.
+
+**A ScriptRunner file that returns early.** JIP LN runs each file as a script, so
+a `return` ends that file only. Ours run one after another in one quest script,
+where it ended all of them, the load files of that start included. A file with a
+`return` of its own becomes a function too when the mod has more than one file:
+11 of the 38 such mods in that list have one.
+
 ## <a id="format-strings"></a>Format strings
 
 `sv_Find`, `sv_Count`, `sv_Replace`, `sv_Insert`, `sv_Compare` and `sv_Set`

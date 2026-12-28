@@ -25,6 +25,7 @@ from __future__ import annotations
 import dataclasses
 from enum import Enum, auto
 
+from script_convert.source import file_functions
 from script_convert.source.lexer import PRECEDENCE, T, Token, tokenize
 from script_convert.source.nodes import (
     Assign,
@@ -843,7 +844,7 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
     one odd line cannot fail the whole script (and, through the property-type
     graph, every script that names it). The other two arguments are Parser's.
     """
-    p = Parser(_full_names(tokenize(source)), else_takes_condition, first_lambda)
+    p = Parser(_full_names(file_functions.named(tokenize(source))), else_takes_condition, first_lambda)
     script = Script()
     seen_vars: set[str] = set()
     in_body = False
@@ -981,17 +982,15 @@ def _lower_inline_assigns(body: list[Stmt]) -> list[Stmt]:
 
 
 def _typed_params(script: Script, seen_vars: set) -> None:
-    """Declare xNVSE's typed function parameters (`begin Function {ref a, int b}`), leaving the filter names only."""
+    """Declare xNVSE's typed function parameters (`begin Function {ref a, int b}`, the comma or not), leaving the filter names only."""
     for block in script.blocks:
         if block.btype not in ('function', LAMBDA_BLOCK):
             continue
-        names = []
-        for piece in block.filter.strip().strip('{}').split(','):
-            words = piece.split()
-            typed = len(words) == 2 and words[0].lower() in VAR_TYPES
-            if typed:
-                _hoist(script, seen_vars, VarDecl(vtype=words[0].lower(), name=words[1], line=block.line))
-            names += words[1:] if typed else words
+        words = block.filter.strip().strip('{}').replace(',', ' ').split()
+        for kind, name in zip(words, words[1:]):
+            if kind.lower() in VAR_TYPES:
+                _hoist(script, seen_vars, VarDecl(vtype=kind.lower(), name=name, line=block.line))
+        names = [word for word in words if word.lower() not in VAR_TYPES]
         block.filter = '{%s}' % ', '.join(names)
 
 
