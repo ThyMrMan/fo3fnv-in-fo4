@@ -75,6 +75,21 @@ def function(conv, variables: list, lines: list) -> list:
     return [head] + [f'  {t} {n} = {_INITIAL.get(t, "None")}' for n, t in variables] + lines[1:]
 
 
+def set_result(conv, value: str, got: str) -> str:
+    """The value a function's result is set to, of type `got` ('' unknown), typing the function by it.
+
+    The first value's type other than a bare 0 (FNV's "no form" as much as zero) is the return type; a later Float
+    widens an Int, and a test's answer is cast to an Int.
+    See: docs/fork/nvse_script_language.md#function-result
+    """
+    conv.sc.udf_returns = True
+    if got == 'Bool' and conv.sc.udf_return_type in ('', 'Int', 'Float'):
+        value, got = conv._cast(value, 'Int'), 'Int'
+    if value != '0' and (not conv.sc.udf_return_type or (conv.sc.udf_return_type, got) == ('Int', 'Float')):
+        conv.sc.udf_return_type = got or 'Int'
+    return value
+
+
 def result_type(conv, name: str) -> str:
     """The Papyrus type user function `name` returns, '' for a script known to return nothing.
 
