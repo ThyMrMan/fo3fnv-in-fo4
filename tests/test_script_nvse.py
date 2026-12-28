@@ -3,6 +3,8 @@
 See: docs/fork/nvse_script_language.md#arrays
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from script_convert import udf_fallout4
@@ -155,6 +157,16 @@ def test_a_function_script_is_one_global_function(fallout4):
     head = got.index('Int Function TES4Call(ObjectReference akCallingRef, Form rItem, Int iCount) Global')
     assert got[head + 1:head + 3] == ['Int n = 0', 'Int TES4_Result = 0']
     assert 'Return TES4_Result' in got and not any(' Property ' in line for line in got)
+
+
+def test_a_function_takes_only_the_forms_its_code_uses():
+    """A form named only in a note or a string is no parameter; one after a string holding `;` is."""
+    conv = SimpleNamespace(sc=SimpleNamespace(
+        udf_params=set(), udf_forms=None, property_refs={'Used': 'Quest', 'Noted': 'Actor', 'Quoted': 'Form'}))
+    got = udf_fallout4.function(conv, [], [
+        'Function TES4Call(ObjectReference akCallingRef)', '  Log("a;Quoted", Used)  ;NE: Cmd Noted', 'EndFunction'])
+    assert got[0] == 'Function TES4Call(ObjectReference akCallingRef, Quest Used) Global'
+    assert conv.sc.udf_forms == [('Used', 'Quest')]
 
 
 def test_a_call_names_the_function_script(fallout4):

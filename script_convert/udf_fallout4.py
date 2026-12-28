@@ -34,6 +34,8 @@ _SCRIPT_NAME = re.compile(r'^ScriptName[ \t]+(\w+)[^\n]*', re.M | re.I)
 _CALL = re.compile(r'\b(\w+)\.TES4Call\(')
 #: What splits a call's arguments: a whole string, a bracket or a comma.
 _ARG_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()\[\],]')
+#: A whole string.
+_STRING = re.compile(r'"(?:\\.|[^"\\])*"')
 #: A local variable's declaration: (type, name).
 _LOCAL = re.compile(r'^[ \t]+(\w+(?:\[\])?)[ \t]+(\w+)[ \t]*=(?!=)', re.M)
 
@@ -54,11 +56,20 @@ def is_global(tree, conv=None) -> bool:
     return True
 
 
+def _words(lines: list) -> set:
+    """Every word, lowercase, the code of a function has: no string, no comment."""
+    return {word.lower() for line in lines for word in re.findall(r'\w+', _STRING.sub('""', line).split(';', 1)[0])}
+
+
 def function(conv, variables: list, lines: list) -> list:
-    """`lines`, a TES4Call, made Global: `variables` [(name, type)] its locals, the body's forms its last parameters."""
+    """`lines`, a TES4Call, made Global: `variables` [(name, type)] its locals, the forms its code uses its last
+    parameters.
+    See: docs/fork/nvse_script_language.md#functions
+    """
     names = {name.lower() for name, _t in variables} | conv.sc.udf_params
+    used = _words(lines)
     unique = {p.lower(): (p, t) for p, t in sorted(conv.sc.property_refs.items(), reverse=True)}
-    forms = sorted(form for low, form in unique.items() if form[0].isidentifier() and low not in names)
+    forms = sorted(form for low, form in unique.items() if form[0].isidentifier() and low not in names and low in used)
     conv.sc.udf_forms = forms
     head = lines[0][:-1] + ''.join(f', {t} {p}' for p, t in forms) + ') Global'
     return [head] + [f'  {t} {n} = {_INITIAL.get(t, "None")}' for n, t in variables] + lines[1:]
