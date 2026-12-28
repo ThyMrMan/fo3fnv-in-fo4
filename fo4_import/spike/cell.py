@@ -774,15 +774,18 @@ def _vanilla(fo4: bytes, fids: set) -> dict:
             if rec.form_id in fids}
 
 
-def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: bytes) -> int:
+def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: bytes) -> 'int | None':
     """The FO4 imagespace made once from FNV interior `cell`'s, else from FNV's default (DEFAULT_INTERIOR): FNV's
-    grading in a LUT, no depth of field.
+    grading in a LUT, no depth of field. None where neither the plugin nor a master has it (a mod without masters).
     See: docs/fork/fo4_look.md#interior-blur
     """
     source = cell.get('XCIM.Imagespace', DEFAULT_INTERIOR)
     fid = builder.fnv_id(source)
     if fid not in builder.imagespaces:
-        fnv = next(r for r in export_records(export_dir, 'IMGS') if r['FormID'] == source)
+        fnv = next((r for r in export_records(export_dir, 'IMGS') if r['FormID'] == source), None)
+        if fnv is None:
+            builder.counts['cell without an FNV imagespace'] += 1
+            return None
         lut = write_lut(cinematic(bytes.fromhex(fnv['DNAM'])), fnv['EditorID'], builder.data_dir)
         builder.writer.add_record('IMGS', pack_imgs(fid, f'FNV_{fnv["EditorID"]}', base_body, lut, blur=False))
         builder.imagespaces.add(fid)
@@ -1452,7 +1455,8 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
     water = float(cell['XCLW.WaterHeight']) if flags & HAS_WATER and 'XCLW.WaterHeight' in cell else 0.0
     return R.pack_cell(builder.fnv_id(cell['FormID']), f'FNV_{edid}', cell.get('FULL', edid), flags & 0xFF,
                        lighting(resolved(export_dir, cell), template[b'XCLL']), struct.unpack('<I', template[b'LTMP'])[0],
-                       _imagespace(builder, export_dir, cell, vanilla[BASE_IMAGESPACE].body),
+                       _imagespace(builder, export_dir, cell, vanilla[BASE_IMAGESPACE].body)
+                       or struct.unpack('<I', template[b'XCIM'])[0],
                        (water, builder.placeable_water.interior(cell) if flags & HAS_WATER else 0),
                        builder.owner_ids().get(int(cell.get('XOWN.Owner', '0'), 16), 0),
                        (builder.places.get(cell['FormID'], 0), _zone(builder, cell)),

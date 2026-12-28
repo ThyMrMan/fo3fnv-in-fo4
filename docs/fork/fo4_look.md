@@ -142,7 +142,9 @@ materials are read when a cell loads.
      DefaultImageSpaceF4, with the same blur and FO4's grading. They
      now take the source's own `00000160` DefaultImageSpaceInterior,
      the record the engine makes at startup when no plugin has it
-     (`tesdatahandler.cpp`); its grading is neutral.
+     (`tesdatahandler.cpp`); its grading is neutral. A mod without
+     masters has no such record to read (The Mod Configuration Menu's
+     one room, which nobody enters) and keeps FO4's.
 2. **<a id="route-neon"></a>Neon, starting at Goodsprings** (built
    2026-11-09, not played). The saloon's OPEN sign never looked right and,
    with the flashing "SAL", read dim, not lit. Found by running
