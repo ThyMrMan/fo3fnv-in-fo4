@@ -86,7 +86,7 @@ from fo4_import.spike.sounds import Sounds, looping_sounds
 from fo4_import.spike.swaps import Swaps
 from fo4_import.spike.factions import owners as named_owners, write_all as write_factions
 from fo4_import.spike.globals import write_all as write_globals
-from fo4_import.spike.locations import Locations, encounter_zones, zone_ids
+from fo4_import.spike.locations import Locations, encounter_zones, with_masters, zone_ids
 from fo4_import.spike.cell_families import cell_families
 from fo4_import.spike.items import ENGINE_IDS, ITEM_TYPES, Items, index, shared_engine_ids
 from fo4_import.spike import records as R
@@ -1431,8 +1431,8 @@ def _cell_group(builder: CellBuilder, export_dir: Path, vanilla: dict, rooms: li
 @timed('locations')
 def _places(builder: CellBuilder, export_dir: Path, worlds: list, scoped: tuple) -> None:
     """Write the encounter zones and each of `worlds`' locations; `builder.places` maps each interior to the
-    location of the first worldspace leading into it, `builder.regions` FNV map regions to theirs. `scoped` is
-    (every reference, the interiors built).
+    location of the first worldspace leading into it (a master's keeps its own, with_masters), `builder.regions`
+    FNV map regions to theirs. `scoped` is (every reference, the interiors built).
     See: docs/fork/fo4_pipeline.md#locations
     """
     encounter_zones(builder, export_dir, builder.owner_ids())
@@ -1441,6 +1441,7 @@ def _places(builder: CellBuilder, export_dir: Path, worlds: list, scoped: tuple)
         world.locations = Locations(builder, world.world, markers)
         builder.places.update(world.locations.interiors(scoped[0], world.refs, scoped[1]))
         builder.regions.update(world.locations.by_region)
+    builder.places = with_masters(builder, *scoped, builder.places)
 
 
 def _zone(builder: CellBuilder, cell: dict) -> int:
