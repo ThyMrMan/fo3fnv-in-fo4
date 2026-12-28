@@ -493,7 +493,6 @@ COMMAND_ROWS = {
     'setvelocity': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
     'isunderwater': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
     'getvampire': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
-    'getweapontype': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
     'iswaiting': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
     'getnumfollowers': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),
     'getnthfollower': Cmd(note='{f} - no Papyrus equivalent ({f} {a})'),

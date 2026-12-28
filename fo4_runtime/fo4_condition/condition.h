@@ -84,6 +84,9 @@ T &HitField(void *hit, size_t offset) {
 // The weapon of `hit`; null without one.
 TESObjectWEAP *HitWeapon(void *hit);
 
+// Whether `weapon` carries the keyword of EditorID `keyword`, its own or its current mods' (crime.cpp).
+bool WeaponCarries(const TESObjectWEAP *weapon, const char *keyword);
+
 // The reference whose handle `hit` has at `handle`, kept by `held`.
 TESObjectREFR *HitRef(void *hit, size_t handle, NiPointer<TESObjectREFR> &held);
 

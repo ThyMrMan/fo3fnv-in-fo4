@@ -43,6 +43,7 @@ _WEAP_FLOAT_GET = {
     'getweaponcliprounds': 10, 'getweaponnumprojectiles': 12, 'getweaponflags1': 13,
     'getweaponisautomatic': 14, 'getweaponhasscope': 15, 'getweaponrumbleleftmotor': 16,
     'getweaponrumblerightmotor': 17, 'getweaponrumbleduration': 18, 'getweaponrumblewavelength': 19,
+    'getweapontype': 20,
 }
 #: xNVSE SetWeapon* -> SetWeaponFloat trait index (extender_traits.cpp).
 _WEAP_FLOAT_SET = {

@@ -178,10 +178,35 @@ BSFixedString StrRegex(StaticFunctionTag *, SInt32 op, BSFixedString text, BSFix
 
 // ---- TESObjectWEAP & TESObjectARMO indexed traits (F4SE 0.7.9 GameObjects.h) ----
 
+// The keyword the build gives a converted weapon for its FNV type, by type (type_tests.py ANIM_TYPES).
+const char *FNV_WEAPON_TYPES[] = {
+    "FNV_WeaponAnimHandToHand", "FNV_WeaponAnimMelee1Hand", "FNV_WeaponAnimMelee2Hand",
+    "FNV_WeaponAnimPistolBallistic", "FNV_WeaponAnimPistolEnergy", "FNV_WeaponAnimRifleBallistic",
+    "FNV_WeaponAnimRifleAutomatic", "FNV_WeaponAnimRifleEnergy", "FNV_WeaponAnimHandle", "FNV_WeaponAnimLauncher",
+    "FNV_WeaponAnimGrenadeThrow", "FNV_WeaponAnimLandMine", "FNV_WeaponAnimMineDrop", "FNV_WeaponAnimThrown"};
+
+// xNVSE GetWeaponType: FNV's type of `weapon`. One of Fallout 4's own has no such keyword, so its animation type
+// (weapData +0x137) gives the nearest: 1-4 one-handed, 5-6 two-handed, 10 grenade, 11 mine, else a gun by its keywords.
+int FnvWeaponType(const TESObjectWEAP *weapon) {
+    int type = 0;
+    for (const char *keyword : FNV_WEAPON_TYPES) {
+        if (WeaponCarries(weapon, keyword)) return type;
+        ++type;
+    }
+    UInt8 anim = weapon->weapData.unk137;
+    if (anim == 0) return 0;
+    if (anim <= 6) return anim <= 4 ? 1 : 2;
+    if (anim == 10 || anim == 11) return anim;
+    if (WeaponCarries(weapon, "WeaponTypePistol")) return 3;
+    if (WeaponCarries(weapon, "WeaponTypeHeavyGun")) return 8;
+    return weapon->weapData.flags & TESObjectWEAP::InstanceData::kFlag_Automatic ? 6 : 5;
+}
+
 // Weapon float traits:
 // 0 reach, 1 minRange, 2 maxRange, 3 speed, 4 reloadSpeed, 5 actionCost, 6 critDamageMult,
 // 7 attackDelay, 8 weight, 9 baseDamage, 10 ammoCapacity, 11 value, 12 numProjectiles,
-// 13 flags, 14 isAutomatic, 15 hasScope, 16 rumbleLeft, 17 rumbleRight, 18 rumbleDuration, 19 rumblePeriod.
+// 13 flags, 14 isAutomatic, 15 hasScope, 16 rumbleLeft, 17 rumbleRight, 18 rumbleDuration, 19 rumblePeriod,
+// 20 FNV's weapon type.
 float GetWeaponFloat(StaticFunctionTag *, TESForm *form, SInt32 trait) {
     TESForm *base = BaseOf(form);
     if (!base || base->formType != kFormType_WEAP) return 0.0f;
@@ -207,6 +232,7 @@ float GetWeaponFloat(StaticFunctionTag *, TESForm *form, SInt32 trait) {
         case 17: return d.firingData ? d.firingData->rightMotorStrength : 0.0f;
         case 18: return d.firingData ? d.firingData->duration : 0.0f;
         case 19: return d.firingData ? static_cast<float>(d.firingData->period) : 0.0f;
+        case 20: return static_cast<float>(FnvWeaponType(static_cast<TESObjectWEAP *>(base)));
         default: return 0.0f;
     }
 }
