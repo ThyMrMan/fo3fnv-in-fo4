@@ -208,8 +208,9 @@ def steering(ref: str, talk: dict) -> list:
 def conversation_steps(game: str, talk: dict) -> list:
     """One talk: turn the speaker on (enabling), wait for what it needs, moveto (in its `cell`, when one: go
     there, bring the speaker), wait, look, talk, look, `steer` to a prompt that says one of its lines (steering),
-    hear any of them, bye; each step behind `unless <skip> | check` when it has one.
+    hear any of them, bye; each step but the bye behind `unless <skip> | check` when it has one.
     See: docs/fork/fo4_test_layers_plan.md#talk-cell
+    See: docs/fork/fo4_story_tests.md#bye-always
     """
     ref, cell = source_ref(game, talk['ref']), talk.get('cell')
     heard = ['heard %d %s %s' % (HEAR_SECONDS, talk['name'], ','.join(talk['infos']))] if talk['name'] else []
@@ -217,8 +218,8 @@ def conversation_steps(game: str, talk: dict) -> list:
     steps = (talk['enable'] + ['until %d %s' % (WAIT_SECONDS, talk['needs'])] * bool(talk['needs'])
              + meet + ['wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
                 ('talk %d %s %s' % (TALK_SECONDS, ref, talk['name'])).strip(), 'look %s' % ref]
-             + steering(ref, talk) + heard + ['bye'])
-    return ['unless %s | check %s' % (talk['skip'], step) for step in steps] if talk['skip'] else steps
+             + steering(ref, talk) + heard)
+    return ['unless %s | check %s' % (talk['skip'], step) if talk['skip'] else step for step in steps] + ['bye']
 
 
 def goto_steps(goto: dict) -> list:
@@ -381,14 +382,19 @@ def block_steps(game: str, tries: list, own: str = '', stage: float = math.inf,
 def block(game: str, quest: dict, head: str, setters: list, before: set, done: tuple) -> list:
     """The lines of one route block: its routes (block_steps), then the wait for `done`'s condition, each a soft
     check skipped once it holds; then the command that sets it when no route did, the check that it holds, and
-    the Papyrus errors meanwhile. `done`: (condition, command, note, the stage it is for)."""
+    the Papyrus errors meanwhile. A talk's `bye` is never skipped: its line may set the stage and leave it open.
+    `done`: (condition, command, note, the stage it is for).
+    See: docs/fork/fo4_story_tests.md#bye-always
+    """
     condition, fallback, note, stage = done
     tries = candidates(quest, setters, before)
     seconds = WAIT_SECONDS if any(waits(setter) for _, setter in tries) else DONE_SECONDS
     steps = block_steps(game, tries, quest['source'], stage, frozenset(before)) + [('until %d %s' % (seconds, condition), 'the route')] * bool(tries)
     lines = heading(head, tries) or ['# %s route gap: no route' % head]
-    lines += ['unless %s | %s | %s: %s' % (condition, step if step.startswith(('unless ', 'unmet ')) else 'check ' + step,
-                                           note, part) for step, part in steps]
+    skip = 'unless %s | ' % condition
+    lines += ['%s%s | %s: %s' % ('' if step == 'bye' else skip,
+                                 step if step.startswith(('unless ', 'unmet ')) else 'check ' + step, note, part)
+              for step, part in steps]
     if tries and tries[0][0] == 'talk':
         before.add(('info', tries[0][1]['info']))
     return lines + ['unless %s | run %s' % (condition, fallback),

@@ -19,7 +19,7 @@ unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check heard 60 Desmond 01006640,0100B3C4,0100849D | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ04 20 == 1 | check bye | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+check bye | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check until 10 GetStageDone FNV_DLC04MQ04 20 == 1 | FNV_DLC04MQ04 stage 20: the route
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | run setstage FNV_DLC04MQ04 20
 check until 10 GetStageDone FNV_DLC04MQ04 20 == 1 | FNV_DLC04MQ04 stage 20

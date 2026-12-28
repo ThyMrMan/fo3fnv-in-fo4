@@ -363,14 +363,15 @@ STEER = 'steer 20 {FalloutNV.esm:00000051} '
 
 
 def test_a_stage_set_by_a_line_is_talked_to_then_checked_with_setstage_after():
-    """A line's stage: moveto, wait, look, talk, steer, hear, bye (each soft, skipped once the stage is done), the
-    stage checked, a setstage that keeps the case going; the same line setting a later stage is waited for, a
+    """A line's stage: moveto, wait, look, talk, steer, hear (each soft, skipped once the stage is done), a bye that
+    is never skipped, the stage checked, a setstage that keeps the case going; the same line setting a later stage is waited for, a
     stage with no route is a gap."""
     q = quest({10: [TALK], 20: [TALK], 30: [{'kind': 'object script', 'script': 'X', 'route': {'step': None}}]})
     lines = C.parse('\n'.join(['case Q'] + [line for e in q['stages'] for line in
                                             S.stage_lines('FalloutNV.esm', q, e, set())] + ['end']), {})
-    guarded = [rest.split(' | ') for _n, verb, rest in lines[0].steps if verb == 'unless']
-    assert {g[0] for g in guarded[:8]} == {'GetStageDone FNV_Q 10 == 1'}
+    guarded = [rest.split(' | ') if verb == 'unless' else ['', rest.split(' | ')[0]] for _n, verb, rest in lines[0].steps
+               if verb == 'unless' or rest.startswith('bye | ')]
+    assert [g[0] for g in guarded[:8]] == ['GetStageDone FNV_Q 10 == 1'] * 7 + ['']
     steps = [g[1].removeprefix('check ') for g in guarded]
     assert steps[:8] == ['run player.moveto {FalloutNV.esm:00000051}', 'wait 5',
                          'look {FalloutNV.esm:00000051}', 'talk 30 {FalloutNV.esm:00000051} Sunny Smiles',
@@ -395,8 +396,9 @@ def test_a_line_whose_speaker_starts_disabled_is_tried_last():
 def talk_steps(completes: list) -> list:
     """The checked steps of quest Q's completion block over `completes`."""
     lines = S.complete_lines('FalloutNV.esm', quest({}) | {'completes': completes}, set())
-    return [line.split(' | ', 1)[1].rsplit(' | ', 1)[0].removeprefix('check ') for line in lines
-            if line.startswith('unless')][:-1]
+    return ['bye' if line.startswith('check bye | ') else
+            line.split(' | ', 1)[1].rsplit(' | ', 1)[0].removeprefix('check ') for line in lines
+            if line.startswith(('unless', 'check bye | '))][:-1]
 
 
 def test_a_disabled_speaker_is_enabled_first_by_the_line_that_enables_her():
@@ -404,7 +406,7 @@ def test_a_disabled_speaker_is_enabled_first_by_the_line_that_enables_her():
     her."""
     steps = talk_steps([TRUDY, dict(TRUDY, info='00000009')])
     enabled = 'unless {FalloutNV.esm:00000061}.GetDisabled == 0 | check '
-    assert steps[5:8] == [enabled + STEER + 'Teach me.', enabled + 'heard 60 Sunny Smiles 00000002', enabled + 'bye']
+    assert steps[5:8] == [enabled + STEER + 'Teach me.', enabled + 'heard 60 Sunny Smiles 00000002', 'bye']
     assert steps[8:10] == ['until 60 {FalloutNV.esm:00000061}.GetDisabled == 0',
                           'run player.moveto {FalloutNV.esm:00000061}']
     assert steps[-3:] == ['heard 60 Trudy 00000003,00000009', 'bye', 'until 10 GetQuestCompleted FNV_Q == 1']
