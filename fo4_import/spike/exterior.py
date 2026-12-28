@@ -257,13 +257,15 @@ class Exterior:
         return pack_fo4_record('WRLD', fid, 0, subs)
 
     def _parented(self, builder, kept: dict) -> dict:
-        """`kept` with the world's built parent: linked (_linked) when it shares the parent's land or LOD; else
-        unlinked, with Use Map Data the parent's map image and its bounds in this world's cells (child_map).
+        """`kept` with the world's parent, built here or by a master: linked (_linked) when it shares the parent's
+        land or LOD; else unlinked, with Use Map Data the parent's map image and its bounds in this world's cells
+        (child_map).
         See: docs/fork/fo4_pipeline.md#world-map
         """
         parent = self.world.get('WNAM.Parent', '0')
         flags = int(self.world.get('PNAM.Flags', 0))
-        if int(parent, 16) not in builder.built_worlds:
+        if int(parent, 16) not in builder.built_worlds and (
+                not int(parent, 16) or builder.fnv_id(parent) not in (builder.in_masters or ())):
             return kept
         if flags & SHARED_GROUND:
             return _linked(self.world, kept, builder.fnv_id(parent))
