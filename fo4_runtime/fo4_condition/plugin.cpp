@@ -169,6 +169,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     HookPipboyStats();
     HookItemWeight();
     HookUnarmedMoves();
+    HookStageDone();
     NoCombatSprint();
     if (!messaging || !g_tasks || !messaging->RegisterListener(g_handle, "F4SE", OnMessage))
         _MESSAGE("no Hardcore HUD (messaging %p, task %p)", messaging, g_tasks);

@@ -46,6 +46,8 @@ RENAMED = {'GetActorValue': 'GetValue', 'GetPermanentActorValue': 'GetPermanentV
            'PlayerInRegion': 'GetInCurrentLocation', 'GetBaseActorValue': 'GetBaseValue'}
 #: FNV functions reading one actor value, as FO4's GetValue of it: {function: FNV actor value index}.
 AS_VALUE = {'GetRadiationLevel': FNV_AV_NAMES.index('Rad Level')}
+#: The script extenders' test of a failed quest, and the stage FO4's GetStageDone answers it at (F3NV.dll).
+QUEST_FAILED, FAILED_STAGE = 'GetQuestFailed', 0xFFFF
 #: FNV functions that test the player; FO4's counterpart runs on the player reference.
 ON_PLAYER = {'GetPCIsSex', 'GetHasNote', 'PlayerInRegion'}
 PLAYER_REF = 0x14
@@ -55,8 +57,8 @@ TOWARD_PLAYER = {'GetActorFactionPlayerEnemy': 'IsHostileToActor'}
 PLAYER_FORMS = frozenset({0x7, PLAYER_REF})
 #: FNV functions reading 0 for a form the build leaves out (fo4_pipeline.md#dialogue-conditions).
 ABSENT_ZERO = frozenset({'GetIsID', 'GetIsReference', 'GetIsVoiceType', 'GetInCell', 'GetInCellParam',
-                         'GetInWorldspace', 'GetDeadCount', 'HasPerk', 'GetQuestCompleted', 'GetQuestRunning', 'GetStage',
-                         'GetStageDone', 'GetObjectiveCompleted', 'GetObjectiveDisplayed', 'GetQuestVariable',
+                         'GetInWorldspace', 'GetDeadCount', 'HasPerk', 'GetQuestCompleted', QUEST_FAILED, 'GetQuestRunning',
+                         'GetStage', 'GetStageDone', 'GetObjectiveCompleted', 'GetObjectiveDisplayed', 'GetQuestVariable',
                          'GetScriptVariable', 'GetCasinoWinningStage', 'GetIsCurrentPackage'})
 #: FNV functions fixed in an FO4 build: talking through an activator, Exists (fo4_pipeline.md#exists).
 FIXED = {'IsActorTalkingThroughActivator': 0.0, 'Exists': 1.0}
@@ -117,6 +119,16 @@ def parse(raw_hex: str) -> dict:
             op_flags, run_on = op_flags & ~flag, where
     return {'op_flags': op_flags, 'value': value, 'func': FNV.name(func), 'p1': p1, 'p2': p2, 'run_on': run_on,
             'ref': ref, 'global': struct.unpack_from('<I', raw, 4)[0]}
+
+
+def stood_in(cond: dict) -> dict:
+    """`cond` as the test FO4 answers in its place: an actor value read (AS_VALUE), a failed quest as FAILED_STAGE
+    done; any other unchanged.
+    See: docs/fork/nvse_script_language.md#quest-failed
+    """
+    if cond['func'] in AS_VALUE:
+        return {**cond, 'func': 'GetActorValue', 'p1': AS_VALUE[cond['func']]}
+    return {**cond, 'func': 'GetStageDone', 'p2': FAILED_STAGE} if cond['func'] == QUEST_FAILED else cond
 
 
 def fo4_value(cond: dict, form_map: dict) -> 'tuple | None':

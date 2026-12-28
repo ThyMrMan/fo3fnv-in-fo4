@@ -226,6 +226,8 @@ bool HookPickUp();
 // Register F3NV_Factions' native Among.
 void RegisterFactions(VirtualMachine *vm);
 
+// Let a condition ask whether a quest failed: GetStageDone at stage 0xFFFF.
+bool HookStageDone();
 // Register F3NV_Extender's QuestFailed and FailQuest.
 void RegisterQuestFail(VirtualMachine *vm);
 

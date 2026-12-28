@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from fo4_import.spike import attach as fo4_attach, globals as fo4_globals, items as fo4_items, script_runner as fo4_script_runner
+from fo4_import.spike import attach as fo4_attach, conditions as C, globals as fo4_globals, items as fo4_items, script_runner as fo4_script_runner
+from fo4_import.spike.say_topics import conditions_of
 from script_convert import lambdas_fallout4, pipeline as sc_pipeline, script_runner as sr, udf_fallout4
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -94,7 +95,8 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     assert 'RegisterAuxVars(vm)' in PLUGIN_CPP and 'InitAuxVarSerialization(' in PLUGIN_CPP
     assert 'RegisterEngineEvents(vm)' in PLUGIN_CPP and 'RegisterTexts(vm)' in PLUGIN_CPP
     assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
-    assert 'RegisterQuestFail(vm)' in PLUGIN_CPP and 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
+    assert 'HookStageDone()' in PLUGIN_CPP and 'RegisterQuestFail(vm)' in PLUGIN_CPP
+    assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
@@ -822,6 +824,20 @@ def test_teammates_come_from_the_wheels_list(fo4_convert):
     assert 'If TES4Polyfill.Teammates().Length > 0' in got and 'If TES4Polyfill.Teammates().Length != 0' in got
     assert 'arr = TES4Polyfill.TeammateArray()' in got
     assert any('= TES4Polyfill.TeammateArray()' in line and not line.startswith('arr ') for line in got)
+
+
+def test_a_failed_quest_condition_asks_the_stage_the_dll_answers():
+    """GetQuestFailed on a built quest is GetStageDone at stage 0xFFFF, which quest_fail.cpp answers; on a quest the
+    build leaves out it reads 0: `== 0` drops out, `== 1` leaves the line out.
+    See: docs/fork/nvse_script_language.md#quest-failed"""
+    failed = [struct.pack('<B3xfIIIII', 0, value, 8549, 0x1010, 0, 0, 0).hex() for value in (0.0, 1.0)]
+    lines = [{'Condition[0].Raw': raw} for raw in failed]
+    stage = C.FO4.index('GetStageDone')
+    for line, value in zip(lines, (0.0, 1.0)):
+        ctda = conditions_of(line, {0x1010: 0x03001010}, {})[6:]
+        assert struct.unpack_from('<B3xfHxxII', ctda) == (0, value, stage, 0x03001010, C.FAILED_STAGE)
+    assert conditions_of(lines[0], {}, {}) == b'' and conditions_of(lines[1], {}, {}) is None
+    assert f'FAILED_STAGE = 0x{C.FAILED_STAGE:X};' in QUEST_FAIL_CPP
 
 
 def test_get_quest_failed_keeps_its_place_in_a_condition(fo4_convert):
