@@ -157,6 +157,19 @@ def test_an_actor_without_a_style_gets_fnvs_default_and_each_style_is_written_on
 DEFAULT_ID, DEATHCLAW_ID = 0x3D, 0x9990E
 
 
+def test_a_style_a_script_names_is_the_one_actors_get():
+    """In any case, written once; a name no style has gives none."""
+    written = []
+    writer = SimpleNamespace(derive_formid=lambda _site, key, legacy=None: 0x03000000 + int(key, 16),
+                             add_record=lambda sig, record: written.append(record))
+    styles = CS.CombatStyles.__new__(CS.CombatStyles)
+    styles.builder, styles.settings = SimpleNamespace(writer=writer, counts=Counter()), SETTINGS
+    styles.records = {0xA1: {**STYLE, 'EditorID': 'FollowersCombatStyleMelee'}}
+    styles.bodies, styles.default, styles.made = {1: (CS.FO4_DEFAULT, _default_body())}, 1, {}
+    assert styles.named('followerscombatstylemelee') == styles.of(0xA1) == 0x030000A1
+    assert styles.named('Missing') is None and len(written) == 1
+
+
 def _charging_body() -> bytes:
     """The default body renamed csDeathclaw, its DATA flags Charging (0x8)."""
     return b''.join(pack_string_subrecord('EDID', 'csDeathclaw') if t == b'EDID' else pack_subrecord(

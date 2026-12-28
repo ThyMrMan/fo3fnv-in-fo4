@@ -2976,6 +2976,18 @@ each, placed 722 times: 10,395 references in one room and 13,371 in another
   `one_body` therefore scales only the meshes. `collision_nodes` scales both, so a box on a scaled node of a merged
   collection comes out too large. That may be what the invisible walls were; no such mesh is placed now.
 
+<a id="split-switches"></a>**The switch of a split reference (not built).** A reference placed as its parts (a static
+collection, placeable water) lost its enable parent and its own FormID, so nothing could turn it on or off.
+- Each part now carries the reference's enable parent (XESP).
+- A persistent reference with an EditorID, the only kind a script can name, also leaves an XMarker on its own FormID
+  with its flags and enable parent. The marker is the parts' enable parent, so `Enable` and `Disable` reach them all.
+- New Vegas: the eight `VERT3ShadowMCampNest..REF` collections are disabled until `VERShadows01QuestScript` enables
+  them, so the cazador nests never appeared; 12 more have an enable parent. Dead Money 2, Lonesome Road 4, Broken Steel 1
+  and Point Lookout 1 have an enable parent, Old World Blues 2 waters and Broken Steel 1.
+- Named water: New Vegas 5, Fallout 3 1 (`TakomaFactoryExplosion03REF`, which a script names), Honest Hearts 1, Old
+  World Blues 1, disabled.
+- A script that moves such a water moves the marker alone; its tiles stay.
+
 <a id="actors-on-the-ground"></a>**Actors on the ground (built 2026-10-16, played 2026-10-21).**
 FNV's records place some actors slightly below the landscape, and FNV set
 them on the ground as they loaded. FO4 places an actor where its record
@@ -3835,6 +3847,12 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   CSCoyote now converts to Offensive 0.49, Defensive 0.37, Avoid Threat 0
   (FNV's Ignore Threats). Re-exported with `--types CSTY` for FalloutNV.esm
   and the four DLCs that have styles; Fallout3.esm's export is unchanged.
+- <a id="script-styles"></a>**Styles scripts give (not built).** `SetCombatStyle` names a style by its EditorID in
+  a `CombatStyle` property. No property of that type was ever filled, so every such call passed None: a companion told
+  to use melee or ranged weapons (`FollowersCombatStyleMelee`, `FollowersCombatStyleRanged`) kept its old style. The
+  property now gets the converted style (`CombatStyles.named`), written when no actor has it. Calls: New Vegas about
+  54, Fallout 3 72, Dead Money 8, Honest Hearts 9, Old World Blues 9, Lonesome Road 10, The Pitt 7, Broken Steel 14,
+  Point Lookout 21.
 - <a id="creature-styles"></a>**A creature's combat style starts from its
   stand-in's (built 2026-11-30, not played).** `spike/creature_styles.py`:
   the fields FNV has no source for come from the stand-in's vanilla style

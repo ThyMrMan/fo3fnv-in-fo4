@@ -42,7 +42,7 @@ from fo4_import.spike.package_types import PackageTypes
 from fo4_import.spike.region_watch import RegionWatch
 from fo4_import.spike.effect_shaders import EffectShaders
 from fo4_import.spike.guns import turned
-from fo4_import.spike.scol import PART_SITE, Parts, compose
+from fo4_import.spike.scol import PART_SITE, SWITCH, Parts, compose
 from fo4_import.spike.emittance import Emittance
 from fo4_import.spike.lighting_template import resolved
 from fo4_import.spike.imagespace import BASE_IMAGESPACE, DEFAULT_INTERIOR, DISPLAY_GAMMA, cinematic, pack_imgs, write_lut
@@ -72,7 +72,7 @@ from fo4_import.spike.script import use_prefix
 from fo4_import.spike.script_packages import quest_id as script_packages_quest
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
 from fo4_import.spike.patrol_topics import PatrolTopics
-from fo4_import.spike.placement import map_markers, open_rooms, place, placement, starts_disabled
+from fo4_import.spike.placement import enable_field, map_markers, open_rooms, place, placement, starts_disabled
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs, leveled_actor
 from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import ObjectLod
@@ -638,7 +638,7 @@ def _built(builder: CellBuilder, refs: list) -> list:
     """The references _placed() writes as themselves, the only ones linked to.
     See: docs/fork/fo4_pipeline.md#audit
     """
-    return [r for r in refs if int(r['NAME'], 16) not in builder.parts.parts
+    return [r for r in refs if builder.parts.switch(r) or int(r['NAME'], 16) not in builder.parts.parts
             and builder.base(int(r['NAME'], 16)) is not None and int(r['FormID'], 16) not in open_rooms()]
 
 
@@ -748,10 +748,19 @@ def _persistent(ref: dict) -> bool:
 
 
 def _part_refs(builder: CellBuilder, ref: dict) -> bytes:
-    """The REFRs of FNV SCOL reference `ref`'s parts, on hashed FormIDs (scol.PART_SITE), persistent as `ref` is."""
+    """The REFRs of FNV SCOL reference `ref`'s parts, on hashed FormIDs (scol.PART_SITE), persistent as `ref` is,
+    each with `ref`'s enable parent, or the marker `ref` leaves (Parts.switch), which then has it. Their distant
+    objects know no parent: the bake reads those from the export.
+    See: docs/fork/fo4_pipeline.md#split-switches
+    """
     position, angle = place(ref)
     scale, out = float(ref.get('XSCL.Scale', 1.0)), b''
-    disabled = starts_disabled(ref, builder.ref_ids)
+    disabled, parent = starts_disabled(ref, builder.ref_ids), enable_field(int(ref['FormID'], 16), builder.ref_ids)
+    if builder.parts.switch(ref):
+        fid = builder.ref_ids[ref['FormID']]
+        out = R.pack_refr(fid, SWITCH, position, angle, placement=parent, disabled=disabled)
+        parent = pack_subrecord('XESP', struct.pack('<2I', fid, 0))
+        builder.counts['split references with a marker scripts switch'] += 1
     for index, (part, placement) in enumerate(builder.parts.parts[int(ref['NAME'], 16)]):
         base = builder.base(part)
         if base is None:
@@ -759,9 +768,9 @@ def _part_refs(builder: CellBuilder, ref: dict) -> bytes:
             continue
         at, turn, size = compose(position, angle, scale, placement)
         fid = builder.writer.derive_formid(PART_SITE, (ref['FormID'], index))
-        record = R.pack_refr(fid, base, at, turn, size, persistent=_persistent(ref), disabled=disabled)
-        builder.object_lod.add(record, int(ref['RecordFlags']))
-        out += record
+        kept = {'persistent': _persistent(ref), 'disabled': disabled}
+        builder.object_lod.add(R.pack_refr(fid, base, at, turn, size, **kept), int(ref['RecordFlags']))
+        out += R.pack_refr(fid, base, at, turn, size, placement=parent, **kept)
         builder.counts['SCOL parts placed'] += 1
     builder.counts['SCOL references split'] += 1
     return out
@@ -1054,7 +1063,8 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     converts = builder.bases.keys() | {int(r['FormID'], 16) for sig in placed_types('item')
                                        for r in export_records(export_dir, sig)}
     placed = {_ref_name(r): builder.fnv_id(r['FormID']) for r in refs
-              if int(r['NAME'], 16) in converts and int(r['NAME'], 16) not in builder.parts.parts}
+              if int(r['NAME'], 16) in converts and (int(r['NAME'], 16) not in builder.parts.parts
+                                                     or builder.parts.switch(r))}
     builder.actor_refs = {int(r['FormID'], 16): builder.first_id(ACHR_KEY.format(r['FormID'])) for r in placed_actors}
     builder.actor_refs.update({int(r['NAME'], 16): builder.first_id(NPC_KEY.format(int(r['NAME'], 16)))
                                for r in placed_actors if r['Signature'] == 'ACHR'})

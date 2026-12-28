@@ -232,6 +232,13 @@ class CombatStyles:
             self.made[fnv, stand] = fid
         return self.made[fnv, stand]
 
+    def named(self, edid: str) -> 'int | None':
+        """of() the FNV style a script names `edid` (any case); None if unknown.
+        See: docs/fork/fo4_pipeline.md#script-styles
+        """
+        fnv = next((fid for fid, rec in self.records.items() if rec.get('EditorID', '').lower() == edid.lower()), None)
+        return None if fnv is None else self.of(fnv)
+
     def edit(self, traits: dict, stand: int = 0, heir: bool = False):
         """The ZNAM edit for an actor whose traits are FNV record `traits` (of)."""
         return R.with_sub(b'ZNAM', struct.pack('<I', self.of(self.fnv(traits), stand, heir)), ZNAM_BEFORE)
