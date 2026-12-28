@@ -209,8 +209,8 @@ literal's specifiers say how many; at least one argument is left for the string.
 
 ## <a id="not-converted"></a>Not converted
 
-Left as `;NE:` notes: `Label`/`Goto`, functions read from a file
-(`CompileScript "x.gek"`), and JIP/MCM/UI commands. The new C-like syntax is not
+Left as `;NE:` notes: `Label`/`Goto`, `CompileScript` of a path that is not a
+literal or not in the mod ([the rest](#function-files) converts), and JIP/MCM/UI commands. The new C-like syntax is not
 read either; no plugin or loose file on hand uses it
 ([the count](../plans/fo4_modlists.md#loose-scripts)). Lambdas and `SetEventHandler` convert since 2026-11-30 (not
 played) on scripts with an instance and for events FO4 has; the rest (user
