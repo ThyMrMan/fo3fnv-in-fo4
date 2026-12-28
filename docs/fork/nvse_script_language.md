@@ -114,8 +114,9 @@ sets both, and every statement after one that may jump is wrapped in
 A script whose only block is `Begin Function {a, b}` becomes a script with
 one `Global` function, `TES4Call`. xNVSE gives every call fresh variables, so
 the script's variables become the function's locals. A Global function reads
-no properties, so every form the body names becomes an extra parameter after
-the declared ones. Each caller declares the same forms as `Auto Const`
+no properties, so every form the converted code uses becomes an extra parameter
+after the declared ones; a form left only in a note, or read into a number
+(`GetBaseKarma X`), does not (JSawyer Ultimate: 8 wrong-type errors in the log). Each caller declares the same forms as `Auto Const`
 properties under the same names, which the importer fills by name, and
 passes them on: `Call Fn x` becomes `TES4_Fn.TES4Call(Self, x, SomeForm)`.
 A caller whose every call sits in a kept-as-comment block (JSawyer
