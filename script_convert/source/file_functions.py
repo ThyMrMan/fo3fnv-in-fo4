@@ -6,6 +6,7 @@ See: docs/fork/nvse_script_language.md#function-files
 """
 
 import collections
+import posixpath
 import re
 
 from script_convert.source.lexer import T, Token
@@ -17,8 +18,9 @@ USE = re.compile(r'\bCompileScript\s*\(?\s*"([^"\n]+)"', re.I)
 
 
 def script_name(path: str) -> str:
-    """The EditorID of function file `path`'s script: any case, either slash."""
-    return PREFIX + re.sub(r'\W+', '_', path.lower()).strip('_')
+    """The EditorID of function file `path`'s script; any case, either slash."""
+    whole = posixpath.normpath(path.lower().replace('\\', '/'))
+    return PREFIX + re.sub(r'\W+', '_', whole).strip('_')
 
 
 def named(toks: list) -> list:
