@@ -25,7 +25,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.healing_skills import FOOD
-from record_convert.base.plugin_reader import subrecords
+from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
 #: FO4 casting types; an effect's must be its spell's. See: docs/fork/fo4_perks.md#scripted-abilities
@@ -95,6 +95,8 @@ VALUE_AND_PARTS, LIMB_CONDITION = 34, 35
 PART_VALUES = range(25, 32)
 #: That share of the magnitude, FNV's setting and its exe default.
 NO_PART = ('fMagicVACNoPartTargetedMult', 0.1)
+#: FNV's Paralysis archetype, Fallout4.esm's ParalyzeEffect (by touch) and the EditorID of its copy on self.
+PARALYSIS, PARALYZE, PARALYZE_SELF = 24, 0x18526E, 'FNV_ParalyzeSelf'
 #: MGEF DATA offset of the archetype, the actor value after it (both games); FO4's casting type and delivery.
 ARCHETYPE_AT, CAST_AT = 0x40, 0x50
 #: Fallout4.esm's plain value effects: archetypes Value Modifier and Peak Value Modifier, cast as a consumable is.
@@ -279,12 +281,34 @@ class Effects:
             self.fnv_values = fnv_value_effects()
         return self.fnv_values.get(edid, (None, -1, 0))
 
+    def paralyzes(self, edid: str) -> bool:
+        """Whether FNV effect `edid` is of the Paralysis archetype."""
+        return self._fnv_value(edid)[0] == PARALYSIS
+
+    def paralyze_self(self) -> int:
+        """FormID of the copy of PARALYZE (its power armor and immunity tests kept) cast on self, written on first
+        use.
+        See: docs/fork/fo4_pipeline.md#paralysis
+        """
+        if PARALYZE_SELF not in self.copies:
+            fid = self.copies[PARALYZE_SELF] = self.builder.writer.derive_formid(SITES['copy'], PARALYZE_SELF)
+            subs = next(list(subrecords(r.body)) for r, _ in walk(self.builder.fo4, b'MGEF') if r.form_id == PARALYZE)
+            data = bytearray(dict(subs)[b'DATA'])
+            struct.pack_into('<I', data, CAST_AT + 4, DELIVERY['Self'])
+            new = {b'EDID': f'{PARALYZE_SELF}\0'.encode(), b'FULL': b'Paralysis\0', b'DATA': bytes(data), b'DNAM': b'\0'}
+            body = b''.join(pack_subrecord(tag.decode(), new.get(tag, own)) for tag, own in subs)
+            self.builder.writer.add_record('MGEF', pack_fo4_record('MGEF', fid, 0, body))
+            self.builder.counts['MGEF (copy)'] += 1
+        return self.copies[PARALYZE_SELF]
+
     def by_value(self, edid: str, av: int) -> list:
         """[FO4 effect] of FNV Value Modifier effect `edid` on its actor value (the effect item's `av`, else its own),
-        of its kind (lowers, recovers): Fallout4.esm's plain one, else a VALUE_TEMPLATES copy; [] for another
-        archetype or an actor value FO4 lacks.
+        of its kind (lowers, recovers): Fallout4.esm's plain one, else a VALUE_TEMPLATES copy; paralyze_self() for a
+        paralysis; [] for another archetype or an actor value FO4 lacks.
         See: docs/fork/fo4_pipeline.md#effects-by-actor-value
         """
+        if self.paralyzes(edid):
+            return [self.paralyze_self()]
         archetype, own, flags = self._fnv_value(edid)
         av = av if av >= 0 else own
         valued = archetype in (VALUE_MODIFIER, VALUE_AND_PARTS)

@@ -53,6 +53,27 @@ def test_an_unlisted_value_effect_is_fo4s_of_its_actor_value_and_kind_else_a_cop
     assert effects.made == [('DamageHealth', 'Guns', 'copy', 'DamageHealth Guns', 'FNV_DamageHealth_Guns')]
 
 
+def test_a_paralysis_is_vanillas_effect_cast_on_self_written_once(monkeypatch):
+    """ParalyzeEffect's copy: delivery Self, plain text names, both tests and the keyword kept in place.
+    See: docs/fork/fo4_pipeline.md#paralysis
+    """
+    effects, written = _effects(monkeypatch, {'ParalyzeSelf': (CE.PARALYSIS, 47, 0x13)}), []
+    tests = [(b'CTDA', bytes([i]) * 32) for i in (1, 2)]
+    subs = [(b'EDID', b'ParalyzeEffect\0'), (b'FULL', bytes(4)), (b'KSIZ', b'\1\0\0\0'), (b'KWDA', bytes(4)),
+            (b'DATA', bytes(0x50) + struct.pack('<II', 1, 1) + bytes(8)), (b'SNDD', b''), (b'DNAM', bytes(4)), *tests]
+    body = b''.join(CE.pack_subrecord(tag.decode(), data) for tag, data in subs)
+    monkeypatch.setattr(CE, 'walk', lambda raw, sig: [(SimpleNamespace(form_id=CE.PARALYZE, body=body), None)])
+    effects.builder.fo4 = b''
+    effects.builder.writer = SimpleNamespace(derive_formid=lambda site, key: 0x900,
+                                             add_record=lambda sig, rec: written.append(list(CE.subrecords(rec[24:]))))
+    assert effects.by_value('ParalyzeSelf', 47) == [0x900] == effects.by_value('ParalyzeSelf', 47)
+    [made] = written
+    assert [tag for tag, _ in made] == [tag for tag, _ in subs] and made[-2:] == tests
+    found = dict(made)
+    assert struct.unpack_from('<II', found[b'DATA'], CE.CAST_AT) == (1, 0)
+    assert found[b'FULL'] == b'Paralysis\0' and found[b'DNAM'] == b'\0'
+
+
 def test_an_effect_of_another_archetype_or_actor_value_is_left_out_with_why(monkeypatch):
     """A script effect whose script did not convert, a value FO4 lacks, an unknown effect: [] and the reason."""
     effects = _effects(monkeypatch, {'Steady': (1, -1, 0), 'Odd': (CE.VALUE_MODIFIER, 0, 0), 'Lock': (16, -1, 0)})

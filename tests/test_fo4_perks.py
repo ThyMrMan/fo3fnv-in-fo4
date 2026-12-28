@@ -224,7 +224,8 @@ def _ability_perks(flags: int) -> P.Perks:
     spell = {'FormID': '00000AB0', 'EditorID': 'Heal', 'EffectCount': '1', 'Effect[0].EFID': 'E',
              'Effect[0].ActorValue': str(C.FNV_AV_NAMES.index('Health')), 'Effect[0].Magnitude': '10'}
     copies = []
-    effects = SimpleNamespace(copy=lambda template, *rest: copies.append(template) or 0x77)
+    effects = SimpleNamespace(copy=lambda template, *rest: copies.append(template) or 0x77,
+                              paralyzes=lambda edid: edid == 'Paralysis')
     perks = _perks(spells={0xAB0: spell}, fnv_effects={'E': {'DATA.Flags': str(flags)}}, pending=set(),
                    effects=effects, helper_index=0xFE, constants={(0x2D4, False, True): 0x55})
     perks.copies = copies
@@ -276,6 +277,17 @@ def test_a_script_effect_ability_is_script_effects():
     made = {'GlowingOneGlowSpell': 0x0B000AB3}
     perks.builder.scripts = SimpleNamespace(effects=SimpleNamespace(spell=made.get))
     assert perks.ability(0xAB3) == 0x0B000AB3 and perks.builder.counts['actor ability (script effect)'] == 1
+
+
+def test_an_actors_own_spells_never_paralyze_it():
+    """Ranger Stella lists Paralyzing Palm: left out, though the spell itself converts for a script.
+    See: docs/fork/fo4_pipeline.md#paralysis
+    """
+    perks = _ability_perks(P.RECOVER)
+    perks.spells[0xAB4] = {'FormID': '00000AB4', 'EditorID': 'PerkParalyzingPalm', 'SPIT.Type': '0', 'EffectCount': '1',
+                           'Effect[0].EFID': 'Paralysis', 'Effect[0].ActorValue': '-1'}
+    perks.builder.scripts = SimpleNamespace(effects=SimpleNamespace(spell=lambda edid: 0x0B000AB4))
+    assert perks.ability(0xAB4) is None and perks.builder.counts['actor ability left out'] == 1
 
 
 def test_radiation_level_is_fo4s_rads_value():
