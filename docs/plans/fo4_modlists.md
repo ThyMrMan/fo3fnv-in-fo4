@@ -22,6 +22,7 @@ their authors' assets.
 - [The output: a mirror of the source](#output)
 - [Converting the list](#convert)
 - [The main risk: overrides that do not stack](#stacking)
+- [A large list surveyed: Nuclear Sunset](#nuclear-sunset)
 - [Order](#order)
 - [Open questions](#open)
 
@@ -136,6 +137,66 @@ whether they only add. Each "adds only" kind gets a mechanism like the
 form-list adds. Leveled lists and the other kinds Wrye Flash merges go to
 the converter's [merged patch](fo4_load_order.md#merged-patch); the
 [conflict report](fo4_load_order.md#conflicts) shows what is left.
+
+## <a id="nuclear-sunset"></a>A large list surveyed: Nuclear Sunset
+
+A New Vegas Wabbajack list on Tale of Two Wastelands (TTW), read 2026-12-28 from
+its first profile. Read only: nothing was imported, built or played.
+
+**What it holds.** 1,663 mods switched on, 244 plugins:
+
+| Group | Plugins | Can be converted |
+|---|---:|---|
+| New Vegas and its DLC alone | 139 | Now |
+| Needs TTW or a mod built on it | 95 | After TTW converts ([#105](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/105)) |
+| New Vegas and its DLC | 10 | Already converted |
+
+- **872 of the 1,663 mod folders hold nothing the game reads:** the list packs
+  almost every mesh, texture and voice into about 80 GB of shared archives. A
+  quest mod's folder is its plugin alone (Dry Wells: 3 MB). So a list like this
+  cannot be converted folder by folder. Import from the kept downloads, which
+  are whole. Their plugins can differ from the list's patched ones.
+- TTW, YUPTTW (its unofficial patch) and the game files are not in the list's folder and
+  not in this profile's load order: the user installs them by hand.
+- 241 mods carry loose scripts (351 files). 73 of the files use xNVSE's newer
+  C-like syntax, which the converter does not read.
+- 63 of the 139 use no command the converter lacks.
+
+**What to try first**, by how much of their scripts converts (own records;
+missing: calls to commands the converter lacks, before
+[#533](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/533)):
+
+| Mod | Records | Quests | Lines | Missing calls |
+|---|---:|---:|---:|---:|
+| Race to the Bottom | 5,517 | 45 | 673 | 0 |
+| New Vegas Killer | 3,136 | 4 | 247 | 0 |
+| Dry Wells | 15,081 | 31 | 561 | 0 |
+| Mr. House Assassins, MMDD, GRARG | 2,769 | 13 | 139 | 0 |
+| Zion Trail | 50,179 | 32 | 464 | 0 |
+| A World of Pain Revised | 35,761 | 0 | 0 | 0 |
+| Uncanny Valley Research Center | 8,224 | 3 | 0 | 8 |
+| Functional Post Game Ending | 5,568 | 9 | 29 | 6 |
+| Into the Deep | 23,300 | 24 | 707 | 31 |
+| The Long 15 | 74,098 | 185 | 6,717 | 319 |
+
+**Not worth converting:** menu and HUD mods (Main And Pause Menus Overhaul,
+JustAssortedMods, Vanilla UI Plus, Helmet Overlay) make most of the missing
+calls, `SetUIFloat` and its kin. Fallout 4's interface is separate.
+
+**Overrides that do not stack** ([the risk](#stacking)), all 234 plugins:
+records changed by two or more plugins, and by three or more. Cells are left out
+(9,908), as a plugin that places one object in a cell repeats its record.
+
+| Record | Two or more | Three or more |
+|---|---:|---:|
+| Dialogue lines | 695 | 248 |
+| Topics | 563 | 237 |
+| People | 391 | 206 |
+| Creatures | 301 | 175 |
+| Weapons | 235 | 117 |
+| Leveled item lists | 218 | 131 |
+| Weapon mods | 115 | 78 |
+| Recipes | 100 | 14 |
 
 ## <a id="order"></a>Order
 

@@ -135,7 +135,7 @@ def test_polyfill_defines_every_extender_helper():
                  'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
                  'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
                  'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',
-                 'ArrayRange', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
+                 'ArrayRange', 'InCombatWith', 'Distance2D', 'DismemberLimb', 'LimbPart', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
                  'GetActorsByLevel', 'GetRefs', 'DispatchEvent', 'ActiveMenuMode', 'LoadedTypeForms'):
         assert re.search(rf'Function {name}\(', POLYFILL_FO4)
     assert re.search(r'Function ToggleTracking\(', HARDCORE_PSC)
@@ -145,6 +145,26 @@ def test_polyfill_defines_every_extender_helper():
 # ---------------------------------------------------------------------------
 # Version, load flags, FileExists and INI
 # ---------------------------------------------------------------------------
+
+def test_small_jip_commands_use_fallout_4s_own_calls(fo4_convert):
+    """Combat targets, 2D distance, dismemberment and days passed; a date argument is dropped."""
+    got = fo4_convert(_block('  if rA.IsInCombatWith player == 0 && rA.GetDistance2D player < 512\n'
+                             '    rA.DismemberLimb 1 1\n    rA.DismemberLimb 5\n  endif\n'
+                             '  set fDays to GetGameDaysPassed\n  set fDays to GetGameDaysPassed 2277 8 18 + 1',
+                             'ref rA\nfloat fDays\n'))
+    text = '\n'.join(got)
+    assert 'TES4Polyfill.InCombatWith(' in text and 'TES4Polyfill.Distance2D(rA, Game.GetPlayer()) < 512' in text
+    assert re.findall(r'DismemberLimb\(.*?, (\d+), (\w+)\)', text) == [('1', 'true'), ('5', 'false')]
+    assert 'fDays = GameDaysPassed.GetValue()' in got and 'fDays = GameDaysPassed.GetValue() + 1' in got
+    assert not any(mark in text for mark in (';NE:', ';TODO'))
+
+
+def test_the_name_of_a_reference_is_its_base_forms(fo4_convert):
+    """A placed reference has no name of its own; a base record does."""
+    got = fo4_convert(_block('  let s := LNGetName rA\n  let s := LNGetName MyItem\n  let s := GetName rA',
+                             'ref rA\nstring_var s\n'))
+    assert got.count('s = rA.GetBaseObject().GetName()') == 2 and 's = MyItem.GetName()' in got
+
 
 def test_fose_and_nvse_version_reads(fo4_convert):
     """FOSE 1.3.2 and xNVSE 6.49 version commands emit numeric literals."""

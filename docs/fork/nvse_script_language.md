@@ -201,6 +201,36 @@ or dotted one stayed a raw name and the whole script failed to compile:
 TLD's `TLDQuestscript` (`GetMapMarkerRep`) and JSawyer Ultimate's
 `NVJSawyer0ApparelPatcher` (`GetDebugMode`), with every script naming them.
 
+## <a id="short-names"></a>Commands with a second, short name
+
+xNVSE and JIP LN register many commands under two names (`DEFINE_COMMAND_ALT`):
+`GBO` is `GetBaseObject`, `GetEqObj` is `GetEquippedObject`. The converter knew
+only the long name of 23 of them, so a call by the short one became an empty
+value. The parser now reads the short name as the long one
+(`SHORT_NAMES`, `script_convert/source/parser.py`), unless the script declares
+a variable of that name. In the Nuclear Sunset modlist (234 plugins and 241
+mods with loose scripts) `GBO` is called 160 times in 36 mods, `GetEqObj` 204
+times in 30 and `GFFM` 70 times in 11. No Fallout 3, New Vegas or DLC script
+uses one, and no script at hand has one as a variable or an EditorID. A pair is
+listed when the converter handles one of its names: add the short name with the
+command's row.
+
+## <a id="small-commands"></a>Small JIP LN commands on Fallout 4's own calls
+
+| Command | Becomes | Calls in Nuclear Sunset |
+|---|---|---:|
+| `LNGetName` | the form's `GetName()`; a placed reference's base form's, as a reference has no name of its own | 268 |
+| `GetGameDaysPassed` | the global `GameDaysPassed` | 139 |
+| `DismemberLimb` | `Actor.Dismember`, with FNV's body part numbers as names | 95 |
+| `IsInCombatWith` | whether the target is in `Actor.GetAllCombatTargets()` | 51 |
+| `GetDistance2D` | the distance from the X and Y positions | 26 |
+
+`GetGameDaysPassed [year month day]` counts from that date in FNV, by default
+2281-10-13, six days before the game starts. The converted games run on
+Fallout 4's calendar, so the date is dropped and the count starts with the
+game. Scripts nearly always compare two such counts, which gives the same
+answer. Not yet played.
+
 ## <a id="script-helpers"></a>Helpers a script carries
 
 A conversion that needs state of the script's own calls a helper function
