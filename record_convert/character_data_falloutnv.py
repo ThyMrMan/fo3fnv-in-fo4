@@ -79,10 +79,10 @@ _SKILL_BOOSTS, _NO_SKILL = 7, 255
 
 
 def _form(formid: str, masters: list, plugin: str) -> list:
-    """`[owning plugin, local id]` for an export FormID in this plugin's master space."""
+    """`[owning plugin, FormID]` for an export FormID in this plugin's master space."""
     value = int(formid, 16)
     index = value >> 24
-    return [masters[index] if index < len(masters) else plugin, value & 0xFFFFFF]
+    return [masters[index] if index < len(masters) else plugin, value]
 
 
 def actor_value_index(formid: int):

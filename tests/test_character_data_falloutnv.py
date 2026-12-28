@@ -143,7 +143,7 @@ def test_a_dependent_names_skills_through_its_master():
     master = {row['FormID']: row for row in AVIFS}
     by_type = {'CLAS': [{'FormID': '01000800', 'EditorID': 'DLCClass', 'DATA.TagSkill[0]': '41'}]}
     doc = character_data(by_type, ['FalloutNV.esm'], 'DeadMoney.esm', 'falloutnv', master)
-    assert doc['classes'][0]['tags'] == ['Guns'] and doc['classes'][0]['form'] == ['DeadMoney.esm', 0x800]
+    assert doc['classes'][0]['tags'] == ['Guns'] and doc['classes'][0]['form'] == ['DeadMoney.esm', 0x1000800]
     assert 'skills' not in doc and 'attributes' not in doc and 'standings' not in doc
 
 

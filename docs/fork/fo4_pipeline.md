@@ -1989,6 +1989,36 @@ each walked them again.
   counts to find those above 0. Only the nearby NPCs' crime counts wait
   for it.
 
+<a id="standings-mods"></a>**A DLC's or mod's own actors and factions (built
+2026-12-28, not played).** The lists above read each row by its object id
+alone, so a dependent plugin's own faction 0100ABCD was looked up as the game's
+0000ABCD: a copy id nothing writes, left out of the list, and its own actors in
+no alignment list. So killing a DLC's evil person scored nothing, and a crime
+against a DLC's faction counted nowhere, raised no reputation and never made
+it hostile by our rule. Left out of the built plugins, counted from the exports:
+
+| Plugin | Crime factions | Evil factions | Actors with an alignment |
+|---|---|---|---|
+| Broken Steel | 6 | 2 | 252 |
+| Point Lookout | 1 | 2 | 248 |
+| The Pitt | 6 | 6 | 186 |
+| Mothership Zeta | 0 | 1 | 117 |
+| Operation Anchorage | 3 | 0 | 6 |
+| Lonesome Road | 2 | 0 | 71 |
+| Honest Hearts | 4 | 0 | 25 |
+| Old World Blues | 0 | 1 | 19 |
+| Dead Money | 0 | 0 | 12 |
+
+Rows now keep the whole FormID; the lists' and count globals' keys keep the
+object id, so no FormID moves. The count globals were made and listed all
+along, and a list's run-time additions come before its own entries
+(CommonLibF4 `BGSListForm::GetItemIndex`), so with a DLC installed each count
+was read beside the wrong faction. The lists fill as a new game starts: a save
+begun on an older build keeps its old lists. A mod whose own reputation a
+crime-tracking faction answers to (Dry Wells Reloaded) overrides the rules
+quest, whose arrays pair each reputation with its list; of two such mods the
+last loaded wins.
+
 <a id="crime-counts"></a>**Crime counts (built 2026-11-25, not played).**
 FO3/FNV's GetMajorCrimeCount and GetMinorCrimeCount have no FO4 function, so
 52 FO3 lines (38 major, 14 minor) were left out: NPCs reacting to the

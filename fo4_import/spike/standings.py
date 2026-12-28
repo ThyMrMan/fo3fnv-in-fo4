@@ -125,7 +125,7 @@ class Standings:
         values.update(self._karma_texts())
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])
         writer.add_record('QUST', R.pack_qust(quest, 'FNV_Standings', '', 0, [], 'Player', PLAYER, vmad))
-        self.builder.held.update({quest} if changed(self.builder, self._numbers) else ())
+        self.builder.held.update({quest} if changed(self.builder, self._numbers) or self.adds_reputation else ())
         for event, (script, parent) in EVENTS.items():
             name = event.decode().title()
             fid, node = writer.derive_formid(SITE, f'{name} quest'), writer.derive_formid(SITE, f'{name} node')
@@ -142,7 +142,9 @@ class Standings:
         return self.builder.npc_ids.get(fnv) or self.builder.creatures.made.get(fnv)
 
     def _lists(self) -> dict:
-        """{property: FormList} of the alignment, crime and evil faction lists, and Reputations/ReputationFactions."""
+        """{property: FormList} of the alignment, crime and evil faction lists, and Reputations/ReputationFactions.
+        See: docs/fork/fo4_pipeline.md#standings-mods
+        """
         out, alignments, factions = {}, self.doc.get('alignments', {}), self.doc.get('factions', [])
         for prop, name in ALIGNMENT_LISTS:
             out[prop] = self._list(prop, [f for _, fnv in alignments.get(name, []) for f in [self._actor(fnv)] if f])
@@ -156,16 +158,18 @@ class Standings:
             if row['crime'] and row['reputation']:
                 answering.setdefault(row['reputation'][1], []).append(self.builder.fnv_id(row['form'][1]))
         reputations = sorted(answering)
+        self.adds_reputation = bool(self.builder.built) and any(map(self.builder.ids.is_own, reputations))
         self.reputations = ([self.builder.fnv_id(r) for r in reputations],
-                            [self._list(f'ReputationFactions{r:08X}', answering[r]) for r in reputations])
+                            [self._list(f'ReputationFactions{r & 0xFFFFFF:08X}', answering[r]) for r in reputations])
         return out
 
     def _count(self, kind: str, fnv: int) -> int:
         """Write the global counting the player's `kind` crimes against crime-tracking FNV faction `fnv`; its FormID.
         See: docs/fork/fo4_pipeline.md#crime-counts
         """
-        fid = self.builder.writer.derive_formid(SITE, f'{kind} crimes {fnv:06X}')
-        self.builder.writer.add_record('GLOB', pack_global(fid, f'FNV_Standings{kind}Crimes{fnv:06X}', 'l'))
+        local = fnv & 0xFFFFFF
+        fid = self.builder.writer.derive_formid(SITE, f'{kind} crimes {local:06X}')
+        self.builder.writer.add_record('GLOB', pack_global(fid, f'FNV_Standings{kind}Crimes{local:06X}', 'l'))
         return fid
 
     def _list(self, name: str, forms: list) -> int:

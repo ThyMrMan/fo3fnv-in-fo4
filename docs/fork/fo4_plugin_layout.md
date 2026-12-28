@@ -513,9 +513,11 @@ built. The cell argument is the DLC's own interior.
   start-game quest per DLC (`FNV_FormListAdds_<plugin>`) whose
   `F3NV_FormListAdds` script puts each one in its list (`FormList.AddForm`,
   kept by the save, stacking across plugins). An added entry naming a record
-  of the DLC that the build never wrote is left out: Honest Hearts' copy of
-  `FNV_StandingsCrimeFactions` names 4 game factions the game build left
-  out, as copy ids the DLC build never makes. A list's added entries are not
+  of the DLC that the build never wrote is left out. Two lists paired by
+  position (the standings' crime-tracking factions and their crime counts)
+  must take every plugin's additions in the same order, and every plugin
+  adds as a new game starts, so they take turns (`F3NV_State.AddForms`). A
+  list's added entries are not
   its authored ones (`BGSListForm::tempForms`, not `forms`), so native code
   must read both; the F3NV DLL's Pip-Boy tabs do (`pages.cpp` `ListIds`).
 - <a id="dlc-perks"></a>**A game perk the DLC adds entries to.** Perk entries
