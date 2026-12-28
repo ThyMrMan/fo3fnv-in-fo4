@@ -104,14 +104,15 @@ BLOCK_TYPE_GUARDS = {'onadd': 'akNewContainer', 'ondrop': 'akOldContainer',
 #: The animation event a fired weapon sends on its wielder, which Fallout 4 OnFire listens for.
 WEAPON_FIRE = 'weaponFire'
 
-#: Fallout 4 events for blocks whose shared event never fires there (OnFire, an actor's OnActorEquip).
+#: Fallout 4 events for blocks whose shared event never fires there (OnFire, an actor's OnActorEquip and OnActorUnequip).
 FALLOUT4_BLOCK_MAP = {
     'onfire': ('Event OnAnimationEvent(ObjectReference akSource, string asEventName)', 'EndEvent'),
     'onactorequip': ('Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)', 'EndEvent'),
+    'onactorunequip': ('Event OnItemUnequipped(Form akBaseObject, ObjectReference akReference)', 'EndEvent'),
 }
 
 #: Fallout 4 filters and guards of FALLOUT4_BLOCK_MAP's events.
-FALLOUT4_FILTER_PARAM = {'onactorequip': ('akBaseObject', 'Form')}
+FALLOUT4_FILTER_PARAM = {'onactorequip': ('akBaseObject', 'Form'), 'onactorunequip': ('akBaseObject', 'Form')}
 FALLOUT4_GUARDS = {'onfire': f'asEventName == "{WEAPON_FIRE}"', 'onload': '!IsDisabled()'}
 
 

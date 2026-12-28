@@ -5,6 +5,7 @@ See: docs/fork/fo4_pipeline.md#whole-collections
 """
 
 import struct
+from collections import Counter
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,7 +13,8 @@ import pytest
 
 from fo4_import.nif import collision as CO
 from fo4_import.nif.file import NifFile
-from fo4_import.spike import scol
+from fo4_import.spike import cell, placement, scol
+from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
 NifFormat = CO.NifFormat
@@ -32,6 +34,46 @@ def test_only_a_packed_piece_of_furniture_is_placed_whole(monkeypatch, bounds, p
     """A filled bookcase; not a sign, a maize field or one without bounds."""
     monkeypatch.setattr(scol, 'source_walk', lambda *_sigs: [_collection(7, bounds, parts)])
     assert {fid: len(placed) for fid, placed in scol.read_parts({7}).items()} == ({7: parts} if split else {})
+
+
+def _split(ref: dict) -> tuple:
+    """([(FormID, flags, subrecords)] _part_refs writes for `ref` on a two-part collection, the distant objects)."""
+    parts = scol.Parts(set())
+    parts.parts = {0x20: [(0x55, (0, 0, 0, 0, 0, 0, 1)), (0x55, (9, 0, 0, 0, 0, 0, 1))]}
+    far = []
+    builder = SimpleNamespace(
+        parts=parts, base=lambda fid: fid, counts=Counter(), ref_ids={'00000007': 0x7, '00001099': 0x1099},
+        writer=SimpleNamespace(derive_formid=lambda _site, key: 0x900 + key[1]),
+        object_lod=SimpleNamespace(add=lambda record, _flags: far.append(dict(subrecords(record[24:])))))
+    data, out = cell._part_refs(builder, {'FormID': '00000007', 'NAME': '00000020', **ref}), []
+    while data:
+        size, flags, fid = struct.unpack_from('<3I', data, 4)
+        out.append((fid, flags, dict(subrecords(data[24:24 + size]))))
+        data = data[24 + size:]
+    return out, far
+
+
+#: Where the split reference stands.
+AT = {f'{k}{axis}': '0' for k in ('Pos', 'Rot') for axis in 'XYZ'}
+
+
+def test_a_split_reference_a_script_names_is_switched_by_its_marker(monkeypatch):
+    """The disabled marker keeps the reference's FormID and enable parent; both parts follow the marker."""
+    monkeypatch.setattr(placement, 'fields', lambda: {7: [(b'XESP', struct.pack('<2I', 0x1099, 1))]})
+    (marker, *parts), far = _split({**AT, 'EditorID': 'NestREF', 'RecordFlags': str(0xC00)})
+    assert marker[:2] == (7, 0xC00) and marker[2][b'NAME'] == struct.pack('<I', 0x3B)
+    assert marker[2][b'XESP'] == struct.pack('<2I', 0x1099, 1)
+    assert [(p[1], p[2][b'XESP']) for p in parts] == [(0xC00, struct.pack('<2I', 7, 0))] * 2
+    assert len(far) == 2 and not any(b'XESP' in part for part in far)
+
+
+@pytest.mark.parametrize('parent, kept', [(0x1099, struct.pack('<2I', 0x1099, 1)), (0x1098, None)])
+def test_the_parts_of_an_unnamed_collection_keep_its_enable_parent(monkeypatch, parent, kept):
+    """No marker; a parent not built is dropped."""
+    monkeypatch.setattr(placement, 'fields', lambda: {7: [(b'XESP', struct.pack('<2I', parent, 1))]})
+    monkeypatch.setattr(placement, '_scan', lambda: ({}, {}))
+    parts, _ = _split({**AT, 'RecordFlags': '0'})
+    assert [(p[0], p[2].get(b'XESP')) for p in parts] == [(0x900, kept), (0x901, kept)]
 
 
 def _box(at: float, scale: float, motion: int = 7):

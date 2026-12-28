@@ -1099,10 +1099,13 @@ def test_the_land_texture_step_is_kept_in_the_work_cache(tmp_path, monkeypatch):
 
 
 def test_only_references_written_as_themselves_are_linked_to():
-    """References on an unconverted base or split into parts are not built."""
-    builder = SimpleNamespace(parts=SimpleNamespace(parts={0x20}), base=lambda fid: None if fid == 0x30 else fid)
+    """References on an unconverted base or split into parts are not built, but one scripts can name leaves a marker."""
+    parts = CB.Parts(set())
+    parts.parts = {0x20: []}
+    builder = SimpleNamespace(parts=parts, base=lambda fid: None if fid == 0x30 else fid)
     refs = [{'FormID': f'{i:08X}', 'NAME': f'{base:08X}'} for i, base in ((1, 0x10), (2, 0x20), (3, 0x30))]
-    assert [r['FormID'] for r in CB._built(builder, refs)] == ['00000001']
+    refs.append({'FormID': '00000004', 'NAME': '00000020', 'EditorID': 'CampREF', 'RecordFlags': '1024'})
+    assert [r['FormID'] for r in CB._built(builder, refs)] == ['00000001', '00000004']
 
 
 def test_scripted_items_carry_their_vmad_between_edid_and_bounds():

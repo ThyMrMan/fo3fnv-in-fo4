@@ -86,7 +86,8 @@ BASE_TYPES = frozenset({'Form', 'Activator', 'Furniture', 'Door', 'Light', 'Stat
 EXPLOSION_TYPES = frozenset({'Form', 'Explosion'})
 #: Papyrus type -> (builder attribute, its method) that makes or finds a property's form from the property name.
 NAMED_MAKERS = {'ImageSpaceModifier': ('imods', 'modifier'), 'Package': ('packages', 'named'),
-                'Idle': ('idles', 'named'), 'EffectShader': ('effect_shaders', 'of'), 'Sound': ('sounds', 'named')}
+                'Idle': ('idles', 'named'), 'EffectShader': ('effect_shaders', 'of'), 'Sound': ('sounds', 'named'),
+                'CombatStyle': ('combat_styles', 'named')}
 
 #: (Papyrus type, name prefix) -> the ObjectScripts method making such a property's form.
 PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT4_SCREEN_PREFIX): '_screen',

@@ -21,6 +21,12 @@ def stamp_dirs(plugin: Path) -> list:
     return [Path(word) for word in stamp_options(plugin).get(PLUGIN_DIRS, [])]
 
 
+def stamp_folder(plugin: Path, option: str, default: Path) -> Path:
+    """The folder the stamp's command gives `option`, if it exists; else `default`."""
+    named = Path(*stamp_options(plugin).get(option, [])[:1] or [default])
+    return named if named.is_dir() else Path(default)
+
+
 def master_paths(plugin: Path, masters: tuple, dirs: list) -> list:
     """The built plugin files of `masters` (in load order) found in `dirs` (else the stamp's), whose FormIDs read
     as the build's."""
