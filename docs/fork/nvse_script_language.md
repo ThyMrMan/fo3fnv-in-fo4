@@ -295,6 +295,23 @@ is all JIP LN's does in FNV (0x60CAF0). The earlier `FailQuest` failed every
 objective and stopped the quest without marking it failed, so the quest did not
 read as completed or failed afterwards. Not yet played.
 
+**As a condition (#ISSUE, not played).** The extenders' `GetQuestFailed` (index
+8549) also gates lines, packages, objective targets and message buttons. No
+Fallout 4 condition reads the failed flag, so each such line was left out. The
+census: The Long 15 asks 237 times about 29 quests (219 lines, 7 packages, 9
+objective targets, 2 buttons), 6 of them about 3 quests of FalloutNV.esm; Dry
+Wells 42 times about 12 quests. FO3, FNV and their DLC never do.
+
+It is written as `GetStageDone <quest> 65535`, a stage no quest has, and
+`F3NV.dll` answers that one stage with the flag (`quest_fail.cpp`,
+`HookStageDone`). The engine calls each condition through its command table
+(0x2EEA120, 0x50 bytes an entry, the function at +0x40; 0x76A0E0) and hands
+over the stage as written, so the DLL replaces `GetStageDone`'s pointer and
+passes every other stage on. Without the DLL the test reads 0, not failed,
+which is what nearly all of these ask for. Globals kept in step by the scripts,
+as the [objective conditions](../commentary/record_convert_conditions.md#fallout-objective-conditions)
+use, would miss a quest that belongs to a master: its stages are not the mod's.
+
 ## <a id="teammates"></a>GetTeammates and GetPlayerTeammateCount
 
 FNV keeps a list of the player's teammates, one told to wait included. Fallout

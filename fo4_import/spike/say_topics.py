@@ -495,7 +495,7 @@ def _fo4_condition(cond: dict, form_map: dict, script_vars: dict) -> 'tuple | No
     value param is `form_map[('av', index)]`, None without one. A
     TOWARD_PLAYER function asks the player.
     """
-    cond = {**cond, 'func': 'GetActorValue', 'p1': C.AS_VALUE[cond['func']]} if cond['func'] in C.AS_VALUE else cond
+    cond = C.stood_in(cond)
     func, state = cond['func'], OBJECTIVE_FUNCS.get(C.FNV.index(cond['func']))
     if C.fo4_value(cond, form_map) is None or C.unbuilt_reference(cond, form_map):
         return None
