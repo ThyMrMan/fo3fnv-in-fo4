@@ -1,6 +1,8 @@
 # Issue #341 (docs/fork/fo4_weapon_routes_plan.md#creature-gear): the follower quest's timer hands the three ED-Es
 # their zap guns. The guns were never built, so ED-E got nothing and the timer raised an error each time.
 # Then ED-E is set on Chet, who is held in place: the pictures should show the beam.
+# Detection has to be on for that fight: with it off ED-E never fires, and Chet kept his 5000 health in one run.
+# The controls say which part failed: Chet's health is really 5000, ED-E is in combat, and the trace has his shots.
 
 case ede_zap_gun
 load f3nvtest_vcg02_trudy_male
@@ -31,8 +33,11 @@ look {FalloutNV.esm:1732D1}
 shot nv_ede_idle
 detection on
 run {FalloutNV.esm:104C79}.setav health 5000
+check until 10 {FalloutNV.esm:104C79}.GetAV Health >= 4990 | issue 341 control: Chet has 5000 health
 run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
 wait 2
+unless {FalloutNV.esm:1732D1}.IsInCombat == 1 | run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
+check until 20 {FalloutNV.esm:1732D1}.IsInCombat == 1 | issue 341 control: ED-E is in combat
 look {FalloutNV.esm:1732D1}
 shot nv_ede_fires_1
 look {FalloutNV.esm:1732D1}
@@ -45,6 +50,8 @@ look {FalloutNV.esm:1732D1}
 shot nv_ede_fires_5
 look {FalloutNV.esm:1732D1}
 shot nv_ede_fires_6
+unless {FalloutNV.esm:1732D1}.IsInCombat == 1 | run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
+check gunfire 15 {FalloutNV.esm:1732D1} {FalloutNV.esm:104C79} | issue 341 ED-E fires
 check until 40 {FalloutNV.esm:104C79}.GetAV Health < 4990 | issue 341 ED-E's zap gun hits
 run {FalloutNV.esm:1732D1}.stopcombat
 run tgm

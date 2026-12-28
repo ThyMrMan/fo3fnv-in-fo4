@@ -1,0 +1,73 @@
+# Issue #365: the distant view shows the last mod's copy of an object. Goodies moves the main gate of the Legate's
+# Camp (144EE4, the McCarran main gate mesh, which has a distant version): from 99201, 20073, 5916, turned 346 degrees at
+# 0.93 size (New Vegas and YUP), to 97470, 19254, 6236, turned 329 degrees at full size.
+# None of the objects two mods both change has a distant version in this build, so the order between YUP and the later
+# mods can't be seen from afar; this is a later mod's change over New Vegas's own row instead.
+# Judge by eye: one gate, not two, on the same spot with the same turn far and near, a little right of and nearer than the
+# old one. The old spot, first in the last picture, is bare. Run with --size 1920x1080 --keep-going, all mods loaded.
+case vnv_lod_moved_gate
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run tcl
+run tm
+
+# 1. From three cells west, where the gate is its distant version.
+run cow FNV_WastelandNV 20 4
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run fov 30 30
+run player.setpos x 84500
+run player.setpos y 19254
+run player.setpos z 10000
+run player.setangle x 16
+run player.setangle z 90
+wait 5
+shot vnv_gate_far
+
+# 2. The same direction from close by, where it is the full mesh.
+run cow FNV_WastelandNV 23 4
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run fov 75 75
+run player.setpos x 94300
+run player.setpos y 19254
+run player.setpos z 7800
+run player.setangle x 26
+run player.setangle z 90
+wait 5
+shot vnv_gate_near
+
+# 3. From the east, the old spot in front of the gate.
+run cow FNV_WastelandNV 24 4
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 102300
+run player.setpos y 20073
+run player.setpos z 7800
+run player.setangle x 26
+run player.setangle z 270
+wait 5
+shot vnv_gate_old_spot
+check expect {FalloutNV.esm:144EE4}.GetPos X < 98000 | issue 365 control: the gate stands where Goodies puts it
+check expect {FalloutNV.esm:144EE4}.GetPos X > 97000 | issue 365 control: and not further west
+
+run player.setangle x 0
+run fov
+run tcl
+run tm
+run tgm
+run set timescale to 30
+report
+end

@@ -1,0 +1,57 @@
+# Issue #306: surfaces whose source mesh turns the shine off look dull, near and far. Here the evergreens' bark and
+# needles (079EDF, 079EE4, 079EE1: no shine, 0.36 smoothness in the build) stand beside a rock face (07A069, full shine
+# and 1.0). Clear weather at 10:00.
+# Judge by eye: the trees have no gleam and are not brighter than the rock in the same sun, and neither trees nor rock
+# change brightness between the far and the near picture. Run with --size 1920x1080.
+case fo3_shine_off
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run tcl
+run tm
+
+# Four cells away: the distant versions.
+run cow FNV_Wasteland -34 -18
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run fov 20 20
+run player.setpos x -137500
+run player.setpos y -70500
+run player.setpos z 26500
+run player.setangle x 14
+run player.setangle z 359
+wait 5
+shot fo3_shine_trees_far
+
+# The same trees and rock close by.
+run cow FNV_Wasteland -34 -15
+ready 120
+settle 4
+run fw {Fallout3.esm:064609} 1
+run fov 75 75
+run player.setpos x -137700
+run player.setpos y -58000
+run player.setpos z 23500
+run player.setangle x 12
+run player.setangle z 358
+wait 5
+shot fo3_shine_trees_near
+
+run player.setangle x 0
+run fov
+run tcl
+run tm
+run tgm
+run set timescale to 30
+end
