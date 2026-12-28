@@ -895,6 +895,12 @@ the last master has) and as the mod does.
   (`LineEdits._retested`), not only those it holds itself. A DLC does this too
   (Old World Blues on `GenericFeralGhoul`), so a mod compares with the quest
   as the last master has it.
+- <a id="edited-checks"></a>**An answer whose skill check changes** gets a row in the mod's own links
+  file (`LineEdits._checks`): the menu DLL writes the number from that row, not
+  from the prompt, so the master's row would win over the edited prompt
+  (`[Intelligence 5]` for YUP's 6). 27 lines in YUP, 1 in Better Brotherhood.
+  The DLL reads the files by name, so a mod sorting before its master
+  (`Better Brotherhood` before `FalloutNV`) still shows the master's number (#623).
 - <a id="moved-lines"></a>**A line moved to another topic** is said there by an INFO of the mod's own,
   so the master's INFO at the old place gets the never-passing condition. It
   stays where the mod's build still says it, and wherever the new place's

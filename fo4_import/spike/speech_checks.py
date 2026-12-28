@@ -19,6 +19,7 @@ from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.challenges import counting_quest
+from fo4_import.spike.skill_tags import shown
 from fo4_import.spike.standings import quest_id as standings_quest
 from record_convert.character_data_falloutnv import ENGINE_SETTINGS, game_of
 from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS, chance_settings, difficulties
@@ -72,6 +73,15 @@ def challenge_xp(export_dir: str) -> tuple:
 def difficulty(export_dir: str, rank: int) -> float:
     """DNAM level `rank`'s difficulty, from the game's settings or its exe's."""
     return difficulties(chance_settings(export_records(export_dir, 'GMST')))[rank]
+
+
+def check_rows(fid: int, tag, form_map: dict) -> list:
+    """[(answer INFO `fid`, FO4 actor value, number needed)]: the links file row of its `tag`'s number; [] without one.
+    See: docs/fork/fo4_dialogue_menu_plan.md#converter
+    """
+    check = shown(tag)
+    skill = form_map.get(('av', check[0])) if check else None
+    return [(fid, skill, check[1])] if skill else []
 
 
 def helpers(builder, rec: dict, tag, form_map: dict, once) -> list:

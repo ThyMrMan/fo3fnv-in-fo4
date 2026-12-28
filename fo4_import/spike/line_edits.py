@@ -35,7 +35,7 @@ from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.say_topics import MANAGED, PARTS, masters_own, raws, with_conditions, with_quest
 from fo4_import.spike.skill_tags import tagged
-from fo4_import.spike.speech_checks import CHECK_SCRIPT, helpers
+from fo4_import.spike.speech_checks import CHECK_SCRIPT, check_rows, helpers
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -106,6 +106,7 @@ class LineEdits:
         for fid in sorted(held):
             subs = subrecords(held[fid][1])
             line, place, option = found[fid]
+            self.say.checks += self._checks(fid, line, place, form_map) if line else []
             merged = _reworded(subs, prompts.get(option, ()), OPTION_TEXTS) if option else Merge(
                 self, talks, form_map, self.homes[fid][1]).of(subs, line, place, self._silenced(fid, line))
             if merged != subs:
@@ -113,6 +114,14 @@ class LineEdits:
                 self.records[fid] = pack_fo4_record('INFO', fid, held[fid][0], body)
             counts['master options reworded' if option and merged != subs else 'master lines edited' if merged != subs
                    else 'master lines whose edit changes nothing here'] += 1
+
+    def _checks(self, fid: int, line, place: str, form_map: dict) -> list:
+        """The links rows (check_rows) of master's INFO `fid` of key `line` at `place`: an answer the plugin gives
+        another number, whose master's own row the menu DLL would show."""
+        if line[1] not in self.edits or line[2] != '1' or not place.startswith(ANSWER):
+            return []
+        old, new = (check_rows(fid, self.say.tags.of(rec), form_map) for rec in self.edits[line[1]])
+        return [row for row in new if row not in old + self.say.checks]
 
     def _moves(self) -> None:
         """`said`: the INFOs this build says lines with; `moved`: the lines the plugin puts in another topic that an
