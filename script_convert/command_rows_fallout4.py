@@ -135,6 +135,7 @@ _EXTENDER = {
     'setposex': Cmd('{ref}.SetPosition({f0}, {f1}, {f2})', OBJREF, max_args=3),
     'isspelltargetalt': Cmd('{ref}.HasSpell({p0})', ACTOR, types={0: 'Form'}, flags='actor_only bare_bool cmp_bool'),
     'failquest': Cmd('F3NV_Extender.FailQuest({p0})', types={0: 'Quest'}, max_args=1),
+    'getplayerteammatecount': Cmd('TES4Polyfill.Teammates().Length', max_args=0),
     'getquestfailed': Cmd('F3NV_Extender.QuestFailed({p0})', types={0: 'Quest'}, flags='bare_bool cmp_bool', max_args=1),
     'getformdescription': Cmd('{p0}.GetDescription()', types={0: 'Form'}, max_args=1),
     'setbit': Cmd('TES4Polyfill.SetBit({i0}, {i1}, {b2})', defaults={2: '1'}, max_args=3),

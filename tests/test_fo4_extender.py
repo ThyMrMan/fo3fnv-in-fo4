@@ -795,6 +795,16 @@ def test_batch2_utility_form_list_and_remove_event_handler(fo4_convert):
         assert want in got
 
 
+def test_teammates_come_from_the_wheels_list(fo4_convert):
+    """GetPlayerTeammateCount counts, and GetTeammates lists, the companion wheel's teammates."""
+    got = fo4_convert(_block(
+        'if GetPlayerTeammateCount > 0\n  set n to 1\nendif\nif player.GetPlayerTeammateCount != 0\n  set n to 2\nendif\n'
+        'let arr := player.GetTeammates\nforeach it <- GetTeammates\n  set n to 3\nloop', 'int n\narray_var arr\narray_var it\n'))
+    assert 'If TES4Polyfill.Teammates().Length > 0' in got and 'If TES4Polyfill.Teammates().Length != 0' in got
+    assert 'arr = TES4Polyfill.TeammateArray()' in got
+    assert any('= TES4Polyfill.TeammateArray()' in line and not line.startswith('arr ') for line in got)
+
+
 def test_get_quest_failed_keeps_its_place_in_a_condition(fo4_convert):
     """GetQuestFailed compared with 0 or 1, or alone, asks the DLL and leaves the rest of the test as it was."""
     got = fo4_convert(_block(

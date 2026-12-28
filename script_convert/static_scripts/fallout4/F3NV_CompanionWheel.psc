@@ -112,6 +112,11 @@ Function Loaded()
   EndWhile
 EndFunction
 
+Actor[] Function Following()
+  {The teammates the wheel follows, one told to wait included; None before the first.}
+  Return Tracked
+EndFunction
+
 Function Track(Actor akActor, Bool abTeammate)
   {Follow teammate akActor: activating it reaches the wheel. One whose own script takes its activation (blocked) reaches it through that script's DefaultActivate; any other is blocked here and heard (OnActivate). Let go when it leaves.}
   If !Tracked
