@@ -2347,7 +2347,7 @@ def test_each_crime_tracking_faction_gets_its_crime_count_globals_in_list_order(
     writer = SimpleNamespace(derive_formid=lambda site, key: hash((site, key)) & 0xFFFFFF,
                              add_record=lambda sig, rec: written.append((sig, rec)))
     st = ST.Standings.__new__(ST.Standings)
-    st.builder = SimpleNamespace(writer=writer, fnv_id=lambda fnv: 0x02000000 | fnv)
+    st.builder = SimpleNamespace(writer=writer, fnv_id=lambda fnv: 0x02000000 | fnv, built=[])
     st.doc = {'factions': [{'form': ['F', 0x1A], 'crime': True, 'evil': False, 'reputation': None},
                            {'form': ['F', 0x1B], 'crime': False, 'evil': True, 'reputation': None},
                            {'form': ['F', 0x1C], 'crime': True, 'evil': False, 'reputation': None}]}
@@ -2362,6 +2362,38 @@ def test_each_crime_tracking_faction_gets_its_crime_count_globals_in_list_order(
         assert flst[lists[f'{kind}Counts']] == keys and all(k in globs for k in keys)
     assert dict(subrecords(globs[keys[0]][24:]))[b'FNAM'] == b'l'
     assert ST.EVENTS[b'ASSU'] == ('F3NV_FalloutAssaultEvent', 0x245FCF)
+
+
+def test_a_mods_own_factions_actors_and_reputation_stay_its_own_in_the_standings():
+    """Index 5's faction, actor and reputation go in whole, keyed on the object id as ever; the game's stay."""
+    from fo4_import.spike import standings as ST
+    from record_convert.character_data_falloutnv import character_data
+
+    flst, keys = {}, []
+    writer = SimpleNamespace(derive_formid=lambda site, key: keys.append(key) or len(keys),
+                             add_record=lambda sig, rec: flst.update({dict(subrecords(rec[24:]))[b'EDID'].decode(): [
+                                 struct.unpack('<I', d)[0] for t, d in subrecords(rec[24:]) if t == b'LNAM']}))
+    facts = [{'FormID': '0000001A', 'DATA.Flags2': '1', 'WMI1.Reputation': '00000F43'},
+             {'FormID': '0500001B', 'DATA.Flags2': '1', 'DATA.Flags': '2', 'WMI1.Reputation': '05021F3A'}]
+    settings = [{'EditorID': name, 'DATA.Value': value} for name, value in (
+        ('fAlignVeryEvilMaxKarma', '-750'), ('fAlignEvilMaxKarma', '-250'), ('fAlignGoodMinKarma', '250'),
+        ('fAlignVeryGoodMinKarma', '750'))]
+    st = ST.Standings.__new__(ST.Standings)
+    st.doc = character_data({'FACT': facts, 'NPC_': [_actor_row(0x05000100)], 'GMST': settings}, [], 'Mod.esm', 'falloutnv')
+    st.builder = SimpleNamespace(writer=writer, fnv_id=lambda fnv: fnv + 0x02000000, built=['FalloutNV.esm'],
+                                 npc_ids={0x05000100: 0x07000100}, ids=SimpleNamespace(is_own=lambda fid: fid >> 24 == 5))
+    st._lists()
+    lists = {name.rstrip('\0').removeprefix('FNV_Standings'): forms for name, forms in flst.items()}
+    assert lists['CrimeFactions'] == [0x0200001A, 0x0700001B] and lists['EvilFactions'] == [0x0700001B]
+    assert lists['VeryEvilActors'] == [0x07000100]
+    assert st.reputations[0] == [0x02000F43, 0x07021F3A] and st.adds_reputation
+    assert lists['ReputationFactions00021F3A'] == [0x0700001B]
+    assert 'Major crimes 00001B' in keys and 'ReputationFactions00021F3A' in keys
+
+
+def _actor_row(formid: int) -> dict:
+    """An exported NPC_ of very evil karma."""
+    return {'FormID': f'{formid:08X}', 'ACBS.Karma': '-900', 'ACBS.TemplateFlags': '0'}
 
 
 def test_the_standings_quest_holds_the_games_disposition_settings_and_npcs_their_charisma(monkeypatch):
