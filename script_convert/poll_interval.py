@@ -25,7 +25,7 @@ def update_interval(sc, quest: bool = False) -> str:
         return float_literal(max(sc.quest_delay, MIN_INTERVAL))
     if quest and is_fallout4():
         return float_literal(QUEST_DEFAULT)
-    if sc.uses_getsecondspassed or sc.moves_in_poll:
+    if sc.uses_getsecondspassed or sc.moves_in_poll or sc.snaps_in_poll:
         return '0.1'
     if sc.uses_say_timer:
         return '0.15'

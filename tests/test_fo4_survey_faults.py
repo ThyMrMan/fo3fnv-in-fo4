@@ -161,3 +161,11 @@ def test_a_package_script_holds_its_delayed_function(xref):
                       xref)
     assert psc.count('Function TES4Lambda1(ObjectReference akSpeakerRef)') == 1
     assert 'CallFunctionNoWait("TES4Lambda1", TES4_Args1)' in psc
+
+
+@pytest.mark.parametrize('call, tick', [('SetPosEx 1 2 3', '0.1'), ('SetAngleEx 0 0 90', '0.1'), ('SetGhost 1', '0.5')])
+def test_a_poll_that_holds_a_reference_in_place_runs_at_the_moving_pace(xref, call, tick):
+    """JIP's snaps poll as fast as SetPos, and never glide."""
+    out = ScriptConverter(xref).convert_standalone('T', f'scn T\nbegin GameMode\n{call}\nend\n', 'Actor', 'T')
+    assert f'StartTimer({tick}' in out
+    assert 'TES4_Glide' not in out
