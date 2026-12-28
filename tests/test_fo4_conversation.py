@@ -17,6 +17,7 @@ from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.quest import SPEAKER_ALIAS
 from fo4_import.spike.say_once import SayOnce
 from fo4_import.spike import speech_checks as SC
+from fo4_import.spike.cell import quest_talks
 from fo4_import.spike.skill_tags import KNAM, Tags
 
 #: FNV NPCs and their FO4 copies; FNV's caps (an engine form, kept as it is).
@@ -509,3 +510,25 @@ def test_only_a_walk_up_chat_opens_its_scene_with_a_walk():
     walk = Conversations._walk_phase(('chat', SPEAKER_ALIAS, ('line', ('A1',)), (0x800, 128)))
     assert walk[0] == ['Walk']
     assert Conversations._walk_phase(('part', 'A1', 1, ('menu', ('D1',)))) == ([], [], {})
+
+
+def test_a_scene_a_later_quests_line_starts_is_built_by_an_earlier_quest():
+    """Quest two's scene names a scene quest one holds, and one's names another of its own: both built, once, and
+    one no quest has lines for is left; a scene the greetings built is not built again.
+    See: docs/fork/fo4_pipeline.md#talk-order"""
+    found, made = {'Done': 9, 'Second': 2, 'NoLines': 4}, []
+
+    def quest(name: str, holds: dict) -> SimpleNamespace:
+        """A Conversations stand-in building the scenes of `holds` {property: the property its lines name}."""
+        def talk(prop: str, fid: int) -> bool:
+            """Whether it holds `prop`, noted; what its lines name is added to `found`."""
+            if prop in holds:
+                made.append((name, prop, fid))
+                found.update({holds[prop]: 3} if holds[prop] else {})
+            return prop in holds
+        return SimpleNamespace(talk=talk)
+    quests = [quest('one', {'First': 'Own', 'Own': '', 'Done': ''}), quest('two', {'Second': 'First'})]
+    builder = SimpleNamespace(scripts=SimpleNamespace(talks=found), counts=Counter())
+    quest_talks(builder, quests, {'Done'})
+    assert builder.counts == {'NoLines: no lines in the cell quests': 1}
+    assert made == [('two', 'Second', 2), ('one', 'First', 3), ('one', 'Own', 3)]

@@ -864,10 +864,9 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
                             rec['EditorID'] not in HAND_STARTED, radio[0], radio[3])
                for fid, rec, _branches, _blobs, talks, radio in done]
     built, pending = _greetings(builder, say, form_map, shared)
+    quest_talks(builder, [item[4] for item in done], built)
     for item, record in zip(done, records):
-        built |= _write_quest(builder, item, record, built)
-    for prop in set(builder.scripts.talks) - built:
-        builder.counts[f'{prop}: no lines in the cell quests'] += 1
+        _write_quest(builder, item, record)
     ActorDialogue(builder, say, form_map, shared).write()
     edits.plan(shared.home, form_map)
     for quest, topics, scenes, branches in pending:
@@ -881,13 +880,30 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     builder.talkers.write(form_map)
 
 
-def _write_quest(builder: CellBuilder, item: tuple, record: bytes, built: set) -> set:
-    """Write cell quest `item` (FormID, FNV quest, branches, topics, Conversations, radio) as `record` once its
-    scenes are built, then each NPC chat's own quest; the `TES4Talk_<topic>` properties it built not in `built`.
+def quest_talks(builder, quests: list, built: set) -> None:
+    """Build the scenes the scripts name (scripts.talks, {property: scene}) not in `built`, each in the first of the
+    Conversations `quests` with its lines; again until no built scene's scripts name another. Those no quest has
+    lines for are counted.
+    See: docs/fork/fo4_pipeline.md#talk-order
+    """
+    found, built, tried, before = builder.scripts.talks, set(built), set(), -1
+    while len(tried) > before:
+        before = len(tried)
+        for place, talks in enumerate(quests):
+            for prop, scene in list(found.items()):
+                if prop not in built and (place, prop) not in tried:
+                    tried.add((place, prop))
+                    built |= {prop} if talks.talk(prop, scene) else set()
+    for prop in set(found) - built:
+        builder.counts[f'{prop}: no lines in the cell quests'] += 1
+
+
+def _write_quest(builder: CellBuilder, item: tuple, record: bytes) -> None:
+    """Write cell quest `item` (FormID, FNV quest, branches, topics, Conversations, radio) as `record`, its scenes
+    built, then each NPC chat's own quest.
     See: docs/fork/fo4_pipeline.md#chat-quests
     """
     fid, rec, branches, blobs, talks, radio = item
-    found = {prop for prop, scene in list(builder.scripts.talks.items()) if prop not in built and talks.talk(prop, scene)}
     builder.writer.add_record('QUST', pack_quest(record, fid, branches, blobs + talks.topics, talks.scenes + radio[2]))
     builder.counts['QUST'] += 1
     builder.counts['SCEN'] += len(talks.scenes)
@@ -895,7 +911,6 @@ def _write_quest(builder: CellBuilder, item: tuple, record: bytes, built: set) -
         _greetings_quest(builder, (chat_fid, edid), int(rec.get('DATA.Priority', 0) or 0), chat.topics, chat.scenes)
         builder.counts['QUST (an NPC chat of its own)'] += 1
         builder.counts['SCEN'] += len(chat.scenes)
-    return found
 
 
 def _hub(builder: CellBuilder, export_dir: Path, say: SayTopics, recs: list, quests: dict, form_map: dict) -> Hub:
