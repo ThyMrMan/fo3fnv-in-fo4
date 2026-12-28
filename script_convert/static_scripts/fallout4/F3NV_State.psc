@@ -29,6 +29,23 @@ Quest Property CompanionWheel Auto Hidden
 {The New Vegas game plugin's companion wheel (F3NV_CompanionWheel), set as it starts and on each load; None in Fallout 3.}
 Float CheckedAt = -1.0
 Bool Held
+Bool Adding
+
+Function AddForms(FormList[] akLists, Form[] akForms)
+  {Add akForms[i] to akLists[i] unless it is in it, one caller at a time: every plugin adds as a new game starts, and lists paired by position (F3NV_FalloutStandings' CrimeFactions, MajorCounts and MinorCounts) must take the plugins in the same order. See docs/fork/fo4_plugin_layout.md#dlc-lists}
+  While Adding
+    Utility.WaitMenuMode(0.1)
+  EndWhile
+  Adding = True
+  Int i = 0
+  While i < akLists.Length
+    If akLists[i] && akForms[i] && !akLists[i].HasForm(akForms[i])
+      akLists[i].AddForm(akForms[i])
+    EndIf
+    i += 1
+  EndWhile
+  Adding = False
+EndFunction
 
 Function Talked(ObjectReference akSpeaker)
   {A line in the player's dialogue began, said by akSpeaker; StillTalking asks again, and the F3NV plugin (version 21 and up) is told after Talker is set.}
