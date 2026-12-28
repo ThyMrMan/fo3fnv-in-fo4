@@ -113,6 +113,8 @@ DOOR_INPUTS = {'Eat': ('Unlock on Arrival?', UNLOCK_AT_LOCATION), 'Sandbox': ('U
 GUARD_NO_FLAGS = 0x1F
 #: FNV PLDT location types near a reference and near the actor's linked reference, as the export writes them.
 NEAR_LOCATION, NEAR_LINKED = '0', '6'
+#: The condition function testing an actor's race.
+RACE_TEST = 'GetIsRace'
 #: FO4 condition function HasLinkedRef (xEdit wbDefinitionsFO4), no keyword: the actor's plain linked reference.
 HAS_LINKED_REF = 362
 #: FNV FURN MNAM flag of sleep furniture.
@@ -305,11 +307,15 @@ class Packages:
 
     def tested(self, recs: list, form_map: dict, npcs=None) -> None:
         """Make now, into `form_map`, the packages (for their first NPC) and, given `npcs`, the actor bases FNV
-        packages' or lines' `recs` conditions test, so a test of one a script names later converts.
+        packages' or lines' `recs` conditions test, so a test of one a script names later converts; for a GetIsRace,
+        the races too (Npcs.trait_forms).
         See: docs/fork/fo4_pipeline.md#package-conditions
         """
-        tests = (c for rec in recs for c in parsed(rec) if c['func'] in ABSENT_ZERO)
-        for p1 in sorted({c['p1'] for c in tests if c['p1'] >= ENGINE_FORMS} - form_map.keys()):
+        tests = [c for rec in recs for c in parsed(rec)]
+        if npcs and any(c['func'] == RACE_TEST for c in tests):
+            form_map.update(npcs.trait_forms())
+        absent = {c['p1'] for c in tests if c['func'] in ABSENT_ZERO and c['p1'] >= ENGINE_FORMS}
+        for p1 in sorted(absent - form_map.keys()):
             fnv = f'{p1:08X}'
             made = self.package(fnv, form_map, self.runner(fnv)) if fnv in self.packs else \
                 npcs.actor_form(fnv) if npcs else None

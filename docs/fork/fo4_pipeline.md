@@ -3217,6 +3217,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   ABSENT_ZERO tests name. Two packages that test each other stay left out, as
   before. A creature's `made` entry is None while its packages are made, so a
   package testing its own creature doesn't build it twice. No FormIDs move.
+  A GetIsRace test reads the race as a line's does
+  ([races](fo4_dialogue_gaps.md#races)). No package of either game or its DLC
+  has one; Zion Trail's Vault 616 ghouls run nothing but four packages that
+  test their own race, so 24 of them had no package at all.
   Lines had the same gap: a package a script starts (`addScriptPackage`, a
   script property) was made after the quest's lines converted, so 10 FO3
   lines on GetIsCurrentPackage were left out (the MS16 Gomez escorts, the
