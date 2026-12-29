@@ -1,0 +1,4 @@
+Begin Function {int iWhole}
+	float fHalf = iWhole / 2.0
+	SetFunctionValue fHalf
+End
