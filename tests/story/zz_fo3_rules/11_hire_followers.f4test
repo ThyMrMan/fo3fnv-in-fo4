@@ -25,12 +25,13 @@ check until 10 GetQuestRunning FNV_MS16 == 1 | issue 661 control: Trouble on the
 run setstage FNV_MS16 200
 check until 20 GetStageDone FNV_MS16 200 == 1 | issue 661 control: Trouble on the Homefront is over
 wait 3
-# His end-of-quest package keeps him at the bar in Rivet City; moved elsewhere he walks off to it.
-run player.moveto {Fallout3.esm:02A4E8} 0 -100 0
+# The stage's script sends him to Belle Bonny's bar in Rivet City, seconds later when the scripts are busy, and
+# his package keeps him there: the player waits for him beside her.
+run player.moveto {Fallout3.esm:01E75B} 0 -100 0
 wait 5
 check ready 240 | issue 661 control: the bar loads
 settle 5
-check until 20 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | issue 661 control: Butch is there
+check until 60 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | issue 661 control: Butch is there
 check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | issue 661 control: Butch is not a companion yet
 check talk 60 {Fallout3.esm:02A4E8} Butch | issue 661 Butch talks
 check choose 40 Still want to start that gang, Butch? | issue 661 Butch can be asked about his gang
@@ -124,7 +125,9 @@ unmet bye 15 | diagnostic: the talk with Eulogy left by Tab (it had closed)
 unmet hear 40 Clover 00096E5F,00096E60 | measured: Clover greets the player by herself
 unless {Fallout3.esm:0384D8}.GetPlayerTeammate == 1 | check talk 60 {Fallout3.esm:0384D8} Clover | issue 661 Clover talks
 check heard 60 Clover 00096E5F,00096E60 | issue 661 Clover says her line to its end
-check closed 40 DialogueMenu | issue 661 the talk with Clover ends
+# Her line is no goodbye: her follower topics are listed next.
+check choose 40 Let's talk about your tactics. | issue 661 the talk goes on with Clover's follower topics
+check bye 40 | issue 661 the talk with Clover ends
 check until 20 {Fallout3.esm:0384D8}.GetPlayerTeammate == 1 | issue 661 Clover is a companion
 check until 20 GetQuestRunning FNV_FollowersHireClover == 0 | issue 661 Clover's hiring quest has stopped
 run set TES4Karma to 0
