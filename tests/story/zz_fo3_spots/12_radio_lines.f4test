@@ -1,8 +1,8 @@
 # Issues #687 and #688 (docs/fork/fo4_radio.md#relay-lines): radio lines the build left out.
 # 1. Galaxy News reports what the player did. RadioGNRPlayerExploitsRELAY's 24 silent lines each test one quest and
 #    choose its news. Here Megaton's (000AFC13): MS11Clear past 0 and below GameDaysPassed, MegatonDestroyed -1 (bomb
-#    disarmed). The program is started at the relay, and each line of RadioGNRPlayerExploitsMS11 (0005C935, C934, C933)
-#    adds 1 to ExploitVar as it ends. The last sets it back, so only 1 and 2 are waited for.
+#    disarmed). The line reads MS11Clear from its global, which only a script keeps up to date, so both are set. The
+#    program is started at the relay, and each line of RadioGNRPlayerExploitsMS11 (0005C935, C934, C933) adds 1 to ExploitVar as it ends. The last sets it back, so only 1 and 2 are waited for.
 #    Without the relay lines the relay's step says nothing and ExploitVar stays 0.
 # 2. A distress signal speaks. The nine signals' stations name no voice, so their lines had none and were left out.
 #    Signal 01 (quest 06F6BB, transmitter 07E4B4 at Wasteland cell -17 18, 108.5, heard within 5,000). Said is 1 only
@@ -25,6 +25,7 @@ check until 10 GetGlobalValue GameDaysPassed > 0.01 | issue 687 control: the gam
 run set FNV_MegatonDestroyed to -1
 run setpqv FNV_RadioGalaxyNewsQuest ExploitVar 0
 run setpqv FNV_RadioGalaxyNewsQuest MS11Clear 0.01
+run set TES4QVar_RadioGalaxyNewsQuest_MS11Clear to 0.01
 run set TES4QVar_RadioGalaxyNewsQuest_ExploitVar to 0
 check expect GetGlobalValue TES4QVar_RadioGalaxyNewsQuest_ExploitVar == 0 | issue 687 control: no news line has been said
 run cqf FNV_RadioGalaxyNewsQuest "F3NV_RadioPlaylist.StartAt" "RadioGNRPlayerExploitsRELAY"
