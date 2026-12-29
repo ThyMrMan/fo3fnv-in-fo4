@@ -1386,13 +1386,12 @@ each would save:
   (`<staging>/VoiceFailed/<plugin>.json`, by destination, source and
   transcript hashes) and does not try it again until one changes.
 - *Compile:* `fo4_import.base.file_stamps.Stamps` keeps the sources' hashes,
-  declarations and words, the headers' hashes, Caprica's header digest and
+  declarations and words, the headers' declarations, Caprica's header digest and
   `with_types`' named types by file size and time; memos in
   `output/fo4_cache/compile_stamps` and beside the script stage, not in the
-  deployed Scripts folder. The header digest now hashes each file's SHA-1,
-  so the first build after it compiles everything once. The headers' memo
-  is one per header folder, shared by every plugin importing it
-  ([header hashes](fo4_pipeline.md#own-source-first)).
+  deployed Scripts folder. The headers' memo is one per header folder,
+  shared by every plugin importing it
+  ([a master's changed scripts](fo4_pipeline.md#header-declarations)).
 - *Own rigs:* a body (`rig_body`) and a skeleton.nif with its ragdoll bones
   (`rig_skeleton_nif`, the Elric run) are work-cache entries keyed by their
   FNV meshes, bones, body name and fire nodes; a body's textures are FNV's

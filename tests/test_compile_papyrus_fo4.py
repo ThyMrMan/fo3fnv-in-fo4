@@ -4,7 +4,6 @@ See: docs/fork/fo4_spikes.md#spike-3-gate
 """
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 from tools.script import compile_papyrus as CP
@@ -127,7 +126,7 @@ def _build(tmp_path, monkeypatch, sources: dict, caprica=None) -> tuple:
         return ''
     monkeypatch.setattr(CP, 'compile_folder', compile_folder)
     monkeypatch.setattr(CP, '_STAMPS_CACHE', tmp_path / 'stamps')
-    monkeypatch.setattr(CP, '_HEADER_MEMOS', tmp_path / 'stamps' / 'headers')
+    monkeypatch.setattr(CP, '_HEADER_MEMOS', tmp_path / 'stamps' / 'declarations')
     monkeypatch.setattr(CP.caprica, 'available', lambda: caprica is not None)
     monkeypatch.setattr(CP.caprica, 'compile_files', caprica)
     return SimpleNamespace(src=str(src), out=str(out), headers=str(head), full=False, workers=1), batches
@@ -142,7 +141,7 @@ def test_a_scripts_own_source_comes_before_a_masters_of_the_same_name(tmp_path, 
     a script of the same name."""
     given = []
 
-    def caprica(files, out_dir, imports, workers):
+    def caprica(files, out_dir, imports, workers, reached):
         """Record the import list; compile nothing."""
         given.append(imports.split(';'))
         return set(), {}, 1
@@ -176,7 +175,7 @@ def test_capricas_source_error_is_kept_and_not_sent_to_fo4s_compiler(tmp_path, m
     FO4's compiler, Shared's error is its recorded result, and the next run compiles nothing."""
     error = "Unresolved identifier 'nGone'!"
 
-    def caprica(files, out_dir, imports, workers):
+    def caprica(files, out_dir, imports, workers, reached):
         """Alone compiles, Shared has a source error, User is in neither result."""
         (out_dir / 'alone.pex').write_bytes(b'pex')
         return {'alone'}, {'shared': [error]}, 3
@@ -195,7 +194,7 @@ def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_
     """The next run compiles nothing; when the changed source is gone, the script again."""
     error = "Unresolved identifier 'nGone'!"
 
-    def caprica(files, out_dir, imports, workers):
+    def caprica(files, out_dir, imports, workers, reached):
         """Shared has a source error; the others compile."""
         done = {f.stem.lower() for f in files} - {'shared'}
         for name in done:
@@ -214,8 +213,7 @@ def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_
     for _ in range(2):
         compiled, own, _names = CP.compile_fallout4(args)
         assert compiled == {'alone', 'shared', 'user'} and own == {'Shared': [error]} and batches == []
-    state = CP.saved_state(tmp_path / 'out', f"{(tmp_path / 'src').resolve()};{tmp_path / 'head'}",
-                           CP.header_digest(str(tmp_path / 'head'), tmp_path / 'src'))[0]
+    state = CP.saved_state(tmp_path / 'out', f"{(tmp_path / 'src').resolve()};{tmp_path / 'head'}")[0]
     assert state['shared']['dropped'] == ['nGone.Say()'] and CP.missing_pex(state, tmp_path / 'out') == set()
     next(CP._STAMPS_CACHE.rglob('Shared.psc')).unlink()
     assert CP.missing_pex(state, tmp_path / 'out') == {'shared'}
@@ -225,7 +223,7 @@ def test_a_kept_copy_goes_when_its_script_changes_or_has_no_source(tmp_path, mon
     """Corrected Shared compiles whole; User, failing in the same run, is salvaged with no old Shared to import."""
     bad, seen = {'shared', 'alone'}, []
 
-    def caprica(files, out_dir, imports, workers):
+    def caprica(files, out_dir, imports, workers, reached):
         """The scripts in `bad` have a source error."""
         done = {f.stem.lower() for f in files} - bad
         for name in done:
@@ -255,19 +253,69 @@ def test_a_kept_copy_goes_when_its_script_changes_or_has_no_source(tmp_path, mon
     assert {p.stem for p in CP._STAMPS_CACHE.rglob('*.psc')} == {'User'}
 
 
-def test_header_hashes_are_kept_per_header_folder_for_every_output_folder(tmp_path, monkeypatch):
+MASTER = {'Base': 'ScriptName Base\nInt Function Get(Int a = 1)\n  Return a\nEndFunction\nFunction Go()\nEndFunction',
+          'Holder': 'ScriptName Holder\nBase Function Held()\nEndFunction'}
+CALLERS = {'Caller': 'ScriptName Caller\nHolder Property H Auto\nInt Function F()\n  Return H.Held().Get()\nEndFunction',
+           'Goer': 'ScriptName Goer\nBase Property B Auto\nFunction F()\n  B.Go()\nEndFunction',
+           'Alone': 'ScriptName Alone\nInt Function Get()\nEndFunction'}
+
+
+def test_a_changed_master_script_recompiles_only_what_its_declarations_reach(tmp_path, monkeypatch):
+    """A body edit or an added function in a master's script compiles nothing; a changed function its callers, one
+    reaching it through another master script included; a changed header line every user; then nothing again."""
+    args, batches = _build(tmp_path, monkeypatch, CALLERS)
+
+    def compiled(**master) -> list:
+        """The scripts compiled once the header folder holds `master`."""
+        for name, text in {**MASTER, **master}.items():
+            (tmp_path / 'head' / f'{name}.psc').write_text(text, encoding='utf-8')
+        del batches[:]
+        CP.compile_fallout4(args)
+        return sorted(name for names, _ in batches for name in names)
+    base = MASTER['Base']
+    assert compiled() == ['Alone', 'Caller', 'Goer'] and compiled() == []
+    assert compiled(Base=base.replace('Return a', 'Return a + 2') + '\nFunction Fresh()\nEndFunction') == []
+    assert compiled(Base=base.replace('a = 1', 'a = 2')) == ['Caller']
+    assert compiled(Base=base.replace('a = 1', 'a = 2').replace('Base\n', 'Base extends Quest\n', 1)) == ['Caller', 'Goer']
+    assert compiled(Base=base.replace('a = 1', 'a = 2').replace('Base\n', 'Base extends Quest\n', 1)) == []
+
+
+def test_caprica_is_given_the_scripts_a_compile_reaches(tmp_path, monkeypatch):
+    """The changed script's names, then the types their declarations name; not what a master's body names, nor a
+    script nothing names."""
+    given = []
+
+    def caprica(files, out_dir, imports, workers, reached):
+        """Compile all; record what was reached."""
+        given.append(reached)
+        for f in files:
+            (out_dir / f'{f.stem}.pex').write_bytes(b'pex')
+        return {f.stem.lower() for f in files}, {}, 1
+    args, _batches = _build(tmp_path, monkeypatch, CALLERS, caprica)
+    inner = '\nFunction G()\n  Unused u = None\nEndFunction'
+    for name, text in {**MASTER, 'Holder': MASTER['Holder'] + inner, 'Unused': 'ScriptName Unused'}.items():
+        (tmp_path / 'head' / f'{name}.psc').write_text(text, encoding='utf-8')
+    CP.compile_fallout4(args)
+    path = tmp_path / 'src' / 'Caller.psc'
+    path.write_text(CALLERS['Caller'] + '\n; edited', encoding='utf-8')
+    CP.compile_fallout4(args)
+    assert given == [{'caller', 'goer', 'alone', 'holder', 'base'}, {'caller', 'holder', 'base'}]
+
+
+def test_header_declarations_are_kept_per_header_folder_for_every_output_folder(tmp_path, monkeypatch):
     """A second plugin (another output folder) importing the same header folder reads none of its files: the
     memo is the header folder's, not the output folder's."""
     args, _batches = _build(tmp_path, monkeypatch, OVERRIDE)
-    read, plain = [], Path.read_bytes
-    monkeypatch.setattr(Path, 'read_bytes', lambda path: read.append(path.parent.name) or plain(path))
+    read, plain = [], CP.declarations
+    monkeypatch.setattr(CP, 'declarations', lambda text: read.append(text) or plain(text))
+    master = 'ScriptName Shared ; the master'
     CP.compile_fallout4(args)
-    assert read.count('head') == 1
+    assert read.count(master) == 1
     del read[:]
     (tmp_path / 'out2').mkdir()
     CP.compile_fallout4(SimpleNamespace(**{**vars(args), 'out': str(tmp_path / 'out2')}))
-    assert 'head' not in read and 'src' in read
-    assert [p.suffix for p in (tmp_path / 'stamps' / 'headers').iterdir()] == ['.json']
+    assert master not in read and read
+    assert [p.suffix for p in (tmp_path / 'stamps' / 'declarations').iterdir()] == ['.json']
 
 
 def test_a_compiled_script_whose_pex_is_gone_compiles_again(tmp_path):

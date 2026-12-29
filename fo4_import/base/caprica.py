@@ -93,9 +93,9 @@ def build_tag() -> str:
     return hashlib.sha1(CAPRICA.read_bytes()).hexdigest() if CAPRICA.is_file() else ''
 
 
-def _names(folder: Path) -> set:
-    """The lower-case paths of `folder`'s .psc files, relative to it."""
-    return {str(p.relative_to(folder)).lower() for p in folder.rglob('*.psc')}
+def _names(folder: Path) -> dict:
+    """{lower-case path relative to `folder`: path} of its .psc files."""
+    return {str(p.relative_to(folder)).lower(): p for p in folder.rglob('*.psc')}
 
 
 def safe_headers(folder: Path, shadowed: frozenset = frozenset()) -> Path:
@@ -135,7 +135,7 @@ def caprica_imports(imports: str) -> str:
     for entry in filter(None, imports.split(';')):
         folder = known.get(str(Path(entry).resolve()).lower())
         out.append(str(safe_headers(folder, seen)) if folder else entry)
-        seen |= _names(folder) if folder else frozenset()
+        seen |= _names(folder).keys() if folder else frozenset()
     return ';'.join(out)
 
 
@@ -217,29 +217,31 @@ def _link(path: Path, target: Path) -> None:
         shutil.copy2(path, target)
 
 
-def _linked(folder: Path, copy: Path, shadowed: frozenset = frozenset()) -> Path:
-    """New folder `copy` holding links to `folder`'s scripts but the `shadowed` (lower-case relative paths)."""
-    pairs = [(p, copy / p.relative_to(folder)) for p in folder.rglob('*.psc')
-             if str(p.relative_to(folder)).lower() not in shadowed]
-    for parent in {copy, *(target.parent for _, target in pairs)}:
+def _linked(folder: Path, copy: Path, paths: list) -> Path:
+    """New folder `copy` holding links to `folder`'s scripts `paths`."""
+    targets = [copy / path.relative_to(folder) for path in paths]
+    for parent in {copy, *(target.parent for target in targets)}:
         parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=LINKERS) as pool:
-        list(pool.map(_link, *zip(*pairs))) if pairs else None
+        list(pool.map(_link, paths, targets))
     return copy
 
 
-def one_copy(folders: list, root: Path) -> list:
-    """Import `folders`, each naming a script an earlier one has replaced by links in `root` to its others, so
-    Caprica finds the first folder's copy only. HEADER_FOLDERS stay as they are (caprica_imports).
+def one_copy(folders: list, root: Path, reached: 'set | None' = None) -> list:
+    """Import `folders` with one copy of each script, the first folder's, as Caprica may take any: a folder losing
+    scripts is replaced by links in `root` to the others, the first one always (`root`/own, _unshare changes it).
+    With `reached` (lower-case script names) only those scripts stay.
     See: docs/fork/fo4_pipeline.md#caprica-import-order
+    See: docs/fork/fo4_pipeline.md#caprica-reached
     """
-    known, seen, out = {f.resolve() for f in HEADER_FOLDERS}, frozenset(), []
+    seen, out = set(), []
     for n, folder in enumerate(map(Path, folders)):
-        names = _names(folder) if folder.resolve() not in known else frozenset()
-        if names and names <= seen:
-            continue
-        out.append(str(_linked(folder, root / f'import{n}', seen) if names & seen else folder))
-        seen |= names
+        names = _names(folder)
+        kept = [p for name, p in names.items() if name not in seen and (reached is None or p.stem.lower() in reached)]
+        if kept or not names or not n:
+            whole = n and len(kept) == len(names)
+            out.append(str(folder if whole else _linked(folder, root / (f'import{n}' if n else 'own'), kept)))
+        seen |= names.keys()
     return out
 
 
@@ -296,12 +298,13 @@ def _drain(folder: Path, out_dir: Path, imports: str, shared: Path) -> tuple:
     return written, errors, runs
 
 
-def compile_files(files: list, out_dir: Path, imports: str, workers: int = 1) -> tuple:
+def compile_files(files: list, out_dir: Path, imports: str, workers: int = 1, reached: 'set | None' = None) -> tuple:
     """Compile `files` (.psc paths) into `out_dir` with Caprica against import list `imports` (the scripts' own
-    folder first): (lower-case names it wrote a sound .pex for, {name: [errors]} of those failing on their own
-    source, Caprica runs made). The files are dealt into up to `workers` folders, as many as free memory holds a
-    Caprica for, all drained at once (_drain). A script in neither result is left to FO4's compiler.
+    folder first): (lower-case names compiled, {name: [errors]} of those failing on their own source, runs made).
+    Up to `workers` folders of them, as memory allows, are drained at once (_drain); a script in neither is left to
+    FO4's compiler. With `reached`, only the scripts it names are imported; failures compile again with all.
     See: docs/fork/fo4_pipeline.md#caprica-errors
+    See: docs/fork/fo4_pipeline.md#caprica-reached
     """
     root = out_dir / '_caprica'
     shutil.rmtree(root, ignore_errors=True)
@@ -310,11 +313,13 @@ def compile_files(files: list, out_dir: Path, imports: str, workers: int = 1) ->
         folder.mkdir(parents=True)
     for i, path in enumerate(files):
         shutil.copy2(path, folders[i % len(folders)] / path.name)
-    own, _, others = imports.partition(';')
-    shared = _linked(Path(own), root / 'own')
-    rest = caprica_imports(';'.join(one_copy([shared, *filter(None, others.split(';'))], root)))
+    given = one_copy(caprica_imports(imports).split(';'), root, reached)
     with ThreadPoolExecutor(max_workers=len(folders)) as pool:
-        results = list(pool.map(lambda folder: _drain(folder, out_dir, f'{folder};{rest}', shared), folders))
+        results = list(pool.map(lambda f: _drain(f, out_dir, ';'.join([str(f), *given]), Path(given[0])), folders))
     shutil.rmtree(root, ignore_errors=True)
-    return (set().union(*(r[0] for r in results)), {name: messages for r in results for name, messages in r[1].items()},
-            sum(r[2] for r in results))
+    done, runs = set().union(*(r[0] for r in results)), sum(r[2] for r in results)
+    left = [f for f in files if f.stem.lower() not in done] if reached is not None else []
+    if left:
+        more, errors, again = compile_files(left, out_dir, imports, workers)
+        return done | more, errors, runs + again
+    return done, {name: messages for r in results for name, messages in r[1].items()}, runs
