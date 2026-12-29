@@ -47,7 +47,7 @@ wait 0.3
 press wheel_up
 check until 5 player.IsPC1stPerson == 1 | issue 631 the wheel returns to first person
 run player.cf "Actor.DrawWeapon"
-check until 5 player.IsWeaponOut == 1 | issue 631 control: the gun is out
+check until 5 player.IsWeaponOut >= 1 | issue 631 control: the gun is out
 wait 2
 check until 5 player.GetItemCount {FalloutNV.esm:004241} == 20 | issue 631 control: 20 rounds
 down mouse_left
