@@ -1,0 +1,56 @@
+# Issues #687 and #688 (docs/fork/fo4_radio.md#relay-lines): radio lines the build left out.
+# 1. Galaxy News reports what the player did. RadioGNRPlayerExploitsRELAY's 24 silent lines each test one quest and
+#    choose its news. Here Megaton's (000AFC13): MS11Clear past 0 and below GameDaysPassed, MegatonDestroyed -1 (bomb
+#    disarmed). The program is started at the relay, and each line of RadioGNRPlayerExploitsMS11 (0005C935, C934, C933)
+#    adds 1 to ExploitVar as it ends. The last sets it back, so only 1 and 2 are waited for.
+#    Without the relay lines the relay's step says nothing and ExploitVar stays 0.
+# 2. A distress signal speaks. The nine signals' stations name no voice, so their lines had none and were left out.
+#    Signal 01 (quest 06F6BB, transmitter 07E4B4 at Wasteland cell -17 18, 108.5, heard within 5,000). Said is 1 only
+#    while a line plays, so it is polled each second; without the lines it stays 0.
+#    The switch and the ham radio are 04_distress_radio's.
+case galaxy_news_reports
+load f3nvtest_cg04_exit_male
+settle 60
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run cow FNV_Wasteland 8 -6
+ready 120
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+run cgf "Game.SetPlayerRadioFrequency" 81.0
+wait 2
+check until 20 IsPlayerListening 81 == 1 | issue 687 control: Galaxy News is heard
+check until 10 GetGlobalValue GameDaysPassed > 0.01 | issue 687 control: the game's clock has run
+run set FNV_MegatonDestroyed to -1
+run setpqv FNV_RadioGalaxyNewsQuest ExploitVar 0
+run setpqv FNV_RadioGalaxyNewsQuest MS11Clear 0.01
+run set TES4QVar_RadioGalaxyNewsQuest_ExploitVar to 0
+check expect GetGlobalValue TES4QVar_RadioGalaxyNewsQuest_ExploitVar == 0 | issue 687 control: no news line has been said
+run cqf FNV_RadioGalaxyNewsQuest "F3NV_RadioPlaylist.StartAt" "RadioGNRPlayerExploitsRELAY"
+check until 45 GetGlobalValue TES4QVar_RadioGalaxyNewsQuest_ExploitVar >= 1 | issue 687 the relay leads to the news about Megaton
+check until 45 GetGlobalValue TES4QVar_RadioGalaxyNewsQuest_ExploitVar >= 2 | issue 687 and its second line follows
+check errors 5 F3NV_Radio | issue 687 the station raises no errors
+run cgf "Game.TurnPlayerRadioOn" 0
+end
+
+case distress_signal_speaks
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run startquest FNV_FFRadioSignals01
+run {Fallout3.esm:07E4B4}.enable
+run cow FNV_Wasteland -17 18
+ready 120
+check until 20 GetQuestRunning FNV_FFRadioSignals01 == 1 | issue 688 control: the signal's program runs
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+run cgf "Game.SetPlayerRadioFrequency" 108.5
+wait 2
+check until 30 IsPlayerListening 108.5 == 1 | issue 688 control: the signal is heard
+check replies 45 Said\w*[^\w-]+1\b sqv FNV_FFRadioSignals01 | issue 688 the signal says a recorded line
+check errors 5 F3NV_Radio | issue 688 the signal raises no errors
+run cgf "Game.TurnPlayerRadioOn" 0
+end
