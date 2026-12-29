@@ -111,6 +111,7 @@ from fo4_import.spike.readables import Readables
 from fo4_import.spike.decals import Decals
 from fo4_import.spike.mines import Mines
 from fo4_import.spike.music import AUDIO_MARKER, music_of
+from fo4_import.spike.music_markers import XMARKER
 from fo4_import.spike.radiation import hazard_ref
 from fo4_import.spike.terminal_hum import hum_ref
 from fo4_import.spike.radio import Radio, placements as radio_placements
@@ -634,12 +635,18 @@ def _test_chest(builder: CellBuilder, template) -> bytes:
     return R.pack_refr(builder.writer.derive_formid(TEST_SITE, 'REFR'), fid, TEST_CHEST_POS, (0.0, 0.0, 0.0))
 
 
+def _ref_base(builder: CellBuilder, ref: dict) -> 'int | None':
+    """The FO4 base of FNV reference `ref`; a switched audio marker's: XMarker."""
+    fnv = int(ref['NAME'], 16)
+    return XMARKER if fnv == AUDIO_MARKER and music_of(builder).switches.holds(ref) else builder.base(fnv)
+
+
 def _built(builder: CellBuilder, refs: list) -> list:
     """The references _placed() writes as themselves, the only ones linked to.
     See: docs/fork/fo4_pipeline.md#audit
     """
     return [r for r in refs if builder.parts.switch(r) or int(r['NAME'], 16) not in builder.parts.parts
-            and builder.base(int(r['NAME'], 16)) is not None and int(r['FormID'], 16) not in open_rooms()]
+            and _ref_base(builder, r) is not None and int(r['FormID'], 16) not in open_rooms()]
 
 
 @timed('references')
@@ -659,7 +666,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
     persistent, temporary, owners = b'', b'', builder.owner_ids()
     shadowed = builder.shadows.chosen(refs)
     for ref in filter(builder.placing, refs):
-        base = (builder.load_door if ref['FormID'] in teleports else builder.base)(int(ref['NAME'], 16))
+        base = builder.load_door(int(ref['NAME'], 16)) if ref['FormID'] in teleports else _ref_base(builder, ref)
         hazard = hazard_ref(builder, ref, _persistent(ref))
         persistent, temporary = (persistent + hazard, temporary) if _persistent(ref) else (persistent, temporary + hazard)
         if int(ref['NAME'], 16) in builder.parts.parts:
@@ -675,7 +682,8 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
             continue
         fnv_ref = int(ref['FormID'], 16)
         gated = fnv_ref in kept_imposters(builder.export_dir)
-        keep = _persistent(ref) or ref['FormID'] in teleports or builder.radio.keeps(ref) or gated
+        keep = (_persistent(ref) or ref['FormID'] in teleports or builder.radio.keeps(ref) or gated
+                or music_of(builder).switches.holds(ref))
         radius = float(ref['XRDS.Radius']) if 'XRDS.Radius' in ref and builder.bases.get(
             int(ref['NAME'], 16), ('',))[0] == 'LIGH' else None
         record = R.pack_refr(ids[ref['FormID']], base, *_placed_at(builder, ref), float(ref.get('XSCL.Scale', 1.0)), radius,
@@ -1064,7 +1072,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
                                        for r in export_records(export_dir, sig)}
     placed = {_ref_name(r): builder.fnv_id(r['FormID']) for r in refs
               if int(r['NAME'], 16) in converts and (int(r['NAME'], 16) not in builder.parts.parts
-                                                     or builder.parts.switch(r))}
+                                                     or builder.parts.switch(r)) or music_of(builder).switches.holds(r)}
     builder.actor_refs = {int(r['FormID'], 16): builder.first_id(ACHR_KEY.format(r['FormID'])) for r in placed_actors}
     builder.actor_refs.update({int(r['NAME'], 16): builder.first_id(NPC_KEY.format(int(r['NAME'], 16)))
                                for r in placed_actors if r['Signature'] == 'ACHR'})

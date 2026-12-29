@@ -25,6 +25,7 @@ single files, palettes, silence, picked by conditions.
   Outdoors each zone becomes a music region (a 16-sided polygon, over every
   wider one it overlaps), listed by the cells it reaches; the worldspace's
   own music is its ZNAM's, else the default music (DOBJ's DefaultExplore).
+- An outdoor marker a script turns on or off is no region: music_markers.
 
 Music files convert to Data\\Music\\FNV with the sound jobs. Media sets,
 controllers, markers, worldspace music and the default objects are read from
@@ -42,6 +43,7 @@ from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.factions import ENGINE_FACTIONS
+from fo4_import.spike.music_markers import MusicMarkers
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -140,6 +142,7 @@ class Music:
         """Read the source's media sets, controllers, worldspace music, default music and audio markers, and the
         export's music types."""
         self.builder, self.made, self.tracks, self.scored = builder, {}, {}, set()
+        self.switches, self.lists = MusicMarkers(builder), {}
         walked = [(r.sig, r.form_id, list(subrecords(r.body))) for r, _ in source_walk(b'MSET', b'ALOC', b'WRLD', b'DOBJ')]
         self.fnv = {fid: subs for sig, fid, subs in walked if sig in (b'MSET', b'ALOC')}
         self.worlds = {fid: _form(dict(subs).get(b'ZNAM', b''), 0) for sig, fid, subs in walked if sig == b'WRLD'}
@@ -152,6 +155,7 @@ class Music:
             if b'MMRK' in subs and b'CNAM' in subs and struct.unpack('<I', subs[b'NAME'])[0] == AUDIO_MARKER:
                 x, y = struct.unpack_from('<2f', subs[b'DATA'])
                 radius = struct.unpack('<f', subs[b'XRDS'])[0] if b'XRDS' in subs else 0.0
+                self.switches.takes(rec, subs, stack)
                 self.markers.setdefault(_cell_of(stack), []).append(
                     (rec.form_id, x, y, radius, struct.unpack('<I', subs[b'CNAM'])[0]))
 
@@ -311,15 +315,27 @@ class Music:
         subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', flags)
         subs += pack_subrecord('PNAM', struct.pack('<HH', priority, 0)) + pack_subrecord('WNAM', struct.pack('<f', fade))
         subs += pack_subrecord('TNAM', struct.pack(f'<{len(tracks)}I', *tracks))
+        self.lists[fid] = tracks
         self.builder.writer.add_record('MUSC', pack_fo4_record('MUSC', fid, 0, subs))
         self.builder.counts['music types'] += 1
         return fid
 
+    def copy_of(self, music: int, site: str, key: str, priority: int) -> int:
+        """A copy of music type `music` at `priority`, keyed `site` and `key`."""
+        return self._musc(self.builder.writer.derive_formid(site, key), f'FNV_MusicMarker{key.replace(" ", "_")}',
+                          self.lists[music], priority=priority)
+
     def zones(self, world: int, persistent_cell: int, cells: dict) -> dict:
         """{FNV cell: [FO4 music regions]} of exterior `cells` {grid: FNV cell} of FO4 worldspace `world`, each
-        outdoor audio marker written as a music region; persistent ones (in `persistent_cell`) by position."""
+        outdoor audio marker written as a music region; persistent ones (in `persistent_cell`) by position. A switched
+        one (music_markers) is none, and a master's region of it shrinks to nothing."""
         markers = [m for c in (*cells.values(), persistent_cell) for m in self.markers.get(c, [])
                    if reached(cells, *m[1:4])]
+        for marker in (m for m in markers if m[0] in self.switches.refs):
+            shapes = self._rings(*marker)
+            for key, (x, y, _), music in shapes if self.switches.add(self, world, marker[0], shapes) else ():
+                self._zone(world, key, (x, y, 1.0), music, BASE_PRIORITY)
+        markers = [m for m in markers if m[0] not in self.switches.refs]
         rings = sorted((ring for m in markers for ring in self._rings(*m)), key=lambda ring: -ring[1][2])
         out = {}
         for (key, circle, music), priority in zip(rings, ranks([ring[1] for ring in rings])):

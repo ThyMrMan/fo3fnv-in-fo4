@@ -9337,6 +9337,22 @@ duration.
   `explore\` isn't shipped, so FNV stays silent between zones as before;
   FO3's 32 worldspaces play explore music (25) or their own (7).
   Exterior cell XCMO (FO3 107, mostly Tranquility Lane) is not written.
+- <a id="music-switches"></a>**Markers a script turns on and off (not
+  played).** A music region has no on and off, and a track's conditions are
+  only tested when a track is picked (`BSIMusicType::DoPlay` 0x590e60), minutes
+  apart. So an outdoor marker that starts disabled, has an enable parent, or
+  whose EditorID a script names is placed as an XMarker on its own FormID
+  instead (`fo4_import/spike/music_markers.py`), and scripts and parents switch
+  that. A start-game quest per plugin with such markers, `F3NV_MusicMarkers`,
+  tests every 2 s which enabled one is nearest to the player and adds its
+  music type (priority 75: over the regions' 80, under combat music's 8), the
+  stem by distance as the regions have it. A mod that gives its master's marker
+  a parent does the same to it, on a copy of its FormID, and shrinks the
+  master's music region to a radius of 1. A master's marker that a mod only
+  names in a script stays a region, as does an interior's. Two mods of 120
+  exports have any: Dry Wells Reloaded swaps the town's music for a battle's
+  (2 markers), Functional Post Game Ending turns off one of New Vegas's
+  (`00167796`).
 - **Files and sources.** Music files convert to `Data\Music\FNV` with the
   sound jobs. Media sets, controllers, markers, worldspace music and the
   default objects are read from the source plugin (the export does not
