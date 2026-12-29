@@ -25,10 +25,18 @@ run {FalloutNV.esm:096BCE}.setplayerteammate 1
 run {FalloutNV.esm:0E32A9}.setplayerteammate 1
 check until 5 {FalloutNV.esm:096BCE}.GetPlayerTeammate == 1 | Party Banter control: Boone is a teammate
 check until 5 {FalloutNV.esm:0E32A9}.GetPlayerTeammate == 1 | Party Banter control: Veronica is a teammate
+# Boone, hired without his talk, walks home; a pair farther apart than 750 units does not talk.
+run {FalloutNV.esm:096BCE}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0E32A9}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0E32A9}.moveto {FalloutNV.esm:096BCE} 120 0 0
+wait 2
+check expect {FalloutNV.esm:0E32A9}.GetDistance {FalloutNV.esm:096BCE} <= 700 | Party Banter control: the two stand together
 # The pairs are read again every 30 seconds, and a talk is looked for every 5.
 check talking 100 {FalloutNV.esm:0E32A9} {FalloutNV.esm:096BCE} >= 2 | Party Banter the two are heard talking
 check replies 60 fGlobalCooldown[^\w-]+[5-9]\d\d sqv FNV_pb2Quest | Party Banter a talk was chosen for the two
 run sqv FNV_pb2Quest
+run sqv FNV_VNPCFollowers
+check expect {FalloutNV.esm:0E32A9}.GetDistance {FalloutNV.esm:096BCE} <= 700 | Party Banter control: and still do
 check errors 5 "@plugin:Party Banter 2.esm" @extender | Party Banter no Party Banter or extender script errors
 report
 end
