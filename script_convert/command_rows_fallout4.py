@@ -135,6 +135,7 @@ _EXTENDER = {
     'iscompasshostile': Cmd('F3NV_Extender.CompassHostile({ref})', OBJREF, flags='zero_arg bare_bool cmp_bool'),
     'isactorinvisibletoplayer': Cmd('F3NV_Combat.HiddenFromPlayer({ref})', OBJREF,
                                     flags='zero_arg bare_bool cmp_bool'),
+    'getwaterimmersionperc': Cmd('F3NV_Extender.WaterImmersion({ref})', OBJREF, flags='zero_arg'),
     'isloaddoor': Cmd('F3NV_Extender.LoadDoor({ref})', OBJREF, flags='zero_arg bare_bool cmp_bool'),
     **dict.fromkeys(('getteleportdoor', 'getlinkeddoor'),
                     Cmd('F3NV_Extender.TeleportDoor({ref})', OBJREF, flags='zero_arg')),

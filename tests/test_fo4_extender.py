@@ -28,6 +28,8 @@ EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text
 EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
 CROSSHAIR_CPP = (ROOT / 'fo4_runtime/fo4_condition/crosshair.cpp').read_text(encoding='utf-8')
 CELL_REFS_CPP = (ROOT / 'fo4_runtime/fo4_condition/cell_refs.cpp').read_text(encoding='utf-8')
+NAMES_CPP = (ROOT / 'fo4_runtime/fo4_condition/names.cpp').read_text(encoding='utf-8')
+WATER_CPP = (ROOT / 'fo4_runtime/fo4_condition/water.cpp').read_text(encoding='utf-8')
 COMPASS_CPP = (ROOT / 'fo4_runtime/fo4_condition/compass.cpp').read_text(encoding='utf-8')
 INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='utf-8')
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
@@ -96,21 +98,22 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     """The DLL's sources register every F3NV_Extender native, and plugin.cpp starts each of them."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
                 ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp ',
-                ' cell_refs.cpp ', ' compass.cpp ', ' activation.cpp ', ' message_box.cpp '):
+                ' cell_refs.cpp ', ' compass.cpp ', ' activation.cpp ', ' message_box.cpp ', ' names.cpp ', ' water.cpp '):
         assert src in BUILD_BAT
     for call in ('RegisterExtender(vm)', 'RegisterExtenderTraits(vm)', 'RegisterExtenderIO(vm)',
                  'OnExtenderGameLoaded(', 'RegisterAuxVars(vm)', 'InitAuxVarSerialization(',
                  'RegisterEngineEvents(vm)', 'RegisterTexts(vm)', 'ListenForEngineEvents()', 'HookDescriptions()',
                  'HookStageDone()', 'RegisterQuestFail(vm)', 'RegisterQuestItems(vm)', 'HookQuestItems()',
                  'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
-                 'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()'):
+                 'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()',
+                 'RegisterNames(vm)', 'RegisterWater(vm)'):
         assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
-                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 158
+                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 161
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -121,6 +124,12 @@ def test_a_projectiles_weapon_and_shooter(fo4_convert):
     assert 'w = F3NV_Extender.ProjectileForm(r, 1)' in got
     assert any(ln.startswith('s = ') and 'F3NV_Extender.ProjectileForm(r, 0) as ObjectReference' in ln for ln in got), got
     assert 'If F3NV_Extender.GetWeaponFloat(F3NV_Extender.ProjectileForm(r, 1), 20) == 10' in got
+
+
+def test_how_deep_an_actor_stands_in_water(fo4_convert):
+    """GetWaterImmersionPerc is a number, 0 to 1."""
+    got = fo4_convert(_block('set r to GetLinkedRef\nif r.GetWaterImmersionPerc < 0.5\nset n to 1\nendif', 'ref r\nint n\n'))
+    assert 'If F3NV_Extender.WaterImmersion(r) < 0.5' in got
 
 
 def test_the_dll_knows_every_weapon_type_keyword_in_order():

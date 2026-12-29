@@ -444,6 +444,18 @@ Bool Function ControlPressed(Int aiControl) Global Native
 Int Function ControlKey(Int aiControl, Bool abMouse) Global Native
 {xNVSE GetControl, or GetAltControl for abMouse: the key, or mouse button from 0, of FNV control aiControl; -1 for none.}
 
+; ---- EditorIDs (names.cpp) and water (water.cpp) ----
+
+Form Function FormNamed(String asName, String asPlugin = "") Global Native
+{JohnnyGuitar EditorIDToFormID of a name only the running script knows: the record of asPlugin, of its masters, then of any loaded plugin.
+See: docs/fork/nvse_script_language.md#name-tables}
+
+String Function EditorIDOf(Form akForm) Global Native
+{JohnnyGuitar GetEditorID: akForm's EditorID, or its base's for a reference without one; "" when no table has it.}
+
+Float Function WaterImmersion(ObjectReference akActor) Global Native
+{JIP LN GetWaterImmersionPerc: how much of akActor's height is under water, 0.0 to 1.0.}
+
 ; ---- Texts (texts.cpp) ----
 
 Bool Function IsQuestItem(Form akItem) Global Native

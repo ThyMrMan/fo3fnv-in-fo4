@@ -74,8 +74,6 @@ class ScriptContext:
     glide_secs: str = ''
     #: GetInCell family helpers this script needs.
     cell_families: dict = field(default_factory=dict)
-    #: {EditorID: (plugin, object id)} this script's TES4_FormNamed knows (named_records).
-    named_forms: dict = field(default_factory=dict)
     #: SCRO alias map, scoped to ONE fragment.
     scro_aliases: dict = field(default_factory=dict)
 

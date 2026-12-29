@@ -74,6 +74,7 @@ FALLOUT_HANDLED_COMMANDS = frozenset({
     'getarmorclass', 'setarmorclass', 'gethealth', 'sethealth', 'getflagslow', 'getflagshigh',
     'setflagslow', 'setflagshigh', 'setformflag', 'setpersistent', 'getformidstring', 'getformidstring2',
     'getsourcemodindex', 'sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexsearch', 'sv_regexreplace',
+    'geteditorid', 'getvariable', 'setvariable',
     'tonumber', 'sv_tonumeric', 'sv_set', 'sv_split', 'setformdescription', 'setobjectivetext',
     'setcellflag',
 })
@@ -207,6 +208,7 @@ FALLOUT_COMMAND_ROWS = {
     'getpipboymode': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
     'getcustommapmarker': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'isloaddoor': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
+    'getwaterimmersionperc': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
     **dict.fromkeys(('getteleportdoor', 'getlinkeddoor'),
                     dict(emit='None', note='{f} - no Papyrus equivalent (read as None)')),
     'iscompasshostile': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),

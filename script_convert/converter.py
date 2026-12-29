@@ -41,7 +41,6 @@ from script_convert.source.parser import (
 )
 from script_convert import symbols as _symbols
 from script_convert.call_types import call_return_type
-from script_convert.named_records import form_named
 from script_convert.message_format import as_text, joined, value_specs
 from script_convert.source.lexer import unwrap_parens
 
@@ -503,7 +502,6 @@ class ScriptConverter:
         self.sc = ScriptContext(
             property_refs=dict(prev.property_refs),
             cell_families=dict(prev.cell_families),
-            named_forms=dict(prev.named_forms),
             scro_aliases=dict(prev.scro_aliases),
             hoisted_funcs=dict(prev.hoisted_funcs),
             fragment=is_fallout4())
@@ -523,7 +521,7 @@ class ScriptConverter:
 
     def get_fragment_helpers(self) -> list:
         """The functions the fragments so far call: tests, lookups, delayed ones."""
-        return self.get_cell_family_helpers() + form_named(self.sc.named_forms) + _lambdas.functions(dict(sorted(self.sc.hoisted_funcs.items())))
+        return self.get_cell_family_helpers() + _lambdas.functions(dict(sorted(self.sc.hoisted_funcs.items())))
 
     def get_cell_family_helpers(self) -> list:
         """Helper functions for the GetInCell families used so far."""

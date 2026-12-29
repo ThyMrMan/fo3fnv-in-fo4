@@ -8,14 +8,21 @@
 //    FO4 branches past drowning damage for any actor other than *g_player (0xC65379). Redirecting 0xC65362 with a
 //    stub passing r15 applies FO4's own drowning rate (0x6CE860((int)baseHealth) * dt -> 0xC63400) to submerged
 //    converted NPCs at 0 breath.
+//
+// WaterImmersion is JIP LN's GetWaterImmersionPerc: FNV's 0x885560, the height of the water over the actor's feet by
+// the actor's height. 0x518BA0 gives the water surface an actor is under (far below everything without one), and
+// vtable +0x340 an actor's height.
 #include "condition.h"
 
 #include "f4se/GameReferences.h"
+#include "f4se/PapyrusNativeFunctions.h"
 #include "f4se_common/BranchTrampoline.h"
 
 namespace condition {
 
 namespace {
+
+const char *EXTENDER_SCRIPT = "F3NV_Extender";
 
 using SetSwimmingFn = UInt8 (*)(Actor *, bool);
 using GetBreathFn = float (*)(void *);
@@ -24,12 +31,15 @@ using DrownRateFn = float (*)(SInt32);
 using DamageHealthFn = void (*)(Actor *, float, UInt8);
 using IsDeadFn = bool (*)(Actor *, bool);
 using DrawWeaponFn = void (*)(Actor *, bool);
+using WaterHeightFn = float (*)(TESObjectREFR *);
+using ActorHeightFn = float (*)(const Actor *);
 
 RelocAddr<SetSwimmingFn> SetSwimming(0xCA5F90);
 RelocAddr<GetBreathFn> GetBreath(0xD00E20);
 RelocAddr<AVSingletonFn> GetAVSingleton(0x263440);
 RelocAddr<DrownRateFn> DrownRate(0x6CE860);
 RelocAddr<DamageHealthFn> DamageHealth(0xC63400);
+RelocAddr<WaterHeightFn> WaterHeight(0x518BA0);
 RelocPtr<float> g_frameDelta(0x339F430);
 RelocAddr<uintptr_t> SWIM_START_CALLS[] = {0xC656F2, 0xC6591E};
 RelocAddr<uintptr_t> BREATH_TICK_CALL(0xC65362);
@@ -37,7 +47,7 @@ RelocAddr<uintptr_t> BREATH_TICK_CALL(0xC65362);
 // Stub load at 0xC65362: `mov rdx, r15` passes Actor* alongside aiProcess (rcx).
 const UInt8 BREATH_ACTOR[] = {0x4C, 0x89, 0xFA};
 const size_t ACTOR_STATE2 = 0x134, IS_DEAD_SLOT = 0x600 / sizeof(void *), DRAW_WEAPON_SLOT = 0x648 / sizeof(void *),
-             AV_HEALTH_AT = 0xD8;
+             AV_HEALTH_AT = 0xD8, HEIGHT_SLOT = 0x340 / sizeof(void *);
 
 bool IsDead(Actor *actor) {
     return (*reinterpret_cast<IsDeadFn **>(actor))[IS_DEAD_SLOT](actor, false);
@@ -69,7 +79,20 @@ float OnBreathTick(void *aiProcess, Actor *actor) {
     return breath;
 }
 
+float WaterImmersion(StaticFunctionTag *, TESObjectREFR *ref) {
+    if (!ref || ref->formType != kFormType_ACHR || !ref->parentCell || !ref->unkF0) return 0.0f;
+    float depth = WaterHeight(ref) - ref->pos.z;
+    float height = depth > 0.0f ? (*reinterpret_cast<ActorHeightFn **>(ref))[HEIGHT_SLOT](static_cast<Actor *>(ref)) : 0.0f;
+    if (height <= 0.0f) return 0.0f;
+    return depth < height ? depth / height : 1.0f;
+}
+
 }  // namespace
+
+void RegisterWater(VirtualMachine *vm) {
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, float, TESObjectREFR *>(
+        "WaterImmersion", EXTENDER_SCRIPT, WaterImmersion, vm));
+}
 
 void DrawWeapon(Actor *actor, bool drawn) {
     (*reinterpret_cast<DrawWeaponFn **>(actor))[DRAW_WEAPON_SLOT](actor, drawn);
