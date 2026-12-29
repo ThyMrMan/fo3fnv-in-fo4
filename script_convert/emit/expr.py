@@ -28,6 +28,7 @@ from script_convert.emit.commands import (
 )
 from script_convert import resolve_name as _resolve
 from script_convert import symbols as _symbols
+from script_convert.message_format import as_text
 from script_convert import command_rows_fallout4 as _fo4_rows
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.source import lexer as L, nodes as N
@@ -249,7 +250,7 @@ def _unary(conv, node: N.Unary, extends: str) -> str:
     """A sign, `!`, or OBSE's string cast `$x`."""
     inner = emit(conv, node.operand, extends)
     if node.op == '$':
-        return f'({inner} as String)'
+        return as_text(inner, _symbols.type_of_expr(node.operand, conv.type_of))
     if node.op == '+':
         return inner
     if isinstance(node.operand, N.BinOp) and (node.operand.op in _ARITH or node.op == '!'):

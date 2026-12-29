@@ -494,7 +494,7 @@ def test_batch3_strings_keywords_menu_events_and_helpers(fo4_convert):
         'MyItem.SetGoldValue(50)',
         'TES4Polyfill.ListReplaceForm(MyList, MyItem, MyActor)',
         'f = TES4Polyfill.ItemRefHealth(MyActor, false)',
-        'Debug.Notification("Hi " + (f as String))',
+        'Debug.Notification("Hi " + F3NV_Extender.FormatText("%g", 1, (f as String)))',
         'RegisterForMenuOpenCloseEvent("DialogueMenu")',
         'UnregisterForMenuOpenCloseEvent("DialogueMenu")',
         'Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)',
@@ -616,7 +616,7 @@ def test_slice5_fo3_and_fnv_commands(fo4_convert):
         'TES4Polyfill.MoveToCell(MyActor, MyCell, 1 as Float, 2 as Float, 3 as Float)',
         'TES4ScriptPackages.Remove(MyActor as Actor)',
         'Debug.Trace("hi")',
-        'Debug.Trace("val " + (f as String))',
+        'Debug.Trace("val " + F3NV_Extender.FormatText("%g", 1, (f as String)))',
     ):
         assert want in got
 
@@ -1619,7 +1619,7 @@ def test_texts_messages_cells_and_patches(fo4_convert):
         'if GetMessageDisabled MyMsg == 0\n  SetMessageDisabled MyList 0\nendif\n'
         'SetCellFlag MyCell 5 1\nSetCellFlag MyCell 0 1\n'
         'set n to GetOptionalPatch "bAny"', 'float f\nstring_var s\nint n\n'))
-    assert 'F3NV_Extender.SetFormDescription(MyWeap, "Fires " + (f as String) + "% faster.")' in got
+    assert 'F3NV_Extender.SetFormDescription(MyWeap, "Fires " + F3NV_Extender.FormatText("%.0f", 1, (f as String)) + "% faster.")' in got
     for want in ('F3NV_Extender.SetObjectiveText(MyQuest, 20 as Int, s)', 'F3NV_Extender.SetMessageDisabled(MyMsg, true)',
                  'If !(F3NV_Extender.GetMessageDisabled(MyMsg))', 'F3NV_Extender.SetMessageDisabled(MyList, false)',
                  'MyCell.SetPublic(true)', 'n = 0', 'Cell Property MyCell Auto Const'):

@@ -266,7 +266,6 @@ _EXTENDER = {
     'chartoascii': Cmd('F3NV_Extender.CharToAscii({a0})', max_args=1),
     'numtohex': Cmd('F3NV_Extender.NumToHex({i0}, {i1})', defaults={1: '8'}, max_args=2),
     'numtohex_old': Cmd('F3NV_Extender.NumToHex({i0}, {i1})', defaults={1: '8'}, max_args=2),
-    'tostring': Cmd('({a0} as String)', max_args=1),
     'stringtoref': Cmd('F3NV_Extender.StringToForm({a0})', max_args=1),
     'getbaseform': Cmd('{ref}.GetBaseObject()', OBJREF, flags='zero_arg'),
     'listaddref': Cmd('TES4Polyfill.ListAddForm({p0}, {p1})', types={0: 'FormList', 1: 'Form'}, max_args=2),
