@@ -7,6 +7,7 @@ settle 30
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
+run {Fallout3.esm:027FBB}.disable                      # Silas, the slavers' guard, walks up and talks to the player, and a talk holds everyone else still
 run player.moveto {Fallout3.esm:028EE2} 0 0 50
 wait 5
 ready 120
