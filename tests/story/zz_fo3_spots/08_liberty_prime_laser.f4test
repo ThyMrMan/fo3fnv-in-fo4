@@ -98,7 +98,10 @@ unmet gunfire 8 {Fallout3.esm:05FD25} {Fallout3.esm:07FC32} | diagnostic: Prime'
 run {Fallout3.esm:05FD25}.stopcombat
 detection off
 wait 5
-# 3. The explosion by itself.
+# 3. The explosion by itself, on the soldier revived: Prime's fire has usually killed him by now.
+run {Fallout3.esm:07FC32}.resurrect
+wait 3
+run {Fallout3.esm:07FC32}.cf "Actor.SetRestrained" true
 run {Fallout3.esm:07FC32}.setav health 5000
 check until 10 {Fallout3.esm:07FC32}.GetDead == 0 | issue 563 control: the soldier is still alive
 run {Fallout3.esm:07FC32}.placeatme {Fallout4.esm:23EC90} 1
