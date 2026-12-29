@@ -58,6 +58,7 @@ from script_convert.command_rows import (
 
 from script_convert.resolve_name import record_formid
 from script_convert.source import lexer as L
+from script_convert.source import nodes as N
 from script_convert.symbols import type_of_expr
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.command_rows_fallout4 import FALLOUT4_ROWS
@@ -161,8 +162,17 @@ class _Args(dict):
         return self._c.arg_src(n, default).strip().strip('"')
 
     def _property(self, n: int, default: str) -> str:
-        """Argument n as a property name."""
-        return property_of(self._c, self._c.arg_src(n, default))
+        """Argument n as a property name, or the value of the command it is; a missing one defaulting to None is None."""
+        name = self._c.arg_src(n, default)
+        if name == 'None':
+            return name
+        prop, ptype = property_of(self._c, name), self._r.types.get(n, 'Form')
+        nested = nested_form(self._c, n, self._e, ptype)
+        if nested and f'{{p{n}}}.' in self._r.emit:
+            nested = f'({nested})' if nested != 'None' else ''
+        if is_nested(self._c, n) and not nested:
+            _register(self._c.sc.property_refs, prop, ptype)
+        return nested or prop
 
     def _expr(self, n: int, default: str) -> str:
         """Argument n converted to Papyrus, as its parameter's type."""
@@ -226,12 +236,28 @@ def emit_row(conv, row, ref_name, func_name, args_str, extends):
         conv.sc.property_refs.update(row.self_type if isinstance(row.self_type[0], tuple) else (row.self_type,))
     for n, ptype in row.types.items():
         name = conv.arg_src(n)
-        if name:
+        if name and not (is_fallout4() and is_nested(conv, n)):
             _register(conv.sc.property_refs, property_of(conv, name), ptype)
     args = _Args(conv, row, func_name, extends)
     if '{ref}' in row.emit:
         args['ref'] = _ref(conv, row, ref_name, extends)
     return row.emit.format_map(args)
+
+
+def is_nested(conv, n: int) -> bool:
+    """Whether argument `n` is itself a command."""
+    return n < len(conv._arg_nodes) and isinstance(conv._arg_nodes[n], N.Call)
+
+
+def nested_form(conv, n: int, extends: str, want: str) -> str:
+    """Argument `n`, itself a command (`ListAddForm L (EditorIDToFormID "X")`), as a `want`; '' when it is a name.
+    See: docs/fork/nvse_script_language.md#editor-ids
+    """
+    if not (is_fallout4() and is_nested(conv, n)):
+        return ''
+    value = conv.arg_expr(n, extends)
+    got = conv.type_of(value) or type_of_expr(conv._arg_nodes[n], conv.type_of)
+    return value if want in ('Form', got) else conv._cast(value, want)
 
 
 def _register(refs: dict, prop: str, ptype: str) -> None:

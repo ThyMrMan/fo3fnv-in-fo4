@@ -219,6 +219,7 @@ _FORM_RETURNING = {
     'getbaseobject': 'Form',
     'getbaseform': 'Form',
     'getformfrommod': 'Form',
+    'editoridtoformid': 'Form',
     'buildref': 'Form',
     'stringtoref': 'Form',
     'getobjecteffect': 'Form',
@@ -700,9 +701,6 @@ FORCE_GREET_QUEST = 'TES4ForceGreets'
 #: The importer's FLST of every actor's talking-as list, which SetTalkingActivatorActor's FormList property names.
 TALKING_LISTS_PROPERTY = 'TES4TalkingAsLists'
 
-#: The importer's flee alias quest, which ForceFlee's Quest property names.
-FORCE_FLEE_QUEST = 'TES4ForceFlees'
-
 #: The importer's combat-approach alias quest, which StartCombat and StopCombat's Quest property names.
 COMBAT_APPROACH_QUEST = 'TES4CombatApproaches'
 
@@ -858,7 +856,7 @@ FALLOUT4_HELPER_AV_ALIASES = {'Lockpicking': 'Lockpick', 'Speechcraft': 'Speech'
 FALLOUT4_HELPER_QUESTS = {'F3NV_PlayerControls': 0x900, 'F3NV_CharacterEvents': 0x901, 'F3NV_PackageState': 0x902,
                           'F3NV_State': 0x903, 'F3NV_CombatTrace': 0x904}
 #: Globals -> object id in FALLOUT4_HELPER_PLUGIN.
-FALLOUT4_HELPER_GLOBALS = {'TES4ControlsDisabled': 0xA00, 'TES4Trace': 0xA01}
+FALLOUT4_HELPER_GLOBALS = {'TES4ControlsDisabled': 0xA00, 'TES4Trace': 0xA01, 'TES4PipBoyLight': 0xA02}
 #: Message boxes -> (object id in FALLOUT4_HELPER_PLUGIN, title and text, buttons); ids append only (0xB00 retired).
 FALLOUT4_HELPER_MESSAGES = {'TES4SpecialPointMessage': (0xB01, 'Intense Training', (
                                 'Strength', 'Perception', 'Endurance', 'Charisma', 'Intelligence', 'Agility', 'Luck'))}
@@ -890,6 +888,8 @@ FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
 #: A MagicEffect property of the FO4 effect that FNV's consumables' effect of this EditorID becomes.
 FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
+#: Effects (lower case) only an FO4 consumable gives, with no keyword of their own: HasMagicEffect tests the effect.
+FALLOUT4_CONSUMED_EFFECTS = frozenset({'stealthboyinvis'})
 #: A Form property of the sound marker placing the FNV sound of this EditorID (Fallout 4 `PlaceAtMe <sound>`).
 FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).

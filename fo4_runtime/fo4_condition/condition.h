@@ -125,7 +125,7 @@ uintptr_t LoadStub(const UInt8 *load, size_t size, uintptr_t hook);
 // g_branchTrampoline (set up); false when not all of them.
 bool HookFlee();
 
-// Register F3NV_Combat's native SetFleeRules.
+// Register F3NV_Combat's natives SetFleeRules and ForceFlee.
 void RegisterFlee(VirtualMachine *vm);
 
 // ---- FO3/FNV's V.A.T.S. cap and cloak term (vats.cpp; docs/reference/fallout_vats.md#vats-ours) ----
@@ -337,7 +337,10 @@ void LoadQuestItems(const F4SESerializationInterface *ser);
 // Register F3NV_Extender's natives IsQuestItem, SetQuestItem and QuestItems.
 void RegisterQuestItems(VirtualMachine *vm);
 
-// ---- Hit-bark shared cooldown (barks.cpp; issue #71) ----
+// ---- Combat lines (barks.cpp; issues #71 and #509) ----
+
+// Ask for a converted fighter's Attack line as it fires, through g_branchTrampoline (set up); false when not.
+bool HookGunLines();
 
 // Gate FO4's combat Hit barks (0xCD4FC5 -> 0xE8F060) on FO3/FNV's shared 2.0-4.0 s cooldown, through
 // g_branchTrampoline (set up); false when not.
@@ -498,5 +501,10 @@ void LoadLodToggles();
 
 // Re-apply flag 0x100 (LOD Respects Enable State) on resolved toggle parents after a save load or new game.
 void ApplyLodToggleFlags();
+
+// ---- The Pip-Boy light as a global (pipboy_light.cpp; docs/fork/fo4_pipeline.md#pipboy-light) ----
+
+// Find the helper plugin's TES4PipBoyLight and set it each frame through F4SE's `taskInterface`; once data is loaded.
+void WatchPipboyLight(void *taskInterface);
 
 }  // namespace condition

@@ -39,10 +39,6 @@ _SAY_RE = re.compile(r'\bsay[\s,]+(\w+)', re.IGNORECASE)
 _STARTCONV_RE = re.compile(r'\bstartconversation[\s,]+(\w+)(?:[\s,]+(\w+))?',
                            re.IGNORECASE)
 
-#: A statement calling ForceFlee/Flee, with up to two arguments (cell, reference).
-_FLEE_RE = re.compile(r'^\s*(?:"?\w+"?\s*\.\s*)?(?:forceflee|flee)\b'
-                      r'[\s,]*("?\w+"?)?(?:[\s,]+("?\w+"?))?\s*$', re.IGNORECASE)
-
 
 def build_say_topic_dispositions(by_type: dict,
                                  engine_fired: frozenset = frozenset()) -> dict:
@@ -161,23 +157,6 @@ def build_force_greet_slots(by_type: dict) -> dict:
         for m in _STARTCONV_RE.finditer(line):
             if m.group(1).lower() in PLAYER_TOKENS:
                 counts[(m.group(2) or '').lower()] += 1
-    return _alias_pools(counts)
-
-
-def flee_key(args: list) -> str:
-    """`cell|ref`, lowercased and unquoted, from a ForceFlee call's argument sources."""
-    toks = [(a or '').strip(' \t,"').lower() for a in list(args)[:2]]
-    toks += [''] * (2 - len(toks))
-    return '|'.join(toks)
-
-
-def build_force_flee_slots(by_type: dict) -> dict:
-    """ForceFlee pool per destination: {flee_key: (first alias id, slot count)}."""
-    counts = defaultdict(int)
-    for line in script_lines(collect_script_texts(by_type)):
-        m = _FLEE_RE.match(line)
-        if m:
-            counts[flee_key(m.groups())] += 1
     return _alias_pools(counts)
 
 

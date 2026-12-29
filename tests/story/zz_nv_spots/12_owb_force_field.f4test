@@ -1,0 +1,48 @@
+# Issue #683 (docs/commentary/script_convert.md#form-list-filters): "OnHitWith <form list>" blocks never ran.
+# NVDLC03ForceFieldSCRIPT drops a force field when a weapon of NVDLC03SonicWeaponList hits it and the emitter is
+# upgraded (NVDLC03MQ03.bSonicEmitterUpgraded). The field is X-13's security one (0100D564); the gun Gabriel's Bark
+# (0100E37E). First a hit before the upgrade, which must change nothing.
+case owb_force_field
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_NVDLC03X13
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {OldWorldBlues.esm:0100E37E} 1
+run player.additem {FalloutNV.esm:020772} 200
+run player.additem {FalloutNV.esm:004485} 200
+run player.additem {FalloutNV.esm:0615AF} 200
+run player.equipitem {OldWorldBlues.esm:0100E37E}
+settle 15
+run player.moveto {OldWorldBlues.esm:0100D564} 0 -250 0
+wait 3
+ready 60
+check expect {OldWorldBlues.esm:0100D564}.GetDisabled == 0 | issue 683 control: the force field stands
+check run setpqv FNV_NVDLC03MQ03 bSonicEmitterUpgraded 0 | issue 683 control: the emitter is not upgraded
+check shoot 1 {OldWorldBlues.esm:0100D564} {OldWorldBlues.esm:0100E37E} | issue 683 control: the emitter hits the field
+wait 3
+check expect {OldWorldBlues.esm:0100D564}.GetDisabled == 0 | issue 683 control: a plain emitter leaves it standing
+check run setpqv FNV_NVDLC03MQ03 bSonicEmitterUpgraded 1 | issue 683 the emitter is upgraded
+check shoot 1 {OldWorldBlues.esm:0100D564} {OldWorldBlues.esm:0100E37E} | issue 683 control: it hits the field again
+check until 10 {OldWorldBlues.esm:0100D564}.GetDisabled == 1 | issue 683 the upgraded emitter drops the field
+check errors 5 FALLOUTNV_NVDLC03ForceFieldSCRIPT | issue 683 the field raises no errors
+end
+
+# Issue #682 (docs/fork/fo4_pipeline.md#pipboy-light): F3NV.dll keeps TES4PipBoyLight at 1 while the light is on, which
+# the stealth suit's lines read in place of IsSpellTarget PipBoyLight. Holding the Pip-Boy key toggles the light.
+case pipboy_light_global
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check until 5 GetGlobalValue TES4PipBoyLight == 0 | issue 682 control: the light is off
+press 1.5 TAB
+check until 5 GetGlobalValue TES4PipBoyLight == 1 | issue 682 the global follows the light on
+wait 2
+press 1.5 TAB
+check until 5 GetGlobalValue TES4PipBoyLight == 0 | issue 682 and off
+end

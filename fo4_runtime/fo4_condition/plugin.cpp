@@ -38,7 +38,7 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // player_scale.cpp's call, flee.cpp's five calls and stub, vats.cpp's five calls and stub, hello.cpp's two calls,
 // crime.cpp's call, kill_xp.cpp's two calls and stubs, companion.cpp's call, addiction.cpp's call and stub,
 // perk_list.cpp's two calls, mine_xp.cpp's call, locks.cpp's eleven calls and branch, barter.cpp's call and stub,
-// barks.cpp's call, wait_travel.cpp's five calls, companion.cpp's aggressive call and stub, barter.cpp's restock call,
+// barks.cpp's four calls, wait_travel.cpp's five calls, companion.cpp's aggressive call and stub, barter.cpp's restock call,
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb & FO3 crit calls,
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
 // compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub,
@@ -101,6 +101,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ListenForEngineEvents();
     ListenForKeys(g_tasks);
     ResolveUnarmedMoves();
+    WatchPipboyLight(g_tasks);
 }
 
 bool Register(VirtualMachine *vm) {
@@ -167,6 +168,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
+        HookGunLines();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
         HookThingLines(g_tasks);

@@ -14,6 +14,9 @@
 // The two calls to the threat update (0xED74BD, 0xED7692) and the two calls recording a hit on the target's combat
 // controller (0xC634F6, 0xCD4F84 to 0x87A5A0) are redirected to add those steps; the radius is measured to the actor's
 // own combat target. Off until F3NV_Combat.SetFleeRules gives the radius; it lasts this session only.
+//
+// The script command ForceFlee (opcode 0x10F5) is console-only on FO4 (0x5CF870) and does what FO3's does (0x792C50):
+// outside combat, Actor::InitiateFlee with no one named, in combat mode, to the cell and reference given, distances -1.
 #include "condition.h"
 
 #include "f4se/GameReferences.h"
@@ -46,6 +49,11 @@ RelocAddr<StepFn> StepUp(0xED94C0);
 RelocAddr<UpdateFn> UpdateRatio(0xED9500);
 RelocAddr<HitFn> RecordHit(0x87A5A0);
 RelocPtr<float> g_now(0x3300990);
+using ActorTestFn = bool (*)(Actor *);
+using InitiateFleeFn = void (*)(Actor *, TESObjectREFR *from, bool runOnce, bool knows, bool combatMode,
+                                TESObjectCELL *cell, TESObjectREFR *to, float fromDistance, float toDistance);
+// Actor's virtual functions, and its AI process.
+const size_t INITIATE_FLEE = 0x7C0, IN_COMBAT = 0x7F0, AI_PROCESS = 0x300;
 RelocAddr<uintptr_t> LOOKUP_CALL(0xED97EF);
 RelocAddr<uintptr_t> UPDATE_CALLS[] = {0xED74BD, 0xED7692};
 RelocAddr<uintptr_t> HIT_CALLS[] = {0xC634F6, 0xCD4F84};
@@ -116,6 +124,13 @@ void SetFleeRules(StaticFunctionTag *, float radius) {
     _MESSAGE("flee rule: FO3/FNV's, boost radius %.0f", radius);
 }
 
+void ForceFlee(StaticFunctionTag *, Actor *actor, TESObjectCELL *cell, TESObjectREFR *to) {
+    if (!actor || !HitField<void *>(actor, AI_PROCESS)) return;
+    void *table = HitField<void *>(actor, 0);
+    if (HitField<ActorTestFn>(table, IN_COMBAT)(actor)) return;
+    HitField<InitiateFleeFn>(table, INITIATE_FLEE)(actor, nullptr, false, false, true, cell, to, -1.0f, -1.0f);
+}
+
 }  // namespace
 
 bool HookFlee() {
@@ -131,6 +146,8 @@ bool HookFlee() {
 
 void RegisterFlee(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, float>("SetFleeRules", COMBAT_SCRIPT, SetFleeRules, vm));
+    vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, void, Actor *, TESObjectCELL *, TESObjectREFR *>(
+        "ForceFlee", COMBAT_SCRIPT, ForceFlee, vm));
 }
 
 }  // namespace condition

@@ -1072,6 +1072,20 @@ End
         assert 'Actor Property AnnouncerRef Auto' in result and 'ActorBase Property DoorVoice Auto' in result
         assert 'noLook' not in result
 
+    def test_the_pipboy_light_is_read_from_its_global_on_fallout4(self, converter, monkeypatch):
+        """Old World Blues' stealth suit asks for the light's ability, which Fallout 4 has not.
+
+        See: docs/fork/fo4_pipeline.md#pipboy-light
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        result = converter.convert_standalone('SuitScript', 'ScriptName SuitScript\nshort Said\nBegin OnActivate\n'
+                                              '  if player.IsSpellTarget PipBoyLight == 1 && Said == 0\n    set Said to 1\n'
+                                              '  elseif player.IsSpellTarget PipBoyLight == 0\n    set Said to 0\n  endif\n'
+                                              'End\n', 'ObjectReference', 'SuitScript')
+        assert 'If (TES4PipBoyLight.GetValue() == 1.0) == 1 && Said == 0' in result
+        assert 'ElseIf (TES4PipBoyLight.GetValue() == 1.0) == 0' in result
+        assert 'GlobalVariable Property TES4PipBoyLight Auto Const' in result
+
     def test_set_on_a_reference_sets_the_scripts_own_variable(self, converter):
         """`<ref>.Set <var> to <value>`, Fallout 3's medic armor."""
         result = converter.convert_standalone('SuitScript', 'ScriptName SuitScript\nfloat SayTimer\nBegin OnActivate\n'
@@ -2213,6 +2227,18 @@ class TestIsSpellTarget:
 class TestHasMagicEffect:
     """Every copy of an MGEF carries its family keyword; the script tests that."""
 
+    def test_a_stealth_boy_is_tested_by_its_own_effect_on_fallout4(self, converter, monkeypatch):
+        """No Fallout 4 keyword marks a Stealth Boy, so HasMagicEffect StealthBoyInvis asks for the effect itself.
+
+        See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        converter.xref.edid_to_formid['stealthboyinvis'] = '00012346'
+        converter.xref.record_type['00012346'] = 'MGEF'
+        result = conv_line(converter, 'if player.HasMagicEffect StealthBoyInvis == 0', 'ObjectReference')
+        assert 'Game.GetPlayer().HasMagicEffect(TES4Effect_StealthBoyInvis)' in result
+        assert converter.get_property_refs()['TES4Effect_StealthBoyInvis'] == 'MagicEffect'
+
     def test_mgef_tests_family_keyword(self, xref_magic):
         """HasMagicEffect on an MGEF becomes HasMagicEffectWithKeyword on its family."""
         conv = ScriptConverter(xref_magic)
@@ -2951,25 +2977,15 @@ class TestSayTimerConversion:
             ScriptConverter.force_greet_slots = saved
         assert 'TES4Polyfill.ForceGreet(TES4ForceGreets, 1, 1, GaiusRef)' in result
 
-    def test_forceflee_joins_its_destinations_flee_pool(self, converter):
-        """`ForceFlee <cell>, <ref>` fills a slot of that destination's pool; a variable named Flee does not count.
+    def test_forceflee_passes_its_destination_on_fallout4(self, converter, monkeypatch):
+        """`ForceFlee [cell] [ref]`, with and without a destination.
 
-        See: docs/commentary/script_convert.md#forceflee-is-a-package
+        See: docs/fork/fo4_combat_feel.md#force-flee
         """
-        from record_convert.dialogue.say_topics import build_force_flee_slots
-        by_type = {'INFO': [{'ResultScript': 'forceflee ParadiseGrotto01, MQ15ResurrectPad3'}],
-                   'SCPT': [{'SCTX': 'begin GameMode\nKimballRef.ForceFlee\n'
-                                     'set Flee to 1\nif Flee == 1\nendif\nend'}]}
-        slots = build_force_flee_slots(by_type)
-        assert slots == {'paradisegrotto01|mq15resurrectpad3': (0, 1), '|': (1, 1)}
-        saved = ScriptConverter.force_flee_slots
-        ScriptConverter.force_flee_slots = slots
-        try:
-            result = conv_lines(converter,
-                'forceflee ParadiseGrotto01, MQ15ResurrectPad3', 'Actor')
-        finally:
-            ScriptConverter.force_flee_slots = saved
-        assert result == 'TES4Polyfill.FillPoolSlot(TES4ForceFlees, 0, 1, Self)'
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        assert conv_lines(converter, 'forceflee ParadiseGrotto01, MQ15ResurrectPad3', 'Actor') == (
+            'F3NV_Combat.ForceFlee(Self, ParadiseGrotto01, MQ15ResurrectPad3)')
+        assert conv_lines(converter, 'ForceFlee', 'Actor') == 'F3NV_Combat.ForceFlee(Self, None, None)'
 
     def test_sayline_uses_the_topics_measured_maximum_as_fallback(self, converter):
         from script_convert.converter import ScriptConverter
@@ -3252,6 +3268,20 @@ class TestOnHitWithAmmo:
         xref.record_type['00001234'] = 'WEAP'
         conv = ScriptConverter(xref)
         assert block_filter_guard(conv, 'onhitwith', 'IronSword') == 'IronSword && akSource == IronSword'
+
+    def test_a_form_list_filter_asks_whether_the_list_holds_the_hit(self, xref):
+        """Old World Blues' sonic weapons and FO3's flames on Harold: the list holds the weapon, or its projectile.
+
+        See: docs/commentary/script_convert.md#form-list-filters
+        """
+        xref.edid_to_formid['sonicweaponlist'] = '00001235'
+        xref.record_type['00001235'] = 'FLST'
+        conv = ScriptConverter(xref)
+        conv.sc.property_refs['SonicWeaponList'] = 'FormList'
+        assert block_filter_guard(conv, 'onhitwith', 'SonicWeaponList') == (
+            'SonicWeaponList && (SonicWeaponList.HasForm(akSource) || SonicWeaponList.HasForm(akProjectile))')
+        assert block_filter_guard(conv, 'onequip', 'SonicWeaponList') == 'SonicWeaponList && SonicWeaponList.HasForm(akActor)'
+        assert conv.sc.property_refs['SonicWeaponList'] == 'FormList'
 
 
 class TestGameHourFractional:

@@ -53,4 +53,5 @@ wait 10
 check until 5 {Fallout3.esm:003B46}.GetCombatState == 1 | D71 control: Lucas Simms still attacks as the count starts
 check talking 60 {Fallout3.esm:003B46} <= 6.9 | D71 Lucas Simms' lines a minute while attacking
 check until 5 {Fallout3.esm:003B46}.GetCombatState == 1 | D71 control: Lucas Simms still attacks as the count ends
+check talking 60 {Fallout3.esm:003B46} > 0 | issue 509 Lucas Simms speaks while he shoots
 end

@@ -14,6 +14,9 @@ run {FalloutNV.esm:104C0F}.moveto player 0 250 0
 wait 3
 run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:104C0F}.setav health 100000
+# The Classic Pack hands the player 50 10mm rounds from a quest pass of its own: wait for them before counting.
+check until 120 player.GetItemCount {ClassicPack.esm:1735D4} >= 1 | the Classic Pack has given its items
+wait 2
 # 1. The pistol: Colt M1911, seven 10mm rounds. Its suppressor is slot 0.
 run player.removeitem {FalloutNV.esm:004241} 10000
 run player.additem {Weapons.of.the.New.Millenia.esm:01004BAC} 1

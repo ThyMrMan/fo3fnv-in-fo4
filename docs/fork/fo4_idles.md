@@ -240,6 +240,14 @@ Not converted: a prop whose `Prn` is missing. Benny's two
 On every sampled frame, each one's world turn matches FNV's
 (`tests/test_fo4_idle_props.py`). None has been played in game.
 
+<a id="dog-idles"></a>**Dog idles a script plays (#683, 2026-12-28, not
+built).** FNV's dogs wear Dogmeat's skeleton, on which none of their own clips
+play, so a script's `PlayIdle` got None: Rex and the NCR's dog did not bark at
+the Legion's assassins at Kimball's speech, and Cheyenne did not growl.
+`idles.DOG_IDLES` gives those two idles Fallout4.esm's `Dogmeat_Bark_Alert` and
+`Dogmeat_Growl_Warning`, which 47 of its own lines use the like of. The dogs'
+spoken lines keep to their recordings and name no idle.
+
 <a id="clip-cache"></a>**The clip cache (2026-11-15).** Every build converted
 the 113 idle clips again (`idles.write`, about 70 s of the closing-records
 stage's 83 s profiled on 2026-11-13). `HumanClips.write` now keeps each

@@ -120,8 +120,6 @@ class ScriptConverter:
 
     #: StartConversation topic (lower, '' = none) -> (first alias, count), from build_force_greet_slots.
     force_greet_slots: dict = {}
-    #: ForceFlee destination key ('cell|ref', lower) -> (first alias, count), from build_force_flee_slots.
-    force_flee_slots: dict = {}
 
     # script EditorID (lower) -> [(mesg_edid, text, buttons)], from
     # script_convert.message_menus.build_message_plan. Populated once per run
@@ -1390,6 +1388,8 @@ class ScriptConverter:
         text = expr.strip()
         if text == 'Self' and ptype == 'Actor':
             return self_as_actor()
+        if text == 'None' and ptype not in PAPYRUS_VALUE_TYPES:
+            return text
         if re.search(rf'\bas\s+{ptype}\s*$', text, re.IGNORECASE) and not _needs_parens(text):
             return text
         wrap = _needs_parens(text) or re.search(r'\bas\s+\w+\s*$', text, re.IGNORECASE)

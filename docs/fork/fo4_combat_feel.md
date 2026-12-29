@@ -228,6 +228,19 @@ After the play test:
     - FO4 uses the same two settings for Bash, Block and Throw Grenade lines;
       FNV has its own 1–5 s for grenades
       ([drift](fo4_drift.md#recorded)). They reach vanilla FO4 actors too.
+  - <a id="gun-attack-lines"></a>**Attack lines from people with guns (#509;
+    in code 2026-12-28, not built).** Lucas Simms fired 260 shots and more in
+    each of 14 laptop runs and said none of his seven Attack lines. It was
+    not him: Fallout4.exe never asks a gunman for one. FO3 asks on every pass
+    of its three gun fight procedures (0x81f6f0, 0x821790, 0x8240f0, topic 2
+    subtype 0). FO4 asks from a swing (0xf7da50) and at 0xf9700d, which is its
+    bow code: it runs only in attack state 10, a drawn bow, and ends by
+    releasing one, while a gun's states are 15 to 17. Vanilla's gunmen talk
+    through Taunt (0xed7340) alone, which holds FO3/FNV's `CombatIdleChatter`.
+    `F3NV.dll` (`barks.cpp`) follows each shot (0x4799b0, its three calls)
+    with the swing's own request (0xe8ee20) when the shooter is converted and
+    in combat. The request keeps the 5–30 s wait above, so the count does not
+    follow the rate of fire. Vanilla's actors are left alone.
   - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
     Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
     make the player's mines hurt them in any of the three:
@@ -345,6 +358,20 @@ After the play test:
     `F4SE.GetPluginVersion("F3NV") >= 6` (`combat_feel.flee_rules`, from
     the source's setting, 512 in both exes; neither ESM sets it). Global:
     Fallout 4's own actors flee by it too.
+- <a id="force-flee"></a>**A script's ForceFlee** (not played). Fallout 4
+  has FO3/FNV's command under the same number (0x10F5), but only for the
+  console: no Papyrus function flees. The two do the same (FO3 0x792c50, FO4
+  0x5cf870): unless the actor is fighting, `Actor::InitiateFlee` with nobody
+  named, combat mode on, the cell and the reference given, and both distances
+  −1. `F3NV_Combat.ForceFlee(actor, cell, ref)` calls it. One difference: FO3
+  also gives an actor already fleeing from a fight its new destination, FO4
+  leaves it alone.
+  - Before, the call filled an alias of a Skyrim quest (`TES4ForceFlees`) no
+    Fallout 4 build had, so nothing fled.
+  - 8 calls in New Vegas: Kimball at the speech (6), Private Stone when
+    attacked in his cell, Lindsay at Nellis (to a marker in the barracks).
+    YUP adds Martina Groesbeck, Bounties III Pierre, Master Build two
+    parasites. Fallout 3 and the DLC have none.
 - **Player health.** FNV: base + (Endurance + offset) × 20 + (level − 1) × 5
   (0x6436E0); FO4: base + Endurance × `fAVDHealthStartEndMult` + (level − 1)
   × (Endurance × `fHealthEnduranceMult` + `fHealthEnduranceOffset`)

@@ -147,6 +147,7 @@ FALLOUT_COMMAND_ROWS = {
     'getdistance3d': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)', subj='OBJREF'),
     'listaddform': dict(emit='-1', note='{f} {a} - no Papyrus equivalent (read as -1)'),
     'listgetcount': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
+    'editoridtoformid': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'listgetnthform': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'isrefinlist': dict(emit='-1', note='{f} {a} - no Papyrus equivalent (read as -1)'),
     'additemalt': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),

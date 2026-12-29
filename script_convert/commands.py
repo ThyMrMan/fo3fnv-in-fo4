@@ -21,7 +21,8 @@ import re
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_CONSUMED_EFFECTS, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
+    FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
@@ -31,7 +32,7 @@ from script_convert.command_rows import (
     ACTOR, COMMAND_ROWS, GMST_TO_ACTOR_VALUE, ACTOR_VALUE_FUNCTIONS,
     ACTOR_VALUE_READ_FUNCTIONS, Cmd
 )
-from script_convert.emit.commands import emit_row
+from script_convert.emit.commands import emit_row, nested_form
 from script_convert.target import (STANDINGS_PROPERTY, STANDINGS_SCRIPT, anim_event_call, av_call, controls_call,
                                    fallout4_actor_values, fallout4_av_name, is_fallout4, on_talking_activator,
                                    self_as_actor)
@@ -51,7 +52,6 @@ from script_convert.constants import FALLOUT4_GREETING_TALK, TALKING_ACTIVATOR, 
 from record_convert.actors.confidence import (
     FACTION_EDID as CONFIDENCE_FACTION, FLEE_SPELL_EDID as CONFIDENCE_FLEE_SPELL,
     MARGIN_FACTION_EDID as FLEE_MARGIN_FACTION, SCALE_EDID as FLEE_HEALTH_SCALE)
-from record_convert.dialogue.say_topics import flee_key
 
 #: TES4 command name (lowercase) -> handler `(ctx, call) -> str | None`.
 REGISTRY: dict = dict(FALLOUT_HANDLERS)
@@ -121,6 +121,15 @@ class Call:
 # Quests, stages and globals
 # ---------------------------------------------------------------------------
 
+def _nested_stage(call, quest: str) -> str:
+    """SetStage, GetStage or GetStageDone of a quest another command gives."""
+    if call.name == 'setstage':
+        return f'TES4Polyfill.SetStage({quest}, {call.arg(1, "0")})'
+    if quest == 'None':
+        return '0'
+    return f'({quest}).GetStageDone({call.arg(1, "0")})' if len(call) > 1 else f'({quest}).GetStage()'
+
+
 @command('setstage', 'getstage', 'getstagedone')
 def stage(ctx, call) -> str:
     """SetStage / GetStage / GetStageDone.
@@ -137,6 +146,9 @@ def stage(ctx, call) -> str:
     quest_src = parts[0].strip() if parts else (call.ref or '')
     if not quest_src:
         return None
+    nested = nested_form(ctx, 0, call.extends, 'Quest')
+    if nested:
+        return _nested_stage(call, nested)
     prop = safe_property_name(quest_src)
     if not typed_already(ctx.sc.property_refs, prop):
         ctx.sc.property_refs[prop] = 'Quest'
@@ -420,20 +432,6 @@ def _actor_arg(ctx, call) -> str:
     if ref != 'Self' or call.extends == 'Actor':
         return ref
     return self_as_actor()
-
-
-@command('forceflee', 'flee')
-def force_flee(ctx, call) -> str:
-    """ForceFlee [cell] [ref]: hand the actor its destination's Flee package.
-
-    See: docs/commentary/script_convert.md#forceflee-is-a-package
-    """
-    slot = ctx.force_flee_slots.get(flee_key(ctx.arg_srcs()))
-    if not slot:
-        return ctx.note(f'NE: {call.raw_name} - no ForceFlee pool for this destination')
-    ctx.sc.property_refs[FORCE_FLEE_QUEST] = 'Quest'
-    return (f'TES4Polyfill.FillPoolSlot({FORCE_FLEE_QUEST}, {slot[0]}, '
-            f'{slot[1]}, {_actor_arg(ctx, call)})')
 
 
 #: SayLine's assumed length for an unmeasured line, and the beat between them.
@@ -814,13 +812,21 @@ def _consumed_effect_test(ctx, call, effect_edid: str) -> str:
     return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
 
 
+#: The helper plugin's global F3NV.dll keeps at 1 while the Pip-Boy light is on.
+PIPBOY_LIGHT_GLOBAL = 'TES4PipBoyLight'
+
+
 @command('isspelltarget')
 def is_spell_target(ctx, call) -> str:
     """IsSpellTarget X -- the family test of X's first effect that is an MGEF.
 
     Papyrus has no per-spell test; the effect the spell applies is the
-    nearest one.
+    nearest one. Fallout 4's Pip-Boy light is no spell but F3NV.dll's global.
+    See: docs/fork/fo4_pipeline.md#pipboy-light
     """
+    if is_fallout4() and call.source(0, '').strip('"').lower() == 'pipboylight':
+        ctx.sc.property_refs[PIPBOY_LIGHT_GLOBAL] = 'GlobalVariable'
+        return f'({PIPBOY_LIGHT_GLOBAL}.GetValue() == 1.0)'
     effects = ctx.xref.spell_effects.get(call.source(0, '').strip('"').lower(),
                                          ()) if ctx.xref else ()
     code = next((c for c, _ in effects if _is_mgef(ctx.xref, c)), '')
@@ -843,10 +849,14 @@ def is_playable(ctx, call) -> str:
 
 @command('hasmagiceffect', 'actorhaseffect')
 def has_magic_effect(ctx, call) -> str:
-    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else."""
+    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else.
+    See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
+    """
     edid = call.source(0, '').strip('"')
     if not _is_mgef(ctx.xref, edid):
         return None
+    if is_fallout4() and edid.lower() in FALLOUT4_CONSUMED_EFFECTS:
+        return _consumed_effect_test(ctx, call, edid)
     return _effect_family_test(ctx, call, edid)
 
 
@@ -1144,6 +1154,9 @@ def get_in_cell(ctx, call) -> str:
     ref = ctx._resolve_objref_ref(call.ref, call.extends)
     if ref == 'None':
         return 'False'
+    nested = nested_form(ctx, 0, call.extends, 'Cell')
+    if nested:
+        return f'({ref}.GetParentCell() == ({nested}))' if nested != 'None' else 'False'
 
     interiors, exteriors = ((ctx.xref.split_cell_family(name))
                             if ctx.xref else ([], []))

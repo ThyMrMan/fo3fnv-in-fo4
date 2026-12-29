@@ -108,6 +108,8 @@ KARMA_READS = ('GetActorValue', 'GetBaseActorValue')
 IN_REGION = 'PlayerInRegion'
 #: FNV IsHardcore, read as the Hardcore global (hardcore; fo4_hardcore.md#built): its form map key.
 HARDCORE, HARDCORE_KEY = 'IsHardcore', ('hardcore', 'IsHardcore')
+#: FNV's test of a spell on someone, and the ability PipBoyLight, read as F3NV.dll's global: its form map key.
+SPELL_TEST, PIPBOY_LIGHT, PIPBOY_LIGHT_KEY = 'IsSpellTarget', 0x147, ('pipboy light', 'IsSpellTarget')
 #: FNV GetCasinoWinningStage, read as the casino's level global (casino.records): its form map key head.
 CASINO_STAGE, CASINO_KEY = 'GetCasinoWinningStage', 'casino level'
 #: FNV reputation tests -> the reputation slot of their parameter 2's 0 (reputation.SLOT_KEY form map entries).
@@ -518,13 +520,14 @@ def _unmapped(cond: dict, form_map: dict) -> bool:
 
 def _form_value(func: str, cond: dict, form_map: dict, state) -> 'tuple | None':
     """(FO4 function, form) of an FNV condition the build answers from a form of its own: a region's watch global,
-    a helper actor value (HELPER_AV_TESTS), karma, a casino's level, an objective (`state`) or reputation global,
+    a helper actor value (HELPER_AV_TESTS), karma, the Pip-Boy light, a casino's level, an objective (`state`) or reputation global,
     the form None when the build lacks it;
     None for any other condition."""
     if func == C.HAS_EFFECT and (C.EFFECT, cond['p1']) in form_map:
         return C.FO4.index(EFFECT_KEYWORD), form_map[(C.EFFECT, cond['p1'])]
     helper = func in HELPER_AV_TESTS and (func != DISPOSITION or cond['p1'] in TOWARD)
     key = ((REGION_KEY, cond['p1']) if func == IN_REGION else ('av', HELPER_AV_TESTS[func]) if helper
+           else PIPBOY_LIGHT_KEY if (func, cond['p1']) == (SPELL_TEST, PIPBOY_LIGHT)
            else HARDCORE_KEY if func == HARDCORE else (CASINO_KEY, cond['p1']) if func == CASINO_STAGE
            else KARMA_KEY if func in KARMA_READS and cond['p1'] == KARMA_AV else None)
     if key is not None and key in form_map:

@@ -12,10 +12,11 @@ Packages, lines, effects and perks see the same forms (condition_map).
 See: docs/fork/fo4_pipeline.md#dialogue-conditions
 """
 
+from fo4_import.helpers_plugin import helper_forms
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS
-from fo4_import.spike.say_topics import actor_values, with_conditions
+from fo4_import.spike.say_topics import PIPBOY_LIGHT, PIPBOY_LIGHT_KEY, SPELL_TEST, actor_values, with_conditions
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
 
 #: FNV functions whose first parameter is an item or form list, made on demand (IsInList's may be script-filled).
@@ -29,14 +30,15 @@ EFFECT_RECORDS = ('ENCH', 'SPEL', 'PERK')
 def condition_map(builder, base: dict, lines: list, helper_index: int) -> dict:
     """FNV to FO4 forms a line's or package's conditions may name: `base` over the items FO4 shares and the actor
     values (helper plugin `helper_index`), then NPC and creature bases, `lines`' items and the built cells
-    (condition_forms), perks, radio stations, region globals, type keywords and alignments; then the packages
-    `lines` test.
+    (condition_forms), perks, radio stations, region globals, the Pip-Boy light's, type keywords and alignments; then
+    the packages `lines` test.
     See: docs/fork/fo4_pipeline.md#package-conditions
     """
     out = {**builder.items.shared, **actor_values(helper_index), **base, **builder.npc_ids,
            **builder.creatures.made, **condition_forms(builder, lines), **builder.perks.form_map(),
            **builder.radio.form_map(), **builder.region_watch.form_map(), TYPE_KEYWORDS: builder.type_keywords,
-           ALIGNMENTS: getattr(builder, 'alignments', None)}
+           ALIGNMENTS: getattr(builder, 'alignments', None),
+           PIPBOY_LIGHT_KEY: helper_forms(helper_index)['GlobalVariable']['TES4PipBoyLight']}
     if getattr(builder, 'packages', None):
         builder.packages.tested(lines, out)
     return out
@@ -55,6 +57,7 @@ def condition_forms(builder, lines: list) -> dict:
     out.update(condition_items(builder, lines, out))
     out.update(condition_actors(npcs, lines, out))
     out.update(condition_effects(getattr(builder, 'scripts', None), lines))
+    out.update(condition_spells(builder, lines, out))
     builder.counts['condition forms'] = len(out)
     return out
 
@@ -95,6 +98,19 @@ def condition_effects(scripts, lines: list) -> dict:
     effects = getattr(scripts, 'effects', None)
     tested = {c['p1'] for c in _tests(lines) if c['func'] == C.HAS_EFFECT} if effects else set()
     return {(C.EFFECT, fnv): kw for fnv in sorted(tested) for kw in [effects.family_of(fnv)] if kw}
+
+
+def condition_spells(builder, lines: list, known: dict) -> dict:
+    """{FNV spell: the FO4 spell in its place} made now (Scripts.spell_form, as a script naming it does) for `lines`'
+    SPELL_TESTs of spells `known` lacks.
+    See: docs/fork/fo4_pipeline.md#spell-tests
+    """
+    tested = {c['p1'] for c in _tests(lines) if c['func'] == SPELL_TEST} - {*known, PIPBOY_LIGHT}
+    if not tested or not getattr(builder, 'scripts', None):
+        return {}
+    names = {int(r['FormID'], 16): r.get('EditorID', '') for r in export_records(builder.export_dir, 'SPEL')}
+    made = {spell: builder.scripts.spell_form(names[spell]) for spell in sorted(tested) if names.get(spell)}
+    return {k: v for k, v in made.items() if v}
 
 
 def condition_items(builder, lines: list, known: dict) -> dict:

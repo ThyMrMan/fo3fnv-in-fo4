@@ -1,0 +1,30 @@
+# Issue #683 (docs/commentary/script_convert.md#form-list-filters): "OnHitWith <form list>" blocks never ran, so Harold
+# could not be set on fire. HaroldScript: a hit by a weapon of MS10SetHaroldOnFireWeaponsList (here the plasma pistol,
+# 004343) turns on HaroldFireRef (076DA2) and sets MS10.InFlames. The 10mm pistol (00434F) is not on the list.
+case harold_burns
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 50
+run player.additem {Fallout3.esm:004343} 1
+run player.additem {Fallout3.esm:020772} 100
+run player.additem {Fallout3.esm:004485} 100
+run player.moveto {Fallout3.esm:031497} 0 -250 0
+wait 3
+ready 120
+check expect {Fallout3.esm:076DA2}.GetDisabled == 1 | issue 683 control: Harold is not on fire
+run player.equipitem {Fallout3.esm:00434F}
+settle 10
+check shoot 1 {Fallout3.esm:031497} {Fallout3.esm:00434F} | issue 683 control: a 10mm round hits Harold
+wait 3
+check expect {Fallout3.esm:076DA2}.GetDisabled == 1 | issue 683 control: it does not set him on fire
+run player.equipitem {Fallout3.esm:004343}
+settle 10
+check shoot 1 {Fallout3.esm:031497} {Fallout3.esm:004343} | issue 683 control: plasma hits Harold
+check until 10 {Fallout3.esm:076DA2}.GetDisabled == 0 | issue 683 plasma sets Harold on fire
+shot fo3_harold_burns
+check errors 5 FALLOUT3_HaroldScript | issue 683 Harold raises no errors
+end

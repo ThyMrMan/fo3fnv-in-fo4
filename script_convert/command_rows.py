@@ -43,8 +43,7 @@ PARAM_TYPES = {
     'tes4polyfill.update3d': {0: 'ObjectReference'},
     'kill': {0: 'Actor'},
     'getrandominrange': {0: 'Int', 1: 'Int'},
-    'getdistance2d': {0: 'ObjectReference'},
-    'getheadingangle': {0: 'ObjectReference'},
+    **dict.fromkeys(('getdistance', 'getdistance2d', 'getdistance3d', 'getheadingangle'), {0: 'ObjectReference'}),
     **dict.fromkeys(('getnumericgamesetting', 'setnumericgamesetting', 'tonumber', 'sv_tonumeric'), {0: 'String'}),
     **{f'{stem}{verb}{kind}': {0: 'String', **value, **({len(value) + 1: 'Int'} if index else {})}
        for stem, index in (('auxiliaryvariable', True), ('auxvar', True), ('refmaparray', False), ('refmap', False))
@@ -358,7 +357,8 @@ COMMAND_ROWS = {
     'essentialdeathreload': Cmd(note='{f}'),
     'flamesoff': Cmd(note='{f} has no Skyrim equivalent'),
     'flameson': Cmd(note='{f} has no Skyrim equivalent'),
-    #: ForceFlee → StartCombat avoidance (approximate)
+    'forceflee': Cmd(note='{f} {a}'),
+    'flee': Cmd(note='{f} {a}'),
     'getaltcontrol': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     #: GetBookRead -> no direct equivalent, return 0
     'getbookread': Cmd(note='{f}'),

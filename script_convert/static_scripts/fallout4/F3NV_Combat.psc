@@ -7,6 +7,9 @@ Function KeepFighting(Actor akActor, Bool abOn) Global Native
 Function SetFleeRules(Float afBoostRadius) Global Native
 {Flee by FO3/FNV's rule: while the strength ratio is under the confidence tier's threshold minus the fight's modifier; a fleeing actor steps one tier up when hit, or when its target is within afBoostRadius (fCombatFleeBoostConfidenceTargetRadius) at a threat update. Until called, FO4's rule applies. Lasts this session only.}
 
+Function ForceFlee(Actor akActor, Cell akCell, ObjectReference akTo) Global Native
+{FO3/FNV's ForceFlee: unless it is fighting, akActor runs from the threats around it, to akTo or into akCell when given.}
+
 Function SetVatsRules(Float afMaxChance, Float afStealthMult, ActorValue akCloak, ActorValue akSeesCloaked) Global Native
 {V.A.T.S. by FO3/FNV's rule: a part's hit chance times afStealthMult (fVATSStealthMult) while the target's akCloak is above 0 and the player's akSeesCloaked is not, then capped at afMaxChance (fVATSMaxChance / 100), before Mod VATS Hit Chance perks. Until called, FO4's chance applies. Lasts this session only.}
 
