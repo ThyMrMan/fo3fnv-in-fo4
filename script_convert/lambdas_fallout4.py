@@ -793,7 +793,7 @@ def _listen_for_input(ctx, call, event: str, hname: str, on: str, code: str) -> 
 
 
 def set_on_key(ctx, call):
-    """JIP `SetOnKeyDown|KeyUp|ControlDown|ControlUpEventHandler <handler> <1|0> [key or control]`: none stops all."""
+    """JIP `SetOn<Key|Control|Trigger><Down|Up>EventHandler <handler> <1|0> [code]`: a stop without one stops all."""
     if len(call) < 2:
         return ctx.note(call.written())
     event = call.name[len('set'):-len('eventhandler')]
@@ -1049,7 +1049,7 @@ _QUEST_EVENT_CALLS = frozenset({
     'setonuseaiditemeventhandler', 'setonhiteventhandler', 'setoncrippledlimbeventhandler',
     'setonfasttraveleventhandler', 'setjohnnyoncompletequesteventhandler',
     'setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
-    'setoncontrolupeventhandler', 'setonmenuclickeventhandler', 'setgamemainloopcallback', 'sgmlc', *STAT_EVENTS,
+    'setoncontrolupeventhandler', 'setontriggerdowneventhandler', 'setontriggerupeventhandler', 'setonmenuclickeventhandler', 'setgamemainloopcallback', 'sgmlc', *STAT_EVENTS,
 })
 
 

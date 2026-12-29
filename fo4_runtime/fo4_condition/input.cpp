@@ -5,6 +5,7 @@
 // every key a script listens to, as JIP does: FO4's input events do not all reach a listener while a menu is open.
 // Scripts name keys by DirectInput scan code; Windows and FO4's control map use virtual keys. The mouse wheel has no state
 // to read, so it comes from FO4's events (key 0x800 up, 0x900 down, as in its control map).
+// What the game itself hears of a key goes through QueueButton, where a script can keep a key from it or press one.
 // Listeners live until the game closes, as JIP's do, except a callback with flag 8, which a load ends.
 #include "condition.h"
 #include "papyrus_call.h"
@@ -15,10 +16,12 @@
 #include "f4se/GameThreads.h"
 #include "f4se/PapyrusNativeFunctions.h"
 #include "f4se/PluginAPI.h"
+#include "f4se_common/BranchTrampoline.h"
 
 #include <xinput.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <map>
@@ -35,8 +38,9 @@ const UInt32 MOUSE = 0x100, WHEEL_UP = 0x108, WHEEL_DOWN = 0x109, KEYS = 0x10A; 
 const UInt32 UNBOUND = 0xFF, FO4_WHEEL_UP = 0x800, FO4_WHEEL_DOWN = 0x900, PAD_LT = 0x9, PAD_RT = 0xA;
 const SInt32 EVERY_CODE = -1;
 
-enum Kind { kKeyDown, kKeyUp, kControlDown, kControlUp, kButtonDown, kButtonUp, kKinds };
-const char *KINDS[kKinds] = {"onkeydown", "onkeyup", "oncontroldown", "oncontrolup", "onbuttondown", "onbuttonup"};
+enum Kind { kKeyDown, kKeyUp, kControlDown, kControlUp, kButtonDown, kButtonUp, kTriggerDown, kTriggerUp, kKinds };
+const char *KINDS[kKinds] = {"onkeydown", "onkeyup", "oncontroldown", "oncontrolup", "onbuttondown", "onbuttonup",
+                             "ontriggerdown", "ontriggerup"};
 
 // FNV's controls in its own order: FO4's control, and the virtual key of one FO4 does not bind (FNV's default key).
 struct Control {
@@ -75,10 +79,36 @@ std::mutex g_inputLock;
 std::vector<Handler> g_handlers[kKinds];
 std::vector<Loop> g_loops;
 SInt32 g_lastLoop = 0;
-std::map<SInt32, bool> g_held[2];  // keys, controls: their state last pass
+std::map<SInt32, bool> g_held[3];  // keys, controls, triggers: their state last pass
 UInt32 g_buttons = 0;
 std::atomic<int> g_wheelTurns[2];
 std::atomic<bool> g_wheelNow[2];
+
+// A key or mouse button in FO4's codes: InputEvent's device, and its virtual key or mouse code.
+struct Button {
+    UInt32 device, code;
+    bool operator<(const Button &other) const {
+        return device != other.device ? device < other.device : code < other.code;
+    }
+};
+
+enum { kOffForPlayer = 1, kOffForScripts = 2, kOff = 3 };  // DisableKey's masks
+
+// What scripts did to a key. `down`: the game last heard it pressed; `pressed`: by us, for `seconds` so far.
+struct GameKey {
+    UInt8 off = 0;
+    bool hold = false, tap = false, pressed = false, down = false;
+    float seconds = 0.0f;
+};
+
+std::mutex g_gameLock;
+std::map<Button, GameKey> g_gameKeys;
+UInt8 g_controlsOff[CONTROL_COUNT] = {};
+
+// BSInputEventQueue::AddButtonEvent and its two callers: every key, mouse button, wheel turn and gamepad button.
+using AddButtonFn = void (*)(void *queue, UInt32 device, SInt32 deviceId, UInt32 code, float value, float held);
+RelocAddr<AddButtonFn> AddButton(0x01673C00);
+RelocAddr<uintptr_t> ADD_BUTTON_CALLS[] = {{0x016760DF}, {0x01676205}};
 
 // ---- Key state ----
 
@@ -113,13 +143,37 @@ bool HeldKey(UInt32 key) {
     return key && (GetAsyncKeyState(int(key)) & 0x8000);
 }
 
-// Whether key `code`, as scripts name it, is down.
-bool KeyDown(SInt32 code) {
+// Key `code`, as scripts name it, in FO4's codes; UNBOUND for none.
+Button ButtonOf(SInt32 code) {
+    if (code <= 0 || code >= SInt32(KEYS)) return {InputEvent::kDeviceType_Keyboard, UNBOUND};
+    if (code == SInt32(WHEEL_UP)) return {InputEvent::kDeviceType_Mouse, FO4_WHEEL_UP};
+    if (code == SInt32(WHEEL_DOWN)) return {InputEvent::kDeviceType_Mouse, FO4_WHEEL_DOWN};
+    if (code >= SInt32(MOUSE)) return {InputEvent::kDeviceType_Mouse, UInt32(code) - MOUSE};
+    UInt32 key = VirtualKey(code);
+    return {InputEvent::kDeviceType_Keyboard, key ? key : UNBOUND};
+}
+
+// Whether the player holds `button` down, or turned the wheel that way since the last pass.
+bool PlayerHolds(const Button &button) {
     static const UInt8 BUTTONS[] = {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2};
-    if (code <= 0 || code >= SInt32(KEYS)) return false;
-    if (code >= SInt32(WHEEL_UP)) return g_wheelNow[code - WHEEL_UP];
-    if (code >= SInt32(MOUSE)) return code < SInt32(MOUSE + sizeof(BUTTONS)) && HeldKey(BUTTONS[code - MOUSE]);
-    return HeldKey(VirtualKey(code));
+    if (button.code == UNBOUND) return false;
+    if (button.device != InputEvent::kDeviceType_Mouse) return HeldKey(button.code);
+    if (button.code == FO4_WHEEL_UP) return g_wheelNow[0];
+    if (button.code == FO4_WHEEL_DOWN) return g_wheelNow[1];
+    return button.code < sizeof(BUTTONS) && HeldKey(BUTTONS[button.code]);
+}
+
+// Whether the game takes `button` as down: held by the player and not switched off, or pressed by a script.
+bool GameHolds(const Button &button) {
+    bool held = PlayerHolds(button);
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    auto found = g_gameKeys.find(button);
+    if (found == g_gameKeys.end()) return held;
+    return found->second.pressed || (held && !(found->second.off & kOffForPlayer));
+}
+
+bool KeyDown(SInt32 code) {
+    return PlayerHolds(ButtonOf(code));
 }
 
 // The gamepad's buttons, XInput's bits, FNV's too; `triggers` its two triggers.
@@ -163,10 +217,17 @@ SInt32 MouseCode(UInt32 key) {
     return key < WHEEL_UP - MOUSE ? SInt32(MOUSE + key) : -1;
 }
 
-bool ControlDown(SInt32 control) {
-    UInt32 key = Bound(control, InputEvent::kDeviceType_Keyboard);
-    if (key != UNBOUND && HeldKey(key)) return true;
-    if (KeyDown(MouseCode(Bound(control, InputEvent::kDeviceType_Mouse)))) return true;
+// The key and the mouse button FO4 binds FNV's `control` to; UNBOUND for none.
+std::array<Button, 2> ButtonsOf(SInt32 control) {
+    const UInt32 key = InputEvent::kDeviceType_Keyboard, mouse = InputEvent::kDeviceType_Mouse;
+    return {Button{mouse, Bound(control, mouse)}, Button{key, Bound(control, key)}};
+}
+
+// Whether FNV's `control` is down as `holds` (PlayerHolds, GameHolds) sees its key and mouse button.
+bool ControlDown(SInt32 control, bool (*holds)(const Button &)) {
+    for (const Button &bound : ButtonsOf(control)) {
+        if (holds(bound)) return true;
+    }
     UInt32 button = Bound(control, InputEvent::kDeviceType_Gamepad);
     if (button == UNBOUND) return false;
     bool triggers[2];
@@ -174,25 +235,67 @@ bool ControlDown(SInt32 control) {
     return button == PAD_LT ? triggers[0] : button == PAD_RT ? triggers[1] : (buttons & button) != 0;
 }
 
-// The wheel, from the events FO4 hands the player while no menu pauses the game, and the menus while one does.
-void NoteWheel(ButtonEvent *event, bool paused) {
-    UI *ui = *g_ui;
-    if (!event || !ui || (ui->numPauseGame != 0) != paused || event->isDown == 0.0f) return;
-    if (event->deviceType != InputEvent::kDeviceType_Mouse) return;
-    if (event->keyMask == FO4_WHEEL_UP) ++g_wheelTurns[0];
-    if (event->keyMask == FO4_WHEEL_DOWN) ++g_wheelTurns[1];
+// ---- What the game hears ----
+
+// In place of AddButton: an event the game is about to hear. One of a key switched off for the player is left out,
+// after a release if the game heard its press; one of a key we press is left out.
+void QueueButton(void *queue, UInt32 device, SInt32 deviceId, UInt32 code, float value, float held) {
+    if (device == InputEvent::kDeviceType_Mouse && value != 0.0f) {
+        if (code == FO4_WHEEL_UP) ++g_wheelTurns[0];
+        if (code == FO4_WHEEL_DOWN) ++g_wheelTurns[1];
+    }
+    if (device <= InputEvent::kDeviceType_Mouse) {
+        std::lock_guard<std::mutex> hold(g_gameLock);
+        GameKey &key = g_gameKeys[{device, code}];
+        if (key.pressed) return;
+        if (key.off & kOffForPlayer) {
+            if (!key.down) return;
+            value = 0.0f;
+        }
+        key.down = value != 0.0f;
+    }
+    AddButton(queue, device, deviceId, code, value, held);
 }
 
-class PlayerWheel : public PlayerInputHandler {
-public:
-    void OnButtonEvent(ButtonEvent *event) override { NoteWheel(event, false); }
-};
+// Press, keep down and let go the keys scripts tap and hold; `passed` seconds after the last time.
+void PressKeys(float passed) {
+    struct Event {
+        Button button;
+        float value, held;
+    };
+    std::vector<Event> events;
+    {
+        std::lock_guard<std::mutex> hold(g_gameLock);
+        for (auto &entry : g_gameKeys) {
+            GameKey &key = entry.second;
+            bool wanted = (key.hold || key.tap) && !(key.off & kOffForScripts);
+            key.tap = false;
+            if (!wanted && !key.pressed) continue;
+            key.seconds = key.pressed || key.down ? key.seconds + passed : 0.0f;
+            key.pressed = key.down = wanted;
+            events.push_back({entry.first, wanted ? 1.0f : 0.0f, key.seconds});
+            if (!wanted) key.seconds = 0.0f;
+        }
+    }
+    InputDeviceManager *devices = *g_inputDeviceMgr;
+    if (!devices || !*g_inputEventTable) return;
+    for (const Event &event : events) {
+        BSInputDevice *device = devices->keyboardDevice;
+        if (event.button.device == InputEvent::kDeviceType_Mouse) device = devices->mouseDevice;
+        if (!device) continue;
+        AddButton(*g_inputEventTable, event.button.device, SInt32(device->unk008 >> 32), event.button.code, event.value,
+                  event.held);
+    }
+}
 
-class MenuWheel : public BSInputEventUser {
-public:
-    MenuWheel() : BSInputEventUser(true) {}
-    void OnButtonEvent(ButtonEvent *event) override { NoteWheel(event, true); }
-};
+// Switch `button` off, or on again, for the player, for scripts' presses or, with no `mask`, for both.
+void SwitchKey(const Button &button, bool off, SInt32 mask) {
+    if (button.code == UNBOUND) return;
+    UInt8 bits = mask ? UInt8(mask & kOff) : UInt8(kOff);
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    UInt8 &now = g_gameKeys[button].off;
+    now = off ? now | bits : now & ~bits;
+}
 
 // ---- Each pass ----
 
@@ -201,10 +304,10 @@ struct Heard {
     SInt32 code;
 };
 
-// Add to `out` the handlers of the keys (`kind` kKeyDown) or controls (kControlDown) that changed since the last pass.
+// Add to `out` the handlers of the keys (`kind` kKeyDown), controls or triggers that changed since the last pass.
 template <class IsDown>
 void Changes(int kind, IsDown isDown, std::vector<Heard> &out) {
-    auto &held = g_held[kind == kControlDown];
+    auto &held = g_held[kind == kKeyDown ? 0 : kind == kControlDown ? 1 : 2];
     std::map<SInt32, bool> now;
     for (int up = 0; up < 2; ++up) {
         for (const Handler &handler : g_handlers[kind + up]) {
@@ -229,6 +332,12 @@ void ButtonChanges(std::vector<Heard> &out) {
         }
     }
     g_buttons = now;
+}
+
+bool TriggerDown(SInt32 right) {
+    bool triggers[2];
+    PadButtons(triggers);
+    return triggers[right & 1];
 }
 
 // The callbacks whose turn it is after `passed` seconds in `mode`; one whose reference is gone ends.
@@ -267,6 +376,7 @@ void Pass() {
     last = time;
     NoteCrosshair(Loading());
     for (int way = 0; way < 2; ++way) g_wheelNow[way] = g_wheelTurns[way].exchange(0) > 0;
+    if (!Loading()) PressKeys(passed);
     std::vector<Heard> heard;
     std::vector<Loop> due;
     {
@@ -275,7 +385,8 @@ void Pass() {
         bool menu = AnyMenuOpen();
         Changes(kKeyDown, KeyDown, heard);
         ButtonChanges(heard);
-        if (!menu) Changes(kControlDown, ControlDown, heard);
+        Changes(kTriggerDown, TriggerDown, heard);
+        if (!menu) Changes(kControlDown, [](SInt32 control) { return ControlDown(control, PlayerHolds); }, heard);
         due = DueLoops(passed, menu ? kMenuMode : kGameMode);
     }
     for (const Heard &one : heard) {
@@ -305,8 +416,9 @@ int KindOf(const char *name) {
     return -1;
 }
 
-// Whether JIP takes `code` for `kind`: a key, one of its 28 controls, or a gamepad button mask.
+// Whether JIP takes `code` for `kind`: a key, one of its 28 controls, a gamepad button mask, or a trigger (1 right).
 bool ValidCode(int kind, SInt32 code) {
+    if (kind >= kTriggerDown) return code == 0 || code == 1;
     if (kind >= kButtonDown) return code > 0 && code <= 0xFFFF;
     return kind >= kControlDown ? code >= 0 && code < CONTROL_COUNT : code > 0 && code < SInt32(KEYS);
 }
@@ -361,11 +473,62 @@ void LoopDone(StaticFunctionTag *, SInt32 id) {
 }
 
 bool KeyPressed(StaticFunctionTag *, SInt32 code) {
-    return KeyDown(code);
+    return GameHolds(ButtonOf(code));
 }
 
 bool ControlPressed(StaticFunctionTag *, SInt32 control) {
-    return ControlDown(control);
+    return ControlDown(control, GameHolds);
+}
+
+// xNVSE DisableKey (`off`) and EnableKey.
+void SwitchOffKey(StaticFunctionTag *, SInt32 code, bool off, SInt32 mask) {
+    SwitchKey(ButtonOf(code), off, mask);
+}
+
+// xNVSE DisableControl (`off`) and EnableControl: what `control` is bound to now.
+void SwitchOffControl(StaticFunctionTag *, SInt32 control, bool off, SInt32 mask) {
+    if (control < 0 || control >= CONTROL_COUNT) return;
+    for (const Button &button : ButtonsOf(control)) SwitchKey(button, off, mask);
+    UInt8 bits = mask ? UInt8(mask & kOff) : UInt8(kOff);
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    g_controlsOff[control] = off ? g_controlsOff[control] | bits : g_controlsOff[control] & ~bits;
+}
+
+bool KeyOff(StaticFunctionTag *, SInt32 code) {
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    auto found = g_gameKeys.find(ButtonOf(code));
+    return found != g_gameKeys.end() && found->second.off;
+}
+
+bool ControlOff(StaticFunctionTag *, SInt32 control) {
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    return control >= 0 && control < CONTROL_COUNT && g_controlsOff[control];
+}
+
+void HoldKey(StaticFunctionTag *, SInt32 code, bool down) {
+    Button button = ButtonOf(code);
+    if (button.code == UNBOUND) return;
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    g_gameKeys[button].hold = down;
+}
+
+// Press `button` for one frame; a key that is already down stays so. Whether there is one.
+bool Tap(const Button &button) {
+    if (button.code == UNBOUND) return false;
+    std::lock_guard<std::mutex> hold(g_gameLock);
+    GameKey &key = g_gameKeys[button];
+    key.tap = !key.down;
+    return true;
+}
+
+void TapKey(StaticFunctionTag *, SInt32 code) {
+    Tap(ButtonOf(code));
+}
+
+// xNVSE TapControl: the mouse button `control` is bound to, or else its key. Whether it has either.
+bool TapControl(StaticFunctionTag *, SInt32 control) {
+    auto buttons = ButtonsOf(control);
+    return Tap(buttons[0]) || Tap(buttons[1]);
 }
 
 // xNVSE GetControl and GetAltControl: the key, or mouse button from 0, `control` is bound to; -1 for none.
@@ -380,17 +543,23 @@ SInt32 ControlKey(StaticFunctionTag *, SInt32 control, bool mouse) {
 }  // namespace
 
 void ListenForKeys(void *taskInterface) {
-    static PlayerWheel player;
-    static MenuWheel menu;
     static PassTask pass;
     auto *tasks = static_cast<F4SETaskInterface *>(taskInterface);
-    if (!tasks || tasks->interfaceVersion < 2 || !*g_playerControls || !*g_menuControls) {
+    if (!tasks || tasks->interfaceVersion < 2) {
         _MESSAGE("no key, control or main loop callbacks");
         return;
     }
-    (*g_playerControls)->inputEvents1.Insert(0, &player);  // first, so none before takes the wheel
-    (*g_menuControls)->inputEvents.Insert(0, &menu);
     tasks->AddTaskPermanent(&pass);
+}
+
+bool HookButtons() {
+    bool hooked = true;
+    for (auto &site : ADD_BUTTON_CALLS) hooked = hooked && CallsTarget(site.GetUIntPtr(), AddButton.GetUIntPtr());
+    for (auto &site : ADD_BUTTON_CALLS) {
+        hooked = hooked && g_branchTrampoline.Write5Call(site.GetUIntPtr(), uintptr_t(QueueButton));
+    }
+    _MESSAGE("keys scripts switch off or press: %s", hooked ? "hooked" : "NOT hooked");
+    return hooked;
 }
 
 void ResetLoops() {
@@ -416,7 +585,22 @@ void RegisterInput(VirtualMachine *vm) {
         "ControlPressed", EXTENDER_SCRIPT, ControlPressed, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, SInt32, SInt32, bool>(
         "ControlKey", EXTENDER_SCRIPT, ControlKey, vm));
-    AnyThread(vm, {"ListenForInput", "SetMainLoop", "LoopDone", "KeyPressed", "ControlPressed", "ControlKey"});
+    vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, void, SInt32, bool, SInt32>(
+        "SwitchOffKey", EXTENDER_SCRIPT, SwitchOffKey, vm));
+    vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, void, SInt32, bool, SInt32>(
+        "SwitchOffControl", EXTENDER_SCRIPT, SwitchOffControl, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, SInt32>(
+        "KeyOff", EXTENDER_SCRIPT, KeyOff, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, SInt32>(
+        "ControlOff", EXTENDER_SCRIPT, ControlOff, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, SInt32, bool>(
+        "HoldKey", EXTENDER_SCRIPT, HoldKey, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, SInt32>(
+        "TapKey", EXTENDER_SCRIPT, TapKey, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, SInt32>(
+        "TapControl", EXTENDER_SCRIPT, TapControl, vm));
+    AnyThread(vm, {"ListenForInput", "SetMainLoop", "LoopDone", "KeyPressed", "ControlPressed", "ControlKey",
+                   "SwitchOffKey", "SwitchOffControl", "KeyOff", "ControlOff", "HoldKey", "TapKey", "TapControl"});
 }
 
 }  // namespace condition

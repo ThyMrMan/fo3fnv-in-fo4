@@ -476,7 +476,10 @@ void ListenForKeys(void *taskInterface);
 // End the callbacks that last until a load, and let the others start again: the load drops the scripts they ran.
 void ResetLoops();
 
-// Register F3NV_Extender's natives ListenForInput, SetMainLoop, LoopDone, KeyPressed, ControlPressed and ControlKey.
+// Let scripts keep keys from the game and press them (input.cpp; docs/fork/nvse_script_language.md#switched-keys).
+bool HookButtons();
+
+// Register F3NV_Extender's natives of keys, controls, the gamepad and the main loop.
 void RegisterInput(VirtualMachine *vm);
 
 // The virtual key of FO4's Wait, T when it is not bound (wait_travel.cpp).

@@ -107,7 +107,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                  'RegisterEngineEvents(vm)', 'RegisterTexts(vm)', 'ListenForEngineEvents()', 'HookDescriptions()',
                  'HookStageDone()', 'RegisterQuestFail(vm)', 'RegisterQuestItems(vm)', 'HookQuestItems()',
                  'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
-                 'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()',
+                 'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()', 'HookButtons()',
                  'RegisterNames(vm)', 'RegisterWater(vm)'):
         assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
@@ -115,7 +115,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 164
+    assert sorted(declared) == sorted(registered) and len(declared) == 171
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):

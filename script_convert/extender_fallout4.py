@@ -276,7 +276,7 @@ def variable_by_name(ctx, call):
     name = call.source(0).strip('"')
     scripts = [kind] if is_generated_script_type(kind) else ctx.xref.scripts_declaring(name) if spelled else []
     if owner == 'None' or not scripts:
-        return ctx.note(f'TODO: {call.written()}')
+        return ctx.note(f'TODO: {call.written()}', 'None' if call.name == 'getrefvariable' else '0')
     if call.name == 'getrefvariable' and spelled and not _may_hold_form(ctx, scripts, name):
         return ctx.note(f'{call.written()} - a number, which it reads as no form', 'None')
     where = f'{owner}, {papyrus_quoted("|".join(scripts))}'

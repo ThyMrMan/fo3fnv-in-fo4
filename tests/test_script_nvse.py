@@ -259,6 +259,8 @@ def _with_scripts(body: str, decls: str, **scripts) -> list:
     ('set fNum to rWho.GetVariable "Waiting"', 'fNum = TES4Polyfill.GetScriptVariable(rWho, "{0}Ally|{0}Hub", "Waiting")'),
     ('set rWho to rWho.GetRefVariable "rFriend"', 'rWho = TES4Polyfill.GetScriptForm(rWho, "{0}Ally", "rFriend")'),
     ('if eval rWho.GetRefVariable "Waiting" == 1\nset fNum to 2\nendif', 'If False  ;NE: Type mismatch fix (rWho.GetRefVariable "Waiting" == 1)'),
+    ('if (rWho.GetRefVariable "Nowhere") != 0\nset fNum to 2\nendif',
+     'If None != None  ;NE: TODO: rWho.GetRefVariable "Nowhere"'),
     ('if rWho.IsActorDetected == 0\nset fNum to 2\nendif', 'If !(TES4Polyfill.ActorDetected(rWho))'),
     ('rWho.SetVariable $sName 1', ';NE: TODO: rWho.SetVariable sName, 1'),
     ('rWho.SetVariable "Nowhere" 1', ';NE: TODO: rWho.SetVariable "Nowhere", 1'),
