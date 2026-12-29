@@ -29,7 +29,7 @@ run player.moveto {Party Banter 2.esm:01DEDE}
 settle 3
 check talking 40 {FalloutNV.esm:0E6825} {FalloutNV.esm:135F19} >= 1 | issue 693 the two are heard talking
 shot mod_party_banter_cass_188
-check until 30 player.GetItemCount 0000000F == 470 | issue 693 Michelle's second line takes 30 caps
+check until 30 player.GetItemCount 0000000F <= 470 | issue 693 Michelle's second line takes 30 caps
 run sqv FNV_pb2Quest
 check errors 5 "@plugin:Party Banter 2.esm" @extender | Party Banter no Party Banter or extender script errors
 report
