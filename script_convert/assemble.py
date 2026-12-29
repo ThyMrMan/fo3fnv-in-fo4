@@ -31,6 +31,7 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
     udf_fallout4 as _udf4
 from script_convert import lambdas_fallout4 as _lambdas
 from script_convert.load_set_refs import none_guards
+from script_convert.named_records import form_named
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
@@ -524,7 +525,8 @@ def udf(conv, tree, extends: str) -> list:
                        for name, ptype in zip(params, types)])
     conv.sc.udf_signature = ['ObjectReference'] + types
     if conv.sc.udf_returns:
-        lines = _returning_udf(conv.sc.udf_return_type, sig, lines)
+        asked = conv.xref and (conv.sc.edid or '').lower() in conv.xref.user_functions.asked
+        lines = _returning_udf(conv.sc.udf_return_type, sig, lines, '1' if asked else '0')
     else:
         lines = ['Function TES4Call(%s)' % sig] + lines + ['EndFunction', '']
     return _udf4.function(conv, variable_properties(conv, tree), lines) if _udf4.is_global(tree, conv) else lines
@@ -534,14 +536,15 @@ def udf(conv, tree, extends: str) -> list:
 _SELF_RE = re.compile(r'\bSelf\b')
 
 
-def _returning_udf(rtype: str, sig: str, lines: list) -> list:
+def _returning_udf(rtype: str, sig: str, lines: list, unset: str = '0') -> list:
     """`TES4Call` returning the `SetFunctionValue` result, at its end and every `return`; Int when no value set
-    the type, and a bare 0 set as the result reads None when the function returns a form.
+    the type, and a bare 0 set as the result reads None when the function returns a form. `unset` is an Int's until
+    one is set: 1 for a handler that may stop an activation, which goes on without an answer.
 
     See: docs/commentary/script_convert.md#set-function-value
     """
     rtype = rtype or 'Int'
-    init = {'Int': '0', 'Float': '0.0', 'String': '""', 'Bool': 'False'}.get(rtype, 'None')
+    init = {'Int': unset, 'Float': '0.0', 'String': '""', 'Bool': 'False'}.get(rtype, 'None')
     if init == 'None':
         lines = [re.sub(rf'^(\s*{UDF_RESULT_VAR} = )0$', r'\1None', line) for line in lines]
     tail = [] if lines and lines[-1].strip().startswith('Return') \
@@ -878,7 +881,8 @@ def _listen_for_fire(tree, merged: dict, order: list) -> list:
 
 def helpers(conv) -> list:
     """The synthesised helpers this script's own conversions asked for."""
-    return (conv.get_cell_family_helpers() + conv._emit_button_helpers() + notify_helper(conv)
+    return (conv.get_cell_family_helpers() + form_named(conv.sc.named_forms) + conv._emit_button_helpers()
+            + notify_helper(conv)
             + _adds.adders(conv, _quest_vars.GLOBALS))
 
 

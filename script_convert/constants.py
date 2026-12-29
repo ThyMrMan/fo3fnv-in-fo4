@@ -268,7 +268,7 @@ RETURN_TYPES = dict(
         'scripteffectelapsedseconds', 'tes4_secondspassed',
         'getcurrentrealtime', 'getinifloat', 'getnvseversionfull',
         'auxiliaryvariablegetfloat', 'auxvargetflt', 'refmaparraygetfloat', 'refmapgetflt',
-        'getminof', 'getmaxof', 'getweight', 'getnumericgamesetting',
+        'getminof', 'getmaxof', 'getweight', 'getinvweight', 'getnumericgamesetting',
         'getpluginversion', 'getitemrefcurrenthealth',
         'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached', 'getinifloatorcreate_cached',
         'fmod', 'dsin', 'dcos', 'dtan', 'dasin', 'dacos', 'datan', 'atan2', 'datan2',

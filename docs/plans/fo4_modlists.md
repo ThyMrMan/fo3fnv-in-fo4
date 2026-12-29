@@ -49,6 +49,9 @@ their authors' assets.
   of overrides that only add, the master kit, the shared-file guard,
   Creation Kit steps without MO2, and mods that need other mods.
 
+The first list to go through this is [our own](fo4_own_modlist.md), drawn from two
+installed ones.
+
 ## <a id="input"></a>The input: an MO2 profile
 
 Most FNV and FO3 lists, every Wabbajack list among them, are MO2 instances.

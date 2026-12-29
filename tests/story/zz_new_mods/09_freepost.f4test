@@ -1,0 +1,45 @@
+# The Freepost - Mojave Express Expansion (issues 711, 712): its drop boxes run on ShowOff's OnPreActivate, message boxes
+# built as the script runs and a stamp found by a name put together from the box's town. Novac's box is in the motel lobby.
+# A first use shows the box's story, then its offer; the stamp costs 30 caps; the box then holds the player's things.
+case new_freepost
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 45
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 20 {FreePostMojave.esm:01000B48}.GetAV CarryWeight == 100 | Freepost the storage starts at Freepost.ini's iStartingWeight
+run player.removeitem 0000000F 100000
+run player.additem 0000000F 130
+run coc FNV_NovacMotelLobby
+wait 5
+ready 120
+run player.moveto {FreePostMojave.esm:01004E9E} 0 -80 0
+settle 5
+look {FreePostMojave.esm:01004E9E}
+activate {FreePostMojave.esm:01004E9E}
+check box 15 The dropbox is in much the same condition as Novac | issue 711 the first use shows the box's story
+check answer 10 OK
+# 1. The offer names the caps held and the ini's price; paying gives the stamp and the box opens for use.
+check box 15 Mojave Express Shipping | issue 711 the box's own menu follows the story
+check answer 10 Purchase an Authorization Stamp for this box [130/30 Caps] | issue 711 the offer shows the caps held and the price
+check box 15 lbs | issue 711 the box shows its menu again, now with the storage
+check expect player.GetItemCount {FreePostMojave.esm:0100865C} == 1 | issue 711 Novac's stamp is in the player's pack
+check expect player.GetItemCount 0000000F == 100 | issue 711 the stamp cost 30 caps
+# 2. Its storage is a container that takes the player's things.
+check answer 10 Send/Receive Items | issue 711 the storage is offered
+check menu 15 ContainerMenu | issue 711 the storage opens
+check press Tab
+check closed 20 ContainerMenu
+# 3. An upgrade costs 300 caps and adds 100 pounds.
+run player.additem 0000000F 400
+settle 3
+look {FreePostMojave.esm:01004E9E}
+activate {FreePostMojave.esm:01004E9E}
+check answer 15 Upgrade Dropbox capacity by 100 lbs [500/300 Caps] | issue 711 a box with its stamp goes straight to its menu
+check until 15 {FreePostMojave.esm:01000B48}.GetAV CarryWeight == 200 | Freepost the upgrade adds 100 pounds
+check expect player.GetItemCount 0000000F == 200 | Freepost the upgrade cost 300 caps
+check errors 5 @plugin:FreePostMojave.esm @extender | issue 711 no Freepost or extender script errors
+report
+end

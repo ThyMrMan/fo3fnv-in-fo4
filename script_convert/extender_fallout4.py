@@ -6,12 +6,14 @@ script's name, active plugin, optional arguments, variadic folding or hex-litera
 See: docs/fork/nvse_script_language.md
 """
 
+import dataclasses
 import re
 
 from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit.expr import is_bool_valued
-from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
-from script_convert.named_records import find_named
+from script_convert.nvse_falloutnv import as_form_list, format_text, format_values, shown_text
+from script_convert.message_format import as_text, without_art
+from script_convert.named_records import FORM_NAMED, find_named, names_built
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference, type_of_expr
 from script_convert.source import nodes as N
@@ -212,6 +214,27 @@ def get_form_from_mod(ctx, call):
     return f'Game.GetFormFromFile(F3NV_Extender.HexToInt({call.arg(1)}), {mod})'
 
 
+def _built_from(tree) -> set:
+    """The texts a script puts strings together from: what it joins, formats or assigns, no command's argument."""
+    bodies = [tree.body, *(block.body for block in tree.blocks)] if tree else []
+    parts = [stmt.value for body in bodies for stmt in N.walk_stmts(body) if isinstance(stmt, N.Assign)]
+    for node in (node for body in bodies for node in N.walk_exprs_in(body)):
+        if isinstance(node, N.BinOp) and node.op == '+':
+            parts += [node.left, node.right]
+        elif isinstance(node, N.Call) and node.name.lower() == 'sv_construct':
+            parts += node.args[:1]
+    return {part.text.strip('"') for part in parts if isinstance(part, N.Literal) and part.is_string}
+
+
+def _form_by_text(ctx, call) -> str:
+    """The record whose EditorID a text gives as the script runs, of those the script's own texts can spell."""
+    rows = names_built(_built_from(ctx._tree), ctx.xref)
+    if not rows:
+        return ctx.note(f'TODO: {call.written()}', 'None')
+    ctx.sc.named_forms.update(rows)
+    return f'{FORM_NAMED}({call.arg(0)})'
+
+
 def editor_id_to_form(ctx, call):
     """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: Game.GetFormFromFile of the record the converter finds.
     See: docs/fork/nvse_script_language.md#editor-ids
@@ -221,7 +244,7 @@ def editor_id_to_form(ctx, call):
     node = call.args[0]
     literal = isinstance(node, N.Literal) and node.is_string
     if not literal and not (isinstance(node, N.Ident) and node.name.lower() not in ctx.sc.var_types):
-        return ctx.note(f'TODO: {call.written()}', 'None')
+        return _form_by_text(ctx, call)
     found = find_named(call.source(0).strip('"'), ctx.xref)
     if not found:
         return ctx.note(f'{call.written()} - in no plugin exported here', 'None')
@@ -395,10 +418,20 @@ def jip_keyword(ctx, call):
 
 
 def message_ex_alt(ctx, call):
-    """FO4 `MessageExAlt <secs> "<fmt>"`: Debug.Notification of formatted text."""
+    """FO4 `MessageExAlt <secs> "<icon|$sound|fmt>"`: Debug.Notification of formatted text, which has no icon."""
     if not is_fallout4() or len(call) < 2:
         return None
-    return f'Debug.Notification({format_text(ctx, call.args[1:], call.extends)})'
+    args = list(call.args[1:])
+    if isinstance(args[0], N.Literal) and args[0].is_string:
+        args[0] = dataclasses.replace(args[0], text=f'"{without_art(args[0].text[1:-1])}"')
+    return f'Debug.Notification({shown_text(ctx, args, call.extends)})'
+
+
+def to_string(ctx, call):
+    """xNVSE `ToString <value>` on Fallout 4."""
+    if not is_fallout4() or not len(call):
+        return None
+    return as_text(call.arg(0), type_of_expr(call.args[0], ctx.type_of))
 
 
 def ini_default_call(ctx, call):
@@ -761,7 +794,7 @@ EXTENDER_HANDLERS = {
     'getitemvalue': form_name_or_weight, 'getcalculateditemvalue': form_name_or_weight,
     'haskeyword': jip_keyword,
     'assignkeyword': jip_keyword,
-    'messageexalt': message_ex_alt,
+    'messageexalt': message_ex_alt, 'tostring': to_string,
     'basegetitemcount': base_inventory,
     'baseadditem': base_inventory,
     'baseremoveitem': base_inventory,

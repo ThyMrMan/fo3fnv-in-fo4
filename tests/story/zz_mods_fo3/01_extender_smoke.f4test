@@ -7,6 +7,9 @@
 #   SetWeaponReach, SetArmorAR, GetObjectEffect, IsPowerArmor, Fmod, and SetOpenKey.
 case fo3_extender_slice5
 load f3nvtest_cg04_exit_male
+# The Unofficial Patch warns about Command Extender (issue 535); its box pauses the game, so it is waited for.
+unmet box 40 requires Command Extender | FO3 extender: no missing-extender warning at the start
+settle 20
 run stopquest {ThePitt.esm:00108C}
 run stopquest {Anchorage.esm:0009BE}
 run stopquest {BrokenSteel.esm:000801}

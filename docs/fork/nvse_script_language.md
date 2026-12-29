@@ -168,7 +168,9 @@ function's: The Frontier's `TFGenericScript` declares its own quest
 A function that is its own event's handler (JSawyer's
 `NVJSawyerEvOnStimpakUseCompanion`, the companion wheel's stimpak button) is
 called from an event function on its own host quest, which passes `Self` as the
-host.
+host. Both hold for a function with a result (`Int Function TES4Call`) as well; the
+search for its header read only the ones without, and Freepost's drop box was handed
+a form it had no parameter for.
 
 A command with an implicit reference (`GetItemCount X`, `RemoveItem X`)
 acts on the calling reference, `akCallingRef`; written bare in a Global
@@ -248,6 +250,10 @@ script (`TES4Lambda1`, ...), so three things are worked out for it
   once, is that lambda wherever `rFn` stands. `call rFn 3` runs it at once and
   gives its result, typed by its first `SetFunctionValue`. One started with a
   delay from two places stays a note.
+- **Where one ends.** `{int iBtn} => expr` is one expression. An arrow at the end
+  of its line starts a function of several lines, down to the line that opens with
+  its closing bracket; the command's next arguments follow that bracket (Freepost's
+  `CallWhen ({} =>` ... `) ({} => MenuMode == 0)`).
 
 ### <a id="delayed-in-fragments"></a>Delayed calls in a result script
 
@@ -304,7 +310,17 @@ none of them takes a value. `%r` used to take one: the B42 Recoil message
 `Update xNVSE.%rRequired version: 6.39 or higher.%rInstalled version: %g` showed
 the version in place of the first line break and `%g` as it stands. A text that
 is an expression (`MessageEx (player.AuxVarGetStr "*x" 4)`) is converted; it was
-quoted as source text.
+quoted as source text. In `MessageExAlt` and `MessageBoxExAlt` such a text can hold
+specifiers, known only as the script runs, so
+`F3NV_Extender.FormatText` (`message_box.cpp`) prints its specifiers then, with up to
+four values; `%r` and `%g` used to show as they stand
+([#711](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/711)).
+
+Papyrus writes a Float as `50.000000`, so one that fills a specifier, or that `$`
+or `ToString` makes a text, goes through `FormatText` too and prints as the
+specifier says (`$` as `%g`: `50`). A `MessageExAlt` text can start with an icon, a
+sound (`$name`) or a face (`#3`), each ended by a bar. A Fallout 4 notification has
+none of them, so only what follows the last bar is shown.
 
 ## <a id="slices"></a>Slices of a string
 
@@ -425,8 +441,14 @@ note: convert the mod again after exporting the one that has it.
 
 The 80 trial mods have 364 such calls in 26 mods. Of the 352 names given as
 plain text (two can be on one line), 49 are FalloutNV.esm's, 86 its DLC's, 127
-Fallout 3's and 90 in no export here. A name worked out while the game runs
-stays a note, and reads as `None`.
+Fallout 3's and 90 in no export here.
+
+A name put together while the game runs (`"AuthorisationStamp" + location`, which
+Freepost buys its stamps by) starts with a text of the script. So the script gets
+a function `TES4_FormNamed` that knows every record of its plugin and masters
+whose EditorID starts with a text of four letters or more that it joins, formats
+or assigns. A text that more than 200 EditorIDs start with is left out. Where no record is found, as for
+a name read from an ini, the call stays a note and reads as `None`.
 
 An argument that is itself a command (`ListAddForm MyList (EditorIDToFormID
 "X")`, `GetInCell (...)`, `SetStage (...) 5`) is converted and cast to the type
@@ -665,8 +687,40 @@ and `GetMenuTargetRef 1053` the last sale's vendor.
 `GetMenuTargetRef` also answers for the container menu (1008), the dialogue
 menu (1009) and the companion wheel (1075).
 
-**Still notes:** ShowOff's quest and objective events and `OnPreActivate`. Not
-yet played.
+**Still notes:** ShowOff's quest and objective events. Not yet played.
+
+### <a id="before-activation"></a>Before an activation
+
+`SetEventHandlerAlt "ShowOff:OnPreActivate" <function> 0::<activated> 1::<by whom>`
+runs a function before something is activated, on the activated reference, and
+`SetFunctionValue 0` in it stops the activation
+([#711](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/711); Freepost's drop
+boxes, one door in Party Banter 2.0). The filters count from 0, unlike `first::`
+and `1::` of xNVSE's own events. `2::1` runs a function only while nothing has
+stopped the activation, and the highest `"priority"::` runs first (1 when left out).
+
+Every activation in Fallout 4 is one call of `0x5144B0`, and Papyrus cannot answer
+inside it. `F3NV.dll` (`activation.cpp`) therefore answers "not activated" for one
+that a function wants, as the game does for a blocked reference, asks the functions
+in turn, and makes the same call once the last one let it through, a few frames
+later. `BlockActivation` would not do: the filter is mostly a base record, for every
+box made from it. The same activation again within a second counts as one key press.
+A script's own `Activate` from its `OnActivate` (default processing only) is not
+asked about again.
+
+A function that sets no result stops nothing in xNVSE, though its result reads as 0.
+So the result of a function some script registers for this event starts as 1. A
+lambda as the handler stays a note; no plugin on hand has one. Not yet played.
+
+### <a id="message-box-buttons"></a>Message boxes with a function
+
+JIP LN's `MessageBoxExAlt <function> "^title^text|button|button"` shows a box whose
+title and buttons come from the text, and gives the function the number of the
+button pressed, from 0. Papyrus shows only a Message record's buttons, so
+`F3NV_Extender.ButtonBox` (`message_box.cpp`) queues the box with the call
+`Message.Show` ends in (`0x1078F50`). A box without a button gets OK. A script that
+greys out a button through the menu's tiles (`SetUIFloatAlt "MessageMenu\..."`) has
+no effect: the button can be pressed. Not yet played.
 
 ## <a id="crosshair"></a>What is under the crosshair
 

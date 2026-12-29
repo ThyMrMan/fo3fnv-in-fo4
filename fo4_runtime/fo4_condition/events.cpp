@@ -127,18 +127,6 @@ bool HasListedKeyword(const BGSListForm *list, const TESForm *form) {
     return false;
 }
 
-// xNVSE's test: the filter is the event's form, that reference's base, or a list with either.
-bool Passes(UInt32 filterId, TESForm *form) {
-    if (!filterId) return true;
-    TESForm *filter = LookupFormByID(filterId);
-    if (!filter || !form) return false;
-    auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR);
-    TESForm *base = ref ? ref->baseForm : nullptr;
-    if (filter == form || filter == base) return true;
-    auto *list = DYNAMIC_CAST(filter, TESForm, BGSListForm);
-    return list && (InList(list, form) || (base && InList(list, base)) || HasListedKeyword(list, form));
-}
-
 // ---- Calling the listeners ----
 
 void Call(const Listener &listener, TESForm *first, TESForm *second) {
@@ -155,7 +143,8 @@ void Send(Kind kind, TESForm *first, TESForm *second) {
         std::lock_guard<std::mutex> hold(g_listen);
         for (const Listener &listener : g_listeners[kind]) {
             if (listener.type && listener.type != type) continue;
-            if (Passes(listener.filters[0], first) && Passes(listener.filters[1], second)) matched.push_back(listener);
+            if (PassesFilter(listener.filters[0], first) && PassesFilter(listener.filters[1], second))
+                matched.push_back(listener);
         }
     }
     for (const Listener &listener : matched) Call(listener, first, second);
@@ -191,7 +180,7 @@ void NoteStat(ActorValueInfo *value, Actor *actor, float before, float after) {
         std::lock_guard<std::mutex> hold(g_listen);
         for (const StatListener &listener : g_statListeners) {
             if (listener.value != value->formID || (listener.who == PLAYER) != player) continue;
-            if (player || Passes(listener.who, actor)) matched.push_back(listener);
+            if (player || PassesFilter(listener.who, actor)) matched.push_back(listener);
         }
     }
     for (const StatListener &listener : matched) {
@@ -351,6 +340,17 @@ SInt32 SoldCount(StaticFunctionTag *, TESForm *item) {
 }
 
 }  // namespace
+
+bool PassesFilter(UInt32 filterId, TESForm *form) {
+    if (!filterId) return true;
+    TESForm *filter = LookupFormByID(filterId);
+    if (!filter || !form) return false;
+    auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR);
+    TESForm *base = ref ? ref->baseForm : nullptr;
+    if (filter == form || filter == base) return true;
+    auto *list = DYNAMIC_CAST(filter, TESForm, BGSListForm);
+    return list && (InList(list, form) || (base && InList(list, base)) || HasListedKeyword(list, form));
+}
 
 void ListenForEngineEvents() {
     Join<CombatEvent, kCombat>(0x530EE0);

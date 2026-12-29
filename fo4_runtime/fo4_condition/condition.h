@@ -441,6 +441,9 @@ void RegisterExtenderIO(VirtualMachine *vm);
 // xNVSE GetType: the FNV type code of `form`, or of a reference's base; 0 when FNV has no such type (extender_io.cpp).
 SInt32 FnvFormType(TESForm *form);
 
+// xNVSE's filter test: `filterId`, 0 for any, is `form`, that reference's base, or a list with either (events.cpp).
+bool PassesFilter(UInt32 filterId, TESForm *form);
+
 // Join the game's events xNVSE handlers may listen to (events.cpp); once, when the game has loaded.
 void ListenForEngineEvents();
 
@@ -469,6 +472,20 @@ UInt32 MappedWaitKey();
 
 // Register F3NV_Extender's natives ListenForEvent, StopListening, MenuReference and SoldCount (events.cpp).
 void RegisterEngineEvents(VirtualMachine *vm);
+
+// Ask ShowOff's OnPreActivate handlers before each activation they want (activation.cpp;
+// docs/fork/nvse_script_language.md#before-activation), through g_branchTrampoline (set up) and F4SE's task interface;
+// false when not.
+bool HookActivation(void *taskInterface);
+
+// Drop the activations still being asked about: a load drops the scripts asked.
+void ResetActivations();
+
+// Register F3NV_Extender's natives ListenForActivation and ActivationAnswered.
+void RegisterActivation(VirtualMachine *vm);
+
+// Register F3NV_Extender's natives ButtonBox and FormatText (message_box.cpp).
+void RegisterMessageBox(VirtualMachine *vm);
 
 // Answer a form's description from SetFormDescription's and SetMessageDisabled's texts first (texts.cpp), through
 // g_branchTrampoline (set up); false when not.

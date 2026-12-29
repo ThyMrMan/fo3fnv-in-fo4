@@ -41,7 +41,8 @@ from script_convert.source.parser import (
 )
 from script_convert import symbols as _symbols
 from script_convert.call_types import call_return_type
-from script_convert.message_format import joined, value_specs
+from script_convert.named_records import form_named
+from script_convert.message_format import as_text, joined, value_specs
 from script_convert.source.lexer import unwrap_parens
 
 
@@ -502,6 +503,7 @@ class ScriptConverter:
         self.sc = ScriptContext(
             property_refs=dict(prev.property_refs),
             cell_families=dict(prev.cell_families),
+            named_forms=dict(prev.named_forms),
             scro_aliases=dict(prev.scro_aliases),
             hoisted_funcs=dict(prev.hoisted_funcs),
             fragment=is_fallout4())
@@ -520,8 +522,8 @@ class ScriptConverter:
         return [_script.fragment_local(self, v) for v in tree.variables] + body
 
     def get_fragment_helpers(self) -> list:
-        """The functions the fragments so far call: GetInCell families, delayed ones."""
-        return self.get_cell_family_helpers() + _lambdas.functions(dict(sorted(self.sc.hoisted_funcs.items())))
+        """The functions the fragments so far call: tests, lookups, delayed ones."""
+        return self.get_cell_family_helpers() + form_named(self.sc.named_forms) + _lambdas.functions(dict(sorted(self.sc.hoisted_funcs.items())))
 
     def get_cell_family_helpers(self) -> list:
         """Helper functions for the GetInCell families used so far."""
@@ -2160,9 +2162,10 @@ class ScriptConverter:
         first = unwrap_parens(self.arg_src(0))
         if not re.fullmatch('"[^"]*"', first):
             return self.text_arg(0, extends)
-        args = [self.arg_expr(i, extends) for i in (range(1, len(self._arg_nodes)) if indexes is None else indexes)]
+        args = [(self.arg_expr(i, extends), _symbols.type_of_expr(self._arg_nodes[i], self.type_of))
+                for i in (range(1, len(self._arg_nodes)) if indexes is None else indexes)]
         fmt = first[1:-1]
-        extra = [f'({arg} as String)' for arg in args[len(value_specs(fmt)):]]
+        extra = [as_text(*arg) for arg in args[len(value_specs(fmt)):]]
         return ' + '.join([joined(fmt, args)] + extra)
 
     def message_text(self, extends: str) -> str:

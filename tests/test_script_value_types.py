@@ -177,7 +177,7 @@ def test_the_ini_cache_has_nothing_to_do(body, line):
 
 @pytest.mark.parametrize('line, want', [
     (r'MessageBoxEx "in %qData\nvse%q%rVersion: %g%%" f',
-     r'Debug.MessageBox("in \"Data\\nvse\"\nVersion: " + (f as String) + "%")'),
+     r'Debug.MessageBox("in \"Data\\nvse\"\nVersion: " + F3NV_Extender.FormatText("%g", 1, (f as String)) + "%")'),
     ('MessageBoxEx ("Missing.%r%rDisable %z.") s', r'Debug.MessageBox("Missing.\n\nDisable " + (s as String) + ".")'),
     ('MessageEx s', 'Debug.MessageBox(s)'),
     ('MessageBox Nuked', 'Debug.MessageBox("Nuked")'),
@@ -198,7 +198,7 @@ def test_a_text_read_by_a_command_is_converted(body):
 
 def test_a_specifier_without_a_value_stays():
     """`%` is also an ordinary character."""
-    assert joined('%g of %g', ['x']) == '(x as String) + " of %g"'
+    assert joined('%g of %g', [('x', 'Int')]) == '(x as String) + " of %g"'
 
 
 def test_a_plugins_registrations_are_read():

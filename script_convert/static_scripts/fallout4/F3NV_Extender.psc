@@ -382,6 +382,20 @@ Bool Function ListenForStat(Form akHost, String asScript, String asFunc, Bool ab
 {JohnnyGuitar SetOnActorValueChangeEventHandler: while abOn, calls asFunc(aiCode, old, new) of akHost's asScript when akValue changes on the player (akWho), or asFunc(who, aiCode, old, new) for anyone else akWho passes (None for all). aiFlags 1: no rounding down, 2: the value really held.
 See: docs/fork/nvse_script_language.md#actor-value-events}
 
+Bool Function ListenForActivation(Form akHost, String asScript, String asFunc, Bool abOn, Form akRef = None, Form akBy = None, Int aiGoing = -1, Int aiPriority = 1) Global Native
+{ShowOff OnPreActivate: while abOn, asks asFunc(ref, by, going) of akHost's asScript before akBy activates akRef (a reference, a base, a FormList or None), the highest aiPriority first; True stops it. aiGoing 1: only while nothing stopped it.
+See: docs/fork/nvse_script_language.md#before-activation}
+
+Function ActivationAnswered(Int aiHeld, Bool abStops) Global Native
+{TES4Polyfill.ActivationEvent's answer for held activation aiHeld.}
+
+Function ButtonBox(String asText, Form akHost, String asScript, String asFunc) Global Native
+{JIP LN MessageBoxExAlt: a message box of "^title^text|button|button" (title and buttons optional); calls asFunc(the button's number, from 0) of akHost's asScript.}
+
+String Function FormatText(String asFormat, Int aiValues = 0, String asA = "", String asB = "", String asC = "", String asD = "") Global Native
+{asFormat with xNVSE's specifiers printed, the first aiValues of them from asA to asD; the converter fills a format it knows.
+See: docs/fork/nvse_script_language.md#message-text}
+
 ObjectReference Function MenuReference(Int aiMenu) Global Native
 {The container (1008) or vendor (1053) of the open menu; once the barter menu has closed, the vendor of the last sale.}
 

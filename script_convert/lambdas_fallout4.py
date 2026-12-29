@@ -10,6 +10,7 @@ See: docs/fork/fo4_plan_closing_drift.md#g18
 """
 
 import dataclasses
+import functools
 import re
 
 from fo4_import.spike.conditions import fnv_av_name
@@ -25,6 +26,8 @@ from script_convert.symbols import type_of_expr
 
 #: A filter's xNVSE keys: the event's first and second form.
 FILTERS = {'first': 0, '1': 0, 'second': 1, '2': 1}
+#: ShowOff's event before an activation. Its filters count from 0: the activated, by whom, 1 while nothing stopped it.
+PRE_ACTIVATE, _PRE_FILTERS = 'showoff:onpreactivate', {'0': 0, '1': 1, '2': 2, 'priority': 3}
 #: Seconds a frame lasts at 60 frames a second, and between two tests of a CallWhen condition.
 FRAME, WHEN_TEST = 1 / 60, 0.1
 #: Signatures a placed reference has.
@@ -401,21 +404,53 @@ def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int
     hname = call.source(at, '').strip()
     if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
         return ctx.note(call.written())
-    filters = {i: text for i, text in filters.items() if not text.isdigit()}
+    filters = _named_filters(filters)
     fn_name = f'TES4On_{name.replace(":", "_")}_{safe_property_name(hname)}'
     if register:
         handled = _handler(ctx, hname, ('akFirst', 'akSecond'))
         if handled is None:
             return ctx.note(call.written())
         ctx.sc.hoisted_funcs[fn_name] = ('Form akFirst, Form akSecond', [f'  {handled}'])
-    forms = [_filter_form(ctx, filters[i], call.extends, not _listens(ctx, filters[i])) if i in filters else 'None'
-             for i in (0, 1)]
+    forms = _event_forms(ctx, filters, call.extends)
     script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
     api = 'ListenForEvent' if register else 'StopListening'
     line = (f'F3NV_Extender.{api}({papyrus_quoted(name)}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, '
             f'{", ".join(forms)})')
+    return _if_made(ctx, line, forms, filters)
+
+
+def _named_filters(filters: dict) -> dict:
+    """The filters of the event's two forms that name one."""
+    return {i: text for i, text in filters.items() if i in (0, 1) and not text.isdigit()}
+
+
+def _event_forms(ctx, filters: dict, extends: str) -> list:
+    """The event's two forms as Papyrus, None without a filter."""
+    return [_filter_form(ctx, filters[i], extends, not _listens(ctx, filters[i])) if i in filters else 'None'
+            for i in (0, 1)]
+
+
+def _if_made(ctx, line: str, forms: list, filters: dict) -> str:
+    """`line` where each record `filters` names was made: a None would filter nothing."""
     named = [forms[i] for i in sorted(filters) if filters[i].lower() not in ('player', 'playerref', *ctx.sc.var_types)]
     return '\n'.join([f'If {" && ".join(named)}', f'  {line}', 'EndIf']) if named else line
+
+
+def _activation_handler(ctx, call, register: bool):
+    """`Set/RemoveEventHandler "ShowOff:OnPreActivate" <function> [0::<activated>] [1::<by whom>] [2::<0|1>]
+    ["priority"::<n>]`: F3NV.dll holds such an activation until the functions have answered. A lambda stays a note.
+    See: docs/fork/nvse_script_language.md#before-activation
+    """
+    hname, filters = call.source(1, '').strip(), _filters(call, _PRE_FILTERS)
+    known = filters is not None and not any(isinstance(text, tuple) for text in filters.values())
+    listener = _listener(ctx, 'preactivate', hname, str(register), _ACTIVATION, stops=True) \
+        if known and not hname.startswith(LAMBDA_PREFIX) else None
+    if listener is None:
+        return ctx.note(call.written())
+    named = _named_filters(filters)
+    forms = _event_forms(ctx, named, call.extends)
+    return _if_made(ctx, f'F3NV_Extender.ListenForActivation({listener}, {", ".join(forms)}, {filters.get(2, "-1")}, '
+                         f'{filters.get(3, "1")})', forms, named)
 
 
 def _custom_event_handler(ctx, call, register: bool):
@@ -448,14 +483,21 @@ def _external_event_handler(ctx, call):
     return f'{host_prefix(ctx)}RegisterForExternalEvent({papyrus_quoted(ev_raw)}, {papyrus_quoted(fn_name)})'
 
 
+#: Events with a handler of their own.
+_OWN_EVENTS = {
+    'newgame': _new_game_handler,
+    'oncellenter': functools.partial(_cell_event_handler, entering=True),
+    'oncellexit': functools.partial(_cell_event_handler, entering=False),
+    PRE_ACTIVATE: functools.partial(_activation_handler, register=True),
+}
+
+
 def set_event_handler(ctx, call):
     """`SetEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: registers for its remote event (EVENTS)
     or F3NV.dll's (ENGINE_EVENTS), NewGame, OnCellEnter/Exit, FO4 MCM external events, or a mod's custom event."""
     ev_name = call.source(0, '').strip('"').lower()
-    if ev_name == 'newgame':
-        return _new_game_handler(ctx, call)
-    if ev_name in ('oncellenter', 'oncellexit'):
-        return _cell_event_handler(ctx, call, ev_name == 'oncellenter')
+    if ev_name in _OWN_EVENTS:
+        return _OWN_EVENTS[ev_name](ctx, call)
     if ev_name.startswith('onmcmsettingchange|'):
         return _external_event_handler(ctx, call)
     if (heard := _input_event(ctx, call)) and len(call) == 2:
@@ -658,6 +700,8 @@ def remove_event_handler(ctx, call):
     if (heard := _input_event(ctx, call)) and len(call) == 2:
         return _listen_for_input(ctx, call, heard[0], call.source(1), 'False', heard[1])
     ev_name = call.source(0, '').strip('"').lower()
+    if ev_name == PRE_ACTIVATE:
+        return _activation_handler(ctx, call, False)
     event, filters = EVENTS.get(ev_name), _filters(call)
     if _is_engine_event(ev_name) and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
         return _engine_event_handler(ctx, call, ev_name, filters, False)
@@ -716,10 +760,14 @@ def _int(ctx, text: str) -> str:
     return text if re.fullmatch(r'-?\d+', text) or ctx.type_of(text) == 'Int' else ctx._cast(text, 'Int')
 
 
-def _listener(ctx, event: str, hname: str, on: str, takes: tuple) -> 'str | None':
+#: What an activation's handler is given: the activated, which it runs on, by whom, 1 while nothing stopped it.
+_ACTIVATION = (('ObjectReference', 'akCaller'), ('ObjectReference', 'akBy'), ('Int', 'aiGoing'))
+
+
+def _listener(ctx, event: str, hname: str, on: str, takes: tuple, stops: bool = False) -> 'str | None':
     """The arguments that name `event`'s handler to F3NV.dll: host, script, function, on. The function is made for it
-    and takes `takes`, (type, name) each, an akCaller being who the handler runs on; a stop needs only its name. None for
-    neither a lambda nor a user function.
+    and takes `takes`, (type, name) each, an akCaller being who the handler runs on; a stop needs only its name. With
+    `stops` it returns whether the handler's result is 0. None for neither a lambda nor a user function.
     See: docs/fork/nvse_script_language.md#input
     """
     own = f'{safe_property_name(ctx.sc.edid or "Script")}_' if hname.startswith(LAMBDA_PREFIX) else ''
@@ -733,7 +781,11 @@ def _listener(ctx, event: str, hname: str, on: str, takes: tuple) -> 'str | None
     handled = _handler(ctx, hname, forms, caller) if _can_host(ctx) else None
     if handled is None:
         return None
-    ctx.sc.hoisted_funcs[fn_name] = (', '.join(f'{kind} {name}' for kind, name in takes), [f'  {handled}'])
+    body, result = [f'  {handled}'], ()
+    if stops:
+        answers = _udf4.result_type(ctx, hname)
+        body, result = [f'  Return {handled} == 0'] if answers else [*body, '  Return False'], ('Bool',)
+    ctx.sc.hoisted_funcs[fn_name] = (_takes(takes), body, *result)
     script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
     return f'{_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, {on}'
 
@@ -763,6 +815,17 @@ def _input_event(ctx, call) -> 'tuple | None':
         return None
     code = _int(ctx, _expr.emit(ctx, node.right, call.extends)) if joined else found[2] or '-1'
     return found[1].lower(), code
+
+
+def message_box(ctx, call):
+    """JIP `MessageBoxExAlt <handler> "[^title^]<text>[|<button>...]" [values]`: the handler gets the button's number.
+    See: docs/fork/nvse_script_language.md#message-box-buttons
+    """
+    listener = _listener(ctx, 'button', call.source(0).strip(), 'True', (('Int', 'aiButton'),)) if len(call) >= 2 else None
+    if listener is None:
+        return ctx.note(call.written())
+    text = _nvse.shown_text(ctx, call.args[1:], call.extends)
+    return f'F3NV_Extender.ButtonBox({text}, {listener.removesuffix(", True")})'
 
 
 def main_loop(ctx, call):
@@ -907,12 +970,12 @@ def _takes(captured: list) -> str:
     return ', '.join(f'{kind} {name}' for kind, name in captured)
 
 
-def _filters(call) -> 'dict | None':
-    """{0 or 1: filter source or tuple of Ar_List form names}; None when unconvertible."""
+def _filters(call, keys: dict = FILTERS) -> 'dict | None':
+    """{place of its key in `keys`: filter source or tuple of Ar_List form names}; None when unconvertible."""
     out = {}
     for i in range(2, len(call)):
         key, _, text = call.source(i).partition('::')
-        slot = FILTERS.get(key.strip('"').lower())
+        slot = keys.get(key.strip('"').lower())
         if slot is None:
             return None
         stripped = text.strip()

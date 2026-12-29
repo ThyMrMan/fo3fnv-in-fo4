@@ -406,15 +406,20 @@ def _model_is_held(model: str) -> bool:
     return bool(get_mesh_physics_flags(current_namespace() + '/' + key) & 2)
 
 
+#: A function that runs before an activation: `SetEventHandlerAlt "ShowOff:OnPreActivate" <function>`.
+_ASKED = re.compile(r'"ShowOff:OnPreActivate"[\s,]+(\w+)', re.I)
+
+
 @dataclasses.dataclass
 class UserFunctions:
     """xNVSE functions that set a result, by script EditorID (lower): `sources`, the Papyrus types found so far
     (`results`, udf_fallout4.result_type), and those being converted to find theirs, outermost first (`pending`).
-    `takes` is the parameter types of every function."""
+    `takes` is the parameter types of every function, `asked` those a ShowOff OnPreActivate handler names."""
     sources: dict = dataclasses.field(default_factory=dict)
     results: dict = dataclasses.field(default_factory=dict)
     pending: list = dataclasses.field(default_factory=list)
     takes: dict = dataclasses.field(default_factory=dict)
+    asked: set = dataclasses.field(default_factory=set)
 
     def add(self, name: str, text: str) -> None:
         """Note function `name` (lower), whose script is `text`."""
@@ -1027,6 +1032,7 @@ class CrossRefGraph:
                 records.extend(parse_export_file(p))
         sources, self.script_ref_vars, self.script_all_vars, self.script_actor_vars = _script_declarations(records)
         for name, text in sources.items():
+            self.user_functions.asked.update(hname.lower() for hname in _ASKED.findall(text))
             if is_function_script(text):
                 self.user_functions.add(name, text)
         if not self.script_ref_vars:

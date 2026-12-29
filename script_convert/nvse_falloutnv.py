@@ -13,7 +13,7 @@ import dataclasses
 
 from script_convert.command_rows import param_types
 from script_convert.constants import papyrus_quoted, safe_property_name
-from script_convert.message_format import joined, value_specs
+from script_convert.message_format import as_text, joined, value_specs
 from script_convert.emit import expr as E
 from script_convert.record_names import active_plugins
 from script_convert.symbols import needs_actor, type_of_expr
@@ -173,7 +173,7 @@ def _unary(conv, node: N.Unary, extends: str, want: str):
             return _raw(node, f'{text(conv, node.operand, extends, got)}.GetName()', 'String')
         if got == 'String':
             return _raw(node, text(conv, node.operand, extends, 'String'), 'String')
-        return _raw(node, f'({text(conv, node.operand, extends, "")} as String)', 'String')
+        return _raw(node, as_text(text(conv, node.operand, extends, ""), got), 'String')
     inner = 'Bool' if node.op == '!' else want
     return dataclasses.replace(node, operand=_lower(conv, node.operand, extends, inner))
 
@@ -467,10 +467,23 @@ def format_values(args, after: int) -> int:
 
 def format_text(conv, args, extends: str) -> str:
     """sv_Construct's printf: the format's text, its specifiers filled from the arguments after it."""
-    if not args or not (isinstance(args[0], N.Literal) and args[0].is_string):
-        return text(conv, args[0], extends, 'String') if args else '""'
+    if not args:
+        return '""'
+    if not (isinstance(args[0], N.Literal) and args[0].is_string):
+        return text(conv, args[0], extends, 'String')
     fmt = args[0].text[1:-1]
-    return joined(fmt, [text(conv, value, extends, 'String') for value in args[1:1 + len(value_specs(fmt))]])
+    return joined(fmt, [(text(conv, value, extends, 'String'), type_of_expr(value, conv.type_of))
+                        for value in args[1:1 + len(value_specs(fmt))]])
+
+
+def shown_text(conv, args, extends: str) -> str:
+    """`format_text` for a message on screen: F3NV.dll fills a format only the running script knows.
+    See: docs/fork/nvse_script_language.md#message-text
+    """
+    if not args or isinstance(args[0], N.Literal) and args[0].is_string:
+        return format_text(conv, args, extends)
+    values = [f'({text(conv, value, extends, "String")} as String)' for value in args[1:5]]
+    return f'F3NV_Extender.FormatText({", ".join([text(conv, args[0], extends, "String"), str(len(values)), *values])})'
 
 
 # ---------------------------------------------------------------------------

@@ -16,10 +16,11 @@ IMPOSTER = 8
 
 
 @functools.cache
-def imposters() -> dict:
-    """{FNV reference: frozenset of the FNV regions showing it as an imposter} (RDAT type IMPOSTER's RDID list)."""
+def imposters(skip: int = 0) -> dict:
+    """{FNV reference: frozenset of the FNV regions showing it as an imposter} (RDAT type IMPOSTER's RDID list);
+    `skip` 1: as the newest master has it."""
     out = collections.defaultdict(set)
-    for rec, _ in source_walk(b'REGN'):
+    for rec, _ in source_walk(b'REGN', skip=skip):
         kind = None
         for tag, data in subrecords(rec.body):
             kind = struct.unpack_from('<I', data)[0] if tag == b'RDAT' else kind
