@@ -363,6 +363,11 @@ def test_a_form_two_scripts_type_apart_is_passed_through_form():
     assert _udf4.passed(text, forms) == ['(NightISFX as Form) as ObjectReference', 'Goo as Actor']
 
 
+def test_a_recipe_category_is_typed_as_the_keyword_it_becomes():
+    """The import writes FNV's RCCT as a KYWD (JSawyer Ultimate's null category)."""
+    assert record_type_to_papyrus('RCCT') == 'Keyword'
+
+
 def test_dlc_installed_asks_for_the_plugin(converter):
     """IsDLCInstalled "Tribal Pack" asks whether TribalPack.esm is loaded."""
     out = _lines(converter, 'if (Once && IsDLCInstalled "Tribal Pack" != 1)\nendif', 'Quest')

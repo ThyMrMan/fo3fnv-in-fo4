@@ -380,7 +380,7 @@ _RECORD_TYPE_PAPYRUS = {
     'CELL': 'Cell', 'WRLD': 'WorldSpace', 'PACK': 'Package',
     'SOUN': 'Sound', 'SNDR': 'Sound', 'DIAL': 'Topic', 'RACE': 'Race',
     'MESG': 'Message', 'MSTT': 'Static',
-    'FLST': 'FormList', 'KYWD': 'Keyword', 'LVLI': 'LeveledItem',
+    'FLST': 'FormList', 'KYWD': 'Keyword', 'RCCT': 'Keyword', 'LVLI': 'LeveledItem',
     'LVLN': 'LeveledActor', 'LVSP': 'LeveledSpell',
     'WEAP': 'Weapon', 'ARMO': 'Armor', 'BOOK': 'Book',
     'ALCH': 'Potion', 'INGR': 'Ingredient', 'LIGH': 'Light',
