@@ -10,10 +10,10 @@ See: docs/fork/nvse_script_language.md#arrays
 from __future__ import annotations
 
 import dataclasses
-import re
 
 from script_convert.command_rows import param_types
 from script_convert.constants import papyrus_quoted, safe_property_name
+from script_convert.message_format import joined, value_specs
 from script_convert.emit import expr as E
 from script_convert.record_names import active_plugins
 from script_convert.symbols import needs_actor, type_of_expr
@@ -33,7 +33,7 @@ _ARITH = frozenset({'+', '-', '*', '/', '%'})
 #: xNVSE's integer operators -> F4SE's Math native.
 _BITWISE = {'|': 'LogicalOr', '&': 'LogicalAnd', '<<': 'LeftShift', '>>': 'RightShift'}
 #: Unary operators only xNVSE has.
-_NVSE_UNARY = frozenset({'*', '&', '#', '$'})
+_NVSE_UNARY = frozenset({'*', '&', '#', '$', '~'})
 #: Array commands that return an array.
 _ARRAY_MAKERS = frozenset({
     'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
@@ -67,8 +67,6 @@ _EXTRA_NVSE = frozenset({'ar_exists', 'ar_next', 'ar_prev', 'ar_resize', 'dispat
 _ARRAY_CONSTANTS = {'ar_null': ('None', ARRAY_TYPE), 'ar_badnumericindex': (BAD_NUMERIC_INDEX, 'Float'),
                     'ar_badstringindex': ('""', 'String'),
                     'getteammates': ('TES4Polyfill.TeammateArray()', ARRAY_TYPE)}
-#: A printf specifier in an sv_Construct format string.
-_FORMAT_SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d*)?[a-zA-Z])')
 
 
 # ---------------------------------------------------------------------------
@@ -125,9 +123,9 @@ def lower(conv, node, extends: str, want: str = ''):
     return _lower(conv, node, extends, want)
 
 
-def _raw(node, text: str) -> N.Raw:
-    """`text` as a Raw node standing where `node` stood."""
-    return N.Raw(text, line=node.line)
+def _raw(node, text: str, ptype: str = '') -> N.Raw:
+    """`text`, a `ptype`, as a Raw node standing where `node` stood."""
+    return N.Raw(text, line=node.line, ptype=ptype if ptype != 'Var' else '')
 
 
 def _cast(text: str, want: str) -> str:
@@ -143,7 +141,7 @@ def _lower(conv, node, extends: str, want: str):
     """`lower` without the fast path."""
     if isinstance(node, N.Index):
         return _raw(node, _cast(f'{ARRAY}.Get({array_text(conv, node.target, extends)}, '
-                                f'{value_text(conv, node.index, extends)})', want))
+                                f'{value_text(conv, node.index, extends)})', want), want)
     if isinstance(node, N.Unary):
         return _unary(conv, node, extends, want)
     if isinstance(node, N.BinOp):
@@ -151,27 +149,29 @@ def _lower(conv, node, extends: str, want: str):
     if isinstance(node, N.Member) and not is_array(conv, node):
         return dataclasses.replace(node, owner=_lower(conv, node.owner, extends, _receiver_type(node.name)))
     if _name(node) in _ARRAY_CONSTANTS:
-        return _raw(node, _ARRAY_CONSTANTS[_name(node)][0])
+        return _raw(node, *_ARRAY_CONSTANTS[_name(node)])
     if isinstance(node, N.Call):
         return _call(conv, node, extends, want)
     return node
 
 
 def _unary(conv, node: N.Unary, extends: str, want: str):
-    """`*` unbox, `&` box, `#` to number, `$` to string/name; `!` and the rest keep their operator."""
+    """`*` unbox, `&` box, `#` to number, `$` to string/name, `~` every bit turned; the rest keep their operator."""
+    if node.op == '~':
+        return _raw(node, f'Math.LogicalNot({text(conv, node.operand, extends, "Int")})', 'Int')
     if node.op == '*':
-        return _raw(node, _cast(f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want))
+        return _raw(node, _cast(f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want), want)
     if node.op == '&':
-        return _raw(node, f'{ARRAY}.Box({value_text(conv, node.operand, extends)})')
+        return _raw(node, f'{ARRAY}.Box({value_text(conv, node.operand, extends)})', ARRAY_TYPE)
     if node.op == '#':
-        return _raw(node, f'({text(conv, node.operand, extends, "String")} as Float)')
+        return _raw(node, f'({text(conv, node.operand, extends, "String")} as Float)', 'Float')
     if node.op == '$':
         got = type_of_expr(node.operand, conv.type_of)
         if got and got.lower() not in {'int', 'float', 'bool', 'string', 'var', 'var[]'}:
-            return _raw(node, f'{text(conv, node.operand, extends, got)}.GetName()')
+            return _raw(node, f'{text(conv, node.operand, extends, got)}.GetName()', 'String')
         if got == 'String':
-            return _raw(node, text(conv, node.operand, extends, 'String'))
-        return _raw(node, f'({text(conv, node.operand, extends, "")} as String)')
+            return _raw(node, text(conv, node.operand, extends, 'String'), 'String')
+        return _raw(node, f'({text(conv, node.operand, extends, "")} as String)', 'String')
     inner = 'Bool' if node.op == '!' else want
     return dataclasses.replace(node, operand=_lower(conv, node.operand, extends, inner))
 
@@ -180,10 +180,10 @@ def _binop(conv, node: N.BinOp, extends: str, want: str):
     """Each side lowered for its operator: compared against the other side's type, Float in arithmetic."""
     if node.op == '^':
         return _raw(node, f'Math.Pow({text(conv, node.left, extends, "Float")}, '
-                          f'{text(conv, node.right, extends, "Float")})')
+                          f'{text(conv, node.right, extends, "Float")})', 'Float')
     if node.op in _BITWISE:
         return _raw(node, f'Math.{_BITWISE[node.op]}({text(conv, node.left, extends, "Int")}, '
-                          f'{text(conv, node.right, extends, "Int")})')
+                          f'{text(conv, node.right, extends, "Int")})', 'Int')
     if node.op in _COMPARE:
         left, right = _side_type(conv, node.right), _side_type(conv, node.left)
     elif node.op in _ARITH:
@@ -222,9 +222,11 @@ def _call(conv, node: N.Call, extends: str, want: str):
         return node
     if (low in _ARRAY_CALLS or low in _POLY_ARRAY_CALLS or low in _EXTRA_NVSE
             or low in _ARRAY_MAKERS or low == 'sv_construct'):
-        return _raw(node, _array_call(conv, node, extends, want))
+        return _raw(node, _array_call(conv, node, extends, want), _array_type(low))
     receiver = _lower(conv, node.receiver, extends, _receiver_type(low)) if node.receiver is not None else None
     types = param_types(low)
+    if low == 'call' and node.args and conv.xref:
+        types = dict(enumerate(conv.xref.user_functions.takes.get(E.emit_source(node.args[0]).lower(), ()), 1))
     args = tuple(_lower(conv, a, extends, types.get(i, 'Form')) for i, a in enumerate(node.args))
     return dataclasses.replace(node, receiver=receiver, args=args)
 
@@ -342,6 +344,14 @@ def _extra_array_call(conv, node: N.Call, extends: str, want: str) -> 'str | Non
     return None
 
 
+def _array_type(low: str) -> str:
+    """The Papyrus type array command `low` answers with, '' where it depends on the array."""
+    found = _ARRAY_CALLS.get(low) or _POLY_ARRAY_CALLS.get(low)
+    if found:
+        return found[1]
+    return 'String' if low == 'sv_construct' else ARRAY_TYPE if low in _ARRAY_MAKERS else ''
+
+
 def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
     """Papyrus for one array command, DispatchEvent, INI/directory scan, or sv_Construct."""
     low = _name(node)
@@ -372,6 +382,8 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
                 else value_text(conv, a, extends) for i, a in enumerate(node.args)]
         call = f'TES4Polyfill.{func}({", ".join(args)})'
         return call if rtype else _cast(call, want or 'Float')
+    if low == 'ar_erase' and len(node.args) == 1:
+        return f'{ARRAY}.Clear({array_text(conv, node.args[0], extends)})'
     func, rtype, arrays = _ARRAY_CALLS[low]
     args = [array_text(conv, a, extends) if i in arrays else value_text(conv, a, extends)
             for i, a in enumerate(node.args)]
@@ -386,6 +398,18 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
 def text(conv, node, extends: str, want: str = '') -> str:
     """Papyrus for `node` lowered for a `want` position."""
     return E.emit(conv, lower(conv, node, extends, want), extends)
+
+
+def typed_text(conv, node, extends: str, want: str) -> str:
+    """Papyrus for `node` as a `want`: an array, a number or text cast to it, or a form, where a bare 0 is none."""
+    if want == ARRAY_TYPE:
+        return array_text(conv, node, extends)
+    if want == 'Form' and isinstance(node, N.Literal) and not node.is_string:
+        return 'None'
+    got = type_of_expr(node, conv.type_of)
+    value = text(conv, node, extends, want)
+    plain = want in ('Int', 'Float', 'Bool', 'String') and got not in ('', want) and not uses_nvse(conv, node)
+    return conv._cast(value, want) if plain else value
 
 
 def as_form_list(conv, node, papyrus: str) -> str:
@@ -411,28 +435,18 @@ def array_text(conv, node, extends: str) -> str:
 
 
 def format_values(args, after: int) -> int:
-    """How many of `args` a format string at args[0] takes as its values, `after` more arguments being needed."""
+    """How many of `args` the format at args[0] takes, `after` more being needed."""
     if not (args and isinstance(args[0], N.Literal) and args[0].is_string):
         return 0
-    wanted = sum(m.group(0) != '%%' for m in _FORMAT_SPEC.finditer(args[0].text))
-    return max(0, min(wanted, len(args) - 1 - after))
+    return max(0, min(len(value_specs(args[0].text)), len(args) - 1 - after))
 
 
 def format_text(conv, args, extends: str) -> str:
-    """sv_Construct's printf: the format's text with each specifier replaced by its argument as a String,
-    and `%%` by one percent sign."""
+    """sv_Construct's printf: the format's text, its specifiers filled from the arguments after it."""
     if not args or not (isinstance(args[0], N.Literal) and args[0].is_string):
         return text(conv, args[0], extends, 'String') if args else '""'
-    fmt, values = args[0].text[1:-1], list(args[1:])
-    pieces, last = [], 0
-    for m in _FORMAT_SPEC.finditer(fmt):
-        if m.group(0) == '%%' or not values:
-            continue
-        pieces += [papyrus_quoted(fmt[last:m.start()].replace('%%', '%'))] if m.start() > last else []
-        pieces.append(f'({text(conv, values.pop(0), extends, "String")} as String)')
-        last = m.end()
-    pieces += [papyrus_quoted(fmt[last:].replace('%%', '%'))] if last < len(fmt) or not pieces else []
-    return ' + '.join(pieces)
+    fmt = args[0].text[1:-1]
+    return joined(fmt, [text(conv, value, extends, 'String') for value in args[1:1 + len(value_specs(fmt))]])
 
 
 # ---------------------------------------------------------------------------

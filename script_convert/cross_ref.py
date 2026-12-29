@@ -12,6 +12,7 @@ from script_convert.constants import (
 )
 from script_convert.target import variable_type
 from script_convert.symbols import command_return_type
+from script_convert.udf_fallout4 import parameter_types
 from script_convert.command_rows import (
     ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
 )
@@ -407,10 +408,18 @@ def _model_is_held(model: str) -> bool:
 @dataclasses.dataclass
 class UserFunctions:
     """xNVSE functions that set a result, by script EditorID (lower): `sources`, the Papyrus types found so far
-    (`results`, udf_fallout4.result_type), and those being converted to find theirs, outermost first (`pending`)."""
+    (`results`, udf_fallout4.result_type), and those being converted to find theirs, outermost first (`pending`).
+    `takes` is the parameter types of every function."""
     sources: dict = dataclasses.field(default_factory=dict)
     results: dict = dataclasses.field(default_factory=dict)
     pending: list = dataclasses.field(default_factory=list)
+    takes: dict = dataclasses.field(default_factory=dict)
+
+    def add(self, name: str, text: str) -> None:
+        """Note function `name` (lower), whose script is `text`."""
+        self.takes[name] = parameter_types(text)
+        if 'setfunctionvalue' in text.lower():
+            self.sources[name] = text
 
 
 class CrossRefGraph:
@@ -1016,8 +1025,9 @@ class CrossRefGraph:
             if os.path.isfile(p):
                 records.extend(parse_export_file(p))
         sources, self.script_ref_vars, self.script_all_vars, self.script_actor_vars = _script_declarations(records)
-        self.user_functions.sources = {name: text for name, text in sources.items()
-                                       if 'setfunctionvalue' in text.lower() and is_function_script(text)}
+        for name, text in sources.items():
+            if is_function_script(text):
+                self.user_functions.add(name, text)
         if not self.script_ref_vars:
             return
         usage: dict[tuple[str, str], set[str]] = {}

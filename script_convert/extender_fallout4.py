@@ -9,6 +9,7 @@ See: docs/fork/nvse_script_language.md
 import re
 
 from script_convert.constants import papyrus_quoted, safe_property_name
+from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference
@@ -224,6 +225,16 @@ def is_ref_in_list(ctx, call):
     return f'TES4Polyfill.IsRefInList({flst}, {target})'
 
 
+def _stored(ctx, call, func: str) -> str:
+    """The value an AuxVar or RefMap setter is given: a test's answer as a number, a form's 0 as None.
+    See: docs/fork/nvse_script_language.md#value-types
+    """
+    value = call.arg(1)
+    if func.endswith('SetRef'):
+        return 'None' if value.split(';')[0].strip() == '0' else value
+    return ctx._cast(value, 'Float') if func.endswith('SetFlt') and is_bool_valued(ctx, call.args[1]) else value
+
+
 def aux_var_call(ctx, call):
     """JIP LN `AuxiliaryVariable*` / `AuxVar*` on Fallout 4: F3NV_Extender.AuxVar* (co-saved in F3NV.dll)."""
     func, val_args, dflt_idx = _AUXVAR_SPECS[call.name]
@@ -241,7 +252,7 @@ def aux_var_call(ctx, call):
     idx_pos = 1 + val_args
     idx_arg = ctx._cast(call.arg(idx_pos), 'Int') if len(call) > idx_pos else dflt_idx
     owner = _subject_form(ctx, call, idx_pos + 1)
-    mid = [call.arg(0)] + ([call.arg(1)] if val_args else []) + [idx_arg, plugin]
+    mid = [call.arg(0)] + ([_stored(ctx, call, func)] if val_args else []) + [idx_arg, plugin]
     return f'F3NV_Extender.{func}({owner}, {", ".join(mid)})'
 
 
@@ -251,7 +262,7 @@ def ref_map_call(ctx, call):
     if not is_fallout4() or len(call) < 1 + val_args:
         return None
     plugin = _plugin_literal()
-    args = [call.arg(0)] + ([call.arg(1)] if val_args else [])
+    args = [call.arg(0)] + ([_stored(ctx, call, func)] if val_args else [])
     if has_form:
         args.append(_subject_form(ctx, call, 1 + val_args))
     args.append(plugin)
@@ -275,7 +286,7 @@ def numeric_gmst(ctx, call):
         return None
     raw = call.source(0).strip().strip('"')
     fn = 'GetGameSettingInt' if raw[:1].lower() == 'i' else 'GetGameSettingFloat'
-    return f'Game.{fn}({call.arg(0) if raw.lower() in ctx.sc.var_types else papyrus_quoted(raw)})'
+    return f'Game.{fn}({ctx.text_arg(0, call.extends)})'
 
 
 def form_valid(ctx, call):
@@ -287,7 +298,7 @@ def form_valid(ctx, call):
 
 #: The base record's native each FNV reading command is on Fallout 4.
 _FORM_READS = {'getname': 'GetName', 'lngetname': 'GetName', 'getweight': 'GetWeight', 'getvaluealt': 'GetGoldValue',
-               'getitemvalue': 'GetGoldValue'}
+               'getitemvalue': 'GetGoldValue', 'getcalculateditemvalue': 'GetGoldValue'}
 
 
 def _form_read(ctx, call) -> str:
@@ -483,6 +494,16 @@ def form_flag_call(ctx, call):
     if has_val:
         return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 1)}, {op}, {ctx._cast(call.arg(0), "Int")})' if len(call) else None
     return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 0)}, {op}, 0)'
+
+
+def sv_slice(ctx, call):
+    """xNVSE's `s[a:b]` on Fallout 4, and `s` once `s[a:b] = t` set it: both ends count, below 0 from the end.
+    See: docs/fork/nvse_script_language.md#slices
+    """
+    ends = f'{ctx._cast(call.arg(1), "Int")}, {ctx._cast(call.arg(2), "Int")}'
+    if call.name == 'sv_slice':
+        return f'TES4Polyfill.StrSlice({call.arg(0)}, {ends})'
+    return f'TES4Polyfill.StrSetSlice({call.arg(0)}, {ends}, {call.arg(3)})'
 
 
 def sv_ext_call(ctx, call):
@@ -692,7 +713,7 @@ EXTENDER_HANDLERS = {
     'getweight': form_name_or_weight,
     'setweight': form_name_or_weight,
     'getvaluealt': form_name_or_weight,
-    'getitemvalue': form_name_or_weight,
+    'getitemvalue': form_name_or_weight, 'getcalculateditemvalue': form_name_or_weight,
     'haskeyword': jip_keyword,
     'assignkeyword': jip_keyword,
     'messageexalt': message_ex_alt,
@@ -737,6 +758,7 @@ EXTENDER_HANDLERS = {
     **dict.fromkeys(_WEAP_FORM_OPS, weapon_trait_call),
     **dict.fromkeys(_ARMOR_INT_OPS, armor_trait_call),
     **dict.fromkeys(_FORM_FLAG_OPS, form_flag_call),
+    'sv_slice': sv_slice, 'sv_setslice': sv_slice,
     **dict.fromkeys(('sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexmatch', 'sv_regexsearch',
                      'sv_regexreplace', 'tonumber', 'sv_tonumeric'), sv_ext_call),
     **dict.fromkeys(('sv_find', 'sv_count', 'sv_replace', 'sv_insert', 'sv_substring', 'sv_compare', 'sv_set'), sv_call),

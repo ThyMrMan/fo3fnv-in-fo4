@@ -48,6 +48,7 @@ defaults to the inert `0` (`None` or `""` where the caller needs that type).
 
 import re
 
+from script_convert.call_types import helper_type
 from script_convert.constants import (
     PAPYRUS_BOOL_FUNCTIONS, is_generated_script_type, safe_property_name
 )
@@ -57,6 +58,7 @@ from script_convert.command_rows import (
 
 from script_convert.resolve_name import record_formid
 from script_convert.source import lexer as L
+from script_convert.symbols import type_of_expr
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.command_rows_fallout4 import FALLOUT4_ROWS
 
@@ -130,16 +132,16 @@ class _Args(dict):
     arguments it ignores.
     """
 
-    def __init__(self, conv, row, args_str, extends):
+    def __init__(self, conv, row, name, extends):
         dict.__init__(self)
-        self._c, self._r, self._a, self._e = conv, row, args_str, extends
+        self._c, self._r, self._name, self._e = conv, row, name, extends
 
     def __missing__(self, key):
         """Render one `{...}` placeholder; see the module docstring for each."""
         if key in _CONVERTER_VALUES:
             return _CONVERTER_VALUES[key](self._c, self._e)
         if key == 'fmt':
-            return self._c._format_string_call(self._a, self._e)
+            return self._c._format_string_call(self._e)
         if key.startswith('?'):
             return self._arm(int(key[1]), key[2:])
         n = int(key[1:])
@@ -163,13 +165,15 @@ class _Args(dict):
         return property_of(self._c, self._c.arg_src(n, default))
 
     def _expr(self, n: int, default: str) -> str:
-        """Argument n converted to Papyrus."""
-        return self._c.arg_expr(n, self._e, default)
+        """Argument n converted to Papyrus, as its parameter's type."""
+        return self._c.typed_arg(self._name, n, self._e, default)
 
     def _float_as_int(self, n: int, default: str) -> str:
         """Argument n, cast to Int only when it reads as a Float."""
-        arg = self._expr(n, default)
-        return self._c._cast(arg, 'Int') if self._c.type_of(arg) == 'Float' else arg
+        arg, nodes = self._expr(n, default), self._c._arg_nodes
+        kinds = [self._c.type_of(arg), helper_type(arg)]
+        kinds += [type_of_expr(nodes[n], self._c.type_of)] if n < len(nodes) else []
+        return self._c._cast(arg, 'Int') if 'Float' in kinds else arg
 
     def _int(self, n: int, default: str) -> str:
         """Argument n cast to Int."""
@@ -224,7 +228,7 @@ def emit_row(conv, row, ref_name, func_name, args_str, extends):
         name = conv.arg_src(n)
         if name:
             _register(conv.sc.property_refs, property_of(conv, name), ptype)
-    args = _Args(conv, row, args_str, extends)
+    args = _Args(conv, row, func_name, extends)
     if '{ref}' in row.emit:
         args['ref'] = _ref(conv, row, ref_name, extends)
     return row.emit.format_map(args)

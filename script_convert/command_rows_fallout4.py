@@ -245,6 +245,7 @@ _EXTENDER = {
     'dcosh': Cmd('F3NV_Extender.MathOp(6, {f0}, 0.0)', max_args=1),
     'dtanh': Cmd('F3NV_Extender.MathOp(7, {f0}, 0.0)', max_args=1),
     'log10': Cmd('F3NV_Extender.MathOp(8, {f0}, 0.0)', max_args=1),
+    'ispcoverencumbered': Cmd('Game.GetPlayer().IsOverEncumbered()', flags='bare_bool cmp_bool'),
     'getrandominrange': Cmd('Utility.RandomInt({i0}, {i1})', max_args=2),
     'logicaland': Cmd('Math.LogicalAnd({i0}, {i1})', max_args=2),
     'logicalor': Cmd('Math.LogicalOr({i0}, {i1})', max_args=2),

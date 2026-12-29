@@ -28,14 +28,17 @@ from script_convert.emit.commands import (
 )
 from script_convert import resolve_name as _resolve
 from script_convert import symbols as _symbols
+from script_convert import command_rows_fallout4 as _fo4_rows
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.source import lexer as L, nodes as N
-from script_convert.source.parser import LAMBDA_PREFIX
+from script_convert.source.lambda_scope import is_lambda
 
 # Papyrus binds `as` tighter than the arithmetic operators, so a cast applied
 # to one operand does not type the whole expression.  These are the operators
 # whose result needs parenthesising before a cast can apply to it.
 _ARITH = frozenset({'+', '-', '*', '/', '%'})
+#: The comparisons Papyrus refuses a Bool on either side of.
+_ORDERINGS = frozenset({'<', '>', '<=', '>='})
 
 #: Papyrus types whose values compare against `None`, not `0`.  TES4 spelled a
 #: null reference `0`, so `if ref == 0` has to become `if ref == None` -- and
@@ -152,23 +155,22 @@ def _is_zero(node: N.Expr) -> bool:
         and node.text.strip() in ('0', '0.0')
 
 
-def _is_bool_valued(conv, node: N.Expr) -> bool:
-    """Is this already a Papyrus Bool, so `== 1` is redundant?
+def is_bool_valued(conv, node: N.Expr) -> bool:
+    """Is this already a Papyrus Bool, so `== 1` is redundant and arithmetic needs a cast?
 
-    TES4 comparisons yield 0/1 and the idiom `if (a == b) == 1` is common; so
-    is `if IsDead == 1` on a function Papyrus declares as returning Bool.
-    Emitting either literally gives `Bool == Int`, which does not compile.
-
-    `COMPARISON_COMMANDS` answers for a command that CONVERTS into a
-    comparison (`GetInCell X` is one Call node emitting `GetParentCell() == X`)
-    Every arm reads the NODE and the row tables, never emitted output: the
-    command's own name is what the tables are keyed by, and what its row
-    renders is known at import.
+    A comparison, a `!`, or a command whose row gives a Bool or a comparison (`GetInCell X` emits
+    `GetParentCell() == X`). Read from the node and the row tables, never from emitted output.
     """
     if isinstance(node, N.BinOp):
         return node.op in L.BOOL_OPS
+    if isinstance(node, N.Unary):
+        return node.op == '!'
     name_low = node.name.lower() if isinstance(
         node, (N.Call, N.Ident, N.Member)) else ''
+    if name_low == 'eval' and getattr(node, 'args', ()):
+        return is_bool_valued(conv, _as_call(node.args))
+    if is_fallout4() and name_low in _fo4_rows.BOOL_VALUED:
+        return True
     if name_low and conv.returns_number(name_low):
         return False
     if name_low in COMPARISON_COMMANDS:
@@ -245,7 +247,7 @@ def emit(conv, node: N.Expr, extends: str) -> str:
         return _binop(conv, node, extends)
 
     if isinstance(node, N.Raw):
-        return conv.note('xNVSE lambda - not converted', 'None') if node.text.startswith(LAMBDA_PREFIX) else node.text
+        return conv.note('xNVSE lambda - not converted', 'None') if is_lambda(node) else node.text
 
     return ''
 
@@ -488,7 +490,8 @@ def _bool_literal_cmp(conv, left, right, op: str, extends: str,
         del conv._line_comments[mark:]
         return inert
     if (not isinstance(right, N.Literal) or right.text.strip() not in ('0', '1')
-            or not _is_bool_valued(conv, left)):
+            or not is_bool_valued(conv, left)):
+        inner = _test_as_int(conv, left, inner) if op in _ORDERINGS else inner
         return f'{inner} {op} {emit(conv, right, extends)}'
     if (op == '==') == (right.text.strip() == '1'):
         return inner
@@ -562,14 +565,18 @@ def _plain_binop(conv, left, right, op: str, node: N.BinOp, extends: str) -> str
     rhs = _as_number(conv, right, _operand(conv, right, node, extends, right=True), op)
     if op in _ARITH and not (op == '+' and 'String' in (_symbols.type_of_expr(left, conv.type_of),
                                                         _symbols.type_of_expr(right, conv.type_of))):
-        if _is_bool_valued(conv, left):
-            lhs = f'({lhs} as Int)'
-        if _is_bool_valued(conv, right):
-            rhs = f'({rhs} as Int)'
+        lhs, rhs = _test_as_int(conv, left, lhs), _test_as_int(conv, right, rhs)
+    if op in _ORDERINGS:
+        lhs, rhs = _test_as_int(conv, left, lhs), _test_as_int(conv, right, rhs)
     if op == '%':
         lhs, rhs = (f'({text} as Int)' if _symbols.type_of_expr(side, conv.type_of) == 'Float' else text
                     for side, text in ((left, lhs), (right, rhs)))
     return f'{lhs} {op} {rhs}'
+
+
+def _test_as_int(conv, side: N.Expr, text: str) -> str:
+    """`text`, as a number when `side` gives a Bool."""
+    return f'({conv._cast(text, "Int")})' if is_bool_valued(conv, side) else text
 
 
 def _as_number(conv, side: N.Expr, text: str, op: str) -> str:
@@ -660,23 +667,26 @@ _NON_ASSOCIATIVE = frozenset({'-', '/', '%'})
 
 def _operand(conv, child: N.Expr, parent: N.BinOp, extends: str,
              *, right: bool = False) -> str:
-    """Emit `child`, parenthesised only when re-reading would regroup it.
-
-    The tree already encodes precedence, so parens here exist purely so the
-    flat text parses back to the same shape.  A LEFT child of an equal-ranked
-    operator never needs them (`a - b - c` is already left-associative);
-    wrapping it turned `(1.5 - GrowTimer) - 13/6` into
-    `1.5 - (GrowTimer - 13)/6`, which is a different number.
-    """
+    """`child` emitted; a left one of equal rank needs no brackets (`a - b - c`)."""
     text = emit(conv, child, extends)
+    return grouped(child, text, parent.op) if right or _rank(getattr(child, 'op', '')) < _rank(parent.op) else text
+
+
+def grouped(child: N.Expr, text: str, op: str) -> str:
+    """`text`, emitted from `child`, bracketed where it would read otherwise to the right of operator `op`."""
     if not isinstance(child, N.BinOp) or text.startswith(';'):
         return text
-    if _rank(child.op) < _rank(parent.op):
-        return f'({text})'
-    if right and _rank(child.op) == _rank(parent.op) \
-            and parent.op in _NON_ASSOCIATIVE:
-        return f'({text})'
-    return text
+    lower = _rank(child.op) < _rank(op) or _rank(child.op) == _rank(op) and op in _NON_ASSOCIATIVE
+    return f'({text})' if lower else text
+
+
+def compound(conv, target: str, op: str, child: N.Expr, text: str) -> str:
+    """`target op text`, as `target op= child` means it: `text`, emitted from `child`, in brackets where it needs them,
+    and a test made a number, but for one added to a String."""
+    text = grouped(child, text, op)
+    if is_bool_valued(conv, child) and not (op == '+' and conv.type_of(target) == 'String'):
+        text = f'({conv._cast(text, "Int")})'
+    return f'{target} {op} {text}'
 
 
 def _rank(op: str) -> int:

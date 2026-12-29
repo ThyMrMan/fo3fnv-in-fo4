@@ -7,8 +7,8 @@ from script_convert.emit import script as _script
 from script_convert.source import nodes as _tes4_nodes
 from script_convert.blocks import BLOCK_FILTER_PARAM
 from script_convert.constants import (
-    COMBAT_APPROACH_QUEST, FALL_DAMAGE_SPELL, KNOWN_GLOBALS, LAST_ACTIVATOR_VAR, LOOSE_OPS, UDF_RESULT_VAR, PAPYRUS_BOOL_FUNCTIONS, PLACED_REF_SIGS,
-    PLAYER_ALIAS_EXTENDS, RETURN_TYPES, SELF_NAMES, _REF_TYPES,
+    CASTABLE, COMBAT_APPROACH_QUEST, FALL_DAMAGE_SPELL, KNOWN_GLOBALS, LAST_ACTIVATOR_VAR, LOOSE_OPS, UDF_RESULT_VAR, PAPYRUS_BOOL_FUNCTIONS, PLACED_REF_SIGS,
+    PLAYER_ALIAS_EXTENDS, SELF_NAMES, _REF_TYPES,
     _canonical_global, digit_stripped_formid, _record_type_to_base_papyrus,
     formid_property_name, papyrus_quoted, generated_script_stem, is_generated_script_type, is_player,
     safe_property_name,
@@ -20,7 +20,7 @@ from script_convert.command_rows import (
     ACTORBASE_ARG_FUNCTIONS, ACTOR_ONLY_FUNCTIONS, BARE_BOOL_FUNCTIONS,
     BARE_NO_EQUIV_COMMANDS, BOOL_VALUED_FUNCTIONS, BRANCH_ONLY_COMMANDS,
     COMPARISON_BOOL_FUNCTIONS, OBJREF_SHARED_FUNCTIONS, PAPYRUS_VALUE_TYPES,
-    VOID_FUNCTIONS, ZERO_ARG_REF_FUNCTIONS, void_assign
+    VOID_FUNCTIONS, ZERO_ARG_REF_FUNCTIONS, param_types, void_assign
 )
 from script_convert import command_rows_fallout4 as _fo4_rows
 from script_convert import quest_var_mirrors as _quest_vars, resolve_name as _resolve_name
@@ -39,6 +39,9 @@ from script_convert.source.parser import (
     Mode, parse, split_trailing_comment,
 )
 from script_convert import symbols as _symbols
+from script_convert.call_types import call_return_type
+from script_convert.message_format import joined, value_specs
+from script_convert.source.lexer import unwrap_parens
 
 
 # A whole name wrapped in Oblivion's optional quotes: `"MQ01Tate"`.  Anchored,
@@ -786,7 +789,9 @@ class ScriptConverter:
         if stmt.op:
             if self._is_global_target(target):
                 return f'{target}.SetValue({self._global_read(target)} {stmt.op} {value})'
-            return self._typed_assign(target, f'{target} {stmt.op} {value}', stmt.value, extends)
+            value = _expr.compound(self, target, stmt.op, stmt.value, value)
+            self._value_type = 'Int' if self._value_type == 'Bool' else self._value_type
+            return self._typed_assign(target, value, stmt.value, extends)
         say, delay = _split_say(self, stmt.value, extends)
         if say is not None:
             return self._emit_say_line(target, say, delay)
@@ -822,7 +827,7 @@ class ScriptConverter:
         """
         want = self.remote_type_of(target) or self.type_of(target)
         got = (self._value_type or self.remote_type_of(value)
-               or self.type_of(value) or _call_return_type(value))
+               or self.type_of(value) or call_return_type(value))
 
         # TES4 used a `ref` as a flag and wrote a plain INTEGER to it (`set
         # attackRef to 1` means "already handled").  Papyrus has no such
@@ -885,7 +890,7 @@ class ScriptConverter:
 
     def emit_return(self, stmt, extends: str) -> str:
         """TES4 `return` ends the block; a UDF carries its result out here."""
-        if self.sc.udf_returns:
+        if self.sc.hoisted_result if self.sc.in_hoisted else self.sc.udf_returns:
             return f'Return {UDF_RESULT_VAR}'
         return f'{self.sc.poll_return_prefix}Return' if self.sc.poll_return_prefix \
             else 'Return'
@@ -893,13 +898,13 @@ class ScriptConverter:
     def emit_set_function_value(self, stmt, extends: str) -> str:
         """OBSE `SetFunctionValue <expr>` -- set a user function's result and keep running.
 
-        Nothing in a hoisted lambda, whose result no caller reads.
+        Nothing in a hoisted lambda whose result no caller reads.
         See: docs/commentary/script_convert.md#set-function-value
         """
         if self.sc.in_hoisted:
-            return ';SetFunctionValue: nothing reads this handler\'s result'
+            return _lambdas.set_result(self, stmt, extends)
         value = _expr.emit(self, stmt.value, extends) if stmt.value else '0'
-        got = self.type_of(value) or _symbols.type_of_expr(stmt.value, self.type_of) or _call_return_type(value)
+        got = self.type_of(value) or _symbols.type_of_expr(stmt.value, self.type_of) or call_return_type(value)
         value = _udf4.set_result(self, value, got)
         return f'{UDF_RESULT_VAR} = {value}'
 
@@ -1596,6 +1601,17 @@ class ScriptConverter:
             return default
         return _expr.emit(self, nodes[n], extends)
 
+    def typed_arg(self, command: str, n: int, extends: str, default: str = '') -> str:
+        """`arg_expr`, cast to the type of `command`'s parameter `n` where Papyrus would not convert it by itself:
+        `IsInFaction` takes a Faction, while a user function's `ref` parameter is declared Form.
+        """
+        text = self.arg_expr(n, extends, default)
+        want = param_types(command.lower()).get(n)
+        if not want or n >= len(self._arg_nodes):
+            return text
+        got = self.type_of(text) or _symbols.type_of_expr(self._arg_nodes[n], self.type_of)
+        return self._cast(text, want) if got in CASTABLE.get(want, ()) else text
+
 
     # Actor values that TES4 stores on a 0-100 scale but TES5 defines as a small
     # ENUM (xEdit wbDefinitionsCommon.pas: wbAggressionEnum 0-3,
@@ -2185,119 +2201,38 @@ class ScriptConverter:
         return prop
 
 
-    # An OBSE format specifier: %z (string_var), %g/%.Nf (number), %c, %x, %%.
-    # The precision digits are optional on BOTH sides of the dot: authors write
-    # `%0.f` as often as `%.0f` (XPKnotboneFactionFixerSCRIPT) and the engine
-    # accepts it, so requiring a digit after the dot missed those and left the
-    # specifier printing literally.
-    _OBSE_FMT_RE = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d*)?[a-zA-Z])')
-
-    def _format_string_call(self, args_str: str, extends: str,
-                            indexes=None) -> str:
-        """Convert an OBSE printf-style call into Papyrus concatenation.
-
-        `printToConsole "attack button == %.0f" attackButton` and
-        `MessageBoxEX "…%z…%g", a, b` pass a format string followed by its
-        arguments.  Papyrus has no formatting, so each specifier is replaced by
-        `+ (arg as String) +`.  Previously the arguments were emitted straight
-        after the string with no separator, which is not parseable at all
-        ("unexpected name `attackButton`").
+    def _format_string_call(self, extends: str, indexes=None) -> str:
+        """A printf-style call's text: argument 0 with its specifiers filled from the arguments at `indexes`
+        (default: the rest), any left over joined on. A first argument that is no literal is the text itself.
+        See: docs/fork/nvse_script_language.md#message-text
         """
-        s = args_str.strip().lstrip(',').strip()
-        if not s.startswith('"'):
-            return self._quote_msg(s)
-        end = s.find('"', 1)
-        if end < 0:
-            return self._quote_msg(s)
-        fmt = s[1:end]
-        if indexes is None:
-            indexes = range(1, len(self._arg_nodes))
-        args = [self.arg_expr(i, extends) for i in indexes]
+        first = unwrap_parens(self.arg_src(0))
+        if not re.fullmatch('"[^"]*"', first):
+            return self.text_arg(0, extends)
+        args = [self.arg_expr(i, extends) for i in (range(1, len(self._arg_nodes)) if indexes is None else indexes)]
+        fmt = first[1:-1]
+        extra = [f'({arg} as String)' for arg in args[len(value_specs(fmt)):]]
+        return ' + '.join([joined(fmt, args)] + extra)
 
-        pieces: list[str] = []
-        last = 0
-        idx = 0
-        for m in self._OBSE_FMT_RE.finditer(fmt):
-            if m.group(0) == '%%':
-                continue
-            if idx >= len(args):
-                # No argument left to fill this specifier, so it is not one:
-                # `%` also appears as an ordinary character ("100% done", where
-                # the regex sees "% d").  Consuming it swallowed the following
-                # letter and split the sentence.  Leave the text untouched.
-                continue
-            lit = fmt[last:m.start()]
-            if lit:
-                pieces.append(f'"{lit}"')
-            pieces.append(f'({args[idx]} as String)')
-            idx += 1
-            last = m.end()
-        tail = fmt[last:]
-        if tail or not pieces:
-            pieces.append(f'"{tail}"')
-        # Any argument with no matching specifier still has to appear.
-        for extra in args[idx:]:
-            pieces.append(f'({extra} as String)')
-        return ' + '.join(pieces)
-
-    def _format_message_args(self, sources: list, extends: str) -> str:
-        """`_format_message` over already-separated arguments.
-
-        The string version re-splits its tail on commas and then on
-        whitespace, which tears a literal containing either (`"LEVEL
-        AUFSTEIGEN!"` became two arguments).  The parser separated them
-        already, so this only has to drop the surplus display-time literal
-        TES4's `Message` allows after the format arguments -- Papyrus's
-        Debug.Notification has no duration, and concatenating it would print
-        "Rank 3 Fireball10".
+    def message_text(self, extends: str) -> str:
+        """The text of a Message or MessageBox. One with no specifier takes no values: what follows it are button
+        labels or the seconds to show it for, which is also what a surplus trailing number is.
         """
-        fmt = sources[0][1:-1] if sources else ''
-        n_spec = len([m for m in self._OBSE_FMT_RE.finditer(fmt)
-                      if m.group(0) != '%%'])
-        keep = list(range(1, len(sources)))
-        while (len(keep) > n_spec and keep
-               and re.match(r'^-?\d+(?:\.\d+)?$', sources[keep[-1]])):
-            keep.pop()
-        return self._format_string_call(f'"{fmt}"', extends, keep)
-
-    def _format_message(self, s: str, extends: str) -> str:
-        """Format a vanilla Message/MessageBox call.
-
-        Same printf model as _format_string_call, with one TES4-only wrinkle:
-        `Message` takes an optional trailing DISPLAY TIME after the format
-        arguments (`message "Rank %.0f Fireball", SpellRank, 10` shows one
-        value for 10 seconds).  Papyrus's Debug.Notification has no duration,
-        and _format_string_call appends every unconsumed argument to the text —
-        which would print "Rank 3 Fireball10".  So surplus numeric literals
-        beyond the specifier count are dropped rather than concatenated.
-        """
-        end = s.find('"', 1)
-        fmt = s[1:end]
-        n_spec = len([m for m in self._OBSE_FMT_RE.finditer(fmt)
-                      if m.group(0) != '%%'])
-        keep = list(range(1, len(self._arg_nodes)))
         srcs = self.arg_srcs()
-        while (len(keep) > n_spec and keep
-               and re.match(r'^-?\d+(?:\.\d+)?$', srcs[keep[-1]])):
+        wanted = len(value_specs(srcs[0]))
+        keep = list(range(1, len(srcs))) if wanted else []
+        while len(keep) > wanted and re.match(r'^-?\d+(?:\.\d+)?$', srcs[keep[-1]]):
             keep.pop()
-        return self._format_string_call(s, extends, keep)
+        return self._format_string_call(extends, keep)
 
-    def _quote_msg(self, args_str: str) -> str:
-        """Quote a message argument if not already quoted.
-        For MessageBox with buttons (e.g. '"text" "Yes" "No"'), extract only the message."""
-        s = args_str.strip()
-        # `Message, "text"` / `MessageBox, "text"` — Oblivion tolerated a comma
-        # between the command and its first argument.  Left in place it is not
-        # recognised as the opening quote, so the whole thing (comma included)
-        # got re-quoted into `", "text""`, which does not parse.
-        s = s.lstrip(',').strip()
-        if s.startswith('"'):
-            # Find the end of the first quoted string
-            end = s.index('"', 1) if '"' in s[1:] else len(s)
-            first_str = s[:end + 1]
-            # If there are more quoted strings (button labels), strip them
-            return first_str
-        return f'"{s}"'
+    def text_arg(self, n: int, extends: str) -> str:
+        """Argument `n` as a Papyrus String: a literal, or a bare name nothing declares, quoted; else its value."""
+        src = self.arg_src(n)
+        if src.startswith('"') or re.fullmatch(r'\w+', src) and not self.type_of(src):
+            return papyrus_quoted(src.strip('"'))
+        value = self.arg_expr(n, extends)
+        known = self.type_of(value) == 'String' or value.startswith('"') or value.endswith(' as String)')
+        return value if known else f'({value} as String)'
 
 
 # ---------------------------------------------------------------------------
@@ -2414,46 +2349,6 @@ _MEMBER_COMMANDS = frozenset({
 })
 
 
-def _call_return_type(value: str) -> str:
-    """The Papyrus type a rendered call yields, when the table knows it.
-
-    Only the head NAME is consulted, so this reads the call's identity rather
-    than parsing its text: `GetLinkedRef()` is an ObjectReference wherever it
-    appears.  `RETURN_TYPES` is the one table that answers this; four separate
-    per-name sets asked it.
-    """
-    name = _outermost_call(value)
-    return RETURN_TYPES.get(name, 'Bool' if name in _fo4_rows.BOOL_CALLS else '') if name else ''
-
-
-def _outermost_call(value: str) -> str:
-    """The name of the call that PRODUCES this value, lowercased.
-
-    A chain is typed by its LAST link: `Game.GetPlayer().PlaceAtMe(x)` yields
-    whatever PlaceAtMe yields, not whatever GetPlayer does.  Splitting on the
-    first `(` read the head of the chain instead and typed the whole
-    expression Actor, so the ObjectReference PlaceAtMe returns kept its
-    downcast.  A zero-argument native written bare (`GetTargetActor` beside
-    `GetTargetActor()`) has no parentheses at all, and names itself.
-    """
-    text = value.strip()
-    depth, tail = 0, text
-    for i, ch in enumerate(text):
-        if ch == '(':
-            if depth == 0:
-                tail = text[:i]
-            depth += 1
-        elif ch == ')':
-            depth -= 1
-            # A call that CLOSES at the top level and is followed by `.name(`
-            # is not the producer -- the link after it is.
-            if depth == 0 and text[i + 1:i + 2] == '.':
-                rest = text[i + 2:]
-                head = rest.partition('(')[0]
-                if head:
-                    tail = head
-    return tail.rsplit('.', 1)[-1].strip().lower()
-
 def _needs_parens(text: str) -> bool:
     """Would a trailing `as T` bind to only PART of this expression?"""
     depth = 0
@@ -2464,7 +2359,7 @@ def _needs_parens(text: str) -> bool:
             depth -= 1
         elif not depth and any(text.startswith(op, i) for op in LOOSE_OPS):
             return True
-    return False
+    return text.startswith('!')
 
 
 #: A bare integer literal -- what TES4 wrote into a `ref` used as a flag.

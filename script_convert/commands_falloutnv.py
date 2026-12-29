@@ -545,6 +545,8 @@ def tag_skill(ctx, call):
     if not is_fallout4() or not len(call):
         return None
     raw = call.source(0).strip('"')
+    if not re.fullmatch(r'\w+', raw):
+        return ctx.note(call.written())
     prop = av_property(fallout4_av_name(raw) or raw)
     ctx.sc.property_refs[prop] = 'ActorValue'
     ctx.sc.property_refs[CHARACTER_PROPERTY] = CHARACTER_SCRIPT

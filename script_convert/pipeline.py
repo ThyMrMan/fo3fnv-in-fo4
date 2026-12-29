@@ -33,6 +33,7 @@ from script_convert.conversation_sequence import (
 )
 from core.plugin_masters import masters_from_export_header
 from script_convert.opening_hold import held_scripts
+from script_convert.call_types import helper_type
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.converter import ScriptConverter
 from script_convert.context_setup import (
@@ -668,7 +669,7 @@ def _reconcile_udf_args(args: tuple, want: list, types: dict) -> list:
     """Pad/trim `args` to `want`'s arity and insert any downcasts required by `want`."""
     sized = list(args[:len(want)]) + [_UDF_DEFAULTS.get(t, 'None') for t in want[len(args):]]
     types = {**_ENGINE_EVENT_FORMS, **types}
-    return [f'({a} as {t})' if _needs_cast(types.get(a.lower(), ''), t, a) else a
+    return [f'({a} as {t})' if _needs_cast(types.get(a.lower(), '') or helper_type(a), t, a) else a
             for a, t in zip(sized, want)]
 
 
@@ -716,8 +717,10 @@ def _fix_udf_call_arg_types(output_dir: str, sigs: dict, callers: dict) -> None:
 
 
 def _needs_cast(have: str, want: str, arg: str) -> bool:
-    """Papyrus converts freely UP, so only a DOWNCAST needs an explicit `as`."""
+    """Papyrus converts freely UP, so only a DOWNCAST needs an explicit `as`: a form's, or Float to Int."""
     have, want = have.lower(), want.lower()
+    if (have, want) == ('float', 'int'):
+        return True
     down = want not in UDF_WIDE_TYPES or (have, want) == ('form', 'objectreference')
     return have in UDF_WIDE_TYPES and down and ' as ' not in arg
 

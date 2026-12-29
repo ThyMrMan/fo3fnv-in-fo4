@@ -307,13 +307,13 @@ RETURN_TYPES = dict(
         'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
         'getflagslow', 'getflagshigh', 'getsourcemodindex', 'gettype', 'getrefcount',
         'getoptionalpatch', 'getnumitems', 'getpcdetectionstate',
-        'getitemvalue')]
+        'getitemvalue', 'getcalculateditemvalue')]
 
     #: String reads.
     + [(n, 'String') for n in (
         'getinistring', 'auxiliaryvariablegetstring', 'auxvargetstr',
         'refmaparraygetstring', 'refmapgetstr', 'getname', 'lngetname', 'getformdescription',
-        'getstringgamesetting', 'sv_substring', 'sv_tolower', 'tolower',
+        'getstringgamesetting', 'sv_substring', 'sv_slice', 'sv_setslice', 'sv_tolower', 'tolower',
         'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',
         'getinistringordefault', 'getinistringordefault_cached',
         'asciitochar', 'numtohex', 'numtohex_old', 'tostring', 'sv_trim',

@@ -241,7 +241,6 @@ def _add_script(ctx: dict, formid: str, edid: str, text: str) -> None:
         xref.edid_to_formid[edid.lower()] = formid
         xref.formid_to_edid[formid] = xref.script_formid_to_edid[formid] = edid
         xref.record_type[formid] = 'SCPT'
-        if 'setfunctionvalue' in text.lower():
-            xref.user_functions.sources[edid.lower()] = text
+        xref.user_functions.add(edid.lower(), text)
     ctx['scpt_work'].append({'FormID': formid, 'EditorID': edid, 'SCTX': text})
     ctx['stats']['scpt_total'] += 1

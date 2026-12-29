@@ -144,7 +144,7 @@ def test_a_fragment_starts_a_delayed_function(xref):
         'Var[] TES4_Args1 = new Var[2]', 'TES4_Args1[0] = akSpeakerRef', 'TES4_Args1[1] = n',
         'CallFunctionNoWait("TES4Lambda1", TES4_Args1)']
     at = helpers.index('Function TES4Lambda1(ObjectReference akSpeakerRef, Int n)')
-    assert helpers[at + 1:at + 4] == ['  Int k = 0', '  Utility.Wait(3.0000)', '  k = n']
+    assert helpers[at + 1:at + 4] == ['  Utility.Wait(3.0000)', '  Int k = 0', '  k = n']
     assert second == ['  CallFunctionNoWait("TES4Lambda2", new Var[0])']
     assert 'Function TES4Lambda2()' in helpers and helpers.count('EndFunction') == 2
 

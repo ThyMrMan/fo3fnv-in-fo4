@@ -2938,6 +2938,42 @@ Var[] Function TeammateArray() Global
 EndFunction
 
 ; fallout4: new
+String Function StrSlice(String asText, Int aiFrom, Int aiTo) Global
+  {xNVSE asText[aiFrom:aiTo]: both ends count, one below 0 is from the end; "" when they are not in the text.}
+  Int size = F3NV_Extender.StrLength(asText)
+  If aiFrom < 0
+    aiFrom += size
+  EndIf
+  If aiTo < 0
+    aiTo += size
+  EndIf
+  If aiFrom < 0 || aiTo >= size || aiFrom > aiTo
+    Return ""
+  EndIf
+  Return F3NV_Extender.StrSub(asText, aiFrom, aiTo - aiFrom + 1)
+EndFunction
+
+; fallout4: new
+String Function StrSetSlice(String asText, Int aiFrom, Int aiTo, String asNew) Global
+  {asText once xNVSE's asText[aiFrom:aiTo] = asNew set that part of it; unchanged when it is not in the text.}
+  If StrSlice(asText, aiFrom, aiTo) == ""
+    Return asText
+  EndIf
+  Int size = F3NV_Extender.StrLength(asText)
+  If aiFrom < 0
+    aiFrom += size
+  EndIf
+  If aiTo < 0
+    aiTo += size
+  EndIf
+  String before = ""
+  If aiFrom > 0
+    before = F3NV_Extender.StrSub(asText, 0, aiFrom)
+  EndIf
+  Return before + asNew + F3NV_Extender.StrSub(asText, aiTo + 1)
+EndFunction
+
+; fallout4: new
 Var[] Function LoadedTypeForms(Int aiFnvType) Global
   {JIP LN GetLoadedTypeArray / GLTA: CRUI_Array of up to 120 loaded forms for FNV type code aiFnvType.}
   Return CRUI_Array.FromForms(F3NV_Extender.GetLoadedTypeSlice(aiFnvType, 0, 120))

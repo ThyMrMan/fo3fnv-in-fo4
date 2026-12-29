@@ -179,6 +179,47 @@ dropped the line, and the riots timed by it never ended. A decimal among several
 values makes the function a Float, and a test's answer is cast to an Int. A variable typed Form is cast where a command needs a form list or
 a spell.
 
+### <a id="delayed-calls"></a>Delayed calls
+
+`CallAfterSeconds`, `CallAfter`, `CallAfterFrames` and `CallWhen` each start a
+function of the script on its own thread, which waits and then runs the lambda
+or user function.
+
+- **The delay** may be any expression; one that is not a number is worked out
+  when the call is made and passed as `afDelay`.
+- **Mode 1** counts in menus too (`Utility.WaitMenuMode`); 0 and none wait in
+  the game only. Mode 2, menus but not a pause, waits as 0.
+- **Arguments after the mode** go to the lambda or function. About 20 calls in
+  the 80 trial mods pass some, and they were dropped.
+- **The parameters are set after the wait.** They are the script's own variables,
+  which a second call of the lambda sets too.
+- **`CallWhen`'s flags** say who gets the arguments: 1 the function, 2 the
+  condition. The condition may be a lambda or a user function.
+- `CallFunctionNoWait` takes an argument of exactly the declared type, no parent
+  or child of it (Fallout 4's own `ScriptObject.psc` says so), so a reference
+  travels as `Form` through a typed local, and an array
+  [as a Var](#calls-by-name).
+
+### <a id="lambda-variables"></a>Lambdas, their variables and their results
+
+Papyrus has no function inside a function. A lambda becomes a function of the
+script (`TES4Lambda1`, ...), so three things are worked out for it
+(`source/lambda_scope.py`):
+
+- **Its own variables.** In xNVSE each lambda is a script of its own, and two of
+  them may call an `int` and a `ref` by one name. Such a variable is renamed
+  `<name>_L<number>` where the types differ, in the lambdas inside it as well.
+- **The variables around it.** On an instance script they are the script's own,
+  shared. A user function's are locals, as a [result script's](#delayed-in-fragments)
+  are, so the ones both sides name are passed after the lambda's parameters. The
+  lambda gets a copy: what it sets there does not come back. Event handlers
+  cannot be given any: 1 variable in 1 of the trial mods is lost so, and 14 in 7
+  scripts were lost by delayed calls.
+- **A lambda in a variable.** `ref rFn = (begin function {...} ... end)`, set
+  once, is that lambda wherever `rFn` stands. `call rFn 3` runs it at once and
+  gives its result, typed by its first `SetFunctionValue`. One started with a
+  delay from two places stays a note.
+
 ### <a id="delayed-in-fragments"></a>Delayed calls in a result script
 
 `CallAfterSeconds`, `CallAfterFrames` and `CallWhen` in a dialogue result,
@@ -225,6 +266,25 @@ open with a format string, its values, then the string variable
 `sv_Replace "%.0f|%.0f", iOld, iNew, sStr` has two values before `sStr`. The
 literal's specifiers say how many; at least one argument is left for the string.
 
+### <a id="message-text"></a>The text of a message
+
+`script_convert/message_format.py` fills the text of `Message`, `MessageBox`,
+their `Ex` forms, the console prints and `sv_Construct`. As in xNVSE, `%r` is a
+line break, `%q` a quotation mark, `%e` nothing and `%%` a percent sign, and
+none of them takes a value. `%r` used to take one: the B42 Recoil message
+`Update xNVSE.%rRequired version: 6.39 or higher.%rInstalled version: %g` showed
+the version in place of the first line break and `%g` as it stands. A text that
+is an expression (`MessageEx (player.AuxVarGetStr "*x" 4)`) is converted; it was
+quoted as source text.
+
+## <a id="slices"></a>Slices of a string
+
+`s[a:b]` is the text from character `a` to `b`, both included; one below 0
+counts from the end, and a missing one is that end of the text. Outside the text
+xNVSE gives an empty string. `TES4Polyfill.StrSlice` does the same, and
+`s[a:b] = t` becomes `s = TES4Polyfill.StrSetSlice(s, a, b, t)`. At least 13 of
+the trial mods use slices; each was read as one element of an array.
+
 ## <a id="not-converted"></a>Not converted
 
 Left as `;NE:` notes: `Label`/`Goto`, `CompileScript` of a path that is not a
@@ -232,19 +292,33 @@ literal or not in the mod ([the rest](#function-files) converts), clicks on New 
 ([but the companion wheel's](#menu-clicks)), and MCM/UI commands. The new C-like syntax is not
 read either; no plugin or loose file on hand uses it
 ([the count](../plans/fo4_modlists.md#loose-scripts)). Lambdas and `SetEventHandler` convert since 2026-11-30 (not
-played) on scripts with an instance and for events FO4 has; the rest (user
-functions, fragments, a lambda kept in a variable or returning a value) stay
-notes ([G18](fo4_plan_closing_drift.md#g18)). An array the converter cannot prove is an
+played) on scripts with an instance and for events FO4 has, and in
+[user functions and variables](#lambda-variables); the rest (event handlers set
+in a fragment, a variable set to more than one lambda) stay notes ([G18](fo4_plan_closing_drift.md#g18)). An array the converter cannot prove is an
 xNVSE array (a cross-script one when the other script was not exported, or
 an engine list such as `GetActorsByProcessingLevel`) reads as `None` with a
 note.
 
+## <a id="value-types"></a>The type of a value
+
+xNVSE casts between numbers, tests, text and forms by itself, Papyrus only from
+Int to Float. So every converted part of an expression carries its type
+(`Raw.ptype`), and a call of one of our helpers has the type its own script
+declares (`script_convert/call_types.py` reads it from `F3NV_Extender.psc` and
+`TES4Polyfill.psc`). A value assigned to a variable of another type, stored with
+`AuxVarSetFlt`, used in arithmetic (`2 - FileExists x`) or ordered
+(`GetMapMarkerVisible < 2`) is cast. The right
+side of `x *= a > b` keeps its brackets: it was written `x * a > b`, another
+number.
+
 ## <a id="unknown-functions"></a>Functions the converter has no row for
 
-`script_convert/data/extender_functions.json` lists every xNVSE, JIP LN and
-FOSE script function with what it returns, read from their command tables
-in `references/` by `tools/generators/gen_extender_functions.py` (1,988
-functions: 1,575 numbers, 191 forms, 131 arrays, 91 strings). A bare read
+`script_convert/data/extender_functions.json` lists every script function of
+xNVSE, JIP LN, FOSE, JohnnyGuitar and ShowOff, and the games' own, with what it
+returns, read from their command tables by
+`tools/generators/gen_extender_functions.py` (3,594
+functions: 3,029 numbers, 242 forms, 196 arrays,
+127 strings). A bare read
 (`GetDebugMode`), a read on a reference (`Ref.GetMapMarkerRep`) or a call
 with arguments of one the converter does not convert is a `;NE: TODO` note
 whose value has the function's own type: `0`, `None` or `""`. Before, a bare
@@ -711,8 +785,9 @@ they load, and skips references made in play, so the new item is left alone.
 
 xNVSE's precedence (`ScriptUtils.cpp`, the operator table):
 `||`, `&&`, equality, comparison, `|`, `&`, `<<`/`>>`, `+`/`-`,
-`*`/`/`/`%`, `^`, then the unary `!`, `-`, `$` (to string), `#` (to
-number), `*` (unbox) and `&` (box). `^` becomes `Math.Pow`; the bitwise
-operators become F4SE's `Math.LogicalAnd`/`LogicalOr`/`LeftShift`/`RightShift`.
+`*`/`/`/`%`, `^`, then the unary `!`, `~`, `-`, `$` (to string), `#` (to
+number), `*` (unbox) and `&` (box). A command after a unary operator takes its
+arguments first: `!IsFormValid rA || b` is `!(IsFormValid rA) || b`. `^` becomes `Math.Pow`; the bitwise
+operators become F4SE's `Math.LogicalNot`/`LogicalAnd`/`LogicalOr`/`LeftShift`/`RightShift`.
 `::` (pairs) and `->` occur only in event-handler calls, which stay out of
 scope; `->` stays Morrowind's member arrow.
