@@ -112,6 +112,13 @@ def test_commands_on_fallout_4s_own_natives(body, line, want):
     assert want in body(line)
 
 
+def test_a_tag_skill_read_from_a_command_is_a_note(body):
+    """Its actor value has no property to name; it was written into one's name."""
+    out = body('SetPlayerTagSkill (player.AuxVarGetStr "*x" 8) 0')
+    assert not any('SuggestTag' in line for line in out)
+    assert any(line.startswith(';NE:') and 'SetPlayerTagSkill' in line for line in out)
+
+
 def test_an_unknown_command_is_a_note_with_a_value_of_its_type(body):
     """Bare or on a reference, a command with no row leaves no raw name behind."""
     out = body('let i := GetDebugMode\nlet rA := rB.GetMapMarkerRep')

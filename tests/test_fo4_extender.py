@@ -339,6 +339,15 @@ def test_post_load_note_added_and_quest_stage_event_handlers(fo4_convert):
     assert 'TES4_MyUDF.TES4Call(None, akSender, auiStageID)' in got
 
 
+def test_a_number_as_an_event_filter(fo4_convert):
+    """`"first"::1` on PostLoadGame is its success flag, not a form named 1."""
+    got = fo4_convert(_block('SetEventHandler "PostLoadGame" MyUDF "first"::1'))
+    assert 'If 1 == 1' in got
+    assert not any('d1' in line for line in got)
+    got = fo4_convert(_block('SetEventHandler "OnMagicEffectHit" MyUDF "first"::0'))
+    assert any(line.strip().endswith(', None, None)') for line in got) and not any('d0' in line for line in got)
+
+
 def test_on_add_formlist_filter_and_note_added_base_form(fo4_convert):
     """OnAdd FormList filters use HasForm, skip AddInventoryEventFilter beside NoteAdded, and type params Form."""
     got = fo4_convert(_block(

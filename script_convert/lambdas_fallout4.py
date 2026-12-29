@@ -391,12 +391,13 @@ def _is_engine_event(name: str) -> bool:
 
 def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int = 1):
     """Handler argument `at` on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
-    it filters by was not made, as None is no filter.
+    it filters by was not made, as None is no filter. A number (`first::0`) names no form and filters nothing.
     See: docs/fork/nvse_script_language.md#engine-events
     """
     hname = call.source(at, '').strip()
     if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
         return ctx.note(call.written())
+    filters = {i: text for i, text in filters.items() if not text.isdigit()}
     fn_name = f'TES4On_{name.replace(":", "_")}_{safe_property_name(hname)}'
     if register:
         handled = _handler(ctx, hname, ('akFirst', 'akSecond'))
@@ -935,7 +936,9 @@ def _own_death(ctx, event) -> bool:
 
 
 def _filter_form(ctx, name: str, extends: str, allow_list: bool = False) -> str:
-    """Filter `name` as Papyrus; an inventory item/FormList stays typed FormList or Form."""
+    """Filter `name` as Papyrus, a number as written; an inventory item/FormList stays typed FormList or Form."""
+    if name.isdigit():
+        return name
     if name.lower() in ('player', 'playerref'):
         return 'Game.GetPlayer()'
     if allow_list and name.lower() not in ctx.sc.var_types:
