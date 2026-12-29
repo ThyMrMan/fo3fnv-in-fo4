@@ -49,6 +49,13 @@ PARAM_TYPES = {
     **{f'{stem}{verb}{kind}': {0: 'String', **value, **({len(value) + 1: 'Int'} if index else {})}
        for stem, index in (('auxiliaryvariable', True), ('auxvar', True), ('refmaparray', False), ('refmap', False))
        for verb, kinds in (('get', _AUX_READS), ('set', _AUX_WRITES)) for kind, value in kinds.items()},
+    **{f'getini{kind}{end}': {0: 'String', 1: 'String', 2: ptype}
+       for kind, ptype in (('float', 'Float'), ('string', 'String'))
+       for end in ('', '_cached', 'ordefault', 'ordefault_cached', 'orcreate_cached')},
+    **dict.fromkeys(('hasinisetting', 'hasinisetting_cached'), {0: 'String', 1: 'String'}),
+    **dict.fromkeys(('setinistring', 'setinivalue_cached'), {0: 'String', 1: 'String', 2: 'String'}),
+    'setinifloat': {0: 'String', 1: 'Float', 2: 'String'},
+    'setiniinteger_cached': {0: 'String', 1: 'Int', 2: 'String'},
     'sv_slice': {0: 'String', 1: 'Int', 2: 'Int'},
     'sv_setslice': {0: 'String', 1: 'Int', 2: 'Int', 3: 'String'},
     **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',

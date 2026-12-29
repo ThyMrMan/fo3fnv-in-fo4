@@ -122,6 +122,9 @@ SHORT_NAMES = {
     'setbaseitemvalue': 'SetValue', 'setkey': 'SetOpenKey', 'setleveledlistflags': 'LListSetFlags',
     'setobjecthealth': 'SetHealth', 'setprojectile': 'SetWeaponProjectile', 'sgv': 'SetGlobalValue',
     'getobjecttype': 'GetType', 'getvalue': 'GetItemValue', 'getenchantment': 'GetObjectEffect',
+    'getinifltorcreatec': 'GetINIFloatOrCreate_Cached', 'getinistrorcreatec': 'GetINIStringOrCreate_Cached',
+    'setinivalc': 'SetINIValue_Cached', 'setiniintc': 'SetINIInteger_Cached', 'hasinisettingc': 'HasINISetting_Cached',
+    'savecachedini': 'SaveCachedIniFile', 'clearfilecacheshowoff': 'CloseFileSO',
     'thisalt': 'GetSelfAlt', 'pc1st': 'IsPC1stPerson', 'getisplayeroverencumbered': 'IsPCOverencumbered',
     'ggtm': 'GetGlobalTimeMultiplier', 'pinto_cat': 'Ar_Cat', 'ispa': 'IsPowerArmor', 'getbasehealth': 'GetHealth',
     'getebm': 'GetEquipmentBipedMask', 'setebm': 'SetEquipmentBipedMask',
@@ -445,7 +448,7 @@ class Parser:
                 self.advance()
                 after_comma = True
                 continue
-            if tok.kind is T.OP and tok.text not in ('(', '$'):
+            if tok.kind is T.OP and tok.text not in ('(', '$', '#'):
                 room = limit is None or len(args) < limit
                 starts = args or statement or name.lower() in _NEGATIVE_FIRST_ARG
                 if tok.text == '*' and not args and name.lower().startswith('ar_') and self._tight_sign():
@@ -472,12 +475,11 @@ class Parser:
     def _starts_operand(tok: Token) -> bool:
         """Could `tok` begin an operand (rather than end the argument run)?
 
-        `$` is OBSE's string-cast PREFIX, so it opens an operand exactly as
-        `(` does -- `MessageBoxEX $msg` passes one argument, and refusing the
-        `$` here left the command with none.
+        `$` (to text) and `#` (to number) are prefixes, so each opens an operand
+        exactly as `(` does: `MessageBoxEX $msg` passes one argument.
         """
         return (tok.kind in (T.IDENT, T.NUMBER, T.STRING)
-                or tok.is_op('(', '$'))
+                or tok.is_op('(', '$', '#'))
 
     def _parse_operand(self, *, arithmetic: bool = False) -> Expr:
         """One argument-position operand: a literal, name, `recv.name` or `(...)`.
@@ -488,9 +490,7 @@ class Parser:
         With `arithmetic`, an operator between two operands binds them into
         this one argument (the OBSE `Call` grammar); see `_parse_call_args`.
         """
-        # `$` is OBSE's string cast and binds to the operand that follows,
-        # exactly like a sign: `MessageBoxEX $msg` passes ONE argument.
-        tok = self.accept_op('-', '+', '$')
+        tok = self.accept_op('-', '+', '$', '#')
         if tok:
             return Unary(tok.text, self._parse_operand(arithmetic=arithmetic),
                          line=tok.line)

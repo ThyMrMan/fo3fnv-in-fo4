@@ -135,6 +135,43 @@ def test_a_helpers_function_has_its_declared_type(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# INI settings
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize('line, want', [
+    ('let f := GetINIFloat_Cached "A:b" "x.ini" 100', 'f = F3NV_Extender.GetINIFloatOrDefault("A:b", "x.ini", "", 100 as Float)'),
+    ('let f := GetINIFloat_Cached "A:b" "x.ini"', 'f = F3NV_Extender.GetINIFloat("A:b", "x.ini", "")'),
+    ('let f := GetINIFloatOrDefault_Cached "A:b" "x.ini"', 'f = F3NV_Extender.GetINIFloat("A:b", "x.ini", "")'),
+    ('let i := GetINIFltOrCreateC "A:b" "x.ini" 1 "; note"',
+     'i = F3NV_Extender.GetINIFloatOrDefault("A:b", "x.ini", "", 1 as Float) as Int'),
+    ('let f := GetINIFloatOrCreate_Cached "A:b" "x.ini"', 'f = F3NV_Extender.GetINIFloat("A:b", "x.ini", "")'),
+    ('let s := GetINIString_Cached "A:b" "x.ini" "none"', 's = F3NV_Extender.GetINIStringOrDefault("A:b", "x.ini", "", "none")'),
+    ('SetINIValC "A:b" f "x.ini" "; note"', 'F3NV_Extender.SetINIFloat("A:b", f as Float, "x.ini", "")'),
+    ('SetINIValue_Cached "A:b" s "x.ini"', 'F3NV_Extender.SetINIString("A:b", s, "x.ini", "")'),
+    ('SetINIIntC "A:b" f "x.ini"', 'F3NV_Extender.SetINIString("A:b", ((f as Int) as String), "x.ini", "")'),
+    ('SetINIIntC ("A:" + s) #s "x.ini"',
+     'F3NV_Extender.SetINIString("A:" + s, (((s as Float) as Int) as String), "x.ini", "")'),
+    ('if HasINISettingC "A:b" "x.ini"\nendif', 'If F3NV_Extender.HasINISetting("A:b", "x.ini", "")'),
+])
+def test_cached_ini_settings(body, line, want):
+    """ShowOff's names: a missing setting gives the call's own default."""
+    assert want in body(line)
+
+
+def test_a_setting_with_an_unknown_value_is_left_alone(body):
+    """Writing 0 would change the player's file."""
+    got = body('SetINIValC "A:b" (GetUIFloatAlt "HUDMainMenu\\x") "x.ini"')
+    assert not any('SetINI' in line.split(';')[0] for line in got)
+    assert any('GetUIFloatAlt' in line for line in got)
+
+
+@pytest.mark.parametrize('line', ['SaveCachedIni "x.ini"', 'ReloadIniCache "x.ini"', 'ClearFileCacheShowOff "x.ini" 0'])
+def test_the_ini_cache_has_nothing_to_do(body, line):
+    """Our settings are read and written in the file."""
+    assert any('INI files are read and written directly' in got for got in body(line))
+
+
+# ---------------------------------------------------------------------------
 # Message text
 # ---------------------------------------------------------------------------
 
