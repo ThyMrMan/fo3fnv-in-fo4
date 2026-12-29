@@ -91,12 +91,17 @@ class Fo4Game(Game):
     audits = default = FO4_AUDITS
 
     def __init__(self, plugin: Path, args):
-        """Read the plugin; its source export is `export/<plugin stem>.esm` unless --fo4-source names one."""
+        """Read the plugin; its source export and scripts are the ones its build read (the stamp's command), unless
+        --fo4-source or --fo4-scripts names others.
+        See: docs/fork/fo4_preflight.md#build-folders
+        """
         self.plugin, self.name, self.args = Path(plugin), Path(plugin).name, args
-        self.source = args.fo4_source or f'{self.plugin.stem}.esm'
+        self.export = (args.export / args.fo4_source if args.fo4_source else
+                       built_masters.stamp_folder(self.plugin, '--export', args.export / f'{self.plugin.stem}.esm'))
         self.index = load_plugin(self.plugin, FO4_EDID_PREFIX)
         self._ctx, self.parts = None, {}
-        self.script_sources = args.fo4_scripts or Path('temp') / 'fo4_scripts' / self.source
+        self.script_sources = args.fo4_scripts or built_masters.stamp_folder(
+            self.plugin, '--scripts', Path('temp') / 'fo4_scripts' / self.export.name)
         self.masters = built_masters.master_paths(self.plugin, self.index.masters, args.plugin_dirs)
 
     def dialogue(self) -> Fo4Dialogue:
@@ -107,13 +112,13 @@ class Fo4Game(Game):
     def ctx(self):
         """The QuestContext over the FO4 dialogue model and the ledger's line copies."""
         if self._ctx is None:
-            source = SourceGame(str(self.args.export / self.source))
+            source = SourceGame(str(self.export))
             scripts = load_scripts(self.plugin.parent / 'Scripts', self.script_sources)
             self.parts = line_parts(self.index, ledger_path(self.plugin), source.infos)
             self._ctx = quest_progression.QuestContext(self.name, source, scripts, self.index,
                                                        dialogue=self.dialogue(), copies=line_copies(self.parts),
                                                        left_out=left_out(report_path(self.plugin)),
-                                                       plugins=plugins_of(self.args.export / self.source))
+                                                       plugins=plugins_of(self.export))
         return self._ctx
 
 
@@ -135,7 +140,7 @@ def run_dialogue(game: Game) -> list:
 def run_conditions(game: Fo4Game) -> list:
     """The condition differential and scene-step findings for one Fallout 4 build."""
     ctx = game.ctx
-    return (condition_diff.audit(ctx, game.parts, game.args.export / game.source, ledger_path(game.plugin))
+    return (condition_diff.audit(ctx, game.parts, game.export, ledger_path(game.plugin))
             + scene_targets.audit(game.name, game.index, game.parts, [game.script_sources]))
 
 
@@ -147,23 +152,23 @@ def run_menus(game: Fo4Game) -> list:
 def run_timing(game: Fo4Game) -> list:
     """The progress timing findings for one Fallout 4 build."""
     ctx = game.ctx
-    return timing.audit(ctx, game.parts, game.args.export / game.source, ledger_path(game.plugin), game.script_sources)
+    return timing.audit(ctx, game.parts, game.export, ledger_path(game.plugin), game.script_sources)
 
 
 def run_targets(game: Fo4Game) -> list:
     """The quest-stage and actor target findings for one Fallout 4 build."""
-    return quest_targets.audit(game.name, game.index, game.masters, game.args.export / game.source, game.script_sources)
+    return quest_targets.audit(game.name, game.index, game.masters, game.export, game.script_sources)
 
 
 def run_dlc(game: Fo4Game) -> list:
     """The DLC override findings for one Fallout 4 build with built masters."""
-    return dlc_overrides.audit(game.name, game.index, game.plugin, game.masters, game.args.export / game.source)
+    return dlc_overrides.audit(game.name, game.index, game.plugin, game.masters, game.export)
 
 
 def run_properties(game: Fo4Game) -> list:
     """The unfilled script property findings for one Fallout 4 build."""
     dirs = [p.parent for p in game.masters] + list(game.args.plugin_dirs) + built_masters.stamp_dirs(game.plugin)
-    return script_props.audit(game.name, game.plugin, dirs, game.script_sources, game.args.export / game.source)
+    return script_props.audit(game.name, game.plugin, dirs, game.script_sources, game.export)
 
 
 def run_packages(game: Game) -> list:
@@ -173,7 +178,7 @@ def run_packages(game: Game) -> list:
 
 def run_behavior(game: Fo4Game) -> list:
     """The left-out package findings for one Fallout 4 build."""
-    return behavior.audit(game.name, game.index, game.args.export / game.source, report_path(game.plugin),
+    return behavior.audit(game.name, game.index, game.export, report_path(game.plugin),
                           game.script_sources)
 
 
@@ -203,7 +208,7 @@ def run_assets(game: Game) -> list:
     """The asset load findings for one game."""
     args = game.args
     if game.index.fo4:
-        return asset_fo4.audit(game.name, game.index, game.plugin, FALLOUT4_DIR / 'Data', args.export / game.source)
+        return asset_fo4.audit(game.name, game.index, game.plugin, FALLOUT4_DIR / 'Data', game.export)
     own = game.ctx.prefix.rstrip('_').lower() or own_folder(game.name)
     return asset_load.audit(game.name, game.index, args.output / game.name, own, args.export / game.name, args.exe)
 

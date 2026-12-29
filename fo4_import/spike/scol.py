@@ -25,6 +25,8 @@ from record_convert.base.plugin_reader import subrecords
 #: derive_formid site of a part reference (key: SCOL reference FormID, part index).
 PART_SITE = 'FNV SCOL part'
 PLACEMENT = struct.Struct('<7f')
+#: XMarker, what a split reference scripts can name leaves on its own FormID, and the record flag Persistent.
+SWITCH, PERSISTENT = 0x3B, 0x400
 #: A collection of this many parts in bounds no longer than this (game units) is placed whole.
 WHOLE_PARTS, WHOLE_SPAN = 50, 256
 
@@ -84,6 +86,13 @@ class Parts:
     def __init__(self, scols: set):
         """Read the parts of the SCOLs in `scols`."""
         self.parts = read_parts(scols) if scols else {}
+
+    def switch(self, ref: dict) -> bool:
+        """Whether split reference `ref` leaves a SWITCH: scripts can name it.
+        See: docs/fork/fo4_pipeline.md#split-switches
+        """
+        return (int(ref['NAME'], 16) in self.parts and bool(ref.get('EditorID'))
+                and bool(int(ref['RecordFlags']) & PERSISTENT))
 
     def fids(self) -> set:
         """Every part's FNV FormID."""

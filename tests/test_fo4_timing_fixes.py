@@ -4,6 +4,8 @@ See: docs/fork/fo4_timing_audit.md#fixes
 """
 import struct
 
+import pytest
+
 from script_convert import target
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -47,11 +49,12 @@ def test_onfire_runs_on_the_wielders_weapon_fire(monkeypatch):
     assert 'UnregisterForAnimationEvent(akActor, "weaponFire")' in out
 
 
-def test_an_actors_onactorequip_runs_on_item_equipped(monkeypatch):
-    """An actor's OnActorEquip is OnItemEquipped, not the item's OnEquipped."""
-    out = fo4(monkeypatch, 'scn T\nshort b\nbegin OnActorEquip\n  set b to 1\nend\n', 'Actor')
-    assert 'Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)' in out
-    assert 'Event OnEquipped(' not in out
+@pytest.mark.parametrize('block, event', [('OnActorEquip', 'OnItemEquipped'), ('OnActorUnequip', 'OnItemUnequipped')])
+def test_an_actors_equip_blocks_run_on_its_item_events(monkeypatch, block, event):
+    """OnItemEquipped and OnItemUnequipped, not the item's own events."""
+    out = fo4(monkeypatch, f'scn T\nshort b\nbegin {block}\n  set b to 1\nend\n', 'Actor')
+    assert f'Event {event}(Form akBaseObject, ObjectReference akReference)\n  b = 1' in out
+    assert 'Event OnEquipped(' not in out and 'Event OnUnequipped(' not in out
 
 
 def condition(func: int, value: float, quest: int = 0x10, p2: int = 0) -> str:

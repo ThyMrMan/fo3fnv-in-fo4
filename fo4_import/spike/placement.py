@@ -204,6 +204,13 @@ def placement(fnv_fid: int, ids: dict, owners: dict = None, pose: bool = True, a
     return out
 
 
+def enable_field(fnv_fid: int, ids: dict) -> bytes:
+    """FNV reference `fnv_fid`'s XESP through `ids`; b'' without a built parent."""
+    data = dict(fields().get(fnv_fid, ())).get(b'XESP')
+    kept = _field(b'XESP', data, ids, None) if data else None
+    return pack_subrecord('XESP', kept) if kept else b''
+
+
 def map_markers(ids: dict) -> dict:
     """{map marker name: FO4 reference} of the built markers (through `ids` {FNV hex: FO4}), first by FormID."""
     out = {}

@@ -50,6 +50,16 @@ health and log triage stay Skyrim-only: FO4 script properties are the
 (`quest|FalloutNV.esm|...`). Since the FO4 plugin took the name `FalloutNV.esm` (2026-10-30) it shares
 the Skyrim build's folder name; run the two from their own checkouts.
 
+### <a id="build-folders"></a>The export and scripts of the build
+
+The audits read the source export and the converted scripts the build itself
+read: its stamp's `--export` and `--scripts`. Without a stamp, or when those
+folders are gone, they read `export/<plugin>` and `temp/fo4_scripts/<plugin>`.
+`--fo4-source` and `--fo4-scripts` name others. Before 2026-12-28 only the
+second pair was read. Fallout3.esm builds from another work folder, so its
+audit compared the plugin with scripts left over from 2026-11-19: 228 false
+property errors, among them a property the script no longer has.
+
 ## <a id="why"></a>Why the Skyrim audits missed the FO4 build
 
 - The runner only found Skyrim-layout builds (`output/<plugin>/<plugin>`).
@@ -300,6 +310,26 @@ What the base game's `helper` findings turned out to be:
 | `TES4Scene_*` | 10 | Speak-as scenes (Vault 11's chamber, the monorail, Curtis's radio). Open. |
 | `TES4ForceFlees` | 7 | The force-flee package pool. Open. |
 | `F3NV_*` scripts | 5 | None by design, so `fo4_audit.OPTIONAL_SCRIPT_PROPERTIES` skips them. `FalloutLock.Password` is set only on locks a password note opens (the 87 are Easy locks without one), and `SurvivalNeed.Caffeine` only on the sleep need (the 30 are hunger and thirst effects). `PipboyTab.Shown` None shows every row. `ScriptPackages.Hub` is None on the game's own quest, which is the hub. `VoidActor.VoidRace` is None on the void actor itself. |
+
+**What is not reported** (since 2026-12-28; FalloutNV.esm went from 83 errors
+and 273 reviews to 29 and 114):
+
+- A property declared `Auto` without `Const` is a variable of the source
+  script, which scripts set (the Strip's `Bot01` to `Bot09`, set by the
+  monorail door's script). FNV had 131 such script properties unfilled and
+  FO3 6; none is named like a source form, and a build fills none.
+- A property no code uses. A name in a text argument is not a use
+  (`StartRadioConversation(ref, "RadioHello")`).
+- A walk-up's `TES4Walk_` scene when `TES4WalkScene` holds its id
+  ([by id](fo4_pipeline.md#say-to-packages)). `Fo4Dialogue` counts that scene
+  as started too: its lines read "in no scene that starts" before (Veronica
+  10, Raul, Lily, Arcade).
+- What the build leaves out by design: a chat's or walk-up's
+  `TES4WalkTrigger` (no trigger area), `TES4DayDone` (not a daily package),
+  `F3NV_HardcoreNeed.Skill` (not a food), `F3NV_ImposterGate.EnableParent` (no
+  switch), `F3NV_NewGame.OpeningEndQuest` (the opening ends on a reference)
+  and `F3NV_RadioPlaylist.NPCReceiver` (no script plays the station at a
+  person).
 
 ## <a id="condition-diff"></a>The condition differential
 

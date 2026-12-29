@@ -5,6 +5,7 @@ script property.
   authored delay: Lonesome Road's NVDLC04DivideSupport, 0.1 s).
 - error `helper`: a form the converter itself names (a `TES4` property, or one of the build's own `F3NV_`
   scripts), which the build should always make.
+- A name only a comment or a text argument holds is no use, and a property no code uses is not reported.
 - review `fnv-form`: FNV has a form of that name the build left out; `no-fnv-form`: no form of that name.
 - error `dangling`: filled with a FormID no file defines.
 
@@ -24,6 +25,8 @@ from tools.validate.preflight.quest_converted import strip_papyrus_comment
 
 #: The OnTimer event of a Papyrus script.
 TIMER = re.compile(r'^Event OnTimer\(.*?^EndEvent', re.MULTILINE | re.DOTALL | re.IGNORECASE)
+#: A text argument, and a property declaration.
+TEXT, DECLARED = re.compile(r'"[^"]*"'), re.compile(r'^\s*\w+ Property \w+', re.IGNORECASE)
 #: Property and script name prefixes the converter makes itself.
 HELPER_PROPERTY, HELPER_SCRIPT = 'tes4', 'f3nv_'
 #: (severity, summary) per kind.
@@ -33,11 +36,16 @@ KINDS = {'timer': ('error', 'its OnTimer pass uses it, so every pass fails'),
          'no-fnv-form': ('review', 'no FNV form has that name')}
 
 
-def timer_uses(text: str, prop: str) -> bool:
-    """Whether the OnTimer code (not comments) of source `text` names `prop`."""
-    block = TIMER.search(text)
-    code = '\n'.join(strip_papyrus_comment(line) for line in block.group(0).splitlines()) if block else ''
+def uses(text: str, prop: str) -> bool:
+    """Whether the code of `text` (not comments, text or declarations) names `prop`."""
+    code = '\n'.join(TEXT.sub('', strip_papyrus_comment(line)) for line in text.splitlines() if not DECLARED.match(line))
     return re.search(rf'\b{re.escape(prop)}\b', code, re.IGNORECASE) is not None
+
+
+def timer_uses(text: str, prop: str) -> bool:
+    """Whether the OnTimer code of source `text` uses `prop`."""
+    block = TIMER.search(text)
+    return bool(block) and uses(block.group(0), prop)
 
 
 def kind_of(script: str, prop: str, text: str, names: set) -> str:
@@ -57,6 +65,8 @@ def unfilled_findings(game: str, unfilled: list, scripts: Path, names: set) -> l
     out = []
     for (script, prop), held in sorted(records.items()):
         text = texts.setdefault(script, source(scripts, script))
+        if text and not uses(text, prop):
+            continue
         kind = kind_of(script, prop, text, names)
         typed = dict((p.lower(), t) for t, p in declared_properties(text)).get(prop.lower(), '?')
         severity, why = KINDS[kind]

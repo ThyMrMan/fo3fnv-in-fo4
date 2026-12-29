@@ -139,6 +139,11 @@ def test_a_package_block_moved_into_its_package_function_is_handled():
     assert W.expected(SimpleNamespace(kind='script', part='onpackagedone'), None)('tes4_onpackagedone_cg01dadclosedoor')
 
 
+def test_an_event_of_another_object_is_a_handler():
+    """An OnDeath block heard through RegisterForRemoteEvent is `Event Actor.OnDeath`."""
+    assert W.block_state('ondeath', 'Event Actor.OnDeath(Actor akSender, Actor akKiller)\nEndEvent\n') == 'handler'
+
+
 def test_a_weapon_onhit_converted_to_an_effect_runs_in_its_effect_start():
     """An OnHit turned effect script runs in OnEffectStart; an object's does not."""
     body = 'Event OnEffectStart(Actor akTarget, Actor akCaster)\nEndEvent\n'

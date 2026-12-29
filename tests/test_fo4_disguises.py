@@ -62,6 +62,15 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
     assert attached == [(0x12B03C, [(1, 0x01000001)])]
 
 
+def test_a_weapon_s_hit_script_names_the_weapon_while_it_is_written(monkeypatch):
+    """The Mean Sonofabitch's knockdown names its sledge; the script goes to its effect, not the weapon."""
+    marked = []
+    eq = E.Equipment.__new__(E.Equipment)
+    eq.builder = SimpleNamespace(writer=_writer([]), items=SimpleNamespace(writing=lambda fnv, fid: marked.append(fnv)))
+    monkeypatch.setattr(eq, '_on_hit', lambda rec: 'Knockdown')
+    assert eq._script({'SCRI': '00143FB2', 'FormID': '0013E4DE', 'Signature': 'WEAP'}) == [] and marked == [0x13E4DE]
+
+
 def test_an_item_s_own_script_names_the_item_while_it_is_written():
     """MQ04RollingPinScript names MQ04RollingPin: the fill reads the FormID the item is being written as."""
     written, seen = [], []
@@ -69,6 +78,25 @@ def test_an_item_s_own_script_names_the_item_while_it_is_written():
     items = IT.Items(builder, {0x2A: ('MISC', {'EditorID': 'Pin', 'FormID': '0000002A'})}, {})
     items.makers = {'MISC': lambda fnv, rec: items._write('MISC', lambda fid: seen.append(items.item(0x2A)) or bytes(24), rec)}
     assert items.item(0x2A) == 0x0200002A and seen == [0x0200002A]
+
+
+def test_an_outfit_s_script_names_the_list_that_holds_the_outfit():
+    """Two outfits of one faction list each read the list, whichever the build makes first."""
+    seen = {}
+    builder = SimpleNamespace(counts=collections.Counter(), writer=_writer([]), fnv_id=lambda fid: 0x02000000 | int(fid, 16))
+    records = {n: ('ARMO', {'EditorID': f'Outfit{n}', 'FormID': f'{n:08X}'}) for n in (0x2A, 0x2B)}
+    records[0x30] = ('FLST', {'EditorID': 'Gear', 'FormID': '00000030', 'LNAMCount': '2', 'LNAM[0]': '0000002A',
+                              'LNAM[1]': '0000002B'})
+    items = IT.Items(builder, records, {})
+
+    def outfit(fnv, _rec):
+        """An armor maker filling a script that names the list."""
+        items.writing(fnv, 0x01000000 | fnv)
+        seen[fnv] = items.by_name('Gear')
+        return 0x01000000 | fnv
+
+    items.makers = {'ARMO': outfit}
+    assert items.item(0x2A) == 0x0100002A and seen == {0x2A: 0x02000030, 0x2B: 0x02000030}
 
 
 def test_quest_scope_follows_what_actors_and_containers_carry():
