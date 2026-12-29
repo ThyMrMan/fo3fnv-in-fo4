@@ -51,7 +51,7 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     keyed by line and place."""
     ids = {}
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
-                              writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
+                              scripts=SimpleNamespace(speech_chance=lambda name: name), writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
                           silent=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS)
 
@@ -286,7 +286,7 @@ def test_each_topic_is_one_option_linked_to_its_answer_topic():
 def test_a_speech_challenge_answers_with_its_failure_lines_after_it(monkeypatch):
     """FO3 challenge C1 (DATA flag 0x80, Average) with failure lines F1 and F2: the Hub holds C1, then a copy of
     each as a line of C1's topic and prompt ('F1 via C1'), passing on C1's conditions then its own; the answer
-    topic holds all three, each tagged [Speech] with no number and no check row."""
+    topic holds all three, each tagged [Speech], its row the chance global of the level."""
     monkeypatch.setattr(SC, 'challenge_xp', lambda export_dir: (0, 5, 10, 20, 30, 50))
     monkeypatch.setattr(SC, 'difficulty', lambda export_dir, rank: 55.0)
     mine = _test('GetIsID', DOC)
@@ -301,7 +301,8 @@ def test_a_speech_challenge_answers_with_its_failure_lines_after_it(monkeypatch)
     assert copy['ParentDIAL'] == 'D1' and copy[SC.FAILED] is challenge and SAY.raws(copy) == [mine, failures[0]['Condition[0].Raw']]
     talk.scene(('menu', ('D1',)))
     found = [subs for blob in talk.topics for sig, fid, subs in _records(blob) if sig == 'INFO']
-    assert [s['RNAM'] for s in found] == [b'[Speech] Give me the caps.\0'] * 4 and say.checks == []
+    assert [s['RNAM'] for s in found] == [b'[Speech] Give me the caps.\0'] * 4
+    assert len({fid for fid, _, _ in say.checks}) == 3 and {row[1:] for row in say.checks} == {('TES4SpeechChance3', 0)}
 
 
 def test_a_lost_challenge_goes_back_to_the_menu_offering_it(monkeypatch):

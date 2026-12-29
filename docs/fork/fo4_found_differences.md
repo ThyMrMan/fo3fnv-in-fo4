@@ -1444,9 +1444,11 @@ failure copy lowers the speaker's disposition by int(5 + 20 × (1 −
 chance/100)), the chance from Speech and the live disposition
 (`F3NV_FalloutStandings.SpeechChallengeLost`).
 
-Open: the disposition term in the roll (the gate is a Speech-only global), Say
-Once a Day leaving for the day, the prefix, the live `, N%` tag, routing after
-a loss ([D86](#d86)).
+Fixed in code 2026-12-29, not played
+([#499](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/499)): the disposition
+term in the roll, Say Once a Day leaving for the day, the prefix and the live
+`, N%` tag ([speech challenges](fo4_pipeline.md#speech-challenges)). Routing
+after a loss: [D86](#d86).
 
 2026-12-12: its failures in the fo3_mechanics runs `2026-12-09_200138`,
 `2026-12-10_183103` and `2026-12-11_071438` don't count: `water_rads` had left

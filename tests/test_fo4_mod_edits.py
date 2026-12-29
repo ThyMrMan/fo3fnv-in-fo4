@@ -118,11 +118,11 @@ def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), voice
     held = held_by([path], writer.masters)
     writer.use_master_ledgers(MasterLedgers(master_ledgers(writer.masters, (game.parent,)), hold=held))
     builder = SimpleNamespace(built=[path], export_dir=mod, writer=writer, masters=writer.masters, in_masters=held,
-                              counts=Counter())
+                              counts=Counter(), scripts=None)
     say = SimpleNamespace(lines={r['FormID']: r for r in lines if 'ResponseCount' in r}, say_target=0x900,
                           outside=[r for r in X.export_records(mod, 'INFO') if r['FormID'] not in {x['FormID'] for x in lines}],
                           quest_conditions={r['FormID']: raws(r) for r in X.export_records(mod, 'QUST')},
-                          voiced=list(voiced), once=None, checks=[], tags=SimpleNamespace(of=_tag),
+                          voiced=list(voiced), checks=[], tags=SimpleNamespace(of=_tag),
                           dials={r['FormID']: r for r in X.export_records(mod, 'DIAL')}, converted=_converted,
                           vmad=lambda rec, marked: object_scripts([(f'TIF_{rec["FormID"]}', {}, {}), *marked]))
     edits = LineEdits(builder, say)

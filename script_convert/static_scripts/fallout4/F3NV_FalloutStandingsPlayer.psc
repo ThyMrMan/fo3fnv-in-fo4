@@ -1,5 +1,5 @@
 ScriptName F3NV_FalloutStandingsPlayer extends ReferenceAlias Hidden
-{On the player: tells F3NV_FalloutStandings about every item taken (a theft costs karma), the container menu opening and closing, the lock, terminal and container menus closing (a lock, terminal or pocket picked costs it too), every load, and every change of location (the NPCs there get their dispositions and crime counts, as they also do on each load).}
+{On the player: tells F3NV_FalloutStandings about every item taken (a theft costs karma), each talk that opens (its Speech challenges roll), the container menu opening and closing, the lock, terminal and container menus closing (a lock, terminal or pocket picked costs it too), every load, and every change of location (the NPCs there get their dispositions and crime counts, as they also do on each load).}
 
 Event OnAliasInit()
   Listen()
@@ -17,6 +17,7 @@ Function Listen()
   RegisterForMenuOpenCloseEvent("TerminalMenu")
   Standings().MenuChanged(False)
   Standings().Refresh()
+  TES4Polyfill.SourceState().HearTalks(Standings())
 EndFunction
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)

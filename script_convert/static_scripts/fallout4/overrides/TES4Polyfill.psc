@@ -1733,7 +1733,7 @@ EndFunction
 
 ; fallout4: new
 Function OpenConversation(Scene akScene, ObjectReference akSpeaker, ObjectReference akListener = None) Global
-  {A conversation opening: the speaker fills alias 0 (Speaker) of the scene's quest, an NPC listener other than the speaker alias 1000 (Listener), and the scene starts; with the player its line starts the menu scene. Nothing while it plays.}
+  {A conversation opening: the speaker fills alias 0 (Speaker) of the scene's quest, an NPC listener other than the speaker alias 1000 (Listener), and the scene starts; with the player its line starts the menu scene, and its Speech challenges roll (F3NV_State.TalkOpens). Nothing while it plays.}
   If !akScene || !akSpeaker || akScene.IsPlaying()
     Return
   EndIf
@@ -1744,6 +1744,9 @@ Function OpenConversation(Scene akScene, ObjectReference akSpeaker, ObjectRefere
   (owner.GetAlias(0) as ReferenceAlias).ForceRefTo(akSpeaker)
   If akListener && akListener != akSpeaker
     (owner.GetAlias(1000) as ReferenceAlias).ForceRefTo(akListener)
+  EndIf
+  If !akListener || akListener == Game.GetPlayer()
+    kept.TalkOpens(akSpeaker as Actor)
   EndIf
   akScene.Start()
   If Tracing()

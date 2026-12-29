@@ -67,6 +67,10 @@ Float Property SpeechDispositionMult = 2.0 Auto Const
 Float Property SpeechFailureBase = 10.0 Auto Const
 {fSpeechChallengeFailureBase and fSpeechChallengeFailureMultiplier: what a lost challenge costs (SpeechChallengeLost).}
 Float Property SpeechFailureMult = 50.0 Auto Const
+Float[] Property SpeechDifficulties Auto Const
+{Each Speech challenge level's difficulty, None (0) to Very Hard (5); the globals of the Speech its roll needs and of its chance in percent (SetSpeech).}
+GlobalVariable[] Property SpeechNeeds Auto Const
+GlobalVariable[] Property SpeechChances Auto Const
 Int Property CrimeDays = 3 Auto Const
 {The game's iCoolDownTimerSetting: the calendar days a crime keeps the factions it named hostile.}
 
@@ -99,6 +103,8 @@ ObjectReference robbed
 CrimeLink[] links
 Int crimes
 Int crimeDay
+Actor challenged
+Float rolled = 0.5
 
 Function NoteKill(Actor victim, Actor killer, Int crimeStatus)
   {A kill the Story Manager reported, by the player or a teammate. The player's scores karma, and in a fight the minor infamy. A person's murder makes every crime-tracking faction of the victim the player's enemy, seen or not, for as long as the crime lasts (ExpireCrimes: with no witness, a moment), and when reported is a major crime with the major infamy; a creature's death is an assault on it and on its owning faction (Assault). See: docs/fork/fo4_pipeline.md#crime-faction}
@@ -419,6 +425,39 @@ Function ModDisposition(Actor someone, Float by)
     someone.SetValue(kept, adjusted)
   EndIf
   someone.SetValue(TES4Polyfill.AV("disposition"), Within(base + adjusted, 0.0, 100.0))
+  If by != 0.0 && someone == challenged
+    SetSpeech()
+  EndIf
+EndFunction
+
+Function RollSpeech(Actor speaker)
+  {FO3's roll of 0 to 99 for the next Speech challenge speaker is asked (Fallout3.exe 0x8eca60 rolls as the option is chosen): as the player's talk with it opens (F3NV_State.TalkOpens) and as each challenge or failure line ends. See docs/fork/fo4_pipeline.md#speech-challenges}
+  challenged = speaker
+  If speaker
+    ModDisposition(speaker, 0.0)
+  EndIf
+  rolled = (Utility.RandomInt(0, 99) + 0.5) / 100.0
+  If rolled > SpeechAutoSuccess
+    rolled = SpeechAutoSuccess + 0.000001
+  EndIf
+  SetSpeech()
+EndFunction
+
+Function SetSpeech()
+  {Set each challenge level's globals for the speaker RollSpeech rolled for: SpeechNeeds, the Speech whose chance the roll beats (SpeechChance solved for Speech), which the answer lines test the player's Speech against, and SpeechChances, the chance the dialogue menu shows.}
+  Float factor = Liking(challenged)
+  Float skill = SpeechSkill()
+  Int i = 0
+  While SpeechNeeds && i < SpeechNeeds.Length
+    Float share = factor * (100.0 - SpeechDifficulties[i]) / 100.0
+    Float needed = 1000.0
+    If share > 0.0
+      needed = SpeechBase + (rolled / share - 1.0) * 100.0 / SpeechMult
+    EndIf
+    SpeechNeeds[i].SetValue(needed)
+    SpeechChances[i].SetValue(Percent(skill * share))
+    i += 1
+  EndWhile
 EndFunction
 
 Function SpeechChallengeLost(Actor speaker, Float difficulty)
@@ -433,9 +472,24 @@ EndFunction
 
 Float Function SpeechChance(Actor speaker, Float difficulty)
   {A Speech challenge's chance in percent (Fallout3.exe 0x601ef0): p = (1 + SpeechMult x (Speech - SpeechBase) / 100) x (1 + SpeechDispositionMult x (the speaker's Disposition - SpeechDispositionBase) / 100) x (100 - difficulty) / 100; 100 above SpeechAutoSuccess, else p x 100 rounded. See docs/reference/fallout_dialogue_checks.md#disposition}
-  Float skill = 1.0 + SpeechMult * (Game.GetPlayer().GetValue(TES4Polyfill.AV("speech")) - SpeechBase) / 100.0
-  Float liking = 1.0 + SpeechDispositionMult * (speaker.GetValue(TES4Polyfill.AV("disposition")) - SpeechDispositionBase) / 100.0
-  Float p = skill * liking * (100.0 - difficulty) / 100.0
+  Return Percent(SpeechSkill() * Liking(speaker) * (100.0 - difficulty) / 100.0)
+EndFunction
+
+Float Function SpeechSkill()
+  {SpeechChance's factor for the player's Speech.}
+  Return 1.0 + SpeechMult * (Game.GetPlayer().GetValue(TES4Polyfill.AV("speech")) - SpeechBase) / 100.0
+EndFunction
+
+Float Function Liking(Actor speaker)
+  {SpeechChance's factor for the speaker's Disposition; 1 for a speaker that is no actor.}
+  If !speaker
+    Return 1.0
+  EndIf
+  Return 1.0 + SpeechDispositionMult * (speaker.GetValue(TES4Polyfill.AV("disposition")) - SpeechDispositionBase) / 100.0
+EndFunction
+
+Float Function Percent(Float p)
+  {SpeechChance's percent of p.}
   If p > SpeechAutoSuccess
     Return 100.0
   EndIf

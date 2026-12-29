@@ -23,6 +23,9 @@ CHALLENGE_FLAG = 0x80
 #: One threshold global per DNAM difficulty, None (0) to Very Hard (5).
 NEED_GLOBALS = tuple(f'TES4SpeechNeed{i}' for i in range(6))
 
+#: Each difficulty's chance in percent with the player's speaker, and its value before any talk (none to show).
+CHANCE_GLOBALS, NO_CHANCE = tuple(f'TES4SpeechChance{i}' for i in range(6)), -1.0
+
 #: The roll a new game's thresholds start from, the middle of 0 to 99.
 FIRST_ROLL = 49
 
@@ -30,6 +33,9 @@ FIRST_ROLL = 49
 _DIFFICULTIES = (('', -1.0), ('iSpeechChallengeDifficultyVeryEasy', 0.0),
                  ('iSpeechChallengeDifficultyEasy', 25.0), ('iSpeechChallengeDifficultyAverage', 50.0),
                  ('iSpeechChallengeDifficultyHard', 75.0), ('iSpeechChallengeDifficultyVeryHard', 100.0))
+
+#: The settings' names.
+DIFFICULTY_SETTINGS = tuple(name for name, _ in _DIFFICULTIES[1:])
 
 #: The chance's other settings (with its disposition term's and a loss's penalty's) and Fallout3.exe's defaults.
 _SETTINGS = (('fSpeechChallengeSpeechBase', 50.0), ('fSpeechChallengeMultiplier', 1.0),
@@ -52,7 +58,7 @@ def chance_settings(*gmst_lists) -> dict:
 
 def difficulties(settings: dict) -> list:
     """The difficulty of each DNAM level, None to Very Hard."""
-    return [settings[name] if name else default for name, default in _DIFFICULTIES]
+    return [settings.get(name, default) for name, default in _DIFFICULTIES]
 
 
 def auto_point(settings: dict) -> float:
@@ -73,7 +79,7 @@ def first_needs(settings: dict) -> dict:
 
 def speech_needed(point: float, difficulty: float, settings: dict) -> float:
     """The Speech whose chance reaches `point`: Fallout3.exe 0x601ef0 solved for Speech, disposition neutral.
-
+    F3NV_FalloutStandings.SetSpeech does the same with the speaker's.
     See: docs/commentary/record_convert_dialogue.md#fallout-speech-chance
     """
     if difficulty >= 100.0:

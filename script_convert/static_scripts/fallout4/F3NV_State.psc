@@ -30,6 +30,30 @@ Quest Property CompanionWheel Auto Hidden
 Float CheckedAt = -1.0
 Bool Held
 Bool Adding
+F3NV_FalloutStandings[] Rollers
+
+Function HearTalks(F3NV_FalloutStandings akStandings)
+  {From now on akStandings rolls the Speech challenges of each talk with the player (TalkOpens). Each game's standings quest asks as it starts and on each load.}
+  If !Rollers
+    Rollers = new F3NV_FalloutStandings[0]
+  EndIf
+  If Rollers.Find(akStandings) < 0
+    Rollers.Add(akStandings)
+  EndIf
+EndFunction
+
+Function TalkOpens(Actor akSpeaker)
+  {A talk of akSpeaker with the player opens: its Speech challenges are rolled (F3NV_FalloutStandings.RollSpeech) while it greets, the talk not waiting.}
+  Var[] args = new Var[1]
+  args[0] = akSpeaker
+  Int i = 0
+  While Rollers && i < Rollers.Length
+    If Rollers[i]
+      Rollers[i].CallFunctionNoWait("RollSpeech", args)
+    EndIf
+    i += 1
+  EndWhile
+EndFunction
 
 Function AddForms(FormList[] akLists, Form[] akForms)
   {Add akForms[i] to akLists[i] unless it is in it, one caller at a time: every plugin adds as a new game starts, and lists paired by position (F3NV_FalloutStandings' CrimeFactions, MajorCounts and MinorCounts) must take the plugins in the same order. See docs/fork/fo4_plugin_layout.md#dlc-lists}

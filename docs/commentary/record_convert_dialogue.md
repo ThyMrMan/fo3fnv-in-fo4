@@ -166,7 +166,8 @@
   scope after both limits: 131 FO3, 287 FNV and 159 Oblivion lines, none
   with a side effect.
 - <a id="fallout-speech-challenges"></a>**FO3/FNV speech challenges can fail
-  (2026-09-28, unconfirmed in game)** (`speech_challenges_falloutnv.py`).
+  (2026-09-28, unconfirmed in game)** (the Skyrim path, now gone; what
+  Fallout 4 does is in [its pipeline](../fork/fo4_pipeline.md#speech-challenges)).
   A challenge line is an INFO with DATA flag 0x80 (xEdit "Speech Challenge")
   and a DNAM difficulty, None to Very Hard. `Fallout3.exe` `0x8eca60` checks
   the flag, rolls `rand() % 100` against the chance below, and on a loss asks

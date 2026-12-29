@@ -44,7 +44,7 @@ from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
 from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.writer import pack_string_subrecord
-from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
+from record_convert.dialogue.speech_chance_falloutnv import NO_CHANCE, chance_settings, first_needs
 from record_convert.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST_EDID
 from fo4_import.spike.standings import crime_list_id
 from fo4_import.spike.script_use_weapon import use_weapon_package
@@ -334,16 +334,13 @@ class ObjectScripts:
         return self.builder.type_keywords.keyword(prop)
 
     def _global_form(self, prop: str) -> 'int | None':
-        """A GlobalVariable property: a dialogue global, a speech challenge threshold (speech_need), a quest-variable
-        or objective mirror, FNV's, else a tested region's watch global (region_watch); the player rules ability's
-        Health (HEALTH_GAP)."""
+        """A GlobalVariable property: a dialogue global, a quest-variable or objective mirror, FNV's, else a tested
+        region's watch global (region_watch); the player rules ability's Health (HEALTH_GAP)."""
         if prop.startswith(DIALOGUE_GLOBALS):
             return self.global_(prop)
         if prop == HEALTH_GAP:
             return self.globals.get(prop) or self.global_(prop, 'f', PlayerRules(
                 self.builder, self.export_dir, self.builder.combat.settings).health())
-        if prop in NEED_GLOBALS:
-            return self.speech_need(prop)
         mirror = self.mirror_global(prop) if prop.startswith((QVAR_PREFIX, OBJECTIVE_PREFIX)) else None
         watch = getattr(self.builder, 'region_watch', None)
         return mirror or self.builder.globals.get(self.global_names.get(prop)) or (watch and watch.global_of(prop))
@@ -417,13 +414,19 @@ class ObjectScripts:
         return self.globals[name]
 
     def speech_need(self, name: str) -> int:
-        """Speech challenge threshold global `name` (NEED_GLOBALS), a float starting where the Skyrim build's does
-        (first_needs, from the export's GMSTs); each challenge line's End fragment rerolls it.
-        See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
+        """Speech challenge threshold global `name` (NEED_GLOBALS), a float starting at first_needs (from the export's
+        GMSTs); F3NV_FalloutStandings.RollSpeech sets it as a talk opens and after each challenge.
+        See: docs/fork/fo4_pipeline.md#speech-challenges
         """
         if self.speech_needs is None:
             self.speech_needs = first_needs(chance_settings(export_records(self.export_dir, 'GMST')))
         return self.global_(name, 'f', self.speech_needs[name])
+
+    def speech_chance(self, name: str) -> int:
+        """Speech challenge chance global `name` (CHANCE_GLOBALS), set with speech_need's.
+        See: docs/fork/fo4_dialogue_menu_plan.md#converter
+        """
+        return self.global_(name, 'f', NO_CHANCE)
 
     def form_list(self, name: str) -> 'int | None':
         """The helper FormList `name` (RUNTIME_LISTS), written once and empty, the talking-as lists'

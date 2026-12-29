@@ -97,10 +97,14 @@ class SayOnce:
         return b''.join(R.pack_ctda(OR if i < len(markers) - 1 else 0, 0.0, STAGE_DONE, quest, stage)
                         for i, (quest, stage) in enumerate(markers))
 
-    def script(self, line: str) -> tuple:
-        """The F3NV_SayOnce script entry setting FNV line `line`'s marker."""
+    def script(self, line: str, also: str = '') -> tuple:
+        """The F3NV_SayOnce script entry setting the marker of FNV line `line`, and of `also` (a line has one entry)."""
         quest, stage = self._marker(line)
-        return SCRIPT, {'Marks': quest}, {'Stage': ('int', stage)}
+        objects, values = {'Marks': quest}, {'Stage': ('int', stage)}
+        if also:
+            objects['AlsoMarks'], number = self._marker(also)
+            values['AlsoStage'] = 'int', number
+        return SCRIPT, objects, values
 
     def record(self) -> bytes:
         """The marker quest: start game enabled, holding every marker stage made."""

@@ -111,12 +111,13 @@ from the masters, as `--export-only` now writes it.
 | Tag | INFO KNAM is exported (`KNAM.ActorValuePerk`, `fo3fnv_export/record_types/falloutnv.py`); `spike/skill_tags.py` tags each answer line from its own KNAM, the name its AVIF or PERK FULL | Lines with a skill condition but no KNAM lose the tag (FNV 55, FO3 16), as in the engine; perk tags appear (FNV `[Black Widow]` …). FNV 1,090 tagged answer lines (1,012 before), FO3 529 (51). A prompt that already starts with `[` is tagged too, as the engine does (20 FNV lines, `[Repair 35] [Repair/Speech] …`) |
 | Number | int(value) of the first GetActorValue, whatever the operator; the DLL's row carries it, so `[Speech 50/50]` never shows for `> 50` at 50, as in FNV | 14 FNV tags changed (`[Speech 26]` → `[Speech 25]`) |
 | FO3 tag | `[Science]`, no number, no DLL row | — |
-| Challenge tag | `[Speech]` in both games | **Open:** the live `, N%` needs a CleanroomDialogue row type (another repo, a DLL change) |
+| Challenge tag | `[Speech, N%]` in the menu, N the live chance with that speaker ([percent](../fork/fo4_pipeline.md#speech-percent)); `[Speech]` in the plugin, for a challenge that cannot be lost, and without `CleanroomDialogue.dll` | — (2026-12-29, not played) |
+| Result words | `[SUCCESS]` / `[FAILED]`, or the game's own setting, before the answer's first response ([words](../fork/fo4_pipeline.md#speech-outcome)) | — (2026-12-29, not played) |
 | FO3 roll | Challenge gated on Speech ≥ the rolled threshold, failure copies below it ([speech challenges](../fork/fo4_pipeline.md#speech-challenges)); 249 challenges, 1,580 copies | — |
-| Disposition term | Fixed at 1, as the Skyrim path (`speech_needed`): every speaker treated as disposition 30 | FO3 uses the speaker's live disposition toward the player: factor 0.7–1.7 ([disposition](#disposition)); with a penalty that lasts (next row) the factor falls with each loss. "FO3 NPCs' usual 35" (× 1.05) is not read |
+| Disposition term | The roll is solved with the speaker's live Disposition helper value ([roll](../fork/fo4_pipeline.md#speech-roll)) | Rolled as the talk opens and after each challenge or failure line, not as the option is chosen: the same chance, but two challenges in one list share a roll (2026-12-29, not played) |
 | XP | A won challenge's level XP (`F3NV_SpeechCheck`) | — |
-| Failure penalty | A failure copy's `F3NV_SpeechFailed` calls `F3NV_FalloutStandings.SpeechChallengeLost` with the challenge's difficulty: FO3's chance from the player's Speech and the speaker's Disposition helper value (refreshed first), then ModDisposition by −int(5 + 20 × (1 − chance ÷ 100)), the settings on the standings quest from the game's GMSTs | — (fixed in code 2026-12-09, not built). The roll's own gate still takes disposition as neutral (row above) |
-| Say Once a Day | None | A Say Once a Day challenge (10) can be retried the same day |
+| Failure penalty | A failure copy's `F3NV_SpeechFailed` calls `F3NV_FalloutStandings.SpeechChallengeLost` with the challenge's difficulty: FO3's chance from the player's Speech and the speaker's Disposition helper value (refreshed first), then ModDisposition by −int(5 + 20 × (1 − chance ÷ 100)), the settings on the standings quest from the game's GMSTs | — (fixed in code 2026-12-09) |
+| Say Once a Day | A challenge (10), won or lost, rests 12 game hours with that speaker ([rule](../fork/fo4_pipeline.md#say-once-a-day)) | — (2026-12-29, not played) |
 | Refusal | A failed Say Once challenge is marked said | — (FO3 marks every failed challenge said; only Say Once lines read it) |
 | <a id="ours-after-the-roll"></a>After a loss | A failure copy with Follow Ups, Choices or Goodbye goes where its line leads; one with none goes back to the menu that offered the challenge (`Conversations._goes_back`), whose scene starts again, the Say Once challenge already marked said, so its option is gone. Answer topics are built once per FNV topic; a topic's **first menu** (`first_menus`: the topic list when it lists the topic, else the first of the Choices menus offering it, in repr order) keeps the shared answer topic and its keys, and each other menu offering a challenge topic whose failure copies go back gets an answer topic of its own (`DIAL answer <topic> from <menu>`, its lines `at answer from <menu>`). A split failure copy's later parts carry the menu in their step | — (fixed in code 2026-12-09, not built). Fallout3.esm: all 249 challenges have a failure copy going back (1,337 of 1,580 copies); 199 now go back to a Choices menu, 42 are offered only by the topic list (unchanged), 8 by no menu; 117 more answer topics (about 709 INFO copies); 7 failure lines split. No existing key moves. FNV builds no failure copies. Story case `zz_mechanics/07_speech_challenge` (`speech_challenge_fail` picks "Never mind..." from Jericho's menu after the loss) |
 | After a win | The challenge's Choices, the end if Goodbye, else the topic list | — (as FO3) |
@@ -124,8 +125,7 @@ from the masters, as `--export-only` now writes it.
 
 ## Summary for the run session
 
-All five are fixed in code (D31), except the challenge tag's live percent;
-the table above has the measured counts.
+All nine are fixed in code; the table above has the measured counts.
 
 1. **FO3 Speech challenges always succeed in the FO4 build**: 249 rolls, 187
    failure lines unused. The formula and settings are above; the Skyrim path
@@ -139,13 +139,12 @@ the table above has the measured counts.
 5. Challenge XP (5 / 10 / 20 / 30 / 50) and the Speech Successes / Failures
    counts for every KNAM check are not modelled.
 
-Still open after the FO3 read (D86):
+After the FO3 read (D86):
 
 6. Fixed in code: a lost challenge goes back to the menu it was chosen from
    ([ours](#ours-after-the-roll)).
-7. Fixed in code: the failure's lasting penalty. Open: the disposition term
-   in the roll. Our gate compares the player's Speech with a rolled global,
-   which cannot hold a second actor's value; FO3 rolls at the moment the
-   option is chosen, with the speaker known.
-8. Say Once a Day challenges (10) leave the list for the day.
-9. FO3 shows `[SUCCESS]` / `[FAILED]` before the answer's first response.
+7. Fixed in code: the failure's lasting penalty, and the disposition term in
+   the roll (a script solves the chance for Speech with the speaker known, so
+   the gate stays one global).
+8. Fixed in code: Say Once a Day challenges (10) leave the list for the day.
+9. Fixed in code: `[SUCCESS]` / `[FAILED]` before the answer's first response.

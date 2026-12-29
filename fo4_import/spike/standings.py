@@ -39,7 +39,8 @@ from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.type_tests import MINOR_CRIME
 from record_convert.base.plugin_reader import first_sub, walk
 from record_convert.character_data_falloutnv import character_data, game_of
-from record_convert.dialogue.speech_chance_falloutnv import chance_settings
+from record_convert.dialogue.speech_chance_falloutnv import (CHANCE_GLOBALS, DIFFICULTY_SETTINGS, NEED_GLOBALS,
+                                                          chance_settings, difficulties)
 from record_convert.record_types.crime_falloutnv import ENEMY_LIST_EDID
 
 #: derive_formid site of this module's records (key: what each is).
@@ -122,7 +123,7 @@ class Standings:
                        PlayerEnemyFactions=self.builder.scripts.form_list(ENEMY_LIST_EDID),
                        MinorCrimeWeapon=self.builder.type_keywords.keyword(MINOR_CRIME))
         objects.update({prop: self.builder.sounds.named(edid) for prop, edid in KARMA_SOUNDS.items()})
-        values.update(self._karma_texts())
+        values.update({**self._karma_texts(), **self._speech_levels()})
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])
         writer.add_record('QUST', R.pack_qust(quest, 'FNV_Standings', '', 0, [], 'Player', PLAYER, vmad))
         self.builder.held.update({quest} if changed(self.builder, self._numbers) or self.adds_reputation else ())
@@ -180,8 +181,19 @@ class Standings:
 
     def _numbers(self, settings: dict) -> dict:
         """What the quest's numbers are made from under `settings` (setting_edits.changed)."""
-        names = (*DISPOSITION_SETTINGS.values(), *SPEECH_SETTINGS.values(), CRIME_DAYS[1], KARMA_MAJOR[0])
+        names = (*DISPOSITION_SETTINGS.values(), *SPEECH_SETTINGS.values(), *DIFFICULTY_SETTINGS, CRIME_DAYS[1],
+                 KARMA_MAJOR[0])
         return {**amount_table(settings, self.game), **{name: settings.get(name) for name in names}}
+
+    def _speech_levels(self) -> dict:
+        """Each Speech challenge level's difficulty and the globals the script sets for it: the Speech the roll needs, the
+        chance in percent.
+        See: docs/fork/fo4_pipeline.md#speech-challenges
+        """
+        scripts = self.builder.scripts
+        return {'SpeechDifficulties': ('floats', difficulties(chance_settings(self.gmsts))),
+                'SpeechNeeds': ('objects', [scripts.speech_need(name) for name in NEED_GLOBALS]),
+                'SpeechChances': ('objects', [scripts.speech_chance(name) for name in CHANCE_GLOBALS])}
 
     def _karma_texts(self) -> dict:
         """The KARMA_TEXTS strings and KARMA_MAJOR, masters' settings too."""

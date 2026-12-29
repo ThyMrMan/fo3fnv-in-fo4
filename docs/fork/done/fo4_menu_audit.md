@@ -164,7 +164,7 @@ its lines stay right (`fo4_import/spike/conversation.py` unless named):
 | Unlock global `TES4Unlock_<topic>`, set by the AddTopic line's converted fragment | `_gate`, `attach.py` | AddTopic |
 | Say Once marker stage on `FNV_TES4SayOnce`, set by `F3NV_SayOnce`'s OnBegin | `say_once.py` | Say Once |
 | Follow Up marks `TES4FollowUpFrom_`/`TES4FollowUpSaid_` | `attach.py` | Follow Ups |
-| Random chains (`GetRandomPercent < 100/remaining`, FO4's Random flag off) | `dialogue.py` | Random piles |
+| Random chains (`GetRandomPercent < 100/remaining`, FO4's Random flag off); since 2026-12-29 the game's own flags ([random lines](../fo4_pipeline.md#random-lines)) | `dialogue.py` | Random piles |
 | `[Leave]`, and Prevent Player Exit on Choices menus that can end | `_leaves` | Tab |
 | Greeting scene order: FNV quest priority, then Hub order | `_greetings` | Which GREETING line plays |
 | Hub order: each quest's lines merged by position | `_members` | Line order across quests |
@@ -389,7 +389,8 @@ relies on it.
    design on lines more than one NPC can say: check 1 counts them, and they
    go to the [drift doc](../fo4_drift.md) or get fixed. *Verify:* per actor.
 9. **Say Once a Day** (12 game hours, `fSayOncePerDayInfoTimer`): treated as
-   Say Once.
+   Say Once here; the build rests it per speaker
+   ([rule](../fo4_pipeline.md#say-once-a-day)).
 10. **Speech challenges.** The option shows with its skill; the answer is the
     success or failure line, both compared.
 11. **Shading** (Always Darken, Info Refusal) changes only how a prompt looks:

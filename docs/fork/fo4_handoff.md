@@ -192,7 +192,7 @@ FalloutHelpers.esl, then `--scripts-only` for every masterless plugin
 the imports. The agents' worktrees in `.claude/worktrees/` are kept until
 the fixes are confirmed in game; unlink their junctions before removing
 them. Still open in these rows: D20's Caravan money and stolen goods;
-D31's live `[Speech, N%]`, disposition and Say Once a Day; D39's
+D39's
 Mysterious Stranger, Meltdown, Super Slam, Pack Rat; D53's No Knockdowns
 and Kill Impulse (no FO4 field) and the player's own power-attack stagger;
 D4's dropped-then-retaken item. D81 and D82 are open for investigation.

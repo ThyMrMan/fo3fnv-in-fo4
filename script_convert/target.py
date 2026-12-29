@@ -32,6 +32,8 @@ SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT = 'TES4ScriptPackages', 'F3NV_S
 CHARACTER_PROPERTY, CHARACTER_SCRIPT = 'TES4CharacterEvents', 'F3NV_CharacterEvents'
 #: Property and script of the quest keeping karma, crime counts and dispositions (fo4_pipeline.md#disposition).
 STANDINGS_PROPERTY, STANDINGS_SCRIPT = 'TES4Standings', 'F3NV_FalloutStandings'
+#: The End fragment line of a Speech challenge or failure line: the speaker's next challenge rolls anew.
+ROLL_SPEECH = f'  {STANDINGS_PROPERTY}.RollSpeech(akSpeakerRef as Actor)'
 #: The race menu (Skyrim's name) and the custom event F3NV_PlayerControls sends when it skips one.
 RACE_MENU, RACE_MENU_SKIPPED = 'RaceSex Menu', 'RaceMenuSkipped'
 

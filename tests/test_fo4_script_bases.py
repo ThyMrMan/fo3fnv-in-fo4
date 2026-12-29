@@ -162,16 +162,17 @@ def test_a_holotape_property_gets_its_note_through_the_item_converter():
     assert scripts._made('Holotape', 'MS08Note2') == 0x0300AB12
 
 
-def test_a_speech_threshold_property_gets_a_float_global_at_the_first_roll(monkeypatch):
-    """TES4SpeechNeed<n> is written once as a float global holding first_needs' value."""
+def test_a_speech_challenges_globals_are_floats_written_once(monkeypatch):
+    """TES4SpeechNeed<n> holds first_needs' value, TES4SpeechChance<n> -1 (no chance to show before a talk)."""
     written = []
     monkeypatch.setattr(A, 'export_records', lambda export_dir, sig: [])
     scripts = A.ObjectScripts.__new__(A.ObjectScripts)
     scripts.export_dir, scripts.speech_needs, scripts.globals = None, None, {}
     scripts.builder = SimpleNamespace(counts=collections.Counter(), writer=SimpleNamespace(
         derive_formid=lambda site, name: 0x0300F000 + len(name), add_record=lambda sig, body: written.append(body)))
-    fid = scripts._global_form('TES4SpeechNeed3')
-    assert fid == scripts._global_form('TES4SpeechNeed3') and len(written) == 1 and b'FNAM\x01\x00f' in written[0]
+    fid = scripts.speech_need('TES4SpeechNeed3')
+    assert fid == scripts.speech_need('TES4SpeechNeed3') and len(written) == 1 and b'FNAM\x01\x00f' in written[0]
+    assert scripts.speech_chance('TES4SpeechChance3') and written[1].endswith(struct.pack('<4sHf', b'FLTV', 4, -1.0))
 
 
 def test_the_player_health_gap_property_is_a_global_at_the_abilitys_health(monkeypatch):

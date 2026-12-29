@@ -1569,7 +1569,9 @@ pass together.
   prompts showed. A talked-through speaker test is now a two-test group:
   one "fails" clause per branch (`_clauses`), so the line fails only when
   the speaker is neither Chris nor in his list. FNV picks one of the pile at
-  random; the build always shows the first prompt (drift).
+  random, and so does the build ([random lines](#random-lines)); an option
+  whose pile has several prompts still shows the first one's (FNV 1 pile,
+  FO3 15).
 - *Which lines count.* Only a line that can pass for the same actor
   (`_together`): the same speaker by a lone GetIsID, or a named speaker
   whose fixed facts let the other line pass (`speaker_facts`: its GetIsID,
@@ -1811,6 +1813,10 @@ drops out of every menu.
     233 → 10 ([check 3](done/fo4_menu_audit.md#built-gates)).
   - One marker per line, so a line with copies in two quests (the greeting
     quest and VFreeformGoodsprings) hides in both once said.
+  - A failure copy marks its Say Once challenge said too. 76 of FO3's failure
+    copies are Say Once themselves, so their one `F3NV_SayOnce` holds both
+    marks (`AlsoMarks`, `AlsoStage`); two entries of one script on a line
+    could lose a mark.
 - **Why not the line's own quest (the first build, played 2026-10-19).**
   The markers first sat in the quest of each copy, set by TIQS (which can
   set only the INFO's own quest). FO4's GetStage, in scripts and conditions
@@ -1826,33 +1832,48 @@ drops out of every menu.
 - **Gap.** On an existing save, a line already heard through one copy can
   show once more through another.
 
-<a id="say-once-a-day"></a>**Say Once a Day.** FNV INFO `DATA` second flags bit
-0x1: whoever said the line says it again only after 12 game hours
-(`fSayOncePerDayInfoTimer`), so the topic goes on to its next line. FNV keeps
-the said lines on each speaker, a talking activator's on its reference
+<a id="say-once-a-day"></a>**Say Once a Day (`spike/say_daily.py`).** FNV INFO
+`DATA` second flags bit 0x1: whoever said the line says it again only after 12
+game hours (`fSayOncePerDayInfoTimer`), so the topic goes on to its next line.
+FNV keeps the said lines on each speaker, a talking activator's on its reference
 (`HasSaidTopicInfo` 0x935A40, the expiry 0x935AE0).
-- **Fallout 4's rule is a line's, not a speaker's.** ENAM's Reset Hours (0xFFFF a
-  day; 139 of Fallout4.esm's lines hold 0x7FFF, 12 hours) stamps the said line on
-  the player (0x69F8D0 -> 0xD75410), and the picker (0x699610) then skips it for
-  every speaker (0xD755F0). No flag goes with it.
-- **So only a line naming one speaker gets it** (`say_topics.daily`: a GetIsID
-  alone in its OR-group). There the two rules are the same: every such base in
-  FO3, Old World Blues and Party Banter 2 has one placed reference, or none (FO3's
-  random encounter people, 14 lines). On a line anyone says, one speaker would
-  silence all the others for 12 hours, so it keeps repeating as before: 118 of
-  FO3's hellos, chats and barks and 90 of FNV's (62 IdleChatter). A clock per
-  speaker for those needs `F3NV.dll`.
-- **Size.** 1,108 lines carry the bit in FO3 and its DLC, 194 in FNV and its DLC;
-  748 and 59 get Reset Hours, 50 of them lines of Old World Blues' Sink
-  appliances.
-- **What it fixed.** Party Banter 2's Cass and Michelle said the same two lines
-  without end: each is Say Once a Day and starts the other's
-  ([#693](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/693)).
+- **Fallout 4's own rule is not used.** ENAM's Reset Hours stamps the said INFO on
+  the player (0x69F8D0 -> 0xD75410) and the picker (0x699610) then skips it for
+  every speaker (0xD755F0), and the build says one line through several INFOs.
+- **Each line gets an actor value,** `FNV_SaidToday_<line>` (its id hashed from the
+  FNV line, kept in the ledger). It holds, on whoever said the line, the game day
+  they may say it again. Every copy (greeting, answer, chat, a script's `Say`,
+  machines) sets it as it begins (`F3NV_SaidToday`: GameDaysPassed + 0.5) and
+  passes only while `GetValue <= GameDaysPassed`. An actor value nobody set reads
+  0, so an old save needs nothing.
+- **Challenges.** A lost one rests too: its failure copy sets and tests the
+  challenge's actor value (`AlsoUntil`), as FO3 records a Say Once a Day challenge
+  as said on a loss.
+- **Size.** 1,108 lines in FO3 and its DLC, 194 in FNV and its DLC. The 15 of them
+  on Dead Money's radio are left out: a radio program must always have a next line.
 - **A topic with every line resting says nothing,** as in FNV. A script's `Say`
   then gives up after 2 seconds (`TES4Polyfill._AskSay`).
-- **Not done:** greetings and menu answers, which play in scenes: a scene whose
-  line is held back would say nothing
-  ([#499](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/499)).
+- **Before (2026-12-29):** Reset Hours on lines naming one speaker, nothing for a
+  line several people say, a greeting or an answer. What that fixed stays fixed:
+  Party Banter 2's Cass and Michelle said the same two lines without end, each
+  Say Once a Day and starting the other's
+  ([#693](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/693)).
+
+<a id="random-lines"></a>**Random lines (2026-12-29).** FNV INFO `DATA` flags 0x02
+(Random) and 0x20 (Random End) are FO4's ENAM flags of the same bits, and both
+pickers read them alike: from a passing Random line on, one of the passing Random
+lines is taken, up to a Random End or a line that is not Random. The build used to
+write neither, so every topic said its first passing line for good
+([#784](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/784)).
+- **Every copy keeps its line's flags** (`say_topics.converted`), on its first part
+  only: a split line's later parts are asked for by step.
+- **Size:** lines that could never play before: FO3 6,636 of its 12,062 hellos,
+  barks, chats, greetings and answers in random piles, FNV 3,900 of 8,001.
+- **Menus.** The option shows one line of the pile, and the engine picks anew each
+  time it is asked, so `CleanroomDialogue.dll` keeps the line an option was listed
+  with and the NPC says that one, as FNV's menu does.
+- **Failure copies** keep their failure line's flags (FO3: 6 of 225 lines are
+  Random); no challenge line is Random.
 
 <a id="karma-page"></a>**Karma page (built 2026-10-14).** Karma is the
 `TES4Karma` global the scripts' RewardKarma sets (Karma conditions on the
@@ -2489,10 +2510,24 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     conditions, then its own. The answer topic plays the first that passes,
     as FO3 says the first valid failure line;
   - the challenge line gains `GetValue Speech >= TES4SpeechNeed<level>` on
-    the player; each copy `GetValue Speech < TES4SpeechNeed<level>`. The
-    thresholds are the plugin's globals the reroll fragment already sets
-    (`attach.speech_need`; every challenge and failure line's End fragment
-    calls `FALLOUT3_SpeechChallenge.Reroll`);
+    the player; each copy `GetValue Speech < TES4SpeechNeed<level>`;
+  - <a id="speech-roll"></a>**the roll** is the standings quest's
+    (`F3NV_FalloutStandings.RollSpeech`), made as a talk with the player opens
+    (`F3NV_State.TalkOpens`, asked by `TES4Polyfill.OpenConversation`) and after
+    each challenge or failure line (its End fragment). It rolls 0 to 99 once and
+    solves [FO3's chance](../reference/fallout_dialogue_checks.md#disposition) for
+    Speech with that speaker's live disposition, so each level's global
+    (`attach.speech_need`) holds the Speech this roll needs. A disposition change
+    of that speaker during the talk sets them again. The settings are the game's
+    own GMSTs, a mod's included, on the quest's properties;
+  - <a id="speech-percent"></a>**the percent.** The same call sets a second global
+    per level, `TES4SpeechChance<level>`, to the chance itself. The links file's
+    check row of the line names it, and the menu shows `[Speech, 40%]`; it starts
+    at -1, which shows `[Speech]`;
+  - <a id="speech-outcome"></a>**the result words.** A challenge's first response
+    starts with the game's `sSpeechChallengeSuccess` and a failure copy's with
+    `sSpeechChallengeFailure` (`speech_checks.outcomes`; the exe's `[SUCCESS]` and
+    `[FAILED]` when no plugin sets them);
   - saying a copy counts a Speech Failure, lowers the speaker's disposition
     toward the player by FO3's penalty
     ([failure penalty](../reference/fallout_dialogue_checks.md#failure-penalty))
@@ -2508,10 +2543,11 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
 
   Fallout3.esm: 249 challenges, all answered, 1,580 copies (162 challenges
   get 4, four get 114). FalloutNV.esm's 3 have no
-  answering failure line and still always succeed. Not modeled: the
-  disposition term (taken as 1, as the Skyrim path), the failure's
-  disposition penalty, Say Once a Day challenges (10) leaving the list for
-  the day.
+  answering failure line and still always succeed; they show `[SUCCESS]` and
+  no percent. A Say Once a Day challenge (10) leaves the list for the day,
+  won or lost ([say once a day](#say-once-a-day)). One difference left: FO3
+  rolls as the option is chosen, ours before the menu lists it, so two
+  challenges in one list share a roll; each one's chance is the same.
 - <a id="miss-fortune"></a>**Miss Fortune (built 2026-11-30, not played).**
   With the perk, the first V.A.T.S. hit of a playback (more than 4 seconds
   after the last V.A.T.S. hit) rolls FNV's `fVATSFortuneOdds` (0.1) and

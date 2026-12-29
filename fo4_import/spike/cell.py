@@ -890,10 +890,18 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
                          branches)
     builder.counts['SCEN'] += len(shared.home.scenes)
     builder.patrols.write()
+    _write_marks(builder, say)
+    builder.talkers.write(form_map)
+
+
+def _write_marks(builder, say) -> None:
+    """Write what the lines of `say` keep once said: the Say Once marker quest, the Say Once a Day actor values."""
     if say.once.stages:
         builder.writer.add_record('QUST', say.once.record())
         builder.counts['Say Once markers'] = len(say.once.stages)
-    builder.talkers.write(form_map)
+    for record in say.daily.records():
+        builder.writer.add_record('AVIF', record)
+    builder.counts['Say Once a Day lines'] = len(say.daily.rests)
 
 
 def quest_talks(builder, quests: list, built: set) -> None:

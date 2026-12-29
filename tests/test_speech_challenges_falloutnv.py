@@ -1,7 +1,12 @@
-"""FO3/FNV speech challenges: the rolled threshold, the failure plan and the shared copies."""
+"""FO3/FNV speech challenges: the rolled threshold, and the script that sets it as a talk opens."""
+
+import re
+from pathlib import Path
 
 from record_convert.dialogue import speech_chance_falloutnv as chance
-from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper_psc, speech_script_name
+from script_convert import target
+
+SCRIPTS = Path(__file__).resolve().parents[1] / 'script_convert' / 'static_scripts' / 'fallout4'
 
 #: Fallout 3's own settings (Fallout3.esm GMSTs, the Speech base from Fallout3.exe).
 FO3 = [{'EditorID': name, 'DATA.Value': value} for name, value in (
@@ -28,9 +33,25 @@ def test_threshold_matches_the_exe_roll():
                 assert (speech >= need - 1e-9) == (roll < _chance(speech, difficulty, s)), (difficulty, roll, speech)
 
 
-def test_helper_bakes_the_settings():
-    """The roll helper carries the game's numbers and every fragment calls it with each threshold."""
-    psc = speech_helper_psc(chance.chance_settings(FO3))
-    assert psc.startswith(f'ScriptName {speech_script_name()} Hidden')
-    assert 'If point > 0.900001' in psc and '100.0 / 2.000000' in psc and 'Needed(point, 55.000000)' in psc
-    assert reroll_line().endswith(f"Reroll({', '.join(chance.NEED_GLOBALS)})")
+def _needed(rolled: float, liking: float, difficulty: float, s: dict) -> float:
+    """F3NV_FalloutStandings.SetSpeech's `needed`, its Papyrus read as Python."""
+    psc = (SCRIPTS / 'F3NV_FalloutStandings.psc').read_text(encoding='utf-8')
+    share, needed = (re.search(found, psc)[1] for found in ('Float share = (.*)', 'needed = (SpeechBase.*)'))
+    names = {'factor': liking, 'rolled': rolled, 'SpeechBase': s['fSpeechChallengeSpeechBase'],
+             'SpeechMult': s['fSpeechChallengeMultiplier']}
+    names['share'] = eval(share.replace('SpeechDifficulties[i]', str(difficulty)), names)
+    return eval(needed, names)
+
+
+def test_the_script_rolls_with_the_speakers_disposition():
+    """At a neutral speaker SetSpeech's threshold is speech_needed's; one who likes the player needs less."""
+    s = chance.chance_settings(FO3)
+    for difficulty in chance.difficulties(s):
+        assert abs(_needed(0.455, 1.0, difficulty, s) - chance.speech_needed(0.455, difficulty, s)) < 1e-6
+        assert _needed(0.455, 1.7, difficulty, s) < _needed(0.455, 1.0, difficulty, s) < _needed(0.455, 0.7, difficulty, s)
+
+
+def test_every_challenge_and_failure_line_rolls_the_next():
+    """Their End fragment asks the standings quest, with the speaker."""
+    assert target.ROLL_SPEECH == '  TES4Standings.RollSpeech(akSpeakerRef as Actor)'
+    assert 'Function RollSpeech(Actor speaker)' in (SCRIPTS / 'F3NV_FalloutStandings.psc').read_text(encoding='utf-8')
