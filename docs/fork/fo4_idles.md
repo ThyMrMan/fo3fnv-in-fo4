@@ -396,6 +396,12 @@ on FNV's own FormID (a new record; nothing already built moves).
     crying, beckoning, `DoctorEyeExamineA`); New Vegas 15 uses of 7. Whole
     Body counted ones (not touched): FO3 4 uses (`LooseCrouchTalkA`,
     `MS17ViolinPlayer`), FNV none.
+- <a id="stop-idle"></a>**Scripts that stop an idle.** `StopIdle` (JIP) and `PickIdle` become
+  `TES4Polyfill.StopIdle`: `ActionIdleStop`, not while sitting, which the three helpers above use too. The
+  row before it sent `PlayAnimation("IdleForceDefaultState")`: no FO4 human graph has that event, and
+  `PlayAnimation` refuses an actor, so each call logged an error (the script probe's laptop run).
+  In use: `PickIdle` twice in one New Vegas script (the Legate's camp, as combat starts, where FO4 gets the
+  legionary up by itself), `StopIdle` 56 times in mods.
 - **Left out:** an idle whose clip is missing (2 of Doc's) or is neither a
   human clip nor in an own rig's folder. A rig's idles play on that rig's
   graph with vanilla creatures' `dynamicAnim` events

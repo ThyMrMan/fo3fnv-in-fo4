@@ -659,7 +659,7 @@ Added for Into the Deep and The Long 15 (calls in every mod at hand):
 | Command | Becomes | Calls |
 |---|---|---:|
 | `RemoveItemTarget` | `RemoveItem` with its container argument, without a message | 13 |
-| `StopIdle` | what `PickIdle` without an idle does: back to the default state | 56 |
+| `StopIdle` | `TES4Polyfill.StopIdle`, as `PickIdle` ([how](fo4_idles.md#stop-idle)) | 56 |
 | `GetPCDetectionState` | `TES4Polyfill.PlayerDetection()`: 3 in combat, 2 when anyone but a teammate detects the player, else 0. JIP's 1 (caution) is never given | 14 |
 | `SetFullNameAlt`, `SetActorFullNameAlt` | the base record's `SetName`. F4SE does not save a changed name, FNV does | 11 |
 | `GetGlobalTimeMultiplier` | 1: scripts divide `GetSecondsPassed` by it, and ours is real time already | 8 |

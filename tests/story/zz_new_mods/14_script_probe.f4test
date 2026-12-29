@@ -54,8 +54,8 @@ settle 5
 look {FalloutNV.esm:104C6D}
 wait 1
 shot probe_trudy
-run player.additem {FalloutNV.esm:015163} 1
-run player.equipitem {FalloutNV.esm:015163}
+run player.additem {FalloutNV.esm:015166} 1
+run player.equipitem {FalloutNV.esm:015166}
 wait 2
 check press u
 check logged 5 F3NVProbe 629 key = 22 want 22 | issue 629 key
@@ -70,19 +70,12 @@ check logged 5 F3NVProbe 573 stopped = 0 want 0 | issue 573 stopped
 check logged 5 F3NVProbe 654 load doors = 1 want 1 | issue 654 load doors
 check logged 5 F3NVProbe 644 doors = 1 want 1 | issue 644 doors
 check logged 5 F3NVProbe 576 seen = 0 want 0 | issue 576 seen
-check logged 5 F3NVProbe 576 Buffout works = 1 want 1 | issue 576 Buffout works
+check logged 5 F3NVProbe 576 Psycho works = 1 want 1 | issue 576 Psycho works
 check logged 5 F3NVProbe 576 handed over = 1 want 1 | issue 576 handed over
 check logged 5 F3NVProbe 576 new name = Probe want Probe | issue 576 new name
 check logged 10 F3NVProbe 658 lockpick = 36 1 want 36 1 | issue 658 lockpick
-# A punch: the handler of a hit is given whoever was hit.
-run player.cf "Actor.DrawWeapon"
-wait 2
-look {FalloutNV.esm:104C6D}
-down mouse_left
-wait 0.2
-up mouse_left
-check logged 10 F3NVProbe 717 hit is the player = 0 want 0 | issue 717 hit is the player
-# Her death, then a mine of the player's own: a projectile that stays where it is laid.
+# Her death turns the saloon against the player, so a mine goes off as it is laid: the handler of a hit is given
+# whoever was hit.
 run {FalloutNV.esm:104C6D}.kill
 check logged 10 F3NVProbe 576 died = 1 want 1 | issue 576 died
 run player.additem {FalloutNV.esm:00433C} 2
@@ -91,15 +84,20 @@ wait 2
 run player.cf "Actor.DrawWeapon"
 wait 3
 press 1 Alt
-check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 1 | issue 643 control: a mine is laid
-wait 2
-check press y
-check logged 5 F3NVProbe 643 laid by the player = 1 want 1 | issue 643 laid by the player
-check logged 5 F3NVProbe 643 mines = 1 want 1 | issue 643 mines
-# Out to Goodsprings by the game's own fast travel (GoodspringsMapMarker).
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 1 | issue 717 control: a mine is laid
+check logged 20 F3NVProbe 717 hit is the player = 0 want 0 | issue 717 hit is the player
+# Out to the Mojave Outpost by the game's own fast travel, and a mine nobody there minds: it stays where it is laid.
 run cgf "Game.FastTravel" {FalloutNV.esm:0CDF4F}
 ready 240
 check logged 30 F3NVProbe 653 landed at a place = 1 want 1 | issue 653 landed at a place
+settle 5
+run player.cf "Actor.DrawWeapon"
+wait 3
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 0 | issue 643 control: a mine is laid
+check press y
+check logged 5 F3NVProbe 643 laid by the player = 1 want 1 | issue 643 laid by the player
+check logged 5 F3NVProbe 643 mines = 1 want 1 | issue 643 mines
 check errors 5 "@plugin:F3NV Script Probe.esp" @extender | issue 621 no script errors
 report
 end
