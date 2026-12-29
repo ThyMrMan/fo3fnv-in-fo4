@@ -1770,6 +1770,28 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   conditions pass: accepted drift.
 - **Preflight.** A scene beginning on quest start is reachable, so
   `--audit dialogue` counts the answers as played without a change.
+- <a id="chat-follows"></a>**A chat says only lines that may follow (#689, not
+  yet built).** The games test an answer's Link From against the topic just
+  said ([rule](../reference/fallout_dialogue_start.md#link-from)); the
+  converter read none, so a Rivet City chat could close on a goodbye written
+  for another talk. `Conversations._after` now leaves out of a chat's next
+  step the lines that may not follow (`say_topics.follows`), and a line
+  nothing may follow ends the chat.
+  - A chat knows what it said before each step, so nothing is tested at run
+    time. Where two topics lead to one step and different lines may follow
+    them (22 steps of Fallout 3's chats, none of New Vegas's), the first
+    topic's step keeps its key and the other gets a step of its own, keyed by
+    the topic too: no existing id moves.
+  - Every HELLO chat built with stand-ins on the exports: Fallout 3's go from
+    350,738 line copies in 4,294 scenes to 280,824 in 3,843, New Vegas's from
+    683 in 31 to 671 in 29. 92 of Fallout 3's 3,340 lines and 12 of New
+    Vegas's 344 are left with no chat at all; none has a way to play in the
+    original either.
+  - The Listener is filled by someone with an answer that may follow HELLO.
+  - Not done: a script's chat may still open on a line that names a topic
+    (the games refuse one between NPCs; McGee and Hayes's
+    `PrimmNCRSheriffConvo` has no other), and the topic is the first with a
+    passing line, where the games pick one at random.
 - **Open.** Only HELLO lines with Choices become chats; a HELLO line that
   tests its Target as another NPC but offers no Choices (the Strip's 28
   `vDialogueTheStrip` remarks to a faction member) stays in a Hello topic.

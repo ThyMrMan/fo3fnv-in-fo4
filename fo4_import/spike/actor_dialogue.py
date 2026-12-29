@@ -23,7 +23,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, IS_ID, PLAYER_BASE, Conversations, Hub, or_groups
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
-from fo4_import.spike.say_topics import ENGINE_TOPICS, HELLO, conditions_of, with_conditions
+from fo4_import.spike.say_topics import ENGINE_TOPICS, HELLO, conditions_of, fids, follows, with_conditions
 from fo4_import.spike.standings import last_child
 
 #: The Story Manager's Actor Dialogue event.
@@ -38,18 +38,13 @@ RESET = 576.0
 NOT_PLAYER = R.pack_ctda(0, 0.0, IS_ID, PLAYER_BASE)
 
 
-def choices(rec: dict) -> list:
-    """FNV line `rec`'s Choices, as the export's upper-case hex."""
-    return [rec[f'Choice[{i}]'].upper() for i in range(int(rec.get('ChoiceCount', 0) or 0))]
-
-
 def chat_lines(shared: Hub) -> dict:
     """{FNV HELLO line: its chat opening} for the Hub's HELLO lines with Link From blank offering Choices into
     non-engine topics with lines: the opening keeps only those Choices and drops the Goodbye flag."""
     out = {}
     for _, line in shared.by_topic.get(HELLO, ()):
         rec = shared.lines[line]
-        kept = [c for c in choices(rec) if c not in ENGINE_TOPICS and c in shared.by_topic]
+        kept = [c for c in fids(rec, 'Choice') if c not in ENGINE_TOPICS and c in shared.by_topic]
         if kept and not int(rec.get('LinkFromCount', 0) or 0):
             out[line] = opening(rec, kept)
     return out
@@ -118,7 +113,8 @@ class ActorDialogue:
         step = ('chat', SPEAKER_ALIAS, ('line', (line,)))
         talks.labels[step] = 'actor dialogue'
         talks.scene(step, flags=QUEST_SCENE)
-        answers = [hub.lines[i] for dial in choices(rec) for _, i in hub.by_topic[dial]]
+        answers = [hub.lines[i] for dial in fids(rec, 'Choice') for _, i in hub.by_topic[dial]
+                   if follows(hub.lines[i], HELLO)]
         aliases = ((SPEAKER_ALIAS, pack_event_alias(SPEAKER_ALIAS, 'Speaker', ADIA, NOT_PLAYER + tests[0])),
                    (LISTENER_ALIAS, pack_event_alias(LISTENER_ALIAS, 'Listener', ADIA, NOT_PLAYER + tests[1]
                                                      + talks.speakers(answers, R.RUN_SUBJECT))))

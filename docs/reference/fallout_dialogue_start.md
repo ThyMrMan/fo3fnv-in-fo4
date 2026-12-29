@@ -93,6 +93,19 @@ on a miss.
 | Skips a **Say Once A Day** line said in the last **fSayOncePerDayInfoTimer 12** game hours (`mobileobject.cpp:6353`). | ✔ |
 | **The first valid non-Random line wins.** Valid **Random** lines are collected until a non-Random or a **Random End** line, then one is picked uniformly. | ✔ |
 
+<a id="link-from"></a>**Which line may follow another (Link From, `TCLF`).** Read in the
+FO3 exe (matcher 0x7b5fc0, chat builder 0x7b5800, INFO loader 0x7b96fd); the
+New Vegas source has the same code (0x61a7d0, 0x61b440).
+
+| Rule | Mark |
+|---|---|
+| In a chat between NPCs and on a radio station, after a line of topic T: a line passes when its Link From names **T** or **ANY** (0x0000D3), or when it has **neither Link From nor Choices** (the game then keeps no conversation data for it). | ✔ |
+| So a line with Choices and a **blank Link From only opens** a conversation. The data agrees: a scripted Fallout 3 chat is one topic that offers itself, and just its opening lines leave Link From blank. | ✔ |
+| Opening a chat, with nothing said before: a line that names any topic is refused, unless the player is the listener. | ✔ |
+| The next topic is picked **at random** among the line's Choices, and picked again until one has a line. With none, a chat opened by HELLO or a Conversation topic closes on a GOODBYE line. | ✔ |
+| A line already said in the conversation is not said again, nor another line of the same quest and topic unless the quest allows repeated topics. | ✔ |
+| The player's menu does not test it, but for the failure line of a speech challenge. | ✔ code; ◇ the failure line |
+
 ### NPC-to-NPC conversations
 
 `HighProcess::CheckIfThereSomeoneTalkWith` 0x904800 (`highprocess.cpp:1794`) ✔.

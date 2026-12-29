@@ -1,10 +1,12 @@
 ScriptName F3NV_RadioPlaylist extends Quest Conditional
-{An FO3/FNV radio station's program on Fallout 4: a scene per step (the topics a line's Choices name), run in turn. A line tells it, as it begins (F3NV_RadioLine), that it was said, its song and the step that follows; a step scene's end fragment (F3NV_RadioScene) starts that step. A step with nothing to say ends the run, and the timer starts the first step again, as RadioFailsafeScript does. Each restart is traced (TES4Radio). FO3/FNV plays a station only while the player hears it, so a program no script started begins and moves on only then (Heard).}
+{An FO3/FNV radio station's program on Fallout 4: a scene per step (the topics a line's Choices name), run in turn. A line tells it, as it begins (F3NV_RadioLine), that it was said, its song, its topic and the step that follows; a step scene's end fragment (F3NV_RadioScene) starts that step. A step with nothing to say ends the run, and the timer starts the first step again, as RadioFailsafeScript does. Each restart is traced (TES4Radio). FO3/FNV plays a station only while the player hears it, so a program no script started begins and moves on only then (Heard).}
 
 Int Property CurrentSong Auto Conditional
 {The song the last line played; each song phase's start condition reads it.}
 Int Property Said Auto Conditional
 {1 once a line of the current step is said; a step's later topics are tried only while it is 0.}
+Int Property LastTopic Auto Conditional
+{The object id of the FO3/FNV topic last said, 0 as the program starts; a line plays only after the topics its Link From names. See docs/fork/fo4_radio.md#last-topic}
 Int[] Property StepIds Auto Const
 {The id in StepFile of every step's scene, in step order, the first step (RadioHello) first.}
 String Property StepFile Auto Const
@@ -74,6 +76,7 @@ Function Begin()
   {Start the program at its first step.}
   Said = 0
   CurrentSong = 0
+  LastTopic = 0
   Step(0).Start()
 EndFunction
 
@@ -98,6 +101,7 @@ Function StartAt(String asTopic)
   Speaker()
   Said = 0
   CurrentSong = 0
+  LastTopic = 0
   Step(first).Start()
 EndFunction
 
@@ -169,10 +173,11 @@ Bool Function Playing()
   Return False
 EndFunction
 
-Function LineBegan(Int aiSong, Int aiNextStep)
-  {A line of the current step began: its song (0 for none) and the step its Choices make (1-based).}
+Function LineBegan(Int aiSong, Int aiNextStep, Int aiTopic)
+  {A line of the current step began: its song (0 for none), the step its Choices make (1-based) and its topic.}
   Said = 1
   CurrentSong = aiSong
+  LastTopic = aiTopic
   NextStep = aiNextStep
   LineStart = Utility.GetCurrentRealTime()
 EndFunction

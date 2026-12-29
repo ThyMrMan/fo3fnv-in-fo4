@@ -2349,9 +2349,9 @@ def test_a_silent_radio_line_is_kept_for_its_result_script_or_the_topic_it_leads
                                       say=SimpleNamespace(info=lambda *a, **k: b'INFO'))
     monkeypatch.setattr(RP, 'song_sounds', lambda skip=0: {})
     program.topics = {RP.RADIO_HELLO: [], '00058CC3': []}
-    bye = {'FormID': '00087288', 'DATA.Flags': '1'}
+    bye = {'FormID': '00087288', 'ParentDIAL': '00058CC3', 'DATA.Flags': '1'}
     assert program._line(bye, {}) == b'INFO'
-    silent = {'FormID': '00087289', 'ChoiceCount': '1'}
+    silent = {'FormID': '00087289', 'ParentDIAL': '00058CC3', 'ChoiceCount': '1'}
     assert program._line({**silent, 'Choice[0]': RP.RADIO_HELLO}, {}) == b''
     assert program.builder.counts['radio line left out (no recording or song)'] == 1
     program.next_step = lambda line: 2
