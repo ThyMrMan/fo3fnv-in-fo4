@@ -188,15 +188,24 @@ def test_caprica_gets_the_first_folders_copy_of_a_script_only(tmp_path):
     given = [Path(d) for d in CP.one_copy([own, again, late, early, alone], tmp_path / 'root')]
     assert [{p.name: p.read_text() for p in d.glob('*.psc')} for d in given] == \
         [{'Shared.psc': 'own'}, {'Both.psc': 'late'}, {'One.psc': '1'}, {'Two.psc': '2'}]
-    assert (given[0], given[-1]) == (own, alone)
+    assert (given[0], given[-1]) == (tmp_path / 'root' / 'own', alone)
     assert sorted(p.name for p in early.glob('*.psc')) == ['Both.psc', 'One.psc']
 
 
-def test_the_header_folders_are_left_to_caprica_imports(tmp_path, monkeypatch):
-    """A header folder sharing a script with an earlier folder is given as it is."""
-    own, base = _folder(tmp_path / 'own', Actor='own'), _folder(tmp_path / 'Base', Actor='game')
-    monkeypatch.setattr(CP, 'HEADER_FOLDERS', (base,))
-    assert CP.one_copy([own, base], tmp_path / 'root') == [str(own), str(base)]
+def test_the_runs_import_only_what_is_reached_and_a_failure_compiles_again_importing_all(tmp_path, monkeypatch):
+    """a compiles beside Used alone. b needs Hidden, which nothing told of: it compiles in a second run with every
+    script imported, and only that run's result counts."""
+    files, out = _sources(tmp_path, 'ab', monkeypatch)
+    head, seen = _folder(tmp_path / 'head', Used='1', Hidden='2'), []
+
+    def fake_run(folder, out_dir, imports):
+        """b fails without Hidden."""
+        found = {p.stem for d in imports.split(';')[1:] for p in Path(d).glob('*.psc')}
+        seen.append((sorted(p.stem for p in folder.glob('*.psc')), sorted(found)))
+        return _stops_at({} if 'Hidden' in found else {'b': UNRESOLVED}, [])(folder, out_dir, imports)
+    monkeypatch.setattr(CP, '_run', fake_run)
+    assert CP.compile_files(files, out, f'{files[0].parent};{head}', 1, {'a', 'b', 'used'}) == ({'a', 'b'}, {}, 2)
+    assert seen == [(['a', 'b'], ['Used', 'a', 'b']), (['b'], ['Hidden', 'Used', 'a', 'b'])]
 
 
 #: Caprica's assembly of `If a < 10 && n <= 30` then `If Yes(a) == 1`: the compare reads ::temp0 twice.

@@ -176,25 +176,14 @@ def test_face_workers_follow_the_faces_the_cores_and_free_memory(monkeypatch):
 
 
 def test_each_faces_step_is_charged_to_its_stage(tmp_path, monkeypatch):
-    """steps() runs heads, refit, the refitted heads, skin, overrides and pack, each timed under its own stage."""
-    esm = tmp_path / 'Fallout4.esm'
-    esm.write_bytes(b'')
-    monkeypatch.setattr(FG, 'FALLOUT4_ESM', esm)
-    monkeypatch.setattr(FG, 'skin_tone_layers', lambda data: [])
+    """steps() restores, draws every face, takes the overrides' values and packs, each timed under its own stage."""
     monkeypatch.setattr(FG, 'restore', lambda *_: 0)
-    monkeypatch.setattr(FG, 'heads', lambda *_: True)
+    monkeypatch.setattr(FG, 'draw', lambda *_: None)
     monkeypatch.setattr(FG, 'pack', lambda *_: None)
-    face = FG.facegen_skin.Face(0x801, 'Spike', False, False)
-    monkeypatch.setattr(FG.facegen_skin, 'fitted_faces', lambda *_: [face])
-    monkeypatch.setattr(FG.facegen_skin, 'refine', lambda *_: ['refit'])
-    monkeypatch.setattr(FG.facegen_skin_cache, 'skin', lambda *_: ['skinned'])
     monkeypatch.setattr(FG.facegen_inherit, 'inherit', lambda *_: ['inherited'])
-    monkeypatch.setattr(FG, 'override_faces', lambda *_: ['override heads'])
     args = SimpleNamespace(plugin='Spike.esp', keep_loose=False, overrides_only=False, reshape='')
     FG.steps(args, tmp_path, tmp_path)
-    timed = set(stage_timer.records())
-    assert {'faces restore', 'faces heads', 'faces refit', 'faces heads refitted', 'faces skin',
-            'faces override heads', 'faces overrides', 'faces pack'} <= timed
+    assert {'faces restore', 'faces draw', 'faces overrides', 'faces pack'} <= set(stage_timer.records())
 
 
 def test_prune_keeps_only_faces_of_the_plugins_npcs_from_the_last_export(tmp_path, monkeypatch):

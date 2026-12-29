@@ -146,16 +146,18 @@ def _fake_compiler(compiled: list):
 
 
 def test_incremental_compile_follows_header_contents_and_removes_orphans(tmp_path, monkeypatch):
-    """S4: a header's changed contents (same path) recompile everything; S5: a .pex the last run listed goes when
-    its source is gone, and one it did not list (another plugin's, whatever its name) stays."""
+    """S4: a header's changed declaration (same path) recompiles the scripts using it; S5: a .pex the last run listed
+    goes when its source is gone, and one it did not list (another plugin's, whatever its name) stays."""
     compiled = []
     monkeypatch.setattr(CP, 'compile_folder', _fake_compiler(compiled))
     head, src, out = tmp_path / 'head', tmp_path / 'src', tmp_path / 'out'
     for folder in (head, src, out):
         folder.mkdir()
-    (head / 'Base.psc').write_text('ScriptName Base', encoding='utf-8')
+    (head / 'Base.psc').write_text('ScriptName Base\nFunction F() Global\nEndFunction', encoding='utf-8')
     for name in ('FALLOUTNV_A', 'FALLOUTNV_B', 'TES4Helper'):
         (src / f'{name}.psc').write_text(f'ScriptName {name}', encoding='utf-8')
+    (src / 'FALLOUTNV_A.psc').write_text(
+        'ScriptName FALLOUTNV_A\nFunction G()\n  Base.F()\nEndFunction', encoding='utf-8')
     args = SimpleNamespace(src=str(src), out=str(out), headers=str(head), full=False, workers=1)
 
     def run() -> list:
@@ -165,8 +167,8 @@ def test_incremental_compile_follows_header_contents_and_removes_orphans(tmp_pat
         return sorted(compiled)
     assert run() == ['FALLOUTNV_A', 'FALLOUTNV_B', 'TES4Helper']
     assert run() == []
-    (head / 'Base.psc').write_text('ScriptName Base\nFunction F()\nEndFunction', encoding='utf-8')
-    assert run() == ['FALLOUTNV_A', 'FALLOUTNV_B', 'TES4Helper']
+    (head / 'Base.psc').write_text('ScriptName Base\nFunction F(Int a = 0) Global\nEndFunction', encoding='utf-8')
+    assert run() == ['FALLOUTNV_A']
     (src / 'FALLOUTNV_B.psc').unlink()
     (src / 'TES4Helper.psc').unlink()
     for name in ('FALLOUTNV_Gone', 'FALLOUT3_Gone', 'OtherMod'):

@@ -17,6 +17,7 @@ See: docs/fork/fo4_spikes.md#spike-3-gate
 import argparse
 import collections
 import concurrent.futures
+import functools
 import hashlib
 import json
 import os
@@ -58,13 +59,13 @@ _MEMBER = re.compile(r'\b(?:function|event|property|customevent) (\w+)')
 _STATE_FILE = 'compile_state.json'
 #: A compile state's Caprica (caprica.build_tag); a state made by another, or before the tag, keeps no results.
 COMPILER = 'caprica'
-#: Stamp memos (file_stamps) of the sources' facts, per --out, in the cache (a build deploys --out); the old headers' one.
-_SOURCE_STAMPS, _OLD_HEADER_STAMPS = 'sources.json', 'headers.json'
+#: Stamp memo (file_stamps) of the sources' facts, per --out, in the cache (a build deploys --out).
+_SOURCE_STAMPS = 'sources.json'
 #: The folder beside those memos holding the changed sources of scripts compiled without a statement (_salvage).
 _SALVAGED = 'salvaged'
 _STAMPS_CACHE = _PROJECT_ROOT / 'output' / 'fo4_cache' / 'compile_stamps'
-#: Stamp memos of the header folders' file hashes, one per folder for every plugin importing it; this machine's only.
-_HEADER_MEMOS = _STAMPS_CACHE / 'headers'
+#: Stamp memos of the header folders' declarations, one per folder for every plugin importing it; this machine's only.
+_HEADER_MEMOS = _STAMPS_CACHE / 'declarations'
 
 
 def fo4_key(message: str) -> str:
@@ -163,38 +164,76 @@ def users_of(users: dict, seeds: set) -> set:
     return out
 
 
-def needs_compile(hashes: dict, apis: dict, state: dict, users: dict, words: dict) -> set:
-    """Changed names; users of one that lost or changed a declaration (those naming the member, for a member);
+def needs_compile(hashes: dict, apis: dict, state: dict, users: dict, words: dict, headers: tuple = ({}, {})) -> set:
+    """Changed names; users of one that lost or changed a declaration (those naming a lost member, for a member);
     failing users of one that added one; and every script that failed with no error of its own (through a
-    script it uses, or a compiler that died, e.g. out of memory), so a failure of the run is never kept."""
+    script it uses, or a compiler that died, e.g. out of memory), so a failure of the run is never kept.
+    `headers`: the reached() scripts of the import folders at the last run, and now."""
+    old, new = headers
     changed = {n for n, sha in hashes.items() if state.get(n, {}).get('sha') != sha}
     redeclared = {n for n in changed if state.get(n, {}).get('api') != apis[n]}
     lost = {n: {member(line) for line in set(state[n]['api']) - set(apis[n])}
             for n in redeclared if 'api' in state.get(n, {})}
-    whole = {n for n in redeclared if n not in lost or None in lost[n]}
-    named = {u for n, members in lost.items() if members and n not in whole
-             for u in users_of(users, {n}) if words.get(u, set()) & members}
+    whole = {n for n in redeclared if n not in lost}
+    lost |= {n: {member(line) for line in set(lines) - set(new.get(n, []))} for n, lines in old.items()}
+    whole |= {n for n, members in lost.items() if None in members}
+    gone = set().union(*lost.values())
+    named = {u for u in users_of(users, {n for n, members in lost.items() if members}) if words.get(u, set()) & gone}
     failing = {n for n, s in state.items() if not s.get('ok') and n in hashes}
     unexplained = {n for n in failing if not state[n].get('own')}
-    return changed | users_of(users, whole) | named | (users_of(users, redeclared) & failing) | unexplained
+    added = redeclared | {n for n in new if new[n] != old.get(n)}
+    used = users_of(users, whole) | named | (users_of(users, added) & failing)
+    return changed | (used & hashes.keys()) | unexplained
 
 
-def header_digest(imports: str, src_dir: Path, memos: 'Path | None' = None) -> str:
-    """SHA-1 over the path and SHA-1 of every .psc in the import folders other than `src_dir`. With `memos` (a
-    folder of stamp memos, one per import folder, shared by every plugin importing it) a file is read only when
-    its stamp changed since the last run over its folder; None reads every file."""
-    digest = hashlib.sha1()
-    sha = lambda path: hashlib.sha1(path.read_bytes()).hexdigest()
+def _declared(path: Path) -> list:
+    """The declarations() of the script `path`."""
+    return declarations(path.read_text(encoding='utf-8', errors='replace'))
+
+
+def header_declarations(imports: str, src_dir: Path, memos: 'Path | None' = None) -> dict:
+    """{lower-case script name: its declarations()} of the import folders other than `src_dir`, the first folder's
+    copy of each, as the compilers take it. With `memos` (a folder of stamp memos, one per import folder, shared by
+    every plugin importing it) a file is read only when its stamp changed.
+    See: docs/fork/fo4_pipeline.md#header-declarations
+    """
+    first, out = {}, collections.defaultdict(list)
     for folder in (Path(d).resolve() for d in imports.split(';') if d):
         if folder == src_dir:
             continue
         stamps = Stamps(memos / f'{_folder_tag(folder)}.json') if memos else None
         for path in sorted(folder.rglob('*.psc')):
-            digest.update(str(path.relative_to(folder)).lower().encode() + b'\0'
-                          + (stamps.value(path, sha) if stamps else sha(path)).encode())
+            lines = stamps.value(path, _declared) if stamps else _declared(path)
+            first.setdefault(str(path.relative_to(folder)).lower(), (path.stem.lower(), lines))
         if stamps:
             stamps.save()
-    return digest.hexdigest()
+    for name, lines in first.values():
+        out[name] += lines
+    return dict(out)
+
+
+def reached(names: set, words: dict, headers: dict) -> set:
+    """`names` and every script a compile of theirs can depend on: those a script of `words` (source_words) names
+    anywhere, and those the declarations of one of `headers` (header_declarations) name.
+    See: docs/fork/fo4_pipeline.md#caprica-reached
+    """
+    known, out, found = words.keys() | headers.keys(), set(), set(names)
+    while found:
+        out |= found
+        found = set().union(*(words[n] if n in words else line_words(headers[n]) for n in found)) & known - out
+    return out
+
+
+def _reach(imports: str, src_dir: Path, words: dict) -> tuple:
+    """(reached() over these scripts; the header scripts all of `words` reach)."""
+    known = header_declarations(imports, src_dir, _HEADER_MEMOS)
+    uses = functools.partial(reached, words=words, headers=known)
+    return uses, {n: known[n] for n in uses(words.keys()) - words.keys()}
+
+
+def line_words(lines: list) -> set:
+    """The words of declaration `lines`."""
+    return set(_WORD.findall('\n'.join(lines)))
 
 
 def _state_key(imports: str) -> str:
@@ -203,20 +242,20 @@ def _state_key(imports: str) -> str:
     return f'{rest};{own}'
 
 
-def saved_state(out_dir: Path, imports: str, headers: str) -> tuple:
-    """(the last run's per-script results, every name it listed). No results when it is absent, was made
-    against other header folders or contents, or by another Caprica (COMPILER).
+def saved_state(out_dir: Path, imports: str) -> tuple:
+    """(the last run's per-script results, the reached() headers they were made against, every name it listed). No
+    results when it is absent, was made against other header folders, or by another Caprica (COMPILER).
     See: docs/fork/fo4_pipeline.md#caprica-ours
     """
     path = moved_in(out_dir / _STATE_FILE)
     state = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
-    scripts = state.get('scripts', {})
-    same = state.get('imports') == _state_key(imports) and state.get('headers') == headers
-    return (scripts if same and state.get(COMPILER) == caprica.build_tag() else {}), set(scripts)
+    scripts, headers = state.get('scripts', {}), state.get('headers')
+    same = state.get('imports') == _state_key(imports) and state.get(COMPILER) == caprica.build_tag()
+    return (scripts, headers, set(scripts)) if same and isinstance(headers, dict) else ({}, {}, set(scripts))
 
 
-def _write_state(out_dir: Path, imports: str, headers: str, scripts: dict) -> None:
-    """Record a run's per-script results `scripts` where saved_state reads them."""
+def _write_state(out_dir: Path, imports: str, headers: dict, scripts: dict) -> None:
+    """Record a run's per-script results `scripts`, made against `headers`, where saved_state reads them."""
     path = moved_in(out_dir / _STATE_FILE)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({'imports': _state_key(imports), 'headers': headers,
@@ -244,15 +283,15 @@ def remove_orphans(out_dir: Path, sources: set, listed: set) -> int:
     return gone
 
 
-def _compile_chunks(files: list, out_dir: Path, imports: str, workers: int, fast: bool = True) -> dict:
-    """{script: [error messages]} from compiling `files`: with Caprica first when `fast` and it is bundled
-    (fo4_import.base.caprica), then FO4's compiler (_fo4_batches) for those Caprica neither compiled nor found
-    a source error in.
+def _compile_chunks(files: list, out_dir: Path, imports: str, workers: int, uses=None) -> dict:
+    """{script: [error messages]} from compiling `files`: with Caprica first when it is bundled
+    (fo4_import.base.caprica) and `uses` gives the scripts a set of names can reach, then FO4's compiler
+    (_fo4_batches) for those Caprica neither compiled nor found a source error in.
     See: docs/fork/fo4_pipeline.md#caprica
     """
     own = {}
-    if files and fast and caprica.available():
-        done, own, runs = caprica.compile_files(files, out_dir, imports, workers)
+    if files and uses and caprica.available():
+        done, own, runs = caprica.compile_files(files, out_dir, imports, workers, uses({f.stem.lower() for f in files}))
         print(f'Caprica compiled {len(done)} of {len(files)} files in {runs} runs; {len(own)} have source errors')
         files = [f for f in files if f.stem.lower() not in done and f.stem.lower() not in own]
     return {**own, **_fo4_batches(files, out_dir, imports, workers)} if files else own
@@ -276,8 +315,7 @@ def _fo4_batches(files: list, out_dir: Path, imports: str, workers: int) -> dict
     return {name.lower(): messages for name, messages in own.items()}
 
 
-def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, fast: bool,
-                   dropped: dict) -> tuple:
+def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers: int, uses, dropped: dict) -> tuple:
     """({script: [own errors]}, names with a .pex after) from compiling `names`, then _salvage of those that fail.
 
     `dropped` ({script: [statements]}) is updated in place. The old .pex of `names`, and each kept source `dropped`
@@ -290,7 +328,7 @@ def _compile_named(files: list, names: set, out_dir: Path, imports: str, workers
     for path in kept.glob('*.psc'):
         if path.stem.lower() not in dropped:
             path.unlink()
-    own = _compile_chunks([f for f in files if f.stem.lower() in names], out_dir, imports, workers, fast)
+    own = _compile_chunks([f for f in files if f.stem.lower() in names], out_dir, imports, workers, uses)
     dropped.update(_salvage(files, own, kept, out_dir, imports))
     return own, {p.stem.lower() for p in out_dir.glob('*.pex')}
 
@@ -328,30 +366,30 @@ def compile_fallout4(args) -> tuple:
     imports = f'{src_dir};{args.headers or header_dirs()}'
     files = sorted(src_dir.glob('*.psc'))
     hashes, apis, words = source_facts(files, _stamps_memo(out_dir, _SOURCE_STAMPS))
-    headers = header_digest(imports, src_dir, _HEADER_MEMOS)
-    _stamps_memo(out_dir, _OLD_HEADER_STAMPS).unlink(missing_ok=True)
-    saved, listed = saved_state(out_dir, imports, headers)
+    uses, headers = _reach(imports, src_dir, words)
+    saved, before, listed = saved_state(out_dir, imports)
     state = {} if args.full else saved
     removed = remove_orphans(out_dir, set(hashes), listed)
     if removed:
         print(f'{removed} .pex without a source removed')
-    users = users_index(words, set(hashes))
-    todo = needs_compile(hashes, apis, state, users, words) | missing_pex(state, out_dir)
+    users = users_index({**{n: line_words(lines) for n, lines in headers.items()}, **words},
+                        hashes.keys() | headers.keys() | before.keys())
+    todo = needs_compile(hashes, apis, state, users, words, (before, headers)) | missing_pex(state, out_dir)
     _tally(todo, files)
-    fast = getattr(args, 'caprica', True)
+    uses = uses if getattr(args, 'caprica', True) else None
     dropped = {n: s['dropped'] for n, s in state.items() if n in hashes and s.get('dropped')}
-    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, fast, dropped)
+    own, pex = _compile_named(files, todo, out_dir, imports, args.workers, uses, dropped)
     flipped = {n for n in todo if n in state and state[n].get('ok') != (n in pex)}
-    more = users_of(users, flipped) - todo
+    more = (users_of(users, flipped) & hashes.keys()) - todo
     if more:
         print(f'{len(more)} more use one that started or stopped compiling')
-        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, fast, dropped)
+        extra, pex = _compile_named(files, more, out_dir, imports, args.workers, uses, dropped)
         own, todo = {**own, **extra}, todo | more
     retry = {n for n in todo if n not in pex and n not in own}
     if retry:
         print(f'{len(retry)} failed with no error of their own; compiling them again in one batch')
         found = f'{_stamps_memo(out_dir, _SALVAGED)};{imports}' if dropped else imports
-        extra, pex = _compile_named(files, retry, out_dir, found, 1, fast, dropped)
+        extra, pex = _compile_named(files, retry, out_dir, found, 1, uses, dropped)
         own = {**own, **extra}
     scripts = {n: {**(state[n] if n not in todo else {'ok': n in pex, 'own': own.get(n, [])}),
                    'sha': hashes[n], 'api': apis[n], 'dropped': dropped.get(n, [])} for n in hashes}
