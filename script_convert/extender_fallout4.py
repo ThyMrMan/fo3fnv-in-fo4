@@ -12,7 +12,7 @@ from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
 from script_convert.record_names import active_plugins
-from script_convert.symbols import fits_reference
+from script_convert.symbols import fits_reference, type_of_expr
 from script_convert.source import nodes as N
 from script_convert.source.parser import split_param_names
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, is_fallout4
@@ -22,19 +22,19 @@ _HEX_LITERAL = re.compile(r'^(?:0[xX])?[0-9a-fA-F]{1,8}$')
 #: JIP INI command name -> (F3NV_Extender function name, minimum argument count).
 _INI_FUNCS = {
     'getinifloat': ('GetINIFloat', 1),
-    'getinifloat_cached': ('GetINIFloat', 1),
     'getinistring': ('GetINIString', 1),
-    'getinistring_cached': ('GetINIString', 1),
     'setinifloat': ('SetINIFloat', 2),
     'setinistring': ('SetINIString', 2),
 }
-#: JIP/ShowOff INI-with-default command name -> (F3NV_Extender function name, is_float).
+#: ShowOff's cached reads, which may give a default -> F3NV_Extender's function without one, its type.
 _INI_DEFAULT_FUNCS = {
-    'getinifloatordefault': ('GetINIFloatOrDefault', True),
-    'getinifloatordefault_cached': ('GetINIFloatOrDefault', True),
-    'getinistringordefault': ('GetINIStringOrDefault', False),
-    'getinistringordefault_cached': ('GetINIStringOrDefault', False),
+    **dict.fromkeys(('getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached',
+                     'getinifloatorcreate_cached'), ('GetINIFloat', 'Float')),
+    **dict.fromkeys(('getinistring_cached', 'getinistringordefault', 'getinistringordefault_cached',
+                     'getinistringorcreate_cached'), ('GetINIString', 'String')),
 }
+#: ShowOff's commands on its cache of INI files, which we do not have.
+_INI_CACHE = ('closefileso', 'savecachedinifile', 'reloadinicache')
 #: xNVSE GetWeapon* -> GetWeaponFloat trait index (extender_traits.cpp).
 _WEAP_FLOAT_GET = {
     'getweaponreach': 0, 'getweaponminrange': 1, 'getweaponmaxrange': 2,
@@ -385,15 +385,40 @@ def message_ex_alt(ctx, call):
 
 
 def ini_default_call(ctx, call):
-    """ShowOff/JIP `GetINI(Float|String)OrDefault(_Cached) <setting> [file] <default>` on Fallout 4."""
-    func, is_float = _INI_DEFAULT_FUNCS[call.name]
+    """ShowOff `GetINI(Float|String)[OrDefault|OrCreate]_Cached <setting> [file] [default] [comment]` on Fallout 4: the
+    default when the setting is missing, else 0 or "". What OrCreate adds stays in the FNV cache, so it reads the same.
+    See: docs/fork/nvse_script_language.md#ini-files
+    """
+    func, kind = _INI_DEFAULT_FUNCS[call.name]
+    if not is_fallout4() or not len(call):
+        return None
+    file_arg = call.arg(1) if len(call) > 1 else '""'
+    place = f'{call.arg(0)}, {file_arg}, {_plugin_literal()}'
+    if len(call) < 3:
+        return f'F3NV_Extender.{func}({place})'
+    default = ctx._cast(call.arg(2), 'Float') if kind == 'Float' else call.arg(2)
+    return f'F3NV_Extender.{func}OrDefault({place}, {default})'
+
+
+def ini_write_call(ctx, call):
+    """ShowOff `SetINIValue_Cached` (a number or a text) and `SetINIInteger_Cached` on Fallout 4, written at once.
+
+    A value with no conversion writes nothing, so the setting in the file stays.
+    See: docs/fork/nvse_script_language.md#ini-files
+    """
     if not is_fallout4() or len(call) < 2:
         return None
-    file_arg = call.arg(1) if len(call) >= 3 else '""'
-    dflt = call.arg(2) if len(call) >= 3 else call.arg(1)
-    if is_float:
-        dflt = ctx._cast(dflt, 'Float')
-    return f'F3NV_Extender.{func}({call.arg(0)}, {file_arg}, {_plugin_literal()}, {dflt})'
+    mark = len(ctx._line_comments)
+    func, value = 'SetINIString', call.arg(1)
+    if any(note.startswith(';NE: TODO') for note in ctx._line_comments[mark:]):
+        del ctx._line_comments[mark:]
+        return ctx.note(f'TODO: {call.written()}')
+    if call.name == 'setiniinteger_cached':
+        value = f'(({ctx._cast(value, "Int")}) as String)'
+    elif type_of_expr(call.args[1], ctx.type_of) != 'String':
+        func, value = 'SetINIFloat', ctx._cast(value, 'Float')
+    file_arg = call.arg(2) if len(call) > 2 else '""'
+    return f'F3NV_Extender.{func}({call.arg(0)}, {value}, {file_arg}, {_plugin_literal()})'
 
 
 def base_inventory(ctx, call):
@@ -554,12 +579,12 @@ def debug_trace_call(ctx, call):
 
 
 def ini_manage_call(ctx, call):
-    """JIP `HasINISetting(_Cached)`, `RemoveINIKey`, `RemoveINISection`, ShowOff `CloseFileSO` on FO4."""
+    """JIP `HasINISetting(_Cached)`, `RemoveINIKey`, `RemoveINISection`, and ShowOff's INI cache commands on FO4."""
     if not is_fallout4():
         return None
     low = call.name
-    if low == 'closefileso':
-        return '; CloseFileSO (INI files close automatically)'
+    if low in _INI_CACHE:
+        return f'; {call.raw_name} (INI files are read and written directly)'
     if not len(call):
         return None
     file_arg = call.arg(1) if len(call) > 1 else '""'
@@ -747,7 +772,8 @@ EXTENDER_HANDLERS = {
     'hasinisetting_cached': ini_manage_call,
     'removeinikey': ini_manage_call,
     'removeinisection': ini_manage_call,
-    'closefileso': ini_manage_call,
+    **dict.fromkeys(_INI_CACHE, ini_manage_call),
+    **dict.fromkeys(('setinivalue_cached', 'setiniinteger_cached'), ini_write_call),
     'getformidstring': form_id_call,
     'getformidstring2': form_id_call,
     'getsourcemodindex': form_id_call,
