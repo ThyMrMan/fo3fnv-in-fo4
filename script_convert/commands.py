@@ -22,7 +22,7 @@ from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolv
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
     FALLOUT4_CHAT_PREFIX, FALLOUT4_CONSUMED_EFFECTS, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
-    FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
+    FALLOUT4_STAT_NAMES, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
@@ -262,13 +262,13 @@ def get_first_ref(ctx, call) -> str:
 @command('getpcmiscstat', 'modpcmiscstat')
 def pc_misc_stat(ctx, call) -> str:
     """Get/ModPCMiscStat <index> [amount] -- Skyrim names the stat instead of numbering it. FO3/FNV name it
-    already ("Locks Picked"), as Fallout 4's QueryStat does.
+    already ("Locks Picked"), as Fallout 4's QueryStat does, one of them otherwise (FALLOUT4_STAT_NAMES).
 
     See: docs/commentary/script_convert.md#pc-misc-stat-names
     """
     src = call.source(0).strip()
     if is_fallout4() and call.name == 'getpcmiscstat' and src.startswith('"'):
-        return f'Game.QueryStat({src})'
+        return f'Game.QueryStat({FALLOUT4_STAT_NAMES.get(src.lower(), src)})'
     idx = int(src) if src.isdigit() else -1
     name = TES4_MISC_STAT_NAMES[idx] if 0 <= idx < len(TES4_MISC_STAT_NAMES) else ''
     if not name:
