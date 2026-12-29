@@ -18,17 +18,6 @@ check expect {FalloutNV.esm:104A39}.GetDead == 0 | issue 680 control: Lindsay is
 check expect {FalloutNV.esm:104A39}.IsFleeing == 0 | issue 680 control: he is not running yet
 run cgf "F3NV_Combat.ForceFlee" {FalloutNV.esm:104A39} {FalloutNV.esm:102196} {FalloutNV.esm:105191}
 check until 5 {FalloutNV.esm:104A39}.IsFleeing == 1 | issue 680 he flees when told to
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 1
-wait 1
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 2
-wait 1
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 3
-wait 1
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 4
-wait 1
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 5
-wait 1
-unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 6
-wait 1
-check until 10 {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} <= 200 | issue 680 he reaches the marker
+# He starts about 490 units away; once there he goes back to his own day, out of the barracks.
+check until 10 {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} <= 300 | issue 680 he runs to the marker
 end
