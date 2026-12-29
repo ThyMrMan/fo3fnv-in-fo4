@@ -29,6 +29,12 @@ def test_fnvs_health_mults_and_vats_damage_become_fo4_settings():
     assert 'fVATSTimeMultTargetSelect' not in F.fo4_settings(FNV)
 
 
+def test_a_fighter_speaks_as_far_as_the_voice_carries():
+    """The source games test no distance (#509)."""
+    out = F.fo4_settings(FNV)
+    assert out['fCombatDialogueAttackDistanceMult'] == out['fCombatDialogueHitDistanceMult'] == 1.0
+
+
 def test_settings_read_alike_carry_the_source_games_values():
     """FO3's AP mult 2, gore as ints (the explode chance left to each body part), carry and trespass warnings on FO4's
     names, falls for the player and NPCs.

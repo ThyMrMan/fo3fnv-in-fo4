@@ -109,9 +109,11 @@ POISON_PERCENT = {'fPoisonDamageFactor': 0.0, 'fPoisonDamageBase': 100.0, 'fPois
                   'fPoisonArmorBase': 100.0, 'fPoisonArmorDmgReductionExp': -1.0, 'fPoisonMaxDamageReduction': 1.0}
 #: The depth / height at which the source's exes count an actor as in water, where its rads start (Fallout4.esm 0.4).
 WATER_DEPTH = {'fFeetUnderwaterThreshold': 0.01}
+#: FO4's share of a voice's reach (3,000 units) a combat line is said within; the source games test no distance.
+LINE_REACH = {f'fCombatDialogue{kind}DistanceMult': 1.0 for kind in ('Attack', 'PowerAttack', 'Hit', 'Bleedout', 'Taunt')}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
 SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
-                'fAVDMeleeDamageMult': 0.0, **WATER_DEPTH, **RAD_PERCENT, **POISON_PERCENT, **LIGHT_LEVEL}
+                'fAVDMeleeDamageMult': 0.0, **LINE_REACH, **WATER_DEPTH, **RAD_PERCENT, **POISON_PERCENT, **LIGHT_LEVEL}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor value Health; the least gap the ability carries.
