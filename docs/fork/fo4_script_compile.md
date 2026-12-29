@@ -145,7 +145,8 @@ be, and the one use casts it: `(rAmmo as FormList).GetAt(0)` (`emit/commands.py`
   Enhanced Creatures sets `rECRForm` to a spell and later calls `ListClear rECRForm`.
 - A `ref` another script fills from a command that returns any form is a Form in both. Master
   Build's cars got neither their weapon nor their engine sounds: `TFDCController` reads them
-  with `EditorIDToFormID` and sets them on `TFDCDrive`, cast to a reference.
+  with `EditorIDToFormID` and sets them on `TFDCDrive`, cast to a reference. The names come from
+  its INI as the game runs, so the sounds needed the name tables too (#746, #757).
 
 Converted before and after: 15 scripts of the 80 trial mods and 9 of the 62 set and built mods
 differ, none of either game. Compiled with the scripts that use them (19 and 15), those with a

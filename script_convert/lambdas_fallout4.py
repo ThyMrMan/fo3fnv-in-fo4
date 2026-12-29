@@ -71,6 +71,8 @@ class Remote:
 
 _ADDED = Remote('ObjectReference', 'OnItemAdded', ', Form akBaseItem, int aiItemCount, ObjectReference akItemReference, '
                 'ObjectReference akSourceContainer', ('akBaseItem', 'akSender'), 1, inventory=True)
+#: The function running a start-up quest's load handlers for the save just loaded.
+JUST_LOADED = 'Function TES4_JustLoaded()'
 _LOAD = Remote('Actor', 'OnPlayerLoadGame', '', (), fixed_sender='Game.GetPlayer()')
 _POST_LOAD = Remote('Actor', 'OnPlayerLoadGame', '', ('1',), fixed_sender='Game.GetPlayer()')
 _NOTE = Remote('ObjectReference', 'OnItemAdded', ', Form akBaseItem, int aiItemCount, ObjectReference akItemReference, '
@@ -1145,8 +1147,33 @@ def hoisted(conv, extends: str) -> list:
     conv.sc.poll_return_prefix = ''
     out = functions(lambda_functions(conv, extends)) + functions(dict(sorted(conv.sc.hoisted_funcs.items())))
     for header, arms in sorted(conv.sc.remote_events.items()):
-        out += ['', header] + [line for test, call in arms for line in (
-            [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])] + ['EndEvent']
+        out += ['', header, *_arm_lines(arms), 'EndEvent']
+    return out
+
+
+def _arm_lines(arms: list) -> list:
+    """The Papyrus lines of an event's (test, call) `arms`."""
+    return [line for test, call in arms for line in (
+        [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])]
+
+
+def startup_block(conv, emit) -> list:
+    """The start menu's block as TES4_MenuMode4, its lines from `emit()`, and TES4_JustLoaded with the load handlers it sets.
+
+    The first is also the load event's first handler. The second runs them for the save that started this quest,
+    whose load event came before the quest could listen for it.
+    See: docs/fork/nvse_script_language.md#started-saves
+    """
+    before = list(conv.sc.remote_events.get(_LOAD.header(), ()))
+    out = ['Function TES4_MenuMode4()', *emit(), 'EndFunction', '']
+    arms = conv.sc.remote_events.setdefault(_LOAD.header(), [])
+    late = [arm for arm in arms if arm not in before]
+    if ('', 'TES4_MenuMode4()') not in arms:
+        arms.insert(0, ('', 'TES4_MenuMode4()'))
+    if late:
+        key = papyrus_quoted(f'{conv.sc.edid or "Script"}:TES4_JustLoaded')
+        out += [JUST_LOADED, f'  If F3NV_Extender.NewGame({key})', '    Return', '  EndIf', *_arm_lines(late),
+                'EndFunction', '']
     return out
 
 
