@@ -9,7 +9,8 @@ See: docs/fork/nvse_script_language.md
 import dataclasses
 import re
 
-from script_convert.constants import is_generated_script_type, papyrus_quoted, safe_property_name
+from script_convert.constants import (is_generated_script_type, papyrus_quoted, papyrus_script_name,
+                                      safe_property_name)
 from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values, shown_text
 from script_convert.message_format import as_text, without_art
@@ -82,6 +83,8 @@ _FORM_FLAG_OPS = {
     'setflagslow': (2, True), 'setflagshigh': (3, True),
     'getformflag': (6, True), 'ispersistent': (6, False),
 }
+#: Papyrus types of the variables GetRefVariable reads as no form.
+_PLAIN_KINDS = frozenset(('Bool', 'Float', 'Int'))
 #: Commands that name a base record: `<command> "name" [form]`, without a form the receiver's own.
 _SET_NAMES = ('setname', 'lnsetname', 'setfullnamealt', 'setactorfullnamealt')
 #: JIP AuxVar command (full + alias) -> (F3NV_Extender name, value args before idx, default idx or None).
@@ -252,8 +255,16 @@ def script_sound(ctx, call):
     return f'F3NV_Extender.{func}({", ".join(call.arg(i) for i in range(min(len(call), 2)))})'
 
 
+def _may_hold_form(ctx, scripts: list, name: str) -> bool:
+    """Whether one of `scripts` (Papyrus names) declares variable `name` as a reference, or none is known to."""
+    xref = ctx.xref
+    kinds = {xref.script_all_vars.get(edid.lower(), {}).get(name.lower()) for edid in xref.script_formid_to_edid.values()
+             if papyrus_script_name(edid) in scripts} - {None}
+    return not kinds or not kinds <= _PLAIN_KINDS
+
+
 def variable_by_name(ctx, call):
-    """xNVSE `[ref.]SetVariable <name> <value> [quest]` and `[ref.]GetVariable <name> [quest]` on Fallout 4: the
+    """xNVSE `[ref.]SetVariable <name> <value> [quest]` and `[ref.]Get[Ref]Variable <name> [quest]` on Fallout 4: the
     property of that name in the owner's script, or in the one of the scripts declaring it that the owner has.
     See: docs/fork/nvse_script_language.md#variables-by-name
     """
@@ -266,11 +277,13 @@ def variable_by_name(ctx, call):
     scripts = [kind] if is_generated_script_type(kind) else ctx.xref.scripts_declaring(name) if spelled else []
     if owner == 'None' or not scripts:
         return ctx.note(f'TODO: {call.written()}')
+    if call.name == 'getrefvariable' and spelled and not _may_hold_form(ctx, scripts, name):
+        return ctx.note(f'{call.written()} - a number, which it reads as no form', 'None')
     where = f'{owner}, {papyrus_quoted("|".join(scripts))}'
     text = papyrus_quoted(safe_property_name(name)) if spelled else ctx.text_arg(0, call.extends)
     if sets:
         return f'TES4Polyfill.SetScriptVariable({where}, {text}, {ctx._cast(call.arg(1), "Float")})'
-    return f'TES4Polyfill.GetScriptVariable({where}, {text})'
+    return f'TES4Polyfill.GetScript{"Form" if call.name == "getrefvariable" else "Variable"}({where}, {text})'
 
 
 def is_ref_in_list(ctx, call):
@@ -803,7 +816,7 @@ EXTENDER_HANDLERS = {
     'fileexists': file_exists,
     'getformfrommod': get_form_from_mod,
     'editoridtoformid': editor_id_to_form, 'geteditorid': editor_id_of,
-    'setvariable': variable_by_name, 'getvariable': variable_by_name,
+    **dict.fromkeys(('setvariable', 'getvariable', 'getrefvariable'), variable_by_name),
     **dict.fromkeys(('stopsound', 'stopsoundalt', 'issoundplaying'), script_sound),
     'isrefinlist': is_ref_in_list,
     'getminof': min_max,

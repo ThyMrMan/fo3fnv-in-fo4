@@ -195,7 +195,7 @@ def test_a_refused_draw_is_asked_for_again():
 def test_polyfill_defines_every_extender_helper():
     """TES4Polyfill and F3NV_Hardcore FO4 scripts define all extender helpers."""
     for name in ('IsRefInList', 'ListAddForm', 'ListReplaceForm', 'ListRemoveNthForm', 'ListReplaceNthForm',
-                 'PlayerDetection', 'AddItemAlt', 'EquipItemAlt', 'FailQuest', 'SetBit', 'ListToArray', 'StringsToArray',
+                 'PlayerDetection', 'ActorDetected', 'GetScriptForm', 'AddItemAlt', 'EquipItemAlt', 'FailQuest', 'SetBit', 'ListToArray', 'StringsToArray',
                  'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
                  'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
                  'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',

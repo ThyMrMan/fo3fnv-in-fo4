@@ -2252,6 +2252,31 @@ Int Function PlayerDetection() Global
 EndFunction
 
 ; fallout4: new
+Bool Function ActorDetected(Actor akActor) Global
+  {FO3/FNV IsActorDetected: whether any person near akActor, a friend too, detects it. The player and creatures are not asked, as in FO3/FNV. See docs/fork/nvse_script_language.md#actor-detected}
+  If !akActor
+    Return False
+  EndIf
+  Int[] kinds = new Int[2]
+  kinds[0] = 0x13794
+  kinds[1] = 0x6D7B6
+  Int k = 0
+  While k < kinds.Length
+    ObjectReference[] near = akActor.FindAllReferencesWithKeyword(Game.GetFormFromFile(kinds[k], "Fallout4.esm"), 5000.0)
+    Int i = 0
+    While i < near.Length
+      Actor who = near[i] as Actor
+      If who && who != akActor && who != Game.GetPlayer() && !who.IsDead() && akActor.IsDetectedBy(who)
+        Return True
+      EndIf
+      i += 1
+    EndWhile
+    k += 1
+  EndWhile
+  Return False
+EndFunction
+
+; fallout4: new
 Float Function ItemRefHealth(ObjectReference akRef, Bool abPercent = False) Global
   {JIP LN GetItemRefCurrentHealth: item condition as 0..1 when abPercent, else 0..100 (1.0/100.0 if untracked).}
   Float health = 1.0
@@ -2849,6 +2874,16 @@ Float Function GetScriptVariable(Form akOwner, String asScripts, String asName) 
     Return 0.0
   EndIf
   Return inst.GetPropertyValue(asName) as Float
+EndFunction
+
+; fallout4: new
+Form Function GetScriptForm(Form akOwner, String asScripts, String asName) Global
+  {xNVSE GetRefVariable: the reference variable asName of akOwner's script (ScriptOf); None without it.}
+  ScriptObject inst = ScriptOf(akOwner, asScripts)
+  If !inst
+    Return None
+  EndIf
+  Return inst.GetPropertyValue(asName) as Form
 EndFunction
 
 ; fallout4: new
