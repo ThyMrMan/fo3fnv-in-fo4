@@ -48,6 +48,8 @@ RADIO_HELLO = '00000126'
 RADIO_TOPIC, RANDOM_FLAGS = '7', 0x22
 #: FNV INFO flag Goodbye: the line ends its station's run.
 GOODBYE = 0x01
+#: FNV voice type MaleAdult01Default, for a station whose lines all play sounds (Fallout 3's distress signals).
+DEFAULT_VOICE = 0x2D
 #: The station quest's transmitter alias; step scene flags (RadioSilverShroudQuest_Music's, started by script).
 HOST_ALIAS, PLAYLIST_FLAGS = 2000, 0x104
 #: The station quest's script, a line's script, and the step scenes' end fragment script and function.
@@ -219,14 +221,14 @@ class Program:
         """Station `station`'s (its TACT record) radio `lines` on FO4 `quest`, through `radio` (a radio.Radio);
         `rec`'s FormID and EditorID name the program's forms; `on_demand`: only a script starts it; `older`: the
         lines as each master build read them (older_lines), whose steps and songs keep their numbers. Its default
-        voice is the station's VNAM, else the oldest view's most common recorded one (Black Mountain has none)."""
+        voice is the station's VNAM, else the oldest view's most common recorded one, else DEFAULT_VOICE."""
         self.radio, self.builder, self.rec, self.quest = radio, radio.builder, rec, quest
         self.on_demand = on_demand
         self.speakers, self.songs, self.numbers = Speakers(self.builder, rec, station), {}, {}
         recorded = Counter(v for v in (recorded_voices(radio.export_dir).get(int(r['FormID'], 16))
                                        for r in [*older, lines][0]) if v)
-        if not self.speakers.station_voice and recorded:
-            self.speakers.station_voice = recorded.most_common(1)[0][0]
+        if not self.speakers.station_voice:
+            self.speakers.station_voice = recorded.most_common(1)[0][0] if recorded else DEFAULT_VOICE
         self.views = views(older, lines)
         self.topics, self.steps = self.views[-1]
         reached = {topic for step in self.steps for topic in step}
@@ -280,8 +282,8 @@ class Program:
 
     def _line(self, line: dict, form_map: dict) -> bytes:
         """FNV radio `line` as an FO4 line said by the speaker of its voice (FNV's Random flags kept), telling the
-        playlist its song and next step as it begins (F3NV_RadioLine); b'' with no recording, song or result script
-        (FO4 ends a line without audio at once, after its script runs), no speaker or a condition not converting.
+        playlist its song and next step as it begins (F3NV_RadioLine); b'' with nothing to play (_voice), no speaker
+        or a condition not converting.
         See: docs/fork/fo4_radio.md#silent-script-lines
         """
         speaker, soun, path = self._voice(line)
@@ -295,11 +297,15 @@ class Program:
                                      speaker=speaker, owner=self.quest, place=f'radio {line["FormID"]}', helpers=tells)
 
     def _voice(self, line: dict, skip: int = 0) -> tuple:
-        """(speaker NPC, SOUN, song file or None) of FNV radio `line`; the speaker 0 with no recording, song or
-        result script, None with no voice type; its song as the source stack after `skip` plugins has it."""
+        """(speaker NPC, SOUN, song file or None) of FNV radio `line`; the speaker 0 with no recording, song, result
+        script or Choice past RadioHello, None with no voice type; its song as the source stack after `skip` plugins
+        has it.
+        See: docs/fork/fo4_radio.md#relay-lines
+        """
         recorded = recorded_voices(self.radio.export_dir).get(int(line['FormID'], 16))
         soun, path = self._song_file(line, skip)
-        if recorded is None and path is None and not line_script(self.builder.scripts, line):
+        if (recorded is None and path is None and choices(line, self.topics) == (RADIO_HELLO,)
+                and not line_script(self.builder.scripts, line)):
             return 0, soun, path
         return self.speakers.of(recorded or self.speakers.station_voice), soun, path
 

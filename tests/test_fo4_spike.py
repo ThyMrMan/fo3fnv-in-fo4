@@ -2311,9 +2311,9 @@ def test_an_on_demand_programs_goodbye_line_ends_the_run():
     assert program.next_step(bye) == 1
 
 
-def test_a_silent_radio_line_is_kept_only_for_its_result_script(tmp_path, monkeypatch):
+def test_a_silent_radio_line_is_kept_for_its_result_script_or_the_topic_it_leads_to(tmp_path, monkeypatch):
     """A radio line with no recording or song is built when it has a result script (FO3's RadioGoodbye stage
-    setters); without one it is left out."""
+    setters) or a Choice past RadioHello (Galaxy News's relay lines); else it is left out."""
     from fo4_import.spike import radio_program as RP
     from fo4_import.spike.script import prefix
     monkeypatch.setattr(RP, 'recorded_voices', lambda export_dir: {})
@@ -2324,10 +2324,27 @@ def test_a_silent_radio_line_is_kept_only_for_its_result_script(tmp_path, monkey
     program.builder = SimpleNamespace(scripts=SimpleNamespace(dir=tmp_path), counts=collections.Counter(),
                                       say=SimpleNamespace(info=lambda *a, **k: b'INFO'))
     monkeypatch.setattr(RP, 'song_sounds', lambda skip=0: {})
+    program.topics = {RP.RADIO_HELLO: [], '00058CC3': []}
     bye = {'FormID': '00087288', 'DATA.Flags': '1'}
     assert program._line(bye, {}) == b'INFO'
-    assert program._line({**bye, 'FormID': '00087289'}, {}) == b''
+    silent = {'FormID': '00087289', 'ChoiceCount': '1'}
+    assert program._line({**silent, 'Choice[0]': RP.RADIO_HELLO}, {}) == b''
     assert program.builder.counts['radio line left out (no recording or song)'] == 1
+    program.next_step = lambda line: 2
+    assert program._line({**silent, 'Choice[0]': '00058CC3'}, {}) == b'INFO'
+
+
+def test_a_station_with_no_voice_and_only_sounds_speaks_on_the_default_voice(monkeypatch):
+    """Oscar Zulu (FFRadioSignal02) has no VNAM and no recording, only sounds; Black Mountain takes its lines' voice."""
+    from fo4_import.spike import radio_program as RP
+    line = {'FormID': '00093BA8', 'ParentDIAL': RP.RADIO_HELLO}
+    radio = SimpleNamespace(builder=SimpleNamespace(counts=collections.Counter()), export_dir=None)
+    voices = {}
+    monkeypatch.setattr(RP, 'recorded_voices', lambda export_dir: voices)
+    program = RP.Program(radio, {'FormID': '00093BAD', 'EditorID': 'Q'}, 1, {}, [line])
+    assert program.speakers.station_voice == RP.DEFAULT_VOICE
+    voices[0x93BA8] = 0x148135
+    assert RP.Program(radio, program.rec, 1, {}, [line]).speakers.station_voice == 0x148135
 
 
 def test_a_step_scene_plays_each_song_on_its_own_gated_phase():
