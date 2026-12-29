@@ -458,10 +458,10 @@ mostly one of a DLC or another mod that may not be there. Fallout 4 forgets
 nearly all EditorIDs once a plugin is loaded, so the converter looks the name up
 (`script_convert/named_records.py`) and writes one of two calls (`GetFormFromMod` with
 an id written out gets the same). Both give nothing while the plugin is not installed,
-as in FNV, and need no property:
+as in FNV, and need no property (a [placed person](#placed-people) does):
 
 - `Game.GetFormFromFile(<object id>, "<plugin>")` where the build keeps the source
-  id: a game's record of most types, and every placed reference.
+  id: a game's record of most types, and every placed reference but people and creatures.
 - `F3NV_Extender.FormNamedIn("<name>", "<plugin>")` where it may not: a type the
   games' builds number again (weapons, armor, ammo, consumables, people, creatures,
   sounds, combat styles, explosions and more, `_RENUMBERED`), a record an add-on
@@ -473,6 +473,16 @@ FalloutNV.esm's 71,778 named records show which types these are: all 254 built w
 2,823 NPCs, 780 creatures and 1,324 sounds have a new id. Before, such a look-up by id
 found nothing, or another record: 34 of the 277 literal look-ups in 142 trial mods
 (25 people, 3 weapons, 2 creatures, 2 combat styles, 1 armor, 1 explosion).
+
+<a id="placed-people"></a>**Placed people and creatures are numbered again too**
+(`npcs.ACHR_KEY`): all 6,301 of FalloutNV.esm's and all 5,348 of Fallout3.esm's. One of the
+script's own plugin or a master is therefore a property, which the build fills by its
+ledger. It is always named by FormID ([FormID properties](fo4_pipeline.md#formid-properties)):
+Party Banter 2 gives Michelle the EditorID `rMichelle`, also a variable of the script. One of any other plugin is
+`FormNamedIn`, which finds it only where a table has it. Before, the call had the FNV id
+and gave `None`. In the 44 exported plugins with scripts, 7 of 7 look-ups of a placed person
+were lost: Michelle in Party Banter 2, so Cass's round at the 188 never began, and six
+people of Better Brotherhood.
 
 The masters' records come first, then those of the games' own plugins, then the
 imported mods', as far as they are exported. So a mod that asks for a Fallout 3
@@ -508,10 +518,11 @@ read: under 0.1 s for FalloutNV.esm and 0.34 s for Fallout3.esm, once per game s
 without `FalloutHelpers.esl` as a master is not a converted one and is skipped. On 76
 installed plugins its answers match a separate reader's.
 
-Placed references are built without an EditorID, and keep their id. The build of a mod
+Placed references are built without an EditorID. The build of a mod
 writes theirs to `F4SE\Plugins\F3NV\Names\<plugin>.txt` (`fo4_import/spike/name_tables.py`);
 when one of its scripts looks a name up as it runs, also those of both games' plugins, as far
-as they are exported. Tables from builds before #757 have every record, by its source id;
+as they are exported. People and creatures are in a table by their new id, so those of a game that is
+no master of the mod are left out. Tables from builds before #757 have every record, by its source id;
 the plugin's own names win over them.
 
 A record that was not converted has no name here: the games' builds leave out what

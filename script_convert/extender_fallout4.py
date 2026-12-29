@@ -13,7 +13,7 @@ from script_convert.constants import is_generated_script_type, papyrus_quoted, s
 from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values, shown_text
 from script_convert.message_format import as_text, without_art
-from script_convert.named_records import named_call, numbered_call, own_plugin
+from script_convert.named_records import ACTORS, named_call, numbered_call, own_plugin, placed_actor
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference, type_of_expr
 from script_convert.source import nodes as N
@@ -204,15 +204,17 @@ def ini_call(ctx, call):
 
 
 def get_form_from_mod(ctx, call):
-    """JIP LN `GetFormFromMod "<mod>" "<hex>"` on Fallout 4: numbered_call of an id written out, else
-    Game.GetFormFromFile."""
+    """JIP LN `GetFormFromMod "<mod>" "<hex>"` on Fallout 4: a placed_actor's property or numbered_call of an id
+    written out, else Game.GetFormFromFile."""
     if not is_fallout4() or len(call) < 2:
         return None
     mod = call.arg(0)
     raw = call.source(1).strip().strip('"')
     if _HEX_LITERAL.fullmatch(raw):
         if _spelled(ctx, call, 0):
-            return numbered_call(call.source(0).strip().strip('"'), int(raw, 16) & 0xFFFFFF, ctx.xref)
+            plugin, oid = call.source(0).strip().strip('"'), int(raw, 16) & 0xFFFFFF
+            actor = placed_actor(plugin, oid, ctx.xref)
+            return ctx.ref_property(actor) if actor else numbered_call(plugin, oid, ctx.xref)
         return f'Game.GetFormFromFile(0x{int(raw, 16) & 0xFFFFFF:06X}, {mod})'
     return f'Game.GetFormFromFile(F3NV_Extender.HexToInt({call.arg(1)}), {mod})'
 
@@ -225,15 +227,19 @@ def _spelled(ctx, call, index: int) -> bool:
 
 
 def editor_id_to_form(ctx, call):
-    """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: named_call of the record the converter finds, or
-    F3NV_Extender.FormNamed for a name only the running script knows.
+    """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: named_call of the record the converter finds (the
+    property of a placed person or creature), or F3NV_Extender.FormNamed for a name only the running script knows.
     See: docs/fork/nvse_script_language.md#editor-ids
     """
     if not is_fallout4() or not len(call):
         return None
     if not _spelled(ctx, call, 0):
         return f'F3NV_Extender.FormNamed({ctx.text_arg(0, call.extends)}, {papyrus_quoted(own_plugin(ctx.xref))})'
-    found = named_call(call.source(0).strip('"'), ctx.xref)
+    name = call.source(0).strip('"')
+    fid = ctx.xref.edid_to_formid.get(name.lower())
+    if ctx.xref.record_type.get(fid) in ACTORS:
+        return ctx.ref_property(fid)
+    found = named_call(name, ctx.xref)
     return found or ctx.note(f'{call.written()} - in no plugin exported here', 'None')
 
 

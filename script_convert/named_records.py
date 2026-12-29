@@ -27,8 +27,10 @@ FIRST_OWN_ID = 0x800
 _RENUMBERED = frozenset((
     'ALCH', 'AMMO', 'ARMO', 'CDCK', 'CHAL', 'CREA', 'CSNO', 'CSTY', 'DEBR', 'DIAL', 'ENCH', 'EXPL', 'GMST', 'GRAS',
     'IMGS', 'IPCT', 'IPDS', 'MGEF', 'NPC_', 'PROJ', 'REGN', 'SOUN', 'SPEL', 'TREE', 'WATR', 'WEAP'))
-#: Placed references: built without a name, with their object id.
-PLACED = frozenset(('ACHR', 'ACRE', 'PGRE', 'PMIS', 'REFR'))
+#: Placed people and creatures: built without a name, with a new object id.
+ACTORS = frozenset(('ACHR', 'ACRE'))
+#: Placed references: built without a name; all but ACTORS keep their object id.
+PLACED = ACTORS | {'PGRE', 'PMIS', 'REFR'}
 #: The games' plugins, lower case.
 _GAMES = frozenset(name.lower() for names in GAME_PLUGINS.values() for name in names)
 
@@ -84,12 +86,12 @@ def own_plugin(xref) -> str:
 
 def _keeps_id(plugin: str, sig: str) -> bool:
     """Whether the build of `plugin` keeps the object ids of its `sig` records."""
-    return sig in PLACED or plugin.lower() in _GAMES and sig not in _RENUMBERED
+    return sig in PLACED - ACTORS or plugin.lower() in _GAMES and sig not in _RENUMBERED | ACTORS
 
 
 def _call(name: str, plugin: str, oid: int, sig: str) -> str:
-    """The call finding record `name` of `plugin`: by its id if kept, else by name."""
-    if _keeps_id(plugin, sig):
+    """The call finding record `name` of `plugin`: by name if it has a new id."""
+    if not name or _keeps_id(plugin, sig):
         return f'Game.GetFormFromFile(0x{oid:06X}, {papyrus_quoted(plugin)})'
     return f'F3NV_Extender.FormNamedIn({papyrus_quoted(name)}, {papyrus_quoted(plugin)})'
 
@@ -129,6 +131,15 @@ def named_call(name: str, xref) -> str:
     See: docs/fork/nvse_script_language.md#editor-ids
     """
     return _own(name, xref) or _elsewhere(name, xref)
+
+
+def placed_actor(plugin: str, oid: int, xref) -> str:
+    """The FormID of the placed person or creature with object id `oid` in `plugin`, the script's own or a master; ''
+    for any other record. The build fills the property it names (ScriptConverter.ref_property)."""
+    folder = str(getattr(xref, 'export_dir', '') or '')
+    files = [_plugin_file(name, folder).lower() for name in active_plugins()]
+    fid = f'{files.index(plugin.lower()):02X}{oid:06X}' if plugin.lower() in files else ''
+    return fid if xref.record_type.get(fid) in ACTORS else ''
 
 
 def numbered_call(plugin: str, oid: int, xref) -> str:

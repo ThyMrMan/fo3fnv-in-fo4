@@ -1520,13 +1520,17 @@ class ScriptConverter:
         return _resolve_name.record_property(self, name) or safe_property_name(name)
 
     def unnamed_ref_property(self, text: str) -> str:
-        """The TES4Form_ property, registered with its type, of the unnamed placed reference raw FormID `text`
-        names; '' for any other text.
+        """ref_property() of the unnamed reference raw FormID `text` names; else ''.
         See: docs/fork/fo4_pipeline.md#formid-properties
         """
         fid = self.xref.unnamed_ref(text) if self.xref else ''
-        if not fid:
-            return ''
+        return self.ref_property(fid) if fid else ''
+
+    def ref_property(self, fid: str) -> str:
+        """The TES4Form_ property, registered with its type, of placed reference `fid`: one without an EditorID, or
+        any person or creature.
+        See: docs/fork/fo4_pipeline.md#formid-properties
+        """
         prop = formid_property_name(fid)
         self.xref.edid_to_formid.setdefault(prop.lower(), fid)
         self.sc.property_refs[prop] = _resolve_name.record_property_type(self, fid, prop)

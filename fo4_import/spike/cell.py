@@ -1079,7 +1079,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
     topics.update(say.copy_topics(topics))
-    builder.scripts.named.update({**cells, **placed, **actors, **builder.faction_names, **topics, **quests})
+    builder.scripts.named.update({**cells, **placed, **_actors_by_id(builder), **actors, **builder.faction_names, **topics, **quests})
     builder.scripts.unique_actors = _unique_actors(builder, export_dir)
     builder.objectives = objective_globals(builder, quest_recs)
     builder.quest_vars = quest_var_globals(builder, export_dir, quest_recs)
@@ -1392,6 +1392,15 @@ def _actor_form(builder: CellBuilder, rec: dict) -> 'int | None':
     if builder.in_masters is None or builder.ids.is_own(fid):
         return builder.actor_refs.get(fid)
     return _master_form(builder, rec['Signature'], rec)
+
+
+def _actors_by_id(builder: CellBuilder) -> dict:
+    """{TES4Form_ property: FO4 actor} of every placed person and creature, ours and the built masters'.
+    See: docs/fork/fo4_pipeline.md#formid-properties
+    """
+    held = {r['FormID']: fid for r, fid in builder.master_held or () if r['Signature'] in ('ACHR', 'ACRE')}
+    ours = {f'{fid:08X}': form for fid, form in builder.actor_refs.items()}
+    return {formid_property_name(fid): form for fid, form in {**held, **ours}.items()}
 
 
 def _ref_name(rec: dict) -> str:
