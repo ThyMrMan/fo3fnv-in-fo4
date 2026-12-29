@@ -369,7 +369,7 @@ After the play test:
     `F4SE.GetPluginVersion("F3NV") >= 6` (`combat_feel.flee_rules`, from
     the source's setting, 512 in both exes; neither ESM sets it). Global:
     Fallout 4's own actors flee by it too.
-- <a id="force-flee"></a>**A script's ForceFlee** (not played). Fallout 4
+- <a id="force-flee"></a>**A script's ForceFlee** (played 2026-12-29). Fallout 4
   has FO3/FNV's command under the same number (0x10F5), but only for the
   console: no Papyrus function flees. The two do the same (FO3 0x792c50, FO4
   0x5cf870): unless the actor is fighting, `Actor::InitiateFlee` with nobody
@@ -379,6 +379,9 @@ After the play test:
   leaves it alone.
   - Before, the call filled an alias of a Skyrim quest (`TES4ForceFlees`) no
     Fallout 4 build had, so nothing fled.
+  - In game: in the Nellis barracks both `F3NV_Combat.ForceFlee` and the
+    console's `ForceFlee` make a child flee. In the class the children sit
+    by day, where `GetCurrentAIPackage` answers −1, neither does.
   - 8 calls in New Vegas: Kimball at the speech (6), Private Stone when
     attacked in his cell, Lindsay at Nellis (to a marker in the barracks).
     YUP adds Martina Groesbeck, Bounties III Pierre, Master Build two

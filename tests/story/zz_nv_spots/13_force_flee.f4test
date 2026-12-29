@@ -1,5 +1,6 @@
 # Issue #680 (docs/fork/fo4_combat_feel.md#force-flee): FNV's ForceFlee through F3NV_Combat.ForceFlee, as Nellis' boy's
-# script calls it: NellisLindsayREF (104A39) runs to LindsayFleeMarker (105191) in his barracks (102196).
+# script calls it: NellisLindsayREF (104A39) runs to LindsayFleeMarker (105191) in his barracks (102196). By day he is in
+# class with no current package, and there the console's own ForceFlee does nothing either: he is moved to the barracks.
 case nv_force_flee
 load f3nvtest_vcg02_trudy_male
 run stopquest {FalloutNV.esm:11649E}
@@ -7,12 +8,27 @@ settle 15
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-run player.moveto {FalloutNV.esm:104A39}
+run player.moveto {FalloutNV.esm:105191} 282 -177 0
 wait 3
 ready 120
+run {FalloutNV.esm:104A39}.moveto {FalloutNV.esm:105191} 254 -470 0
+wait 2
+check expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} <= 700 | issue 680 control: Lindsay is in the barracks
 check expect {FalloutNV.esm:104A39}.GetDead == 0 | issue 680 control: Lindsay is alive
 check expect {FalloutNV.esm:104A39}.IsFleeing == 0 | issue 680 control: he is not running yet
 run cgf "F3NV_Combat.ForceFlee" {FalloutNV.esm:104A39} {FalloutNV.esm:102196} {FalloutNV.esm:105191}
-check until 10 {FalloutNV.esm:104A39}.IsFleeing == 1 | issue 680 he flees when told to
-check until 30 {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} <= 200 | issue 680 he reaches the marker
+check until 5 {FalloutNV.esm:104A39}.IsFleeing == 1 | issue 680 he flees when told to
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 1
+wait 1
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 2
+wait 1
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 3
+wait 1
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 4
+wait 1
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 5
+wait 1
+unmet expect {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} < 0 | diagnostic: his distance, second 6
+wait 1
+check until 10 {FalloutNV.esm:104A39}.GetDistance {FalloutNV.esm:105191} <= 200 | issue 680 he reaches the marker
 end
