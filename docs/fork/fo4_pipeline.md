@@ -10995,7 +10995,9 @@ compile. Such a reference is now the property `TES4Form_<FormID>`
 its script as a named one is. The build names every placed reference,
 actor and creature with no EditorID the same way: its own
 (`_ref_name`) and its masters' (`_master_places`; a master's actor through
-the master's ledger, read only). No FormIDs move.
+the master's ledger, read only). No FormIDs move. Placed people and creatures
+have this name beside their EditorID (`_actors_by_id`), for a script that
+[looks one up](nvse_script_language.md#placed-people).
 
 <a id="unique-actors"></a>**An NPC base named where a reference is meant
 (2026-11-14).** FNV resolves a unique NPC's base EditorID to its placed

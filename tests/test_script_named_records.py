@@ -18,7 +18,7 @@ from script_convert.target import FALLOUT4, TARGET_ENV
 #: {plugin: (its masters, {export file: [(FormID, EditorID)]})} of the exports on hand.
 EXPORTS = {
     'FalloutNV.esm': ((), {'MISC': [('00012345', 'Shared')], 'ACTI': [('00012399', 'Old')],
-                           'WEAP': [('00012400', 'Gun')]}),
+                           'WEAP': [('00012400', 'Gun')], 'ACHR': [('00012600', 'PeteRef')]}),
     'DeadMoney.esm': (('FalloutNV.esm',), {'ACTI': [('01014077', 'DLCOven'), ('00012399', 'Moved'), ('00012500', 'Added')],
                                           'CREA': [('01014078', 'Ghost')]}),
     'Fallout3.esm': ((), {'MISC': [('00054321', 'Shared'), ('00000014', 'Low')], 'CELL': [('00001234', 'Tower')],
@@ -43,8 +43,10 @@ def body(monkeypatch, tmp_path):
                 ''.join(f'Signature={sig}\nFormID={fid}\nEditorID={name}\n' for fid, name in rows), encoding='utf-8')
     xref = CrossRefGraph()
     xref.export_dir = str(tmp_path / 'My Mod')
-    xref.edid_to_formid.update(shared='00012345', ownstamp='01000900', gun='00012400')
-    xref.record_type.update({'00012345': 'MISC', '01000900': 'MISC', '00012400': 'WEAP'})
+    xref.edid_to_formid.update(shared='00012345', ownstamp='01000900', gun='00012400', peteref='00012600')
+    xref.formid_to_edid['00012600'] = 'PeteRef'
+    xref.record_type.update({'00012345': 'MISC', '01000900': 'MISC', '00012400': 'WEAP', '00012600': 'ACHR',
+                             '000E6825': 'ACHR', '01000A00': 'ACRE'})
     source_registry.put(str(tmp_path), 'MyMod.esp', {'plugin': 'MyMod.esp', 'group_dir': 'My Mod'})
     source_registry.put(str(tmp_path), 'Other.esp', {'plugin': 'Other.esp', 'group_dir': 'Other.esp'})
 
@@ -70,7 +72,7 @@ def test_a_name_is_found_in_the_exports(body, line, want):
 @pytest.mark.parametrize('line, want', [
     ('let r := EditorIDToFormID "gob"', 'r = F3NV_Extender.FormNamedIn("gob", "Fallout3.esm")'),
     ('let r := EditorIDToFormID "Ghost"', 'r = F3NV_Extender.FormNamedIn("Ghost", "DeadMoney.esm")'),
-    ('let r := EditorIDToFormID "GobRef"', 'r = Game.GetFormFromFile(0x006666, "Fallout3.esm")'),
+    ('let r := EditorIDToFormID "GobRef"', 'r = F3NV_Extender.FormNamedIn("GobRef", "Fallout3.esm")'),
     ('let r := EditorIDToFormID "Gun"', 'r = F3NV_Extender.FormNamed("Gun", "MyMod.esp")'),
     ('let r := EditorIDToFormID "OwnStamp"', 'r = F3NV_Extender.FormNamed("OwnStamp", "MyMod.esp")'),
     ('let r := EditorIDToFormID "Added"', 'r = F3NV_Extender.FormNamedIn("Added", "DeadMoney.esm")'),
@@ -83,6 +85,19 @@ def test_a_name_is_found_in_the_exports(body, line, want):
 def test_a_record_the_build_numbers_again_is_found_by_name(body, line, want):
     """A person, an add-on's record in a master's id range, another mod's."""
     assert want in body(line)
+
+
+@pytest.mark.parametrize('line, prop', [
+    ('let r := GetFormFromMod "FalloutNV.esm" "0E6825"', 'TES4Form_000E6825'),
+    ('let r := GetFormFromMod "FalloutNV.esm" "12600"', 'TES4Form_00012600'),
+    ('let r := GetFormFromMod "MyMod.esp" "A00"', 'TES4Form_01000A00'),
+    ('let r := EditorIDToFormID "peteref"', 'TES4Form_00012600'),
+])
+def test_a_placed_person_of_a_master_is_a_property(body, line, prop):
+    """Placed people get a new number, which the build puts in the property."""
+    got = body(line)
+    assert f'r = {prop}' in got
+    assert any(out.startswith(f'Actor Property {prop} ') for out in got)
 
 
 @pytest.mark.parametrize('name', ['"Nobody"', '"Low"'])
@@ -120,17 +135,22 @@ def test_a_build_writes_the_name_tables(body, tmp_path, call, others):
     scripts.mkdir()
     (scripts / 'A.psc').write_text(call, encoding='utf-8')
     ids = SimpleNamespace(held={0x01000900: 0x05000801, 0x01000901: None}.get)
-    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod', scripts=SimpleNamespace(dir=scripts), ids=ids)
+    held = [({'FormID': '00014079', 'Signature': 'ACHR'}, 0x04ABCDEF), ({'FormID': '00014077', 'Signature': 'REFR'}, 9)]
+    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod', scripts=SimpleNamespace(dir=scripts), ids=ids,
+                              actor_ids={'01000A01': 0x05000802}, master_held=held)
     builder.export_dir.mkdir()
     (builder.export_dir / '_HEADER.txt').write_text('Master[0]=DeadMoney.esm\n', encoding='utf-8')
     (builder.export_dir / 'REFR.txt').write_text(
         'FormID=01000900\nEditorID=OwnRef\nFormID=00014077\nEditorID=Edited\nFormID=01000901\nEditorID=Gone\n'
         'FormID=01000014\nEditorID=Low\n', encoding='utf-8')
+    (builder.export_dir / 'ACHR.txt').write_text('FormID=01000A01\nEditorID=OwnMan\nFormID=01000A02\nEditorID=Unbuilt\n',
+                                                 encoding='utf-8')
+    (tmp_path / 'DeadMoney.esm' / 'ACHR.txt').write_text('FormID=01014079\nEditorID=Dog\n', encoding='utf-8')
     (builder.export_dir / 'MISC.txt').write_text('FormID=01000902\nEditorID=OwnStamp\n', encoding='utf-8')
     assert name_tables.write(builder, data) == (4 if others else 1)
-    assert _table(data, 'MyMod.esp') == ['FalloutNV.esm\tDeadMoney.esm', '000801 OwnRef']
-    assert _table(data, 'DeadMoney.esm') == (['FalloutNV.esm'] if others else [])
-    assert _table(data, 'Fallout3.esm') == (['', '006666 GobRef'] if others else [])
+    assert _table(data, 'MyMod.esp') == ['FalloutNV.esm\tDeadMoney.esm', '000801 OwnRef', '000802 OwnMan']
+    assert _table(data, 'DeadMoney.esm') == (['FalloutNV.esm', 'ABCDEF Dog'] if others else [])
+    assert _table(data, 'Fallout3.esm') == ([''] if others else [])
 
 
 @pytest.mark.parametrize('call, made', [('F3NV_Extender.FormNamed(s, "MyMod.esp")', ['horn', 'tfdchmg']), ('Return', [])])
