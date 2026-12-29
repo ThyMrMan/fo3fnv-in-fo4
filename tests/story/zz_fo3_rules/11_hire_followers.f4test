@@ -136,3 +136,49 @@ check until 20 GetQuestRunning FNV_FollowersHireClover == 0 | issue 661 Clover's
 run set TES4Karma to 0
 check errors 5 | issue 661 hiring Clover raises no script errors
 end
+
+# Issue #742: "Stay here. Maybe I'll come back for you." gives Dogmeat a script package (FFEU255DogmeatWait) nothing
+# takes away. Hired after it, he follows once he has been unloaded for 10 s, as in FO3. His placed ref starts disabled.
+case fo3_hire_dogmeat
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 742 control: no level-up menu holds the scripts
+run coc QASmoke
+wait 3
+check ready 120 | issue 742 control: the test cell loads
+run {Fallout3.esm:06A775}.enable
+run {Fallout3.esm:06A775}.moveto player 0 100 0
+wait 5
+check until 20 {Fallout3.esm:06A775}.HasLoaded3D == 1 | issue 742 control: Dogmeat is there
+check expect {Fallout3.esm:06A775}.GetPlayerTeammate == 0 | issue 742 control: Dogmeat is not a companion yet
+check talk 60 {Fallout3.esm:06A775} Dogmeat | issue 742 Dogmeat can be talked to
+check choose 40 What's the matter, boy? Lose your master? | issue 742 Dogmeat's first question
+check choose 40 I guess your old master must have taken pretty good care of you. | issue 742 the talk goes on
+check choose 40 Stay here. Maybe I'll come back for you. | issue 742 Dogmeat can be told to stay
+check heard 30 Dogmeat 000A18EC | issue 742 Dogmeat whines
+check closed 40 DialogueMenu | issue 742 the first talk ends
+wait 5
+check talk 60 {Fallout3.esm:06A775} Dogmeat | issue 742 the waiting Dogmeat can be talked to again
+check choose 40 I guess your old master must have taken pretty good care of you. | issue 742 the waiting Dogmeat lists his topics
+check choose 40 Come with me, dog. It'll be good to have some company out here. | issue 742 the waiting Dogmeat can be hired
+check heard 30 Dogmeat 00096E6D | issue 742 Dogmeat agrees
+check closed 40 DialogueMenu | issue 742 the second talk ends
+check until 20 {Fallout3.esm:06A775}.GetPlayerTeammate == 1 | issue 742 Dogmeat is a companion
+run coc FNV_Vault101dMS16
+wait 5
+check ready 240 | issue 742 control: another cell loads
+check until 60 player.GetDistance {Fallout3.esm:06A775} < 1500 | issue 742 Dogmeat follows the player to another cell
+check errors 5 | issue 742 hiring Dogmeat raises no script errors
+end
