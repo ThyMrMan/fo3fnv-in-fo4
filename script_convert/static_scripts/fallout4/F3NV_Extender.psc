@@ -456,6 +456,14 @@ String Function EditorIDOf(Form akForm) Global Native
 Float Function WaterImmersion(ObjectReference akActor) Global Native
 {JIP LN GetWaterImmersionPerc: how much of akActor's height is under water, 0.0 to 1.0.}
 
+; ---- Sounds a script plays (sounds.cpp; docs/fork/nvse_script_language.md#stop-sound) ----
+
+Function StopSound(Form akSound, ObjectReference akRef = None) Global Native
+{JIP LN StopSound: stops akSound where a script plays it, from akRef or from anywhere without one.}
+
+Bool Function IsSoundPlaying(Form akSound, ObjectReference akRef = None) Global Native
+{JIP LN IsSoundPlaying: whether akSound, played by a script from akRef or from anywhere, is still playing.}
+
 ; ---- Texts (texts.cpp) ----
 
 Bool Function IsQuestItem(Form akItem) Global Native

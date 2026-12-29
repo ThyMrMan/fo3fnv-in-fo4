@@ -566,7 +566,8 @@ class Parser:
 
         The terminator is NOT consumed -- the block parser that owns it does
         that, which is what makes nesting correct by construction. A leading
-        `.` (`.disable`) names the script's own reference, as no ref does. An
+        `.` (`.disable`) names the script's own reference, as no ref does; the
+        games' compiler skipped a leading `\\`. An
         `elseif` left over at a block's or fragment's top level starts a new
         chain: Oblivion's `endif` cleared that level's taken flag, so the stray
         tests its condition.
@@ -576,7 +577,7 @@ class Parser:
         self.skip_newlines()
         if self.at_end():
             return None
-        if self.cur.text == '.' and self.toks[self.i + 1].kind is T.IDENT:
+        if self.cur.text in ('.', '\\') and self.toks[self.i + 1].kind is T.IDENT:
             self.advance()
         tok = self.cur
         low = tok.text.lower() if tok.kind is T.IDENT else ''
@@ -773,10 +774,14 @@ class Parser:
         return node
 
     def _condition(self) -> Expr:
-        """The condition after `if`/`elseif`/`while`, past xNVSE's `eval` unless the script declares a variable Eval."""
+        """The condition after `if`/`elseif`/`while`, past xNVSE's `eval` unless the script declares a variable Eval, and
+        past an `&&` or `||` with nothing before it.
+        See: docs/commentary/script_convert.md#dangling-operator
+        """
         self.advance()
         if self.cur.is_ident('eval') and 'eval' not in self.declared:
             self.advance()
+        self.accept_op('&&', '||')
         return self.parse_expression()
 
     def _parse_while(self, line: int) -> Stmt:

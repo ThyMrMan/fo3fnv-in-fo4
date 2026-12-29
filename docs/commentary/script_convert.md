@@ -3412,6 +3412,12 @@ post-quest dialogue quest was silently never started.
 Over both games, their DLC and 117 Fallout 3 mod plugins only those five scripts
 change what they recover.
 
+**Several lost names (2026-12-29).** Operation Anchorage's `DLC02EndBattleTriggerScript` places
+`DLC02BoSEndBattle1` and `2`, now `DLC02AmericanEndBattle1` and `2`. As many names as
+unspelled SCROs of one record type are paired in the table's order: in both games' scripts, two
+SCROs of one type stand in the order the text names them 11,458 of 11,705 times (97.9%), neighbours of any
+type 93.2%. Records of several types stay unpaired.
+
 ### <a id="shared-quest-names"></a>Two quests with one EditorID
 
 The Unofficial Fallout 3 Patch adds four empty quests that reuse a base quest's
@@ -6735,6 +6741,17 @@ the condition. Before a `)` (NVBIII's `aaNVB3EvolutionQuestSCRIPT`:
 kept and `(Bombsent == )` failed to compile, losing the whole script. FNV's
 compiler kept it too (postfix `BombSent ==` with one operand); in both cases
 the operator is dropped and the condition ends at its left operand.
+
+An `&&` or `||` that opens a condition (3DNPC's `elseif && getstage x < 100`) is dropped
+the same way; it is in the compiled script too, with one operand.
+
+### <a id="set-of-nothing"></a>Setting a name nothing declares
+
+`set rangerWilsonHasMoved to 1` in a package of Race to the Bottom names a variable of a
+quest without naming the quest. The games' compiler wrote no code for the line: it is
+missing from the compiled script. It becomes a note, where it used to keep the whole
+script from compiling. Likewise a stray `\` before a line (3DNPC's
+`\vvVincentREF.SetFactionRank`) was skipped, and the line compiled.
 
 ### <a id="effect-finish-target"></a>An effect's start and finish name their people by the event's parameters
 

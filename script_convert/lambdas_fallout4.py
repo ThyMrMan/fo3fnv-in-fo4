@@ -15,7 +15,7 @@ import re
 
 from fo4_import.spike.conditions import fnv_av_name
 from script_convert import nvse_falloutnv as _nvse, udf_fallout4 as _udf4
-from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, UDF_RESULT_VAR, papyrus_quoted,
+from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, UDF_CALLER_PARAM, UDF_RESULT_VAR, papyrus_quoted,
                                       papyrus_script_name, safe_property_name)
 from script_convert.emit import expr as _expr, script as _script
 from script_convert.target import ARRAY_TYPE, av_property, fallout4_actor_values, is_fallout4
@@ -43,10 +43,8 @@ MENU_NAMES = {
 }
 #: Opener for Fallout 4's OnMenuOpenCloseEvent.
 _MENU_EVENT = 'Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)'
-#: Opener for Fallout 4's OnHit event (registered via RegisterForHitEvent).
-_HIT_EVENT = ('Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, '
-              'Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, '
-              'Bool abHitBlocked, String asMaterialName)')
+#: The parameter a lambda gets its event's reference in, xNVSE's `this`, and the names that read it.
+_CALLER, _THIS = ('ObjectReference', UDF_CALLER_PARAM), frozenset({'this', 'self', 'getself'})
 
 # ---------------------------------------------------------------------------
 # Events
@@ -399,9 +397,10 @@ def _is_engine_event(name: str) -> bool:
     return event in ENGINE_EVENTS and (not code or code.isdigit() and event.startswith('oncrosshair'))
 
 
-def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int = 1):
-    """Handler argument `at` on or off ENGINE_EVENTS event `name` of any reference, via F3NV_Extender; none when a record
-    it filters by was not made, as None is no filter. A number (`first::0`) names no form and filters nothing.
+def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int = 1,
+                          given: tuple = (('akFirst', 'akSecond'),)):
+    """Handler argument `at`, `given` the event's forms and whom it runs on, on or off ENGINE_EVENTS event `name` of
+    any reference; none when a record it filters by was not made, as None is no filter. A number filters nothing.
     See: docs/fork/nvse_script_language.md#engine-events
     """
     hname = call.source(at, '').strip()
@@ -410,7 +409,7 @@ def _engine_event_handler(ctx, call, name: str, filters, register: bool, at: int
     filters = _named_filters(filters)
     fn_name = f'TES4On_{name.replace(":", "_")}_{safe_property_name(hname)}'
     if register:
-        handled = _handler(ctx, hname, ('akFirst', 'akSecond'))
+        handled = _handler(ctx, hname, *given)
         if handled is None:
             return ctx.note(call.written())
         ctx.sc.hoisted_funcs[fn_name] = ('Form akFirst, Form akSecond', [f'  {handled}'])
@@ -597,7 +596,7 @@ def set_on_use_aid(ctx, call):
         return f'{prefix}UnregisterForRemoteEvent(Game.GetPlayer(), "OnItemEquipped")'
     if flag != '1':
         return ctx.note(call.written())
-    handled = _handler(ctx, call.source(0), _AID_EQUIP.forms)
+    handled = _handler(ctx, call.source(0), _AID_EQUIP.forms, 'akSender')
     if handled is None:
         return ctx.note(call.written())
     test = 'akBaseObject is Potion'
@@ -611,23 +610,15 @@ def set_on_use_aid(ctx, call):
 
 
 def set_on_hit(ctx, call):
-    """JIP `SetOnHitEventHandler <handler> <1|0> [target]`: FO4 RegisterForHitEvent + re-arming OnHit."""
-    if not (_hosted(ctx) and len(call) >= 2):
+    """JIP `SetOnHitEventHandler <handler> <1|0> [<person, base or flst>]`: the handler runs on whoever was hit, given
+    nothing.
+    See: docs/fork/nvse_script_language.md#handler-this
+    """
+    flag, who = call.source(1, '').strip(), call.source(2, '').strip()
+    if flag not in ('0', '1'):
         return ctx.note(call.written())
-    flag, prefix = call.source(1).strip(), host_prefix(ctx)
-    raw = call.source(2).strip() if len(call) >= 3 else ''
-    target = _filter_form(ctx, raw, call.extends) if raw and _listens(ctx, raw) else 'Game.GetPlayer()'
-    if flag == '0':
-        return f'{prefix}UnregisterForHitEvent({target})'
-    if flag != '1':
-        return ctx.note(call.written())
-    handled = _handler(ctx, call.source(0), ('akTarget', 'akAggressor'))
-    if handled is None:
-        return ctx.note(call.written())
-    _add_raw_arm(ctx, _HIT_EVENT, '', 'RegisterForHitEvent(akTarget)')
-    test = '' if raw and raw.lower() in ctx.sc.var_types else f'akTarget == {target}'
-    _add_raw_arm(ctx, _HIT_EVENT, test, handled)
-    return f'{prefix}RegisterForHitEvent({target})'
+    return _engine_event_handler(ctx, call, 'onhit', {0: who} if who else {}, flag == '1', 0,
+                                 ((), 'akFirst as ObjectReference'))
 
 
 def set_on_crippled_limb(ctx, call):
@@ -642,7 +633,7 @@ def set_on_crippled_limb(ctx, call):
         return f'{prefix}UnregisterForRemoteEvent({sender}, "OnCripple")'
     if flag != '1':
         return ctx.note(call.written())
-    handled = _handler(ctx, call.source(0), _CRIPPLE.forms)
+    handled = _handler(ctx, call.source(0), _CRIPPLE.forms[1:], 'akSender')
     if handled is None:
         return ctx.note(call.written())
     _add_arm(ctx, _CRIPPLE, 'abCrippled', handled)
@@ -1094,15 +1085,20 @@ def form_lambda_params(tree) -> set:
 
 
 def _handler(ctx, name: str, forms: tuple, caller: str = 'None') -> 'str | None':
-    """The call of handler `name`, a lambda or a user function (on `caller`), with the event's `forms`; None for
-    neither."""
+    """The call of handler `name`, a lambda or a user function, on `caller` with the event's `forms`; None for neither.
+    See: docs/fork/nvse_script_language.md#handler-this
+    """
     if name.startswith(LAMBDA_PREFIX):
         if not _hoistable(ctx, name):
             return None
         ctx.sc.lambdas[name] = []
         kinds = _taken(ctx, name)
         given = [f'{form} as Int' if kind == 'Int' and form.startswith('af') else form for kind, form in zip(kinds, forms)]
-        return f'{name}({", ".join(given + [_UDF_LOCAL_INIT.get(kind, "None") for kind in kinds[len(given):]])})'
+        given += [_UDF_LOCAL_INIT.get(kind, 'None') for kind in kinds[len(given):]]
+        if caller != 'None' and _names(_block(ctx, name).body) & _THIS:
+            ctx.sc.captures[name] = [_CALLER]
+            given.append(caller)
+        return f'{name}({", ".join(given)})'
     fid = ctx.xref.edid_to_formid.get(name.lower(), '') if ctx.xref else ''
     if not fid:
         return None
@@ -1203,9 +1199,9 @@ def _function(conv, name: str, extends: str) -> tuple:
             + ('' if t == _carried(t) else f' as {t}')
             for i, (p, t) in enumerate(zip(params, types))]
     result = conv.sc.lambda_results.get(name, '')
-    conv.sc.in_hoisted, conv.sc.hoisted_result = True, result
+    conv.sc.in_hoisted, conv.sc.hoisted_result, conv.sc.hoisted_caller = True, result, _CALLER in captured
     body = _returning(conv, block, result, extends) if result else _script.emit_body(conv, block.body, extends, 1)
-    conv.sc.in_hoisted, conv.sc.hoisted_result = False, ''
+    conv.sc.in_hoisted, conv.sc.hoisted_result, conv.sc.hoisted_caller = False, '', False
     known = {p.lower() for p in params} | {local.lower() for _t, local in captured}
     return takes, [*conv.sc.lambdas[name], *sets, *_lambda_locals(conv, known, body), *body], result
 

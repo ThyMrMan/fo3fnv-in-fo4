@@ -135,6 +135,7 @@ bool Register(VirtualMachine *vm) {
     RegisterArrays(vm);
     RegisterNames(vm);
     RegisterWater(vm);
+    RegisterSounds(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
 }
@@ -177,7 +178,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookGunLines();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
-        HookThingLines(g_tasks), HookActivation(g_tasks);
+        HookThingLines(g_tasks), HookActivation(g_tasks), HookSounds();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

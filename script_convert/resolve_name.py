@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 from script_convert.constants import (
-    FAME_GLOBALS, KNOWN_GLOBALS, PLAYER_BASE_FORMID, TES4_MURDER_BOUNTY, _FORM_TYPE_TESTS,
+    FAME_GLOBALS, KNOWN_GLOBALS, NAMED_CALL, PLAYER_BASE_FORMID, TES4_MURDER_BOUNTY, _FORM_TYPE_TESTS,
     _canonical_global, _record_type_to_base_papyrus, is_player, record_type_to_papyrus, safe_property_name,
     script_type_may_override
 )
@@ -190,7 +190,8 @@ def resolve(conv, expr: str, extends: str) -> str:
     if ((low in ENGINE_FUNCTIONS or low in EXTENDER_FUNCTIONS) and low not in sc.var_renames
             and not conv._is_known_command(low)):
         return conv.note(f'TODO: {expr}', inert_value(low))
-    return sc.var_renames.get(low, expr)
+    asked = sc.scro_aliases.get(low, '')
+    return asked if asked.startswith(NAMED_CALL) else sc.var_renames.get(low, expr)
 
 
 def _fixed_reading(conv, low: str, extends: str):

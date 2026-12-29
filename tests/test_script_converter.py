@@ -11,8 +11,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from script_convert import commands as script_commands
+from script_convert import commands as script_commands, trace_points
 from script_convert.scro_refs import resolve_scro_aliases
+from script_convert.target import FALLOUT4, TARGET_ENV
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.resolve import resolve_property_formid
 from script_convert.converter import ScriptConverter
@@ -1608,10 +1609,29 @@ class TestScroAliasRecovery:
             body, ['01002D3F', '01002D3E'], self._xref()) == {}
 
     def test_ambiguity_is_left_alone(self):
-        """Two unspelled SCROs cannot be told apart — bind neither."""
+        """Two unspelled SCROs of two record types cannot be told apart: bind neither."""
         body = 'player.additem NDArmorCuirass 1\nplayer.additem NDMystery 1'
         assert resolve_scro_aliases(
             body, ['00000014', '01000ECE', '01000FCA'], self._xref()) == {}
+
+    def test_lost_names_of_one_type_pair_in_order(self):
+        """Operation Anchorage's two renamed soldiers."""
+        x = self._xref()
+        for fid, edid in (('01002984', 'EndBattle1'), ('01002985', 'EndBattle2')):
+            x.formid_to_edid[fid], x.edid_to_formid[edid.lower()], x.record_type[fid] = edid, fid, 'NPC_'
+        body = 'player.PlaceAtMe BoSEndBattle1 1\nplayer.PlaceAtMe BoSEndBattle2 1'
+        assert resolve_scro_aliases(body, ['00000014', '01002984', '01002985'], x) == {
+            'bosendbattle1': 'EndBattle1', 'bosendbattle2': 'EndBattle2'}
+
+    def test_a_record_another_mod_adds_is_asked_for_by_name(self, monkeypatch):
+        """Fallout 4: an SCRO no export names is looked up as the script runs."""
+        monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+        x, body = self._xref(), 'player.additem PackArmor 1'
+        conv = ScriptConverter(x)
+        conv.set_scro_aliases(resolve_scro_aliases(body, ['00000014', '001735E2'], x))
+        out = '\n'.join(trace_points.items(conv.convert_fragment(body, 'Quest')))
+        assert 'AddItem(F3NV_Extender.FormNamed("PackArmor", ' in out
+        assert 'TraceItem("added", F3NV_Extender.FormNamed("PackArmor", ' in out
 
     def test_an_unnameable_scro_abandons_recovery(self):
         """A master-owned SCRO this export cannot name could be the target."""

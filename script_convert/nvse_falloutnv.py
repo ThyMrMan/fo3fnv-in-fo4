@@ -130,6 +130,11 @@ def _raw(node, text: str, ptype: str = '') -> N.Raw:
     return N.Raw(text, line=node.line, ptype=ptype if ptype != 'Var' else '')
 
 
+def _read(node, element: str, want: str) -> N.Raw:
+    """The array read `element` as a `want`, itself kept for another cast."""
+    return dataclasses.replace(_raw(node, _cast(element, want), want), element=element)
+
+
 def _cast(text: str, want: str) -> str:
     """An element read (`Var`) as `want`; '' leaves it a Var."""
     if not want or want == 'Var':
@@ -142,8 +147,8 @@ def _cast(text: str, want: str) -> str:
 def _lower(conv, node, extends: str, want: str):
     """`lower` without the fast path."""
     if isinstance(node, N.Index):
-        return _raw(node, _cast(f'{ARRAY}.Get({array_text(conv, node.target, extends)}, '
-                                f'{value_text(conv, node.index, extends)})', want), want)
+        return _read(node, f'{ARRAY}.Get({array_text(conv, node.target, extends)}, '
+                           f'{value_text(conv, node.index, extends)})', want)
     if isinstance(node, N.Unary):
         return _unary(conv, node, extends, want)
     if isinstance(node, N.BinOp):
@@ -162,7 +167,7 @@ def _unary(conv, node: N.Unary, extends: str, want: str):
     if node.op == '~':
         return _raw(node, f'Math.LogicalNot({text(conv, node.operand, extends, "Int")})', 'Int')
     if node.op == '*':
-        return _raw(node, _cast(f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want), want)
+        return _read(node, f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want)
     if node.op == '&':
         return _raw(node, f'{ARRAY}.Box({value_text(conv, node.operand, extends)})', ARRAY_TYPE)
     if node.op == '#':
@@ -426,6 +431,8 @@ def typed_text(conv, node, extends: str, want: str) -> str:
     """Papyrus for `node` as a `want`: an array, a number or text cast to it, or a form, where a bare 0 is none."""
     if want == ARRAY_TYPE:
         return array_text(conv, node, extends)
+    if want and getattr(node, 'element', ''):
+        return _cast(node.element, want)
     if want == 'Form' and isinstance(node, N.Literal) and not node.is_string:
         return 'None'
     got = type_of_expr(node, conv.type_of)

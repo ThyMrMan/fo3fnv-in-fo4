@@ -106,6 +106,8 @@ class ScriptContext:
     open_kinds: set = field(default_factory=set)
     #: Set while a hoisted lambda's body converts (lambdas_fallout4).
     in_hoisted: bool = False
+    #: Set while that body is of an event's handler that names the reference it runs on.
+    hoisted_caller: bool = False
     #: The type that lambda returns to a `Call` of it, '' for none, and that of each such lambda by name.
     hoisted_result: str = ''
     lambda_results: dict = field(default_factory=dict)

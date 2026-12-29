@@ -341,6 +341,13 @@ specifier says (`$` as `%g`: `50`). A `MessageExAlt` text can start with an icon
 sound (`$name`) or a face (`#3`), each ended by a bar. A Fallout 4 notification has
 none of them, so only what follows the last bar is shown.
 
+### <a id="element-text"></a>An array element as text
+
+An element is read as the type its place wants. A place that turned out to want text used
+to cast the finished read again, `(CRUI_Array.Get(...) as Form) as String`, which is empty
+for a string and a number; it now casts the element itself
+([#752](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/752)). Nine lines in four mods.
+
 ## <a id="slices"></a>Slices of a string
 
 `s[a:b]` is the text from character `a` to `b`, both included; one below 0
@@ -470,6 +477,16 @@ An argument that is itself a command (`ListAddForm MyList (EditorIDToFormID
 "X")`, `GetInCell (...)`, `SetStage (...) 5`) is converted and cast to the type
 its place needs. Its text used to become a property nothing filled.
 
+An item another mod adds in a master's id range (the courier packs' own, in
+FalloutNV.esm's) has a name no plugin the script knows of holds. Goodies hands out eight
+of them without the packs as masters. The compiled script still lists the ids, so where
+as many of them as of its names belong to nothing here, each name is looked up as the
+script runs (`resolve_scro_aliases`). Before, four of its scripts did not compile.
+
+**Known gap:** the tables and the fixed look-ups hold a record's id in its source game, but
+converted weapons, armor, ammo, sounds and creatures get a new one, so those are not found yet
+([#757](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/757)).
+
 ## <a id="name-tables"></a>Name tables: GetEditorID and names known at run time
 
 The build of a mod writes `F4SE\Plugins\F3NV\Names\<plugin>.txt`, the object id and
@@ -521,6 +538,22 @@ How much of an actor's height is under water, 0 to 1 (JIP LN; `FalloutNV.exe`
 surface (`0x518BA0`) and actor height (vtable `+0x340`). Anything but an actor reads
 0. Before it was a note, so The Frontier's `< 0.5` test read as false and every car
 said it had sunk.
+
+## <a id="stop-sound"></a>StopSound, StopSoundAlt and IsSoundPlaying
+
+JIP LN stops, or asks about, every playing copy of a sound; with a reference, only the
+copies playing from it (`StopSoundAlt <sound> <ref>`; the other two take it as a second
+argument, and a reference before the dot is not read). Papyrus can only stop a copy by the
+number `Sound.Play` gave, which a second script does not have. `F3NV.dll` (`sounds.cpp`)
+notes the number at `Sound.Play`'s one start (`0x1188F39`), by sound and reference, and
+`F3NV_Extender.StopSound` and `IsSoundPlaying` use the game's own stop (`0x162DE20`) and
+"is playing" (`0x162DE60`). A copy started less than half a second ago counts as playing,
+as the game may not have started it yet.
+
+Only sounds a script plays are known: not a record's own loop, nor one from before a
+save was loaded. Master Build has about 115 `StopSound`, 16 `StopSoundAlt` and 22
+`IsSoundPlaying`; Uncanny Valley and the Unofficial Fallout 3 Patch one each
+([#573](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/573)). Not yet played.
 
 ## <a id="weapon-type"></a>GetWeaponType
 
@@ -697,7 +730,7 @@ used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
 |---|---|---|---|
 | `OnStartCombat` | `TESCombatEvent`, state 1 | the actor | its target |
 | `OnDeath`, `SetOnDyingEventHandler` | `TESDeathEvent`, once dead | the dead | the killer |
-| `OnHit` | `TESHitEvent` | who was hit | the attacker |
+| `OnHit`, `SetOnHitEventHandler` (JIP LN) | `TESHitEvent` | who was hit | the attacker |
 | `OnLoad` | `TESObjectLoadedEvent`, loaded | the reference | none |
 | `OnMagicEffectHit` | `TESMagicEffectApplyEvent` | the target | the magic effect |
 | `OnSell` | `TESContainerChangedEvent` | the item | the player |
@@ -720,6 +753,25 @@ inside it, and `Ar_List` filters stay a note.
 handler that takes the marker was never called, and it also fires at every load
 door, where Fast Travel Expenses would have charged its fee
 ([#653](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/653)).
+
+### <a id="handler-this"></a>Whom a handler runs on
+
+JIP LN runs some handlers on a reference, which their code reads as `this`, and gives them
+fewer arguments than the event has:
+
+| Command | Runs on | Arguments |
+|---|---|---|
+| `SetOnHitEventHandler` | who was hit: anyone, without a filter | none |
+| `SetOnCrippledLimbEventHandler` | whose limb it is | the limb, as Fallout 4's actor value, not FNV's number (no mod on hand uses it) |
+| `SetOnUseAidItemEventHandler` | who used the item | the item |
+
+A lambda is a function of the script that registers it, where `this` was that script's own
+quest. Such a lambda now gets the reference as its last parameter, `akCallingRef`; a user
+function gets it as its caller. `SetOnHitEventHandler` used to listen to the player only
+and to pass the target and the attacker, so Enhanced Creatures' handlers, which start
+with `ref r5T = this`, did not compile
+([#717](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/717)). Events of xNVSE's own
+`SetEventHandler` run on nothing. Not yet played.
 
 ### <a id="actor-value-events"></a>Actor value changes
 
