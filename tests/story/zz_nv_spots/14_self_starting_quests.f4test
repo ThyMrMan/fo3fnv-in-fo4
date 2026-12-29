@@ -1,0 +1,22 @@
+# Issue #734 (docs/fork/fo4_pipeline.md#self-starting-quests): quests that start with the game and are named by nothing
+# else were left out. PerkWildWasteland enables the trait's things while the player has the perk; VStoryStateQuest
+# enables the veteran Rangers and heavy troopers once VStoryState reaches 30. Both watch from their GameMode blocks.
+case self_starting_quests
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect GetQuestRunning FNV_PerkWildWasteland == 1 | issue 734 control: the Wild Wasteland quest runs
+check expect {FalloutNV.esm:0ED563}.GetDisabled == 1 | issue 734 control: Wild Wasteland is off
+check expect {FalloutNV.esm:162B3F}.GetDisabled == 1 | issue 734 control: the cave's rodents are off
+run player.addperk {FalloutNV.esm:0ED568}
+check until 30 {FalloutNV.esm:0ED563}.GetDisabled == 0 | issue 734 the trait turns Wild Wasteland on
+check until 10 {FalloutNV.esm:162B3F}.GetDisabled == 0 | issue 734 the cave's rodents follow
+run player.removeperk {FalloutNV.esm:0ED568}
+check until 30 {FalloutNV.esm:0ED563}.GetDisabled == 1 | issue 734 losing the trait turns it off
+check expect GetQuestRunning FNV_VStoryStateQuest == 1 | issue 734 control: the story-state quest runs
+check expect {FalloutNV.esm:179AFE}.GetDisabled == 1 | issue 734 control: the veteran Rangers are off
+check expect {FalloutNV.esm:179B0E}.GetDisabled == 1 | issue 734 control: a heavy trooper is off
+run set FNV_VStoryState to 30
+check until 30 {FalloutNV.esm:179AFE}.GetDisabled == 0 | issue 734 the late story brings the veteran Rangers
+check until 30 {FalloutNV.esm:179B0E}.GetDisabled == 0 | issue 734 and the heavy troopers
+end
