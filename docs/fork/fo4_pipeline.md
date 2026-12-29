@@ -2896,6 +2896,27 @@ the first. `RemoveScriptPackage` takes it away.
   complete" at the next re-evaluation. Here it stays until replaced or
   removed: a Travel package's actor keeps standing at its destination
   until the script moves it on.
+- <a id="script-package-unloaded"></a>**An unloaded actor is let go
+  ([#742](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/742), not yet
+  played).** FO3/FNV hold an actor to a script package until it is done only
+  in the high process (loaded). In the low one (`LowProcess::CanProcessActor`,
+  `lowprocess.cpp:471-662`) a package with neither Must Complete (0x4) nor
+  Must Reach Location (0x2) gives way as soon as the actor's own list has a
+  valid package; with none valid the actor keeps it.
+  - Found on Butch (Fallout 3). MS16 moves him to the Muddy Rudder and gives
+    him `MS16finButchRCBar`, an endless sandbox that is also fifth in his own
+    list. It outranked his follower package, so hired he stayed in the bar.
+    Dogmeat, told "Stay here", gets `FFEU255DogmeatWait` (no condition) and
+    could never be hired afterwards.
+  - The build lists the packages without either flag (`Loose`, Dialogue ones
+    aside), and those of them whose every actor's own list holds the package
+    too or has an always valid one (`FallBack`).
+  - `F3NV_ScriptPackages.LetGo` looks 10 s after `Add` and after each unload.
+    An actor still unloaded leaves the alias if its package is a `FallBack`
+    one, or if it is the player's teammate. Any other keeps it: Papyrus
+    cannot tell whether its own list has a valid package.
+  - An actor the quest has no record of (a 129th at once) is not let go, nor
+    is one given its package before this in an existing save.
 - <a id="script-package-conditions"></a>**A script's greeting starts
   whatever its conditions say (not yet built).** `AddScriptPackage` in both
   engines (Fallout3.exe 0x78e940, FalloutNV.exe 0x5cc4f0) sets the package

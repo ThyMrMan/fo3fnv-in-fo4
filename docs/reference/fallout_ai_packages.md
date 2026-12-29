@@ -39,7 +39,7 @@ to run). `LowProcess::CanProcessActor` is `CheckforNewPackage` (0x90a1a0),
 |---|---|---|
 | A high-process actor re-picks when forced, with no stable package, when the integer game hour changes, or every **20 s** of real time: a literal, not a setting (the decomp names the field `m_fAnimationBlendValue`). The GECK wiki's "about 10 s" is wrong for FNV. | `HighProcess::CheckforNewPackage` 0x8da670 (`hp:788–835`) | ✔ |
 | Not while an interrupt package runs (unless forced), nor while dead or in another life state outside 0, 4, 9. | `hp:790, 801` | ✔ |
-| A script package (`AddScriptPackage`, runtime flag 0x4000) blocks re-picking until it reaches its DONE step; a forced check does not drop it. | `hp:814–817`, `lp:577` | ✔ |
+| A script package (`AddScriptPackage`, runtime flag 0x4000) blocks re-picking until it reaches its DONE step while the actor is in the high process; a forced check does not drop it. In the low process (unloaded) it blocks only with Must Complete (0x4) or Must Reach Location (0x2). | `hp:814–817`, `lp:471–662` | ✔ |
 | A middle-low actor re-picks when forced, with no package, or on the game-hour change; a low-process actor on each low update, unless dead or in combat. | 0x92cfd0, `lp:103, 481` | ✔ |
 | `EvaluatePackage` sets a flag for the next update; the immediate form resets the process and forces a check. A package with no duration re-picks when it completes. | `Actor::EvaluatePackage` 0x8a6ce0 (`actor.cpp:70503`), `lp:444–453` | ✔ |
 
