@@ -12651,17 +12651,59 @@ every scripted base in the installed plugins found no other type losing its
 script: weapons' on-hit scripts ride their hit effect, challenges' the
 challenge quest, and a templated actor takes its template's.
 
-<a id="talker-says"></a>**A talking activator says its topic itself (2026-11-07, not yet built).**
-A placed TACT's `Say`/`SayTo` in its own voice converted to
-`TES4Polyfill.SpeakAs(topic, TES4Scene_...)`, the Skyrim path, whose scene
-the Fallout 4 build never makes, and whose topic no build step collected
-(`free_said` reads only `SayWhenFree`). So FNV's Vault 11 chamber and
-slideshow voices (4 lines, preflight 2026-11-07), Curtis's radio and the
-monorail recording said nothing. On Fallout 4 the converter now emits
-`TES4Polyfill.SayWhenFree(talker, topic, target)`, as for any other speaker;
-the FO4 polyfill's `ObjectReference` overload calls the talker's own `Say`.
-The Skyrim output is unchanged. Builds with `--scripts-only` and then the
-import, which picks up the newly said topics.
+<a id="talker-says"></a>**A talking activator says its topic itself (2026-11-07).**
+A placed TACT's `Say`/`SayTo` in its own voice converts to
+`TES4Polyfill.SayWhenFree(talker, topic, target)`, as for any other speaker:
+FNV's Vault 11 chamber and slideshow voices, Curtis's radio and the monorail
+recording. The importer collects the topics a script says from that call
+(`script_facts.SAY_FREE`).
+
+<a id="said-as"></a>**A line said as someone else (2026-12-28, issue #686, not built or
+played).** FO3's `Say <topic> <force subtitles> <said as> <at the player>`
+has something say a line in an actor's voice, with that actor's lines
+(GetIsID): the National Archives intercoms, the planetarium, Vault 101's
+shut doors, the Seward Square sermon, Fawkes's intercom, the Pitt's arena
+and square speakers, Point Lookout's brain, the MS14 power armor and Old
+World Blues' stealth suit. 193 calls, 161 of them with lines: Old World
+Blues 92 of 103 (16 of its 27 topics were in no build, as nothing collected
+them), Fallout 3 34 of 55 (its museum talk boxes name topics without lines),
+the Pitt 23, Point Lookout 12, New Vegas none. Those from a named speaker
+converted to a scene no Fallout 4 build makes, the others said the topic as
+themselves, which no line allows, so all were silent.
+
+- Fallout 4's `ObjectReference.Say(topic, akActorToSpeakAs,
+  abSpeakInPlayersHead, target)` is the same command. The converter passes
+  the voice to `SayWhenFree`: a placed actor of that base, else the base (the
+  four door voices and the planetarium's have none placed), of which a
+  disabled actor is made for the call. A second actor of a base that is
+  placed is never made: most are unique.
+- An actor's own `Say` ignores the voice and needs the actor loaded. The
+  armor's and the suit's voices stand in a holding cell, so a marker at the
+  player says their lines. A loaded one (the arena's announcer, Midea,
+  Ashur) says the line themself.
+- The lines test the actor they are said as, so the target link
+  ([say target](#say-target)) goes on that actor.
+
+<a id="thing-lines"></a>**A line a thing says ends (2026-12-28, issue #686, needs the new
+F3NV.dll; not played).** `Say` by anything but an actor started the voice
+and never finished: the End fragment did not run, a second response never
+came and the subtitle stayed. The traces show it: Vault 11's chamber began 7
+lines and ended 0, Super Duper Mart's loudspeaker 36 and 10.
+Fallout4.exe 1.11.240: `Say` (0x1183550) starts the first response of a
+thing's line once (0x4F48A0). What times it, plays the next and runs the End
+is the reference's own update (virtual 0x288, 0x4F5120), and only two things
+call it for a thing: a scene's dialogue action (0x413AAF, 0x63ECDD), which is
+why radio lines end, and the player's update for the reference they are
+turned to (0xD7F27F), which is why some loudspeaker lines did. Skyrim's
+engine does the same
+([measured live](../commentary/record_convert_dialogue.md#speak-as-lines-say-voiced)).
+`thing_lines.cpp` follows both jumps to `Say`, remembers a thing that said a
+converted topic, and gives it that update each frame until its line is over,
+except while a pausing menu is open or the player's update does. It also
+points the line at the thing instead of the actor it is said as, so the End
+fragment (and `SayToDone`) runs on the thing, as the Begin does. It needs no
+script or record, so installed builds gain it with the DLL. A save loaded in
+the middle of such a line does not resume it.
 
 <a id="base-properties"></a>**A script property naming a base (2026-11-07, built in 1107e).**
 Script properties were filled by name from placed references, actors,

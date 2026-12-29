@@ -671,11 +671,6 @@
    "note": "FFEncounterWorld staging cell: Fallout3.esm has no navmesh there either",
    "date": "2026-11-19"
   },
-  "properties|Fallout3.esm|*|*.TES4Scene_*": {
-   "status": "bug",
-   "note": "Say <topic> 1 <speaker> (a line said as another actor, e.g. through an intercom) converts to SpeakAs + a TES4Scene_ property, a scene only the Skyrim importer builds: the line is never said",
-   "date": "2026-11-19"
-  },
   "properties|Fallout3.esm|*|FALLOUT3_Vault87TrapGasSCRIPT.FlamerMagicEffect": {
    "status": "ok",
    "note": "MagicEffect property declared from the SCRO table; the test reads the TES4FX_ keyword",
@@ -1542,9 +1537,9 @@
    "date": "2026-11-08"
   },
   "targets|Fallout3.esm|actor|CrMisterGutsy": {
-   "status": "bug",
-   "note": "the MS14 power armor voice: a speak-as identity, never placed (see the TES4Scene_ speak-as finding)",
-   "date": "2026-11-19"
+   "status": "ok",
+   "note": "the MS14 power armor voice: its lines are said as MS14ArmorVoiceRef, the placed actor of this base, and nothing reads the base itself",
+   "date": "2026-12-28"
   },
   "targets|Fallout3.esm|stage|FFEUniqueA|255": {
    "status": "ok",

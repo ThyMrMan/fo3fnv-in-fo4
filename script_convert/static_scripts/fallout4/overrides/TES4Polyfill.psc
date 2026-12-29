@@ -336,11 +336,16 @@ Function StartForObjective(Quest akQuest) Global
 EndFunction
 
 ; fallout4: new
-Function SayWhenFree(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget) Global
+Function SayWhenFree(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget, Form akVoice = None, Bool abInHead = False) Global
   {FO3/FNV Say/SayTo: says once the speaker's current line is over, waiting at most 20 s. FO4 drops a line said while one plays (a SayTo in a line's end result), FNV queued it.
   FO4's Say leaves a line's Target tests unanswered, so the converted lines test the speaker's F3NV_SayTarget linked reference (FalloutHelpers.esl 0xC02), set here to akTarget (docs/fork/fo4_pipeline.md#say-target).
   FNV's Say began its line, begin result included, before returning; FO4's returns at once and queues every Say asked for until the line begins. So the speaker is claimed (SayLine's Variable07/08) until LineBegan marks the line begun (Variable09, 2 s at most) and its begin result has had a moment to run: a second ask meanwhile (a trigger's OnTrigger loop polling what that result settles) is the same ask and is dropped, where it would play the topic's next line.
-  The call is counted while it runs (F3NV_State.SayAsked) for SaysSettled, when the speaker can play a line (CanSayNow).}
+  The call is counted while it runs (F3NV_State.SayAsked) for SaysSettled, when the speaker can play a line (CanSayNow).
+  akVoice: the placed actor or actor base a thing says the line as, abInHead: heard at the player. Such a line from an actor who is not loaded (a suit's voice in a holding cell) is said by a marker at the player, as FO4 only lets a loaded actor speak. See docs/fork/fo4_pipeline.md#said-as}
+  If akVoice && akSpeaker as Actor && !akSpeaker.Is3DLoaded()
+    akVoice = akSpeaker
+    akSpeaker = Game.GetPlayer().PlaceAtMe(Game.GetForm(0x3B))
+  EndIf
   F3NV_State remembered = None
   If CanSayNow(akSpeaker)
     remembered = SourceState()
@@ -348,7 +353,7 @@ Function SayWhenFree(ObjectReference akSpeaker, Topic akTopic, ObjectReference a
   If remembered
     remembered.SayAsked(1)
   EndIf
-  _AskSay(akSpeaker, akTopic, akTarget)
+  _AskSay(akSpeaker, akTopic, akTarget, akVoice, abInHead)
   If remembered
     remembered.SayAsked(-1)
   EndIf
@@ -396,7 +401,7 @@ Function SaysSettled() Global
 EndFunction
 
 ; fallout4: new
-Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget) Global
+Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget, Form akVoice, Bool abInHead) Global
   {SayWhenFree's ask, uncounted. Its waits are capped in real seconds (Utility.GetCurrentRealTime).}
   Actor a = akSpeaker as Actor
   ActorValue claim = AV("Variable07")
@@ -427,7 +432,20 @@ Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTar
     a.SetValue(begun, 0.0)
   EndIf
   TraceSay(akSpeaker, akTopic, "asked")
-  akSpeaker.SetLinkedRef(akTarget, Game.GetFormFromFile(0xC02, "FalloutHelpers.esl") as Keyword)
+  Keyword sayTarget = Game.GetFormFromFile(0xC02, "FalloutHelpers.esl") as Keyword
+  If akVoice && !a
+    Actor voice = akVoice as Actor
+    If !voice
+      voice = akSpeaker.PlaceAtMe(akVoice, 1, False, True) as Actor
+    EndIf
+    voice.SetLinkedRef(akTarget, sayTarget)
+    akSpeaker.Say(akTopic, voice, abInHead, akTarget)
+    If voice != akVoice
+      voice.Delete()
+    EndIf
+    Return
+  EndIf
+  akSpeaker.SetLinkedRef(akTarget, sayTarget)
   akSpeaker.Say(akTopic, None, False, akTarget)
   If a
     stop = Utility.GetCurrentRealTime() + 2.0

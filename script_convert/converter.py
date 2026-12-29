@@ -1,5 +1,6 @@
 """ScriptConverter class — core TES4→Papyrus line-by-line conversion."""
 
+import functools
 import re
 
 from script_convert.emit import expr as _expr
@@ -16,7 +17,7 @@ from script_convert.constants import (
 )
 from script_convert.command_rows import (
     COMMAND_ROWS, DISPATCH_EVENTS, ENUM_ACTOR_VALUES, ENUM_AV_LADDERS,
-    GMST_TO_ACTOR_VALUE, KNOWN_COMMANDS, SAY_SPEAKAS_MIN_TOKENS,
+    GMST_TO_ACTOR_VALUE, KNOWN_COMMANDS,
     ACTORBASE_ARG_FUNCTIONS, ACTOR_ONLY_FUNCTIONS, BARE_BOOL_FUNCTIONS,
     BARE_NO_EQUIV_COMMANDS, BOOL_VALUED_FUNCTIONS, BRANCH_ONLY_COMMANDS,
     COMPARISON_BOOL_FUNCTIONS, OBJREF_SHARED_FUNCTIONS, PAPYRUS_VALUE_TYPES,
@@ -189,17 +190,10 @@ class ScriptConverter:
         """
         tm = self._SAY_TOPIC_RE.search(say_expr or '')
         topic = tm.group(1).lower() if tm else ''
-        if not topic:
-            ms = self._SPEAK_AS_CALL_RE.match(say_expr or '')
-            if ms:
-                topic = ms.group('topic').strip().lower()
         return float((self.say_durations or {}).get(topic) or SAY_LINE_SECONDS)
 
     _SAY_CALL_RE = re.compile(r'^\s*(?:(?P<recv>.+?)\.Say\((?P<topic>[^()]*)\)'
                               r'|TES4Polyfill\.SayWhenFree\((?P<free_recv>[^,]+),\s*(?P<free_topic>[^,]+),.*\))\s*$')
-    # The speak-as shape emitted by the Say handler (see _say_speak_as).
-    _SPEAK_AS_CALL_RE = re.compile(
-        r'^\s*TES4Polyfill\.SpeakAs\((?P<topic>[^,()]+),(?P<scene>[^,()]+)(?:,[^,()]+)?\)\s*$')
 
     # Events that run on the engine's own dispatch path, where a blocking
     # Say would stall the engine rather than just this script's tick.  A
@@ -234,25 +228,11 @@ class ScriptConverter:
         keeps one waiter per speaker.
         """
         m = self._SAY_CALL_RE.match(say_call or '')
-        ms = self._SPEAK_AS_CALL_RE.match(say_call or '')
-        if not m and not ms:
+        if not m:
             # Unrecognised shape: keep the line audible and the timer > 0.
             return (f'{target} = {SAY_LINE_SECONDS:g}{delay}\n'
                     f'  {say_call}')
         fallback = self._say_fallback_seconds(say_call)
-        if ms:
-            # A speak-as site (see _say_speak_as): the measuring variant waits
-            # for the INFO's Begin fragment the same way SayLine does and
-            # returns the same measured length.
-            pre = SAY_START_WAIT + 0.25
-            fn = 'SpeakAsLine' if self._say_may_block() else 'SpeakAsLineNoWait'
-            call = (f'TES4Polyfill.{fn}({fallback:g}, '
-                    f'{ms.group("topic").strip()}, {ms.group("scene").strip()})')
-            if self.sc.var_types.get(target.lower().split('.')[-1]) == 'Int':
-                return (f'{target} = {int(pre + 0.999)}  ; TES4 Say: closed until the line is under way\n'
-                        f'  {target} = Math.Ceiling({call}){delay}')
-            return (f'{target} = {pre:g}  ; TES4 Say: closed until the line is under way\n'
-                    f'  {target} = {call}{delay}')
         speaker = (m.group('recv') or m.group('free_recv')).strip()
         topic = (m.group('topic') or m.group('free_topic')).strip()
         # The pre-charge closes this poll's own `T <= 0` guard for as long as
@@ -1108,54 +1088,21 @@ class ScriptConverter:
         """
         return dict(self.sc.property_refs)
 
-    def _say_speak_as(self, ref_name, pparts: list, fname_low: str) -> str:
-        """The scene property that speaks a speak-as call site, or ''.
+    def _said_as(self, pparts: list, fname_low: str) -> str:
+        """`, <voice>, <in the player's head>` of a Say naming the actor base its line is said as, or ''.
 
-        TES4's third `Say` argument is the identity the line belongs to; the
-        receiver only emits the sound.  The importer places a TACT at the
-        emitter and a one-action scene per topic, registered under the SAME
-        name derived here (tes5_import/dialogue/speak_as.py). On Fallout 4 a
-        talker in its own voice says the topic itself (SayWhenFree).
-        See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
-        See: docs/fork/fo4_pipeline.md#talker-says
+        The voice is a placed actor of that base, else the base: Fallout 4's Say takes an actor, and a second
+        one of a unique base would answer for the placed one.
+        See: docs/fork/fo4_pipeline.md#said-as
         """
-        parsed = _speak_as_tokens(pparts, fname_low) if ref_name else None
-        if parsed is None and ref_name and not is_fallout4():
-            parsed = self._talker_says(ref_name, pparts, fname_low)
-        elif parsed and not self._is_speak_as_identity(*parsed):
-            parsed = None
-        if not parsed:
+        voice, in_head = _speak_as_tokens(pparts, fname_low)
+        fid = self.xref.edid_to_formid.get(voice.lower(), '') if voice and self.xref else ''
+        if not fid or self.xref.record_type.get(fid, '') not in ('NPC_', 'CREA'):
             return ''
-        topic, voice = parsed
-        scene = safe_property_name(
-            f'TES4Scene_{ref_name.lower()}_{voice.lower()}_{topic.lower()}')
-        self.sc.property_refs[scene] = 'Scene'
-        return scene
-
-    def _talker_says(self, ref_name: str, pparts: list, fname_low: str):
-        """(topic, talking activator EditorID) when a placed FO3/FNV TACT says a topic in its own voice, else None.
-
-        Mirrors tes5_import/dialogue/speak_as.py `scan_talker_calls`.
-        See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
-        """
-        tokens = [t for part in pparts for t in str(part).split()][fname_low == 'sayto':]
-        xref = self.xref
-        if not tokens or not xref or not all(t.lstrip('-').replace('.', '').isdigit() for t in tokens[1:]):
-            return None
-        base = xref.record_base.get(xref.edid_to_formid.get(ref_name.lower(), ''), '')
-        topic_fid = xref.edid_to_formid.get(tokens[0].lower(), '')
-        if xref.record_type.get(base, '') != 'TACT' or xref.record_type.get(topic_fid, '') != 'DIAL':
-            return None
-        return tokens[0], xref.formid_to_edid.get(base, '')
-
-    def _is_speak_as_identity(self, topic: str, voice: str) -> bool:
-        """Only an actor BASE is a speak-as identity, and only a real DIAL a topic."""
-        if not self.xref:
-            return True
-        fid = self.xref.edid_to_formid.get(voice.lower(), '')
-        tfid = self.xref.edid_to_formid.get(topic.lower(), '')
-        return (self.xref.record_type.get(fid, '') in ('NPC_', 'CREA')
-                and self.xref.record_type.get(tfid, '') == 'DIAL')
+        placed = _placed_actors(self.xref).get(fid)
+        name = safe_property_name(self.xref.formid_to_edid[placed or fid])
+        self.sc.property_refs.setdefault(name, 'Actor' if placed else 'ActorBase')
+        return f', {name}, {in_head}'
 
     def _mark_topic_property(self, name: str) -> None:
         """Type `name` as a Topic, but only if it really names a DIAL.
@@ -2260,25 +2207,25 @@ def _exterior_cell_tests(exterior: list) -> list:
     return lines
 
 
-def _speak_as_tokens(pparts: list, fname_low: str):
-    """(topic, voice) from a TES4 Say/SayTo argument list, or None.
+def _speak_as_tokens(pparts: list, fname_low: str) -> tuple:
+    """(the EditorID a Say/SayTo argument list says its line as or '', whether it plays in the player's head).
 
-    `Say <topic> <force-subtitles> <speak-as> [<voice-at-player>]`, and SayTo
-    names its target first: the identity is the first non-numeric token after
-    the topic.
+    `Say <topic> <force subtitles> <said as> <at the player>`; SayTo names its target first.
     """
-    need = SAY_SPEAKAS_MIN_TOKENS.get(fname_low)
-    tokens = [t for part in pparts for t in str(part).split()]
-    if need is None or len(tokens) < need:
-        return None
-    rest = tokens[2:] if fname_low == 'sayto' else tokens[1:]
-    topic = (tokens[1] if fname_low == 'sayto' else tokens[0]).strip().strip('"')
-    for t in rest:
-        if t and not t.lstrip('-').replace('.', '').isdigit():
-            if re.fullmatch(r'\w+', t) and re.fullmatch(r'\w+', topic):
-                return topic, t
-            return None
-    return None
+    tokens = [t for part in pparts for t in str(part).split()][fname_low == 'sayto':]
+    if len(tokens) < 3 or not re.fullmatch(r'[A-Za-z_]\w*', tokens[2]):
+        return '', False
+    return tokens[2], tokens[3:4] not in ([], ['0'])
+
+
+@functools.lru_cache(maxsize=4)
+def _placed_actors(xref) -> dict:
+    """{actor base FormID: the first placed actor of it with an EditorID} of cross-reference graph `xref`."""
+    out = {}
+    for ref in sorted(xref.record_base, reverse=True):
+        if xref.record_type.get(ref) in ('ACHR', 'ACRE') and xref.formid_to_edid.get(ref):
+            out[xref.record_base[ref]] = ref
+    return out
 
 
 def _call_name(node) -> str:
