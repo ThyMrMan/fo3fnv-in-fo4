@@ -204,6 +204,17 @@ def _ammo_hit_guard(conv, name: str) -> str:
     return f'TES4Polyfill.HitWithAmmo(akAggressor, {safe})'
 
 
+def _list_guard(conv, block_type: str, param: str, name: str) -> str:
+    """The guard of a block filtered by form list `name`: the list holds the event's form; a hit's, or its projectile.
+
+    See: docs/commentary/script_convert.md#form-list-filters
+    """
+    safe = safe_property_name(name)
+    conv.sc.property_refs[safe] = 'FormList'
+    held = f'{safe}.HasForm({param})'
+    return f'{safe} && ({held} || {safe}.HasForm(akProjectile))' if block_type == 'onhitwith' else f'{safe} && {held}'
+
+
 def block_filter_guard(conv, block_type: str,
                        block_filter: str) -> 'str | None':
     """Compile a TES4 block filter into a Papyrus condition, or '' if none.
@@ -229,6 +240,8 @@ def block_filter_guard(conv, block_type: str,
         return ''
     if block_type == 'onhitwith' and rtype == 'Ammo':
         return _ammo_hit_guard(conv, name)
+    if rtype == 'FormList':
+        return _list_guard(conv, block_type, param, name)
     ptype = _filter_property_type(param_type, rtype)
     if ptype is None:
         return ''

@@ -21,7 +21,8 @@ import re
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_CONSUMED_EFFECTS, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
+    FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
@@ -836,10 +837,14 @@ def is_playable(ctx, call) -> str:
 
 @command('hasmagiceffect', 'actorhaseffect')
 def has_magic_effect(ctx, call) -> str:
-    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else."""
+    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else.
+    See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
+    """
     edid = call.source(0, '').strip('"')
     if not _is_mgef(ctx.xref, edid):
         return None
+    if is_fallout4() and edid.lower() in FALLOUT4_CONSUMED_EFFECTS:
+        return _consumed_effect_test(ctx, call, edid)
     return _effect_family_test(ctx, call, edid)
 
 

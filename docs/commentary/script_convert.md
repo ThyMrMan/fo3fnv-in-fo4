@@ -561,6 +561,16 @@ Without the guards a script with both blocks ran both bodies on each move: FNV's
 ground. In FalloutNV.esm 35 scripts change (2026-11-24),
 each an `OnAdd` body that no longer runs on a drop.
 
+<a id="form-list-filters"></a>
+**`OnHitWith <form list>` asks whether the list holds the weapon.** The filter
+was compared with the list itself, which no hit ever is, so its body was kept
+as comments: 42 scripts, 44 blocks. Nothing answered Old World Blues' sonic
+emitter (seven force field, pod and mine scripts), flames on Harold
+(`MS10SetHaroldOnFireWeaponsList`), gunfire on trap gas
+(`ExplodesGasTrapsOnHit`), on a Vertibird or on Zeta's spawners. The lists
+name weapons, projectiles and explosions, so the hit's source and its
+projectile are both looked up.
+
 <a id="onhitwith-ammo"></a>
 **`OnHitWith <ammo>` is read off the shooter, not `akSource`.** For an arrow,
 Skyrim's `OnHit` passes the BOW as `akSource` (CK wiki: "the Weapon, Spell,

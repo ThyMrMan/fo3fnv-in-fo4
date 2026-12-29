@@ -2227,6 +2227,18 @@ class TestIsSpellTarget:
 class TestHasMagicEffect:
     """Every copy of an MGEF carries its family keyword; the script tests that."""
 
+    def test_a_stealth_boy_is_tested_by_its_own_effect_on_fallout4(self, converter, monkeypatch):
+        """No Fallout 4 keyword marks a Stealth Boy, so HasMagicEffect StealthBoyInvis asks for the effect itself.
+
+        See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        converter.xref.edid_to_formid['stealthboyinvis'] = '00012346'
+        converter.xref.record_type['00012346'] = 'MGEF'
+        result = conv_line(converter, 'if player.HasMagicEffect StealthBoyInvis == 0', 'ObjectReference')
+        assert 'Game.GetPlayer().HasMagicEffect(TES4Effect_StealthBoyInvis)' in result
+        assert converter.get_property_refs()['TES4Effect_StealthBoyInvis'] == 'MagicEffect'
+
     def test_mgef_tests_family_keyword(self, xref_magic):
         """HasMagicEffect on an MGEF becomes HasMagicEffectWithKeyword on its family."""
         conv = ScriptConverter(xref_magic)
@@ -3256,6 +3268,20 @@ class TestOnHitWithAmmo:
         xref.record_type['00001234'] = 'WEAP'
         conv = ScriptConverter(xref)
         assert block_filter_guard(conv, 'onhitwith', 'IronSword') == 'IronSword && akSource == IronSword'
+
+    def test_a_form_list_filter_asks_whether_the_list_holds_the_hit(self, xref):
+        """Old World Blues' sonic weapons and FO3's flames on Harold: the list holds the weapon, or its projectile.
+
+        See: docs/commentary/script_convert.md#form-list-filters
+        """
+        xref.edid_to_formid['sonicweaponlist'] = '00001235'
+        xref.record_type['00001235'] = 'FLST'
+        conv = ScriptConverter(xref)
+        conv.sc.property_refs['SonicWeaponList'] = 'FormList'
+        assert block_filter_guard(conv, 'onhitwith', 'SonicWeaponList') == (
+            'SonicWeaponList && (SonicWeaponList.HasForm(akSource) || SonicWeaponList.HasForm(akProjectile))')
+        assert block_filter_guard(conv, 'onequip', 'SonicWeaponList') == 'SonicWeaponList && SonicWeaponList.HasForm(akActor)'
+        assert conv.sc.property_refs['SonicWeaponList'] == 'FormList'
 
 
 class TestGameHourFractional:

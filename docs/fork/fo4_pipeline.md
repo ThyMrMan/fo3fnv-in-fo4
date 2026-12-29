@@ -5528,7 +5528,11 @@ asks whether the player has any addiction, so its `Addicted`, which the
 doctors' cure lines read, is exact. `MorphineEffect` reads Med-X's
 `StackMedXDamageResist`. Concussion has no FO4 effect and stays None, so
 GenericScript recasts `PlayerConcussed` each pass; the same spell refreshes
-rather than stacks.
+rather than stacks. `StealthBoyInvis` has no keyword to stand in either:
+Fallout 4's Stealth Boy gives `ChameleonEffectStealthBoy`, which carries none.
+The effect itself is tested (`FALLOUT4_CONSUMED_EFFECTS`), as `IsSpellTarget
+StealthBoy` already was. Four scripts ask it of the player: the White Glove
+kitchen patroller, El Dorado's guards and Honest Hearts' two chase timers.
 
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,
