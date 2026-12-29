@@ -26,7 +26,7 @@ def _say(dials: dict, lines: list) -> SAY.SayTopics:
     say.dials, say.infos, say.said, say.borrowed = dials, {'Q': lines}, set(), {}
     say.engine = {**SAY.ENGINE_TOPICS, **B.named_barks(dials)}
     say.replies = B.replies(dials, lines, say.engine)
-    say.builder, say.say_target, say.devices = SimpleNamespace(new_id=lambda key: 0x900), 0xC02, {0x7}
+    say.builder, say.say_target = SimpleNamespace(new_id=lambda key: 0x900), 0xC02
     say.info = lambda rec, form_map, owner=0, place='', flags=0, linked=None, lead=b'': (
         lead + b'I' + (b'D' if flags else b''))
     return say
@@ -45,19 +45,21 @@ def test_hello_lines_open_with_the_player_not_sneaking():
     assert hello.count(SAY.UNSNEAKED + b'I') == 2 and SAY.UNSNEAKED not in attack
 
 
-def test_a_line_said_once_a_day_resets_after_12_hours_unless_a_device_says_it():
-    """Say Once a Day is ENAM's Reset Hours, 12 of 24, but not on a line of a talking activator (TACT 7).
+def test_a_line_said_once_a_day_rests_12_hours_when_one_speaker_is_named():
+    """Say Once a Day is ENAM's Reset Hours, 12 of 24, on a line only one speaker says: Fallout 4 keeps one clock per
+    line, so on a line two people or anyone says it would silence the others.
     See: docs/fork/fo4_pipeline.md#say-once-a-day
     """
     daily = {'ParentDIAL': SAY.HELLO, 'DATA.Flags2': '1'}
-    who = '000000000000803f48000000%s00000000000000000000000000'
+    who = '%s0000000000803f48000000%s00000000000000000000000000'
     say = _say({SAY.HELLO: {'EditorID': 'HELLO', 'DATA.Type': '1'}}, [
-        {**daily, 'FormID': '1', 'ConditionCount': '1', 'Condition[0].Raw': who % '06000000'},
-        {**daily, 'FormID': '2', 'ConditionCount': '1', 'Condition[0].Raw': who % '07000000'},
-        {**daily, 'FormID': '3', 'DATA.Flags2': '0'}])
+        {**daily, 'FormID': '1', 'ConditionCount': '1', 'Condition[0].Raw': who % ('00', '06000000')},
+        {**daily, 'FormID': '2', 'ConditionCount': '2', 'Condition[0].Raw': who % ('01', '06000000'),
+         'Condition[1].Raw': who % ('00', '07000000')},
+        {**daily, 'FormID': '3', 'ConditionCount': '0'}, {**daily, 'FormID': '4', 'DATA.Flags2': '0'}])
     _, (hello,) = say.build({'FormID': 'Q', 'EditorID': 'Q'}, 0x800, {SAY.HELLO: 0x801}, {})
     lead = SAY.UNSNEAKED + b'I'
-    assert hello.endswith(lead + b'D' + lead + lead)
+    assert hello.endswith(lead + b'D' + lead * 3)
     assert struct.pack('<4sHHH', b'ENAM', 4, R.INFO_END_SCENE, 0x7FFF) in R.pack_info(
         1, R.INFO_END_SCENE | R.INFO_HALF_DAY, ('Hi',))
 

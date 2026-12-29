@@ -1827,22 +1827,29 @@ drops out of every menu.
   show once more through another.
 
 <a id="say-once-a-day"></a>**Say Once a Day.** FNV INFO `DATA` second flags bit
-0x1: a person who said the line says it again only after 12 game hours
-(`fSayOncePerDayInfoTimer`), so the topic goes on to its next line
-(`HasSaidTopicInfo`, in the topic's own search).
-- **Fallout 4 keeps the feature** as ENAM's Reset Hours, a share of a day of
-  0xFFFF, with the said lines on each speaker (`SayOnceTopicInfos`: line, date,
-  hour). Thousands of Fallout4.esm's lines set it, 139 of them to 0x7FFF, 12
-  hours, and no flag goes with it. We write 0x7FFF.
-- **Size.** 1,108 lines in FO3 and its DLC (565 HELLO, 198 GREETING, 224 in the
-  other Conversation topics, 77 barks, 44 menu answers) and 194 in FNV and its
-  DLC (62 IdleChatter). The converter ignored the bit until 2026-12-29, so
-  Party Banter 2's Cass and Michelle said the same two lines without end: each
-  line is Say Once a Day and starts the other's
+0x1: whoever said the line says it again only after 12 game hours
+(`fSayOncePerDayInfoTimer`), so the topic goes on to its next line. FNV keeps
+the said lines on each speaker, a talking activator's on its reference
+(`HasSaidTopicInfo` 0x935A40, the expiry 0x935AE0).
+- **Fallout 4's rule is a line's, not a speaker's.** ENAM's Reset Hours (0xFFFF a
+  day; 139 of Fallout4.esm's lines hold 0x7FFF, 12 hours) stamps the said line on
+  the player (0x69F8D0 -> 0xD75410), and the picker (0x699610) then skips it for
+  every speaker (0xD755F0). No flag goes with it.
+- **So only a line naming one speaker gets it** (`say_topics.daily`: a GetIsID
+  alone in its OR-group). There the two rules are the same: every such base in
+  FO3, Old World Blues and Party Banter 2 has one placed reference, or none (FO3's
+  random encounter people, 14 lines). On a line anyone says, one speaker would
+  silence all the others for 12 hours, so it keeps repeating as before: 118 of
+  FO3's hellos, chats and barks and 90 of FNV's (62 IdleChatter). A clock per
+  speaker for those needs `F3NV.dll`.
+- **Size.** 1,108 lines carry the bit in FO3 and its DLC, 194 in FNV and its DLC;
+  748 and 59 get Reset Hours, 50 of them lines of Old World Blues' Sink
+  appliances.
+- **What it fixed.** Party Banter 2's Cass and Michelle said the same two lines
+  without end: each is Say Once a Day and starts the other's
   ([#693](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/693)).
-- **Devices are left out.** FNV remembers said lines only on people. 56 lines of
-  Old World Blues' Sink appliances carry the bit and still repeat there, so a
-  line whose GetIsID names a TACT gets no Reset Hours.
+- **A topic with every line resting says nothing,** as in FNV. A script's `Say`
+  then gives up after 2 seconds (`TES4Polyfill._AskSay`).
 - **Not done:** greetings and menu answers, which play in scenes: a scene whose
   line is held back would say nothing
   ([#499](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/499)).

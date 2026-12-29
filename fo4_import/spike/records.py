@@ -41,7 +41,7 @@ IS_A_RADIO = 0x10
 RUN_SUBJECT, RUN_TARGET, RUN_REFERENCE = 0, 1, 2
 #: INFO ENAM flag bits (wbDefinitionsFO4.pas INFO 'Response flags'). Random is never written: see dialogue.random_chain.
 INFO_START_ON_END, INFO_SAY_ONCE, INFO_END_SCENE = 0x0001, 0x0004, 0x0040
-#: INFO ENAM Reset Hours, the upper half (0xFFFF a day): the speaker says the line again only 12 hours later.
+#: INFO ENAM Reset Hours, the upper half (0xFFFF a day): nobody says the line again until 12 hours later.
 INFO_HALF_DAY = 0x7FFF0000
 #: DIAL DATA + SNAM. Scene topics: DialogueDiamondCity 001994FB; greetings: 000A7D2D.
 TOPIC_SCENE = (bytes([0, 2, 0x10, 0]), b'SCEN')
