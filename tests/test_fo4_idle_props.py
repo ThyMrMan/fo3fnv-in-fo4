@@ -17,6 +17,7 @@ from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file
 from fo4_import.spike.idle_props import IdleProps, chain_of
 from fo4_import.nif.outfit import fnv_nif
+from fo4_import.pipeline import elric_cache
 from fo4_import.spike.statics import prop_assets
 from record_convert.base.plugin_reader import subrecords
 
@@ -96,6 +97,15 @@ def test_a_converted_prop_gets_an_anio_and_a_mesh_hung_from_its_hands_prop_bone(
 def test_a_prop_without_a_model_shows_nothing(clips, tmp_path):
     """Zeta's claw arm idle names an ANIO with no model."""
     assert IdleProps(Builder(tmp_path, ZETA), ZETA, clips).get(CLAW_ARM) == ()
+
+
+@needs_export
+def test_a_prop_with_havok_waits_for_the_collision_pass(tmp_path):
+    """The 9mm's prop is not written until the pass, which gives it our physics; a second pass would remove it."""
+    model, _ = prop_assets(EXPORT, 'weapons\\1handpistol\\9mm.nif', tmp_path, {}, 'AnimObjectR1')
+    path = tmp_path / 'Meshes' / model
+    assert not path.exists() and elric_cache.finish([path]) == []
+    assert 'bhkPhysicsSystem' in [kind for kind, _ in nif_file.read_header(path.read_bytes())[1]]
 
 
 def test_a_prop_takes_its_hands_next_free_prop_bone():

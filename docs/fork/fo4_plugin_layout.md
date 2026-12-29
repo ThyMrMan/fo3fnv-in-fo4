@@ -1338,6 +1338,10 @@ Until #760 they ran first, and what a later step asked for never got its file:
   plays, which FalloutNV.esm's build leaves out as nothing there uses them.
 - A mesh first asked for there would have had no file at all. None is missing in the installed builds.
 
+Each mesh goes through that pass once: a second one takes our own physics for Havok input it cannot read and
+removes it. So no record step finishes its own mesh (the idle props did, when they came after the pass; six of
+them have Havok: New Vegas 2, Fallout 3, Dead Money, Broken Steel and Zeta 1 each).
+
 The order of the records did not change, so no plugin byte or FormID does. The held meshes now stay in memory
 through the script compile: about 0.3 GB, well below the peak of a whole build, which is in `worlds`.
 
