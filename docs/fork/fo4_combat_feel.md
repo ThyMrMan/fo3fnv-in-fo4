@@ -228,6 +228,19 @@ After the play test:
     - FO4 uses the same two settings for Bash, Block and Throw Grenade lines;
       FNV has its own 1–5 s for grenades
       ([drift](fo4_drift.md#recorded)). They reach vanilla FO4 actors too.
+  - <a id="gun-attack-lines"></a>**Attack lines from people with guns (#509;
+    in code 2026-12-28, not built).** Lucas Simms fired 260 shots and more in
+    each of 14 laptop runs and said none of his seven Attack lines. It was
+    not him: Fallout4.exe never asks a gunman for one. FO3 asks on every pass
+    of its three gun fight procedures (0x81f6f0, 0x821790, 0x8240f0, topic 2
+    subtype 0). FO4 asks from a swing (0xf7da50) and at 0xf9700d, which is its
+    bow code: it runs only in attack state 10, a drawn bow, and ends by
+    releasing one, while a gun's states are 15 to 17. Vanilla's gunmen talk
+    through Taunt (0xed7340) alone, which holds FO3/FNV's `CombatIdleChatter`.
+    `F3NV.dll` (`barks.cpp`) follows each shot (0x4799b0, its three calls)
+    with the swing's own request (0xe8ee20) when the shooter is converted and
+    in combat. The request keeps the 5–30 s wait above, so the count does not
+    follow the rate of fire. Vanilla's actors are left alone.
   - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
     Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
     make the player's mines hurt them in any of the three:
