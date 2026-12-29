@@ -1323,6 +1323,24 @@ short rebuild; if so, skip this part.
 
 ## <a id="incremental"></a>Part D: incremental records
 
+### <a id="files-after-records"></a>Files after records
+
+A record may ask for a sound or a mesh at any time: the sound joins `builder.sounds.jobs`, and a mesh
+with Havok input is held in memory. The `collision` and `sounds` stages write those files. So they run after
+the last stage that makes records (`build_finish._lists`), just before the plugin is written. A record step
+added to the end of a build goes above them (`tests/test_fo4_finish_order.py`).
+
+Until #760 they ran first, and what a later step asked for never got its file:
+- **Idle and furniture clips** (`_lists`): 58 sounds, 189 files, missing in the 2026-12-29 builds. 158 are
+  FalloutNV.esm's, 25 Fallout3.esm's, 6 BrokenSteel.esm's: writing on a blackboard, tending bar, smoking,
+  dealing cards, repairing a wall, sitting down on a stool, Liberty Prime's steps.
+- **ScriptRunner scripts** (`_closing_records`): the menu, hacking and Pip-Boy sounds a mod's start-up script
+  plays, which FalloutNV.esm's build leaves out as nothing there uses them.
+- A mesh first asked for there would have had no file at all. None is missing in the installed builds.
+
+The order of the records did not change, so no plugin byte or FormID does. The held meshes now stay in memory
+through the script compile: about 0.3 GB, well below the peak of a whole build, which is in `worlds`.
+
 ### <a id="stage-times"></a>Stage times (built 2026-10-31)
 
 A build prints `stage <name>: <s>` lines before its total
