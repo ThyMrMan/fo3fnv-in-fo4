@@ -2897,8 +2897,8 @@ the first. `RemoveScriptPackage` takes it away.
   removed: a Travel package's actor keeps standing at its destination
   until the script moves it on.
 - <a id="script-package-unloaded"></a>**An unloaded actor is let go
-  ([#742](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/742), not yet
-  played).** FO3/FNV hold an actor to a script package until it is done only
+  ([#742](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/742), first try
+  failed in play on 2026-12-29).** FO3/FNV hold an actor to a script package until it is done only
   in the high process (loaded). In the low one (`LowProcess::CanProcessActor`,
   `lowprocess.cpp:471-662`) a package with neither Must Complete (0x4) nor
   Must Reach Location (0x2) gives way as soon as the actor's own list has a
@@ -2912,9 +2912,13 @@ the first. `RemoveScriptPackage` takes it away.
     aside), and those of them whose every actor's own list holds the package
     too or has an always valid one (`FallBack`).
   - `F3NV_ScriptPackages.LetGo` looks 10 s after `Add` and after each unload.
-    An actor still unloaded leaves the alias if its package is a `FallBack`
+    An actor whose cell is not attached then leaves the alias if its package is a `FallBack`
     one, or if it is the player's teammate. Any other keeps it: Papyrus
     cannot tell whether its own list has a valid package.
+  - It first asked `Is3DLoaded`. `OnUnload` also comes when an actor leaves the
+    loaded area with its 3D still held (CK wiki), so Butch and Dogmeat, in
+    the cell the player had just left, still counted as loaded and stayed.
+    Nothing asked again.
   - An actor the quest has no record of (a 129th at once) is not let go, nor
     is one given its package before this in an existing save.
 - <a id="script-package-conditions"></a>**A script's greeting starts

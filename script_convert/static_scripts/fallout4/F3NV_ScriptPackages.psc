@@ -243,9 +243,10 @@ Event ObjectReference.OnUnload(ObjectReference akSender)
 EndEvent
 
 Function LetGo(Actor akActor)
-  {FO3/FNV hold an actor to a Loose script package only while it is loaded; unloaded, its own list takes over as soon as one there is valid. So `akActor`, unloaded for 10 s (a door takes a follower a moment), leaves its alias when its list surely has one (FallBack) or it is the player's teammate, which its follower package waits for. See docs/fork/fo4_pipeline.md#script-package-unloaded}
+  {FO3/FNV hold an actor to a Loose script package only while it is loaded; unloaded, its own list takes over as soon as one there is valid. So `akActor`, out of the loaded area for 10 s (a door takes a follower a moment; its 3D may still be held then, so its cell is asked), leaves its alias when its list surely has one (FallBack) or it is the player's teammate, which its follower package waits for. See docs/fork/fo4_pipeline.md#script-package-unloaded}
   Utility.Wait(10.0)
-  If akActor.Is3DLoaded()
+  Cell place = akActor.GetParentCell()
+  If place && place.IsAttached()
     Return
   EndIf
   Int at = -1
