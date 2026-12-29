@@ -61,7 +61,7 @@ from script_convert.source import lexer as L
 from script_convert.source import nodes as N
 from script_convert.symbols import type_of_expr
 from script_convert.target import is_fallout4, self_as_actor
-from script_convert.command_rows_fallout4 import FALLOUT4_ROWS
+from script_convert.command_rows_fallout4 import target_row
 
 #: A placeholder is one atom: `{a0} == {a1}` compares, `Foo({a0})` does not.
 _PLACEHOLDER_RE = re.compile(r'\{[^}]*\}')
@@ -170,6 +170,7 @@ class _Args(dict):
         nested = nested_form(self._c, n, self._e, ptype)
         if nested and f'{{p{n}}}.' in self._r.emit:
             nested = f'({nested})' if nested != 'None' else ''
+        nested = nested or _held(self._c, prop, ptype)
         if is_nested(self._c, n) and not nested:
             _register(self._c.sc.property_refs, prop, ptype)
         return nested or prop
@@ -216,11 +217,6 @@ _KINDS = {'a': _Args._expr, 'b': _Args._bool, 'c': _Args._int, 'f': _Args._float
           'i': _Args._float_as_int, 'p': _Args._property, 'r': _Args._rest, 's': _Args._source}
 
 
-def target_row(row):
-    """`row`, or its Fallout 4 row on that target (None stays None)."""
-    return FALLOUT4_ROWS.get(row, row) if is_fallout4() and row is not None else row
-
-
 def emit_row(conv, row, ref_name, func_name, args_str, extends):
     """Render one `Cmd` row, or its Fallout 4 row when that is the target.  Returns the Papyrus text."""
     row = target_row(row)
@@ -236,7 +232,7 @@ def emit_row(conv, row, ref_name, func_name, args_str, extends):
         conv.sc.property_refs.update(row.self_type if isinstance(row.self_type[0], tuple) else (row.self_type,))
     for n, ptype in row.types.items():
         name = conv.arg_src(n)
-        if name and not (is_fallout4() and is_nested(conv, n)):
+        if name and not (is_fallout4() and is_nested(conv, n)) and not _held(conv, property_of(conv, name), ptype):
             _register(conv.sc.property_refs, property_of(conv, name), ptype)
     args = _Args(conv, row, func_name, extends)
     if '{ref}' in row.emit:
@@ -258,6 +254,15 @@ def nested_form(conv, n: int, extends: str, want: str) -> str:
     value = conv.arg_expr(n, extends)
     got = conv.type_of(value) or type_of_expr(conv._arg_nodes[n], conv.type_of)
     return value if want in ('Form', got) else conv._cast(value, want)
+
+
+def _held(conv, prop: str, want: str) -> str:
+    """The script's own Form variable `prop` cast to `want`: it holds other kinds too. '' for any other name.
+    See: docs/fork/fo4_script_compile.md#ref-one-use
+    """
+    low = prop.lower()
+    form = is_fallout4() and low in conv.sc.local_vars and conv.sc.var_types.get(low) == 'Form'
+    return f'({prop} as {want})' if form and want not in ('Form', 'ObjectReference') else ''
 
 
 def _register(refs: dict, prop: str, ptype: str) -> None:

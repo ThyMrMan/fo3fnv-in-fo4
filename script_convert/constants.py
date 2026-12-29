@@ -251,6 +251,7 @@ _FORM_RETURNING = {
     'getactorowner': 'ActorBase',
     'getfactionowner': 'Faction',
     'getparentcell': 'Cell',
+    'getrace': 'Race',
 }
 
 #: Papyrus return type, keyed by PAPYRUS name so aliases resolve via FUNCTION_MAP.

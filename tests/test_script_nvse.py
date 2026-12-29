@@ -396,3 +396,86 @@ def test_forms_pass_through_every_caller(tmp_path):
     assert 'TES4_B.TES4Call(akCallingRef, S)' in a
     assert 'TES4_A.TES4Call(Self, Q, S)' in c
     assert _declares(c.splitlines(), 'Quest', 'Q') and _declares(c.splitlines(), 'Sound', 'S')
+
+
+# ---------------------------------------------------------------------------
+# A ref typed by one of its uses
+# ---------------------------------------------------------------------------
+
+def _with_records(body: str, decls: str, **records) -> list:
+    """`body` converted where `records` {EditorID: record type} exist."""
+    xref = CrossRefGraph()
+    for i, (edid, kind) in enumerate(records.items(), 1):
+        xref.edid_to_formid[edid.lower()], xref.formid_to_edid[f'{i:08X}'] = f'{i:08X}', edid
+        xref.record_type[f'{i:08X}'] = kind
+    out = ScriptConverter(xref).convert_standalone('T', f'scn T\n{decls}begin OnActivate\n{body}end\n',
+                                                   'ObjectReference', 'T')
+    return [line.strip() for line in out.splitlines()]
+
+
+def test_a_ref_from_calls_of_two_kinds_is_a_form(fallout4):
+    """Weapon ammo is one ammo or a list: the variable is a Form, and the list command casts it."""
+    out = _body('set rAmmo to GetWeaponAmmo rItem\nset rAmmo to ListGetNthForm rAmmo 0\nset rAmmo to rItem.GetBaseObject\n',
+                'ref rAmmo\nref rItem\n')
+    assert _declares(out, 'Form', 'rAmmo')
+    assert 'rAmmo = (rAmmo as FormList).GetAt(0)' in out
+
+
+def test_a_race_is_no_reference(fallout4):
+    """`GetRace` types the variable it fills."""
+    assert _declares(_body('set rRace to rA.GetRace\n', 'ref rRace\nref rA\n'), 'Race', 'rRace')
+
+
+def test_a_ref_given_to_a_command_of_another_kind_is_a_form(fallout4):
+    """A variable set to a spell and cleared as a list holds both; one given to its own kind keeps it."""
+    out = _with_records('set rBoth to MySpell\nListClear rBoth\nset rList to MyList\nListClear rList\n',
+                        'ref rBoth\nref rList\n', MySpell='SPEL', MyList='FLST')
+    assert _declares(out, 'Form', 'rBoth') and '(rBoth as FormList).Revert()' in out
+    assert _declares(out, 'FormList', 'rList') and 'rList.Revert()' in out
+
+
+def test_set_armor_class_names_the_item_first(fallout4):
+    """JIP's `SetArmorClass <item> <class>`; xNVSE's setters give the value first."""
+    out = _body('SetArmorClass rA 2\nSetArmorArmorRating 5 rA\n', 'ref rA\n')
+    assert sum(line.startswith('F3NV_Extender.SetArmorInt(rA, ') for line in out) == 2
+
+
+def test_ownership_of_a_form_is_set_on_the_reference(fallout4):
+    """A variable that is a Form is cast before its owner is set."""
+    out = _body('set rBed to GetFormFromMod "A.esm" "3A5B"\nset rBed to rX.GetBaseObject\nrBed.SetOwnership\n',
+                'ref rBed\nref rX\n')
+    assert '(rBed as ObjectReference).SetActorOwner(Game.GetPlayer().GetActorBase())' in out
+
+
+def test_a_ref_another_script_fills_with_a_form_is_a_form(fallout4, tmp_path):
+    """`set Owner.rHorn to rHorn`, read by EditorID: neither script casts it to a reference, and PlaySound does."""
+    owner = 'scn Owner\\r\\nref rHorn\\r\\nbegin GameMode\\r\\nPlaySound rHorn\\r\\nend'
+    filler = ('scn Filler\\r\\nref rHorn\\r\\nbegin GameMode\\r\\nset rHorn to EditorIDToFormID "x"\\r\\n'
+              'set OwnerQ.rHorn to rHorn\\r\\nend')
+    path = tmp_path / 'SCPT.txt'
+    path.write_text(''.join(f'---RECORD_BEGIN---\nSignature=SCPT\nFormID={fid}\nEditorID={edid}\nSCTX={text}\n'
+                            '---RECORD_END---\n'
+                            for fid, edid, text in (('00000001', 'Owner', owner), ('00000002', 'Filler', filler))),
+                    encoding='utf-8')
+    xref = CrossRefGraph()
+    xref.edid_to_formid['ownerq'], xref.formid_to_edid['00000003'] = '00000003', 'OwnerQ'
+    xref.record_type['00000003'], xref.record_scri['00000003'] = 'QUST', '00000001'
+    xref.script_formid_to_edid.update({'00000001': 'Owner', '00000002': 'Filler'})
+    xref.build_ref_as_int_map(str(path))
+    assert xref.ref_as_base_form == {('owner', 'rhorn'), ('filler', 'rhorn')}
+    out = ScriptConverter(xref).convert_standalone('Filler', filler.replace('\\r\\n', '\n'), 'Quest', 'Filler')
+    assert 'OwnerQ.rHorn = rHorn\n' in out
+    out = ScriptConverter(xref).convert_standalone('Owner', owner.replace('\\r\\n', '\n'), 'Quest', 'Owner')
+    assert 'Form Property rHorn Auto' in out and '(rHorn as Sound)' in out
+    moved = owner.replace('PlaySound rHorn', 'set rHorn to GetFormFromMod "A.esm" "1"\\r\\nPlayer.MoveTo rHorn')
+    out = ScriptConverter(xref).convert_standalone('Owner', moved.replace('\\r\\n', '\n'), 'Quest', 'Owner')
+    assert 'ObjectReference Property rHorn Auto' in out and '"A.esm") as ObjectReference' in out
+
+
+def test_an_actor_argument_held_in_a_form_is_cast(fallout4):
+    """GetFactionRelation and PushActorAway take an Actor."""
+    out = _body('set rA to GetFormFromMod "A.esm" "1"\nset rA to rX.GetBaseObject\nset i to rA.GetType\n'
+                'Player.PushActorAway rA 5\n'
+                'if Player.GetFactionRelation rA == 1\nset i to 1\nendif\n', 'ref rA\nref rX\nint i\n')
+    assert any('PushActorAway(Game.GetPlayer(), (rA as Actor), ' in line for line in out)
+    assert any('GetFactionReaction(rA as Actor)' in line for line in out)

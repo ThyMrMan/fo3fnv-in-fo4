@@ -758,7 +758,7 @@ def _as_actor(ctx, target: str) -> str:
     vtype = ctx.sc.var_types.get(target.lower(), '')
     ptype = ctx.sc.property_refs.get(target, '')
     if is_generated_script_type(ptype) \
-            or 'ObjectReference' in (ptype, vtype):
+            or {'ObjectReference', 'Form'} & {ptype, vtype}:
         return f'({target} as Actor)'
     if not ptype and not vtype and target.isidentifier():
         ctx.sc.property_refs[target] = 'Actor'
@@ -1224,7 +1224,7 @@ def set_ownership(ctx, call) -> str:
     Which one this is depends on what the argument names, so the comparison
     picks by record type; a bare call means the player.
     """
-    ref = ctx._resolve_self_ref(call.ref, call.extends)
+    ref = ctx._resolve_objref_ref(call.ref, call.extends) if call.ref else ctx._resolve_self_ref('', call.extends)
     if not len(call):
         return f'{ref}.SetActorOwner(Game.GetPlayer().GetActorBase())'
     arg = call.arg(0)
