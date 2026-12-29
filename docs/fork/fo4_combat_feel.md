@@ -241,6 +241,17 @@ After the play test:
     with the swing's own request (0xe8ee20) when the shooter is converted and
     in combat. The request keeps the 5–30 s wait above, so the count does not
     follow the rate of fire. Vanilla's actors are left alone.
+    - **First laptop run with it:** Lucas said "Now THAT was a mistake."
+      (his Attack line 0206BA) 5 s into the fight, then nothing in two
+      minutes of firing from 2,270 to 2,370 units away.
+    - <a id="line-reach"></a>**Distance.** FO4's request (0xe8f4e0) drops
+      a line said farther from the listener than the default voice output's
+      reach (`SOMDialogue3DDefault`, 3,000 units) times the kind's
+      `fCombatDialogue<kind>DistanceMult`: Attack, Bash and Block 0.33 (990
+      units), Power Attack and Hit 0.5, Bleedout and Taunt 0.75, the rest 1.
+      Fallout4.esm sets none of them. FO3's (0x80f0f0) tests no distance.
+      `combat_feel.LINE_REACH` sets 1 for the five kinds with FO3/FNV lines
+      below it (in code 2026-12-29, not built). Vanilla actors get it too.
   - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
     Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
     make the player's mines hurt them in any of the three:
