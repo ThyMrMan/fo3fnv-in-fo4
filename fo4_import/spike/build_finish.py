@@ -36,6 +36,7 @@ from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facege
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
+from fo4_import.spike.music import music_of
 from fo4_import.spike.pipboy_tabs import remove_legacy_tabs
 from fo4_import.spike.reputation import write_page
 from fo4_import.spike.script import compile_into
@@ -287,6 +288,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     builder.challenges.write()
     builder.imposter_gate.write()
     builder.region_watch.write()
+    music_of(builder).switches.write()
     builder.hardcore.write(builder.consumables.effects)
     builder.casino.write(data_dir)
     companion_barks.write(builder)

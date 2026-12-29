@@ -102,6 +102,7 @@ sets ✔ (install and our export). So FNV's default music types play nothing ◇
 | What | Ours | Against FNV / FO3 |
 |---|---|---|
 | Audio markers | a music region per boundary (16-gon), music type per controller under `GetFactionCombatReaction` | the faction member must be perceived in FNV; ours tests the reaction only (`music.py:192–202`) |
+| Markers scripts switch | an XMarker each, and a quest that adds the nearest enabled one's music ([built](../fork/fo4_pipeline.md#music-switches)) | tested every 2 s, FNV every frame |
 | Day / night tracks | `GetCurrentTime` 6–20 (`music.py:62–63`) | FNV: climate sunrise/sunset midpoints, **7–18 in the Mojave** |
 | Combat | battle sets (ALOC GNAM, 65 controllers) and region battle sets (RDSB, 44) dropped; dungeon sets keep only explore; FO4's MUSzCombat plays | FNV plays the place's own battle loop |
 | Combat settings | no fCombatMusic* GMST written (none in `fo4_import`) | FO4 targets at ratio 15, near 2500/3500, stop 5; FNV 100, 500/2000, 3 |
