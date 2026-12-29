@@ -16,6 +16,326 @@
    "note": "WeapNukaCocktail was placed as a static; it now builds as the weapon (2 refs keep their ids)",
    "date": "2026-11-19"
   },
+  "conditions|Fallout3.esm|scene-step|ConvCitadel_Scene4|1": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|Fallout3.esm|scene-step|DialogueLilLamplight_Scene42|2": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|Fallout3.esm|scene-step|DialogueTenpennyIntercom_Scene1|1": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|Fallout3.esm|scene-step|Generic_Scene174|1": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|Fallout3.esm|scene-step|Generic_Scene175|1": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|FalloutNV.esm|scene-step|Generic_Scene0|2": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|FalloutNV.esm|scene-step|Generic_Scene0|3": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|FalloutNV.esm|scene-step|Generic_Scene0|4": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|FalloutNV.esm|scene-step|Generic_Scene0|5": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "conditions|FalloutNV.esm|scene-step|VNipton_Scene1|1": {
+   "status": "ok",
+   "note": "the checked pair of speakers never meets; the pair the line names passes",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|CG04": {
+   "status": "bug",
+   "note": "#686: a line said as someone else",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|FFERepeatA": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|GenericAdult": {
+   "status": "ok",
+   "note": "Fallout 3 has no recordings for these barks",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|GenericFeralGhoul": {
+   "status": "ok",
+   "note": "Fallout 3 has no recordings for these barks",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|GenericSupMutBehemoth": {
+   "status": "ok",
+   "note": "Fallout 3 has no recordings for these barks",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|anyone|RadioEnclavePA": {
+   "status": "ok",
+   "note": "its quest needs an activator as speaker that no station is; the scripts say the speech instead",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|AndyStahl": {
+   "status": "ok",
+   "note": "needs a package no actor has",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|Butch": {
+   "status": "ok",
+   "note": "its HELLO names HELLO in Link From, so it cannot open a chat in Fallout 3 either",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|ChristineKendall": {
+   "status": "ok",
+   "note": "its HELLO names HELLO in Link From, so it cannot open a chat in Fallout 3 either",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|CrMisterGutsy": {
+   "status": "bug",
+   "note": "#686: a line said as someone else",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|DocChurch": {
+   "status": "ok",
+   "note": "nothing offers or says the topic in Fallout 3",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|DoctorBanfield": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|DoctorLesko": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|Eclair": {
+   "status": "ok",
+   "note": "greets only in a restaurant cell with no door",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|EulogyJones": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|FatherClifford": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|FreddieGomez": {
+   "status": "ok",
+   "note": "its HELLO names HELLO in Link From, so it cannot open a chat in Fallout 3 either",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|GenericVaultProtectron": {
+   "status": "bug",
+   "note": "#686: a line said as someone else",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|HerbertDashwood": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|IanWest": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|KnickKnack": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|LucasSimms": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|Manya": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line; its rumor tests a quest that does not exist",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|PaulieCantelli": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|Pinkerton": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|SusieMack": {
+   "status": "ok",
+   "note": "its HELLO names HELLO in Link From, so it cannot open a chat in Fallout 3 either",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|Tulip": {
+   "status": "ok",
+   "note": "a speech failure line that answers no challenge in Fallout 3 either, or follows another failure line",
+   "date": "2026-12-28"
+  },
+  "dialogue|Fallout3.esm|npc|genericMilitaryMrGutsy": {
+   "status": "bug",
+   "note": "#686: a line said as someone else",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|RadioRepconQuest": {
+   "status": "ok",
+   "note": "a sound FNV does not ship, on a line that leads nowhere",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|UniqueFriendlyFire": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|VNPCFollowers": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|Vault106DialogueShell": {
+   "status": "ok",
+   "note": "an empty shell of a vault left from Fallout 3",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|Vault108DialogueShell": {
+   "status": "ok",
+   "note": "an empty shell of a vault left from Fallout 3",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|vDialogueTheStrip": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|vGSRadioQuest": {
+   "status": "ok",
+   "note": "a sound FNV does not ship, on a line that leads nowhere",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|anyone|vGenericReputationQuest": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|CraigBoone": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|DocMitchell": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|FortLegionaryExplorerCM": {
+   "status": "bug",
+   "note": "#683: a script names one quest's copy of a topic two quests share",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|JacobstownCalamity": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|JeannieMayCrawford": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|Lily": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|RaulTejada": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|RoseofSharonCassidy": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing); the whiskey contest lines are #682",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VEFR01NCRRadioOperator": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VFSArcadeGannon": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VFSJeanBaptisteCutting": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VFSRotface": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VFSTheKing": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VMQTopsYesMan": {
+   "status": "ok",
+   "note": "the line before has a Follow Up, which wins over the choice offering this one",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VRRCGreatKhanMessenger": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|VRRCPapaKhan": {
+   "status": "ok",
+   "note": "its lines test forms FNV never sets or places",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|Veronica": {
+   "status": "ok",
+   "note": "barks for states Fallout 4 has none of (a worn-out weapon, poison, a stimpak healing, armor that does nothing)",
+   "date": "2026-12-28"
+  },
+  "dialogue|FalloutNV.esm|npc|YesManMainframe": {
+   "status": "ok",
+   "note": "the line before has a Follow Up, which wins over the choice offering this one",
+   "date": "2026-12-28"
+  },
   "packages|Fallout3.esm|navmesh|02025DBC": {
    "status": "ok",
    "note": "FFEncounterWorld staging cell: Fallout3.esm has no navmesh there either",

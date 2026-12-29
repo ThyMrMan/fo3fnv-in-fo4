@@ -28,6 +28,7 @@ F3NV_RadioStation Station = None
 Int NextStep = 0
 Float Restart = 5.0
 Float LineStart = 0.0
+Int ShortSteps = 0
 Float MinStep = 1.0
 ; A receiver's sound model (SOMMonoWorldRadio_02500_Jukebox, radio.RECEIVER_OUTPUT) is silent past 2500 units.
 Float Earshot = 2500.0
@@ -177,13 +178,18 @@ Function LineBegan(Int aiSong, Int aiNextStep)
 EndFunction
 
 Function SceneEnded()
-  {A step's scene ended: start the step its line chose; nothing when no line was said, or when the step lasted under MinStep (a line with no audio ends at once: the timer restarts, so nothing loops faster than it).}
+  {A step's scene ended: start the step its line chose; nothing when no line was said. A step that lasted under MinStep (a line with no audio ends at once) leads on to a step past the first, five in a row at most; else the timer restarts, so nothing loops faster than it. See docs/fork/fo4_radio.md#relay-lines}
   If Said == 0
     Return
   EndIf
   Said = 0
   CurrentSong = 0
-  If Utility.GetCurrentRealTime() - LineStart < MinStep
+  If Utility.GetCurrentRealTime() - LineStart >= MinStep
+    ShortSteps = 0
+  ElseIf NextStep > 1 && ShortSteps < 5
+    ShortSteps += 1
+  Else
+    ShortSteps = 0
     Debug.Trace("TES4Radio|" + LineStart + "|short step|" + Step(0))
     Return
   EndIf

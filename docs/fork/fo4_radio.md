@@ -439,14 +439,20 @@ topics and songs, whose lines choose what follows (FNV INFO Choices):
   recording is filed under, else the station's (its VNAM, else the most
   common recorded voice among its lines). Black Mountain has no VNAM, and
   its 30 song lines have no recording; before this fallback all 30 were
-  left out.
+  left out. A station with neither takes `MaleAdult01Default` (built
+  2026-12-28, not played): Fallout 3's nine distress signals and the player
+  homes' jukebox station have no VNAM and only lines that play a sound, so
+  all 30 lines were left out and the stations were listed but silent. No
+  New Vegas station is like that.
 - **No silent loops.** FO4 ends a line with no audio at once, so a step
   whose only line has neither recording nor song would chain forever: the
-  first spin's cause. Such lines are left out, counted; FNV plays nothing
+  first spin's cause. Such lines are left out, counted, unless they lead
+  on to another topic ([relay lines](#relay-lines)); FNV plays nothing
   for them either. The general store's `VGSStoreRadio` has one, naming
   `_nv_temp_billy_the_kid.mp3`, a file FNV does not ship, so it gets no
-  program. As a safety net, `SceneEnded` does not chain a step that ended
-  within 1 s of its line starting (traced `short step`); the 5 s timer
+  program. As a safety net, `SceneEnded` does not chain a step back to
+  RadioHello that ended within 1 s of its line starting (traced `short
+  step`), nor more than five short steps in a row; the 5 s timer
   restarts the station.
 - <a id="script-topics"></a>**Topics only scripts say (built 2026-11-08, not played).** 15 lines in the region are reached by no
   line's Choices; FNV's scripts say them at story moments: Black
@@ -477,6 +483,18 @@ stage that starts the quest when the player hears the station (MS16 stage 10
 for Agatha's, MS18 stage 5 for the Rangers' signal). A silent line is now
 kept when it has a converted result script; it ends at once after the
 script runs.
+
+<a id="relay-lines"></a>**Silent lines that only lead on (built 2026-12-28, not
+played).** Galaxy News sends Three Dog's news of the player through a topic
+of silent lines: each of `RadioGNRPlayerExploitsRELAY`'s 24 lines tests how
+far one quest is and chooses that quest's news. Left out as silent, they cut
+off every one of the 24 `RadioGNRPlayerExploits<quest>` topics, about 200
+recorded lines. Four spoken karma titles without a recording and five
+Dashwood lead-ins were left out too. A silent line is now also kept when a
+Choice of its leads past RadioHello. As such a line ends at once,
+`SceneEnded` follows a short step whose next step is past the first, five in
+a row at most; then the timer restarts the station as before. New Vegas has
+no such line.
 
 <a id="heard"></a>**Messages only when heard (built 2026-10-21, not yet
 played).** FNV plays a station's lines, and runs their result scripts,

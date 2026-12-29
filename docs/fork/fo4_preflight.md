@@ -627,6 +627,22 @@ errors are reviewed and marked ok in the ledger:
 
 Poindexter's scene, open in earlier runs, no longer appears.
 
+### <a id="results-2026-12-28"></a>Dialogue rerun on 2026-12-28
+
+Both base games, `dialogue` only, after four mistakes in the audit itself were
+fixed ([the source side](../commentary/tools_preflight.md#link-from)): Link
+From counted as opening a topic, a line's quest conditions were not tested with
+its own, the last OR of a quest's list ran into the line's list, and two tests
+with different second parameters read as contradicting each other.
+
+| Game | Errors | What they are |
+|---|---|---|
+| Fallout 3 | 62 → 39 | 24 harmless (ok in the ledger): 13 with failure lines no challenge reaches, 4 with Vault 101 chats that open in neither game, 3 kinds of bark without a recording, four others. 15 real: 4 speakers whose lines are said as someone else ([#686](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/686)), Galaxy News's reports on the player ([#687](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/687)), nine distress signals and the player's home radio ([#688](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/688)) |
+| New Vegas | 26 | 25 harmless: 7 with barks for states Fallout 4 has none of, 2 empty Fallout 3 vault shells, the rest lines whose own tests FNV never lets pass. 1 real: the Fort's explorer, whose topic two quests share ([#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)) |
+
+#687 and #688 are fixed in code, so their keys should be gone at the first run
+on a new build; they are not in the ledger.
+
 ## <a id="limits"></a>What it does not see
 
 - Run-on: alias run-ons (chat scenes' Target tests) are not paired.

@@ -323,7 +323,10 @@ what the conversion lost.
 A line counts when the source can say it: its topic is reachable and a placed
 actor can speak it (see [source setters](#source-setters)). A line never
 passes when two lone tests require one function, parameter and subject both
-true and false, in its own conditions or its quest's (`never_passes`). FNV
+true and false, in its own conditions or its quest's (`never_passes`). The
+second parameter, the reference and a built test's variable name count too:
+without them "stage 10 done, stage 20 not" on one quest read as never true, on
+both sides, which hid lost lines and called built ones unsayable. FNV
 authors such dead lines: Red Lucy's answers "Two." and "Three." (`00159565`,
 `001595B7`) require her and rule her out, so FNV never says them or the 18
 lines after them, and the converter's `_can_say` leaves them out too; Big Sal's
@@ -358,16 +361,27 @@ A line is lost when:
 - no placed actor passes its built GetIsID conditions.
 
 Each reason names the source topic's type (Conversation, Radio, Topic and so
-on). A lost line reached in the source only through LinkFrom (TCLF) says so;
-the importer never reads LinkFrom.
+on).
+
+- <a id="link-from"></a>**Link From (TCLF) opens no topic.** The engine takes a
+  chat's next topic only from the last line's Choices (FNV `0x0061b440`) and
+  uses Link From to pick among that topic's lines: a line that names topics
+  plays only after one of them, or after any when it names `ANY` (`0x000000D3`,
+  `0x0061a7d0`). A topic no line offers never plays, whatever its lines name:
+  `MegatonSettlerTalk1` (11 lines naming HELLO, while 81 of ConvMegaton's 82
+  HELLO lines offer other topics), the Greta and Carol death replies (16),
+  `MS16Overseers1`. The checker once counted them as lost.
+- **A line needs its quest's conditions too,** on the same speaker
+  (`SourceGame.says`): ConvUnderworld rules Cerberus out, so the 16 lines there
+  that need Cerberus never play in Fallout 3.
 
 **What the source reaches** (`SourceGame.reachable_topics`). Of the
 Conversation topics only HELLO and GOODBYE play by themselves: every random
 conversation starts with a HELLO and follows its links (GECK wiki,
 Conversation Tab). Any other Conversation topic needs a script, a package (its
 Dialogue topic or a section's topic), a patrol marker (its topic or script),
-or a link from a reachable line. A Goodbye line ends the conversation, so its
-Choices, and LinkFroms naming its topic, lead nowhere. Counting every
+or a Choice of a reachable line. A Goodbye line ends the conversation, so its
+Choices lead nowhere. Counting every
 Conversation topic as playable made 178 of the FO4 build's 267 "never played"
 losses (unused lines such as Mr. House's `vDialogueMrHouse*Pissed`).
 
@@ -377,7 +391,7 @@ it (`AddScriptPackage`); its topics and section scripts are otherwise dead
 `PrimmFindMcGee` and `VCG00BennyTravelToPlayer` are given to no one, and
 Rex's rat hunt only by a line FNV commented out. `Say` and `SayTo` play one
 line of a topic and open no conversation, so a topic only they name offers
-no Choices and lets no LinkFrom in (`said_topics`): Cachino's execution
+no Choices (`said_topics`): Cachino's execution
 (`sayto ... VMS21CachinoExecution1`) never reaches Execution2 and 3, nor
 Captain Curtis's radio chain its linked lines. On the 2026-10-31 10:51 PM
 build the two rules took "never played" from 27 to 13 lines and dialogue
