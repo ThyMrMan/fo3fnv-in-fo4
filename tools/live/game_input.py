@@ -10,6 +10,9 @@ ULONG_PTR = ctypes.c_ulonglong if ctypes.sizeof(ctypes.c_void_p) == 8 else ctype
 INPUT_MOUSE = 0
 #: (down, up) MOUSEEVENTF flags per button.
 MOUSE_BUTTONS = {'left': (0x0002, 0x0004), 'right': (0x0008, 0x0010), 'middle': (0x0020, 0x0040)}
+MOUSEEVENTF_WHEEL = 0x0800
+#: mouseData of one notch away from the user and one toward them.
+WHEEL_NOTCHES = {'wheel_up': 120, 'wheel_down': -120}
 
 
 class MOUSEINPUT(ctypes.Structure):
@@ -33,7 +36,17 @@ def send_mouse(button: str, hold_ms: int = 45) -> None:
 
 
 def mouse_button(button: str, down: bool) -> None:
-    """Presses (`down`) or releases a button; OSError when nothing was sent."""
-    event = INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(0, 0, 0, MOUSE_BUTTONS[button][0 if down else 1], 0, 0))
+    """Presses (`down`) or releases a button."""
+    send_event(MOUSE_BUTTONS[button][0 if down else 1])
+
+
+def turn_wheel(way: str) -> None:
+    """Turns the wheel one notch, a WHEEL_NOTCHES name."""
+    send_event(MOUSEEVENTF_WHEEL, WHEEL_NOTCHES[way])
+
+
+def send_event(flags: int, data: int = 0) -> None:
+    """Sends one mouse event of MOUSEEVENTF `flags`; OSError when nothing was sent."""
+    event = INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(0, 0, data, flags, 0, 0))
     if user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(INPUT)) != 1:
         raise OSError(f'SendInput sent nothing (error {ctypes.get_last_error()})')

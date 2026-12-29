@@ -664,6 +664,14 @@ def test_box_waits_for_a_message_box_holding_the_words(monkeypatch):
         C.box(None, '2 Surgical Tubing: 3')
 
 
+def test_press_turns_the_wheel(monkeypatch):
+    """`press wheel_down` sends one wheel notch, no key."""
+    sent, fronts = [], []
+    monkeypatch.setattr(C.game_input, 'send_event', lambda *event: sent.append(event))
+    C.press(None, 'wheel_down', lambda: fronts.append(1))
+    assert sent == [(0x0800, -120)] and fronts == [1]
+
+
 def test_tap_key_syncs_with_rendered_frames_and_releases_on_error(monkeypatch):
     """A frame-synced tap holds across two ticks on fast frames, one tick on slow frames (under FO4's grab hold),
     and releases key-up even if a tick raises."""
