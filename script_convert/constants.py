@@ -267,7 +267,7 @@ RETURN_TYPES = dict(
         'auxiliaryvariablegetfloat', 'auxvargetflt', 'refmaparraygetfloat', 'refmapgetflt',
         'getminof', 'getmaxof', 'getweight', 'getnumericgamesetting',
         'getpluginversion', 'getitemrefcurrenthealth',
-        'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached',
+        'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached', 'getinifloatorcreate_cached',
         'fmod', 'dsin', 'dcos', 'dtan', 'dasin', 'dacos', 'datan', 'atan2', 'datan2',
         'sinh', 'cosh', 'tanh', 'dsinh', 'dcosh', 'dtanh', 'log10', 'tonumber', 'sv_tonumeric',
         'getweaponreach', 'getweaponminrange', 'getweaponmaxrange', 'getweaponfirerate',
@@ -315,7 +315,7 @@ RETURN_TYPES = dict(
         'refmaparraygetstring', 'refmapgetstr', 'getname', 'lngetname', 'getformdescription',
         'getstringgamesetting', 'sv_substring', 'sv_slice', 'sv_setslice', 'sv_tolower', 'tolower',
         'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',
-        'getinistringordefault', 'getinistringordefault_cached',
+        'getinistringordefault', 'getinistringordefault_cached', 'getinistringorcreate_cached',
         'asciitochar', 'numtohex', 'numtohex_old', 'tostring', 'sv_trim',
         'sv_regexsearch', 'sv_regexreplace', 'getformidstring', 'getformidstring2')]
 

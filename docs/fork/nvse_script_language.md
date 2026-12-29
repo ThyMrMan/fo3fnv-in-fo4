@@ -358,6 +358,27 @@ mean otherwise (`this`, `save`, `an`, `craft`) are left out. JIP LN's `fSin`,
 `fCos`, `fTan`, `fAsin`, `fAcos`, `fAtan` and `fAtan2` do what xNVSE's `dSin`
 and the rest do, in degrees, and are read as those.
 
+## <a id="ini-files"></a>Settings in INI files
+
+JIP LN's `GetINIFloat` and its kind and ShowOff's `..._Cached` ones read and
+write `Data\Config\<file>`, or the plugin's own INI when no file is named, through
+`F3NV_Extender`. A mod's `Config` folder comes along with its assets. A path that climbs out of `Config`
+(`..\MCM\Translations\x.ini`, `../nvse/...`) is refused, so such a read gives its
+default.
+
+- ShowOff's reads take the default to give when the setting or its file is
+  missing: `GetINIFloat_Cached` is the short name of
+  `GetINIFloatOrDefault_Cached`. Its default used to be dropped, so such a
+  setting read 0: 527 of the 640 calls in the 80 trial mods give one.
+- `GetINIFloatOrCreate_Cached` also adds the missing setting, but only to
+  ShowOff's cache in memory; the file changes when the mod calls
+  `SaveCachedIniFile`. It reads as the one above (141 calls), and adds nothing.
+- `SetINIValue_Cached` and `SetINIInteger_Cached` write the file at once, so a
+  change the mod never saves is kept, where FNV forgets it. The comment they
+  may give is dropped. A value we can't convert writes nothing, so the setting
+  keeps what it had. `SaveCachedIniFile`, `ReloadIniCache` and
+  `ClearFileCacheShowOff` have nothing to do.
+
 ## <a id="weapon-type"></a>GetWeaponType
 
 A Fallout 4 weapon has no field for FNV's 14 weapon types, but the build gives
