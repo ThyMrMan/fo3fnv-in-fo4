@@ -1,0 +1,40 @@
+# A key a script switches off, holds or taps (issue #631, docs/fork/nvse_script_language.md#switched-keys), called from
+# the console as a converted script calls it: DirectInput codes 31 S, 17 W, 15 Tab; New Vegas's control 13 changes the
+# view. It needs FalloutNV.esm's scripts built with #777: an older F3NV_Extender lacks the functions.
+case switched_keys
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_GSAbandonedShack
+wait 2
+ready 120
+check walk 30 {FalloutNV.esm:125B87} 100 | issue 631 control: the player reaches the fire extinguisher
+look {FalloutNV.esm:125B87}
+check until 5 player.GetDistance {FalloutNV.esm:125B87} < 190 | issue 631 control: the player stands near it
+run cgf "F3NV_Extender.SwitchOffKey" 31 1 0
+press 1.5 S
+check until 2 player.GetDistance {FalloutNV.esm:125B87} < 190 | issue 631 a switched off S does nothing
+run cgf "F3NV_Extender.SwitchOffKey" 31 0 0
+press 1.5 S
+check until 5 player.GetDistance {FalloutNV.esm:125B87} > 200 | issue 631 S works again
+run cgf "F3NV_Extender.HoldKey" 17 1
+wait 1.5
+run cgf "F3NV_Extender.HoldKey" 17 0
+check until 5 player.GetDistance {FalloutNV.esm:125B87} < 200 | issue 631 a script's held W walks
+check until 5 player.IsPC1stPerson == 1 | issue 631 control: first person
+run cgf "F3NV_Extender.SwitchOffControl" 13 1 0
+press V
+wait 2
+check until 2 player.IsPC1stPerson == 1 | issue 631 the switched off view control does nothing
+run cgf "F3NV_Extender.SwitchOffControl" 13 0 0
+press V
+check until 5 player.IsPC1stPerson == 0 | issue 631 the view control works again
+wait 2
+run cgf "F3NV_Extender.TapKey" 15
+check menu 10 PipboyMenu | issue 631 a script's tap of Tab opens the Pip-Boy
+wait 2
+press Tab
+check closed 10 PipboyMenu | issue 631 the player's Tab closes it
+report
+end

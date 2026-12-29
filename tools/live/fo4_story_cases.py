@@ -52,7 +52,7 @@ from tools.live import fo4_story_lists as lists
 from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
-from tools.live import hidden_launch
+from tools.live import game_input, hidden_launch
 from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, hold, shoot, swing, turn, walk
 from tools.live.game_bridge import Bridge, BridgeError
 
@@ -592,8 +592,12 @@ def box_gone(bridge: Bridge, label: str, shown: dict) -> bool:
 
 def press(bridge: Bridge, rest: str, front) -> None:
     """Holds key `[seconds] <name>` (hidden_launch.SCANCODES) in the game window, brought to the front first
-    (`front`); a frame-synced tap when no seconds."""
+    (`front`); a frame-synced tap when no seconds. `wheel_up` and `wheel_down` turn the mouse wheel a notch."""
     *held, name = rest.split()
+    if name.lower() in game_input.WHEEL_NOTCHES:
+        front()
+        game_input.turn_wheel(name.lower())
+        return
     scan = hidden_launch.SCANCODES.get(name.lower())
     if scan is None:
         raise CaseFailed('no key %r; known: %s' % (name, ', '.join(hidden_launch.SCANCODES)))
