@@ -21,6 +21,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_effects, condition_items
 from fo4_import.spike.dialogue import GREETING
 from fo4_import.spike import greet_template
+from fo4_import.spike.given_keyword import start_anyway
 from fo4_import.spike.greet_once import GreetOnce
 from fo4_import.spike.package_fallback import Fallbacks
 from fo4_import.spike.idle_markers import listed_idles
@@ -30,13 +31,14 @@ from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
 from fo4_import.spike.records import pack_ctda, pack_flst, with_sub
 from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix, record_name
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
+from script_convert.target import SCRIPT_PACKAGES_PROPERTY
 from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY,
                                            WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
                                            day_marked, package_hooks, quest_gated)
+from script_convert.given_packages import GIVEN, ends, given
 from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.plugin_reader import subrecords, walk
-from record_convert.packages.aliases import script_given_names
 from record_convert.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
                                                     talks_to_npc)
 from record_convert.base.writer import pack_subrecord
@@ -205,8 +207,7 @@ class Packages:
         self.calls, self.walk_packs = {}, {}
         #: {FO4 package of a script UseWeapon call: the creature's built-in weapon it fires} (creature_gear).
         self.guns = {}
-        self.packs = {r['FormID']: r for r in talking_packs(export_dir)}
-        self.packs.update(free_greets(export_dir, self.packs))
+        self.packs = {r['FormID']: r for r in given(talking_packs(export_dir), export_dir)}
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
         self.carried = {int(r['FormID'], 16) for r in refs if self._carried(int(r['NAME'], 16))}
@@ -219,7 +220,7 @@ class Packages:
             FIND_ACQUIRE: find_acquire(), FIND_ACTIVATE: find_activate(), FIND_FOLLOW: find_follow(),
             FIND_ESCORT: find_escort(), FLEE_VIA: flee_via()}
         self.slots = {name: value_slots(self.vanilla[name], packs)
-                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer', 'Eat', 'Sleep')}
+                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer', 'Eat', 'Sleep', 'Patrol')}
         self.vanilla['ForceGreet'] = greet_template.write(builder, self.vanilla['ForceGreet'], packs)
 
     def named(self, name: str) -> 'int | None':
@@ -297,6 +298,7 @@ class Packages:
                 self.made[fnv], self.why[fnv] = 0, why
             else:
                 self.made[fnv] = self.builder.fnv_id(fnv)
+                conditions = start_anyway(self.builder.writer, conditions) if rec.get(GIVEN) else conditions
                 self.made[fnv] = self._write(fnv, rec, plan, linked_test(rec) + conditions, form_map)
         return self.made.get(fnv, 0)
 
@@ -421,6 +423,7 @@ class Packages:
         self.combat[fnv] = held = self.builder.writer.derive_formid(COMBAT_SITE, int(fnv, 16))
         copy = {**rec, 'EditorID': rec['EditorID'] + 'Combat'}
         self.builder.writer.add_record('PACK', pack_package(held, copy, self.vanilla[template], first, conditions, b'',
+                                                            values=self._values(rec, template),
                                                             override=COMBAT_OVERRIDE, idle_list=idle_list, style=style))
         self.builder.counts[f'PACK {template} (combat override)'] += 1
 
@@ -455,7 +458,7 @@ class Packages:
     def _values(self, rec: dict, template: str) -> dict:
         """{value slot: CNAM} of `rec`'s `template` copy (door input, Allows, radii, firing)."""
         own = {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing, 'Eat': self._stay_seated,
-               'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
+               'Patrol': self._repeats, 'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
                FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
         return {**self._doors(rec, template), **own}
 
@@ -532,6 +535,12 @@ class Packages:
         slots = self.slots['Sandbox']
         return {slots[name]: bytes([not flags & bit]) for name, bit in ALLOWS.items() if name in slots}
 
+    def _repeats(self, rec: dict) -> dict:
+        """{value slot: Bool} of FNV Patrol `rec`'s copy: whether it repeats (PKPT).
+        See: docs/fork/fo4_pipeline.md#patrol-once
+        """
+        return {self.slots['Patrol']['Repeatable?']: bytes([rec.get('PKPT.Repeatable') != '0'])}
+
     def _radii(self, rec: dict) -> dict:
         """{value slot: Float} of an FNV Follow or Accompany `rec`'s FollowNPC radii: its distance (PTDT count) as
         Min Radius, where the follower stops; Max Radius, where it runs, the vanilla one or that distance if farther.
@@ -604,6 +613,7 @@ class Packages:
             props, values = self._chat_inputs(rec, form_map)
             props['Chat'] = scripts.talk(FALLOUT4_CHAT_PREFIX + chat_topic(rec, self.topic_names))
             props.update({DAY_DONE: self.once.day_faction(rec)} if daily(rec) else {})
+            props.update({SCRIPT_PACKAGES_PROPERTY: scripts.named[SCRIPT_PACKAGES_PROPERTY]} if ends(rec) else {})
             return pack_subrecord('VMAD', package_fragments(DIALOGUE_SCRIPT, DIALOGUE_FRAGMENTS, props, values))
         if not flags or not scripts.dir or not (scripts.dir / f'{name}.psc').exists():
             return b''
@@ -946,18 +956,6 @@ def talking_packs(export_dir) -> list:
     """
     actors = {r['FormID'].upper() for sig in ('ACHR', 'ACRE') for r in export_records(export_dir, sig)}
     return [find_talks(r, actors) for r in export_records(export_dir, 'PACK')]
-
-
-def free_greets(export_dir, packs: dict) -> dict:
-    """{FNV package: its record without conditions} of the Dialogue packages with the player among `packs` that
-    only scripts give (AddScriptPackage), which FO3/FNV start without testing them.
-    See: docs/fork/fo4_pipeline.md#script-package-conditions
-    """
-    given = script_given_names({sig: export_records(export_dir, sig) for sig in ('SCPT', 'INFO', 'QUST', 'NPC_', 'CREA')})
-    own = {fnv for sig in ('NPC_', 'CREA') for r in export_records(export_dir, sig) for fnv in listed(r)}
-    return {fnv: {k: v for k, v in rec.items() if not k.startswith('Condition')} for fnv, rec in packs.items()
-            if rec.get('PKDT.Type') == FNV_DIALOGUE and not talks_to_npc(rec) and fnv not in own
-            and rec.get('EditorID', '').lower() in given}
 
 
 def listed(npc: dict) -> list:

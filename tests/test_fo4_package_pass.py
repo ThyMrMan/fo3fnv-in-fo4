@@ -165,7 +165,7 @@ def _combat_packages() -> tuple:
     ids = itertools.count(0x900)
     writer = SimpleNamespace(add_record=lambda sig, data: added.append((sig, data)),
                              derive_formid=lambda site, key: next(ids))
-    packages = _bare_packages(combat={}, combat_lists={}, topics={}, vanilla={
+    packages = _bare_packages(combat={}, combat_lists={}, topics={}, slots={'Patrol': {'Repeatable?': 1}}, vanilla={
         name: pack_subrecord('EDID', b'V\0') + pack_subrecord('PKDT', bytes(12)) + pack_subrecord('PKCU', name.encode())
         for name in ('HoldPosition', 'Patrol', 'UseWeapon')})
     packages.builder = SimpleNamespace(writer=writer, counts=Counter())
@@ -250,20 +250,11 @@ def test_an_actor_whose_packages_can_all_fail_keeps_the_last_one():
     assert packages.fallback_edit(actor, []) is None
 
 
-def test_a_greet_only_scripts_give_loses_its_conditions(monkeypatch):
-    """Clover's greet tests a flag that is never set: AddScriptPackage starts it anyway. A greet its actor also
-    lists, one no script gives (a comment names it) and a script's travel or NPC chat keep their conditions."""
-    def pack(name, kind='15', target='00000014'):
-        """A PACK record with one condition."""
-        return {'EditorID': name, 'PKDT.Type': kind, 'PTDT.Target': target, 'ConditionCount': '1', 'Condition[0].Raw': '00'}
-    packs = {'A1': pack('Greet'), 'A2': pack('Listed'), 'A3': pack('Unnamed'), 'A4': pack('Walk', '6'),
-             'A5': pack('Chat', target='00026010')}
-    calls = '\\r\\n'.join(f'CloverREF.addscriptpackage {n}' for n in ('Greet', 'Listed', 'Walk', 'Chat'))
-    export = {'INFO': ({'ResultScript': calls + '\\r\\n;CloverREF.AddScriptPackage Unnamed'},),
-              'NPC_': ({'AIPackageCount': '1', 'AIPackage[0]': 'A2'},)}
-    monkeypatch.setattr(PK, 'export_records', lambda _, sig: export.get(sig, ()))
-    freed = PK.free_greets('Fallout3.esm', packs)
-    assert freed == {'A1': {'EditorID': 'Greet', 'PKDT.Type': '15', 'PTDT.Target': '00000014'}}
+def test_a_patrol_walked_once_does_not_repeat():
+    """FNV PKPT is FO4 Repeatable?; without one it repeats, as vanilla does."""
+    packages = _bare_packages(slots={'Patrol': {'Repeatable?': 1}})
+    asked = ({'PKPT.Repeatable': '0'}, {'PKPT.Repeatable': '1'}, {})
+    assert [packages._values(rec, 'Patrol') for rec in asked] == [{1: b'\0'}, {1: b'\1'}, {1: b'\1'}]
 
 
 def test_what_rules_a_package_out():

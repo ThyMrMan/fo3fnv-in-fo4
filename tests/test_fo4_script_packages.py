@@ -6,8 +6,10 @@ from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.base.vmad import read_quest
+from fo4_import.spike import given_keyword as GK
 from fo4_import.spike import script_packages as SP
 from record_convert.base.plugin_reader import subrecords, walk
+from script_convert.given_packages import GIVEN
 from script_convert.target import SCRIPT_PACKAGES_SCRIPT
 
 #: FNV forms: Ringo's reference, another actor's, Ringo's greet package and a sandbox package.
@@ -30,6 +32,8 @@ EXPORT = {
 
 #: The game's quest as a DLC build sees it (its master's, index 01), and the DLC's own (index 0A).
 MASTER_QUEST, DLC_QUEST = 0x0100F000, 0x0A00F001
+#: The keyword every plugin's package aliases put on their actors, the game's own.
+GIVEN_KEYWORD = 0x0A00F0AA
 
 
 def _builder(monkeypatch, dlc: bool = False) -> SimpleNamespace:
@@ -37,6 +41,7 @@ def _builder(monkeypatch, dlc: bool = False) -> SimpleNamespace:
     monkeypatch.setattr(SP, 'export_records', lambda _, sig: EXPORT.get(sig, ()))
     written = []
     own = {(SP.SITE, SP.EDID): MASTER_QUEST, (SP.SITE, SP.PLUGIN_KEY): DLC_QUEST} if dlc else {}
+    own[(GK.SITE, GK.KEYWORD)] = GIVEN_KEYWORD & 0xFFFFFF | (0x01000000 if dlc else 0x0A000000)
     formid = lambda site, key: own.get((site, key), 0x0A00F000)
     writer = SimpleNamespace(derive_formid=formid, own_formid=formid, own_index=0x0A,
                              add_record=lambda sig, blob: written.append(blob))
@@ -70,8 +75,8 @@ def test_a_held_actor_gets_a_forced_alias_running_vanillas_stay_at_editor_packag
 
 
 def _record(builder, sig: bytes):
-    """The one `sig` record `builder` wrote."""
-    (blob,) = [b for b in builder.written if b[:4] == sig]
+    """The one `sig` record `builder` wrote, GIVEN_KEYWORD aside."""
+    (blob,) = [b for b in builder.written if b[:4] == sig and struct.unpack_from('<I', b, 12)[0] != GIVEN_KEYWORD]
     (rec, _), = list(walk(blob, span=(0, len(blob))))
     return rec
 
@@ -119,7 +124,21 @@ def test_an_actor_falls_back_when_its_own_list_surely_has_a_package(monkeypatch)
     monkeypatch.setattr(SP, 'export_records', lambda _, sig: export.get(sig, ()))
     packs = {'00000001': tested, '00000002': tested, '00000003': always}
     builder = SimpleNamespace(export_dir='', packages=SimpleNamespace(packs=packs))
-    assert SP.falls_back(builder, {1: {0xB01, 0xA02}, 4: {0xA02}, 5: {0xA03}, 6: {0xA02, 0xA03}, 7: {0xFFF}}) == {1, 4}
+    given = {1: {0xB01, 0xA02}, 4: {0xA02}, 5: {0xA03}, 6: {0xA02, 0xA03}, 7: {0xFFF}}
+    assert SP.falls_back(builder, given, SP.own_lists(builder, given)) == {1, 4}
+
+
+def test_a_finished_package_is_over_unless_an_actor_given_it_has_no_other(monkeypatch):
+    """A walk scripts give ends for an actor with packages, a leveled one or one not known; not for one with none."""
+    actors = ({'FormID': '00000A01', 'AIPackageCount': '1', 'AIPackage[0]': '00000009'}, {'FormID': '00000A02'})
+    monkeypatch.setattr(SP, 'export_records', lambda _, sig: actors if sig == 'NPC_' else ())
+    walk_, sandbox = {'PKDT.Type': '6', GIVEN: '1'}, {'PKDT.Type': '12', GIVEN: '1'}
+    packs = {'00000001': walk_, '00000002': walk_, '00000003': walk_, '00000004': sandbox, '00000005': {'PKDT.Type': '6'}}
+    builder = SimpleNamespace(export_dir='', packages=SimpleNamespace(packs=packs))
+    given = {1: {0xA01}, 2: {0xA01, 0xA02}, 4: {0xA01}, 5: {0xA01}}
+    own = SP.own_lists(builder, given)
+    assert own == {0xA01: [9], 0xA02: []} and SP.over_when_done(builder, given, own) == {1, 3}
+    assert SP.over_when_done(builder, {1: {7}}, {7: None}) == {1, 2, 3}
 
 
 def test_the_quest_names_the_packages_that_let_an_unloaded_actor_go(monkeypatch):
@@ -133,14 +152,15 @@ def test_the_quest_names_the_packages_that_let_an_unloaded_actor_go(monkeypatch)
 
 
 def test_package_aliases_put_the_quests_keyword_on_their_actors(monkeypatch):
-    """Release skips the alias search for an actor without the keyword, so every package alias applies it."""
+    """Release skips the alias search for an actor without the keyword, so every package alias applies it, and the
+    game's that lets a listed package start anyway."""
     builder = _builder(monkeypatch)
     SP.write_script_packages(builder)
     keyword = _record(builder, b'KYWD')
     _, _, (_, objects, _) = _quest(builder)
     package = dict(subrecords(_record(builder, b'QUST').body))
     assert objects['InPackage'] == keyword.form_id
-    assert struct.unpack('<I', package[b'KWDA'])[0] == keyword.form_id
+    assert struct.unpack('<2I', package[b'KWDA']) == (keyword.form_id, GIVEN_KEYWORD)
 
 
 def test_a_dlc_writes_its_own_quest_naming_the_games_as_hub(monkeypatch):
