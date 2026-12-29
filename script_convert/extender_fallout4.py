@@ -266,9 +266,11 @@ def is_ref_in_list(ctx, call):
 
 
 def _stored(ctx, call, func: str) -> str:
-    """The value an AuxVar or RefMap setter is given: a test's answer as a number, a form's 0 as None.
+    """The value an AuxVar or RefMap setter is given: a test's answer as a number, a form's 0 as None, a string as text.
     See: docs/fork/nvse_script_language.md#value-types
     """
+    if func.endswith('SetStr'):
+        return ctx.text_arg(1, call.extends)
     value = call.arg(1)
     if func.endswith('SetRef'):
         return 'None' if value.split(';')[0].strip() == '0' else value
