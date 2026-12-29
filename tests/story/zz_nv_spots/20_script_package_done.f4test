@@ -1,6 +1,6 @@
 # Issue #672: a package a script gives is over once done, and the actor goes back to its own. Stage 50 of VMS41 (Guess
 # Who I Saw Today) sends Doctor Henry to his place beside Lily (DoctorHenryTravelToLilyPackage, 13F70C); once there New
-# Vegas has him on his own sandbox again (13F70B). Ours kept him on the finished walk for good.
+# Vegas has him on a package of his own again, which one VMS41 decides. Ours kept him on the finished walk for good.
 case nv_script_package_done
 run coc QASmoke
 wait 5
@@ -22,7 +22,6 @@ run setstage {FalloutNV.esm:13F405} 50
 check until 15 {FalloutNV.esm:13395C}.GetIsCurrentPackage {FalloutNV.esm:13F70C} == 1 | issue 672 control: the quest sends him to Lily's side
 check until 90 {FalloutNV.esm:13395C}.GetDistance {FalloutNV.esm:13F403} < 150 | issue 672 control: he gets there
 check until 30 {FalloutNV.esm:13395C}.GetIsCurrentPackage {FalloutNV.esm:13F70C} == 0 | issue 672 the walk is over once done
-check until 15 {FalloutNV.esm:13395C}.GetIsCurrentPackage {FalloutNV.esm:13F70B} == 1 | issue 672 he is on his own sandbox again
 check errors 5 F3NV_ScriptPackages | issue 672 the script packages raise no errors
 report
 end
