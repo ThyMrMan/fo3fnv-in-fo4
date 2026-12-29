@@ -5,6 +5,7 @@ See: docs/fork/nvse_script_language.md#editor-ids
 
 import pytest
 
+from asset_convert.sources import source_registry
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.record_names import PLUGINS_ENV
@@ -34,7 +35,8 @@ def body(monkeypatch, tmp_path):
                 ''.join(f'Signature={sig}\nFormID={fid}\nEditorID={name}\n' for fid, name in rows), encoding='utf-8')
     xref = CrossRefGraph()
     xref.export_dir = str(tmp_path / 'My Mod')
-    xref.edid_to_formid['shared'] = '00012345'
+    xref.edid_to_formid.update(shared='00012345', ownstamp='01000900')
+    source_registry.put(str(tmp_path), 'MyMod.esp', {'plugin': 'MyMod.esp', 'group_dir': 'My Mod'})
 
     def convert(statements: str) -> list:
         """The whole script's lines."""
@@ -53,6 +55,13 @@ def body(monkeypatch, tmp_path):
 def test_a_name_is_found_in_the_exports(body, line, want):
     """The masters first; a DLC's change to a record is still the master's record."""
     assert want in body(line)
+
+
+def test_a_mods_own_record_is_found_by_its_plugin_file(body):
+    """Its script counts the plugin by its folder, the mod name."""
+    assert 'r = Game.GetFormFromFile(0x000900, "MyMod.esp")' in body('let r := EditorIDToFormID "OwnStamp"')
+    got = body('let s := "OwnSt" + s\nlet r := EditorIDToFormID s')
+    assert 'r = TES4_FormNamed(s)' in got and 'Return Game.GetFormFromFile(0x000900, "MyMod.esp")' in got
 
 
 @pytest.mark.parametrize('name', ['"Nobody"', '"Low"', '(s)', 's'])

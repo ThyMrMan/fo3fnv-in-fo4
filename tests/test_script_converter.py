@@ -6494,6 +6494,14 @@ class TestFalloutQuestStageSubject:
         out = conv_lines(converter, 'PlayGroup SpecialIdle 0', 'ObjectReference')
         assert 'PlayGamebryoAnimation("SpecialIdle")' in out and 'PlayAnimation(' not in out
 
+    def test_playgroup_on_a_variable_plays_the_objects_sequence_on_fallout4(self, converter, monkeypatch):
+        """Only the running script knows what `rSelf` holds (Dead Money's emitters): an object unless known to be an
+        actor."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        converter.sc.var_types['rself'] = 'ObjectReference'
+        out = conv_lines(converter, 'rSelf.PlayGroup Forward 1', 'ObjectReference')
+        assert 'rSelf.PlayGamebryoAnimation("Forward")' in out and 'moveStart' not in out
+
     def test_playgroup_skips_an_unloaded_object_on_fallout4(self, converter, monkeypatch):
         """FNV ignores PlayGroup on an unloaded object; FO4 logs an error each time, so the call needs 3D; a
         script reading no IsAnimPlaying records nothing."""
