@@ -987,10 +987,16 @@ def linked_test(rec: dict) -> bytes:
     return pack_ctda(0, 1.0, HAS_LINKED_REF) if rec.get('PLDT.Type') == NEAR_LINKED else b''
 
 
+def day_of_month(rec: dict) -> int:
+    """`rec`'s scheduled day, dumped unsigned; 0 and any negative are any day."""
+    day = int(rec.get('PSDT.Date', 0))
+    return day if day < 0x80 else 0
+
+
 def always_valid(rec: dict) -> bool:
     """True for an FNV package no schedule, condition, daily limit or finished greeting ever rules out."""
     free = all(rec.get(f'PSDT.{part}', '-1') == '-1' for part in ('Month', 'DayOfWeek', 'Time'))
-    return (free and rec.get('PSDT.Date', '0') == '0' and not int(rec.get('ConditionCount', 0) or 0)
+    return (free and not day_of_month(rec) and not int(rec.get('ConditionCount', 0) or 0)
             and rec.get('PKDT.Type') != FNV_DIALOGUE and not linked_test(rec)
             and not int(rec.get('PKDT.Flags', 0) or 0) & ONCE_PER_DAY)
 
@@ -1023,8 +1029,7 @@ def held_on_the_way(rec: dict) -> dict:
 def schedule(rec: dict) -> bytes:
     """FO4 PSDT of FNV package `rec`'s schedule (MONTH_SHIFT, minutes())."""
     return struct.pack('<bbbbb3xi', int(rec.get('PSDT.Month', -1)) + MONTH_SHIFT, int(rec.get('PSDT.DayOfWeek', -1)),
-                       int(rec.get('PSDT.Date', 0)), int(rec.get('PSDT.Time', -1)), ANY_MINUTE,
-                       minutes(rec))
+                       day_of_month(rec), int(rec.get('PSDT.Time', -1)), ANY_MINUTE, minutes(rec))
 
 
 def _pkdt(rec: dict, vanilla: bytes, override: int) -> bytes:

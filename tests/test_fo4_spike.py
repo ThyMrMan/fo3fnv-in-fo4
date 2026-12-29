@@ -1258,9 +1258,10 @@ def test_an_encounter_zone_gains_fo4s_location_and_maximum_level_slots():
 
 
 def test_a_package_schedule_stores_any_month_as_zero_and_its_hours_in_minutes():
-    """Form version 122+ months shift by one; 22x8 is 22:00 for 480 minutes."""
+    """Months shift by one, 22x8 is 480 minutes, day -1 (dumped 255) is any."""
     rec = {'PSDT.Month': '-1', 'PSDT.DayOfWeek': '-1', 'PSDT.Date': '0', 'PSDT.Time': '22', 'PSDT.Duration': '8'}
     assert struct.unpack('<bbbbb3xi', PK.schedule(rec)) == (0, -1, 0, 22, -1, 480)
+    assert PK.schedule({**rec, 'PSDT.Date': '255'}) == PK.schedule(rec)
 
 
 def test_packages_go_right_after_aidt_in_place_of_the_bodys():
