@@ -245,6 +245,7 @@ FALLOUT_COMMAND_ROWS = {
                  'setnthlevitemlevel', 'llistsetnthlevel', 'setnthlevitemcount', 'llistsetnthcount',
                  'llistremoventhform', 'setchancenone', 'llistsetflags')},
     'getbaseform': dict(emit='{ref}.GetBaseObject()', subj='OBJREF', flags='zero_arg'),
+    'getinvweight': dict(emit='{ref}.GetInventoryWeight()', subj='OBJREF', flags='zero_arg'),
     'ispersistent': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', subj='OBJREF', flags='zero_arg'),
     'isquestitem': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', subj='OBJREF', flags='zero_arg'),
     **{k: dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)', flags='bare_bool cmp_bool')
