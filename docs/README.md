@@ -155,6 +155,7 @@ moves beside the others that explain code. Status is kept in [fork/ROADMAP.md](f
 | [fo4_autoplay.md](plans/fo4_autoplay.md) | Unattended play-test runs; the quest check was built another way |
 | [fo4_load_order.md](plans/fo4_load_order.md) | Ordering and patching converted mods against each other |
 | [fo4_modlists.md](plans/fo4_modlists.md) | Converting a whole FO3 or FNV modlist |
+| [fo4_own_modlist.md](plans/fo4_own_modlist.md) | Our own New Vegas modlist: what is in, maybe and out, and why |
 | [fo4_release_1_0.md](plans/fo4_release_1_0.md) | What 1.0 means (both games played through by hand), the public release before it, and the tracks after it |
 | [fo4ification.md](plans/fo4ification.md) | Fallout 4's own systems (combat, Survival, more) as a later, optional layer over the faithful conversion |
 | [fo4_plan_effects.md](plans/fo4_plan_effects.md) | Perks, challenges and effects that need combat-hit events |

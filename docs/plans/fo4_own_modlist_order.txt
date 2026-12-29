@@ -1,0 +1,109 @@
+FalloutNV.esm
+DeadMoney.esm
+HonestHearts.esm
+OldWorldBlues.esm
+LonesomeRoad.esm
+GunRunnersArsenal.esm
+ClassicPack.esm
+MercenaryPack.esm
+TribalPack.esm
+CaravanPack.esm
+YUP - Base Game + All DLC.esm
+Strip Lights Region Fix.esm
+YUPDate.esm
+Placement Fixes.esm
+Landscape Disposition Fix.esm
+SSTMonorailTrackFix.esm
+Restored Physics Sounds.esm
+Vanilla Enhancements.esm
+SomeguySeries.esm
+AguaFria.esm
+Sunshine On My Shoulders.esm
+TGDLCIO.esm
+Functional Post Game Ending.esm
+TLD_Travelers.esm
+Bunkers, Bases & Basements.esm
+Lived-In AIO.esm
+SleepUnderTheSign.esm
+Lime's Fort Overhaul.esm
+Lime's Sniper's Nest.esm
+Lime's Old Mormon Fort Overhaul.esm
+Fort_Open.esm
+Coherent Follower's Outpost.esm
+ThePlatinumVault.esm
+HiddenValleyOverhauled.esm
+NewHooverDam.esm
+Doctor's House.esm
+GRA_Weapons_Displayed.esm
+VanGraffOverhaul.esm
+Vault 21 Unbadene.esm
+Vikki and Vance Improvements.esm
+Freeside Facelift.esm
+MoreFreesidePassages.esm
+TheThornOverhauled.esm
+vault22FloralOverhaul.esm
+Home and Safehouse Tweaks.esm
+Simple Open Strip.esm
+The Strip - 2023 Lite.esm
+NewVegasBounties.esm
+NewVegasKiller.esm
+DryWellsReloaded.esm
+Long15Reloaded.esm
+ZionTrail.esm
+RaceToTheBottom.esm
+Into The Deep.esm
+3DNPCFNVBundle.esm
+A World of Pain Revised.esm
+GRARG.esm
+Reactive Primm.esm
+FiendsLeave.esm
+GreatKhansStay.esm
+MMDD.esm
+Party Banter 2.esm
+Faction Wasteland Presence.esm
+Mojave Wildlife.esm
+Harder New Vegas Strip Access.esm
+Better Brotherhood.esm
+BraveNewWorld.esm
+DLC Enhancements.esp
+Goodies.esp
+urbanoverhaul.esp
+nellisAFBrestored.esp
+Less Empty Nellis.esp
+Interiors Improved - Tops Hotel.esp
+LN_BetterBasesKings.esp
+Lucky38Overhaul.esp
+The Town of Vice - A Gomorrah Overhaul.esp
+ZionTrail-NV.esp
+AutumnLeaves.esp
+UncannyValleyResearch.esp
+LegionRadio.esp
+Mrhouseassasins.esp
+Conelrad 640-1240.esp
+Cowboy Radio - Now with VA.esp
+NVMIM.esp
+NewVegasBountiesII.esp
+NewVegasBountiesIII.esp
+Russell.esp
+NVWillow.esp
+RaceToTheBottom - Vanilla NPC Changes (Required).esp
+Extra Goodies.esp
+Goodies - FPGE Patch.esp
+Goodies - Better Brotherhood Patch.esp
+Better Brotherhood - FPGE Patch.esm
+Functional Post Game Ending - YUP Patch.esm
+Functional Post Game Ending - AWOP Revised Patch.esm
+BraveNewWorld-YUP.esp
+BraveNewWorld-FPGE.esp
+Lime's Old Mormon Fort Overhaul - FPGE.esp
+Vault21 FPGE Patch.esp
+Vault21 Goodies.esp
+Tops Hotel Improved FPGE Patch.esp
+Tops Vault 21 Elevator Fix.esm
+Lived-In AIO - TLD Patch.esm
+ZionTrail-FPGE.esp
+RTTB-TLD-Compatibility-Patch.esp
+RAP-RaceToTheBottom_FreesideFaceliftLITE-Patch.esm
+MoreFreesidePassagesFPGE.esp
+VGOO - The Living Desert Patch.esp
+Goodies - BNW Voice Patch.esp
