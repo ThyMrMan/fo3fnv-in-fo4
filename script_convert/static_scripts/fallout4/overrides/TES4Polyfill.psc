@@ -1859,6 +1859,14 @@ Bool Function ChatArrived(Actor akActor, Package akPackage, Scene akChat, Object
 EndFunction
 
 ; fallout4: new
+Function StopIdle(Actor akActor) Global
+  {FO3/FNV StopIdle and PickIdle: akActor's idle stops (Fallout4.esm ActionIdleStop 0x18BA8); not while it sits or when dead. See docs/fork/fo4_idles.md#stop-idle}
+  If akActor && akActor.GetSitState() == 0 && !akActor.IsDead()
+    akActor.PlayIdleAction(Game.GetFormFromFile(0x18BA8, "Fallout4.esm") as Action)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function ReleaseLoopIdle(Actor akActor) Global
   {An FO3/FNV speaker idle that outlasts its line, looping forever or counted (F3NV_LoopIdle, as its line begins): once akActor's AI package changes (within an hour), its idle stops (Fallout4.esm ActionIdleStop 0x18BA8), as FO3/FNV end a forever-looping idle when the package moves the actor on; not while it sits. See docs/fork/fo4_idles.md#loop-release}
   If !akActor
@@ -1870,9 +1878,7 @@ Function ReleaseLoopIdle(Actor akActor) Global
     Utility.Wait(1.0)
     waited += 1.0
   EndWhile
-  If akActor.GetSitState() == 0 && !akActor.IsDead()
-    akActor.PlayIdleAction(Game.GetFormFromFile(0x18BA8, "Fallout4.esm") as Action)
-  EndIf
+  StopIdle(akActor)
   If Tracing()
     TraceWrite("loopidle", TraceName(akActor) + "|released after " + waited + " s|" + held + " -> " + akActor.GetCurrentPackage())
   EndIf
@@ -1884,10 +1890,9 @@ Function SwitchIdle(Actor akActor, Idle akIdle, Idle akBridge = None) Global
   If !akActor || !akIdle || akActor.GetSitState() != 0 || akActor.IsDead()
     Return
   EndIf
-  Action stop = Game.GetFormFromFile(0x18BA8, "Fallout4.esm") as Action
   Bool bridged = akBridge && akActor.PlayIdle(akBridge)
   If !bridged
-    akActor.PlayIdleAction(stop)
+    StopIdle(akActor)
   EndIf
   Int tries = 0
   Bool played = akActor.PlayIdle(akIdle)
@@ -1897,7 +1902,7 @@ Function SwitchIdle(Actor akActor, Idle akIdle, Idle akBridge = None) Global
     played = akActor.PlayIdle(akIdle)
   EndWhile
   If bridged && !played
-    akActor.PlayIdleAction(stop)
+    StopIdle(akActor)
   EndIf
   If Tracing()
     TraceWrite("switchidle", TraceName(akActor) + "|" + akIdle + "|bridged " + bridged + "|played " + played + "|" + tries + " retries")
@@ -1910,7 +1915,7 @@ Function EndGesture(Actor akActor) Global
   If !akActor || akActor.GetSitState() != 0 || akActor.IsDead()
     Return
   EndIf
-  akActor.PlayIdleAction(Game.GetFormFromFile(0x18BA8, "Fallout4.esm") as Action)
+  StopIdle(akActor)
   If Tracing()
     TraceWrite("gesture", TraceName(akActor) + "|ended with its line")
   EndIf

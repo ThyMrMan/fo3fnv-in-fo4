@@ -233,7 +233,7 @@ def test_the_commands_quest_mods_use(fo4_convert):
                              'ref rA\nfloat f\nint i\n'))
     text = '\n'.join(got)
     assert 'If TES4Polyfill.PlayerDetection() > 0 && TES4Polyfill.PlayerDetection() < 3' in got
-    assert re.search(r'^f = f \+ \S+ / 1\.0$', text, re.M) and 'IdleForceDefaultState' in text
+    assert re.search(r'^f = f \+ \S+ / 1\.0$', text, re.M) and 'TES4Polyfill.StopIdle(rA)' in text
     assert 'i = Math.Min(Math.Max((20 * MyItem.GetGoldValue()) as Float, 1 as Float), 1000 as Float) as Int' in got
     assert [line.split('RemoveItem')[1] for line in got if '.RemoveItem(' in line] == \
         [f'(MyItem, {n}, True, rA)' for n in ('2 as Int', '-1', '-1')]

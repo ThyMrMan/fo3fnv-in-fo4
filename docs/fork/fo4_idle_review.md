@@ -24,7 +24,7 @@ plays on the chair's furniture graph as a flavor idle. On 2026-11-30 the
 furniture FNV gives its own enter, hold and exit clips (stools, leans, floor
 sits, captives, special idles) took step 7's furniture subgraphs
 ([furniture poses](fo4_furniture_viewer.md#first-run)). Steps 4 and 6 are not
-built (`F3NV_SwitchIdle` and the `PickIdle` row are unchanged). None of it is
+built (`F3NV_SwitchIdle` is unchanged). None of it is
 played. Rows below that say "uncommitted" or "left out" for seated clips
 describe 2026-11-19.
 
@@ -58,7 +58,7 @@ FO4's own transitions end it the way FO3's engine did.
 | **Package idle lists** (`IDLF`/`IDLC`/`IDLT`/`IDLA`) | 126 packages | 242 packages | Written into FO4's PACK idle list since [step 3](#plan), standing idles only |
 | Idle markers (IDLM) | 122 markers, 1,417 placed (103 markers placed) | 211, 1,424 (98) | A vanilla marker chosen by the clip's file-name prefix (`idle_markers.PLAYS`); 168 FO3 and 197 FNV placed refs get an empty marker |
 | Script `PlayIdle` | 18 (outside comments) | 145 | `Actor.PlayIdle(<converted IDLE>)` |
-| Script `PickIdle` | 0 | 0 | Row sends `IdleForceDefaultState` ([below](#graph)) |
+| Script `PickIdle` | 0 | 2, in one script | Stops the idle ([how](fo4_idles.md#stop-idle)) |
 | `PlayGroup` | 191 | 312 | Almost all on activators (doors, lights); not an actor idle |
 | Ambient tree `GeneralIdles` | 28 nodes | 31 nodes | Built under `ActionIdle` (built, not played) |
 | Tree `FurnitureIdles` | 309 nodes; 161 sitting and 40 sleeping leaves | 394; 210 and 48 | Not built (seated clips crashed in October) |
@@ -126,10 +126,10 @@ What follows from it:
 - **`IdleStop` is the release.** Vanilla's IDLE `IdleStop` (`000E9855`,
   root graph, event `IdleStop`, loose) is the record form;
   `ActionIdleStop` is what the uncommitted helpers play.
-- **`PickIdle` does nothing.** Its row sends
+- **`PickIdle` did nothing.** Its row sent
   `PlayAnimation("IdleForceDefaultState")`, a Skyrim event that none of the
-  44 FO4 human graphs declare. FO3 and FNV themselves never call it (0
-  uses), but mods may. The FO4 event is `IdleStop`.
+  44 FO4 human graphs declare. The FO4 event is `IdleStop`, which `PickIdle` and
+  `StopIdle` now send ([stop](fo4_idles.md#stop-idle)).
 - **Loop seconds.** 3,023 of vanilla's 3,025 IDLEs write looping seconds
   0/0, `dyn_ActivationLoop` ones included. The other two are creature
   warnings (3-6 s), and none writes 255/255. We write 255/255 for "forever".
@@ -182,7 +182,7 @@ copied field for field.
    crucifix: an own keyword plus a SADD race mapping it to
    `FurnitureBehavior.hkx` and a folder of FNV's enter, hold and exit
    clips.
-6. **`PickIdle` sends an event FO4 lacks** (0 uses in FO3 and FNV).
+6. **`PickIdle` sent an event FO4 lacks** (fixed, [how](fo4_idles.md#stop-idle)).
 7. **The exporter dropped the idle-list subrecords** of IDLM and PACK.
    `idle_markers.py` read the plugin bytes to get around it, which breaks
    the exporter's "pure dump" rule. Fixed in step 1.
@@ -253,8 +253,7 @@ Each step is its own change and play test. Step 1 unblocks 3 and 5.
    (creature ones without an own rig, seated ones) keeps today's vanilla
    stand-in until step 7. Rebuild: import.
    - *Play:* a sweeping or smoking spot in Vault 101 or Goodsprings.
-6. **`PickIdle` → `IdleStop`.** Change the row to play vanilla's `IdleStop`
-   idle. Tiny; scripts only. It matters only for mods today.
+6. **`PickIdle` → `IdleStop`.** Done ([how](fo4_idles.md#stop-idle)).
 7. **Seated idles on furniture subgraphs.** Turn the crucifix's own
    furniture subgraph into the general route for FO3/FNV sitting idles:
    per sitting group (desk writing, table sobbing, test taking), a keyword

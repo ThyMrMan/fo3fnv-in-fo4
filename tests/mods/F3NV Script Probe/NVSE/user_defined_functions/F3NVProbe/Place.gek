@@ -35,8 +35,8 @@ Begin Function {iKey}
 	player.ModActorValue Lockpick 1
 	set iN to GetPCDetectionState
 	PrintToConsole "F3NVProbe 576 seen = %g want 0" iN
-	set iN to player.ActorHasEffect ChemIncSTBuffout
-	PrintToConsole "F3NVProbe 576 Buffout works = %g want 1" iN
+	set iN to player.ActorHasEffect PsychoMagicEffect
+	PrintToConsole "F3NVProbe 576 Psycho works = %g want 1" iN
 	player.AddItem WeapKnife 1
 	player.RemoveItemTarget WeapKnife TrudyRef 1
 	set iN to TrudyRef.GetItemCount WeapKnife
