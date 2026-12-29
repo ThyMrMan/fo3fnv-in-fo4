@@ -545,15 +545,15 @@ class Equipment:
         return None, settled
 
     def _stats(self, rec: dict, dnam: bytes) -> bytearray:
-        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage, reach and NPC ammo use, and no stagger
-        (FNV hits never stagger).
+        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage (FO4's has no sign: below 0 is 0), reach
+        and NPC ammo use, and no stagger (FNV hits never stagger).
         See: docs/reference/fallout_hit_reactions.md#fnv
         """
         out = bytearray(dnam)
         struct.pack_into('<I', out, DNAM_STAGGER, NO_STAGGER)
         struct.pack_into('<f', out, DNAM_WEIGHT, float(rec.get('DATA.Weight', 0.0)))
         struct.pack_into('<I', out, DNAM_VALUE, int(rec.get('DATA.Value', 0)))
-        struct.pack_into('<H', out, DNAM_DAMAGE, int(rec.get('DATA.Damage', 0)))
+        struct.pack_into('<H', out, DNAM_DAMAGE, max(0, int(rec.get('DATA.Damage', 0))))
         melee_reach(out, rec, self.reach_scale)
         npc_ammo(out, rec)
         return out

@@ -106,7 +106,8 @@ def test_a_weapons_own_enchantment_is_its_object_effect_once_perks_are_written()
 
 
 def test_a_weapon_copy_never_staggers():
-    """FNV's WEAP has no stagger and no hit staggers: every copy's DNAM Stagger is None, whatever the template's."""
+    """FNV's WEAP has no stagger and no hit staggers: every copy's DNAM Stagger is None, whatever the template's.
+    A damage below 0 (Freepost's courier blocker weapon) is 0."""
     equipment = EQ.Equipment.__new__(EQ.Equipment)
     equipment.reach_scale = 1.0
     dnam = bytearray(132)
@@ -114,3 +115,5 @@ def test_a_weapon_copy_never_staggers():
     out = equipment._stats({'DATA.Weight': '1.0', 'DATA.Value': '5', 'DATA.Damage': '9'}, bytes(dnam))
     assert struct.unpack_from('<I', out, EQ.DNAM_STAGGER)[0] == EQ.NO_STAGGER
     assert struct.unpack_from('<H', out, EQ.DNAM_DAMAGE)[0] == 9
+    blocker = equipment._stats({'DATA.Damage': '-1'}, bytes(dnam))
+    assert struct.unpack_from('<H', blocker, EQ.DNAM_DAMAGE)[0] == 0
