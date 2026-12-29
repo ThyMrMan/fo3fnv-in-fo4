@@ -455,9 +455,23 @@ default.
 JohnnyGuitar's `EditorIDToFormID "<name>"` finds a record by its EditorID,
 mostly one of a DLC or another mod that may not be there. Fallout 4 forgets
 nearly all EditorIDs once a plugin is loaded, so the converter looks the name up
-(`script_convert/named_records.py`) and writes
-`Game.GetFormFromFile(<object id>, "<plugin>")`. That gives nothing while the
-plugin is not installed, as in FNV, and needs no property.
+(`script_convert/named_records.py`) and writes one of two calls (`GetFormFromMod` with
+an id written out gets the same). Both give nothing while the plugin is not installed,
+as in FNV, and need no property:
+
+- `Game.GetFormFromFile(<object id>, "<plugin>")` where the build keeps the source
+  id: a game's record of most types, and every placed reference.
+- `F3NV_Extender.FormNamedIn("<name>", "<plugin>")` where it may not: a type the
+  games' builds number again (weapons, armor, ammo, consumables, people, creatures,
+  sounds, combat styles, explosions and more, `_RENUMBERED`), a record an add-on
+  puts in a master's id range, and any other mod's record, as a light plugin
+  numbers them all again. `F3NV.dll` finds it by [name](#name-tables). For a record
+  of the mod itself or a master it is `FormNamed`.
+
+FalloutNV.esm's 71,778 named records show which types these are: all 254 built weapons,
+2,823 NPCs, 780 creatures and 1,324 sounds have a new id. Before, such a look-up by id
+found nothing, or another record: 34 of the 277 literal look-ups in 142 trial mods
+(25 people, 3 weapons, 2 creatures, 2 combat styles, 1 armor, 1 explosion).
 
 The masters' records come first, then those of the games' own plugins, then the
 imported mods', as far as they are exported. So a mod that asks for a Fallout 3
@@ -483,19 +497,24 @@ of them without the packs as masters. The compiled script still lists the ids, s
 as many of them as of its names belong to nothing here, each name is looked up as the
 script runs (`resolve_scro_aliases`). Before, four of its scripts did not compile.
 
-**Known gap:** the tables and the fixed look-ups hold a record's id in its source game, but
-converted weapons, armor, ammo, sounds and creatures get a new one, so those are not found yet
-([#757](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/757)).
-
 ## <a id="name-tables"></a>Name tables: GetEditorID and names known at run time
 
-The build of a mod writes `F4SE\Plugins\F3NV\Names\<plugin>.txt`, the object id and
-EditorID of each record the mod adds (`fo4_import/spike/name_tables.py`). One it adds
-in a master's id range, as the courier packs do with their items, has that master's
-name beside it. When one of its scripts looks a name up as it runs, it also writes
-the tables of its masters and of both games' plugins, as far as they are exported,
-so the games need no build for it. The engine's own records (ids below 0x800, as
-`Caps001`) are left out: those ids are other records in Fallout 4. `F3NV.dll` (`names.cpp`) reads a table when it is first asked:
+Every record the converter makes from a source record has the source EditorID, after `FNV_`
+or `FO3_`, in the built plugin. `F3NV.dll` (`names.cpp`, `plugin_names.h`) reads them from
+the plugin's own file when a script first asks, so it always has the FormIDs of the build
+that is installed, and no game or mod is built again for it. Only record headers are
+read: under 0.1 s for FalloutNV.esm and 0.34 s for Fallout3.esm, once per game start. A plugin
+without `FalloutHelpers.esl` as a master is not a converted one and is skipped. On 76
+installed plugins its answers match a separate reader's.
+
+Placed references are built without an EditorID, and keep their id. The build of a mod
+writes theirs to `F4SE\Plugins\F3NV\Names\<plugin>.txt` (`fo4_import/spike/name_tables.py`);
+when one of its scripts looks a name up as it runs, also those of both games' plugins, as far
+as they are exported. Tables from builds before #757 have every record, by its source id;
+the plugin's own names win over them.
+
+A record that was not converted has no name here: the games' builds leave out what
+nothing uses (993 of FalloutNV.esm's NPCs, 1,866 of its sounds).
 
 - `EditorIDToFormID <text>` is `F3NV_Extender.FormNamed(<text>, "<plugin>")`: the
   mod's own record, then its masters' (the last first), then any loaded plugin's.
@@ -505,14 +524,20 @@ so the games need no build for it. The engine's own records (ids below 0x800, as
   keeps itself (quests, keywords, globals), else `""`. So does an actor base the
   game makes from a leveled list.
 
+Of 142 built, listed and trial mods, 13 have `EditorIDToFormID` calls of this kind (44) and 12
+have `GetEditorID` (23). Many read the name from an array, whose element is cast to
+String (`PARAM_TYPES`): as a Form, the default, a text element is `None`. Not yet played.
+
+### <a id="config-names"></a>Records only a config file names
+
 The Frontier's cars (Master Build) need both: the script reads
 `Config\TheFrontier\TFDC\<the car's EditorID>.ini`, and that file names the car's
-sounds, weapon, key and wreck. Its 152 names in 17 files are all records of the
-mod. Before the tables, using a car showed "Vehicle file not found" and a
-destroyed one left no wreck. Of 142 built, listed and trial mods, 13 have
-`EditorIDToFormID` calls of this kind (44) and 12 have `GetEditorID` (23). Many read
-the name from an array, whose element is cast to String (`PARAM_TYPES`): as a Form,
-the default, a text element is `None`. Not yet played.
+sounds, weapon, key and wreck (`rSoundSkid=TFDCSquealSkid`). Its 152 names in 17 files are
+all records of the mod, 119 of them sounds. A build leaves out a sound nothing it converts uses, so
+when a mod's scripts look records up by name, its build makes each
+record a setting in its `Config` INI files names (`script_runner.make_named`), before
+the sounds and meshes are written. Before all this, using a car showed "Vehicle file not
+found" and a destroyed one left no wreck. Not yet built or played.
 
 ## <a id="variables-by-name"></a>SetVariable and GetVariable
 

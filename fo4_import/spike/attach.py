@@ -232,6 +232,10 @@ class ObjectScripts:
                 or (self._explosion(prop) if kind in EXPLOSION_TYPES else None)
                 or (self._master_quest(prop) if kind == 'Form' else None))
 
+    def by_name(self, name: str) -> 'int | None':
+        """The record of the item, base, quest, sound or actor `name`, made if need be."""
+        return _first(('Form', 'Sound', 'ActorBase'), lambda kind: self._made(kind, name))
+
     def _udf_host_quest(self, script_name: str, prop: str) -> 'int | None':
         """Deterministic start-game QUST hosting a Global UDF's remote events, timers and custom events."""
         key = script_name.lower()
