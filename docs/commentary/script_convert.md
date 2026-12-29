@@ -2549,6 +2549,11 @@ Days Jailed, Hours Waited → Hours Waiting). Picks Broken, Oblivion Gates Shut,
 Artifacts Found, Last Day As Vampire and Jokes Told have no Skyrim stat and
 read as 0 with a note.
 
+FO3 and FNV name their stats. Fallout 4 tracks every one their scripts read
+under the same name but `Bobbleheads Found`, its `Bobbleheads Collected`
+(`FALLOUT4_STAT_NAMES`): Fallout 3's achievement script asked for the old name
+every 5 s, one Papyrus error each time.
+
 **A write converts only for the stats Oblivion's own content writes**
 (`TES4_SCRIPT_OWNED_MISC_STATS`: Horses Owned 14, Houses Owned 15, Stores
 Invested In 16, Artifacts Found 19, Nirnroots Found 27, the only indices

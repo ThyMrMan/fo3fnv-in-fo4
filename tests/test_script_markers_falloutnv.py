@@ -70,6 +70,7 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('KochREF.SetActorFullName KochNameMsg', 'Quest', 'KochREF.GetBaseObject().SetName(KochNameMsg.GetName())'),
     ('SetSecExp MessengerREF Police Neutral', 'TopicInfo', 'TES4Screen_Police_Neutral'),
     ('set n to GetPCMiscStat "Locks Picked"', 'Quest', 'Game.QueryStat("Locks Picked")'),
+    ('set n to GetPCMiscStat "Bobbleheads Found"', 'Quest', 'Game.QueryStat("Bobbleheads Collected")'),
     ('set n to GetXPForNextLevel', 'Quest', 'Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)'),
     ('if GetContainerInventoryCount > 0\nendif', 'ObjectReference', 'Self.GetItemCount(None) > 0'),
     ('if obj.IsInList TrapList\nendif', 'ObjectReference', 'TrapList.HasForm(obj.GetBaseObject())'),
