@@ -1159,9 +1159,6 @@ DISPATCH_EVENTS = ('onpackagestart', 'onpackageend', 'onpackagechange',
                    'ondeath', 'ondying', 'onload', 'oncellattach',
                    'onlocationchange')
 
-#: Tokens a Say command needs before its topic can be a speak-as target.
-SAY_SPEAKAS_MIN_TOKENS = {'say': 3, 'saycustom': 3, 'sayto': 4}
-
 #: GMSTs Skyrim exposes only as an actor value.
 GMST_TO_ACTOR_VALUE = {
     'fjumpheightmin': 'JumpingBonus',

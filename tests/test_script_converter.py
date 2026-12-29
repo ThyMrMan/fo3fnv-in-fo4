@@ -1035,7 +1035,7 @@ End
         assert 'Scene Property TES4Talk_GREETING Auto' in trigger
 
     def test_a_talker_saying_in_its_own_voice_says_when_free_on_fallout4(self, converter, monkeypatch):
-        """A placed talker's `SayTo player <topic>` says the topic itself on Fallout 4, with no speak-as scene."""
+        """A placed talker's `SayTo player <topic>` says the topic itself on Fallout 4, as no one else."""
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         xref = converter.xref
         xref._is_fallout = True
@@ -1047,7 +1047,36 @@ End
                                               '  ChamberRef.SayTo player ChamberTopic\nEnd\n',
                                               'ObjectReference', 'ChamberScript')
         assert 'TES4Polyfill.SayWhenFree(ChamberRef, ChamberTopic, ' in result
-        assert 'SpeakAs' not in result and 'TES4Scene_' not in result
+        assert ', True)' not in result and ', False)' not in result
+
+    def test_a_line_said_as_an_actor_passes_the_voice_on_fallout4(self, converter, monkeypatch):
+        """`Say <topic> <n> <base> <n>` names a placed actor of the base, or the base; no other word is a voice.
+
+        See: docs/fork/fo4_pipeline.md#said-as
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        xref = converter.xref
+        xref._is_fallout = True
+        xref.record_type.update({'000B0001': 'NPC_', '000B0002': 'NPC_', '000B0003': 'ACHR', '000B0004': 'ACHR',
+                                 '000B0005': 'DIAL', '000B0006': 'DIAL', '000B0007': 'DIAL'})
+        xref.edid_to_formid.update({'announcer': '000B0001', 'doorvoice': '000B0002', 'crowd': '000B0005',
+                                    'yell': '000B0006', 'tour': '000B0007'})
+        xref.formid_to_edid.update({'000B0001': 'Announcer', '000B0002': 'DoorVoice', '000B0003': 'AnnouncerRef',
+                                    '000B0004': 'AnnouncerRef2'})
+        xref.record_base.update({'000B0003': '000B0001', '000B0004': '000B0001'})
+        result = converter.convert_standalone('BoxScript', 'ScriptName BoxScript\nBegin OnActivate\n'
+                                              '  Say Crowd 1 Announcer 1\n  Say Yell 0 DoorVoice\n'
+                                              '  SayTo player Tour 1 noLook\nEnd\n', 'ObjectReference', 'BoxScript')
+        assert 'SayWhenFree(Self, Crowd, None, AnnouncerRef, True)' in result
+        assert 'SayWhenFree(Self, Yell, None, DoorVoice, False)' in result
+        assert 'Actor Property AnnouncerRef Auto' in result and 'ActorBase Property DoorVoice Auto' in result
+        assert 'noLook' not in result
+
+    def test_set_on_a_reference_sets_the_scripts_own_variable(self, converter):
+        """`<ref>.Set <var> to <value>`, Fallout 3's medic armor."""
+        result = converter.convert_standalone('SuitScript', 'ScriptName SuitScript\nfloat SayTimer\nBegin OnActivate\n'
+                                              '  VoiceRef.Set SayTimer to 0.5 + 1\nEnd\n', 'ObjectReference', 'SuitScript')
+        assert 'SayTimer = 0.5 + 1' in result and 'TODO' not in result
 
     def test_start_radio_conversation_starts_the_stations_program_on_fallout4(self, converter, monkeypatch):
         """`<station>.StartRadioConversation <topic>` names the topic by EditorID; with no topic, RadioHello."""
@@ -2900,29 +2929,6 @@ class TestSayTimerConversion:
         assert lines[1] == 'timer = TES4Polyfill.SayLine(ThadonRef, DeathSpeech01, 3)'
         # nothing else Says the line
         assert result.count('.Say(') == 0
-
-    def test_speak_as_waits_for_its_line_only_in_a_poll(self, converter):
-        """A speak-as Say picks its INFO at the call only if the caller waits.
-
-        The Arena announcer sets CityAnnounced = 1 right after speaking, and the
-        welcome INFO requires it to be 0 (confirmed in game: without the wait
-        the scene picked the next line).  An engine callback must not block.
-        See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
-        """
-        x = converter.xref
-        x.edid_to_formid.update(arenamouth='00046653', announcer='00046652')
-        x.record_type.update({'00046653': 'NPC_', '00046652': 'DIAL'})
-        say = 'ArenaMatchPlayerRef.Say Announcer 1 ArenaMouth 1\n'
-        poll = converter.convert_standalone(
-            'TestPoll', 'scn TestPoll\nbegin GameMode\n' + say + 'end\n',
-            'Quest', 'TestPoll')
-        assert ('TES4Polyfill.SpeakAs(Announcer, '
-                'TES4Scene_arenamatchplayerref_arenamouth_announcer, True)') in poll
-        callback = converter.convert_standalone(
-            'TestAct', 'scn TestAct\nbegin OnActivate\n' + say + 'end\n',
-            'ObjectReference', 'TestAct')
-        assert ('TES4Polyfill.SpeakAs(Announcer, '
-                'TES4Scene_arenamatchplayerref_arenamouth_announcer)') in callback
 
     def test_startconversation_player_joins_its_force_greet_pool(self, converter):
         """`StartConversation Player <topic>` fills a slot of that topic's pool.

@@ -587,8 +587,17 @@ class Parser:
         """A declaration or keyword statement, or None when `low` opens neither."""
         if low in VAR_TYPES and self.toks[self.i + 1].kind is T.IDENT:
             return self._declaration(low, tok.line)
+        if self.toks[self.i + 1].is_op('.') and self.toks[self.i + 2].is_ident('set'):
+            return self._parse_ref_set(tok.line)
         handler = _KEYWORD_PARSERS.get(low)
         return handler(self, tok, tok.line, self.i) if handler else None
+
+    def _parse_ref_set(self, line: int) -> Stmt:
+        """`<ref>.set <target> to <value>`: the target is the script's own as without the ref."""
+        start = self.i
+        self.advance()
+        self.advance()
+        return self._parse_set(line, start)
 
     def _declaration(self, vtype: str, line: int) -> Stmt:
         """`short foo`, and xNVSE's `int a, b` and `int i = 5` (its value stays in place as the assignment)."""

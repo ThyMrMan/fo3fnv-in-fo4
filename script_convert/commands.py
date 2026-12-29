@@ -309,12 +309,11 @@ def udf_call(ctx, call) -> str:
 def say(ctx, call) -> str:
     """Say / SayTo -- speak a topic.  SayTo names the TARGET first, the topic second.
 
-    The receiver stays an ObjectReference. A speak-as site (`Say <topic>
-    <flag> <NPC> <flag>`) speaks through the importer's voiced TACT and its
-    scene. On Fallout 4, TES4Polyfill.SayWhenFree says once the speaker's
-    line is over and passes SayTo's target.
-    See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
+    The receiver stays an ObjectReference. On Fallout 4,
+    TES4Polyfill.SayWhenFree says once the speaker's line is over and passes
+    SayTo's target and the actor the line is said as (Converter._said_as).
     See: docs/fork/fo4_spikes.md#spike-2-vcg01
+    See: docs/fork/fo4_pipeline.md#said-as
     """
     parts = ctx.arg_srcs()
     n = 1 if (call.name == 'sayto' and len(parts) >= 2) else 0
@@ -324,16 +323,10 @@ def say(ctx, call) -> str:
         ctx._mark_topic_property(parts[n].strip().split()[0])
 
     ref = ctx._resolve_objref_ref(call.ref, call.extends)
-    scene = ctx._say_speak_as(call.ref, parts, call.name)
-    if not scene:
-        if is_fallout4():
-            return f'TES4Polyfill.SayWhenFree({ref}, {topic}, {call.arg(0) if n else "None"})'
+    if not is_fallout4():
         return f'{ref}.Say({topic})'
-    name = parts[n].strip().split()[0] if len(parts) > n else ''
-    if name and ctx.sc.var_types.get(name.lower()):
-        topic = 'None'
-    wait = ', True' if ctx._say_may_block() else ''
-    return f'TES4Polyfill.SpeakAs({topic}, {scene}{wait})'
+    voice = ctx._said_as(parts, call.name)
+    return f'TES4Polyfill.SayWhenFree({ref}, {topic}, {call.arg(0) if n else "None"}{voice})'
 
 
 @command('settalkingactivatoractor')

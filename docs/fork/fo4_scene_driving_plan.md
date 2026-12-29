@@ -88,9 +88,9 @@ the Overseer's speech to stage 10 on them. Only the *actions* that FO4
 plays differently change, and they change everywhere at once (generic):
 
 1. **Script `Say`/`SayTo` → a one-line scene per call site.** The
-   converter already writes call-site scenes for FO3's speak-as `Say`
-   (`TES4Polyfill.SpeakAs(topic, TES4Scene_...)`). Every `Say` becomes
-   that: its own Speaker (and Target) alias, filled by the call, then
+   Skyrim converter wrote call-site scenes for the speak-as `Say`; ours
+   passes the voice to `Say` ([said as](fo4_pipeline.md#said-as)). Every
+   `Say` becomes such a scene: its own Speaker (and Target) alias, filled by the call, then
    `Start()`. This deletes `SayWhenFree`, `SaysSettled`, the says count and
    the per-block hold, the source of three of the stalls. Cost: about 490
    scenes and their aliases on one or a few helper quests.

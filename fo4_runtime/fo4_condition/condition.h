@@ -60,6 +60,15 @@ bool RegisterMovieNatives(GFxMovieView *view, GFxValue *plugin);
 // Register F3NV_Talk's native EndTalk, run through F4SE's task interface `tasks`.
 void RegisterTalk(VirtualMachine *vm, void *tasks);
 
+// ---- A line a thing says (thing_lines.cpp; docs/fork/fo4_pipeline.md#thing-lines) ----
+
+// Carry a converted line said by a thing to its end, through g_branchTrampoline (set up) and F4SE's task interface
+// `tasks`; false when not hooked.
+bool HookThingLines(void *tasks);
+
+// Forget the lines under way as a save loads.
+void ResetThingLines();
+
 // ---- Damage Threshold (damage.cpp; docs/fork/fo4_pipeline.md#damage-threshold) ----
 
 // Point FO4's two resistance-curve calls at FNV's DT and DR, and count a projectile hit's pellets, through

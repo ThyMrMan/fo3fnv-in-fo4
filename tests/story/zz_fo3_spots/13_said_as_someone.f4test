@@ -1,0 +1,39 @@
+# Issue #686 (docs/fork/fo4_pipeline.md#said-as, #thing-lines): lines a thing says in someone's voice.
+# Needs the F3NV.dll with thing_lines.cpp: without it a thing's line begins and never ends.
+# 1. The National Archives' first intercom (0ABD62, NtnlArchives03) speaks as Button Gwinnett (MS15ButtonRef, who
+#    waits in another cell). Its trigger's Talk starts line 000200EA; each next line (000200E9, 00020114) is asked for
+#    by the End of the one before, so the third is heard only when every End runs on the intercom.
+# 2. The Prototype Medic Power Armor (07836E) greets who puts it on. MS14ArmorVoiceRef, an actor no one ever loads,
+#    says it in the player's head, so ours is said by a marker, which has no name: the speaker is left empty.
+#    0007836B is said once, then 0007836C to a man and 0007836D to a woman.
+case archives_intercom_speaks
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_NtnlArchives03
+ready 120
+wait 5
+run {Fallout3.esm:0ABD52}.setpv DoOnce 1
+run {Fallout3.esm:0ABD52}.setpv Talk 1
+check hear 60 Archives Intercom 000200EA | issue 686 the intercom speaks in Button's voice
+check heard 60 Archives Intercom 000200EA | issue 686 its line ends
+check heard 60 Archives Intercom 000200E9 | issue 686 the line's end starts the second
+check heard 60 Archives Intercom 00020114 | issue 686 and the second's end the third
+check errors 5 | issue 686 the intercom raises no errors
+end
+
+case medic_armor_speaks
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.additem {Fallout3.esm:07836E} 1
+wait 2
+run player.equipitem {Fallout3.esm:07836E}
+check hear 60 0007836B,0007836C,0007836D | issue 686 the armor greets its wearer
+check heard 60 0007836B,0007836C,0007836D | issue 686 and its line ends
+check errors 5 | issue 686 the armor raises no errors
+end
