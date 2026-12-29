@@ -3,6 +3,7 @@ import struct
 
 import pytest
 
+from fo3fnv_export.plugin_reader import parse_subrecords
 from record_convert.base import plugin_reader as R
 
 #: GRUP types of an exterior block and sub-block.
@@ -46,6 +47,14 @@ class TestSubrecords:
         """Array subrecords (MNAM LOD, CTDA chains) must not collapse."""
         body = sub(b'MNAM', b'x') + sub(b'MNAM', b'y') + sub(b'MNAM', b'z')
         assert [d for _, d in R.subrecords(body)] == [b'x', b'y', b'z']
+
+    def test_the_exporter_reads_a_field_over_64_kb(self):
+        """The XXXX before it holds its size; its own reads 0."""
+        source = b'x' * 68891
+        body = (sub(b'EDID', b'a\x00') + sub(b'XXXX', struct.pack('<I', len(source))) + sub(b'SCTX', b'') + source
+                + sub(b'SCRO', b'1234'))
+        assert [(s.type, s.data) for s in parse_subrecords(body)] == [
+            ('EDID', b'a\x00'), ('SCTX', source), ('SCRO', b'1234')]
 
     def test_sub_map_keeps_the_last_of_a_repeated_tag(self):
         """sub_map is lossy by design; the last value wins."""

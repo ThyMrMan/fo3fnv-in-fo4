@@ -12,9 +12,10 @@ import struct
 import zlib
 from dataclasses import dataclass, field
 
+from record_convert.base.plugin_reader import subrecords
+
 #: TES4 record header; FO3/FNV use 24, resolved per file by detect_header_size.
 RECORD_HEADER_SIZE = 20
-SUBRECORD_HEADER_SIZE = 6
 FLAG_COMPRESSED = 0x00040000
 
 #: HEDR sits right after the record header, so probing both offsets identifies the layout.
@@ -56,19 +57,8 @@ class Record:
 
 
 def parse_subrecords(data: bytes) -> list:
-    """Parse subrecords from raw record data."""
-    subs = []
-    pos = 0
-    length = len(data)
-    while pos + SUBRECORD_HEADER_SIZE <= length:
-        sig = data[pos:pos + 4].decode("ascii", errors="replace")
-        size = struct.unpack_from("<H", data, pos + 4)[0]
-        pos += SUBRECORD_HEADER_SIZE
-        if pos + size > length:
-            break
-        subs.append(Subrecord(type=sig, data=data[pos:pos + size]))
-        pos += size
-    return subs
+    """Parse subrecords from raw record data, one over 65,535 bytes included."""
+    return [Subrecord(tag.decode("ascii", errors="replace"), body) for tag, body in subrecords(data)]
 
 
 def read_group_records(mm, size: int, hdr_size: int, label: bytes) -> list:
