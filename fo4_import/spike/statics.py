@@ -23,7 +23,7 @@ from pathlib import Path
 
 from fo4_import.base.ba2_pack import stage_texture, staged
 from fo4_import.base.writer import FO4PluginWriter
-from fo4_import.nif import bgsm, elric, ground_model
+from fo4_import.nif import bgsm, ground_model
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.hair_mesh import CAST_SHADOWS
 from asset_convert.texture import spec_mask
@@ -80,15 +80,14 @@ def unshadowed(files: MeshFiles) -> MeshFiles:
 
 def prop_assets(export_dir: Path, model: str, data_dir: Path, pose: dict, bone: str) -> tuple:
     """write_assets() of FNV idle prop `model` in `pose`, unanimated, as `<name>_prop.nif` hung from FO4 bone `bone`
-    (`Prn`); one with Havok input gets its collision at once."""
+    (`Prn`); one with Havok input gets its collision with the build's other meshes.
+    See: docs/fork/fo4_plugin_layout.md#files-after-records
+    """
     rel = model.replace('/', '\\').lower()
     files = cached_files(export_file(export_dir, 'meshes', rel), export_dir, pose, False)
     nif = nif_file.read(files.nif)
     nif_file.hang_from(nif, bone)
-    made = write_files(export_dir, files._replace(nif=nif_file.write(nif)), rel[:-4] + '_prop.nif', data_dir)
-    if elric.has_havok(files.nif):
-        finish([data_dir / 'Meshes' / made[0]])
-    return made
+    return write_files(export_dir, files._replace(nif=nif_file.write(nif)), rel[:-4] + '_prop.nif', data_dir)
 
 
 def ground_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
