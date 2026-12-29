@@ -1,0 +1,6 @@
+ref rWho
+int iDoes
+Begin Function {rWho}
+	set iDoes to rWho.GetAnimAction
+	SetFunctionValue iDoes
+End

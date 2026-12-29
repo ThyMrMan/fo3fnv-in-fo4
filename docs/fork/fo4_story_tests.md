@@ -1163,7 +1163,7 @@ the five Fallout 3 mods in `tests/story/zz_mods_fo3/`. `FO3_Mods` is a copy of
 | `FO3_Mods` | `Unofficial Fallout 3 Patch.esm`, `Vault 691.esm`, `Goodies.esm`, then `BLTC.esp`, `DMButchOverhaul.esp` |
 
 <a id="probe-mod"></a>**The probe mod** (`tests/mods/F3NV Script Probe`, 2026-12-29) is our own New Vegas
-mod of only script files. It uses 25 script extender commands that some issue fixed and no
+mod of only script files. It uses over 40 script extender commands that some issue fixed and no
 installed mod calls where a test can see it, and prints each answer beside the one New Vegas
 gives. `14_script_probe.f4test` finds the lines with [`logged`](#logged). Import the folder with
 `python -m fo3fnv_export --import-mod`, export and build it as any mod; it runs in

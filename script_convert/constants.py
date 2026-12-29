@@ -193,7 +193,7 @@ PAPYRUS_BOOL_FUNCTIONS = {
     'haskeyword', 'hasnode', 'haslostoref', 'hasreftype',
     'wornhaskeyword', 'pathtoreference',
     'isdetectedby', 'haslos', 'cansee', 'isridingmount', 'isanimplaying', 'issoundplaying',
-    'getdetected', 'ishostiletoactor', 'isweapondrawn', 'ischild',
+    'getdetected', 'ishostiletoactor', 'isweapondrawn', 'ischild', 'isweaponranged', 'actorhaseffect',
     'isalarmed', 'iscompleted', 'isobjectivecompleted', 'ismodloaded',
     'isobjectivedisplayed', 'isobjectivefailed',
 }

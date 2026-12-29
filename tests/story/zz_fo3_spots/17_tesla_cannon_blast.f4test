@@ -1,0 +1,68 @@
+# Issue #563: a beam that explodes in Fallout 3 explodes here. Broken Steel's Tesla Cannon (006725) hits for 40 and its
+# explosion (002700) for 80 within 260 units. Lucas Simms (003B46, whose script traces his hits) is shot from 550 units
+# and Colin Moriarty (003B3C) stands 130 to his side, set up as in zz_fo3_arena/06_explosion_falloff: only a blast can
+# hurt Moriarty. Control: the laser rifle (004336), whose beam has no explosion, leaves him whole.
+case fo3_tesla_cannon_blast
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav Luck 0
+run player.additem {Fallout3.esm:004336} 1
+run player.additem {Fallout3.esm:004485} 60
+run player.additem {BrokenSteel.esm:006725} 1
+run player.additem {Fallout3.esm:06B53E} 20
+run {Fallout3.esm:003B46}.moveto player
+run {Fallout3.esm:003B3C}.moveto player
+wait 3
+run {Fallout3.esm:003B46}.setav SpeedMult 0
+run {Fallout3.esm:003B3C}.setav SpeedMult 0
+run {Fallout3.esm:003B46}.removeallitems
+run {Fallout3.esm:003B3C}.removeallitems
+run {Fallout3.esm:003B46}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {Fallout3.esm:003B3C}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {Fallout3.esm:003B46}.setav HealRate 0
+run {Fallout3.esm:003B3C}.setav HealRate 0
+run {Fallout3.esm:003B46}.setav HealRateMult 0
+run {Fallout3.esm:003B3C}.setav HealRateMult 0
+run {Fallout3.esm:003B46}.setav health 1000
+run {Fallout3.esm:003B3C}.setav health 1000
+run {Fallout3.esm:003B46}.restoreav health 1000
+run {Fallout3.esm:003B3C}.restoreav health 1000
+run {Fallout3.esm:003B46}.setpos x -2673
+run {Fallout3.esm:003B46}.setpos y -1502
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 2
+run {Fallout3.esm:003B46}.setpos x -2627
+run {Fallout3.esm:003B46}.setpos y -2000
+run {Fallout3.esm:003B46}.setpos z 8
+run {Fallout3.esm:003B3C}.setpos x -2497
+run {Fallout3.esm:003B3C}.setpos y -1990
+run {Fallout3.esm:003B3C}.setpos z 8
+wait 2
+check expect {Fallout3.esm:003B46}.GetAV Health >= 1000 | issue 563 control: Lucas at full health
+check expect {Fallout3.esm:003B3C}.GetAV Health >= 1000 | issue 563 control: Moriarty at full health
+check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} > 100 | issue 563 control: Moriarty stands beside Lucas
+check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} < 160 | issue 563 control: inside the blast's radius
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004336} from 550 | issue 563 control: the laser rifle hits Lucas
+check until 5 {Fallout3.esm:003B46}.GetAV Health < 1000 | issue 563 control: the laser hurts Lucas
+check expect {Fallout3.esm:003B3C}.GetAV Health >= 1000 | issue 563 control: the laser leaves Moriarty whole
+run {Fallout3.esm:003B46}.restoreav health 1000
+wait 1
+check shoot 1 {Fallout3.esm:003B46} {BrokenSteel.esm:006725} from 550 | issue 563 control: the Tesla Cannon hits Lucas
+shot fo3_tesla_blast
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: Lucas's health after the Tesla Cannon
+unmet expect {Fallout3.esm:003B3C}.GetAV Health < -9999 | diagnostic: Moriarty's health after the Tesla Cannon (about 947 expected)
+check until 5 {Fallout3.esm:003B3C}.GetAV Health < 990 | issue 563 the Tesla Cannon's blast hurts the man beside Lucas
+report
+end

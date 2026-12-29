@@ -1,0 +1,52 @@
+# Issue #550: killing a person whose only crime-tracking faction is a DLC's own costs Fallout 3's 100 karma, as one of
+# the game's does (fallout_crime_and_aggression.md, kill karma). Specialist Olin (Operation Anchorage, karma 0) belongs
+# to DLC02OutcastFaction, a Brotherhood scribe (Broken Steel, karma 500) to DLC03WQCrimeFaction; before, neither
+# faction was known and the killing was free. Plik (Point Lookout, evil at -500) is in the game's own factions, and an
+# evil victim pays nothing in Fallout 3, only a very evil one does.
+case fo3_dlc_kill_karma
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 550 control: no level-up menu holds the scripts
+run coc QASmoke
+wait 5
+ready 240
+run {Anchorage.esm:001402}.enable
+run {BrokenSteel.esm:00385C}.enable
+run {PointLookout.esm:009B5B}.enable
+run {Anchorage.esm:001402}.moveto player 0 200 0
+run {BrokenSteel.esm:00385C}.moveto player 100 200 0
+run {PointLookout.esm:009B5B}.moveto player -100 200 0
+wait 4
+check expect {Anchorage.esm:001402}.GetDead == 0 | issue 550 control: Specialist Olin is alive
+check expect {BrokenSteel.esm:00385C}.GetDead == 0 | issue 550 control: the scribe is alive
+check expect {PointLookout.esm:009B5B}.GetDead == 0 | issue 550 control: Plik is alive
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 550 control: karma set to 0
+run {Anchorage.esm:001402}.kill player
+check until 10 {Anchorage.esm:001402}.GetDead == 1 | issue 550 control: Olin is killed by the player
+check until 90 GetGlobalValue TES4Karma == -100 | issue 550 killing one of Anchorage's Outcasts costs 100 karma
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 550 control: karma set to 0 again
+run {BrokenSteel.esm:00385C}.kill player
+check until 10 {BrokenSteel.esm:00385C}.GetDead == 1 | issue 550 control: the scribe is killed by the player
+check until 90 GetGlobalValue TES4Karma == -100 | issue 550 killing one of Broken Steel's scribes costs 100 karma
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 550 control: karma set to 0 a third time
+run {PointLookout.esm:009B5B}.kill player
+check until 10 {PointLookout.esm:009B5B}.GetDead == 1 | issue 550 control: Plik is killed by the player
+wait 30
+check expect GetGlobalValue TES4Karma == 0 | issue 550 an evil victim pays nothing in Fallout 3
+report
+end

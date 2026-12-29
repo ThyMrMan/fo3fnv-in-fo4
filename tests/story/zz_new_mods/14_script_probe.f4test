@@ -1,6 +1,7 @@
 # Our own mod of only script files (tests/mods/F3NV Script Probe): each script extender command some issue fixed, used
-# once, prints `F3NVProbe <issue> <what> = <answer> want <answer>`. The place checks run when K is pressed, with the
-# crosshair on Trudy in her saloon.
+# once, prints `F3NVProbe <issue> <what> = <answer> want <answer>`. The place checks run when U is pressed, with the
+# crosshair on Trudy in her saloon, and the last ones when Y is, with a mine laid. The game uses
+# neither key: K, the first choice, opened the Pip-Boy too.
 case script_probe
 run coc FNV_GSProspectorSaloonInterior
 wait 5
@@ -21,8 +22,23 @@ check logged 5 F3NVProbe 649 name = 10mm Pistol want 10mm Pistol | issue 649 nam
 check logged 5 F3NVProbe 571 half of 5 = 2.50 want 2.50 | issue 571 half of 5
 check logged 5 F3NVProbe 647 word = probe want probe | issue 647 word
 check logged 5 F3NVProbe 660 kind = 40 want 40 | issue 660 kind
+check logged 5 F3NVProbe 632 image effect = 1.00 want 1.00 | issue 632 image effect
+check logged 5 F3NVProbe 626 animation = -1 want -1 | issue 626 animation
+check logged 5 F3NVProbe 576 time = 1.00 want 1.00 | issue 576 time
+check logged 5 F3NVProbe 576 clamp = 10.00 want 10.00 | issue 576 clamp
+check logged 5 F3NVProbe 576 value = 750 want 750 | issue 576 value
+check logged 5 F3NVProbe 576 pistol ranged = 1 want 1 | issue 576 pistol ranged
+check logged 5 F3NVProbe 576 knife ranged = 0 want 0 | issue 576 knife ranged
+check logged 5 F3NVProbe 576 in the list = 1 want 1 | issue 576 in the list
+check logged 5 F3NVProbe 576 out of the list = -1 want -1 | issue 576 out of the list
+check logged 5 F3NVProbe 675 times a test = 5 want 5 | issue 675 times a test
+check logged 5 F3NVProbe 675 minus a test = 1 want 1 | issue 675 minus a test
+check logged 5 F3NVProbe 675 whole = 7 want 7 | issue 675 whole
 check logged 5 F3NVProbe 674 slice = bcd want bcd | issue 674 slice
 check logged 5 F3NVProbe 752 element = two want two | issue 752 element
+check logged 5 F3NVProbe 626 declared in a test = 3 want 3 | issue 626 declared in a test
+check logged 5 F3NVProbe 675 emptied = 0 want 0 | issue 675 emptied
+check logged 5 F3NVProbe 626 Pip-Boy = 0 want 0 | issue 626 Pip-Boy
 check logged 5 F3NVProbe 542 before = 0 want 0 | issue 542 before
 check logged 5 F3NVProbe 542 after = 1 want 1 | issue 542 after
 check logged 5 F3NVProbe 712 off = 0 want 0 | issue 712 off
@@ -38,8 +54,11 @@ settle 5
 look {FalloutNV.esm:104C6D}
 wait 1
 shot probe_trudy
-check press k
-check logged 5 F3NVProbe 629 key = 37 want 37 | issue 629 key
+run player.additem {FalloutNV.esm:015163} 1
+run player.equipitem {FalloutNV.esm:015163}
+wait 2
+check press u
+check logged 5 F3NVProbe 629 key = 22 want 22 | issue 629 key
 check logged 5 F3NVProbe 633 crosshair is Trudy = 1 want 1 | issue 633 crosshair is Trudy
 check logged 5 F3NVProbe 533 no weapon in hand = 1 want 1 | issue 533 no weapon in hand
 check logged 5 F3NVProbe 533 base object type = 42 want 42 | issue 533 base object type
@@ -50,11 +69,12 @@ check logged 5 F3NVProbe 573 playing = 1 want 1 | issue 573 playing
 check logged 5 F3NVProbe 573 stopped = 0 want 0 | issue 573 stopped
 check logged 5 F3NVProbe 654 load doors = 1 want 1 | issue 654 load doors
 check logged 5 F3NVProbe 644 doors = 1 want 1 | issue 644 doors
+check logged 5 F3NVProbe 576 seen = 0 want 0 | issue 576 seen
+check logged 5 F3NVProbe 576 Buffout works = 1 want 1 | issue 576 Buffout works
+check logged 5 F3NVProbe 576 handed over = 1 want 1 | issue 576 handed over
+check logged 5 F3NVProbe 576 new name = Probe want Probe | issue 576 new name
 check logged 10 F3NVProbe 658 lockpick = 36 1 want 36 1 | issue 658 lockpick
-# A punch: the handler of a hit is given whoever was hit. K also opens the Pip-Boy on the player's numbers.
-close 10 PipboyMenu
-check closed 10 PipboyMenu | issue 717 control: the Pip-Boy is closed
-wait 2
+# A punch: the handler of a hit is given whoever was hit.
 run player.cf "Actor.DrawWeapon"
 wait 2
 look {FalloutNV.esm:104C6D}
@@ -62,6 +82,24 @@ down mouse_left
 wait 0.2
 up mouse_left
 check logged 10 F3NVProbe 717 hit is the player = 0 want 0 | issue 717 hit is the player
+# Her death, then a mine of the player's own: a projectile that stays where it is laid.
+run {FalloutNV.esm:104C6D}.kill
+check logged 10 F3NVProbe 576 died = 1 want 1 | issue 576 died
+run player.additem {FalloutNV.esm:00433C} 2
+run player.equipitem {FalloutNV.esm:00433C}
+wait 2
+run player.cf "Actor.DrawWeapon"
+wait 3
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 1 | issue 643 control: a mine is laid
+wait 2
+check press y
+check logged 5 F3NVProbe 643 laid by the player = 1 want 1 | issue 643 laid by the player
+check logged 5 F3NVProbe 643 mines = 1 want 1 | issue 643 mines
+# Out to Goodsprings by the game's own fast travel (GoodspringsMapMarker).
+run cgf "Game.FastTravel" {FalloutNV.esm:0CDF4F}
+ready 240
+check logged 30 F3NVProbe 653 landed at a place = 1 want 1 | issue 653 landed at a place
 check errors 5 "@plugin:F3NV Script Probe.esp" @extender | issue 621 no script errors
 report
 end

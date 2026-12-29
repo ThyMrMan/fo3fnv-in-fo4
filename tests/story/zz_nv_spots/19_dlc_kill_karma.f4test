@@ -1,0 +1,22 @@
+# Issue #550: killing a good person whose only crime-tracking faction is a DLC's own costs New Vegas's 50 karma, as one
+# of the game's does (fallout_crime_and_aggression.md, kill karma). Daniel (Honest Hearts, karma 500) belongs to
+# NVDLC02SorrowsFaction; before, that faction was not known and the killing was free.
+case nv_dlc_kill_karma
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run {HonestHearts.esm:0093C2}.enable
+run {HonestHearts.esm:0093C2}.moveto player 0 200 0
+wait 4
+check expect {HonestHearts.esm:0093C2}.GetDead == 0 | issue 550 control: Daniel is alive
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | issue 550 control: karma set to 0
+run {HonestHearts.esm:0093C2}.kill player
+check until 10 {HonestHearts.esm:0093C2}.GetDead == 1 | issue 550 control: Daniel is killed by the player
+check until 90 GetGlobalValue TES4Karma == -50 | issue 550 killing one of Honest Hearts' good people costs 50 karma
+report
+end

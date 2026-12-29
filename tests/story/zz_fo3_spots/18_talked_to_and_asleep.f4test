@@ -1,0 +1,66 @@
+# Issue #587: a script that asks about its own actor read 0. Dukov's (DukovScript) gives him the package that walks him
+# up to the player (05C6BD) while nobody has talked to him; it never saw that somebody had. The patient in Rivet City's
+# clinic (RCPatientScript) is made unconscious while asleep with the player near; it never saw him asleep.
+case fo3_dukov_talked_to
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 587 control: no level-up menu holds the scripts
+run coc FNV_DukovsPlace01
+wait 2
+check ready 240 | issue 587 control: Dukov's Place loads
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {Fallout3.esm:02AE1F} 0 -200 0
+wait 2
+unmet until 20 {Fallout3.esm:02AE1F}.GetIsCurrentPackage {Fallout3.esm:05C6BD} == 1 | diagnostic: Dukov's own package walks him to the player
+unmet menu 40 DialogueMenu | diagnostic: Dukov starts the talk himself
+check talk 40 {Fallout3.esm:02AE1F} Dukov | issue 587 control: Dukov talks
+wait 12
+bye 10
+check closed 40 DialogueMenu | issue 587 control: the talk is over
+wait 20
+check until 20 {Fallout3.esm:02AE1F}.GetIsCurrentPackage {Fallout3.esm:05C6BD} == 0 | issue 587 Dukov has let go of the package that finds the player
+check closed 5 DialogueMenu | issue 587 he does not start the talk again
+wait 20
+check expect {Fallout3.esm:02AE1F}.GetIsCurrentPackage {Fallout3.esm:05C6BD} == 0 | issue 587 nor is he given the package again
+end
+
+case fo3_clinic_patient_asleep
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
+wait 2
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
+check closed 30 CRUI_LevelUp | issue 587 control: no level-up menu holds the scripts
+run coc FNV_RCUpperDeckMid
+wait 2
+check ready 240 | issue 587 control: Rivet City's upper deck loads
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {Fallout3.esm:02A43B} 0 -100 0
+wait 2
+check until 20 {Fallout3.esm:02A43B}.HasLoaded3D == 1 | issue 587 control: the patient is there
+look {Fallout3.esm:02A43B}
+shot fo3_clinic_patient
+unmet until 60 {Fallout3.esm:02A43B}.GetSleeping >= 3 | diagnostic: the patient sleeps
+check until 90 {Fallout3.esm:02A43B}.GetUnconscious == 1 | issue 587 the sleeping patient is unconscious
+report
+end
