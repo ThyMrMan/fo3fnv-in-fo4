@@ -2918,7 +2918,12 @@ the first. `RemoveScriptPackage` takes it away.
   - It first asked `Is3DLoaded`. `OnUnload` also comes when an actor leaves the
     loaded area with its 3D still held (CK wiki), so Butch and Dogmeat, in
     the cell the player had just left, still counted as loaded and stayed.
-    Nothing asked again.
+    Nothing asked again. Asked for their cell, both were let go 13 s after the
+    player left (2026-12-29).
+  - Let go, a follower walks after the player off-screen, through the load
+    doors ([offscreen travel](../reference/fallout_offscreen_ai.md)); neither
+    game puts him beside the player. A `coc` to a far cell, or out of
+    QASmoke, which has no doors, therefore never shows him.
   - An actor the quest has no record of (a 129th at once) is not let go, nor
     is one given its package before this in an existing save.
 - <a id="script-package-conditions"></a>**A script's greeting starts
