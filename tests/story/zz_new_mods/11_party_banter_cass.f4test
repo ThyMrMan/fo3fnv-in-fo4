@@ -1,0 +1,33 @@
+# Party Banter 2 (issue 693): Cass buys a round at the 188 Trading Post. The mod's trigger at the bar has Michelle speak
+# first, Cass answers, and each line's end starts the next (SayTo); Michelle's second line takes 30 caps. Michelle's
+# reference was left out of the lines before, so the talk never went past the first.
+case new_party_banter_cass
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run set gamehour to 12
+check until 60 GetQuestRunning FNV_pb2Quest == 1 | Party Banter its quest runs
+run player.removeitem 0000000F 100000
+run player.additem 0000000F 500
+run cow FNV_WastelandNV 7 7
+wait 5
+ready 240
+settle 20
+check until 20 {FalloutNV.esm:0E6825}.HasLoaded3D == 1 | issue 693 control: Michelle stands at the 188
+run {FalloutNV.esm:135F19}.enable
+run {FalloutNV.esm:135F19}.moveto {FalloutNV.esm:0E6825} 0 -150 0
+wait 3
+run {FalloutNV.esm:135F19}.cf "Actor.SetRestrained" true
+check until 20 {FalloutNV.esm:135F19}.HasLoaded3D == 1 | issue 693 control: Cass stands beside her
+check expect player.GetItemCount 0000000F == 500 | issue 693 control: nothing has been paid yet
+run player.moveto {Party Banter 2.esm:01DEDE}
+settle 3
+check talking 40 {FalloutNV.esm:0E6825} {FalloutNV.esm:135F19} >= 1 | issue 693 the two are heard talking
+shot mod_party_banter_cass_188
+check until 30 player.GetItemCount 0000000F == 470 | issue 693 Michelle's second line takes 30 caps
+run sqv FNV_pb2Quest
+check errors 5 "@plugin:Party Banter 2.esm" @extender | Party Banter no Party Banter or extender script errors
+report
+end
