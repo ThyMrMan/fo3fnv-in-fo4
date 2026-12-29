@@ -131,9 +131,9 @@ def test_a_main_loop_callback_runs_on_its_reference(convert):
 
 
 def test_a_loop_that_asks_for_rain_gets_an_answer(convert):
-    """YUPDate's loop stops the rain quest while IsRaining is 0."""
+    """YUPDate's loop stops the rain quest while IsRaining is 0, as it is indoors."""
     out = '\n'.join(convert('if IsRaining == 0\nset iWet to 0\nelseif eval IsRaining\nset iWet to 1\nendif', 'int iWet'))
-    raining = 'Weather.GetCurrentWeather().GetClassification() == 2'
+    raining = 'Weather.GetCurrentWeather() && Weather.GetCurrentWeather().GetClassification() == 2'
     assert re.search(rf'If !\(*{re.escape(raining)}', out) and re.search(rf'ElseIf \(?{re.escape(raining)}', out)
 
 

@@ -64,6 +64,12 @@ wait 2
 run player.equipitem {FalloutNV.esm:015169}
 wait 2
 check until 150 {FalloutNV.esm:104C79}.GetUnconscious == 0 | issue 394 control: Chet is awake for the fire
+# The hits can have knocked him behind a wall: both go back to open floor.
+run coc QASmoke
+wait 5
+ready 240
+run {FalloutNV.esm:104C79}.moveto player 0 80 0
+wait 3
 run player.additem {FalloutNV.esm:029371} 200
 run player.additem {FalloutNV.esm:00432D} 1
 run player.equipitem {FalloutNV.esm:00432D}
