@@ -379,6 +379,30 @@ default.
   keeps what it had. `SaveCachedIniFile`, `ReloadIniCache` and
   `ClearFileCacheShowOff` have nothing to do.
 
+## <a id="editor-ids"></a>EditorIDToFormID
+
+JohnnyGuitar's `EditorIDToFormID "<name>"` finds a record by its EditorID,
+mostly one of a DLC or another mod that may not be there. Fallout 4 forgets
+nearly all EditorIDs once a plugin is loaded, so the converter looks the name up
+(`script_convert/named_records.py`) and writes
+`Game.GetFormFromFile(<object id>, "<plugin>")`. That gives nothing while the
+plugin is not installed, as in FNV, and needs no property.
+
+The masters' records come first, then those of the games' own plugins, then the
+imported mods', as far as they are exported. So a mod that asks for a Fallout 3
+record, which FNV has only with Tale of Two Wastelands, gets it when the
+converted Fallout 3 is loaded too. A name in none of them is `None`, with a
+note: convert the mod again after exporting the one that has it.
+
+The 80 trial mods have 364 such calls in 26 mods. Of the 352 names given as
+plain text (two can be on one line), 49 are FalloutNV.esm's, 86 its DLC's, 127
+Fallout 3's and 90 in no export here. A name worked out while the game runs
+stays a note, and reads as `None`.
+
+An argument that is itself a command (`ListAddForm MyList (EditorIDToFormID
+"X")`, `GetInCell (...)`, `SetStage (...) 5`) is converted and cast to the type
+its place needs. Its text used to become a property nothing filled.
+
 ## <a id="weapon-type"></a>GetWeaponType
 
 A Fallout 4 weapon has no field for FNV's 14 weapon types, but the build gives
