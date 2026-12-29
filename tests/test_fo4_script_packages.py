@@ -21,7 +21,8 @@ TRIGGER = ('scn GSRingoDialogueTriggerScript\\r\\nbegin OnTriggerEnter player\\r
            '\\tOtherRef.AddScriptPackage GSRingoSandboxPackage\\r\\nend')
 EXPORT = {
     'SCPT': ({'FormID': '0010ABAD', 'EditorID': 'GSRingoDialogueTriggerScript', 'SCTX': TRIGGER},),
-    'ACHR': ({'FormID': RINGO, 'EditorID': 'RingoRef'}, {'FormID': OTHER, 'EditorID': 'OtherRef'}),
+    'ACHR': ({'FormID': RINGO, 'EditorID': 'RingoRef', 'NAME': '00104C6E'},
+             {'FormID': OTHER, 'EditorID': 'OtherRef', 'NAME': '00104AA0'}),
     'PACK': ({'FormID': GREET, 'EditorID': 'GSRingoDialoguePackage', 'PKDT.Type': '15', 'PLDT.Type': '3'},
              {'FormID': SANDBOX, 'EditorID': 'GSRingoSandboxPackage', 'PKDT.Type': '12', 'PLDT.Type': '1'}),
 }
@@ -48,7 +49,7 @@ def _builder(monkeypatch, dlc: bool = False) -> SimpleNamespace:
 def test_held_actors_are_those_given_a_dialogue_package_waiting_at_their_editor_location(monkeypatch):
     """Ringo's live call holds him; a commented-out one or a sandbox package none."""
     builder = _builder(monkeypatch)
-    assert SP.held_actors(builder) == [REFS[0x104C7D]]
+    assert SP.held_actors(builder, SP.given_actors(builder)) == [REFS[0x104C7D]]
     assert builder.counts['held actor outside the build'] == 0
 
 
@@ -100,6 +101,35 @@ def test_the_quest_pairs_a_built_in_weapon_with_its_package(monkeypatch):
     SP.write_script_packages(builder)
     _, _, (_, _, values) = _quest(builder)
     assert values['GunPackages'] == ('objects', [FO4_GREET]) and values['Guns'] == ('objects', [0x0A00BEEF])
+
+
+def test_a_package_without_hold_flags_is_loose():
+    """Must Complete, Must Reach Location or Dialogue is not."""
+    flags = lambda n, kind='12': {'PKDT.Type': kind, 'PKDT.Flags': str(n)}
+    assert SP.loose(flags(0)) and SP.loose({'PKDT.Type': '6'})
+    assert not (SP.loose(flags(4)) or SP.loose(flags(2)) or SP.loose(flags(0, SP.DIALOGUE)))
+
+
+def test_an_actor_falls_back_when_its_own_list_surely_has_a_package(monkeypatch):
+    """The package itself in the list, or an always valid one; not a list with only tested ones, nor a master's list."""
+    tested, always = {'PKDT.Type': '12', 'ConditionCount': '1'}, {'PKDT.Type': '12'}
+    lists = {'00000A01': ['00000001'], '00000A02': ['00000003'], '00000A03': ['00000002']}
+    actors = tuple({'FormID': fid, 'AIPackageCount': '1', 'AIPackage[0]': own[0]} for fid, own in lists.items())
+    export = {'NPC_': actors, 'ACHR': ({'FormID': '00000B01', 'NAME': '00000A01'},)}
+    monkeypatch.setattr(SP, 'export_records', lambda _, sig: export.get(sig, ()))
+    packs = {'00000001': tested, '00000002': tested, '00000003': always}
+    builder = SimpleNamespace(export_dir='', packages=SimpleNamespace(packs=packs))
+    assert SP.falls_back(builder, {1: {0xB01, 0xA02}, 4: {0xA02}, 5: {0xA03}, 6: {0xA02, 0xA03}, 7: {0xFFF}}) == {1, 4}
+
+
+def test_the_quest_names_the_packages_that_let_an_unloaded_actor_go(monkeypatch):
+    """The sandbox is Loose, the greet package is not; OtherRef lists neither, so nothing falls back."""
+    builder = _builder(monkeypatch)
+    builder.packages.scripted_made = lambda: [('GSRingoDialoguePackage', FO4_GREET), ('GSRingoSandboxPackage', 0x0A00ABA9)]
+    SP.write_script_packages(builder)
+    _, _, (_, _, values) = _quest(builder)
+    assert values['Loose'] == ('objects', [0x0A00ABA9]) and values['Talks'] == ('objects', [FO4_GREET])
+    assert not values.get('FallBack', ('objects', []))[1]
 
 
 def test_package_aliases_put_the_quests_keyword_on_their_actors(monkeypatch):

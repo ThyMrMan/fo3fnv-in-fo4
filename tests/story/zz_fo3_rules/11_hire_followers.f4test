@@ -24,9 +24,10 @@ unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | issue 661 control: Trouble on the Homefront runs
 run setstage FNV_MS16 200
 check until 20 GetStageDone FNV_MS16 200 == 1 | issue 661 control: Trouble on the Homefront is over
-wait 3
-# The stage's script sends him to Belle Bonny's bar in Rivet City, seconds later when the scripts are busy, and
-# his package keeps him there: the player waits for him beside her.
+# The stage's script sends him to Belle Bonny's bar in Rivet City, seconds later when the scripts are busy, and gives
+# him a script package there. Its hold ends once he has been unloaded for 10 s, as in FO3 (issue 742), long before a
+# player walks there: the player waits, then joins him beside her.
+wait 25
 run player.moveto {Fallout3.esm:01E75B} 0 -100 0
 wait 5
 check ready 240 | issue 661 control: the bar loads
@@ -46,7 +47,7 @@ check until 20 GetQuestRunning FNV_FollowersHireButch == 0 | issue 661 Butch's h
 run coc FNV_Vault101dMS16
 wait 5
 check ready 240 | issue 661 control: another cell loads
-check until 60 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | issue 661 Butch follows the player to another cell
+check until 60 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | issue 742 Butch follows the player to another cell
 check errors 5 | issue 661 hiring Butch raises no script errors
 end
 

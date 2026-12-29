@@ -16,6 +16,7 @@ runs. A plugin whose master holds the quest writes its own (quest_id), whose
 Hub is the master's: every plugin's quest registers with the hub at game
 start, and Add, Remove and Talked look across them all, so a package from
 any loaded plugin runs and an actor keeps one script package across them.
+A package without FNV's hold flags (Loose) lets an unloaded actor go.
 
 See: docs/fork/fo4_pipeline.md#script-packages
 """
@@ -25,7 +26,10 @@ from pathlib import Path
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
+from fo4_import.spike.npcs import USE_PACKAGES, template_source
+from fo4_import.spike.packages import always_valid, listed
 from record_convert.packages.aliases import build_script_assigned_packages
+from script_convert.package_end_idles import MUST_COMPLETE, MUST_REACH
 from script_convert.target import SCRIPT_PACKAGES_SCRIPT
 
 #: The quest's EditorID (its FormID is hashed from it); its script and property are script_convert.target's.
@@ -53,36 +57,72 @@ def quest_id(builder) -> int:
     return hub if hub >> 24 == builder.writer.own_index else builder.writer.own_formid(SITE, PLUGIN_KEY)
 
 
-def held_actors(builder) -> list:
-    """FO4 references, sorted, of the built actors a script gives (AddScriptPackage, comments skipped) an FNV
-    Dialogue package waiting near their editor location: FNV has them stand there when the script runs. Those
-    outside the build are counted.
-    See: docs/fork/fo4_pipeline.md#greet-hold
-    """
+def given_actors(builder) -> dict:
+    """{FNV package: the actors, references or bases, the build's scripts give it} (AddScriptPackage, comments skipped)."""
     by_type = {sig: export_records(builder.export_dir, sig) for sig in SCRIPTED}
     names = {int(r['FormID'], 16): r['EditorID'] for sig in NAMED for r in export_records(builder.export_dir, sig)
              if r.get('EditorID')}
+    return build_script_assigned_packages(by_type, names)
+
+
+def loose(rec: dict) -> bool:
+    """Whether FNV drops script package `rec` once its actor unloads.
+    See: docs/fork/fo4_pipeline.md#script-package-unloaded
+    """
+    return rec.get('PKDT.Type') != DIALOGUE and not int(rec.get('PKDT.Flags', 0) or 0) & (MUST_COMPLETE | MUST_REACH)
+
+
+def falls_back(builder, given: dict) -> set:
+    """The packages of `given` (given_actors) whose every actor surely has another once let go: its own list
+    holds the package too, or an always valid one.
+    See: docs/fork/fo4_pipeline.md#script-package-unloaded
+    """
+    packs = {int(fid, 16): r for fid, r in builder.packages.packs.items()}
+    bases = {int(r['FormID'], 16): r for sig in ('NPC_', 'CREA') for r in export_records(builder.export_dir, sig)}
+    placed = {int(r['FormID'], 16): int(r['NAME'], 16) for sig in ('ACHR', 'ACRE')
+              for r in export_records(builder.export_dir, sig)}
+
+    def covered(actor: int, package: int) -> bool:
+        """Whether `actor`'s own list takes over from `package`."""
+        rec, left = template_source(bases, bases.get(placed.get(actor, actor), {}), USE_PACKAGES)
+        own = [] if left else [int(fnv, 16) for fnv in listed(rec)]
+        return package in own or any(always_valid(packs[fnv]) for fnv in own if fnv in packs)
+
+    return {package for package, actors in given.items() if all(covered(a, package) for a in actors)}
+
+
+def held_actors(builder, given: dict) -> list:
+    """FO4 references, sorted, of the built actors `given` (given_actors) an FNV Dialogue package waiting near
+    their editor location: FNV has them stand there when the script runs. Those outside the build are counted.
+    See: docs/fork/fo4_pipeline.md#greet-hold
+    """
     waits = {int(fid, 16) for fid, r in builder.packages.packs.items()
              if r.get('PKDT.Type') == DIALOGUE and r.get('PLDT.Type') == NEAR_EDITOR}
-    actors = {a for p, refs in build_script_assigned_packages(by_type, names).items() if p in waits for a in refs}
+    actors = {a for p, refs in given.items() if p in waits for a in refs}
     builder.counts['held actor outside the build'] += len(actors - builder.actor_refs.keys())
     return sorted({builder.actor_refs[a] for a in actors & builder.actor_refs.keys()})
 
 
 def write_script_packages(builder) -> int:
     """Write the build's script-package quest (quest_id) for the packages scripts named (Packages.scripted_made),
-    the FNV Dialogue ones among them (Talks), those firing a built-in weapon (GunPackages, Guns), and the held actors
-    (held_actors); a plugin's own one names the game's (Hub). How many packages."""
+    the FNV Dialogue ones among them (Talks), those that let an unloaded actor go (Loose, FallBack), those firing a
+    built-in weapon (GunPackages, Guns), and the held actors (held_actors); a plugin's own one names the game's
+    (Hub). How many packages."""
     made, quest, hub = builder.packages.scripted_made(), quest_id(builder), hub_id(builder)
     edid, links = (EDID, {}) if quest == hub else (f'{EDID}_{Path(builder.export_dir).stem}', {'Hub': hub})
-    packages, held = [fid for _, fid in made], held_actors(builder)
-    types = {r.get('EditorID'): r.get('PKDT.Type') for r in builder.packages.packs.values()}
-    talks = [fid for name, fid in made if types.get(name) == DIALOGUE]
-    own = KEYWORD if quest == hub else f'{KEYWORD}_{Path(builder.export_dir).stem}'
-    keyword = builder.writer.derive_formid(SITE, own)
-    builder.writer.add_record('KYWD', R.pack_kywd(keyword, own, 0))
+    given = given_actors(builder)
+    packages, held, covered = [fid for _, fid in made], held_actors(builder, given), falls_back(builder, given)
+    recs = {r.get('EditorID'): r for r in builder.packages.packs.values()}
+    own = [(fid, recs[name]) for name, fid in made if name in recs]
+    talks = [fid for fid, rec in own if rec.get('PKDT.Type') == DIALOGUE]
+    let_go = [(fid, int(rec['FormID'], 16) in covered) for fid, rec in own if loose(rec)]
+    name = KEYWORD if quest == hub else f'{KEYWORD}_{Path(builder.export_dir).stem}'
+    keyword = builder.writer.derive_formid(SITE, name)
+    builder.writer.add_record('KYWD', R.pack_kywd(keyword, name, 0))
     vmad = quest_fragments('', [], scripts=[(SCRIPT_PACKAGES_SCRIPT, {**links, 'InPackage': keyword},
                                              {'Packages': ('objects', packages), 'Talks': ('objects', talks),
+                                              'Loose': ('objects', [fid for fid, _ in let_go]),
+                                              'FallBack': ('objects', [fid for fid, covered in let_go if covered]),
                                               'GunPackages': ('objects', list(builder.packages.guns)),
                                               'Guns': ('objects', list(builder.packages.guns.values())),
                                               'Holds': ('int', len(held))})])

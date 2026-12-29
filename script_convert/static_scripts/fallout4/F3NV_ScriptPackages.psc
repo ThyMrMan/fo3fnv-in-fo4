@@ -4,6 +4,10 @@ ScriptName F3NV_ScriptPackages extends Quest Hidden
 Package[] Property Packages Auto Const
 Package[] Property Talks Auto Const
 {The packages among Packages that are FO3/FNV Dialogue packages, done once their actor has talked.}
+Package[] Property Loose Auto Const
+{The packages among Packages FO3/FNV drop once their actor is unloaded (no Must Complete or Must Reach Location, not Dialogue): see LetGo.}
+Package[] Property FallBack Auto Const
+{The packages among Loose whose actors' own lists surely have another one.}
 Package[] Property GunPackages Auto Const
 {The Use Weapon packages among Packages whose weapon is a creature's built-in one, which its Fallout 4 stand-in does not carry (Arm).}
 Weapon[] Property Guns Auto Const
@@ -97,6 +101,7 @@ Function Add(Actor akActor, Package akPackage)
     If target
       target.AddRef(akActor)
       owner.Hold(akActor, i)
+      owner.Watch(akActor, i)
     EndIf
   EndIf
   akActor.EvaluatePackage()
@@ -220,6 +225,46 @@ Function Hold(Actor akActor, Int aiAlias)
   If Held.Length < 128
     Held.Add(akActor)
     HeldAlias.Add(aiAlias)
+  EndIf
+EndFunction
+
+Function Watch(Actor akActor, Int aiAlias)
+  {`akActor` was given Packages[aiAlias]: when that is a Loose one, LetGo looks at the actor soon, and each time it unloads.}
+  If Loose && Loose.Find(Packages[aiAlias]) >= 0
+    RegisterForRemoteEvent(akActor, "OnUnload")
+    Var[] args = new Var[1]
+    args[0] = akActor
+    CallFunctionNoWait("LetGo", args)
+  EndIf
+EndFunction
+
+Event ObjectReference.OnUnload(ObjectReference akSender)
+  LetGo(akSender as Actor)
+EndEvent
+
+Function LetGo(Actor akActor)
+  {FO3/FNV hold an actor to a Loose script package only while it is loaded; unloaded, its own list takes over as soon as one there is valid. So `akActor`, unloaded for 10 s (a door takes a follower a moment), leaves its alias when its list surely has one (FallBack) or it is the player's teammate, which its follower package waits for. See docs/fork/fo4_pipeline.md#script-package-unloaded}
+  Utility.Wait(10.0)
+  If akActor.Is3DLoaded()
+    Return
+  EndIf
+  Int at = -1
+  If Held
+    at = Held.Find(akActor)
+  EndIf
+  Package given = None
+  If at >= 0
+    given = Packages[HeldAlias[at]]
+  EndIf
+  If !given || Loose.Find(given) < 0
+    UnregisterForRemoteEvent(akActor, "OnUnload")
+  ElseIf FallBack && FallBack.Find(given) >= 0 || akActor.IsPlayerTeammate()
+    UnregisterForRemoteEvent(akActor, "OnUnload")
+    If TES4Polyfill.Tracing()
+      TES4Polyfill.TraceWrite("scriptpackage", TES4Polyfill.TraceName(akActor) + "|" + given + "|unloaded, let go")
+    EndIf
+    ReleaseHeld(akActor)
+    akActor.EvaluatePackage()
   EndIf
 EndFunction
 
