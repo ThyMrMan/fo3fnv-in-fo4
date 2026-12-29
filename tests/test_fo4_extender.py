@@ -392,14 +392,17 @@ def test_slice4_bugfixes_none_base_object_form_downcast_and_quest_stop(monkeypat
         '    rObj.Enable\n'
         '  endif\n'
         '  SetEventHandler "NewGame" (begin Function {}\n    set n to 1\n  end)\n'
+        '  SetEventHandler "NewGame" (begin Function {}\n    set n to 2\n  end)\n'
         'end\n'
     )
     got = [ln.strip() for ln in ScriptConverter(xref).convert_standalone('PreLoad', src, 'Quest', 'PreLoad').splitlines()]
     assert not any('None.GetBaseObject()' in ln for ln in got)
     for want in (
         '; MyQuest.Stop()  ;FO4: kept running for registered remote events',
-        'If F3NV_Extender.NewGame("PreLoad")',
+        'If F3NV_Extender.NewGame("PreLoad:TES4Lambda1")',
         'TES4Lambda1()',
+        'If F3NV_Extender.NewGame("PreLoad:TES4Lambda2")',
+        'TES4Lambda2()',
     ):
         assert want in got
 

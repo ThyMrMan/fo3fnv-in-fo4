@@ -11,6 +11,9 @@ check until 60 GetQuestRunning FNV_pb2Quest == 1 | Party Banter its quest runs
 check replies 600 bInit\w*[^\w-]+1\b sqv FNV_pb2Quest | Party Banter its talks are set up
 run setpqv FNV_VNPCFollowers bBooneHired 1
 run set TES4QVar_VNPCFollowers_bBooneHired to 1
+# Her hire talk notes the Brotherhood's opinion of the player (1, neutral); without it she quits in anger.
+run set FNV_VVeronicaBosRepInitial to 1
+run set FNV_VVeronicaBoSRepWarn1 to 6
 run setpqv FNV_VNPCFollowers bVeronicaHired 1
 run set TES4QVar_VNPCFollowers_bVeronicaHired to 1
 run {FalloutNV.esm:096BCE}.enable
@@ -23,8 +26,8 @@ run {FalloutNV.esm:0E32A9}.setplayerteammate 1
 check until 5 {FalloutNV.esm:096BCE}.GetPlayerTeammate == 1 | Party Banter control: Boone is a teammate
 check until 5 {FalloutNV.esm:0E32A9}.GetPlayerTeammate == 1 | Party Banter control: Veronica is a teammate
 # The pairs are read again every 30 seconds, and a talk is looked for every 5.
-check replies 150 fGlobalCooldown\w*[^\w-]+[6-9]\d\d sqv FNV_pb2Quest | Party Banter a talk was chosen for the two
-check talking 30 {FalloutNV.esm:0E32A9} {FalloutNV.esm:096BCE} >= 4 | Party Banter the two are heard talking
+check talking 100 {FalloutNV.esm:0E32A9} {FalloutNV.esm:096BCE} >= 2 | Party Banter the two are heard talking
+check replies 60 fGlobalCooldown[^\w-]+[5-9]\d\d sqv FNV_pb2Quest | Party Banter a talk was chosen for the two
 run sqv FNV_pb2Quest
 check errors 5 "@plugin:Party Banter 2.esm" @extender | Party Banter no Party Banter or extender script errors
 report

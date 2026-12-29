@@ -711,6 +711,17 @@ A function that sets no result stops nothing in xNVSE, though its result reads a
 So the result of a function some script registers for this event starts as 1. A
 lambda as the handler stays a note; no plugin on hand has one. Not yet played.
 
+### <a id="new-game-handlers"></a>New game handlers
+
+`SetEventHandler "NewGame" <function>` runs the function when a game starts, not
+when a save loads. The script asks `F3NV_Extender.NewGame("<script>:<function>")`,
+which answers true once for each function in a game no save was loaded into. Until
+[#711](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/711)'s first test the
+name was the script's alone, so only the first of several functions ran: Freepost
+sets two, and its drop boxes hang on the second. F4SE's new game message comes
+from the main menu's New alone (`0x106FA20`), so a game a `coc` starts, every
+laptop test, had none; it now counts as new.
+
 ### <a id="message-box-buttons"></a>Message boxes with a function
 
 JIP LN's `MessageBoxExAlt <function> "^title^text|button|button"` shows a box whose
