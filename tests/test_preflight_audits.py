@@ -317,15 +317,26 @@ def test_a_greeting_reply_behind_a_hello_is_never_shown(tmp_path):
 
 
 def test_a_conversation_topic_plays_only_from_hello_a_script_or_a_link_and_never_past_goodbye():
-    """HELLO's Choice is reachable; an unnamed Conversation topic is not; a Goodbye line offers no Choice and lets
-    no LinkFrom in; a package topic is a root."""
+    """HELLO's Choice is reachable; an unnamed Conversation topic is not, nor one whose line only names HELLO in Link
+    From; a Goodbye line offers no Choice; a package topic is a root."""
     game = SourceGame.__new__(SourceGame)
     game.dials = {0x10: ('HELLO', 1, 0), 0x11: ('Reply', 1, 0), 0x12: ('Unused', 1, 0), 0x13: ('Speech4', 1, 0),
                   0x14: ('Speech5', 1, 0), 0x15: ('Speech6', 1, 0), 0x16: ('Packaged', 1, 0)}
+    game.quest_conditions = {}
     game.infos = {1: SourceInfo(1, 0x10, 0, [], [0x11], []), 2: SourceInfo(2, 0x13, 0, [], [0x14], [], 0x01),
-                  3: SourceInfo(3, 0x15, 0, [], [], [0x13])}
+                  3: SourceInfo(3, 0x15, 0, [], [], [0x10])}
     game.present, game.external_topics, game.said_topics = set(), {0x13, 0x16}, set()
     assert game.reachable_topics() == {0x10, 0x11, 0x13, 0x16}
+
+
+def test_a_line_its_quest_keeps_from_its_only_speaker_is_never_said():
+    """Cerberus's Underworld chats: the line needs Cerberus, its quest's conditions rule Cerberus out."""
+    game = SourceGame.__new__(SourceGame)
+    game.present, game.quest_conditions = {7, 8}, {0xA: (bytes.fromhex(
+        '00000000' '00000000' '48000000' '07000000' '00000000' '00000000' '00000000'),)}
+    assert not game.says(SourceInfo(1, 0x10, 0xA, [ctda(72, 7)], [], []))
+    assert game.says(SourceInfo(2, 0x10, 0xA, [ctda(72, 8)], [], [])) and game.says(
+        SourceInfo(3, 0x10, 0xB, [ctda(72, 7)], [], []))
 
 
 def test_a_speech_challenge_outcome_follows_only_a_challenged_topic():
@@ -336,6 +347,7 @@ def test_a_speech_challenge_outcome_follows_only_a_challenged_topic():
                   0x32: ('SpeechChallengeFailure', 0, 0), 0x33: ('SpeechChallengeSuccess', 0, 0)}
     game.infos = {1: SourceInfo(1, 0x30, 0, [], [], []), 2: SourceInfo(2, 0x31, 0, [], [], [], challenge=4),
                   3: SourceInfo(3, 0x32, 0, [], [], [0x30]), 4: SourceInfo(4, 0x33, 0, [], [], [0x31])}
+    game.quest_conditions = {}
     game.present, game.external_topics, game.said_topics = set(), set(), set()
     assert game.reachable_topics() == {0x30, 0x31, 0x33}
 
@@ -364,6 +376,7 @@ def test_a_topic_only_say_plays_opens_nothing_and_an_unused_packages_topic_is_no
                      '0000A003': {'EditorID': 'ScriptedPack'}}
     game.package_topics = {'0000A001': {0x22}, '0000A002': {0x23}, '0000A003': {0x24, 0}}
     game.package_texts, game.present, game.external_topics = {}, set(), set()
+    game.quest_conditions = {}
     game._use_packages({'0000A002'})
     game._topics_named_by_scripts()
     assert game.said_topics == {0x20} and game.external_topics == {0x23, 0x24}

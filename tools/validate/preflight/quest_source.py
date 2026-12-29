@@ -299,14 +299,6 @@ def never_passes(conditions: list) -> bool:
     return False
 
 
-def _linked(info: SourceInfo, opened: set, links: dict) -> bool:
-    """Whether an `opened` topic links to `info` (a challenge outcome: from `links`).
-    See: docs/commentary/tools_preflight.md#dialogue-loss
-    """
-    sources = links.get(info.dial)
-    return any(t in opened and (sources is None or t in sources) for t in info.link_from)
-
-
 def variable_tests(group: list, quest_fids: dict, variables: dict) -> tuple:
     """((quest lower, variable lower), [(CTDA op number, value)]) of a condition_groups() group that tests one quest
     variable and nothing else, else (None, []); names as in line_needs()."""
@@ -575,9 +567,9 @@ class SourceGame:
         A topic starts reachable as a bark (not Topic, Conversation or Radio),
         RadioHello, top-level, GREETING, HELLO or GOODBYE, or named by AddTopic,
         a used package, a patrol marker or a script. A speakable line in a
-        reachable topic adds its follow-ups' (TCFU) and choices' topics, and
-        links from its topic; no choice of a Goodbye line or a Say-only topic,
-        nor a challenge outcome unchallenged.
+        reachable topic adds its follow-ups' (TCFU) and choices' topics; no choice
+        of a Goodbye line or a Say-only topic. A challenge outcome needs a line
+        linking from an open challenged topic.
         See: docs/commentary/tools_preflight.md#dialogue-loss
         """
         live = {fid for fid, (edid, dtype, flags) in self.dials.items()
@@ -585,20 +577,28 @@ class SourceGame:
                 or edid.upper() in ('GREETING', RADIO_HELLO) or edid.upper() in ENGINE_CONVERSATIONS}
         live |= self.external_topics
         challenged = {info.dial for info in self.infos.values() if info.challenge}
-        links = {fid: challenged for fid, (edid, _t, _f) in self.dials.items() if edid.upper() in CHALLENGE_OUTCOMES}
+        outcomes = {fid for fid, (edid, _t, _f) in self.dials.items() if edid.upper() in CHALLENGE_OUTCOMES}
+        said = [info for info in self.infos.values() if self.says(info)]
         opened, changed = set(), True
         while changed:
             before = len(live) + len(opened)
-            for info in self.infos.values():
-                if info.dial in live and speakable(info.conditions, self.present):
+            for info in said:
+                if info.dial in live:
                     live.update(self.infos[f].dial for f in info.follow_ups if f in self.infos)
-                if info.dial in live and speakable(info.conditions, self.present) and not info.flags & INFO_GOODBYE:
-                    live.update(info.choices)
-                    opened.add(info.dial)
-                if info.dial not in live and _linked(info, opened, links):
+                    if not info.flags & INFO_GOODBYE:
+                        live.update(info.choices)
+                        opened.add(info.dial)
+                elif info.dial in outcomes and not opened.isdisjoint(challenged.intersection(info.link_from)):
                     live.add(info.dial)
             changed = len(live) + len(opened) != before
         return live | self.said_topics
+
+    def says(self, info: SourceInfo) -> bool:
+        """Whether a placed actor can pass `info`'s conditions and its quest's together.
+        See: docs/commentary/tools_preflight.md#dialogue-loss
+        """
+        quest = [decode_condition(d) for d in self.quest_conditions.get(info.quest, ())]
+        return speakable(quest + info.conditions, self.present)
 
     def radio_lines(self) -> set:
         """FormIDs of the Radio lines a station plays: its quest's RadioHello lines, then the lines of each topic a
@@ -621,4 +621,3 @@ class SourceGame:
                 reached |= nxt
                 queue += nxt
         return played
-
