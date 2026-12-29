@@ -1,6 +1,7 @@
 # Party Banter 2 (issue 693): Cass buys a round at the 188 Trading Post. The mod's trigger at the bar has Michelle speak
 # first, Cass answers, and each line's end starts the next (SayTo); Michelle's second line takes 30 caps. Michelle's
-# reference was left out of the lines before, so the talk never went past the first.
+# reference was left out of the lines before, so the talk never went past the first. Each line is Say Once a Day, so
+# the talk moves on; before (issue 499) it went back and forth between its first two lines.
 case new_party_banter_cass
 load f3nvtest_vcg02_trudy_male
 settle 15

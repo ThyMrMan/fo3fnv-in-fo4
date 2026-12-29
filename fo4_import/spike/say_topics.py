@@ -64,8 +64,8 @@ ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_
 UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: FNV INFO key of the line before it in its topic: a DLC inserting lines rewrites it on the master's.
 ORDER = 'PNAM.PrevInfo'
-#: FNV INFO DATA flag Say Once.
-SAY_ONCE = 0x04
+#: FNV INFO DATA flag Say Once, and its second flags' Say Once a Day.
+SAY_ONCE, SAY_DAILY = 0x04, 0x01
 #: The script a line whose speaker idle loops forever carries: the loop stops when the speaker's package changes.
 LOOP_SCRIPT = 'F3NV_LoopIdle'
 #: The script a line carries whose speaker idle replaces a held one (Idles.switch), its idle and bridge properties.
@@ -252,7 +252,8 @@ class SayTopics:
         INFO, FO4 actor value, number needed)] are the menus' links file rows (fo4_import.dialogue_menu)."""
         self.builder, self.voiced, self.once = builder, [], SayOnce(builder.writer, builder.built)
         self.silent, self.outside, self.links, self.checks, self.left = [], [], [], [], set()
-        self.dials = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}
+        self.dials, self.devices = ({r['FormID']: r for r in export_records(export_dir, 'DIAL')},
+                                    {int(r['FormID'], 16) for r in export_records(export_dir, 'TACT')})
         self.export_dir, self.theirs = export_dir, {}
         self.quest_conditions = quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
         self.infos, own, by_id, self.by_topic = {}, dlc_lines(export_dir), {}, {}
@@ -352,7 +353,7 @@ class SayTopics:
             linked = None if dial in self.engine else self.say_target
             lead = UNSNEAKED if dial.upper() == HELLO else b''
             infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=f'{quest["FormID"]} topic {dial}',
-                                           linked=linked, lead=lead) for rec in lines) if i]
+                                           flags=self.daily(rec), linked=linked, lead=lead) for rec in lines) if i]
             kind = self.engine.get(dial, R.TOPIC_CUSTOM)
             record = R.pack_dial(fid, f'FNV_{self.dials[dial]["EditorID"]}', quest_fid, kind, len(infos),
                                  0 if dial in self.engine else branch)
@@ -368,11 +369,20 @@ class SayTopics:
         branches, topics = [], []
         for key, edid, lines in self.copied:
             fid, branch = (self.builder.new_id(f'{sig} {key}') for sig in ('DIAL', 'DLBR'))
-            infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=key, linked=self.say_target)
-                                 for rec in lines) if i]
+            infos = [i for i in (self.info(rec, form_map, flags=self.daily(rec), owner=quest_fid, place=key,
+                                           linked=self.say_target) for rec in lines) if i]
             topics.append(pack_topic(R.pack_dial(fid, edid, quest_fid, R.TOPIC_CUSTOM, len(infos), branch), fid, infos))
             branches.append(R.pack_dlbr(branch, f'{edid}Branch', quest_fid, fid))
         return branches, topics
+
+    def daily(self, rec: dict) -> int:
+        """FNV line `rec`'s Reset Hours (records.INFO_HALF_DAY) when it is Say Once a Day, else 0; a line a device
+        says (GetIsID of a TACT) gets none, as FNV remembers said lines only on people.
+        See: docs/fork/fo4_pipeline.md#say-once-a-day
+        """
+        if not int(rec.get('DATA.Flags2', 0) or 0) & SAY_DAILY:
+            return 0
+        return 0 if any(c['func'] == 'GetIsID' and c['p1'] in self.devices for c in parsed(rec)) else R.INFO_HALF_DAY
 
     def _quest_lines(self, quest: dict) -> list:
         """`quest`'s own lines, then the copies its said topics borrow (borrowed_lines)."""

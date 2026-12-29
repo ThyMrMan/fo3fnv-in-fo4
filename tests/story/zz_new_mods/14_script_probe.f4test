@@ -52,8 +52,9 @@ check logged 5 F3NVProbe 654 load doors = 1 want 1 | issue 654 load doors
 check logged 5 F3NVProbe 644 doors = 1 want 1 | issue 644 doors
 check logged 10 F3NVProbe 658 lockpick = 36 1 want 36 1 | issue 658 lockpick
 # A punch: the handler of a hit is given whoever was hit. K also opens the Pip-Boy on the player's numbers.
-press tab
-wait 3
+close 10 PipboyMenu
+check closed 10 PipboyMenu | issue 717 control: the Pip-Boy is closed
+wait 2
 run player.cf "Actor.DrawWeapon"
 wait 2
 look {FalloutNV.esm:104C6D}

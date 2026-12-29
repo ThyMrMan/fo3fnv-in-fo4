@@ -41,6 +41,8 @@ IS_A_RADIO = 0x10
 RUN_SUBJECT, RUN_TARGET, RUN_REFERENCE = 0, 1, 2
 #: INFO ENAM flag bits (wbDefinitionsFO4.pas INFO 'Response flags'). Random is never written: see dialogue.random_chain.
 INFO_START_ON_END, INFO_SAY_ONCE, INFO_END_SCENE = 0x0001, 0x0004, 0x0040
+#: INFO ENAM Reset Hours, the upper half (0xFFFF a day): the speaker says the line again only 12 hours later.
+INFO_HALF_DAY = 0x7FFF0000
 #: DIAL DATA + SNAM. Scene topics: DialogueDiamondCity 001994FB; greetings: 000A7D2D.
 TOPIC_SCENE = (bytes([0, 2, 0x10, 0]), b'SCEN')
 TOPIC_GREETING = (bytes([0, 7, 0x74, 0]), b'GREE')
@@ -162,14 +164,14 @@ def pack_info(fid: int, flags: int = 0, lines: tuple = (), conditions: bytes = b
               vmad: bytes = b'', idles: tuple = (), speaker: int = 0) -> bytes:
     """An INFO in vanilla's field order (DialogueDiamondCity 00199516).
 
-    lines: response texts (none: padding), shown(), as plain text as the prompt;
+    lines: response texts (none: padding), shown() as the prompt is;
     stages are the quest stages set on begin and on end (TIQS); scene/phase start a scene,
     at phase_index (INTV, which the engine reads, not the NAM0 name);
     forced_alias (ALFA) puts the speaker into that alias; vmad is its fragments;
     idles: per response (speaker, listener) idle (SNAM, LNAM); speaker (ANAM)
     is the NPC whose voice speaks it (001C01F8).
     """
-    subs = (pack_subrecord('VMAD', vmad) if vmad else b'') + pack_subrecord('ENAM', struct.pack('<HH', flags, 0))
+    subs = (pack_subrecord('VMAD', vmad) if vmad else b'') + pack_subrecord('ENAM', struct.pack('<I', flags))
     for number, text in enumerate(lines, 1):
         subs += pack_subrecord('TRDA', struct.pack('<iBIBHii', -1, number, 0, 1, 0, -1, -1))
         subs += _zstr('NAM1', shown(text)) + _zstr('NAM2', notes) + _zstr('NAM3', '') + _zstr('NAM4', '')
