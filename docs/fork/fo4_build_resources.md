@@ -616,7 +616,7 @@ for every mesh, which the cold model does not cover.
 
 **Code:** `fo4_import/base/ba2_pack.py` (`prune_staging`),
 `fo4_import/pipeline/work_cache.py` (`store_latest`), called from
-`spike/build_finish.py`, `spike/facegen_own.py`, `spike/facegen_skin_cache.py`.
+`spike/build_finish.py`, `spike/whole_faces.py`, `spike/facegen_own.py`, `spike/facegen_skin_cache.py`.
 
 **Where it went on the build machine (2026-11-24, before cleanup).**
 `output/fo4_cache` held 482 GB in 8.1 million files, `temp/` 145 GB:
@@ -651,7 +651,8 @@ for every mesh, which the cold model does not cover.
   its staging). A folder from before the record goes by its age. The cost of a
   wrong delete is one rebuild that stages everything again.
 - `work_cache.store_latest` keeps each NPC's two newest face entries
-  (`own_face`: plugin, FormID, kinds; `face_skin`: plugin, FormID) and deletes
+  (`own_face`: plugin, FormID, kinds; `face_skin`: plugin, FormID; `whole_face`:
+  the plugin whose record it is, plugin, FormID) and deletes
   older ones when a new one is stored. Two, not one: builds alternating between
   two code versions (a test worktree sharing this cache) both hit, as
   `tests/test_fo4_facegen_own.py` requires.
@@ -674,7 +675,8 @@ The work cache's largest sites after a fresh New Vegas build: `own_face`
 4.3 GB, `face_skin` 3.6 GB, `voice_file` 1.9 GB, `land textures` and
 `spec_map` 0.7 GB each, `mesh_files` 0.6 GB, `gun_clip_files` 0.6 GB. A
 rebuild after a change to NPC records stores a second face per NPC (the two
-kept by `store_latest`), so the face sites can grow to about 16 GB; the README
+kept by `store_latest`), so the face sites can grow to about 16 GB, and to about
+24 GB with `whole_face` (2026-12-29, about 4 GB a set); the README
 asks for about 70 GB per game to cover that.
 
 ## <a id="gun-clip-memory"></a>Gun clip workers

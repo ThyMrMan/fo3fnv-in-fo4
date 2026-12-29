@@ -11,7 +11,7 @@ import pytest
 from fo4_import.face import chargen
 from fo4_import.face import facegeom as FG
 from fo4_import.face import wrap as W
-from fo4_import.spike import facegen
+from fo4_import.spike import whole_faces
 from fo4_import.spike.facegen_skin import Face
 
 
@@ -107,11 +107,11 @@ def test_lids_keep_off_the_eyeballs():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize('names, who', [((), [False, False]), (('benny',), [True, False]),
-                                        ((facegen.EVERYONE,), [True, True])])
+                                        ((whole_faces.EVERYONE,), [True, True])])
 def test_only_the_named_are_reshaped(names, who):
     """--reshape matches names in any case, 'all' takes everyone."""
     faces = [Face(1, 'Benny', False, False), Face(2, 'Veronica', True, False)]
-    assert [f.reshaped for f in facegen.reshaped(faces, frozenset(names))] == who
+    assert [f.reshaped for f in whole_faces.reshaped(faces, frozenset(names))] == who
 
 
 def test_a_part_names_its_expressions_and_its_chargen_file():

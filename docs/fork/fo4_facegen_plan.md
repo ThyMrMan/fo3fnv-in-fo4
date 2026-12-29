@@ -157,7 +157,7 @@ OldAged, so both get the old set; FaceGen's own age control would, but the
 converter does not read FaceGen's control file yet.
 
 The skin stage took any `FTST` as an own face set; it now takes only one in
-the plugin's own load slot (`facegen_skin.fitted_faces`), so an old NPC keeps
+the plugin's own load slot (`facegen_skin.fitted_npcs`), so an old NPC keeps
 the base NPC's T1 skin.
 
 ## <a id="texel-projection"></a>Blocky old faces: texels took a sample point's UV (2026-11-16, not yet played)
@@ -1870,10 +1870,9 @@ MSDV, and the face textures read neither: `face_tint` imports only
 `facegeom`, and no texture code names FMRS, MSDV, MSDK or FMRI. Sliders
 reach the FaceGeom NIF only, through `face_bones`.
 
-Now `heads()` for the refitted forms passes `textures=False` down through
-`own_export`, `export_own`, `own_face` and `write_face`, so
-`face_files` draws the NIF alone and the first pass's textures stay on
-disk for the skin step. The work cache keys on `textures` too, so a
+Now the second head asks for no texture kinds (`whole_faces.made`), so
+`face_files` draws the NIF alone and the first head's textures stay on
+disk for the skin step. The work cache keys on the kinds too, so a
 mesh-only entry never stands in for a full one.
 
 Proof on a scratch copy of the built plugin: 12 exported NPCs drawn, then
@@ -2085,11 +2084,12 @@ per face, inside the faces pool.
 The 2026-11-14 chain's faces stage took 2,157 s, and its log said only
 what each step did, not how long. `facegen.steps` now charges each step
 to a `stage_timer` stage, and the stage ends with the build's usual
-`stage <name>: <s>s` lines and peak memory: `faces restore`, `faces heads`,
-`faces fitted list`, `faces refit`, `faces heads refitted`, `faces skin`,
-`faces pack` (inside it `faces pack textures`, `faces pack main`,
-`faces drop loose`). `F3NV_PROFILE_STAGES` profiles any of them, as in a
-build.
+`stage <name>: <s>s` lines and peak memory: `faces restore`, `faces draw`
+(until 2026-12-29 `faces heads`, `faces fitted list`, `faces refit`,
+`faces heads refitted`, `faces skin` and `faces override heads`,
+[one pool](#one-pool)), `faces overrides`, `faces pack` (inside it
+`faces pack textures`, `faces pack main`, `faces drop loose`).
+`F3NV_PROFILE_STAGES` profiles any of them, as in a build.
 
 That run's heads wrote all 2,382 faces with none from the work cache
 ([own-cache](#own-cache)). The cache holds a full set from every build
@@ -2097,23 +2097,22 @@ since 2026-11-12 (51,630 entries), and every entry since 2026-11-13 13h is
 still current by its code record. So the misses come from the key or the
 read check: each NPC's whole `NPC_` record, and every record a face read,
 as the base build wrote them. Not yet confirmed which, so the heads step
-now says why each face missed (`facegen_own.miss_reason`), one line per
-cause under its `own FaceGen written` line: `no entry` (its key: the NPC
+now says why each face missed (`face_steps.miss_reason`), one line per
+cause under the plugin's faces line: `no entry` (its key: the NPC
 record, masters or, for a skin, the head files), `code changed` with the
 function, `read <SIG> record changed` (the first record it read that differs)
-or `read file changed` with the file. The skin step says the same under its
-`faces skinned` line since [2026-12-23](#skin-misses).
+or `read file changed` with the file.
 
 Why the stage cannot simply be skipped when no face input changed: a base
 rebuild writes the plugin without the refit's slider patches and the
-skin's tone patches (`facegen_skin.refine` and `skin` patch the plugin),
+skin's tone patches (`whole_faces.run` patches the plugin),
 and its archives without the FaceGen
 ([faces-stamp](#faces-stamp)). Every rebuild must apply those again and
 pack the faces again, so the gain has to come from each step reusing its
 own work.
 
-Planned once the step times and miss reasons are in. Item 2's skin half is
-built ([skin cache](#skin-cache)); items 1 and 3 are not:
+Planned once the step times and miss reasons are in. Items 2 and 3 are
+built ([skin cache](#skin-cache), [one pool](#one-pool)); item 1 is not:
 
 1. **FaceGen in its own plugin's archives.** An empty `F3NV - Faces.esl`
    with its own `- Main.ba2` and `- Textures.ba2`: the game finds a face
@@ -2126,6 +2125,51 @@ built ([skin cache](#skin-cache)); items 1 and 3 are not:
    plugin would copy whole `NPC_` records, go stale on every other NPC
    change, and lose to a mod's later override.
 3. **The heads' cache key**, fixed by what the miss reasons show.
+
+#### <a id="one-pool"></a>One pool, each face finished in one go (2026-12-29, issue 747)
+
+A rebuild that changed no face still spent minutes on them: 147 s for the
+Unofficial Fallout 3 Patch, 194 s for New Vegas. Every head and skin came from
+the work cache. The time went elsewhere:
+
+- **Four worker pools per plugin** (heads, refit, heads again, skin), and four
+  more for each master whose faces it overrides: the patch has six masters, so
+  `faces override heads` alone took 110 s. Each pool's workers read the
+  profile's records and archive lists again, about 3 s.
+- **The refit was not kept** (New Vegas 45 s, Fallout 3 20 s).
+- **A face was keyed by its whole `NPC_` record,** so a changed script, package
+  or faction drew it again.
+
+Now one pool per plugin takes each face, its own NPCs' and the overridden ones,
+from its record to its finished files (`spike/whole_faces.py`): the head, the
+refit, the second head on the refitted record held in memory, and the skin. The
+plugin is patched once, at the end, with every slider and tone.
+
+The finished face is one work-cache entry (site `whole_face`): its files, its
+sliders and its skin tone. The key leaves out the record fields no face is drawn
+from (`NOT_FACE`). The entry lists everything its steps read, and the code they
+ran, like the [head's](#own-cache) and [skin's](#skin-cache) entries. Those two stay below
+it: they serve a face whose own entry is stale, so the first build with this code
+fills the new entries from them and draws nothing.
+
+A head that fails is listed and its face left out, as before. A refit or skin
+that fails stops the stage.
+
+**Proof,** old and new code each on its own scratch copy of the built mod: the
+plugin and both archives are byte-identical.
+
+| Plugin | Faces | Before | First run | All kept |
+|---|---|---|---|---|
+| Unofficial Fallout 3 Patch | 227 of its own, 306 overridden | 178.5 s | 36.7 s | 30.0 s |
+| Old World Blues | 69 | 31.2 s | 15.7 s | |
+| New Vegas | 2,440 | 129.6 s | 127.8 s | |
+
+The New Vegas copy was drawn from a warm cache with nothing to override: its drawing fell from 83 s to
+60.6 s, and packing the textures (61 s) hid it. The real round before took 152 s to draw them.
+
+What is left is mostly packing the archives, the workers' start and checking the
+code each entry ran (3 s in each worker). The entries take about 2 MB a face,
+so about 4 GB for New Vegas.
 
 #### <a id="skin-cache"></a>The skin step kept per NPC (2026-11-21)
 
@@ -2179,7 +2223,7 @@ disk ([identity memo](fo4_build_speed.md#identity-memo), 2026-12-24) brought
 the same fault back: recording an entry's code reads `code_identity.json`,
 which every build rewrites, and 244 of 250 sampled entries listed it. The
 second New Vegas build kept none of its 2,045 skins.
-`facegen_skin_cache.read_inputs` now leaves out every file in the build's cache
+`face_steps.read_inputs` now leaves out every file in the build's cache
 folder except the calibrated bases (`calibration.base_paths`), which a skin is
 drawn from. Entries that list the file stay usable.
 
@@ -2248,7 +2292,7 @@ the new code with the numpy BC1 encoder, writes a byte-identical plugin and
 both archives. Per face in one process (Dead Money, desktop), with the
 native BC1 as well: a head 2.39 → 1.57 s, a skin 2.13 → 1.57 s.
 
-Measure skin memory on fresh heads (`facegen_own.export_own` first), never
+Measure skin memory on fresh heads (the head's files written first), never
 on FaceGeoms taken out of a built archive. The skin step rewrites the NIF
 with its rear head's UVs moved into the cut (`npc_skin.rear_head`), so
 skinning a skinned head cuts nearly the whole 2048² race skin instead of
@@ -2293,9 +2337,9 @@ and failed none, in 81 s.
   for an NPC's FaceGen under its adding plugin's folder name
   (`FaceGeom\FalloutNV.esm\<id>.nif`) in whatever folder or archive wins,
   so the overriding mod ships its own copy there
-  (`facegen.override_faces`). It runs heads, refit, the refitted heads
-  and skin as for the plugin's own NPCs, reading the override's record
-  (`facegen_skin.reader`). The refit and skin tone are patched into the
+  (`whole_faces.orders`). They are drawn in the same pool and the same way as
+  the plugin's own NPCs, from the override's record ([one pool](#one-pool)).
+  The refit and skin tone are patched into the
   override, which keeps its own values (`facegen_inherit.inherit` skips
   one with FaceGen of its own). The files pack into the mod's archives,
   which load after the master's. There is no CK fallback, since the CK

@@ -1,16 +1,11 @@
-"""The faces stage's own FaceGen (--own-facegen): for each NPC the Creation Kit exports (facegeom.exported), our
-FaceGeom NIF (wrap.slid) and face _d, _msn and _s (face_tint) at vanilla's formats and sizes, written where
-the CK's export lands in the mod folder, in facegen_skin's worker pool. An NPC that fails is listed with its error
-instead of stopping the run; the stage gives those NPCs the CK's export (facegen.fallback).
+"""The faces stage's own FaceGen heads: for each NPC the Creation Kit exports (facegeom.exported), our FaceGeom NIF
+(wrap.slid) and face _d, _msn and _s (face_tint) at vanilla's formats and sizes, named as the CK's export, kept per
+NPC in the work cache.
 
 See: docs/fork/fo4_facegen_plan.md#own-stage
 """
 
-import collections
 import functools
-import hashlib
-import pickle
-from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import numpy as np
@@ -18,12 +13,9 @@ import numpy as np
 from fo4_import.face import face_tint, facegeom, own_facegen, wrap
 from fo4_import.face.texture import VANILLA_FACE, vanilla_dds
 from fo4_import.pipeline import work_cache
-from fo4_import.pipeline.ran_code import ran_while
-from fo4_import.spike import facegen_skin
+from fo4_import.spike.face_steps import Step, held, miss_reason, recorded
 from record_convert.base.plugin_reader import masters, walk
 
-#: own_face's status of an NPC written, written from the work cache, and one the CK exports no FaceGen for.
-WRITTEN, KEPT, SKIPPED = 'written', 'kept', 'skipped'
 #: The work cache site of an NPC's own FaceGen files (cached_files).
 SITE = 'own_face'
 
@@ -46,11 +38,9 @@ def face_textures(face: face_tint.Face, kinds: tuple) -> dict:
     return out
 
 
-def drawn_kinds(form_id: int, textures: bool, redrawn: frozenset) -> tuple:
-    """Kinds the heads step draws: not the _d of a face in `redrawn`.
-    See: docs/fork/fo4_facegen_plan.md#own-stage
-    """
-    return tuple(k for k in VANILLA_FACE if textures and not (k == 'd' and form_id in redrawn))
+def drawn_kinds(redrawn: bool) -> tuple:
+    """The face textures drawn with a head: no _d when the skin step draws it again."""
+    return tuple(k for k in VANILLA_FACE if not (k == 'd' and redrawn))
 
 
 def face_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = tuple(VANILLA_FACE)) -> 'dict | None':
@@ -66,108 +56,17 @@ def face_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = 
     return files
 
 
-def held(rec: 'facegeom.Rec | None') -> bytes:
-    """A record's owner, signature and subrecords as bytes (b'' for none)."""
-    return pickle.dumps((rec.owner, rec.sig, rec.subs)) if rec else b''
-
-
-@functools.cache
-def digest(src: facegeom.Sources, item) -> 'str | None':
-    """SHA-1 of what `src` holds for `item` (Sources.seen: a record's (owner, local id), or a file); None if absent."""
-    try:
-        data = held(src.records.get(item)) if isinstance(item, tuple) else src.stored(item)
-    except (OSError, KeyError):
-        return None
-    return hashlib.sha1(data).hexdigest()
-
-
-def npc_record(src: facegeom.Sources, item) -> bool:
-    """Whether `item` (Sources.seen) is an NPC_ record."""
-    return isinstance(item, tuple) and getattr(src.records.get(item), 'sig', None) == b'NPC_'
-
-
-def reading(src: facegeom.Sources, make) -> tuple:
-    """(make()'s value, {item: digest} of what it read (Sources.seen) and what earlier work in this process read,
-    which a memo may hold, but other NPCs' records).
-    See: docs/fork/fo4_facegen_plan.md#own-cache
-    """
-    earlier = set(src.seen)
-    src.seen.clear()
-    try:
-        value = make()
-    finally:
-        mine = set(src.seen)
-        src.seen |= earlier
-    used = mine | {item for item in earlier if not npc_record(src, item)}
-    return value, {item: digest(src, item) for item in used}
-
-
-def cached_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = tuple(VANILLA_FACE)) -> tuple:
-    """(face_files(), why the work cache could not give it: '' when it did, else miss_reason()): kept by the NPC
-    record and its plugin's masters, and used while every other record and file it read (reads) and the
-    code that made it are unchanged.
+def cached_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = tuple(VANILLA_FACE)) -> Step:
+    """face_files() as a Step, from the work cache or made: kept by the NPC record and its plugin's masters, and used
+    while every other record and file it read and the code that made it are unchanged.
     See: docs/fork/fo4_facegen_plan.md#own-cache
     """
     npc = src.records.get((plugin.lower(), form_id & 0xFFFFFF))
     inputs = (plugin.lower(), form_id, held(npc), src.masters.get(plugin.lower()), kinds)
     kept = work_cache.lookup(SITE, __name__, inputs)
-    why = miss_reason(src, SITE, inputs, kept)
+    why = miss_reason(src, SITE, inputs, kept, {})
     if not why:
-        return kept[1], ''
-    make = functools.partial(face_files, src, plugin, form_id, kinds)
-    (files, ran), read = reading(src, functools.partial(ran_while, make))
+        return Step(None, kept[1], kept[0], {}, work_cache.ran_of(SITE, inputs))
+    files, read, other, ran, _ = recorded(src, functools.partial(face_files, src, plugin, form_id, kinds))
     work_cache.store_latest(SITE, __name__, (inputs[0], form_id, kinds), inputs, (read, files), ran)
-    return files, why
-
-
-def miss_reason(src: facegeom.Sources, site: str, inputs: tuple, kept) -> str:
-    """Why `site`'s work cache entry `kept` for `inputs` cannot be used: none kept (its key changed) or its code
-    did (naming the function), or the first record (by signature) or file of kept[0] that `src` holds otherwise;
-    '' when it can.
-    See: docs/fork/fo4_facegen_plan.md#stage-times
-    """
-    if kept is None:
-        code = work_cache.stale_code(site, inputs)
-        return f'code changed ({code})' if code else 'no entry (NPC record, masters or head files)'
-    item = next((item for item, was in kept[0].items() if digest(src, item) != was), None)
-    if isinstance(item, tuple):
-        return f'read {getattr(src.records.get(item), "sig", b"gone").decode()} record changed'
-    return f'read file changed ({item})' if item else ''
-
-
-def write_face(src: facegeom.Sources, plugin: str, form_id: int, data_dir: Path, kinds: tuple = tuple(VANILLA_FACE),
-               misses: list = None) -> str:
-    """Write NPC `form_id`'s FaceGeom NIF and face textures of `kinds` (cached_files) under `data_dir`; WRITTEN,
-    KEPT (from the cache) or SKIPPED (none exported). A face the cache could not give adds why to `misses`."""
-    files, miss = cached_files(src, plugin, form_id, kinds)
-    for rel, data in (files or {}).items():
-        (data_dir / rel).parent.mkdir(parents=True, exist_ok=True)
-        (data_dir / rel).write_bytes(data)
-    if miss and misses is not None:
-        misses.append(miss)
-    return SKIPPED if files is None else WRITTEN if miss else KEPT
-
-
-def own_face(form_id: int, textures: bool = True, redrawn: frozenset = frozenset()) -> tuple:
-    """(FormID, WRITTEN, SKIPPED or the error, why the work cache missed or '') of write_face (drawn_kinds) in a
-    facegen_skin worker; never raises."""
-    worker, misses = facegen_skin.shared(), []
-    kinds = drawn_kinds(form_id, textures, redrawn)
-    try:
-        status = write_face(worker['src'], worker['plugin'], form_id, worker['data'], kinds, misses)
-    except Exception as e:
-        status = f'{type(e).__name__}: {e}'
-    return form_id, status, misses[0] if misses else ''
-
-
-def export_own(job: tuple, forms: list, textures: bool = True, redrawn: frozenset = frozenset()) -> tuple:
-    """(written, kept, skipped, {FormID: error}, Counter of why the work cache missed) of own_face over `forms`
-    (with `textures` or not, `redrawn` without _d) in facegen_skin's pool sharing `job` (kept: written from the work
-    cache); a pool that breaks (a worker killed) fails every face."""
-    try:
-        results = facegen_skin.pool(job, functools.partial(own_face, textures=textures, redrawn=redrawn), forms)
-    except BrokenProcessPool as e:
-        results = [(form_id, f'worker pool broke: {e}', '') for form_id in forms]
-    failed = {form_id: status for form_id, status, _ in results if status not in (WRITTEN, KEPT, SKIPPED)}
-    counts = tuple(sum(s == want for _, s, _ in results) for want in (WRITTEN, KEPT, SKIPPED))
-    return counts + (failed, collections.Counter(miss for *_, miss in results if miss))
+    return Step(None, files, read, other, ran, why)
