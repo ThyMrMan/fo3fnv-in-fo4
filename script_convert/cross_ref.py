@@ -12,6 +12,7 @@ from script_convert.constants import (
 )
 from script_convert.target import variable_type
 from script_convert.symbols import command_return_type
+from script_convert.source.parser import VAR_TYPES
 from script_convert.udf_fallout4 import parameter_types
 from script_convert.command_rows import (
     ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
@@ -1192,7 +1193,7 @@ def _strip_comments(text: str) -> str:
 
 #: TES4 declarations: `ref <name>`, and any typed `<type> <name>`.
 _REF_DECL_RE = re.compile(r'^\s*ref\s+(\w+)', re.IGNORECASE)
-_VAR_DECL_RE = re.compile(r'^\s*(short|long|int|float|ref)\s+(\w+)', re.IGNORECASE)
+_VAR_DECL_RE = re.compile(rf'^\s*({"|".join(sorted(VAR_TYPES))})\s+(\w+)', re.IGNORECASE)
 #: `set [owner.]var to value`, an `Owner.var` access, and the shapes of a `set` value.
 _SET_RE = re.compile(r'\bset\s+(?:(\w+)\.)?(\w+)\s+to\s+(.+)', re.IGNORECASE)
 _OWNER_VAR_RE = re.compile(r'\b(\w+)\.(\w+)\b')

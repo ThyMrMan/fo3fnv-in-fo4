@@ -1556,6 +1556,8 @@ class ScriptConverter:
         want = param_types(command.lower()).get(n)
         if not want or n >= len(self._arg_nodes):
             return text
+        if want == 'String' and getattr(self._arg_nodes[n], 'is_string', False):
+            return papyrus_quoted(self._arg_nodes[n].text[1:-1])
         got = self.type_of(text) or _symbols.type_of_expr(self._arg_nodes[n], self.type_of)
         return self._cast(text, want) if got in CASTABLE.get(want, ()) else text
 

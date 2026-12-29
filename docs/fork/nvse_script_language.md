@@ -91,6 +91,34 @@ ignoring case and the rest as numbers, using FO4's `is` operator.
 `CRUI_Array` only ever creates one element and grows with `Add`. Maps are
 searched linearly; the surveyed mods hold a few dozen entries at most.
 
+### <a id="array-arguments"></a>Shared arrays, returned arrays and `Ar_Map`
+
+Party Banter 2.0 (`Party Banter 2.esm`) keeps its whole conversation table in one
+array of a quest's script, and 2,415 lines writing it were left out
+([#710](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/710)).
+
+- **A variable of another script.** `cross_ref._script_declarations` reads every
+  type xNVSE declares (`parser.VAR_TYPES`), so `pb2Quest.aBanterData[k]` is an
+  array wherever it is used. It used to know only numbers and `ref`, and reported an
+  `array_var` or `string_var` as not declared.
+- **A function that returns an array.** `Call Fn` is an array when
+  `udf_fallout4.result_type` says `Var[]`.
+- **`Ar_Map k::v, ...`** is `TES4Polyfill.ArrayMap(<keys>, <values>)`, both made by
+  `CRUI_Array.List`: a StringMap, or a Map when the first key is a number.
+- **An array command as an argument** takes its own arguments:
+  `Ar_Append a Ar_Map "k"::v, "l"::w` appends one map. `Ar_List` and `Ar_Map` take
+  the rest of the line; `Ar_Construct`, `Ar_Copy`, `Ar_DeepCopy`, `Ar_Size` and
+  `Ar_Keys` take one.
+- **A quoted name is a text** as a key or an element. Party Banter's keys are the
+  EditorIDs of its topics (`["pb2ArcadeCass1"]`), and each was read as the topic
+  itself. A bare name is still the form.
+- **Two elements compare by what they hold.** `a[x] == b[y]`, and `a[x] != 0`, use
+  `CRUI_Array.SameValue`: as Floats every form is 0, so two topics were always the
+  same and a stored one was never `!= 0`.
+- **A `ref` filled from an array** and given to a quest command is declared `Quest`,
+  and one given to `MoveTo` an ObjectReference (`symbols._FIRST_ARGUMENT`), so its
+  assignment is cast. `SayTo`'s target and topic are cast where they are used.
+
 ### <a id="calls-by-name"></a>Passing an array to a function called by name
 
 `CallFunctionNoWait` and `CallGlobalFunctionNoWait` unbox each argument, then

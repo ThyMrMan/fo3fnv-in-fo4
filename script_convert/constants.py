@@ -196,6 +196,7 @@ PAPYRUS_BOOL_FUNCTIONS = {
     'isdetectedby', 'haslos', 'cansee', 'isridingmount', 'isanimplaying',
     'getdetected', 'ishostiletoactor', 'isweapondrawn', 'ischild',
     'isalarmed', 'iscompleted', 'isobjectivecompleted', 'ismodloaded',
+    'isobjectivedisplayed', 'isobjectivefailed',
 }
 
 
@@ -771,6 +772,7 @@ CASTABLE = {
     'Spell': ('Form', 'ObjectReference'),
     'Faction': ('Form', 'ObjectReference'),
     'Perk': ('Form', 'ObjectReference'),
+    'Topic': ('Form', 'ObjectReference'),
     'ObjectReference': ('Form',),
     'Actor': ('Form', 'ObjectReference'),
 }

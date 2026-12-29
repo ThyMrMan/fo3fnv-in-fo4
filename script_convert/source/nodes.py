@@ -132,6 +132,13 @@ class Raw(Expr):
     ptype: str = ''
 
 
+@dataclass(frozen=True)
+class Pair(Raw):
+    """An xNVSE pair argument `key::value`; `text` is its source."""
+    key: Expr | None = None
+    value: Expr | None = None
+
+
 # --------------------------------------------------------------------------
 # Statements
 # --------------------------------------------------------------------------

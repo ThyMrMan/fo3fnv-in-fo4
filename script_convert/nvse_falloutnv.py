@@ -36,7 +36,7 @@ _BITWISE = {'|': 'LogicalOr', '&': 'LogicalAnd', '<<': 'LeftShift', '>>': 'Right
 _NVSE_UNARY = frozenset({'*', '&', '#', '$', '~'})
 #: Array commands that return an array.
 _ARRAY_MAKERS = frozenset({
-    'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
+    'ar_construct', 'ar_list', 'ar_map', 'ar_null', 'ar_copy', 'ar_deepcopy',
     'ar_keys', 'ar_range', 'ar_sort', 'ar_sortalpha', 'ar_unique', 'ar_packed', 'ar_init', 'ar_initialize',
     'getlistforms', 'listtoarray', 'getkeywordforms', 'sv_split',
     'getinisection', 'getinisectionnames', 'getfilesinfolder', 'getfiles',
@@ -90,6 +90,8 @@ def is_array(conv, node) -> bool:
         return conv.remote_type_of(f'{E.emit_bare(conv, node.owner)}.{node.name}') == ARRAY_TYPE
     if isinstance(node, N.Unary):
         return node.op == '&'
+    if _name(node) == 'call':
+        return type_of_expr(node, conv.type_of) == ARRAY_TYPE
     return _name(node) in _ARRAY_MAKERS
 
 
@@ -184,6 +186,9 @@ def _binop(conv, node: N.BinOp, extends: str, want: str):
     if node.op in _BITWISE:
         return _raw(node, f'Math.{_BITWISE[node.op]}({text(conv, node.left, extends, "Int")}, '
                           f'{text(conv, node.right, extends, "Int")})', 'Int')
+    if node.op in ('==', '!=', '<>') and _untyped_pair(conv, node):
+        same = f'{ARRAY}.SameValue({text(conv, node.left, extends)}, {text(conv, node.right, extends)})'
+        return _raw(node, same if node.op == '==' else f'!{same}', 'Bool')
     if node.op in _COMPARE:
         left, right = _side_type(conv, node.right), _side_type(conv, node.left)
     elif node.op in _ARITH:
@@ -193,6 +198,16 @@ def _binop(conv, node: N.BinOp, extends: str, want: str):
         left = right = 'Bool'
     return dataclasses.replace(node, left=_lower(conv, node.left, extends, left),
                                right=_lower(conv, node.right, extends, right))
+
+
+def _untyped_pair(conv, node: N.BinOp) -> bool:
+    """Whether `node` compares an array element with another, or with 0.
+
+    See: docs/fork/nvse_script_language.md#array-arguments
+    """
+    sides = (node.left, node.right)
+    read = [isinstance(s, N.Index) and not is_array(conv, s) for s in sides]
+    return any(read) and all(r or isinstance(s, N.Literal) and s.text.strip() == '0' for r, s in zip(read, sides))
 
 
 def _side_type(conv, node) -> str:
@@ -257,6 +272,13 @@ def _list_expr(conv, args, extends: str) -> str:
     """`CRUI_Array.List(...)` packing up to `LIST_SLOTS` values."""
     items = [value_text(conv, a, extends) for a in args[:LIST_SLOTS]]
     return f'{ARRAY}.List({", ".join([str(len(items))] + items + ["None"] * (LIST_SLOTS - len(items)))})'
+
+
+def _map_expr(conv, args, extends: str) -> str:
+    """`Ar_Map k::v, ...`. See: docs/fork/nvse_script_language.md#array-arguments"""
+    pairs = [a for a in args if isinstance(a, N.Pair)]
+    keys, values = (_list_expr(conv, [getattr(p, side) for p in pairs], extends) for side in ('key', 'value'))
+    return f'TES4Polyfill.ArrayMap({keys}, {values})'
 
 
 def _cell_arg(conv, node, extends: str) -> str:
@@ -360,8 +382,8 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
     if low == 'ar_construct':
         kind = node.args[0].text if node.args and isinstance(node.args[0], N.Literal) else '"Array"'
         return f'{ARRAY}.Construct({kind})'
-    if low == 'ar_list':
-        return _list_expr(conv, node.args, extends)
+    if low in ('ar_list', 'ar_map'):
+        return (_list_expr if low == 'ar_list' else _map_expr)(conv, node.args, extends)
     if low in ('getlistforms', 'listtoarray'):
         flst = as_form_list(conv, node.args[0], text(conv, node.args[0], extends, 'FormList')) if node.args else 'None'
         return f'TES4Polyfill.ListToArray({flst})'
@@ -418,7 +440,9 @@ def as_form_list(conv, node, papyrus: str) -> str:
 
 
 def value_text(conv, node, extends: str) -> str:
-    """Papyrus for a value stored as a Var: an array goes through VarArrayToVar."""
+    """Papyrus for a value stored as a Var: an array goes through VarArrayToVar, and a quoted name is a text."""
+    if isinstance(node, N.Literal) and node.is_string:
+        return papyrus_quoted(node.text[1:-1])
     if is_array(conv, node):
         return f'Utility.VarArrayToVar({array_text(conv, node, extends)})'
     return text(conv, node, extends)
