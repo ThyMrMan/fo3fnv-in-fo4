@@ -39,7 +39,7 @@ from fo4_import.nif.addons import addon_map
 from fo4_import.nif.convert_static import Converted, convert, texture_source
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
-from fo4_import.pipeline.work_cache import current, current_ran, lookup, ran_path, store, write_ran
+from fo4_import.pipeline.work_cache import count_makers, current, current_ran, lookup, ran_path, store, write_ran
 from fo4_import.pipeline.export_index import texture_file
 from asset_convert import paths as data_paths
 
@@ -163,11 +163,14 @@ def _files_kept(path, texture_root, pose: 'dict | None', animated: bool, addons:
         if kept[0] == now:
             if place.exists():
                 mark(place)
+            count_makers(place, made_by)
             return place, kept[1]
         place = _spare(entry, now)
     (place, converted), ran = ran_while(lambda: _convert_kept(path, texture_root, pose, animated, addons))
     files, wrote = ran_while(lambda: mesh_files(converted))
-    store(FILES_SITE, __name__, (place.stem, current_ran(place)), (_stamps(files, texture_root), files), {**ran, **wrote})
+    made_by = current_ran(place)
+    count_makers(place, made_by)
+    store(FILES_SITE, __name__, (place.stem, made_by), (_stamps(files, texture_root), files), {**ran, **wrote})
     return place, files
 
 
@@ -195,8 +198,10 @@ def _standing(entry: Path, texture_root) -> tuple:
 
 
 def cached_convert(path, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None) -> Converted:
-    """_convert_kept()'s Converted."""
-    return _convert_kept(path, texture_root, pose, animated, addons)[1]
+    """_convert_kept()'s Converted, its makers counted (count_makers)."""
+    place, converted = _convert_kept(path, texture_root, pose, animated, addons)
+    count_makers(place, current_ran(place))
+    return converted
 
 
 def _convert_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:

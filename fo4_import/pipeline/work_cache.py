@@ -5,9 +5,11 @@ it, `<entry>.ran` keeps the identity of every repo function that ran making it (
 entry whose functions all keep their identity is current, so an edit to code the work never ran keeps it. A
 value stored without that record keeps every function of its module's import tree (code_tag.tagged_files). The
 cache is this machine's only; an entry's time is when a build last used it (to the day: mark_used), and prune()
-drops what no build used.
+drops what no build used. The functions that made an entry count as run by the process that takes it (current,
+count_makers), so a plugin built from it goes stale with them as if it had made it.
 
 See: docs/fork/fo4_plugin_layout.md#code-identity
+See: docs/fork/fo4_build_speed.md#items-kept-code
 """
 
 import ast
@@ -18,6 +20,7 @@ import json
 import os
 import pickle
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -49,6 +52,8 @@ LATEST = '_latest'
 LATEST_KEPT = 2
 #: The file whose time is when prune() last swept, beside the caches.
 PRUNED = CACHE.parent / 'pruned'
+#: {code record digest (current_ran): the functions it names} of the records count_makers read.
+MAKERS = {}
 
 
 def key(site: str, inputs: tuple) -> str:
@@ -77,6 +82,18 @@ def current_ran(entry: Path) -> 'str | None':
     except OSError:
         return None
     return hashlib.sha1(text.encode()).hexdigest() if changed(json.loads(text)) is None else None
+
+
+def count_makers(entry: Path, made_by: 'str | None') -> None:
+    """Count the functions that made cache file `entry` as run here (ran_code.note); `made_by`: its current_ran(),
+    one digest's record read once (None: nothing).
+    See: docs/fork/fo4_build_speed.md#items-kept-code
+    """
+    if made_by is None:
+        return
+    if made_by not in MAKERS:
+        MAKERS[made_by] = tuple(map(sys.intern, json.loads(read_whole(ran_path(entry)))))
+    note(MAKERS[made_by])
 
 
 def ran_of(site: str, inputs: tuple) -> dict:
@@ -116,8 +133,8 @@ def kept(site: str, inputs: tuple):
 
 
 def current(site: str, inputs: tuple) -> 'str | None':
-    """current_ran() of `site`'s entry for `inputs`, the entry marked used when current; None when absent or stale.
-    `module` (lookup, store) does not decide the entry."""
+    """current_ran() of `site`'s entry for `inputs`, the entry marked used and its makers counted (count_makers) when
+    current; None when absent or stale. `module` (lookup, store) does not decide the entry."""
     entry = _entry(site, inputs)
     try:
         used = entry.stat().st_mtime
@@ -126,6 +143,7 @@ def current(site: str, inputs: tuple) -> 'str | None':
     made_by = current_ran(entry)
     if made_by is not None:
         mark_used(entry, used)
+        count_makers(entry, made_by)
     return made_by
 
 
@@ -177,39 +195,21 @@ def store_latest(site: str, module: str, group: tuple, inputs: tuple, value, ran
     return value
 
 
-def cached(site: str, module: str, inputs: tuple, make):
-    """make()'s value, kept for `site` and `inputs` with the code that ran making it (module notes)."""
-    missing = object()
-    value = lookup(site, module, inputs, missing)
-    if value is not missing:
-        return value
+def cached(site: str, module: str, inputs: tuple, make, read: bool = True):
+    """make()'s value, kept for `site` and `inputs` with the code that ran making it (module notes); `read` False:
+    only has it kept, and gives None."""
+    if current(site, inputs) is not None:
+        return kept(site, inputs) if read else None
     value, ran = ran_while(make)
-    return store(site, module, inputs, value, ran)
-
-
-def standing(site: str, module: str, inputs: tuple, make, read: bool = True):
-    """cached(), the functions a kept value was made by counted as run here (ran_code.note), so a plugin built from
-    it goes stale with them as if it had made it; `read` False: only has it kept, and gives None.
-    See: docs/fork/fo4_build_speed.md#items-kept-code
-    """
-    entry = _entry(site, inputs)
-    if not entry.is_file() or current_ran(entry) is None:
-        value, ran = ran_while(make)
-        store(site, module, inputs, value, ran)
-        return value if read else None
-    mark_used(entry, entry.stat().st_mtime)
-    note(json.loads(read_whole(ran_path(entry))))
-    return pickle.loads(read_whole(entry)) if read else None
+    store(site, module, inputs, value, ran)
+    return value if read else None
 
 
 def signature(site: str, module: str, inputs: tuple, make) -> tuple:
-    """(signature, getter of cached(site, module, inputs, make)): the signature names the inputs and the code that
-    made the kept value (made now when none is current), for stage_texture."""
+    """(signature of the inputs and the kept value's code, cached()'s getter)."""
     getter = functools.partial(cached, site, module, inputs, make)
-    entry = _entry(site, inputs)
-    if current_ran(entry) is None:
-        getter()
-    return f'{key(site, inputs)}:{current_ran(entry)}', getter
+    getter(read=False)
+    return f'{key(site, inputs)}:{current_ran(_entry(site, inputs))}', getter
 
 
 def deferred(site: str, inputs: tuple, make) -> tuple:

@@ -15,7 +15,7 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import cached_files
-from fo4_import.pipeline.work_cache import standing
+from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike.statics import stage_files, write_files
 from record_convert.base.plugin_reader import first_sub, subrecords, zstr
 
@@ -103,8 +103,8 @@ class Fists:
         files = cached_files(path, self.export_dir, None, False)
         part = cached_files(self._path(own), self.export_dir, self.pose, False) if own else None
         worn_nif, part_nif = self.worn(files.nif, path), part and part.nif
-        made = standing('fist_mesh', fist.__name__, (worn_nif, part_nif, self.hold),
-                        lambda: fist.fist(worn_nif, part_nif, self.frames, self.turn, self.template))
+        made = cached('fist_mesh', fist.__name__, (worn_nif, part_nif, self.hold),
+                      lambda: fist.fist(worn_nif, part_nif, self.frames, self.turn, self.template))
         if made is None:
             return None
         if part:

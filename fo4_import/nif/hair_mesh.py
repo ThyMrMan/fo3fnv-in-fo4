@@ -36,7 +36,7 @@ from fo4_import.nif.convert_static import (DECAL_FLAGS, DOUBLE_SIDED, IDENTITY, 
 from fo4_import.nif.headgear import HeadFit, above_hair_line, segments, shape_arrays, worn
 from fo4_import.nif.skin_tight import Skin
 from fo4_import.nif.weapon import HIDDEN
-from fo4_import.pipeline.work_cache import standing
+from fo4_import.pipeline.work_cache import cached
 
 #: Vanilla hair meshes, and names marking ones that are no head hair (FaceBones copies, hairlines, beards).
 HAIR_FOLDER = 'meshes\\actors\\character\\characterassets\\hair\\'
@@ -119,8 +119,8 @@ def in_top(field: tuple, centres: np.ndarray) -> np.ndarray:
 @cache
 def fallout4_hat_field() -> tuple:
     """(hat_field() of Fallout 4's own archives, kept between builds; its SHA-1)."""
-    field = standing('hat_field', __name__, (HAIR_ARCHIVE.stat().st_size,),
-                     lambda: hat_field.__wrapped__(game_archives()))
+    field = cached('hat_field', __name__, (HAIR_ARCHIVE.stat().st_size,),
+                   lambda: hat_field.__wrapped__(game_archives()))
     return field, hashlib.sha1(np.asarray(field[0].data).tobytes() + field[1].tobytes()).hexdigest()
 
 
@@ -237,8 +237,8 @@ def head_part(path, fit: HeadFit, material: tuple, slot: int = None, edge: Edge 
     mat = {**mat, 'textures': {'envmap': mat['textures'].get('envmap', '')}}
     votes = fallout4_hat_field()[1] if slot is None else ''
     half = None if edge is None else (edge.texture.read_bytes(), edge.soft)
-    made = standing('hair_part', __name__, (Path(path).read_bytes(), fit.digest, mat, slot, votes, half),
-                    lambda: _head_part(path, fit, mat, slot, edge))
+    made = cached('hair_part', __name__, (Path(path).read_bytes(), fit.digest, mat, slot, votes, half),
+                  lambda: _head_part(path, fit, mat, slot, edge))
     if made is None:
         return None
     nif = nif_file.read(made)

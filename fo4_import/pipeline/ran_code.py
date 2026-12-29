@@ -107,9 +107,9 @@ def note(keys) -> None:
     """Count repo functions `keys` as run here: those a kept value was made by, so what reads it goes stale with them.
     See: docs/fork/fo4_build_speed.md#items-kept-code
     """
-    RAN.update(keys)
-    for key in keys:
+    for key in [k for k in keys if k not in RAN]:
         RAN_BY_FILE.setdefault(key.split(SEP)[0], set()).add(key)
+    RAN.update(keys)
     if _PART[0] is not None:
         PARTS[_PART[0]].update(keys)
     for owner, seen in tuple(_CAPTURES):
