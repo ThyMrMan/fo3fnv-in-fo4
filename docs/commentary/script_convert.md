@@ -564,7 +564,7 @@ each an `OnAdd` body that no longer runs on a drop.
 <a id="form-list-filters"></a>
 **`OnHitWith <form list>` asks whether the list holds the weapon.** The filter
 was compared with the list itself, which no hit ever is, so its body was kept
-as comments: 42 scripts, 44 blocks. Nothing answered Old World Blues' sonic
+as comments, in 64 scripts. Nothing answered Old World Blues' sonic
 emitter (seven force field, pod and mine scripts), flames on Harold
 (`MS10SetHaroldOnFireWeaponsList`), gunfire on trap gas
 (`ExplodesGasTrapsOnHit`), on a Vertibird or on Zeta's spawners. The lists
