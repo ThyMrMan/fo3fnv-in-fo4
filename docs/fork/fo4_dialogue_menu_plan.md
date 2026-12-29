@@ -293,8 +293,15 @@ a comment, object ids are hex:
 - **Seven columns** (the hub rebuild's): a link with its option's check.
   Still read.
 
+Files are read in the load order of the plugins they are named after, so a
+mod's row for a master's line replaces the master's, as its record does
+([#369](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/369): they used to
+go by the alphabet, and Better Brotherhood lost to `BrokenSteel` and
+`Fallout3`). A switched-off plugin's file is left out; a name no plugin has
+is read first.
+
 The log line is
-`dialogue menu: <file>: N links, M resolved, K skill checks`. A file named
+`dialogue menu: <file>: N links, M resolved, K skill checks`, in that order. A file named
 `F3NV_MenuHub.txt` (the XDI-era hub) is still read and logged `DEPRECATED`;
 builds and `fo4_deploy` delete it and `F3NV_MenuHub.esp`.
 
