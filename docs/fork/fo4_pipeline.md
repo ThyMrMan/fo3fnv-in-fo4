@@ -458,6 +458,14 @@ interiors FNV moves the player into, only `Endgame` was missing. Since
 2026-11-20 any actor's `MoveTo` counts, outside comments
 ([sweep-errors](#sweep-errors)).
 
+<a id="item-cells"></a>**Interiors a carried item's script names (2026-12-29, issue #686).** Fallout 3's
+medic power armor (`MS14PowerArmorMorphine`) speaks through `MS14ArmorVoiceRef`,
+who stands in a cell without doors, `MS14ArmorVoice`. The armor is a quest
+reward and is placed nowhere, so nothing led there, the voice was not built and
+the armor's `Say` had no speaker. An item's script runs wherever it is carried,
+so the cells it names are seeds too (`interiors.item_cells`). Fallout 3 gains
+that one cell (17 references), New Vegas none.
+
 **Interiors an add-on edits (2026-11-14).** A plugin with masters also seeds
 every interior it holds, its own and its overrides
 (`interiors.edited_interiors`), so its edits there are built even when no
@@ -1120,6 +1128,18 @@ That stage never runs in FNV. The same pause put VCG01 stage 1 before stage 0.
   60 s like `held: overlap` (`assemble._stage_held`).
 - Census: 73 FNV quests and 47 FO3 quests have both a GameMode poll and
   stage result scripts. 107 FNV quests wrap their fragments.
+
+<a id="self-starting-quests"></a>**Quests that start by themselves (2026-12-29).** [Quests by
+reference](#quest-scope) leaves out a quest nothing names, and a quest the game
+starts itself needs no naming. New Vegas lost four with a running script:
+`PerkWildWasteland` (switches on `WildWastelandEnabler`, the enable parent of 20
+Wild Wasteland references, while the player has the trait), `VStoryStateQuest`
+(at `VStoryState` 30 the veteran Rangers and heavy troopers appear),
+`VNightTimeQuest` (sets the global `VNight`) and `AchievementQuest` (its command
+converts to nothing); Fallout 3 only `AchievementQuest`. A quest with the start
+flag whose script has a block is now always in (`quest_scope.self_starting`). The
+other 41 left out in New Vegas that start by themselves have no code to run. A
+DLC's or mod's own quests were always all in.
 
 <a id="quest-scope"></a>**Quests by reference (built 2026-10-14).** The
 build's quests were a hand list of 18; region scripts named 58 quests

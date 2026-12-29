@@ -105,6 +105,7 @@ run {Fallout3.esm:07FC32}.placeatme {Fallout4.esm:23EC90} 1
 check until 10 {Fallout3.esm:07FC32}.GetAV Health < 5000 | issue 563 control: Fallout 4's own explosion hurts him
 wait 3
 run {Fallout3.esm:07FC32}.setav health 5000
+run {Fallout3.esm:07FC32}.restoreav health 100000
 check until 10 {Fallout3.esm:07FC32}.GetAV Health >= 5000 | issue 563 control: he is back at 5000 health
 run {Fallout3.esm:07FC32}.placeatme {Fallout3.esm:3BBC55} 1
 shot fo3_prime_blast

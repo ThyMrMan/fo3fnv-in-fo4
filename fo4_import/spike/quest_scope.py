@@ -27,7 +27,7 @@ import re
 import struct
 from pathlib import Path
 
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, own_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike.items import ITEM_TYPES
 from fo4_import.spike.npcs import USE_FACTIONS, USE_INVENTORY, USE_TRAITS
@@ -52,6 +52,10 @@ TRAITS = {'GetIsVoiceType': 'VTCK.Voice', 'GetIsRace': 'RNAM.Race', 'GetIsClass'
 IN_LIST = 'IsInList'
 #: FNV leveled actor lists: a placed actor or template naming one may be any of its entries.
 LEVELED_ACTORS = ('LVLN', 'LVLC')
+#: FNV QUST DATA flag of a quest the game starts by itself.
+START_ENABLED = 0x1
+#: The start of a block in script text: the script has code to run.
+BLOCK = re.compile(r'(?im)^[ \t]*begin\b')
 #: The facts of a script that was not converted.
 NO_FACTS = Facts((), (), (), ())
 
@@ -95,7 +99,7 @@ class QuestScope:
     def included(self, bases: dict, refs: list, actors: list, held: set = frozenset(),
                  contents: set = frozenset()) -> list:
         """FNV QUST records of a build placing `bases` {FormID: (type, record)}, references `refs` and actors
-        `actors` (ACHR/ACRE records), with quests `held` (a DLC's own) always in and the scripts of the records
+        `actors` (ACHR/ACRE records), with quests `held` (a DLC's own, self_starting) always in and the scripts of the records
         it holds (`contents`, made later: held_content) read; in FormID order.
         See: docs/fork/fo4_plugin_layout.md#adopted-types
         """
@@ -247,6 +251,15 @@ class QuestScope:
             return ''
         pack = self.packs.get(int(prop[len(FALLOUT4_WALK_PREFIX):], 16), {})
         return self.topic_names.get(int(pack.get('PKDD.Topic', '0') or '0', 16), '')
+
+
+def self_starting(export_dir: Path) -> set:
+    """FormIDs of the plugin's quests the game starts by itself whose script has code: nothing need name them.
+    See: docs/fork/fo4_pipeline.md#self-starting-quests
+    """
+    runs = {r['FormID'] for r in export_records(export_dir, 'SCPT') if BLOCK.search(r.get('SCTX', ''))}
+    return {int(r['FormID'], 16) for r in own_records(export_dir, 'QUST')
+            if int(r.get('DATA.Flags', 0) or 0) & START_ENABLED and r.get('SCRI') in runs}
 
 
 def topic_quests(dials) -> dict:

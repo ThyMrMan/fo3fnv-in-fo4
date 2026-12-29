@@ -5,7 +5,8 @@ the cell holding its partner door; so does a placed object whose base's
 script names a reference in another interior (the Lucky 38's elevator
 doors MoveTo markers on its other floors). A `player.MoveTo` in a quest
 script or a stage or line result leads into its marker's cell from anywhere
-(the ending slides' Endgame cell). An interior found any of these ways is
+(the ending slides' Endgame cell), and so does a carried item's script (the
+medic power armor's voice stands in a cell of its own). An interior found any of these ways is
 built too, and its references are followed in turn. Exterior cells outside
 the block are not followed.
 
@@ -22,6 +23,8 @@ from fo4_import.pipeline.export_index import export_masters, export_records, own
 INTERIOR = 0x1
 #: FNV base types placed in cells whose scripts (SCRI) may move the player: doors, activators, terminals, actors.
 SCRIPTED_BASES = ('DOOR', 'ACTI', 'TACT', 'TERM', 'FURN', 'CONT', 'NPC_', 'CREA', 'MISC', 'BOOK', 'NOTE')
+#: FNV item types an actor carries, whose scripts run on them.
+CARRIED = ('ARMO', 'WEAP', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE')
 #: `<mover>.MoveTo <reference>` (the player or any actor) in FO3/FNV script text.
 MOVE_TO = re.compile(r'(?i)\bmoveto[ \t]+(\w+)')
 #: A line break in script text, raw or export-escaped.
@@ -42,7 +45,7 @@ def scope(export_dir: Path, all_refs: list, start: dict, outside: list) -> tuple
     """(reached() interiors, their references in `all_refs` order)."""
     cells = {r['FormID']: r for r in export_records(export_dir, 'CELL') if int(r.get('DATA.Flags', 0)) & INTERIOR}
     links = script_links(export_dir, all_refs)
-    seeds = moved_to(export_dir, all_refs) | edited_interiors(export_dir)
+    seeds = moved_to(export_dir, all_refs) | item_cells(export_dir) | edited_interiors(export_dir)
     inside, interiors = by_cell(all_refs), reached(cells, all_refs, start, outside, links, seeds)
     return interiors, [r for cell in interiors for r in inside[cell['FormID']]]
 
@@ -68,17 +71,31 @@ def moved_to(export_dir: Path, all_refs: list) -> set:
             for name in MOVE_TO.findall(line.split(';')[0]) if name.lower() in cell_of}
 
 
+def _script_cells(export_dir: Path) -> dict:
+    """{FNV script FormID: the cells of the references it names (SCRO)}."""
+    placed = {r['FormID']: r.get('ParentCELL') for sig in ('REFR', 'ACHR', 'ACRE') for r in export_records(export_dir, sig)}
+    return {r['FormID']: {placed[v] for k, v in r.items() if 'SCRO' in k and placed.get(v)}
+            for r in export_records(export_dir, 'SCPT')}
+
+
+def item_cells(export_dir: Path) -> set:
+    """The cells of the references the scripts of items (CARRIED) name.
+    See: docs/fork/fo4_pipeline.md#item-cells
+    """
+    cells = _script_cells(export_dir)
+    return {cell for sig in CARRIED for r in export_records(export_dir, sig) for cell in cells.get(r.get('SCRI'), ())}
+
+
 def script_links(export_dir: Path, all_refs: list) -> dict:
     """{FNV reference FormID: the cells of the references its base's script names (SCRO)}: where a script on a
     placed object can send the player (the Lucky 38 elevator's MoveTo markers), for reached().
     See: docs/fork/fo4_pipeline.md#interiors
     """
-    placed = {r['FormID']: r.get('ParentCELL') for sig in ('REFR', 'ACHR', 'ACRE') for r in export_records(export_dir, sig)}
-    named = {r['FormID']: {v for k, v in r.items() if 'SCRO' in k} for r in export_records(export_dir, 'SCPT')}
+    named = _script_cells(export_dir)
     scripted = {r['FormID']: r['SCRI'] for sig in SCRIPTED_BASES for r in export_records(export_dir, sig) if r.get('SCRI')}
     out = {}
     for ref in all_refs:
-        cells = {placed.get(target) for target in named.get(scripted.get(ref.get('NAME')), ())} - {None}
+        cells = named.get(scripted.get(ref.get('NAME')))
         if cells:
             out[ref['FormID']] = cells
     return out

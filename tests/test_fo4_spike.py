@@ -616,6 +616,16 @@ def test_an_interior_a_quest_moves_the_player_into_is_reached(tmp_path):
         'DOC', 'END']
 
 
+def test_the_cell_of_a_reference_a_carried_items_script_names_is_a_seed(tmp_path):
+    """The medic power armor, placed nowhere, speaks through an actor in a cell of its own; an activator's script
+    counts only where it is placed."""
+    for sig, rows in (('SCPT', ('00000001\nSCRO[0]=0000000A', '00000002\nSCRO[0]=0000000B')), ('ARMO', ('00000003\nSCRI=00000001',)),
+                      ('ACTI', ('00000004\nSCRI=00000002',)), ('ACRE', ('0000000A\nParentCELL=VOICE', '0000000B\nParentCELL=FAR'))):
+        (tmp_path / f'{sig}.txt').write_text(''.join(
+            f'---RECORD_BEGIN---\nSignature={sig}\nFormID={row}\n---RECORD_END---\n' for row in rows), encoding='utf-8')
+    assert IN.item_cells(tmp_path) == {'VOICE'}
+
+
 def test_an_interior_a_stage_moves_an_actor_into_is_a_seed_but_not_a_commented_move(tmp_path):
     """CG04's stage moves a guard to the cut reactor level, which no door reaches: a seed; a commented move is not."""
     script = r'if Guard.getDead == 0\r\n   Guard.moveto ReactorMarker\r\nendif\r\n;Guard.moveto OldMarker'
@@ -1940,6 +1950,19 @@ def test_quest_scope_builds_an_empty_quest_a_built_quests_script_reads():
     scope._script = lambda scri: (set(), set())
     scope._file = lambda script: ({0x20, 0x30, 0x40}, set()) if script.endswith('VCGTutorial') else (set(), set())
     assert scope._empty_reads({0x10}) == {0x20}
+
+
+def test_a_quest_the_game_starts_itself_needs_no_naming_when_its_script_runs(tmp_path):
+    """PerkWildWasteland is named by nothing and runs from the start; a quest something must start, one without a
+    script and one whose script only declares variables stay to be named."""
+    scripts = (r'scn A\r\n\r\nbegin GameMode\r\nend', r'scn B\r\nshort beginning\r\n')
+    quests = ((0x10, 17, '\nSCRI=00000001'), (0x11, 16, '\nSCRI=00000001'), (0x12, 17, ''), (0x13, 17, '\nSCRI=00000002'))
+    rows = {'SCPT': [f'{i:08X}\nSCTX={text}' for i, text in enumerate(scripts, 1)],
+            'QUST': [f'{fid:08X}\nDATA.Flags={flags}{script}' for fid, flags, script in quests]}
+    for sig, bodies in rows.items():
+        (tmp_path / f'{sig}.txt').write_text(''.join(
+            f'---RECORD_BEGIN---\nSignature={sig}\nFormID={body}\n---RECORD_END---\n' for body in bodies), encoding='utf-8')
+    assert QS.self_starting(tmp_path) == {0x10}
 
 
 def test_quest_scope_follows_speaker_tests_to_placed_actors():

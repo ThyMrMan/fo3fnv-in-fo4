@@ -96,7 +96,7 @@ from fo4_import.spike.dialogue_trace import register as register_trace
 from fo4_import.spike.say_topics import SayTopics, conditions_of, script_vars
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS, objective_globals, quest_record, quest_var_globals
 from fo4_import.base.vmad import quest_fragments
-from fo4_import.spike.quest_scope import QuestScope
+from fo4_import.spike.quest_scope import QuestScope, self_starting
 from fo4_import.spike.named_refs import enable_parents, named_markers
 from fo4_import.spike.condition_forms import condition_map, effect_tests
 from fo4_import.spike.lock_rules import force_lock, force_values
@@ -1053,7 +1053,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     converts (items and containers too), the actors in built cells (`cell_of`) and their NPC bases, and the built
     `cells`."""
     placed_actors = [r for sig in ('ACHR', 'ACRE') for r in export_records(export_dir, sig) if cell_of(r)]
-    held = {int(r['FormID'], 16) for r in own_records(export_dir, 'QUST')} if builder.built else set()
+    held = {int(r['FormID'], 16) for r in own_records(export_dir, 'QUST')} if builder.built else self_starting(export_dir)
     contents = {int(r['FormID'], 16) for sig in held_types(export_dir) if builder.built
                 for r in own_records(export_dir, sig)}
     quest_recs = QuestScope(export_dir, builder.scripts.facts).included(builder.bases, refs, placed_actors, held,
