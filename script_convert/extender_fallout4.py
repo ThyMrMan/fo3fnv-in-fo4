@@ -241,6 +241,16 @@ def editor_id_of(ctx, call):
     return f'F3NV_Extender.EditorIDOf({_subject_form(ctx, call, 0)})' if is_fallout4() else None
 
 
+def script_sound(ctx, call):
+    """JIP LN `StopSound[Alt]` and `IsSoundPlaying <sound> [ref]`: F3NV_Extender's native of that name.
+    See: docs/fork/nvse_script_language.md#stop-sound
+    """
+    if not is_fallout4() or not len(call):
+        return None
+    func = 'IsSoundPlaying' if call.name == 'issoundplaying' else 'StopSound'
+    return f'F3NV_Extender.{func}({", ".join(call.arg(i) for i in range(min(len(call), 2)))})'
+
+
 def variable_by_name(ctx, call):
     """xNVSE `[ref.]SetVariable <name> <value> [quest]` and `[ref.]GetVariable <name> [quest]` on Fallout 4: the
     property of that name in the owner's script, or in the one of the scripts declaring it that the owner has.
@@ -793,6 +803,7 @@ EXTENDER_HANDLERS = {
     'getformfrommod': get_form_from_mod,
     'editoridtoformid': editor_id_to_form, 'geteditorid': editor_id_of,
     'setvariable': variable_by_name, 'getvariable': variable_by_name,
+    **dict.fromkeys(('stopsound', 'stopsoundalt', 'issoundplaying'), script_sound),
     'isrefinlist': is_ref_in_list,
     'getminof': min_max,
     'getmaxof': min_max,

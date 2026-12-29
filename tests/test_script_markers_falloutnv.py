@@ -25,8 +25,10 @@ def converter(monkeypatch):
 
 
 def _lines(conv, source, extends='ObjectReference'):
-    """Every Papyrus line one TES4 statement emits, newline-joined."""
+    """Every Papyrus line one TES4 statement emits, newline-joined; the variable it sets is declared."""
     body = [st for st in parse(source, Mode.FRAGMENT).body if not isinstance(st, N.Blank)]
+    if isinstance(body[0], N.Assign) and isinstance(body[0].target, N.Ident):
+        conv.sc.local_vars.add(body[0].target.name.lower())
     return '\n'.join(ln.strip() for ln in _S.emit_stmt(conv, body[0], extends, 0))
 
 

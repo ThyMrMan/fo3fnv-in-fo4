@@ -5,6 +5,8 @@ import re
 from script_convert.constants import papyrus_quoted
 from script_convert.target import is_fallout4
 
+#: A value that ends in a cast.
+_CASTS = re.compile(r' as \w+$')
 #: What a MessageExAlt text names before its last bar: an icon, a sound (`$name`), a face (`#3`).
 _MESSAGE_ART = re.compile(r'^(?:[^|]*\|)+(?=.)', re.S)
 
@@ -19,12 +21,17 @@ def value_specs(fmt: str) -> list:
     return [m for m in SPEC.finditer(fmt) if m.group(0).lower() not in _FIXED]
 
 
+def _operand(value: str) -> str:
+    """`value` for one more cast: Papyrus takes no `x as Int as String`."""
+    return f'({value})' if _CASTS.search(value) else value
+
+
 def as_text(value: str, ptype: str = '', spec: str = '%g') -> str:
-    """`value` as a String: a Float by `spec`, not its cast's 50.000000.
+    """`value` as a String: a Float, or a Var under `%f`, by `spec`.
     See: docs/fork/nvse_script_language.md#message-text
     """
-    made = f'({value} as String)'
-    return f'F3NV_Extender.FormatText("{spec}", 1, {made})' if ptype == 'Float' and is_fallout4() else made
+    made, number = f'({_operand(value)} as String)', ptype == 'Float' or ptype == 'Var' and spec[-1] in 'fF'
+    return f'F3NV_Extender.FormatText("{spec}", 1, {made})' if number and is_fallout4() else made
 
 
 def without_art(body: str) -> str:

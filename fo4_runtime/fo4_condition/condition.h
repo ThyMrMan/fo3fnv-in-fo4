@@ -308,6 +308,9 @@ void RegisterNames(VirtualMachine *vm);
 // Register F3NV_Extender's native WaterImmersion (water.cpp).
 void RegisterWater(VirtualMachine *vm);
 
+// Register F3NV_Extender's natives StopSound and IsSoundPlaying (sounds.cpp).
+void RegisterSounds(VirtualMachine *vm);
+
 // Register F3NV_Extender's native RefsInArea.
 void RegisterCellRefs(VirtualMachine *vm);
 
@@ -375,6 +378,9 @@ void RegisterCompass(VirtualMachine *vm);
 // Holster drawn weapons on swim start (0xC6591E -> 0xCA5F90) and drown submerged converted NPCs at 0 breath
 // (0xC65362 -> 0xD00E20); false when not both hooked.
 bool HookWater();
+
+// Note what each Papyrus Sound.Play starts (0x1188F39 -> 0x162DD50), for StopSound; false when not hooked.
+bool HookSounds();
 
 // Ask `actor` to draw its weapon, or put it away (Actor::DrawWeaponMagicHands; on the game's own thread).
 void DrawWeapon(Actor *actor, bool drawn);

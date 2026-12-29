@@ -192,16 +192,15 @@ PAPYRUS_BOOL_FUNCTIONS = {
     'hasspell', 'hasmagiceffect', 'hasperk', 'haseffectkeyword',
     'haskeyword', 'hasnode', 'haslostoref', 'hasreftype',
     'wornhaskeyword', 'pathtoreference',
-    # Merged in from converter._BOOL_FUNC_NAMES, which was a SECOND list of
-    # Bool-returning Papyrus names written as a regex alternation.  The two
-    # disagreed by twelve names -- these -- so whether a Bool got its `as Int`
-    # depended on which list the code path happened to consult.
-    'isdetectedby', 'haslos', 'cansee', 'isridingmount', 'isanimplaying',
+    'isdetectedby', 'haslos', 'cansee', 'isridingmount', 'isanimplaying', 'issoundplaying',
     'getdetected', 'ishostiletoactor', 'isweapondrawn', 'ischild',
     'isalarmed', 'iscompleted', 'isobjectivecompleted', 'ismodloaded',
     'isobjectivedisplayed', 'isobjectivefailed',
 }
 
+
+#: How a call that asks F3NV.dll for a record by name starts (names.cpp).
+NAMED_CALL = 'F3NV_Extender.FormNamed('
 
 #: Papyrus types a TES4 form-vs-number comparison can leave behind.  The TES4
 #: condition function returned a form and has no Papyrus equivalent, so the

@@ -126,10 +126,12 @@ class Raw(Expr):
     The converter must never fail a whole script over one odd line (a bad
     script takes down every script declaring a property of its type), so the
     parser degrades to Raw and lets the transform decide.  A Raw reaching the
-    emitter is a bug worth reporting, not a crash. `ptype` is the Papyrus type of a part already converted.
+    emitter is a bug worth reporting, not a crash. `ptype` is the Papyrus type of a part already converted, `element`
+    the Var an array element was read as before its cast.
     """
     text: str
     ptype: str = ''
+    element: str = ''
 
 
 @dataclass(frozen=True)

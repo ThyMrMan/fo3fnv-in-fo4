@@ -148,3 +148,43 @@ def test_a_lambda_in_a_variable_is_called_for_its_result(convert):
     body = out[at + 1:out.index('EndFunction', at)]
     assert body[1:] == ['String TES4_Result = ""', 'If iV', 'TES4_Result = "Male"', 'Return TES4_Result', 'EndIf',
                         'TES4_Result = "Female"', 'Return TES4_Result']
+
+
+@pytest.mark.parametrize('command, runs_on, given', [
+    ('SetOnHitEventHandler ({L}) 1', 'akFirst as ObjectReference', ''),
+    ('SetOnUseAidItemEventHandler ({L}) 1', 'akSender', 'akBaseObject'),
+    ('SetOnCrippledLimbEventHandler ({L}) 1 SomeRef', 'akSender', ''),
+])
+def test_a_handler_that_names_this_gets_the_reference_it_runs_on(convert, command, runs_on, given):
+    """`this` in a hit, aid or limb handler is who the event happened to, not the script's own quest."""
+    body = 'begin function {}\nref r5T\nset r5T to this\nr5T.Disable\nr5T.KillActor\nend'
+    lines = convert(_block(command.replace('{L}', body)))
+    assert 'Function TES4Lambda1(ObjectReference akCallingRef)' in lines
+    assert any(line.endswith('(akCallingRef as Actor)') or line.endswith('= akCallingRef as Actor')
+               for line in _function(lines, 'TES4Lambda1')), lines
+    assert any(line.strip() == f'TES4Lambda1({runs_on})' for line in lines), lines
+
+
+def test_a_hit_handler_hears_everyone_and_takes_no_argument(convert):
+    """Without a filter it is no longer the player's hits only."""
+    lines = convert(_block('SetOnHitEventHandler (begin function {}\nset bDone to 1\nend) 1'))
+    assert any('ListenForEvent("onhit", ' in line and line.endswith('None, None)') for line in lines), lines
+    assert 'TES4Lambda1()' in lines and not any('RegisterForHitEvent' in line for line in lines)
+
+
+@pytest.mark.parametrize('line, want', [
+    ('set nowhere to 1', ';nowhere = 1  ;NE: declared nowhere'),
+    ('\\SomeRef.Disable', 'SomeRef.Disable()'),
+    ('if && bDone < 3\nset bDone to 3\nendif', 'If bDone < 3'),
+])
+def test_what_the_games_compiler_let_pass(convert, line, want):
+    """A name nothing declares, a stray backslash, an operator with nothing before it."""
+    assert any(got.startswith(want) for got in convert(_block(line))), convert(_block(line))
+
+
+def test_an_array_element_is_cast_once(convert):
+    """As text it is not a Form first."""
+    lines = convert('scn T\narray_var aA\nbegin GameMode\nlet aA := Ar_List "x"\n'
+                    'MessageEx "%s and %.0f" aA[0] aA[1]\nend\n')
+    shown = next(line for line in lines if 'CRUI_Array.Get(' in line and 'and' in line)
+    assert 'as Form' not in shown and '%.0f' in shown, shown

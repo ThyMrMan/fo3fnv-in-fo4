@@ -12,9 +12,11 @@ See: docs/commentary/script_convert.md#scro-table-outranks-script-text
 import re
 
 from script_convert.command_rows import KNOWN_COMMANDS
-from script_convert.constants import is_player, safe_property_name
+from script_convert.constants import NAMED_CALL, is_player, papyrus_quoted, safe_property_name
 from script_convert.cross_ref import CrossRefGraph
+from script_convert.named_records import own_plugin
 from script_convert.resolve_name import papyrus_type_for, record_property_type
+from script_convert.target import is_fallout4
 
 #: PlayerRef 0x14 and the player base NPC_ 0x07: both are the `player` keyword, never a bound property.
 _PLAYER_FORMIDS = frozenset({'00000014', '00000007'})
@@ -64,12 +66,11 @@ def _scro_body_tokens(body: str) -> list:
 
 
 def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
-    """Map a name in `body` that resolves to NO record onto its SCRO EditorID.
+    """Map each name in `body` that resolves to NO record onto its SCRO's EditorID, or onto a look-up by name.
 
-    The binding is a set difference and is made only when exactly one SCRO is
-    unspelled by the body and exactly one body name resolves to nothing; a
-    SCRO this export cannot name (master-owned) makes nothing certain, and
-    the player is a keyword, never an unspelled SCRO.
+    The binding is a set difference: as many SCROs unspelled by the body as body names that resolve to nothing,
+    paired in order when the SCROs are of one record type. As many SCROs that no export here names are records another mod adds in a master's id range,
+    asked for as the script runs; some of both make nothing certain. The player is a keyword, never a SCRO.
     See: docs/commentary/script_convert.md#scro-table-outranks-script-text
     """
     if not scros:
@@ -79,16 +80,17 @@ def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
         return {}
     spelled = {t.lower() for t in tokens}
 
-    unspelled = []
+    unspelled, types, unnamed = [], set(), 0
     for fid in scros:
         if fid in _PLAYER_FORMIDS:
             continue
         edid = xref.formid_to_edid.get(fid)
         if not edid:
-            return {}
-        if edid.lower() not in spelled:
+            unnamed += 1
+        elif edid.lower() not in spelled:
             unspelled.append(edid)
-    if len(unspelled) != 1:
+            types.add(xref.record_type.get(fid, ''))
+    if bool(unspelled) == bool(unnamed) or len(types) > 1:
         return {}
 
     unresolved = []
@@ -99,9 +101,12 @@ def resolve_scro_aliases(body: str, scros: list, xref: CrossRefGraph) -> dict:
         if xref.edid_to_formid.get(low):
             continue
         unresolved.append(tok)
-    if len(unresolved) != 1:
+    if len(unresolved) != (unnamed or len(unspelled)):
         return {}
-    return {unresolved[0].lower(): unspelled[0]}
+    if unnamed and not is_fallout4():
+        return {}
+    asked = [f'{NAMED_CALL}{papyrus_quoted(name)}, {papyrus_quoted(own_plugin(xref))})' for name in unresolved]
+    return dict(zip((name.lower() for name in unresolved), asked if unnamed else unspelled))
 
 
 #: A raw FormID as a command's operand; one of digits only has six or more and starts with 0.

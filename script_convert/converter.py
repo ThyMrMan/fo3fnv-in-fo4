@@ -8,6 +8,7 @@ from script_convert.emit import script as _script
 from script_convert.source import nodes as _tes4_nodes
 from script_convert.blocks import BLOCK_FILTER_PARAM
 from script_convert.constants import (
+    NAMED_CALL, UDF_CALLER_PARAM,
     CASTABLE, COMBAT_APPROACH_QUEST, FALL_DAMAGE_SPELL, KNOWN_GLOBALS, LAST_ACTIVATOR_VAR, LOOSE_OPS, UDF_RESULT_VAR, PAPYRUS_BOOL_FUNCTIONS, PLACED_REF_SIGS,
     PLAYER_ALIAS_EXTENDS, SELF_NAMES, _REF_TYPES,
     _canonical_global, digit_stripped_formid, _record_type_to_base_papyrus,
@@ -677,6 +678,8 @@ class ScriptConverter:
 
     def emit_assignment(self, stmt, extends: str) -> str:
         """`set X to Y` / `let X := Y` / `let X += Y`."""
+        if self._names_nothing(stmt.target):
+            return f';{_expr.emit_source(stmt.target)} = {_expr.emit_source(stmt.value)}  ;NE: declared nowhere'
 
         # An OBSE ARRAY element write (`let arr[0] := x`).  Papyrus has real
         # arrays but no equivalent of OBSE's dynamic containers, and the
@@ -1037,6 +1040,8 @@ class ScriptConverter:
         """
         if name.endswith('.TES4Call'):
             return _udf4.result_type(self, name.rsplit('.', 1)[0])
+        if name == UDF_CALLER_PARAM:
+            return 'ObjectReference'
         if '.' in name:
             # `Owner.Var` is the OWNER'S variable, not a local that happens to
             # share the member's name: reading only the tail typed
@@ -1940,16 +1945,17 @@ class ScriptConverter:
     _PLAYER_ALIAS_SELF_RE = re.compile(
         r'\(\s*Self\s+as\s+Actor\s*\)|\bSelf\s+as\s+Actor\b', re.IGNORECASE)
 
-    @staticmethod
-    def _self_reference(extends: str) -> str:
+    def _self_reference(self, extends: str) -> str:
         """What TES4's `Self` / `GetSelf` NAMES in a script of this base type.
 
         Written out at four sites, and the copies agreed --
         which is the point: this is one fact about the base types, not four
         decisions.  A TES4 script is attached to a REFERENCE, so `Self` is that
         reference; the three TES5 base types that have no reference of their
-        own each name theirs differently.
+        own each name theirs differently, and an event's lambda is given its own.
         """
+        if self.sc.hoisted_caller:
+            return UDF_CALLER_PARAM
         if extends == 'ActiveMagicEffect':
             return 'GetTargetActor()'
         if extends == 'TopicInfo':
@@ -2045,8 +2051,7 @@ class ScriptConverter:
         alias = self.sc.scro_aliases.get(low, '')
         if not alias:
             return ''
-        # Never redirect a name that resolves on its own.
-        if (self.xref.edid_to_formid.get(low)
+        if (alias.startswith(NAMED_CALL) or self.xref.edid_to_formid.get(low)
                 or digit_stripped_formid(self.xref, low)):
             return ''
         return alias
@@ -2090,6 +2095,16 @@ class ScriptConverter:
         safe = safe_property_name(name)
         self.sc.base_operands.add(safe)
         self.sc.property_refs[safe] = _record_type_to_base_papyrus(rtype)
+
+    def _names_nothing(self, target) -> bool:
+        """Whether a bare assignment target is no variable and no record: the games' compiler left such a line out.
+        See: docs/commentary/script_convert.md#set-of-nothing
+        """
+        if not is_fallout4() or not isinstance(target, _tes4_nodes.Ident) or not self.xref:
+            return False
+        low, sc = target.name.lower(), self.sc
+        held = {name.lower() for name in sc.property_refs} | sc.local_vars | set(sc.var_types) | set(sc.var_renames)
+        return low not in held and low not in KNOWN_GLOBALS and not _resolve_name.record_formid(self, target.name)[0]
 
     def _dangling_cross_script_target(self, raw_target: str) -> str:
         """Return a reason string when `Owner.Var` names an undeclared variable.
@@ -2160,7 +2175,8 @@ class ScriptConverter:
         first = unwrap_parens(self.arg_src(0))
         if not re.fullmatch('"[^"]*"', first):
             return self.text_arg(0, extends)
-        args = [(self.arg_expr(i, extends), _symbols.type_of_expr(self._arg_nodes[i], self.type_of))
+        args = [(element, 'Var') if (element := getattr(self._arg_nodes[i], 'element', ''))
+                else (self.arg_expr(i, extends), _symbols.type_of_expr(self._arg_nodes[i], self.type_of))
                 for i in (range(1, len(self._arg_nodes)) if indexes is None else indexes)]
         fmt = first[1:-1]
         extra = [as_text(*arg) for arg in args[len(value_specs(fmt)):]]
@@ -2182,7 +2198,7 @@ class ScriptConverter:
         src = self.arg_src(n)
         if src.startswith('"') or re.fullmatch(r'\w+', src) and not self.type_of(src):
             return papyrus_quoted(src.strip('"'))
-        value = self.arg_expr(n, extends)
+        value = getattr(self._arg_nodes[n], 'element', '') or self.arg_expr(n, extends)
         known = self.type_of(value) == 'String' or value.startswith('"') or value.endswith(' as String)')
         return value if known else f'({value} as String)'
 

@@ -45,6 +45,7 @@ PARAM_TYPES = {
     'sayto': {0: 'ObjectReference'},
     **dict.fromkeys(('stringtoref', 'editoridtoformid', 'getvariable'), {0: 'String'}),
     'setvariable': {0: 'String', 1: 'Float'},
+    **dict.fromkeys(('stopsound', 'stopsoundalt', 'issoundplaying'), {1: 'ObjectReference'}),
     'getrandominrange': {0: 'Int', 1: 'Int'},
     **dict.fromkeys(('getdistance', 'getdistance2d', 'getdistance3d', 'getheadingangle'), {0: 'ObjectReference'}),
     **dict.fromkeys(('getnumericgamesetting', 'setnumericgamesetting', 'tonumber', 'sv_tonumeric'), {0: 'String'}),
