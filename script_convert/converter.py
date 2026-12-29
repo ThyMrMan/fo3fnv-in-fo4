@@ -1443,6 +1443,8 @@ class ScriptConverter:
         text = expr.strip()
         if text == 'Self' and ptype == 'Actor':
             return self_as_actor()
+        if text == 'None' and ptype not in PAPYRUS_VALUE_TYPES:
+            return text
         if re.search(rf'\bas\s+{ptype}\s*$', text, re.IGNORECASE) and not _needs_parens(text):
             return text
         wrap = _needs_parens(text) or re.search(r'\bas\s+\w+\s*$', text, re.IGNORECASE)

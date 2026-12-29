@@ -11,6 +11,7 @@ import re
 from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
+from script_convert.named_records import find_named
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference, type_of_expr
 from script_convert.source import nodes as N
@@ -209,6 +210,22 @@ def get_form_from_mod(ctx, call):
     if _HEX_LITERAL.fullmatch(raw):
         return f'Game.GetFormFromFile(0x{int(raw, 16) & 0xFFFFFF:06X}, {mod})'
     return f'Game.GetFormFromFile(F3NV_Extender.HexToInt({call.arg(1)}), {mod})'
+
+
+def editor_id_to_form(ctx, call):
+    """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: Game.GetFormFromFile of the record the converter finds.
+    See: docs/fork/nvse_script_language.md#editor-ids
+    """
+    if not is_fallout4() or not len(call):
+        return None
+    node = call.args[0]
+    literal = isinstance(node, N.Literal) and node.is_string
+    if not literal and not (isinstance(node, N.Ident) and node.name.lower() not in ctx.sc.var_types):
+        return ctx.note(f'TODO: {call.written()}', 'None')
+    found = find_named(call.source(0).strip('"'), ctx.xref)
+    if not found:
+        return ctx.note(f'{call.written()} - in no plugin exported here', 'None')
+    return f'Game.GetFormFromFile(0x{found[1]:06X}, {papyrus_quoted(found[0])})'
 
 
 def is_ref_in_list(ctx, call):
@@ -726,6 +743,7 @@ EXTENDER_HANDLERS = {
     'getgameloaded': game_loaded,
     'fileexists': file_exists,
     'getformfrommod': get_form_from_mod,
+    'editoridtoformid': editor_id_to_form,
     'isrefinlist': is_ref_in_list,
     'getminof': min_max,
     'getmaxof': min_max,

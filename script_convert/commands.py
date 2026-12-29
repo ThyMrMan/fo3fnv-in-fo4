@@ -31,7 +31,7 @@ from script_convert.command_rows import (
     ACTOR, COMMAND_ROWS, GMST_TO_ACTOR_VALUE, ACTOR_VALUE_FUNCTIONS,
     ACTOR_VALUE_READ_FUNCTIONS, Cmd
 )
-from script_convert.emit.commands import emit_row
+from script_convert.emit.commands import emit_row, nested_form
 from script_convert.target import (STANDINGS_PROPERTY, STANDINGS_SCRIPT, anim_event_call, av_call, controls_call,
                                    fallout4_actor_values, fallout4_av_name, is_fallout4, on_talking_activator,
                                    self_as_actor)
@@ -121,6 +121,15 @@ class Call:
 # Quests, stages and globals
 # ---------------------------------------------------------------------------
 
+def _nested_stage(call, quest: str) -> str:
+    """SetStage, GetStage or GetStageDone of a quest another command gives."""
+    if call.name == 'setstage':
+        return f'TES4Polyfill.SetStage({quest}, {call.arg(1, "0")})'
+    if quest == 'None':
+        return '0'
+    return f'({quest}).GetStageDone({call.arg(1, "0")})' if len(call) > 1 else f'({quest}).GetStage()'
+
+
 @command('setstage', 'getstage', 'getstagedone')
 def stage(ctx, call) -> str:
     """SetStage / GetStage / GetStageDone.
@@ -137,6 +146,9 @@ def stage(ctx, call) -> str:
     quest_src = parts[0].strip() if parts else (call.ref or '')
     if not quest_src:
         return None
+    nested = nested_form(ctx, 0, call.extends, 'Quest')
+    if nested:
+        return _nested_stage(call, nested)
     prop = safe_property_name(quest_src)
     if not typed_already(ctx.sc.property_refs, prop):
         ctx.sc.property_refs[prop] = 'Quest'
@@ -1151,6 +1163,9 @@ def get_in_cell(ctx, call) -> str:
     ref = ctx._resolve_objref_ref(call.ref, call.extends)
     if ref == 'None':
         return 'False'
+    nested = nested_form(ctx, 0, call.extends, 'Cell')
+    if nested:
+        return f'({ref}.GetParentCell() == ({nested}))' if nested != 'None' else 'False'
 
     interiors, exteriors = ((ctx.xref.split_cell_family(name))
                             if ctx.xref else ([], []))
