@@ -1,0 +1,67 @@
+# Issue #676 (docs/fork/fo4_pipeline.md#script-styles): "Switch to a melee weapon." and "I want you to use ranged weapons."
+# give a companion a combat style from a script; the style was never filled in, so the order changed nothing. Boone
+# (096BCE) carries a rifle and his own machete (WeapNVMacheteBoone, 176E59). A gecko (14112F) is held about 9 m away with
+# plenty of health, and he is told each way before each fight. What he holds is the check: the rifle before the order, the
+# machete after it, the rifle again after the second. The hiring lines are 18_companion_aggressive's.
+case companion_melee_ranged
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run setpqv FNV_VNPCFollowers bBooneHired 1
+run set TES4QVar_VNPCFollowers_bBooneHired to 1
+run setpqv FNV_VFreeformNovac nSnipersRevengeStage 30
+run set TES4QVar_VFreeformNovac_nSnipersRevengeStage to 30
+run {FalloutNV.esm:096BCE}.enable
+run {FalloutNV.esm:096BCE}.moveto player
+wait 3
+check until 20 {FalloutNV.esm:096BCE}.GetItemCount {FalloutNV.esm:176E59} >= 1 | issue 676 control: Boone carries his machete
+run {FalloutNV.esm:14112F}.enable
+run {FalloutNV.esm:14112F}.setav health 50000
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:14112F}.moveto player 600 0 0
+wait 3
+run {FalloutNV.esm:096BCE}.startcombat {FalloutNV.esm:14112F}
+check until 20 {FalloutNV.esm:096BCE}.IsInCombat == 1 | issue 676 control: Boone fights before any order
+wait 8
+check expect {FalloutNV.esm:096BCE}.GetEquipped {FalloutNV.esm:176E59} == 0 | issue 676 control: he does not use the machete by himself
+look {FalloutNV.esm:096BCE}
+shot nv_boone_before_order
+run {FalloutNV.esm:14112F}.disable
+run {FalloutNV.esm:096BCE}.stopcombat
+check until 30 {FalloutNV.esm:096BCE}.IsInCombat == 0 | issue 676 control: the first fight is over
+run {FalloutNV.esm:096BCE}.moveto player 0 120 0
+wait 3
+look {FalloutNV.esm:096BCE}
+check talk 30 {FalloutNV.esm:096BCE} Boone | issue 676 control: Boone talks
+check steer 20 {FalloutNV.esm:096BCE} Switch to a melee weapon. >> I want you to change your combat style. || Let's talk about your tactics. | issue 676 he is told to use a melee weapon
+bye 20
+wait 2
+run {FalloutNV.esm:14112F}.enable
+run {FalloutNV.esm:14112F}.moveto player 600 0 0
+wait 3
+run {FalloutNV.esm:096BCE}.startcombat {FalloutNV.esm:14112F}
+check until 20 {FalloutNV.esm:096BCE}.IsInCombat == 1 | issue 676 control: Boone fights after the melee order
+check until 30 {FalloutNV.esm:096BCE}.GetEquipped {FalloutNV.esm:176E59} == 1 | issue 676 he takes out the machete
+look {FalloutNV.esm:096BCE}
+shot nv_boone_melee_order
+run {FalloutNV.esm:14112F}.disable
+run {FalloutNV.esm:096BCE}.stopcombat
+check until 30 {FalloutNV.esm:096BCE}.IsInCombat == 0 | issue 676 control: the second fight is over
+run {FalloutNV.esm:096BCE}.moveto player 0 120 0
+wait 3
+look {FalloutNV.esm:096BCE}
+check talk 30 {FalloutNV.esm:096BCE} Boone | issue 676 control: Boone talks again
+check steer 20 {FalloutNV.esm:096BCE} I want you to use ranged weapons. >> I want you to change your combat style. || Let's talk about your tactics. | issue 676 he is told to use ranged weapons
+bye 20
+wait 2
+run {FalloutNV.esm:14112F}.enable
+run {FalloutNV.esm:14112F}.moveto player 600 0 0
+wait 3
+run {FalloutNV.esm:096BCE}.startcombat {FalloutNV.esm:14112F}
+check until 20 {FalloutNV.esm:096BCE}.IsInCombat == 1 | issue 676 control: Boone fights after the ranged order
+check until 30 {FalloutNV.esm:096BCE}.GetEquipped {FalloutNV.esm:176E59} == 0 | issue 676 he puts the machete away
+look {FalloutNV.esm:096BCE}
+shot nv_boone_ranged_order
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" false
+end

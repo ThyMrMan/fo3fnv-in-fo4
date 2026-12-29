@@ -1,0 +1,26 @@
+# Issue #679: "OnUnequip <item>" in an NPC's script never ran. Susan Lancaster (SusanLancasterScript) counts as dealt with
+# in Tenpenny Tower (MS12's variable SL, 3) while she wears the slave collar (MS13Collar, 03D1FE), and no longer (0) once it
+# comes off. She is given it and it is taken off by hand; the script does the rest.
+case susan_collar
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_Tenpenny02
+wait 5
+ready 120
+settle 5
+run {Fallout3.esm:017A10}.moveto player 0 120 0
+wait 3
+check until 20 {Fallout3.esm:017A10}.HasLoaded3D == 1 | issue 679 control: Susan is there
+check expect GetGlobalValue TES4QVar_MS12_SL == 0 | issue 679 control: nothing has been done about her
+run {Fallout3.esm:017A10}.additem {Fallout3.esm:03D1FE} 1
+run {Fallout3.esm:017A10}.equipitem {Fallout3.esm:03D1FE}
+check until 15 {Fallout3.esm:017A10}.GetEquipped {Fallout3.esm:03D1FE} == 1 | issue 679 control: the collar is on
+check until 15 GetGlobalValue TES4QVar_MS12_SL == 3 | issue 679 control: with the collar she counts as enslaved
+run {Fallout3.esm:017A10}.unequipitem {Fallout3.esm:03D1FE}
+check until 15 {Fallout3.esm:017A10}.GetEquipped {Fallout3.esm:03D1FE} == 0 | issue 679 control: the collar is off
+check until 15 GetGlobalValue TES4QVar_MS12_SL == 0 | issue 679 without it she no longer counts
+check errors 5 FALLOUT3_SusanLancasterScript | issue 679 her script raises no errors
+end
