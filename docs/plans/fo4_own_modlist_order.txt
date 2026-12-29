@@ -9,6 +9,7 @@ MercenaryPack.esm
 TribalPack.esm
 CaravanPack.esm
 YUP - Base Game + All DLC.esm
+Strip Lights Region Fix.esm
 YUPDate.esm
 Placement Fixes.esm
 Landscape Disposition Fix.esm
@@ -67,6 +68,7 @@ BraveNewWorld.esm
 DLC Enhancements.esp
 Goodies.esp
 urbanoverhaul.esp
+nellisAFBrestored.esp
 Less Empty Nellis.esp
 Interiors Improved - Tops Hotel.esp
 LN_BetterBasesKings.esp

@@ -1,5 +1,6 @@
 list	section	name	verdict	group	state	why	nexus	version
 VNV	Bug Fixes	New Vegas Mesh Improvement Mod	in	Base	exported only	repaired models	74295	1.13.0.0hf2
+VNV	Bug Fixes	Strip Lights Region Fix	in	Base	scripts tried	keeps the Strip lit from more of the Mojave; no effect in our build yet (#713)	73596	1.4.1.0
 VNV	Bug Fixes	YUP - Base Game and All DLC (hidden LOD)	in	Base	built	the bug fix patch most other mods expect	51664	13.8.0.0
 VNV	Bug Fixes	YUPDate	in	Base	built	newer fixes on top of YUP	90824	1.9.9.1
 VNV	Bug Fixes	YUPDate INI	in	Base	built	newer fixes on top of YUP	90824	1.9.9.0
@@ -103,10 +104,11 @@ NS	Gameplay - Specific Location Overhauls	Doctor's House - A Doc Mitchell's Home
 NS	Gameplay - Specific Location Overhauls	Freeside Facelift LITE	in	Places	scripts tried	Freeside; the two share 27 cells, and Nuclear Sunset runs both	72411	1.6.0.0
 NS	Gameplay - Specific Location Overhauls	Hidden Valley Overhauled	in	Places	scripts tried	one place redone	70859	1.4.0.0
 NS	Gameplay - Specific Location Overhauls	Legion Fort Open	in	Places	scripts tried	one place redone	73820	1.2.2.0
-NS	Gameplay - Specific Location Overhauls	Less Empty Nellis	in	Places	scripts tried	Nellis; pick this or the other Nellis mod, they share 13 cells	70716	f0.081
+NS	Gameplay - Specific Location Overhauls	Less Empty Nellis	in	Places	scripts tried	people, posters and structures for the Boomers; goes with the other Nellis mod	70716	f0.081
 NS	Gameplay - Specific Location Overhauls	Lime's Fort Overhaul	in	Places	scripts tried	one place redone	73749	1.2.3.0
 NS	Gameplay - Specific Location Overhauls	Lime's Old Mormon Fort Overhaul	in	Places	scripts tried	one place redone	75403	1.2.0.0
 NS	Gameplay - Specific Location Overhauls	More Freeside Passages	in	Places	scripts tried	Freeside; the two share 27 cells, and Nuclear Sunset runs both	78759	3.1.0.0
+NS	Gameplay - Specific Location Overhauls	Nellis Air Force Base Lightweight Overhaul	in	Places	scripts tried	the base itself redone; loads just before Less Empty Nellis	68839	d2025.1.7.0
 NS	Gameplay - Specific Location Overhauls	New Damnation - A Hoover Dam Facelift	in	Places	scripts tried	one place redone	94763	0.9.2.0
 NS	Gameplay - Specific Location Overhauls	Reactive Primm	in	Places	scripts tried	one place redone	88148	1.0.1.0
 NS	Gameplay - Specific Location Overhauls	Strip - Gomorrah - The Town of Vice - A Gomorrah Overhaul	in	Places	scripts tried	one place redone	91794	1.0.0.0
@@ -171,7 +173,7 @@ NS	Final Overwrites - Replacers - General	Accurate NASA Stars	maybe	Looks	not tr
 NS	Final Overwrites - Replacers - General	Accurate Stars - REPCONN	maybe	Looks	not tried	new models: collision and shape need a look	75522	1.0.0.0
 NS	Final Overwrites - Replacers - General	New Vegas Reloaded (NVR) - Flag Alpha Fixes	maybe	Looks	not tried	made for the list's own shaders; look at one before taking the rest	90116	1.0.0.0
 NS	Final Overwrites - Replacers - General	New Vegas Reloaded (NVR) - Light Mesh Fixes	maybe	Looks	not tried	made for the list's own shaders; look at one before taking the rest	90116	1.0.0.0
-NS	Final Overwrites - Replacers - General	SOFT AF - Misc	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	94967	1.0.1.1
+NS	Final Overwrites - Replacers - General	SOFT AF - Misc	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	94967	1.0.1.1
 NS	Final Overwrites - Replacers - General	Sneezer Stuff	maybe	Looks	not tried	new models: collision and shape need a look	0	d2026.7.26.0
 NS	Gameplay - Balance - Armor	Sweet's Total Armor Rework System (STARS) - Required Assets	maybe	Looks	not tried	a single armor pack; nothing places it in the world without the list's own plugin	76016	3.11.0.0
 NS	Gameplay - Balance - Armor	Sweet's Total Armor Rework System (STARS) - Required Assets - Animated Visor for Classic Combat Armor (AVCCA)	maybe	Looks	not tried	a single armor pack; nothing places it in the world without the list's own plugin	81974	1.1.0.0c
@@ -281,7 +283,7 @@ NS	Replacers - Creatures & Enemies	Decaying Ferals	maybe	Looks	not tried	new mod
 NS	Replacers - Creatures & Enemies	Dogs & Coyotes - Overhaul	maybe	Looks	not tried	new models: collision and shape need a look	89187	1.1.0.0
 NS	Replacers - Creatures & Enemies	Earthblighted Tunnelers	maybe	Looks	not tried	new models: collision and shape need a look	84319	f0.01
 NS	Replacers - Creatures & Enemies	General - Desert Natural Creatures - Textures	maybe	Looks	not tried	new models: collision and shape need a look	81493	1.0.0.0
-NS	Replacers - Creatures & Enemies	SOFT AF - Creatures	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	94967	1.0.0.0
+NS	Replacers - Creatures & Enemies	SOFT AF - Creatures	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	94967	1.0.0.0
 NS	Replacers - Creatures & Enemies	TheFriedTurkey 3 Creature Pack	maybe	Looks	not tried	new models: collision and shape need a look	75099	1.0.0.0
 NS	Replacers - Creatures & Enemies	Unique Radscorpion Queen	maybe	Looks	not tried	textures or models with a script or plugin of its own	94130	1.0.0.0
 NS	Replacers - Creatures & Enemies - Robots	ED-E - Fallout Texture Overhaul (FTO)	maybe	Looks	not tried	new models: collision and shape need a look	86686	1.0.0.0
@@ -299,16 +301,16 @@ NS	Replacers - Flora	New Vegas Palm Trees Enhanced	maybe	Looks	not tried	new mod
 NS	Replacers - Flora	Rustic Grass - V1	maybe	Looks	not tried	new models: collision and shape need a look	23991	101.0.0.0
 NS	Replacers - Flora	Simply Upscaled Grass	maybe	Looks	not tried	new models: collision and shape need a look	79716	2.2.0.0
 NS	Replacers - Flora	Wasted Pines	maybe	Looks	not tried	new models: collision and shape need a look	84471	2.5.0.0
-NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	25657	2.7.0.0
-NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack - DLC Broken Steel	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	25657	f1.03
-NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack - DLC Pitt	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	25657	f1.02
-NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Fixes	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	43135	1.1.0.0
-NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 1	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	43135	1.0.0.0
-NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 2	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	43135	1.0.0.0
-NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 3	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	43135	1.0.0.0
-NS	Replacers - General - Large Packs	General - Ojo Bueno Texture Pack - Ultra Version	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	39755	Tidier
-NS	Replacers - General - Large Packs	General - Superpele's BSP Pack	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	0	d2024.6.14.0
-NS	Replacers - General - Large Packs	Physically Based Texturing	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	94227	f1.06
+NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	25657	2.7.0.0
+NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack - DLC Broken Steel	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	25657	f1.03
+NS	Replacers - General - Large Packs	General - Fallout 3 HD Overhaul (Luxors) Pack - DLC Pitt	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	25657	f1.02
+NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Fixes	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	43135	1.1.0.0
+NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 1	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	43135	1.0.0.0
+NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 2	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	43135	1.0.0.0
+NS	Replacers - General - Large Packs	General - NMC's Texture Pack - Large Part 3	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	43135	1.0.0.0
+NS	Replacers - General - Large Packs	General - Ojo Bueno Texture Pack - Ultra Version	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	39755	Tidier
+NS	Replacers - General - Large Packs	General - Superpele's BSP Pack	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	0	d2024.6.14.0
+NS	Replacers - General - Large Packs	Physically Based Texturing	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	94227	f1.06
 NS	Replacers - General - Large Single Items	Artillery - NillaPlus - Howitz Going Artillery	maybe	Looks	not tried	new models: collision and shape need a look	84919	f1.01
 NS	Replacers - General - Large Single Items	Auto Doc - F4NV	maybe	Looks	not tried	new models: collision and shape need a look	71332	2.0.0.0
 NS	Replacers - General - Large Single Items	Barrels - P6	maybe	Looks	not tried	new models: collision and shape need a look	92498	3.0.0.0B
@@ -349,7 +351,7 @@ NS	Replacers - General - Medium Packs	Physically Based - Parkware Pack	maybe	Loo
 NS	Replacers - General - Medium Packs	Physically Based - Vehicles Pack	maybe	Looks	not tried	made for the list's own shaders; look at one before taking the rest	87590	d2025.12.2.0
 NS	Replacers - General - Medium Packs	Physically Based - Wood Crates Pack	maybe	Looks	not tried	made for the list's own shaders; look at one before taking the rest	76089	1.5.0.0
 NS	Replacers - General - Medium Packs	Prospector Saloon - ReHammered	maybe	Looks	not tried	new models: collision and shape need a look	91954	1.0.0.0
-NS	Replacers - General - Medium Packs	SOFT AF - Salvo	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	94967	1.0.0.0
+NS	Replacers - General - Medium Packs	SOFT AF - Salvo	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	94967	1.0.0.0
 NS	Replacers - General - Medium Packs	Ultra Luxe - Ultra Luxurious	maybe	Looks	not tried	new models: collision and shape need a look	93689	f1.01
 NS	Replacers - General - Medium Packs	Zion Bridges ReHammered	maybe	Looks	not tried	new models: collision and shape need a look	96788	1.0.0.0
 NS	Replacers - General - Signs, Posters, & Graffiti	Graffiti Redone	maybe	Looks	not tried	new models: collision and shape need a look	90654	1.0.0.0
@@ -513,7 +515,7 @@ NS	Replacers - Weapons - Misc	Ammo - WAP - Yellow 20 Gauge Shells	maybe	Looks	no
 NS	Replacers - Weapons - Misc	Neglected Weapon Texture Tweaks	maybe	Looks	not tried	gun or weapon models: each needs the hold and first person check	72434	1.1.0.0
 NS	Replacers - Weapons - Misc	Restored Weapon Mods for WAP Year One	maybe	Looks	not tried	gun or weapon models: each needs the hold and first person check	94716	1.2.0.0
 NS	Replacers - Weapons - Misc	RockIt Launcher - P6	maybe	Looks	not tried	gun or weapon models: each needs the hold and first person check	92744	2.0.0.0
-NS	Replacers - Weapons - Misc	SOFT AF - Weapons	maybe	Looks	not tried	a pack that covers much of the game: pick one as the base	94967	1.0.0.0
+NS	Replacers - Weapons - Misc	SOFT AF - Weapons	maybe	Looks	not tried	a pack that covers much of the game: see the texture packs	94967	1.0.0.0
 NS	Replacers - Weapons - Misc	Throwables - Explosives - P6	maybe	Looks	not tried	gun or weapon models: each needs the hold and first person check	93058	1.1.0.0
 NS	Replacers - Weapons - Misc	Throwables - Melee Weapons - Retextured	maybe	Looks	not tried	weapon textures	63000	1.0.0.0
 NS	Replacers - Weapons - Misc	Throwables - Melee Weapons - Retextured - Fixed	maybe	Looks	not tried	weapon textures	63000	3.0.0.0
@@ -524,7 +526,6 @@ NS	Gameplay - General Location Overhauls	The Great Mojave Interior Overhaul (TGM
 NS	Gameplay - Quality of Life - Objects & Interactions	Sierra Madre Suite Windows	maybe	Places	not tried	glass you can see out of; many see-through layers	80655	1.1.0.0
 NS	Gameplay - Quality of Life - Objects & Interactions	Windows of the Mojave	maybe	Places	not tried	glass you can see out of; many see-through layers	67247	1.2.4.0
 NS	Gameplay - Restorations	Honest Hearts Ant Burrow Restored	maybe	Places	not tried	a cut cave; the list merged it, the original has its own plugin	74706	1.1.0.0
-NS	Gameplay - Specific Location Overhauls	Nellis Air Force Base Lightweight Overhaul	maybe	Places	not tried	the other Nellis mod	68839	d2025.1.7.0
 NS	LOD	Lights of Vegas - Pollution	maybe	Places	not tried	outdoor scenery	93491	2.0.0.0
 NS	LOD	Lucky 38 Lights Redone - Full Model	maybe	Places	not tried	outdoor scenery	73273	2.6.3.0
 NS	LOD	Mojave Skylines - Exteriors	maybe	Places	not tried	more buildings on the horizon; shares 15 cells with Essential Vanilla Enhancements	91853	2.2.0.0
@@ -756,7 +757,6 @@ VNV	Bug Fixes	NVMIM - YUPDate Patch	out			a small fix for New Vegas's engine, me
 VNV	Bug Fixes	PipBoyOn Node Fixes SMIM	out			a small fix for New Vegas's engine, menus or models; not looked at one by one	81775	2.0.0.0
 VNV	Bug Fixes	Stewie Tweaks	out			a script extender plugin (DLL) for New Vegas	66347	9.81.0.0
 VNV	Bug Fixes	Stewie_Tweaks-VNV_Extended_INI	out			a small fix for New Vegas's engine, menus or models; not looked at one by one	0	d2025.12.13.0
-VNV	Bug Fixes	Strip Lights Region Fix	out			rewrites the region list of 6,169 cells and undoes YUP in 704 of them	73596	1.4.1.0
 VNV	Bug Fixes	VATS Lag Fix	out			a script extender plugin (DLL) for New Vegas	84823	1.0.0.0
 VNV	Bug Fixes	Vanilla Plus Terrain	out			a script extender plugin (DLL) for New Vegas	92519	1.0.2.0
 VNV	Bug Fixes	Vanilla Plus Terrain - Textures	out			a small fix for New Vegas's engine, menus or models; not looked at one by one	92519	1.0.2.0

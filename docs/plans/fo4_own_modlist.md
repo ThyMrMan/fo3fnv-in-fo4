@@ -15,8 +15,8 @@ reason and Nexus number, is in [fo4_own_modlist.tsv](fo4_own_modlist.tsv). The p
 
 | | In | Maybe | Out |
 |---|---:|---:|---:|
-| VNV | 15 | 5 | 121 |
-| NS | 152 | 486 | 993 |
+| VNV | 16 | 5 | 120 |
+| NS | 153 | 485 | 993 |
 
 An entry is a folder in the list. Many mods have several (a file, its settings,
 its fix), so the tables below count mods.
@@ -41,9 +41,9 @@ memory only; *scripts tried* means its data was read out and its scripts,
 if it has any, were converted; *exported only* means its data was read out and no more; *not tried*
 means none of these.
 
-## <a id="in"></a>In: 78 mods
+## <a id="in"></a>In: 80 mods
 
-### Base: fixes and restored content (11)
+### Base: fixes and restored content (12)
 
 | Mod | From | State | Why |
 |---|---|---|---|
@@ -54,6 +54,7 @@ means none of these.
 | Essential Vanilla Enhancements Merged | NS | scripts tried | the same for the main game; 40 cells and 23 records shared with Goodies |
 | Home and Safehouse Tweaks | NS | scripts tried | crafting stations and storage in the player homes |
 | Monorail Track Fix | NS | scripts tried | puts the monorail track right; 12 cells |
+| Strip Lights Region Fix | VNV | scripts tried | keeps the Strip lit from more of the Mojave; no effect in our build yet (#713) |
 | Landscape Disposition Fix | VNV | exported only | ground and object height fixes |
 | New Vegas Mesh Improvement Mod | VNV, NS | exported only | repaired models |
 | Physics Sounds - Restored | NS | exported only | missing impact sounds |
@@ -107,7 +108,7 @@ means none of these.
 | Mojave Merchants and Desert Dealers | NS | scripts tried | new shops with voiced people; no command the converter lacks |
 | Mojave Wildlife | NS | scripts tried | 179 more places where the game's own creatures appear |
 
-### Places redone (30)
+### Places redone (31)
 
 | Mod | From | State | Why |
 |---|---|---|---|
@@ -121,11 +122,12 @@ means none of these.
 | Hidden Valley Overhauled | NS | scripts tried | one place redone |
 | Interiors Improved: Tops | NS | scripts tried | one place redone |
 | Legion Fort Open | NS | scripts tried | one place redone |
-| Less Empty Nellis | NS | scripts tried | Nellis; pick this or the other Nellis mod, they share 13 cells |
+| Less Empty Nellis | NS | scripts tried | people, posters and structures for the Boomers; goes with the other Nellis mod |
 | Lime's Fort Overhaul | NS | scripts tried | one place redone |
 | Lime's Old Mormon Fort Overhaul | NS | scripts tried | one place redone |
 | Lived-In AIO | NS | scripts tried | more to see and enter around the Mojave |
 | More Freeside Passages | NS | scripts tried | Freeside; the two share 27 cells, and Nuclear Sunset runs both |
+| Nellis Air Force Base Lightweight Overhaul | NS | scripts tried | the base itself redone; loads just before Less Empty Nellis |
 | New Damnation (Hoover Dam) | NS | scripts tried | one place redone |
 | New Vegas Suburban Overhaul | NS | scripts tried | more to see and enter around the Mojave |
 | Reactive Primm | NS | scripts tried | one place redone |
@@ -174,7 +176,6 @@ The ones that would change the list most:
 | Mojave Raiders | NS | not tried | changes 250 people, 32 of them also changed by YUPDate |
 | Mojave Scenery Overhaul (MSO) | NS | not tried | trees, rocks and new ground in 1,905 cells and 1,269 walking meshes: meets every place mod outdoors |
 | Mojave Skylines - Exteriors | NS | not tried | more buildings on the horizon; shares 15 cells with Essential Vanilla Enhancements |
-| Nellis Air Force Base Lightweight Overhaul | NS | not tried | the other Nellis mod |
 | Pipes - Improved Pipeline | NS | not tried | outdoor scenery |
 | Point That Somewhere Else | NS | not tried | people react when you aim at them; it stops itself when the ShowOff plugin is missing |
 | Sierra Madre Suite Windows | NS | not tried | glass you can see out of; many see-through layers |
@@ -189,7 +190,7 @@ And in the table file:
 - **84 rule changes:** perks, damage, loot, small scripts. Perk overhauls: at most one.
 - **29 sound mods.**
 - **354 looks:** 126 with new models, the gun models, single armor packs, and the
-  large packs (NMC, Ojo Bueno, Luxor) of which one can be the base.
+  large packs, [compared below](#textures).
 
 ## <a id="choices"></a>What was chosen
 
@@ -199,12 +200,14 @@ And in the table file:
   together.
 - **New Vegas Bounties II and III, Russell and NVWillow** join.
 - **Brave New World** is in, **Dead Money Tweaks** is out.
-- Not answered, so set to the simpler side: Less Empty Nellis is the Nellis mod, and
-  there is no base texture pack yet.
+- **Both Nellis mods.** They change one object in common; the overhaul loads first, as
+  Nuclear Sunset has it.
+- **Strip Lights Region Fix** is in, directly below YUP, as its author asks.
+- **Texture packs** are [compared below](#textures), not picked yet.
 
 ## <a id="check"></a>The set checked as a group
 
-107 plugins with the patches, the game's ten included. Read from the plugins and
+109 plugins with the patches, the game's ten included. Read from the plugins and
 tried in scratch; **nothing here was seen in game.**
 
 ### Order and masters
@@ -215,8 +218,6 @@ edits a later mod undoes. The lists' own order is the best of them: 2,810, again
 
 ### Dropped by the check
 
-- **Strip Lights Region Fix** rewrites the region list of 6,169 cells and undoes YUP
-  in 704 of them.
 - **The Freepost Mojave Express Expansion** moves to *maybe*: its boxes open through
   two commands we do not convert (#711).
 
@@ -235,8 +236,13 @@ The later mod wins. What it undoes:
 
 - **Walking meshes** are the ones to watch: in such a cell people may walk through
   what the earlier mod added. The rest of both mods stays.
-- **Brave New World undoes 130 of YUP's line fixes**, even with its own YUP patch.
-  Those lines work as they did before YUP.
+- **Brave New World changes 130 lines YUP changes too.** Its author recommends YUP and
+  ships a patch for it, so its version is meant to win.
+- **Strip Lights Region Fix** takes nothing from YUP: YUP changes the region list of 14
+  of its cells, and it keeps every addition. Later mods win 1,445 of its 6,168 region
+  lists, which New Vegas's hNVSE would merge. That does not matter here, as our build
+  tests a region's outline and not the cells' lists. What does: our build does not
+  yet let a mod widen where the game's own lights show, so it has no effect (#713).
 
 ### Which files to take
 
@@ -267,7 +273,41 @@ Enhancements and Goodies:
 
 Most of the place mods have no script at all.
 
-### <a id="batches"></a>Building it
+## <a id="textures"></a>Texture packs compared
+
+Counted against New Vegas's own files: 5,874 color textures (faces, menus, water and
+far scenery left out) and 3,677 normal maps, which give a surface its bumps. "Sharper" is per
+side, from file sizes. Read from the downloads; none seen in game for this list.
+
+| Pack | Have it | Color | Normal | Sharper | What it is |
+|---|---|---:|---:|---:|---|
+| Texture Upscale Project (NVTUP) 2.0 | installed | 5,864 | 0 | 4x | the game's own pictures, enlarged; 29 GB, of which we use what our plugins ship |
+| NMC, three large parts | NS | 1,347 | 1,139 | 2x | the world repainted: 522 of 794 building and street textures, 388 of 629 interiors |
+| Luxor's Fallout 3 overhaul | NS | 1,399 | 1,227 | 4x | made for Fallout 3; 18 GB; strongest in clutter and clothes |
+| Ojo Bueno, Ultra | NS | 184 | 162 | 4x | made for the Mojave: ground, rocks, roads, buildings |
+| Sandstone Desert | NS | 93 | 77 | 5.7x | ground and rocks; 46 shared with Ojo Bueno; brings models and a plugin |
+| Weapon Retexture Project | installed | 112 | 102 | 1.7x | guns |
+| The packs already in the list | NS | 902 | 540 | 2 to 8x | clothes, vaults, interiors, robots, signs |
+
+**Suggested, lowest first** (on the app's [Texture packs](../fork/fo4_gui.md#texture-packs)
+screen a lower row wins):
+
+1. **NVTUP** as the base, so nothing is left blurry.
+2. **Ojo Bueno** for the desert, which is most of what a player sees.
+3. **Weapon Retexture Project.**
+4. The list's single packs.
+
+- **NMC** is a matter of taste: it adds bumps NVTUP lacks, but it is only 2x, has its own
+  grittier look, and would hide NVTUP in 1,347 places. If wanted, it goes between 1 and 2.
+- **Luxor** and **Sandstone Desert** stay out: the first adds only pictures made for another
+  game, the second repeats Ojo Bueno.
+- **Nothing more has to be downloaded.** The one gap left is sharper normal maps.
+- **Cost:** NVTUP alone took up to 821 MB of video memory in the heaviest part of the
+  Mojave ([measured earlier](../fork/fo4_texture_upscale_plan.md#packs)). A shared list
+  should offer a lighter choice.
+- Packs reach the textures of the game and its DLC. A mod's own textures stay as they are.
+
+## <a id="batches"></a>Building it
 
 1. **Base and what was built before:** YUP, YUPDate, Placement Fixes, Landscape
    Disposition Fix, Monorail Track Fix, Physics Sounds, New Vegas Mesh Improvement,
