@@ -48,6 +48,7 @@ from script_convert.source.nodes import (
     Label,
     Literal,
     Member,
+    Pair,
     Raw,
     Return,
     Script,
@@ -179,6 +180,11 @@ _NEGATIVE_FIRST_ARG = frozenset({
     'rewardkarma', 'modpcfame', 'modpcinfamy', 'islimbgone', 'modweaponhealthperc', 'agerace', 'showbartermenu',
     'setposex', 'lock',
 })
+
+#: Array commands that, standing as another command's argument, take every argument left on the line.
+_WHOLE_LINE_ARRAYS = frozenset({'ar_list', 'ar_map'})
+#: Array commands that take arguments of their own there: those, and the ones taking one.
+NESTED_ARRAYS = _WHOLE_LINE_ARRAYS | {'ar_construct', 'ar_copy', 'ar_deepcopy', 'ar_size', 'ar_keys'}
 
 
 class Parser:
@@ -419,12 +425,28 @@ class Parser:
         self.lambdas.append(block)
         return Raw(block.name, line=line)
 
-    def _pair(self, start: int, line: int) -> Expr:
-        """The rest of an xNVSE pair argument `key::value` whose key began at token `start`, as one Raw."""
+    def _pair(self, key: Expr, start: int, line: int) -> Expr:
+        """The rest of an xNVSE pair argument `key::value` whose key, `key`, began at token `start`."""
         self.advance()
         self.advance()
-        self._parse_operand()
-        return Raw(''.join(t.text for t in self.toks[start:self.i]), line=line)
+        value = self._nested(self._parse_operand())
+        return Pair(''.join(t.text for t in self.toks[start:self.i]), key=key, value=value, line=line)
+
+    def _nested(self, expr: Expr) -> Expr:
+        """An argument just read, which takes its own arguments when it names an array command (NESTED_ARRAYS).
+
+        See: docs/fork/nvse_script_language.md#array-arguments
+        """
+        low = expr.name.lower() if isinstance(expr, Ident) else ''
+        if low not in NESTED_ARRAYS or low in self.declared:
+            return expr
+        if low in _WHOLE_LINE_ARRAYS:
+            comma = self.saw_leading_comma
+            args = self._parse_call_args(expr.name)
+            self.saw_leading_comma = comma
+        else:
+            args = (self._nested(self._parse_operand()),) if self._starts_operand(self.cur) else ()
+        return Call(expr.name, args, line=expr.line) if args else expr
 
     def _parse_call_args(self, name: str = '', *, arithmetic: bool = False,
                          statement: bool = False) -> tuple[Expr, ...]:
@@ -458,9 +480,9 @@ class Parser:
                         and (after_comma or (starts and room and self._tight_sign()))):
                     break
             before = self.i
-            args.append(self._parse_operand(arithmetic=arithmetic))
+            args.append(self._nested(self._parse_operand(arithmetic=arithmetic)))
             if self.cur.is_op(':') and self.toks[self.i + 1].is_op(':'):
-                args[-1] = self._pair(before, tok.line)
+                args[-1] = self._pair(args[-1], before, tok.line)
             after_comma = False
             if self.i == before:
                 break

@@ -331,8 +331,11 @@ def say(ctx, call) -> str:
     n = 1 if (call.name == 'sayto' and len(parts) >= 2) else 0
     topic = 'None'
     if len(parts) > n:
-        topic = safe_property_name(parts[n].strip().split()[0])
-        ctx._mark_topic_property(parts[n].strip().split()[0])
+        name = parts[n].strip().split()[0]
+        topic = safe_property_name(name)
+        ctx._mark_topic_property(name)
+        if ctx.type_of(name) == 'Form' and name.lower() in ctx.sc.var_types:
+            topic = f'({ctx._cast(topic, "Topic")})'
 
     ref = ctx._resolve_objref_ref(call.ref, call.extends)
     if not is_fallout4():

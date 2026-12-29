@@ -294,7 +294,7 @@ def weapon_ranged(ctx, call):
 
 def _open_state_target(ctx, call) -> str:
     """The receiver of an open-state command, `Self` when bare."""
-    return ctx._convert_ref(call.ref, call.extends, as_receiver=True) if call.ref else 'Self'
+    return ctx._resolve_objref_ref(call.ref, call.extends) if call.ref else 'Self'
 
 
 def get_open_state(ctx, call):

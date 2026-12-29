@@ -11,7 +11,7 @@ from script_convert import udf_fallout4
 from script_convert.command_rows import COMMAND_ROWS
 from script_convert.commands import REGISTRY
 from script_convert.converter import ScriptConverter
-from script_convert.cross_ref import CrossRefGraph
+from script_convert.cross_ref import CrossRefGraph, _script_declarations
 from script_convert.target import FALLOUT4, TARGET_ENV
 from script_convert.source.parser import SHORT_NAMES, parse
 
@@ -237,6 +237,59 @@ def test_an_element_read_as_a_receiver_is_cast_for_its_command(fallout4):
     got = _body('  if a[0].IsDead\n    a[1].Disable\n  endif\n', 'array_var a\n')
     assert 'If (CRUI_Array.Get(a, 0) as Actor).IsDead()' in got
     assert '(CRUI_Array.Get(a, 1) as ObjectReference).Disable()' in got
+
+
+def _with_scripts(body: str, decls: str, **scripts) -> list:
+    """The lines `body` converts to beside `scripts` ({EditorID: source}), other scripts of the plugin."""
+    xref = CrossRefGraph()
+    for name, source in scripts.items():
+        xref.user_functions.add(name.lower(), source)
+    out = ScriptConverter(xref).convert_standalone('T', f'scn T\n{decls}begin OnActivate\n{body}end\n',
+                                                   'ObjectReference', 'T')
+    return [line.strip() for line in out.splitlines()]
+
+
+def test_a_variable_of_any_type_is_declared_in_its_script(fallout4):
+    """An array, a string and a `reference` of another script are known by their types."""
+    declared = _script_declarations([{'EditorID': 'S', 'SCTX': 'scn S\narray_var a\nstring_var s\nreference r\nint i\n'}])[2]
+    assert declared == {'s': {'a': 'Var[]', 's': 'String', 'r': 'ObjectReference', 'i': 'Int'}}
+
+
+def test_a_function_that_returns_an_array(fallout4):
+    """Its call is an array wherever it stands."""
+    got = _with_scripts('  let a := Call MakeList 3\n  let n := Ar_Size (Call MakeList 4)\n', 'array_var a\nint n\n',
+                        MakeList='scn MakeList\narray_var x\nbegin Function {int n}\n  let x := Ar_List n\n'
+                                 '  SetFunctionValue x\nend\n')
+    assert 'a = TES4_MakeList.TES4Call(Self, 3)' in got
+    assert any(line.startswith('n = CRUI_Array.Size(') and 'TES4_MakeList.TES4Call(Self, 4)' in line for line in got)
+
+
+def test_ar_map_is_a_map_of_its_pairs(fallout4):
+    """Its keys and values as two lists, also as another command's argument, where it takes the rest of the line."""
+    got = _body('  let a := Ar_Map "k"::1, "l"::r\n  Ar_Append b Ar_Map 5::"x"\n  Ar_Append b Ar_Construct "Map"\n',
+                'array_var a\narray_var b\nref r\n')
+    none = ', None' * 18
+    assert f'a = TES4Polyfill.ArrayMap(CRUI_Array.List(2, "k", "l"{none}), CRUI_Array.List(2, 1, r{none}))' in got
+    assert (f'CRUI_Array.Append(b, Utility.VarArrayToVar(TES4Polyfill.ArrayMap(CRUI_Array.List(1, 5{none}, None), '
+            f'CRUI_Array.List(1, "x"{none}, None))))') in got
+    assert 'CRUI_Array.Append(b, Utility.VarArrayToVar(CRUI_Array.Construct("Map")))' in got
+
+
+def test_two_elements_compare_by_what_they_hold(fallout4):
+    """Elements compare with SameValue, and with 0; one beside a number is a Float."""
+    got = _body('  if eval a["x"] == a["y"] && a["z"] != 0 && a["n"] == 1\n    let i := 1\n  endif\n', 'array_var a\nint i\n')
+    assert ('If CRUI_Array.SameValue(CRUI_Array.Get(a, "x"), CRUI_Array.Get(a, "y")) && '
+            '!CRUI_Array.SameValue(CRUI_Array.Get(a, "z"), 0) && (CRUI_Array.Get(a, "n") as Float) == 1') in got
+
+
+def test_a_ref_from_an_array_is_what_its_commands_take(fallout4):
+    """A quest command makes it a Quest, MoveTo a reference; SayTo casts its target and topic."""
+    got = _body('  let q := a["q"]\n  let i := GetObjectiveDisplayed q 10\n  let m := a["m"]\n  player.MoveTo m\n'
+                '  let t := a["t"]\n  let w := a["w"]\n  player.SayTo w t\n', 'array_var a\nint i\nref q\nref m\nref t\nref w\n')
+    assert _declares(got, 'Quest', 'q') and _declares(got, 'ObjectReference', 'm')
+    assert 'q = (CRUI_Array.Get(a, "q") as Quest)' in got and 'i = q.IsObjectiveDisplayed(10) as Int' in got
+    assert 'm = (CRUI_Array.Get(a, "m") as ObjectReference)' in got
+    assert any('SayWhenFree(Game.GetPlayer(), (t as Topic), w as ObjectReference' in line for line in got)
 
 
 def test_skyrim_does_not_lower_arrays(monkeypatch):

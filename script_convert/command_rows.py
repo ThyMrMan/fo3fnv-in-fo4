@@ -42,6 +42,8 @@ PARAM_TYPES = {
     'modfactionrank': {0: 'Faction'},
     'tes4polyfill.update3d': {0: 'ObjectReference'},
     'kill': {0: 'Actor'},
+    'sayto': {0: 'ObjectReference'},
+    'stringtoref': {0: 'String'},
     'getrandominrange': {0: 'Int', 1: 'Int'},
     **dict.fromkeys(('getdistance', 'getdistance2d', 'getdistance3d', 'getheadingangle'), {0: 'ObjectReference'}),
     **dict.fromkeys(('getnumericgamesetting', 'setnumericgamesetting', 'tonumber', 'sv_tonumeric'), {0: 'String'}),

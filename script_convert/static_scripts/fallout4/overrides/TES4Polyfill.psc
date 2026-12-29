@@ -2447,6 +2447,23 @@ Var[] Function PairsToMap(String[] asKeys, String[] asVals, Bool abStringsOnly =
 EndFunction
 
 ; fallout4: new
+Var[] Function ArrayMap(Var[] akKeys, Var[] akValues) Global
+  {xNVSE ar_Map: a StringMap, or a Map when the first key is a number, of each of akKeys with the value beside it.}
+  Var[] arr
+  If akKeys.Length > 1 && !(akKeys[1] is String)
+    arr = CRUI_Array.Construct("Map")
+  Else
+    arr = CRUI_Array.Construct("StringMap")
+  EndIf
+  Int i = 1
+  While i < akKeys.Length
+    CRUI_Array.Set(arr, akKeys[i], akValues[i])
+    i += 1
+  EndWhile
+  Return arr
+EndFunction
+
+; fallout4: new
 Var[] Function ArrayKeys(Var[] akArray) Global
   {xNVSE ar_Keys: returns a CRUI_Array Array containing the keys of akArray in iteration order.}
   Var[] out = CRUI_Array.Construct("Array")

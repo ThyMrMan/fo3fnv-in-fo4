@@ -154,6 +154,15 @@ def _binop_type(node, lookup) -> str:
     return next((rank for rank in NUMERIC_RANK if rank in (left, right)), left or right)
 
 
+#: Commands whose first argument is a quest, or a placed reference: what a `ref` holding some form must then be.
+_FIRST_ARGUMENT = {
+    **dict.fromkeys(('setstage', 'getstage', 'getstagedone', 'startquest', 'stopquest', 'getquestrunning', 'getqr',
+                     'completequest', 'isquestcompleted', 'getquestcompleted', 'getqc', 'setobjectivedisplayed',
+                     'setobjectivecompleted', 'setobjectivefailed', 'getobjectivedisplayed', 'getobjectivecompleted',
+                     'getobjectivefailed', 'forceactivequest', 'completeallobjectives'), 'Quest'),
+    **dict.fromkeys(('moveto', 'movetomarker'), 'ObjectReference')}
+
+
 @dataclass
 class VarUsage:
     """How one TES4 `ref` variable is actually USED, read off the parse tree.
@@ -185,6 +194,8 @@ class VarUsage:
     #: Narrowest Papyrus type assigned from a typed call, when there is one
     #: (`set r to GetBaseObject` makes it a Form, never an ObjectReference).
     form_type: str = ''
+    #: The kinds the commands it is the first argument of take (_FIRST_ARGUMENT).
+    given: set = field(default_factory=set)
     #: Every value assigned to this variable, as parse nodes.  A caller that
     #: needs cross-ref data the symbol table does not hold -- what RECORD a
     #: name refers to, so a `ref` only ever holding SPEL records is declared
@@ -221,6 +232,9 @@ def _note_ref_usage(usage: dict, node) -> None:
         if node.receiver is not None:
             _mark_receiver(usage, node.receiver, node.name)
         actor_arg = node.name.lower() in ACTOR_ARG_FUNCTIONS
+        first = usage.get(_bare(node.args[0]).lower()) if node.args else None
+        if first is not None and node.name.lower() in _FIRST_ARGUMENT:
+            first.given.add(_FIRST_ARGUMENT[node.name.lower()])
         for arg in node.args:
             entry = usage.get(arg.name.lower()) if isinstance(arg, N.Ident) else None
             if entry is not None:
@@ -380,9 +394,11 @@ def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
         return 'Form' if _holds_other_kinds(use, record_type_of) else use.form_type
     if use.actor_usage:
         return 'Actor'
+    kinds = _assigned_kinds(use, record_type_of)
+    if use.form_type and len(use.given) == 1 and not kinds:
+        return next(iter(use.given - {'ObjectReference'}), '')
     if use.int_assign:
         return use.form_type or _mixed_record_type(use, record_type_of)
-    kinds = _assigned_kinds(use, record_type_of)
     if not kinds:
         if use.form_type:
             return use.form_type
