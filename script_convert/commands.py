@@ -487,8 +487,8 @@ def add_topic(ctx, call) -> str:
 @command('playgroup')
 def play_group(ctx, call) -> str:
     """PlayGroup by what its target is: an actor's behavior graph takes an event (also an unknown target: inert on
-    an object), an object plays its mesh's own sequence. On Fallout 4 only one with 3D plays; a region imposter's
-    play is recorded first, for the gate that shows it.
+    an object), an object plays its mesh's own sequence. On Fallout 4 an unknown target counts as an object, only one
+    with 3D plays, and a region imposter's play is recorded first, for the gate that shows it.
 
     See: docs/commentary/script_convert.md#playgroup-target
     See: docs/fork/fo4_pipeline.md#imposter-plays
@@ -497,7 +497,7 @@ def play_group(ctx, call) -> str:
     if call.ref:
         sig = ctx.xref.get_base_signature(call.ref) if ctx.xref else ''
         sigs = {sig} if sig else {ctx.xref.record_type.get(b, '') for b in linked_bases(ctx, call.ref)} - {''}
-        is_actor = bool(sigs & {'NPC_', 'CREA', 'ACHR', 'ACRE'}) if sigs else True
+        is_actor = bool(sigs & {'NPC_', 'CREA', 'ACHR', 'ACRE'}) if sigs else not is_fallout4()
     else:
         is_actor = call.extends in ('Actor', 'TopicInfo', 'ActiveMagicEffect')
     if is_actor:

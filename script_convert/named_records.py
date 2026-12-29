@@ -52,11 +52,21 @@ def _exported(root: str, near: str) -> tuple:
     return tuple((str(folder), name) for folder, name in found if folder.is_dir())
 
 
+@functools.cache
+def _plugin_file(name: str, export_dir: str) -> str:
+    """The plugin file `name` is, or the one an imported mod's folder `name` holds; '' when neither."""
+    if name.lower().endswith(PLUGIN_SUFFIXES):
+        return name
+    held = source_registry.mod_plugins(str(export_root(export_dir)), name) if export_dir else []
+    return held[0] if len(held) == 1 else ''
+
+
 def _own(low: str, xref) -> 'tuple | None':
     """(plugin, object id) of the record `low` of the script's own plugin or a master."""
     plugins, fid = active_plugins(), int(xref.edid_to_formid.get(low) or '0', 16)
-    owner = plugins[fid >> 24] if fid >> 24 < len(plugins) else ''
-    return (owner, fid & 0xFFFFFF) if fid and owner.lower().endswith(PLUGIN_SUFFIXES) else None
+    slot = plugins[fid >> 24] if fid >> 24 < len(plugins) else ''
+    owner = _plugin_file(slot, str(getattr(xref, 'export_dir', '') or '')) if fid else ''
+    return (owner, fid & 0xFFFFFF) if owner else None
 
 
 def _elsewhere(low: str, xref) -> 'tuple | None':
