@@ -720,13 +720,15 @@ def test_breadth_formlist_leveledlist_and_form_flags(fo4_convert):
         '  SetFormFlag MyItem 1024 0\n'
         'endif\n'
         'set n to MyActor.GetFlagsLow\n'
-        'set r to MyActor.GetBaseForm',
+        'set r to MyActor.GetBaseForm\n'
+        'set n to MyActor.GetInvWeight',
         'int n\nref r\nstring_var s\n'))
     for want in (
         'n = MyList.Find(MyItem)',
         'r = TES4Polyfill.ListRemoveNthForm(MyList, 0)',
         'TES4Polyfill.ListReplaceNthForm(MyList, 0, MyItem)',
         'MyList.Revert()',
+        'n = MyActor.GetInventoryWeight() as Int',
         'TES4Polyfill.LeveledListAddForm(MyList, MyItem, 1, 2)',
         'n = F3NV_Extender.LeveledListCount(MyList)',
         'r = F3NV_Extender.LeveledListGetNthForm(MyList, 0)',
