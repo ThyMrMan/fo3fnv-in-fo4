@@ -10094,9 +10094,9 @@ building and dialogue are above ([ledger](#formid-ledger),
   floored at 0.1 s. After a gap over 2 s (a menu, a load), GetSecondsPassed
   counts the quest's current `TES4_Delay`, not the compile-time interval
   (58 quest scripts).
-- *Incremental compile.* The saved state carries a hash of every header
-  `.psc` (10,284 files, under 1 s), so a changed header recompiles
-  everything. A script that fails with no error of its own (a script it
+- *Incremental compile.* The saved state carried a hash of every header
+  `.psc` (10,284 files, under 1 s), so a changed header recompiled
+  everything, until [2026-12-29](#header-declarations). A script that fails with no error of its own (a script it
   uses failed, or the compiler died) is compiled again at once in one batch,
   and again on the next build if it still fails; one with its own errors
   waits for a change. Out of memory is the usual cause: the 15 parallel
@@ -10713,13 +10713,55 @@ compiler gets the same order. With it Broken Steel's 25 and YUPDate's 223 all
 compile. The changed order voids the saved compile results of a plugin with
 several masters once.
 
-**Header hashes.** `header_digest` kept its stamp memo
-(`compile_stamps/<output folder>/headers.json`) per output folder, so each
-plugin hashed its masters' 31,835 headers once more (113 s on freshly
-written files, 2.3 s warm, 1.2–1.6 s with a memo). The memo is now one per
-header folder (`compile_stamps/headers/<folder path hash>.json`), shared by
-every plugin importing that folder; the old file is deleted. It holds
-paths, sizes and times, so it is this machine's only and never published.
+<a id="header-declarations"></a>**A master's changed scripts (#748, 2026-12-29).**
+The saved results used to hang on one hash of every script in the header
+folders. A round that changed 3 of Fallout3.esm's scripts and 18 of
+FalloutNV.esm's therefore compiled all 8,748 scripts of the five plugins on
+top of them (Dead Money 1,413, Old World Blues 1,243, Broken Steel 1,473,
+Zeta 886, the Unofficial Patch 3,733), 85 s of compiling.
+
+A master's script is now judged as the plugin's own are: by its
+declarations. `compile_state.json` keeps those of the header scripts the
+plugin can reach (`reached`: the ones its scripts name, then the ones their
+declarations name), and the next run compiles only the scripts using a
+declaration that was lost or changed. A changed body or an added function
+compiles nothing. Of two folders holding a script the first one's copy
+counts, as for both compilers.
+
+<a id="caprica-reached"></a>**Caprica reads only what a compile reaches.** A
+run reads every script of its import folders before it compiles anything, so
+one changed Dead Money script cost as much as all of them: 40,000 files read
+(1.4 s in memory, 76 s from disk) and 20,000 hard links made to hide the
+master's copies of the plugin's own scripts (5 s). `reached` now follows the
+names out from the scripts to compile, through the plugin's whole scripts and
+the declarations of its masters' and the game's, and `caprica.one_copy` links
+only those. A script that fails against them compiles again with every script
+imported, so a missed one costs time and never a result.
+
+**Proof** on scratch copies: 21 edits to FalloutNV.esm's scripts (18 bodies,
+an added function, 2 changed declarations) recompiled 1 of Dead Money's 1,461,
+and the folder equals a whole compile against the edited scripts. Compiling
+whole with the reached scripts and with every script imported gives the same
+code:
+
+| Plugin | Scripts | Differ | Every script imported | Reached only |
+|---|---|---|---|---|
+| Dead Money | 1,461 | 0 | 33.0 s | 5.7 s |
+| Broken Steel | 1,505 | 0 | 17.3 s | 20.0 s (first run, its masters' files read) |
+| YUP | 4,895 | 0 | 39.0 s | 44.1 s (the same) |
+| Fallout3.esm | 14,501 | 0 | 36.6 s | 36.3 s |
+
+The first run also reads its masters' declarations for the first time, and the
+second finds the files in memory, so those rows show no gain. One changed Dead
+Money script takes 4.8 s (12.1 s before, 89 s with nothing in memory), none
+1.6 s. Of YUP's, 8 differ in bytes only: FO4's compiler, which they fall to,
+writes its flag names in a random order.
+
+The declarations are kept by file size and time, one memo per header folder
+(`compile_stamps/declarations/<folder path hash>.json`), shared by every
+plugin importing it. They hold paths and times, so they are this machine's
+only and never published. Results saved before this have no declarations, so
+each plugin compiles whole once more.
 
 ### <a id="sound-properties"></a>Sound properties in converted scripts (built 2026-11-06, not played)
 
