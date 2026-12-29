@@ -122,6 +122,7 @@ SHORT_NAMES = {
     'setbaseitemvalue': 'SetValue', 'setkey': 'SetOpenKey', 'setleveledlistflags': 'LListSetFlags',
     'setobjecthealth': 'SetHealth', 'setprojectile': 'SetWeaponProjectile', 'sgv': 'SetGlobalValue',
     'getobjecttype': 'GetType', 'getvalue': 'GetItemValue', 'getenchantment': 'GetObjectEffect',
+    'thisalt': 'GetSelfAlt', 'pc1st': 'IsPC1stPerson', 'getisplayeroverencumbered': 'IsPCOverencumbered',
     'ggtm': 'GetGlobalTimeMultiplier', 'pinto_cat': 'Ar_Cat', 'ispa': 'IsPowerArmor', 'getbasehealth': 'GetHealth',
     'getebm': 'GetEquipmentBipedMask', 'setebm': 'SetEquipmentBipedMask',
     'getarmorarmorrating': 'GetArmorAR', 'setarmorarmorrating': 'SetArmorAR',
@@ -447,6 +448,9 @@ class Parser:
             if tok.kind is T.OP and tok.text not in ('(', '$'):
                 room = limit is None or len(args) < limit
                 starts = args or statement or name.lower() in _NEGATIVE_FIRST_ARG
+                if tok.text == '*' and not args and name.lower().startswith('ar_') and self._tight_sign():
+                    args.append(self._parse_unary())
+                    continue
                 if not (tok.text in ('-' if arithmetic else ('-', '+'))
                         and (after_comma or (starts and room and self._tight_sign()))):
                     break

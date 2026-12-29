@@ -15,6 +15,7 @@ from dataclasses import replace
 
 from script_convert.blocks import (BLOCK_MAP, WEAPON_FIRE, block_filter_guard, block_header,
                                    type_guard)
+from script_convert.call_types import call_return_type
 from script_convert.constants import (
     DIALOGUE_MENU_ID, FALLOUT4_MENU_ID_NAMES, FALLOUT4_UDF_HOST_PREFIX, LAST_ACTIVATOR_VAR, MENU_ID_NAMES,
     MESSAGE_BOX_MENU_ID, UDF_CALLER_PARAM, UDF_RESULT_VAR,
@@ -1721,7 +1722,6 @@ def _promote_assigned_actors(conv, tree) -> None:
     only compares it and passes it on).  Without this the declaration stayed
     ObjectReference and the pass-on needed a cast HEAD does not emit.
     """
-    from script_convert.converter import _call_return_type
     sc = conv.sc
     for body in ([tree.preamble, tree.body]
                  + [b.body for b in tree.blocks] if tree else []):
@@ -1732,7 +1732,7 @@ def _promote_assigned_actors(conv, tree) -> None:
             called = getattr(st.value, 'called', '') or ''
             if not name or not called:
                 continue
-            if _call_return_type(called) != 'Actor':
+            if call_return_type(called) != 'Actor':
                 continue
             low = name.lower()
             if sc.var_types.get(low) == 'ObjectReference':

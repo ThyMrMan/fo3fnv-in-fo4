@@ -261,7 +261,8 @@ FALLOUT_COMMAND_ROWS = {
     **{k: dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)')
        for k in ('isincombatwith', 'getdistance2d', 'getgamedayspassed', 'dismemberlimb', 'getquestfailed',
                  'getplayerteammatecount', 'getpcdetectionstate', 'clamp', 'actorhaseffect', 'isweaponranged',
-                 'getitemvalue')},
+                 'getitemvalue', 'getcalculateditemvalue')},
+    'ispcoverencumbered': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg'),
     'getglobaltimemultiplier': dict(emit='1.0', flags='zero_arg'),
     'getntheffectbase': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'getaddeditemrefso': dict(emit='None', note='{f} - no Papyrus equivalent (read as None)', flags='zero_arg'),
@@ -397,6 +398,8 @@ FALLOUT_COMMAND_ROWS = {
         emit='TES4_FalloutCrime.TES4AssaultAlarm({ref}, {a0}, {a1}, TES4TrackCrimeFactions, TES4PlayerEnemyFactions)',
         subj='ACTOR', types={1: 'Faction'}, defaults={0: 'None', 1: 'None'}, flags='actor_only actor_arg',
         self_type=(_TRACKED, ENEMY_LIST)),
+    'ischild': dict(emit='{ref}.IsChild()', subj='ACTOR', flags='actor_only zero_arg bare_bool cmp_bool'),
+    'getislockbroken': dict(emit='{ref}.IsLockBroken()', subj='OBJREF', flags='zero_arg bare_bool cmp_bool'),
     'getplayerteammate': dict(emit='{ref}.IsPlayerTeammate()', subj='ACTOR',
                               flags='actor_only zero_arg cmp_bool'),
     'rewardxp': dict(emit='Game.GetPlayer().SendModEvent("TESCharacterXP", "", {f0})'),

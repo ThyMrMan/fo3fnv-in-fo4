@@ -307,7 +307,7 @@ RETURN_TYPES = dict(
         'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
         'getflagslow', 'getflagshigh', 'getsourcemodindex', 'gettype', 'getrefcount',
         'getoptionalpatch', 'getnumitems', 'getpcdetectionstate',
-        'getitemvalue')]
+        'getitemvalue', 'getcalculateditemvalue')]
 
     #: String reads.
     + [(n, 'String') for n in (

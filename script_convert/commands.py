@@ -20,7 +20,7 @@ import re
 
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
-    ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES, CASTABLE,
+    ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
     FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
@@ -29,7 +29,7 @@ from script_convert.constants import (
 )
 from script_convert.command_rows import (
     ACTOR, COMMAND_ROWS, GMST_TO_ACTOR_VALUE, ACTOR_VALUE_FUNCTIONS,
-    ACTOR_VALUE_READ_FUNCTIONS, Cmd, param_types
+    ACTOR_VALUE_READ_FUNCTIONS, Cmd
 )
 from script_convert.emit.commands import emit_row
 from script_convert.target import (STANDINGS_PROPERTY, STANDINGS_SCRIPT, anim_event_call, av_call, controls_call,
@@ -104,19 +104,8 @@ class Call:
         return ', '.join(self._conv.arg_sources())
 
     def arg(self, n: int, default: str = '') -> str:
-        """Argument `n` converted to Papyrus, cast to the parameter's type.
-
-        The cast lives here rather than in the row renderer because a handler
-        builds its own call text and would otherwise miss it: `IsInFaction`
-        takes a Faction while an OBSE user function's `ref` parameter is
-        declared `Form`, which Papyrus will not convert down implicitly.
-        """
-        text = self._conv.arg_expr(n, self.extends, default)
-        want = param_types(self.name).get(n)
-        if not want or n >= len(self.args):
-            return text
-        got = self._conv.type_of(text) or _symbols.type_of_expr(self.args[n], self._conv.type_of)
-        return self._conv._cast(text, want) if got in CASTABLE.get(want, ()) else text
+        """Argument `n` converted to Papyrus, cast to the parameter's type."""
+        return self._conv.typed_arg(self.name, n, self.extends, default)
 
     def source(self, n: int, default: str = '') -> str:
         """Argument `n` as AUTHORED source text."""
@@ -958,18 +947,7 @@ def message(ctx, call) -> str:
         if shown is not None:
             return shown
     papyrus = _message_function(ctx, call.name)
-    sources = ctx.arg_sources()
-    if not sources:
-        return f'{papyrus}("")'
-    # The MESSAGE is the first argument; any that follow are button labels,
-    # which Papyrus has no equivalent for.  Read it from the NODE rather than
-    # by scanning for a closing quote: a literal containing the separator
-    # (`"LEVEL AUFSTEIGEN!"`) survives here and did not survive the scan.
-    first = sources[0]
-    if first.startswith('"') and ctx._OBSE_FMT_RE.search(first[1:-1]):
-        return f'{papyrus}({ctx._format_message_args(sources, call.extends)})'
-    return (f'{papyrus}({first})' if first.startswith('"')
-            else f'{papyrus}({ctx._quote_msg(first)})')
+    return f'{papyrus}({ctx.message_text(call.extends)})' if len(call) else f'{papyrus}("")'
 
 
 def _message_function(ctx, name: str) -> str:
@@ -1885,7 +1863,8 @@ def set_game_setting(ctx, call) -> str:
                 f'  ;needs a setting name and value')
     setting = call.source(0).strip().strip('"')
     if is_fallout4():
-        return f'F3NV_Extender.SetNumericGameSetting({papyrus_quoted(setting)}, {ctx._cast(call.arg(1), "Float")})'
+        name = ctx.text_arg(0, call.extends)
+        return f'F3NV_Extender.SetNumericGameSetting({name}, {ctx._cast(call.arg(1), "Float")})'
     return ctx._gamesetting_write(setting, call.arg(1), call.extends)
 
 

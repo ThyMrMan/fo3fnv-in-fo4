@@ -20,6 +20,10 @@ from script_convert.constants_falloutnv import (FALLOUT_COMMAND_ALIASES,
 # --------------------------------------------------------------------------
 
 
+#: What JIP LN's AuxVar and RefMap readers and setters end in, and the value a setter takes after the name.
+_AUX_READS = dict.fromkeys(('float', 'flt', 'ref', 'string', 'str', 'type'), {})
+_AUX_WRITES = {'float': {1: 'Float'}, 'flt': {1: 'Float'}, 'ref': {1: 'Form'}, 'string': {1: 'String'}, 'str': {1: 'String'}}
+
 #: Papyrus natives whose parameter N needs a cast; keyed by PAPYRUS name.
 PARAM_TYPES = {
     'additem': {1: 'Int'},
@@ -38,6 +42,13 @@ PARAM_TYPES = {
     'modfactionrank': {0: 'Faction'},
     'tes4polyfill.update3d': {0: 'ObjectReference'},
     'kill': {0: 'Actor'},
+    'getrandominrange': {0: 'Int', 1: 'Int'},
+    'getdistance2d': {0: 'ObjectReference'},
+    'getheadingangle': {0: 'ObjectReference'},
+    **dict.fromkeys(('getnumericgamesetting', 'setnumericgamesetting', 'tonumber', 'sv_tonumeric'), {0: 'String'}),
+    **{f'{stem}{verb}{kind}': {0: 'String', **value, **({len(value) + 1: 'Int'} if index else {})}
+       for stem, index in (('auxiliaryvariable', True), ('auxvar', True), ('refmaparray', False), ('refmap', False))
+       for verb, kinds in (('get', _AUX_READS), ('set', _AUX_WRITES)) for kind, value in kinds.items()},
     'sv_slice': {0: 'String', 1: 'Int', 2: 'Int'},
     'sv_setslice': {0: 'String', 1: 'Int', 2: 'Int', 3: 'String'},
     **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
@@ -680,7 +691,7 @@ COMMAND_ROWS = {
     'modactorvalue2': Cmd('ModActorValue', MAP, flags='av'),
     'getav2': Cmd('GetActorValue', MAP, flags='av av_read'),
     'setav2': Cmd('SetActorValue', MAP, flags='av'),
-    'rand': Cmd('Utility.RandomFloat', MAP, bare=True),
+    'rand': Cmd('Utility.RandomFloat', MAP, bare=True, max_args=2),
     'islocked': Cmd('IsLocked', MAP, flags='bare_bool objref_self'),
     'getequippedobject': Cmd('GetEquippedWeapon', MAP),
     #: PlayGamebryoAnimation is Skyrim's own looping-animation call.

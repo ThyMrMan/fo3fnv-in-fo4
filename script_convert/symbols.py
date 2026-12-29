@@ -81,14 +81,14 @@ def type_of_expr(node, lookup) -> str:
     if isinstance(node, N.Ident):
         return _ident_type(node, lookup)
     if isinstance(node, N.Member):
-        return lookup(f'{_bare(node.owner)}.{node.name}') or RETURN_TYPES.get(node.name.lower(), '')
+        return lookup(f'{_bare(node.owner)}.{node.name}') or command_return_type(node.name)
     if isinstance(node, N.Call):
         return _call_type(node, lookup)
     if isinstance(node, N.Unary):
         return 'Bool' if node.op == '!' else type_of_expr(node.operand, lookup)
     if isinstance(node, N.BinOp):
         return _binop_type(node, lookup)
-    return ''
+    return node.ptype if isinstance(node, N.Raw) else ''
 
 
 def _ident_type(node, lookup) -> str:
@@ -116,6 +116,8 @@ def _call_type(node, lookup) -> str:
     """A call's return type: command_return_type, the axis folded in (`GetAngle Z` is Papyrus `GetAngleZ`),
     Float for a global's read (`GetGlobalValue <g>` is `<g>.GetValue()`), or a user function's own (`lookup`)."""
     low = node.name.lower()
+    if low == 'eval' and len(node.args) == 1:
+        return type_of_expr(node.args[0], lookup)
     if low == 'call':
         return lookup(f'{_bare(node.args[0])}.TES4Call') or '' if node.args else ''
     hit = _equipped_type(node) or _setting_type(node) or command_return_type(low)

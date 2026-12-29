@@ -266,6 +266,17 @@ open with a format string, its values, then the string variable
 `sv_Replace "%.0f|%.0f", iOld, iNew, sStr` has two values before `sStr`. The
 literal's specifiers say how many; at least one argument is left for the string.
 
+### <a id="message-text"></a>The text of a message
+
+`script_convert/message_format.py` fills the text of `Message`, `MessageBox`,
+their `Ex` forms, the console prints and `sv_Construct`. As in xNVSE, `%r` is a
+line break, `%q` a quotation mark, `%e` nothing and `%%` a percent sign, and
+none of them takes a value. `%r` used to take one: the B42 Recoil message
+`Update xNVSE.%rRequired version: 6.39 or higher.%rInstalled version: %g` showed
+the version in place of the first line break and `%g` as it stands. A text that
+is an expression (`MessageEx (player.AuxVarGetStr "*x" 4)`) is converted; it was
+quoted as source text.
+
 ## <a id="slices"></a>Slices of a string
 
 `s[a:b]` is the text from character `a` to `b`, both included; one below 0
@@ -288,12 +299,26 @@ xNVSE array (a cross-script one when the other script was not exported, or
 an engine list such as `GetActorsByProcessingLevel`) reads as `None` with a
 note.
 
+## <a id="value-types"></a>The type of a value
+
+xNVSE casts between numbers, tests, text and forms by itself, Papyrus only from
+Int to Float. So every converted part of an expression carries its type
+(`Raw.ptype`), and a call of one of our helpers has the type its own script
+declares (`script_convert/call_types.py` reads it from `F3NV_Extender.psc` and
+`TES4Polyfill.psc`). A value assigned to a variable of another type, stored with
+`AuxVarSetFlt`, used in arithmetic (`2 - FileExists x`) or ordered
+(`GetMapMarkerVisible < 2`) is cast. The right
+side of `x *= a > b` keeps its brackets: it was written `x * a > b`, another
+number.
+
 ## <a id="unknown-functions"></a>Functions the converter has no row for
 
-`script_convert/data/extender_functions.json` lists every xNVSE, JIP LN and
-FOSE script function with what it returns, read from their command tables
-in `references/` by `tools/generators/gen_extender_functions.py` (1,988
-functions: 1,575 numbers, 191 forms, 131 arrays, 91 strings). A bare read
+`script_convert/data/extender_functions.json` lists every script function of
+xNVSE, JIP LN, FOSE, JohnnyGuitar and ShowOff, and the games' own, with what it
+returns, read from their command tables by
+`tools/generators/gen_extender_functions.py` (3,594
+functions: 3,029 numbers, 242 forms, 196 arrays,
+127 strings). A bare read
 (`GetDebugMode`), a read on a reference (`Ref.GetMapMarkerRep`) or a call
 with arguments of one the converter does not convert is a `;NE: TODO` note
 whose value has the function's own type: `0`, `None` or `""`. Before, a bare
