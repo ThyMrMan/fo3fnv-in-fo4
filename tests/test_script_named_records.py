@@ -3,9 +3,13 @@
 See: docs/fork/nvse_script_language.md#editor-ids
 """
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from asset_convert.sources import source_registry
+from fo4_import.spike import name_tables
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.record_names import PLUGINS_ENV
@@ -18,7 +22,7 @@ EXPORTS = {
     'Fallout3.esm': ((), {'MISC': [('00054321', 'Shared'), ('00000014', 'Low')], 'CELL': [('00001234', 'Tower')],
                           'QUST': [('00004321', 'CG04')], 'FLST': [('00005555', 'AList')]}),
 }
-DECLS = 'ref r\nref rRef\nint i\nstring_var s\n'
+DECLS = 'array_var aNames\nref r\nref rRef\nint i\nstring_var s\n'
 
 
 @pytest.fixture
@@ -60,27 +64,60 @@ def test_a_name_is_found_in_the_exports(body, line, want):
 def test_a_mods_own_record_is_found_by_its_plugin_file(body):
     """Its script counts the plugin by its folder, the mod name."""
     assert 'r = Game.GetFormFromFile(0x000900, "MyMod.esp")' in body('let r := EditorIDToFormID "OwnStamp"')
-    got = body('let s := "OwnSt" + s\nlet r := EditorIDToFormID s')
-    assert 'r = TES4_FormNamed(s)' in got and 'Return Game.GetFormFromFile(0x000900, "MyMod.esp")' in got
 
 
-@pytest.mark.parametrize('name', ['"Nobody"', '"Low"', '(s)', 's'])
+@pytest.mark.parametrize('name', ['"Nobody"', '"Low"'])
 def test_a_name_we_cannot_find_is_none(body, name):
     """An id below 0x800 is another record in Fallout 4."""
     assert any(line.startswith('r = None  ;NE: ') for line in body(f'let r := EditorIDToFormID {name}'))
 
 
-@pytest.mark.parametrize('line', ['sv_Construct "Shar%z" s', 's + "red"', '"Shar" + s'])
-def test_a_name_put_together_is_looked_up_as_the_script_runs(body, line):
-    """The script carries a lookup of the records its own texts can start: `Shar` starts Shared, `red` nothing."""
-    got = body(f'let s := {line}\nlet r := EditorIDToFormID s')
-    if line.endswith('"red"'):
-        assert any(out.startswith('r = None  ;NE: ') for out in got)
-        return
-    assert 'r = TES4_FormNamed(s)' in got
-    at = got.index('Form Function TES4_FormNamed(String asName) Global')
-    assert got[at + 1:at + 6] == ['If asName == "shared"', 'Return Game.GetFormFromFile(0x012345, "FalloutNV.esm")',
-                                  'EndIf', 'Return None', 'EndFunction']
+@pytest.mark.parametrize('line, want', [
+    ('let r := EditorIDToFormID s', 'r = F3NV_Extender.FormNamed(s, "MyMod.esp")'),
+    ('let r := EditorIDToFormID ("Shar" + s)', 'r = F3NV_Extender.FormNamed("Shar" + s, "MyMod.esp")'),
+    ('let r := EditorIDToFormID aNames[0]',
+     'r = F3NV_Extender.FormNamed((CRUI_Array.Get(aNames, 0) as String), "MyMod.esp")'),
+    ('let r := EditorIDToFormID (aNames["a"])',
+     'r = F3NV_Extender.FormNamed((CRUI_Array.Get(aNames, "a") as String), "MyMod.esp")'),
+    ('let s := GetEditorID r', 's = F3NV_Extender.EditorIDOf(r)'),
+    ('let s := rRef.GetEditorID', 's = F3NV_Extender.EditorIDOf(rRef)'),
+])
+def test_a_name_the_running_script_knows_is_looked_up_by_the_dll(body, line, want):
+    """In the tables the build writes, the script's own plugin first."""
+    assert want in body(line)
+
+
+def _table(data_dir, plugin: str) -> list:
+    """The lines of `plugin`'s table in `data_dir`; [] without one."""
+    path = data_dir / name_tables.FOLDER / f'{plugin}.txt'
+    return path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
+
+
+@pytest.mark.parametrize('call, others', [('F3NV_Extender.FormNamed(s, "DeadMoney.esm")', True), ('Return', False)])
+def test_a_build_writes_the_name_tables(body, tmp_path, call, others):
+    """Its own records always, no edit of a master's; the games' records when a script looks one up by name."""
+    scripts, data = tmp_path / 'psc', tmp_path / 'data'
+    scripts.mkdir()
+    (scripts / 'A.psc').write_text(call, encoding='utf-8')
+    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod', scripts=SimpleNamespace(dir=scripts))
+    builder.export_dir.mkdir()
+    (builder.export_dir / '_HEADER.txt').write_text('Master[0]=DeadMoney.esm\n', encoding='utf-8')
+    (builder.export_dir / 'MISC.txt').write_text(
+        'FormID=01000900\nEditorID=OwnStamp\nFormID=00014077\nEditorID=Edited\nFormID=00015000\nEditorID=Added\n'
+        'FormID=01000014\nEditorID=Low\n', encoding='utf-8')
+    assert name_tables.write(builder, data) == (4 if others else 1)
+    assert _table(data, 'MyMod.esp') == ['FalloutNV.esm\tDeadMoney.esm', '000900 OwnStamp', '015000 Added\tDeadMoney.esm']
+    assert _table(data, 'DeadMoney.esm') == (
+        ['FalloutNV.esm', '012399 Moved\tFalloutNV.esm', '014077 DLCOven'] if others else [])
+    assert _table(data, 'Fallout3.esm')[1:2] == (['001234 Tower'] if others else [])
+
+
+def test_the_dll_reads_the_folder_the_build_writes():
+    """And registers both lookups."""
+    source = (Path(__file__).parents[1] / 'fo4_runtime/fo4_condition/names.cpp').read_text(encoding='utf-8')
+    folder = 'Data/' + name_tables.FOLDER.as_posix()
+    assert f'FOLDER = "{folder}"'.replace('/', '\\\\') in source
+    assert '"FormNamed", EXTENDER_SCRIPT' in source and '"EditorIDOf", EXTENDER_SCRIPT' in source
 
 
 @pytest.mark.parametrize('line, want', [

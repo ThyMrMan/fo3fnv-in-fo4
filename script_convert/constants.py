@@ -266,7 +266,7 @@ RETURN_TYPES = dict(
         'getwalkspeed', 'getcurrenttime', 'randomfloat', 'getheight',
         'getwidth', 'getlength', 'getvalue', 'getvaluepercentage',
         'scripteffectelapsedseconds', 'tes4_secondspassed',
-        'getcurrentrealtime', 'getinifloat', 'getnvseversionfull',
+        'getcurrentrealtime', 'getvariable', 'getwaterimmersionperc', 'getinifloat', 'getnvseversionfull',
         'auxiliaryvariablegetfloat', 'auxvargetflt', 'refmaparraygetfloat', 'refmapgetflt',
         'getminof', 'getmaxof', 'getweight', 'getinvweight', 'getnumericgamesetting',
         'getpluginversion', 'getitemrefcurrenthealth',
@@ -314,7 +314,7 @@ RETURN_TYPES = dict(
 
     #: String reads.
     + [(n, 'String') for n in (
-        'getinistring', 'auxiliaryvariablegetstring', 'auxvargetstr',
+        'geteditorid', 'getinistring', 'auxiliaryvariablegetstring', 'auxvargetstr',
         'refmaparraygetstring', 'refmapgetstr', 'getname', 'lngetname', 'getformdescription',
         'getstringgamesetting', 'sv_substring', 'sv_slice', 'sv_setslice', 'sv_tolower', 'tolower',
         'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',

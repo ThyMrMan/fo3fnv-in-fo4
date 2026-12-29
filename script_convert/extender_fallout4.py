@@ -9,11 +9,11 @@ See: docs/fork/nvse_script_language.md
 import dataclasses
 import re
 
-from script_convert.constants import papyrus_quoted, safe_property_name
+from script_convert.constants import is_generated_script_type, papyrus_quoted, safe_property_name
 from script_convert.emit.expr import is_bool_valued
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values, shown_text
 from script_convert.message_format import as_text, without_art
-from script_convert.named_records import FORM_NAMED, find_named, names_built
+from script_convert.named_records import find_named, own_plugin
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference, type_of_expr
 from script_convert.source import nodes as N
@@ -214,41 +214,52 @@ def get_form_from_mod(ctx, call):
     return f'Game.GetFormFromFile(F3NV_Extender.HexToInt({call.arg(1)}), {mod})'
 
 
-def _built_from(tree) -> set:
-    """The texts a script puts strings together from: what it joins, formats or assigns, no command's argument."""
-    bodies = [tree.body, *(block.body for block in tree.blocks)] if tree else []
-    parts = [stmt.value for body in bodies for stmt in N.walk_stmts(body) if isinstance(stmt, N.Assign)]
-    for node in (node for body in bodies for node in N.walk_exprs_in(body)):
-        if isinstance(node, N.BinOp) and node.op == '+':
-            parts += [node.left, node.right]
-        elif isinstance(node, N.Call) and node.name.lower() == 'sv_construct':
-            parts += node.args[:1]
-    return {part.text.strip('"') for part in parts if isinstance(part, N.Literal) and part.is_string}
-
-
-def _form_by_text(ctx, call) -> str:
-    """The record whose EditorID a text gives as the script runs, of those the script's own texts can spell."""
-    rows = names_built(_built_from(ctx._tree), ctx.xref)
-    if not rows:
-        return ctx.note(f'TODO: {call.written()}', 'None')
-    ctx.sc.named_forms.update(rows)
-    return f'{FORM_NAMED}({call.arg(0)})'
+def _spelled(ctx, call, index: int) -> bool:
+    """Whether argument `index` is a name written out, quoted or not."""
+    node = call.args[index]
+    return (isinstance(node, N.Literal) and node.is_string
+            or isinstance(node, N.Ident) and node.name.lower() not in ctx.sc.var_types)
 
 
 def editor_id_to_form(ctx, call):
-    """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: Game.GetFormFromFile of the record the converter finds.
+    """JohnnyGuitar `EditorIDToFormID "<name>"` on Fallout 4: Game.GetFormFromFile of the record the converter finds,
+    or F3NV_Extender.FormNamed for a name only the running script knows.
     See: docs/fork/nvse_script_language.md#editor-ids
     """
     if not is_fallout4() or not len(call):
         return None
-    node = call.args[0]
-    literal = isinstance(node, N.Literal) and node.is_string
-    if not literal and not (isinstance(node, N.Ident) and node.name.lower() not in ctx.sc.var_types):
-        return _form_by_text(ctx, call)
+    if not _spelled(ctx, call, 0):
+        return f'F3NV_Extender.FormNamed({ctx.text_arg(0, call.extends)}, {papyrus_quoted(own_plugin(ctx.xref))})'
     found = find_named(call.source(0).strip('"'), ctx.xref)
     if not found:
         return ctx.note(f'{call.written()} - in no plugin exported here', 'None')
     return f'Game.GetFormFromFile(0x{found[1]:06X}, {papyrus_quoted(found[0])})'
+
+
+def editor_id_of(ctx, call):
+    """JohnnyGuitar `[ref.]GetEditorID [form]`: F3NV_Extender.EditorIDOf, a String."""
+    return f'F3NV_Extender.EditorIDOf({_subject_form(ctx, call, 0)})' if is_fallout4() else None
+
+
+def variable_by_name(ctx, call):
+    """xNVSE `[ref.]SetVariable <name> <value> [quest]` and `[ref.]GetVariable <name> [quest]` on Fallout 4: the
+    property of that name in the owner's script, or in the one of the scripts declaring it that the owner has.
+    See: docs/fork/nvse_script_language.md#variables-by-name
+    """
+    sets = call.name == 'setvariable'
+    if not is_fallout4() or len(call) < 1 + sets:
+        return None
+    owner = _subject_form(ctx, call, 1 + sets)
+    kind, spelled = ctx.type_of(owner), _spelled(ctx, call, 0)
+    name = call.source(0).strip('"')
+    scripts = [kind] if is_generated_script_type(kind) else ctx.xref.scripts_declaring(name) if spelled else []
+    if owner == 'None' or not scripts:
+        return ctx.note(f'TODO: {call.written()}')
+    where = f'{owner}, {papyrus_quoted("|".join(scripts))}'
+    text = papyrus_quoted(safe_property_name(name)) if spelled else ctx.text_arg(0, call.extends)
+    if sets:
+        return f'TES4Polyfill.SetScriptVariable({where}, {text}, {ctx._cast(call.arg(1), "Float")})'
+    return f'TES4Polyfill.GetScriptVariable({where}, {text})'
 
 
 def is_ref_in_list(ctx, call):
@@ -780,7 +791,8 @@ EXTENDER_HANDLERS = {
     'getgameloaded': game_loaded,
     'fileexists': file_exists,
     'getformfrommod': get_form_from_mod,
-    'editoridtoformid': editor_id_to_form,
+    'editoridtoformid': editor_id_to_form, 'geteditorid': editor_id_of,
+    'setvariable': variable_by_name, 'getvariable': variable_by_name,
     'isrefinlist': is_ref_in_list,
     'getminof': min_max,
     'getmaxof': min_max,

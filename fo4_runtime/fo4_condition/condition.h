@@ -302,6 +302,12 @@ bool EachCellRef(TESObjectCELL *cell, const std::function<bool(TESObjectREFR *)>
 // Visit the interior the player is in, else the attached cells of the grid, until `visit` returns true; whether it did.
 bool EachLoadedCell(const std::function<bool(TESObjectCELL *)> &visit);
 
+// Register F3NV_Extender's natives FormNamed and EditorIDOf (names.cpp).
+void RegisterNames(VirtualMachine *vm);
+
+// Register F3NV_Extender's native WaterImmersion (water.cpp).
+void RegisterWater(VirtualMachine *vm);
+
 // Register F3NV_Extender's native RefsInArea.
 void RegisterCellRefs(VirtualMachine *vm);
 

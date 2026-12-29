@@ -462,16 +462,65 @@ The 80 trial mods have 364 such calls in 26 mods. Of the 352 names given as
 plain text (two can be on one line), 49 are FalloutNV.esm's, 86 its DLC's, 127
 Fallout 3's and 90 in no export here.
 
-A name put together while the game runs (`"AuthorisationStamp" + location`, which
-Freepost buys its stamps by) starts with a text of the script. So the script gets
-a function `TES4_FormNamed` that knows every record of its plugin and masters
-whose EditorID starts with a text of four letters or more that it joins, formats
-or assigns. A text that more than 200 EditorIDs start with is left out. Where no record is found, as for
-a name read from an ini, the call stays a note and reads as `None`.
+A name only the running script knows, put together (`"AuthorisationStamp" +
+location`, which Freepost buys its stamps by) or read from an INI or JSON file, is
+looked up by `F3NV.dll` in the [name tables](#name-tables).
 
 An argument that is itself a command (`ListAddForm MyList (EditorIDToFormID
 "X")`, `GetInCell (...)`, `SetStage (...) 5`) is converted and cast to the type
 its place needs. Its text used to become a property nothing filled.
+
+## <a id="name-tables"></a>Name tables: GetEditorID and names known at run time
+
+The build of a mod writes `F4SE\Plugins\F3NV\Names\<plugin>.txt`, the object id and
+EditorID of each record the mod adds (`fo4_import/spike/name_tables.py`). One it adds
+in a master's id range, as the courier packs do with their items, has that master's
+name beside it. When one of its scripts looks a name up as it runs, it also writes
+the tables of its masters and of both games' plugins, as far as they are exported,
+so the games need no build for it. The engine's own records (ids below 0x800, as
+`Caps001`) are left out: those ids are other records in Fallout 4. `F3NV.dll` (`names.cpp`) reads a table when it is first asked:
+
+- `EditorIDToFormID <text>` is `F3NV_Extender.FormNamed(<text>, "<plugin>")`: the
+  mod's own record, then its masters' (the last first), then any loaded plugin's.
+  FO3 and FNV share names, so the mod's own game comes first.
+- `GetEditorID` (JohnnyGuitar) is `F3NV_Extender.EditorIDOf(<form>)`. A reference
+  without a name gives its base's. A record in no table gives the EditorID Fallout 4
+  keeps itself (quests, keywords, globals), else `""`. So does an actor base the
+  game makes from a leveled list.
+
+The Frontier's cars (Master Build) need both: the script reads
+`Config\TheFrontier\TFDC\<the car's EditorID>.ini`, and that file names the car's
+sounds, weapon, key and wreck. Its 152 names in 17 files are all records of the
+mod. Before the tables, using a car showed "Vehicle file not found" and a
+destroyed one left no wreck. Of 142 built, listed and trial mods, 13 have
+`EditorIDToFormID` calls of this kind (44) and 12 have `GetEditorID` (23). Many read
+the name from an array, whose element is cast to String (`PARAM_TYPES`): as a Form,
+the default, a text element is `None`. Not yet played.
+
+## <a id="variables-by-name"></a>SetVariable and GetVariable
+
+xNVSE's `[ref.]SetVariable <name> <number> [quest]` and `GetVariable` reach a
+variable of another script by its name. Papyrus can do the same to a property
+(`SetPropertyValue`), and a converted script's variables are properties, so they are
+`TES4Polyfill.SetScriptVariable` and `GetScriptVariable`. Both take the names of the
+scripts the owner can have: the one its variable is typed as, else every script,
+the masters' included, that declares the name. The number is set as the type the variable
+has. The Frontier copies a car's 70 handling settings from its INI this way, by
+names the script never spells.
+
+A note stays where neither the owner's script nor the name is known (a name and an
+owner both from a JSON file), and where no script on hand declares the name. A
+variable renamed because Fallout 4 reserves its name is found by a spelled name
+only.
+
+## <a id="water-immersion"></a>GetWaterImmersionPerc
+
+How much of an actor's height is under water, 0 to 1 (JIP LN; `FalloutNV.exe`
+`0x885560`): the water surface less the actor's feet, by its height.
+`F3NV_Extender.WaterImmersion` (`water.cpp`) does the same with Fallout 4's own water
+surface (`0x518BA0`) and actor height (vtable `+0x340`). Anything but an actor reads
+0. Before it was a note, so The Frontier's `< 0.5` test read as false and every car
+said it had sunk.
 
 ## <a id="weapon-type"></a>GetWeaponType
 

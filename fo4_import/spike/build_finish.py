@@ -31,8 +31,8 @@ from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
-from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds, rerecorded,
-                               script_runner, script_view, skeleton, voice, weathers)
+from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
+                              name_tables, rerecorded, script_runner, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
@@ -293,6 +293,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     builder.counts['Pip-Boy Tabs files removed'] = len(remove_legacy_tabs(data_dir, out.name))
     menu_links.write(builder, data_dir, out.name)
     builder.counts['JIP ScriptRunner bootstrap quests'] = script_runner.write(builder, data_dir)
+    builder.counts['EditorID tables written'] = name_tables.write(builder, data_dir)
     if builder.built:
         builder.scripts.used += [list_adds.SCRIPT]
         builder.counts['game plugins an older build left here, removed'] = len(drop_game_copies(data_dir,

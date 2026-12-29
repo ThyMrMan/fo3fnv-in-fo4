@@ -31,7 +31,6 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
     udf_fallout4 as _udf4
 from script_convert import lambdas_fallout4 as _lambdas
 from script_convert.load_set_refs import none_guards
-from script_convert.named_records import form_named
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
@@ -881,7 +880,7 @@ def _listen_for_fire(tree, merged: dict, order: list) -> list:
 
 def helpers(conv) -> list:
     """The synthesised helpers this script's own conversions asked for."""
-    return (conv.get_cell_family_helpers() + form_named(conv.sc.named_forms) + conv._emit_button_helpers()
+    return (conv.get_cell_family_helpers() + conv._emit_button_helpers()
             + notify_helper(conv)
             + _adds.adders(conv, _quest_vars.GLOBALS))
 

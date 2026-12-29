@@ -1014,6 +1014,12 @@ class CrossRefGraph:
         script_edid = self.record_script_edid(name)
         return papyrus_script_name(script_edid) if script_edid else ''
 
+    def scripts_declaring(self, var: str) -> list:
+        """The Papyrus names, sorted, of the scripts that declare variable `var`."""
+        low = var.lower()
+        return sorted({papyrus_script_name(edid) for edid in self.script_formid_to_edid.values()
+                       if low in self.script_all_vars.get(edid.lower(), ())})
+
     def build_ref_as_int_map(self, scpt_path: str):
         """Type TES4 `ref` variables from every script that touches them: Int when only ever set to numbers,
         a base form when set to a base record, and a Property when another script reads or writes them.

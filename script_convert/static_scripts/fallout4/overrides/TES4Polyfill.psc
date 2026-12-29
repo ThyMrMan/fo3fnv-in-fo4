@@ -2807,6 +2807,51 @@ Var[] Function GetRefsInCell(Form akCell, Int aiFnvType, Int aiDepth, Float afDi
 EndFunction
 
 ; fallout4: new
+ScriptObject Function ScriptOf(Form akOwner, String asScripts) Global
+  {akOwner's script among asScripts, names separated by |; None when it has none of them.}
+  If !akOwner
+    Return None
+  EndIf
+  String[] names = F3NV_Extender.StrSplit(asScripts, "|")
+  Int i = 0
+  While i < names.Length
+    ScriptObject found = akOwner.CastAs(names[i])
+    If found
+      Return found
+    EndIf
+    i += 1
+  EndWhile
+  Return None
+EndFunction
+
+; fallout4: new
+Function SetScriptVariable(Form akOwner, String asScripts, String asName, Float afValue) Global
+  {xNVSE SetVariable: sets the number variable asName of akOwner's script (ScriptOf), as the type it is declared.}
+  ScriptObject inst = ScriptOf(akOwner, asScripts)
+  If !inst
+    Return
+  EndIf
+  Var held = inst.GetPropertyValue(asName)
+  If held is Float
+    inst.SetPropertyValue(asName, afValue)
+  ElseIf held is Int
+    inst.SetPropertyValue(asName, afValue as Int)
+  ElseIf held is Bool
+    inst.SetPropertyValue(asName, afValue as Bool)
+  EndIf
+EndFunction
+
+; fallout4: new
+Float Function GetScriptVariable(Form akOwner, String asScripts, String asName) Global
+  {xNVSE GetVariable: the number variable asName of akOwner's script (ScriptOf); 0.0 without it.}
+  ScriptObject inst = ScriptOf(akOwner, asScripts)
+  If !inst
+    Return 0.0
+  EndIf
+  Return inst.GetPropertyValue(asName) as Float
+EndFunction
+
+; fallout4: new
 Bool Function DispatchEvent(String asEvent, Var[] akArgs = None) Global
   {xNVSE DispatchEvent / DispatchEventAlt: invokes all F3NV_Extender custom-event listeners registered for asEvent.}
   Form[] hosts = F3NV_Extender.GetCustomEventHosts(asEvent)
