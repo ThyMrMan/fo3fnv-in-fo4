@@ -22,7 +22,7 @@ from script_convert.target import ARRAY_TYPE, av_property, fallout4_actor_values
 from script_convert.source import nodes as N
 from script_convert.source.lambda_scope import is_lambda, lambdas_in
 from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
-from script_convert.symbols import type_of_expr
+from script_convert.symbols import fits_reference, type_of_expr
 
 #: A filter's xNVSE keys: the event's first and second form.
 FILTERS = {'first': 0, '1': 0, 'second': 1, '2': 1}
@@ -71,6 +71,8 @@ class Remote:
 
 _ADDED = Remote('ObjectReference', 'OnItemAdded', ', Form akBaseItem, int aiItemCount, ObjectReference akItemReference, '
                 'ObjectReference akSourceContainer', ('akBaseItem', 'akSender'), 1, inventory=True)
+#: The function running a start-up quest's load handlers for the save just loaded.
+JUST_LOADED = 'Function TES4_JustLoaded()'
 _LOAD = Remote('Actor', 'OnPlayerLoadGame', '', (), fixed_sender='Game.GetPlayer()')
 _POST_LOAD = Remote('Actor', 'OnPlayerLoadGame', '', ('1',), fixed_sender='Game.GetPlayer()')
 _NOTE = Remote('ObjectReference', 'OnItemAdded', ', Form akBaseItem, int aiItemCount, ObjectReference akItemReference, '
@@ -1084,6 +1086,24 @@ def form_lambda_params(tree) -> set:
     return out
 
 
+#: Where a delayed call names the lambdas its arguments (from the fourth on) go to.
+_DELAYED_AT = {'callafterseconds': (1,), 'callafter': (1,), 'callafterframes': (1,), 'callwhen': (0, 1)}
+
+
+def given_records(tree, lookup) -> set:
+    """Lowercased names of the lambda parameters a delayed call gives a record, no reference (`lookup`: type_of_expr's).
+    See: docs/fork/nvse_script_language.md#delayed-calls
+    """
+    by_name, out = {b.name: b for b in tree.blocks if b.btype == LAMBDA_BLOCK}, set()
+    for call in _iter_calls(tree):
+        for at in _DELAYED_AT.get(call.name.lower(), ()):
+            block = by_name.get(getattr(call.args[at], 'text', '')) if at < len(call.args) else None
+            params = split_param_names(block.filter) if block else ()
+            kinds = [type_of_expr(node, lookup) for node in call.args[3:]]
+            out |= {p.lower() for p, kind in zip(params, kinds) if kind and not fits_reference(kind)}
+    return out
+
+
 def _handler(ctx, name: str, forms: tuple, caller: str = 'None') -> 'str | None':
     """The call of handler `name`, a lambda or a user function, on `caller` with the event's `forms`; None for neither.
     See: docs/fork/nvse_script_language.md#handler-this
@@ -1145,8 +1165,33 @@ def hoisted(conv, extends: str) -> list:
     conv.sc.poll_return_prefix = ''
     out = functions(lambda_functions(conv, extends)) + functions(dict(sorted(conv.sc.hoisted_funcs.items())))
     for header, arms in sorted(conv.sc.remote_events.items()):
-        out += ['', header] + [line for test, call in arms for line in (
-            [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])] + ['EndEvent']
+        out += ['', header, *_arm_lines(arms), 'EndEvent']
+    return out
+
+
+def _arm_lines(arms: list) -> list:
+    """The Papyrus lines of an event's (test, call) `arms`."""
+    return [line for test, call in arms for line in (
+        [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])]
+
+
+def startup_block(conv, emit) -> list:
+    """The start menu's block as TES4_MenuMode4, its lines from `emit()`, and TES4_JustLoaded with the load handlers it sets.
+
+    The first is also the load event's first handler. The second runs them for the save that started this quest,
+    whose load event came before the quest could listen for it.
+    See: docs/fork/nvse_script_language.md#started-saves
+    """
+    before = list(conv.sc.remote_events.get(_LOAD.header(), ()))
+    out = ['Function TES4_MenuMode4()', *emit(), 'EndFunction', '']
+    arms = conv.sc.remote_events.setdefault(_LOAD.header(), [])
+    late = [arm for arm in arms if arm not in before]
+    if ('', 'TES4_MenuMode4()') not in arms:
+        arms.insert(0, ('', 'TES4_MenuMode4()'))
+    if late:
+        key = papyrus_quoted(f'{conv.sc.edid or "Script"}:TES4_JustLoaded')
+        out += [JUST_LOADED, f'  If F3NV_Extender.NewGame({key})', '    Return', '  EndIf', *_arm_lines(late),
+                'EndFunction', '']
     return out
 
 

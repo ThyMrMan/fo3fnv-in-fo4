@@ -30,6 +30,7 @@ const UInt32 SERIAL_UID = 'F3NV';
 const UInt32 CHUNK_AUXVAR = 'JPAV';
 const UInt32 CHUNK_REFMAP = 'JPRM';
 const UInt32 CHUNK_QUEST_ITEMS = 'QITM';
+const UInt32 CHUNK_STARTED = 'STRT';
 const UInt32 SERIAL_VERSION = 1;
 const UInt32 PLAYER_FORM_ID = 0x14;
 const char *PUBLIC_NS = "*";
@@ -163,19 +164,23 @@ bool ReadVal(const F4SESerializationInterface *ser, AuxVal &v) {
     return v.type == 0;
 }
 
+// Temporaries and keywords stay, as in JIP LN: ForgetTemporaries.
+void ClearSaved() {
+    g_aux[0].clear();
+    g_refMap[0].clear();
+    g_refIter.clear();
+}
+
 void RevertAuxVars(const F4SESerializationInterface *) {
     RevertQuestItems();
+    RevertStarted();
     std::lock_guard<std::mutex> hold(g_auxLock);
-    g_aux[0].clear();
-    g_aux[1].clear();
-    g_refMap[0].clear();
-    g_refMap[1].clear();
-    g_refIter.clear();
-    g_keywords.clear();
+    ClearSaved();
 }
 
 void SaveAuxVars(const F4SESerializationInterface *ser) {
     SaveQuestItems(ser, CHUNK_QUEST_ITEMS, SERIAL_VERSION);
+    SaveStarted(ser, CHUNK_STARTED, SERIAL_VERSION);
     std::lock_guard<std::mutex> hold(g_auxLock);
     if (!g_aux[0].empty() && ser->OpenRecord(CHUNK_AUXVAR, SERIAL_VERSION)) {
         UInt32 nMods = static_cast<UInt32>(g_aux[0].size());
@@ -270,11 +275,7 @@ void LoadRefMapChunk(const F4SESerializationInterface *ser) {
 
 void LoadAuxVars(const F4SESerializationInterface *ser) {
     std::lock_guard<std::mutex> hold(g_auxLock);
-    g_aux[0].clear();
-    g_aux[1].clear();
-    g_refMap[0].clear();
-    g_refMap[1].clear();
-    g_refIter.clear();
+    ClearSaved();
     UInt32 type = 0, version = 0, length = 0;
     while (ser->GetNextRecordInfo(&type, &version, &length)) {
         if (version != SERIAL_VERSION) continue;
@@ -284,6 +285,8 @@ void LoadAuxVars(const F4SESerializationInterface *ser) {
             LoadRefMapChunk(ser);
         else if (type == CHUNK_QUEST_ITEMS)
             LoadQuestItems(ser);
+        else if (type == CHUNK_STARTED)
+            LoadStarted(ser, length);
     }
 }
 
@@ -631,6 +634,14 @@ VMArray<TESForm *> GetKeywordForms(StaticFunctionTag *, BSFixedString keyword) {
 }
 
 }  // namespace
+
+void ForgetTemporaries() {
+    std::lock_guard<std::mutex> hold(g_auxLock);
+    g_aux[1].clear();
+    g_refMap[1].clear();
+    g_refIter.clear();
+    g_keywords.clear();
+}
 
 void InitAuxVarSerialization(void *serialization, UInt32 handle) {
     auto *ser = static_cast<F4SESerializationInterface *>(serialization);

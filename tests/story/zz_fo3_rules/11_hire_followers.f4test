@@ -44,10 +44,11 @@ check heard 40 Butch 0007FBFD | issue 661 Butch says his line to its end
 check closed 40 DialogueMenu | issue 661 the talk with Butch ends
 check until 20 {Fallout3.esm:02A4E8}.GetPlayerTeammate == 1 | issue 661 Butch is a companion
 check until 20 GetQuestRunning FNV_FollowersHireButch == 0 | issue 661 Butch's hiring quest has stopped
-run coc FNV_Vault101dMS16
+# Out by the bar's own door. Let go 10 s later, he walks after the player off-screen, as in FO3: no game puts him there.
+activate {Fallout3.esm:053E43}
 wait 5
-check ready 240 | issue 661 control: another cell loads
-check until 60 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | issue 742 Butch follows the player to another cell
+check ready 240 | issue 661 control: the stairwell loads
+check until 120 player.GetDistance {Fallout3.esm:02A4E8} < 1500 | issue 742 Butch follows the player out of the bar
 check errors 5 | issue 661 hiring Butch raises no script errors
 end
 
@@ -138,7 +139,8 @@ check errors 5 | issue 661 hiring Clover raises no script errors
 end
 
 # Issue #742: "Stay here. Maybe I'll come back for you." gives Dogmeat a script package (FFEU255DogmeatWait) nothing
-# takes away. Hired after it, he follows once he has been unloaded for 10 s, as in FO3. His placed ref starts disabled.
+# takes away. Hired after it, he follows once he has been unloaded for 10 s, as in FO3. His placed ref starts disabled. In the
+# Muddy Rudder, as he can only walk after the player through a real door.
 case fo3_hire_dogmeat
 load f3nvtest_cg04_exit_male
 settle 20
@@ -155,11 +157,11 @@ unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on lo
 wait 2
 unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
 check closed 30 CRUI_LevelUp | issue 742 control: no level-up menu holds the scripts
-run coc QASmoke
-wait 3
-check ready 120 | issue 742 control: the test cell loads
+run player.moveto {Fallout3.esm:01E75B} 0 -100 0
+wait 5
+check ready 240 | issue 742 control: the bar loads
 run {Fallout3.esm:06A775}.enable
-run {Fallout3.esm:06A775}.moveto player 0 100 0
+run {Fallout3.esm:06A775}.moveto {Fallout3.esm:01E75B} 0 -200 0
 wait 5
 check until 20 {Fallout3.esm:06A775}.HasLoaded3D == 1 | issue 742 control: Dogmeat is there
 check expect {Fallout3.esm:06A775}.GetPlayerTeammate == 0 | issue 742 control: Dogmeat is not a companion yet
@@ -176,9 +178,9 @@ check choose 40 Come with me, dog. It'll be good to have some company out here. 
 check heard 30 Dogmeat 00096E6D | issue 742 Dogmeat agrees
 check closed 40 DialogueMenu | issue 742 the second talk ends
 check until 20 {Fallout3.esm:06A775}.GetPlayerTeammate == 1 | issue 742 Dogmeat is a companion
-run coc FNV_Vault101dMS16
+activate {Fallout3.esm:053E43}
 wait 5
-check ready 240 | issue 742 control: another cell loads
-check until 60 player.GetDistance {Fallout3.esm:06A775} < 1500 | issue 742 Dogmeat follows the player to another cell
+check ready 240 | issue 742 control: the stairwell loads
+check until 120 player.GetDistance {Fallout3.esm:06A775} < 1500 | issue 742 Dogmeat follows the player out of the bar
 check errors 5 | issue 742 hiring Dogmeat raises no script errors
 end

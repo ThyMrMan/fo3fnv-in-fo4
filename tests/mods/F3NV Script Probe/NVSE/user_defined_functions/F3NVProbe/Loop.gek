@@ -1,0 +1,9 @@
+int iTurns
+Begin Function {}
+	set iTurns to player.AuxVarGetFlt "*F3NVProbeTurns"
+	iTurns += 1
+	player.AuxVarSetFlt "*F3NVProbeTurns" iTurns
+	if iTurns == 3
+		PrintToConsole "F3NVProbe 629 loop = %g want 3" iTurns
+	endif
+End

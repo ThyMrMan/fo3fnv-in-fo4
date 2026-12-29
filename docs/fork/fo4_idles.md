@@ -209,9 +209,9 @@ moves. `AnimObjectR1` and `L1` rest exactly on the hands (identity under
   hand, and only the flash showed (played 2026-11-23). It also brings back
   the second prop of FO3's beer-drinking and restrained-sitting idles and
   FNV's vomiting idle. A prop finding no free bone is counted and left out.
-  It is hung as it is written (`statics.prop_assets`),
-  because the build's collision pass takes only the build's own meshes; a prop with
-  Havok input gets its physics from our writer right then.
+  It is hung as it is written (`statics.prop_assets`); one with Havok input gets its
+  physics in the build's collision pass, with every other mesh
+  ([files after records](fo4_plugin_layout.md#files-after-records)).
 - **Clip:** the prop bone's track carries the chain's transform on every
   frame, with FNV's clip channels where the clip moves a chain node.
   - On a hand, the transform is turned from FNV's hand frame into FO4's, by

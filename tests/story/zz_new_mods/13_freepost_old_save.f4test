@@ -1,0 +1,30 @@
+# The Freepost - Mojave Express Expansion (issue 764): the mod starts in a save made before it was installed. Its script
+# reads Freepost.ini into temporary values once per launch and sets its boxes up from a PostLoadGame handler. The save is
+# loaded twice: each load is a playthrough the mod never started in, so all of it has to happen both times.
+case new_freepost_old_save
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 20 {FreePostMojave.esm:01000B48}.GetAV CarryWeight == 100 | issue 764 the storage starts at iStartingWeight
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 20 {FreePostMojave.esm:01000B48}.GetAV CarryWeight == 100 | issue 764 and again after a second load
+run coc FNV_NovacMotelLobby
+wait 5
+ready 120
+run player.moveto {FreePostMojave.esm:01004E9E} 0 -80 0
+# The add-ons' own notices come up to three minutes into a game.
+settle 120
+look {FreePostMojave.esm:01004E9E}
+activate {FreePostMojave.esm:01004E9E}
+check box 15 The dropbox is in much the same condition as Novac | issue 764 the box answers, its handlers set in this save
+check errors 5 @plugin:FreePostMojave.esm @extender | issue 764 no Freepost or extender script errors
+report
+end

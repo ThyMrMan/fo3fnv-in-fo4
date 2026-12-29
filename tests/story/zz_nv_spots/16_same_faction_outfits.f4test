@@ -1,0 +1,32 @@
+# Issue #678: a faction outfit's script asks, as it comes off, whether the player still wears anything on the faction's
+# gear list (FactionGearNVNCR), and drops the disguise only when not. The list was empty in 28 of the 36 scripts. The player
+# changes from NCR Trooper Fatigues (10D2CD) to NCR Trooper Armor (0EE692), then takes that off. The disguise is the
+# player's place in ArmorNCRFactionNVEnemy (134B47) and the quest DisguiseFactionPulseQuest (1411A8). The last part shows
+# that the script can still answer "wears nothing".
+case same_faction_outfits
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.additem {FalloutNV.esm:10D2CD} 1
+run player.additem {FalloutNV.esm:0EE692} 1
+check expect player.GetInFaction {FalloutNV.esm:134B47} == 0 | issue 678 control: no disguise yet
+run player.equipitem {FalloutNV.esm:10D2CD}
+check answer 30 OK | issue 678 control: the first faction outfit explains disguises
+check answer 30 OK | issue 678 control: the fatigues say who the player looks like
+check until 20 player.GetInFaction {FalloutNV.esm:134B47} == 1 | issue 678 control: the fatigues disguise the player
+check until 20 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | issue 678 control: the disguise's quest runs
+run player.equipitem {FalloutNV.esm:0EE692}
+check answer 30 OK | issue 678 control: the armor says who the player looks like
+check until 10 player.GetEquipped {FalloutNV.esm:0EE692} == 1 | issue 678 control: the armor is on
+check expect player.GetEquipped {FalloutNV.esm:10D2CD} == 0 | issue 678 control: the fatigues are off
+wait 10
+check expect player.GetInFaction {FalloutNV.esm:134B47} == 1 | issue 678 the disguise stays after the change
+check expect GetQuestRunning {FalloutNV.esm:1411A8} == 1 | issue 678 its quest still runs
+run player.unequipitem {FalloutNV.esm:0EE692}
+check answer 30 OK | issue 678 control: the armor says the disguise is gone
+check until 20 player.GetInFaction {FalloutNV.esm:134B47} == 0 | issue 678 control: with neither on, the disguise ends
+check errors 5 FALLOUTNV_NCRFactionOutfitWarning | issue 678 the outfits raise no errors
+end

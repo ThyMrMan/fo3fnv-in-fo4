@@ -1,0 +1,92 @@
+; Our own test mod: each script extender command some issue fixed, used once, its answer printed as
+; "F3NVProbe <issue> <what> = <answer> want <answer>". A laptop case plays it and reads the Papyrus log.
+int iN
+int iKey
+float fN
+ref rR
+ref rWeap
+string_var sS
+array_var aA
+
+PrintToConsole "F3NVProbe 621 start"
+
+; Settings files (694), also the value a file holds.
+fN = GetINIFloatOrCreate_Cached "Probe:fMade" "F3NVProbe.ini" 7.5
+PrintToConsole "F3NVProbe 694 made = %.2f want 7.50" fN
+fN = GetINIFloat_Cached "Probe:fHeld" "F3NVProbe.ini"
+PrintToConsole "F3NVProbe 694 held = %.2f want 2.25" fN
+
+; Records by name: the game's own, a DLC's, one with a new FormID, one nobody has (696, 757).
+rWeap = EditorIDToFormID "Weap10mmPistol"
+iN = IsFormValid rWeap
+PrintToConsole "F3NVProbe 757 weapon = %g want 1" iN
+rR = EditorIDToFormID "NVDLC04WeapTrailCarbineNoDrop"
+iN = IsFormValid rR
+PrintToConsole "F3NVProbe 696 dlc weapon = %g want 1" iN
+rR = EditorIDToFormID "F3NVProbeNoSuchRecord"
+iN = IsFormValid rR
+PrintToConsole "F3NVProbe 696 nothing = %g want 0" iN
+
+; What a record is (637, 639, 649).
+iN = GetObjectType rWeap
+PrintToConsole "F3NVProbe 637 object type = %g want 40" iN
+iN = GetWeaponType rWeap
+PrintToConsole "F3NVProbe 639 weapon type = %g want 3" iN
+sS = GetName rWeap
+PrintToConsole "F3NVProbe 649 name = %z want 10mm Pistol" sS
+
+; Functions: a decimal and a text as results, a file's function, a path that leaves the folder, arguments' types (571, 625, 647, 660).
+fN = Call (CompileScript "F3NVProbe\Half.gek") 5
+PrintToConsole "F3NVProbe 571 half of 5 = %.2f want 2.50" fN
+sS = Call (CompileScript "..\ProbeOther\Word.gek")
+PrintToConsole "F3NVProbe 647 word = %z want probe" sS
+iN = Call (CompileScript "F3NVProbe\Kind.gek") rWeap
+PrintToConsole "F3NVProbe 660 kind = %g want 40" iN
+
+; Text (674, 641).
+sS = "abcdef"
+sS = sS[1:3]
+PrintToConsole "F3NVProbe 674 slice = %z want bcd" sS
+
+; Arrays (752).
+aA = Ar_List "one", "two", "three"
+sS = $(aA[1])
+PrintToConsole "F3NVProbe 752 element = %z want two" sS
+
+; A quest failed by a script (542).
+iN = GetQuestFailed VMS21
+PrintToConsole "F3NVProbe 542 before = %g want 0" iN
+FailQuest VMS21
+iN = GetQuestFailed VMS21
+PrintToConsole "F3NVProbe 542 after = %g want 1" iN
+
+; Essential by digits and by a variable (712).
+rR = SunnyREF.GetBaseObject
+SetEssential rR 0
+iN = SunnyRef.IsActorRefEssential
+PrintToConsole "F3NVProbe 712 off = %g want 0" iN
+SetEssential 00104E84 1
+iN = SunnyRef.IsActorRefEssential
+PrintToConsole "F3NVProbe 712 on = %g want 1" iN
+
+; Calls later, with what they were given (674).
+CallAfterSeconds 5 (Begin Function {ref rGiven, int iGiven}
+	int iGot = GetObjectType rGiven
+	PrintToConsole "F3NVProbe 674 later = %g %g want 40 12" iGot iGiven
+End) 0 rWeap 12
+
+; Handlers: a value that changes, a key, a hit (658, 629, 717).
+SetOnActorValueChangeEventHandler 1 (Begin Function {int iValue, float fOld, float fNew}
+	float fMore = fNew - fOld
+	PrintToConsole "F3NVProbe 658 lockpick = %g %g want 36 1" iValue fMore
+End) 0 36
+SetOnHitEventHandler (Begin Function {}
+	ref rHit = this
+	iN = rHit == player
+	PrintToConsole "F3NVProbe 717 hit is the player = %g want 0" iN
+End) 1
+
+; K (37): the checks that need a place, its people and doors.
+SetOnKeyDownEventHandler (CompileScript "F3NVProbe\Place.gek") 1 37
+SetGameMainLoopCallback (CompileScript "F3NVProbe\Loop.gek") 1 60 1
+PrintToConsole "F3NVProbe 621 end"

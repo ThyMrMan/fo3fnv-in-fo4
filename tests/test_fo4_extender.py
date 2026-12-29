@@ -946,6 +946,20 @@ def test_menumode_4_runs_on_init_and_load_for_fo4_quests(fo4_convert):
     assert got[load_at + 1:load_at + 3] == ['TES4_MenuMode4()', 'TES4_MyUDF.TES4Call(None, 1)']
 
 
+def test_a_startup_quest_runs_its_load_handlers_for_the_save_that_started_it(fo4_convert):
+    """The load event comes before OnInit, so OnInit runs the handlers itself, unless the game is new."""
+    src = ('scn PreLoad\nbegin MenuMode 4\n  if (GetGameRestarted)\n    SetEventHandler "PostLoadGame" MyUDF\n'
+           '  endif\nend\n')
+    got = fo4_convert(src, extends='Quest', edid='PreLoad')
+    init_at, just_at = got.index('Event OnInit()'), got.index('Function TES4_JustLoaded()')
+    assert got[init_at + 3:init_at + 5] == ['TES4_JustLoaded()', 'EndEvent']
+    assert got[just_at + 1:just_at + 6] == [
+        'If F3NV_Extender.NewGame("PreLoad:TES4_JustLoaded")', 'Return', 'EndIf', 'TES4_MyUDF.TES4Call(None, 1)',
+        'EndFunction']
+    plain = fo4_convert('scn PreLoad\nint n\nbegin MenuMode 4\n  set n to 1\nend\n', extends='Quest', edid='PreLoad')
+    assert not [line for line in plain if 'TES4_JustLoaded' in line]
+
+
 def test_skyrim_does_not_emit_fo4_extender_calls(monkeypatch):
     """Off Fallout 4, extender commands stay inert notes and never name F3NV_Extender."""
     monkeypatch.delenv(TARGET_ENV, raising=False)
@@ -1679,3 +1693,13 @@ def test_quest_item_changes_are_in_the_co_save():
     """auxvar.cpp's co-save callbacks revert, save and load quest_items.cpp's changes."""
     for call in ('RevertQuestItems()', 'SaveQuestItems(ser, CHUNK_QUEST_ITEMS', 'LoadQuestItems(ser)'):
         assert call in AUXVAR_CPP
+
+
+def test_temporary_values_last_until_a_save_whose_scripts_never_started():
+    """A load keeps the '*' values; the scripts that started up are in the co-save, to tell such a save."""
+    assert AUXVAR_CPP.count('g_aux[1].clear()') == 1
+    assert 'g_aux[1].clear()' in AUXVAR_CPP.split('void ForgetTemporaries()')[1].split('\n}\n')[0]
+    for call in ('RevertStarted()', 'SaveStarted(ser, CHUNK_STARTED', 'LoadStarted(ser, length)'):
+        assert call in AUXVAR_CPP
+    loaded = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8').split('void OnExtenderGameLoaded')[1]
+    assert 'if (anew) ForgetTemporaries();' in loaded.split('\n}\n')[0]

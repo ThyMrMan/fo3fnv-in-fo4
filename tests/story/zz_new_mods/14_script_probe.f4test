@@ -1,0 +1,64 @@
+# Our own mod of only script files (tests/mods/F3NV Script Probe): each script extender command some issue fixed, used
+# once, prints `F3NVProbe <issue> <what> = <answer> want <answer>`. The place checks run when K is pressed, with the
+# crosshair on Trudy in her saloon.
+case script_probe
+run coc FNV_GSProspectorSaloonInterior
+wait 5
+ready 240
+settle 45
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check logged 20 F3NVProbe 621 end | issue 621 the script file runs to its end
+check logged 5 F3NVProbe 694 made = 7.50 want 7.50 | issue 694 made
+check logged 5 F3NVProbe 694 held = 2.25 want 2.25 | issue 694 held
+check logged 5 F3NVProbe 757 weapon = 1 want 1 | issue 757 weapon
+check logged 5 F3NVProbe 696 dlc weapon = 1 want 1 | issue 696 dlc weapon
+check logged 5 F3NVProbe 696 nothing = 0 want 0 | issue 696 nothing
+check logged 5 F3NVProbe 637 object type = 40 want 40 | issue 637 object type
+check logged 5 F3NVProbe 639 weapon type = 3 want 3 | issue 639 weapon type
+check logged 5 F3NVProbe 649 name = 10mm Pistol want 10mm Pistol | issue 649 name
+check logged 5 F3NVProbe 571 half of 5 = 2.50 want 2.50 | issue 571 half of 5
+check logged 5 F3NVProbe 647 word = probe want probe | issue 647 word
+check logged 5 F3NVProbe 660 kind = 40 want 40 | issue 660 kind
+check logged 5 F3NVProbe 674 slice = bcd want bcd | issue 674 slice
+check logged 5 F3NVProbe 752 element = two want two | issue 752 element
+check logged 5 F3NVProbe 542 before = 0 want 0 | issue 542 before
+check logged 5 F3NVProbe 542 after = 1 want 1 | issue 542 after
+check logged 5 F3NVProbe 712 off = 0 want 0 | issue 712 off
+check logged 5 F3NVProbe 712 on = 1 want 1 | issue 712 on
+check logged 30 F3NVProbe 674 later = 40 12 want 40 12 | issue 674 later
+check logged 30 F3NVProbe 629 loop = 3 want 3 | issue 629 loop
+# Trudy is disabled until Sunny's lessons end.
+run {FalloutNV.esm:104C6D}.enable
+wait 3
+run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
+run player.moveto {FalloutNV.esm:104C6D} 0 -60 0
+settle 5
+look {FalloutNV.esm:104C6D}
+wait 1
+shot probe_trudy
+check press k
+check logged 5 F3NVProbe 629 key = 37 want 37 | issue 629 key
+check logged 5 F3NVProbe 633 crosshair is Trudy = 1 want 1 | issue 633 crosshair is Trudy
+check logged 5 F3NVProbe 533 no weapon in hand = 1 want 1 | issue 533 no weapon in hand
+check logged 5 F3NVProbe 533 base object type = 42 want 42 | issue 533 base object type
+check logged 5 F3NVProbe 641 name = Trudy want Trudy | issue 641 name
+check logged 5 F3NVProbe 569 line of sight = 1 want 1 | issue 569 line of sight
+check logged 5 F3NVProbe 650 hostile = 0 want 0 | issue 650 hostile
+check logged 5 F3NVProbe 573 playing = 1 want 1 | issue 573 playing
+check logged 5 F3NVProbe 573 stopped = 0 want 0 | issue 573 stopped
+check logged 5 F3NVProbe 654 load doors = 1 want 1 | issue 654 load doors
+check logged 5 F3NVProbe 644 doors = 1 want 1 | issue 644 doors
+check logged 10 F3NVProbe 658 lockpick = 36 1 want 36 1 | issue 658 lockpick
+# A punch: the handler of a hit is given whoever was hit.
+run player.cf "Actor.DrawWeapon"
+wait 2
+look {FalloutNV.esm:104C6D}
+down mouse_left
+wait 0.2
+up mouse_left
+check logged 10 F3NVProbe 717 hit is the player = 0 want 0 | issue 717 hit is the player
+check errors 5 "@plugin:F3NV Script Probe.esp" @extender | issue 621 no script errors
+report
+end

@@ -1,0 +1,51 @@
+# Strip Lights Region Fix (issue #713, docs/fork/fo4_look.md#widened-lists): the mod lists the game's own far lights of the
+# Strip in two regions of its own, so they show from more of the Mojave. Worked out from both plugins' regions:
+# - at Goodsprings the game lists none; the mod adds 13, among them 169D7A and 16A99A;
+# - at the 188 Trading Post the game lists its far hotels only; the mod adds 12, among them 16ADE3.
+# So each light checked here is off at that spot without the mod. Inside a building both plugins have it off.
+case new_strip_lights
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 23
+run coc FNV_AerotechTent
+wait 5
+ready 120
+check until 60 {FalloutNV.esm:169D7A}.GetDisabled == 1 | issue 713 control: indoors the Strip's far light is off
+check until 60 {FalloutNV.esm:16ADE3}.GetDisabled == 1 | issue 713 control: and the near one
+run cow FNV_WastelandNV -18 0
+wait 5
+ready 120
+run fw {FalloutNV.esm:176574} 1
+run tcl
+run tm
+run player.setpos x -71000
+run player.setpos y 4000
+run player.setpos z 14000
+run player.setangle x 0
+run player.setangle z 28
+check until 60 {FalloutNV.esm:169D7A}.GetDisabled == 0 | issue 713 from Goodsprings the Strip's far light is on
+check until 20 {FalloutNV.esm:16A99A}.GetDisabled == 0 | issue 713 from Goodsprings the Strip's glow is on
+settle 5
+shot mod_strip_lights_goodsprings
+run cow FNV_WastelandNV 7 7
+wait 5
+ready 120
+run player.setpos x 31170
+run player.setpos y 33000
+run player.setpos z 8500
+run player.setangle x 0
+run player.setangle z 319
+check until 60 {FalloutNV.esm:16ADE3}.GetDisabled == 0 | issue 713 from the 188 the Strip's near light is on
+settle 5
+shot mod_strip_lights_188
+run tm
+run tcl
+check errors 5 "@plugin:Strip Lights Region Fix.esm" | issue 713 the mod raises no errors
+report
+end

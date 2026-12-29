@@ -243,10 +243,18 @@ def _narrow_ref_types(conv, tree) -> None:
     for low, ptype in narrowed.items():
         if low in params and ptype != 'Int' and not _symbols.fits_reference(ptype):
             ptype = 'Form'
-        for spelling in (low, safe_property_name(low).lower()):
-            sc.var_types[spelling] = ptype
-        for prop in [name for name in sc.property_refs if name.lower() == safe_property_name(low).lower()]:
-            sc.property_refs[prop] = ptype
+        _retype(sc, low, ptype)
+    for low in _lambdas.given_records(tree, lambda name: conv.type_of(name) or conv._base_record_type(name)):
+        if low in refs and low not in narrowed:
+            _retype(sc, low, 'Form')
+
+
+def _retype(sc, low: str, ptype: str) -> None:
+    """Give variable `low` the type `ptype`, in both its spellings and in its property."""
+    for spelling in (low, safe_property_name(low).lower()):
+        sc.var_types[spelling] = ptype
+    for prop in [name for name in sc.property_refs if name.lower() == safe_property_name(low).lower()]:
+        sc.property_refs[prop] = ptype
 
 
 def _load_facts(conv, tree) -> None:
@@ -1256,6 +1264,7 @@ def lifecycle(conv, tree, extends: str, body: list) -> list:
     polls = ([f'  {arm_update(interval)}']
              if (sc.has_gamemode or sc.has_scripteffectupdate) else [])
     boot = ['  RegisterForRemoteEvent(Game.GetPlayer(), "OnPlayerLoadGame")', '  TES4_MenuMode4()'] if startup else []
+    boot += ['  TES4_JustLoaded()'] if _lambdas.JUST_LOADED in body else []
     start = boot + polls + ([f'  {HIT_REGISTRATION}'] if hits else []) + (death_registration() if deaths else [])
     if sleeps:
         start.append(f'  {sleep_registration(True)}')
@@ -1612,10 +1621,7 @@ def menu_blocks(conv, tree, extends: str) -> list:
         if conv.sc.msgbox_hook and _is_message_box(block) or is_fallout4() and _is_dialogue_menu(block):
             continue
         if _is_main_menu(block, extends):
-            out += ['Function TES4_MenuMode4()'] + _script.emit_body(conv, block.body, extends, 1) + ['EndFunction', '']
-            arms_load = conv.sc.remote_events.setdefault('Event Actor.OnPlayerLoadGame(Actor akSender)', [])
-            if ('', 'TES4_MenuMode4()') not in arms_load:
-                arms_load.insert(0, ('', 'TES4_MenuMode4()'))
+            out += _lambdas.startup_block(conv, lambda block=block: _script.emit_body(conv, block.body, extends, 1))
             continue
         label, menu = ('MenuMode %s' % (block.filter or '')).strip(), menu_name(block)
         body = _script.emit_body(conv, block.body, extends, 2 if menu else 1)

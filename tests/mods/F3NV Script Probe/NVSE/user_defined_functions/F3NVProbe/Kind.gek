@@ -1,0 +1,6 @@
+ref rOne
+int iType
+Begin Function {rOne}
+	set iType to GetObjectType rOne
+	SetFunctionValue iType
+End
