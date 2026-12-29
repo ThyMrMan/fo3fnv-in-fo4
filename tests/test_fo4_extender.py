@@ -772,6 +772,13 @@ def test_base_karma_is_the_records(fo4_convert, monkeypatch):
     assert 'k = -750' in got and any(line.startswith('k = 0  ;NE:') for line in got)
 
 
+def test_a_stored_string_that_names_a_record_is_text(fo4_convert):
+    """`AuxVarSetStr "town" "MyCell"` stores the text and binds no property."""
+    got = fo4_convert(_block('MyActor.AuxVarSetStr "town" "MyCell"\nRefMapSetStr "towns" "MyCell" MyActor'))
+    assert sum('"MyCell"' in line for line in got) == 2
+    assert not any(line.startswith('Cell Property') for line in got)
+
+
 def test_auxvar_and_refmap_commands(fo4_convert):
     """AuxVar* and RefMap* emit F3NV_Extender calls with subject, index defaults, plugin and casts."""
     got = fo4_convert(_block(
