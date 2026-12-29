@@ -123,7 +123,7 @@ def _effects(builder, texts: tuple = (QUEST_SCRIPT,)) -> SE.ScriptEffects:
     """ScriptEffects over FNV's disguise pulse (DisguiseFactionPulseActorEffect; its effect allows Self, Touch and
     Target, FNV flags 0x70) and a non-script effect, cast by script `texts`."""
     fx = SE.ScriptEffects.__new__(SE.ScriptEffects)
-    fx.builder, fx.made, fx.made_effects, fx.families, fx.stand_in_families = builder, {}, {}, {}, None
+    fx.builder, fx.made, fx.made_effects, fx.families = builder, {}, {}, {}
     fx.self_cast = SE.self_cast_spells(texts)
     fx.templates = ({b'DATA': bytes(152), b'ETYP': b'\x44\x3f\x01\x00'}, {b'ETYP': b'\x44\x3f\x01\x00'},
                     {b'DATA': b'\x10\x00\x20\x04' + bytes(148)})
@@ -249,14 +249,6 @@ def test_a_spell_with_another_effect_converts_as_a_consumables_unless_an_ability
     assert fx.spell('RestoreHealth') == 0x021413D1 and written[-1][1].endswith(b'EFIDheal')
     spit = written[-1][1][written[-1][1].index(b'SPIT') + 6:][:36]
     assert struct.unpack('<IIIfII', spit[:24])[4:] == (SE.FIRE_AND_FORGET, SE.DELIVERY['Self'])
-
-
-def test_an_effect_fo4_replaces_tests_the_keyword_fo4_s_own_effect_carries(monkeypatch):
-    """GenericScript's addiction tests read AddictionEffect, MS14's morphine test Med-X's; others stay None."""
-    monkeypatch.setattr(SE, 'fo4_names', lambda fo4, sig: {'AddictionEffect': 0x10, 'StackMedXDamageResist': 0x20})
-    fx = _effects(SimpleNamespace(fo4=b'', scripts=SimpleNamespace(name=lambda scpt: None)))
-    assert fx.family_named('TES4FX_addictredagjet') == fx.family_named('TES4FX_AddictRedCHTobacco') == 0x10
-    assert fx.family_named('TES4FX_morphineeffect') == 0x20 and fx.family_named('TES4FX_concussion') is None
 
 
 def test_a_sniffers_assault_alarm_keeps_its_victim_and_its_faction():

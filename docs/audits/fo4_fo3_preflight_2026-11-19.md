@@ -104,7 +104,7 @@ FormIDs and now place the weapon).
   61 -> 52).
 - **Effect families**: the addiction families read `AddictionEffect` and
   morphine reads Med-X's keyword
-  ([effect-family-stand-ins](../fork/fo4_pipeline.md#effect-family-stand-ins)).
+  ([script-effect-tests](../fork/fo4_pipeline.md#script-effect-tests)).
   Found on the way: `PlayerConcussed` had lost its crippled-head test, so
   GenericScript gave every FO3 player Perception -4 for good. Effect
   `GetActorValue` tests are now written

@@ -891,10 +891,8 @@ FALLOUT4_CHAT_PREFIX = 'TES4Chat_'
 FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 #: Package property of a script UseWeapon: this prefix, then the call's arguments but the target, joined by '__'.
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
-#: A MagicEffect property of the FO4 effect that FNV's consumables' effect of this EditorID becomes.
+#: A MagicEffect property of the FO4 effect that the FNV effect of this EditorID (lower case) becomes.
 FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
-#: Effects (lower case) only an FO4 consumable gives, with no keyword of their own: HasMagicEffect tests the effect.
-FALLOUT4_CONSUMED_EFFECTS = frozenset({'stealthboyinvis'})
 #: A Form property of the sound marker placing the FNV sound of this EditorID (Fallout 4 `PlaceAtMe <sound>`).
 FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).

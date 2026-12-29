@@ -39,7 +39,7 @@ def _effects(monkeypatch, fnv: dict) -> CE.Effects:
     """Effects knowing FNV effects `fnv` and Fallout4.esm's DamageHealth (0x55); copies are recorded, not written."""
     monkeypatch.setattr(CE, 'actor_value_form', lambda name, index: FO4_AVS.get(name))
     effects = CE.Effects(SimpleNamespace(counts=Counter()), 0xFE, {}, values={(0x2D4, True, False): 0x55})
-    effects.fnv_values, effects.made = fnv, []
+    effects.fnv_values, effects.made, effects.tested = fnv, [], set()
     effects.copy = lambda *args: effects.made.append(args) or 0x77
     return effects
 
@@ -51,6 +51,38 @@ def test_an_unlisted_value_effect_is_fo4s_of_its_actor_value_and_kind_else_a_cop
     assert effects.by_value('Tremble', HEALTH) == [0x55] and effects.by_value('Tremble', -1) == [0x55]
     assert effects.by_value('DamageSkillGuns', GUNS) == [0x77]
     assert effects.made == [('DamageHealth', 'Guns', 'copy', 'DamageHealth Guns', 'FNV_DamageHealth_Guns')]
+
+
+def test_a_script_test_finds_what_the_effect_became(monkeypatch):
+    """named(): a table's effect in any case, any withdrawal's the count every addiction carries, None for an effect
+    that becomes nothing and one no script tests.
+    See: docs/fork/fo4_pipeline.md#script-effect-tests
+    """
+    effects = _effects(monkeypatch, {'RestoreHealth': (CE.VALUE_MODIFIER, HEALTH, 0), 'Tremble': (
+        CE.VALUE_MODIFIER, HEALTH, CE.DETRIMENTAL), 'MorphineEffect': (CE.VALUE_MODIFIER, 72, 0)})
+    effects.vanilla = {'RestoreHealthFood': (0x99, {}), CE.ANY_ADDICTION: (0x1EB997, {})}
+    effects.builder.scripts = SimpleNamespace(effects=SimpleNamespace(consumed=lambda edid: None))
+    assert effects.named('restorehealth') == 0x99 and effects.named('Tremble') == 0x55
+    assert effects.named('AddictRedAGTurbo') == effects.named('addictionEFFECT') == 0x1EB997
+    assert effects.named('MorphineEffect') is None and effects.named('Gone') is None
+
+
+def test_an_effect_a_script_tests_is_told_from_every_other(monkeypatch):
+    """One that becomes nothing is a hidden effect that does nothing, written once; one that would share Fallout4.esm's
+    plain effect gets a copy of its own. The tests are the scripts' TES4Effect_ properties.
+    See: docs/fork/fo4_pipeline.md#script-effect-tests
+    """
+    effects, written = _effects(monkeypatch, {'MorphineEffect': (CE.VALUE_MODIFIER, 72, 0), 'Tremble': (
+        CE.VALUE_MODIFIER, HEALTH, CE.DETRIMENTAL)}), []
+    facts = SimpleNamespace(properties=[('MagicEffect', 'TES4Effect_morphineeffect'), ('Quest', 'MS14'),
+                                        ('MagicEffect', 'TES4Effect_tremble')])
+    effects.tested = None
+    effects.builder.scripts = SimpleNamespace(facts={'ms14powerarmorscript': facts}, effects=SimpleNamespace(
+        consumed=lambda edid: None, vmad_effect=lambda *args, **more: written.append((args, more)) or 0x88))
+    assert [effects._fo4('MorphineEffect', 72), effects.named('morphineeffect')] == [[0x88], 0x88]
+    assert written == [(('FNV_MorphineEffect', b'', 0), {'flags': CE.HIDDEN})]
+    assert effects.by_value('Tremble', HEALTH) == [0x77]
+    assert effects.made == [('DamageHealth', 'Health', 'copy', 'Tremble Health', 'FNV_Tremble_Health')]
 
 
 def test_a_paralysis_is_vanillas_effect_cast_on_self_written_once(monkeypatch):

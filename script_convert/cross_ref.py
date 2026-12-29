@@ -71,7 +71,7 @@ def _new_scan_out() -> dict:
         'script_formid_to_edid': {}, 'script_formid_to_type': {},
         'record_scri': {}, 'record_base': {}, 'record_type': {},
         'quest_edids': set(), 'npc_formids': set(),
-        'mgef_shaders': {}, 'spell_effects': {},
+        'mgef_shaders': {}, 'mgef_items': {}, 'spell_effects': {},
         'global_types': {}, 'global_values': {},
         'pack_type': {}, 'actor_packages': {},
         'actor_speed': {}, 'actor_karma': {}, 'move_gmsts': {},
@@ -132,7 +132,7 @@ def _rekey_scan(out: dict, remap: dict) -> dict:
 
     for name in _FID_KEYED:
         out[name] = {fid(key): value for key, value in out[name].items()}
-    for name in ('edid_to_formid', 'record_scri', 'record_base'):
+    for name in ('edid_to_formid', 'record_scri', 'record_base', 'mgef_items'):
         out[name] = {key: fid(value) for key, value in out[name].items()}
     for name in ('npc_formids', 'enchanted_books', 'voice_notes', 'trigger_bases', 'enable_children'):
         out[name] = {fid(value) for value in out[name]}
@@ -182,7 +182,8 @@ def _index_global(tables: dict, low: str, rec: dict) -> None:
 
 def index_record_details(tables: dict, sig: str, formid: str, edid: str,
                          rec: dict, rekey=lambda v: v) -> None:
-    """Fill the tables a record's own fields feed: model, MGEF shader, SPEL effects, GLOB, enchanted BOOK, voice NOTE.
+    """Fill the tables a record's own fields feed: model, MGEF shaders (EditorID: its EffectShader, its EnchantEffect,
+    its school) and associated item, SPEL effects, GLOB, enchanted BOOK, voice NOTE.
 
     `tables` maps table name -> dict/set (a scan result, or a graph's `vars()`), so the
     CLI scan and the importer's hand-built graph index these identically; `rekey`
@@ -198,6 +199,7 @@ def index_record_details(tables: dict, sig: str, formid: str, edid: str,
             rekey(rec.get('DATA.EffectShader') or ''),
             rekey(rec.get('DATA.EnchantEffect') or ''),
             _int_or(rec.get('DATA.School'), -1))
+        tables['mgef_items'][low] = rekey(rec.get('DATA.AssocItem') or '')
     elif sig in ('SPEL', 'ALCH') and low:
         effects = _spell_effect_list(rec)
         if effects:
@@ -494,9 +496,7 @@ class CrossRefGraph:
         # var that only ever holds a marker (MQ16OblivionGate1Script's
         # mySpawnMarker) stays ObjectReference and the cast would null it out.
         self.script_actor_vars: dict[str, set[str]] = {}
-        # MGEF EditorID (lower) -> (EffectShader fid, EnchantEffect fid, school int)
-        # Used to convert pme/PlayMagicEffectVisuals into EffectShader.Play().
-        self.mgef_shaders: dict[str, tuple[str, str, int]] = {}
+        self.mgef_shaders, self.mgef_items = {}, {}
         # SPEL EditorID (lower) -> [(effect code, actor value int), ...]
         # Used to convert IsSpellTarget into a HasMagicEffect check on the
         # spell's first converted (Skyrim) magic effect.
@@ -608,6 +608,7 @@ class CrossRefGraph:
         self.quest_edids.update(out['quest_edids'])
         self.npc_formids.update(out['npc_formids'])
         self.mgef_shaders.update(out['mgef_shaders'])
+        self.mgef_items.update(out['mgef_items'])
         self.spell_effects.update(out['spell_effects'])
         self.global_types.update(out['global_types'])
         self.global_values.update(out['global_values'])
@@ -697,6 +698,10 @@ class CrossRefGraph:
             return (int(rec_fid, 16) & 0x00FFFFFF) == 0x07
         except (TypeError, ValueError):
             return False
+
+    def runs_script(self, effect_edid: str) -> bool:
+        """Whether magic effect `effect_edid` runs a script (its associated item)."""
+        return self.mgef_items.get(effect_edid.lower(), '') in self.script_formid_to_edid
 
     # TES4 magic-school enum -> the EFSH each school's enchantment glow uses.
     # Fallback for MGEFs with neither an EffectShader nor an EnchantEffect
