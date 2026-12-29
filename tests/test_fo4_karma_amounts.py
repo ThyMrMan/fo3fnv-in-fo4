@@ -39,6 +39,13 @@ def test_a_victims_crime_factions_are_asked_at_once():
     assert all('CrimeSides(victim)' in bodies[name] for name in ('KillKarma', 'NameFactions', 'CountCrime', 'AddInfamy'))
 
 
+def test_a_faction_without_its_counts_yet_is_not_asked_about():
+    """Refresh walks only factions whose two counts a starting game has added."""
+    rules = (SCRIPTS / 'F3NV_FalloutStandings.psc').read_text(encoding='utf-8')
+    refresh = rules.split('Function Refresh()')[1].split('EndFunction')[0]
+    assert 'Math.Min(MajorCounts.GetSize(), MinorCounts.GetSize())' in refresh and 'CrimeFactions.GetSize()' not in refresh
+
+
 def test_the_plugin_registers_the_faction_native_from_the_version_the_script_asks_for():
     """factions.cpp is built and registers Among, which F3NV_Factions declares; the plugin's version is the guard's."""
     native, plugin = (PLUGIN / 'factions.cpp').read_text(), (PLUGIN / 'plugin.cpp').read_text()

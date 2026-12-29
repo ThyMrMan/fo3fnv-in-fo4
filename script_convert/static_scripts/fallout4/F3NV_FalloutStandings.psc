@@ -365,10 +365,10 @@ Function CountCrime(Actor victim, Form against, FormList counts)
 EndFunction
 
 Function Refresh()
-  {Set the NPCs near the player's Disposition (ModDisposition by nothing) and, while any crime is counted, their MajorCrimes and MinorCrimes to the sums of their crime-tracking factions' counts; keep watching the crimes (WatchCrimes).}
+  {Set the NPCs near the player's Disposition (ModDisposition by nothing) and, while any crime is counted, their MajorCrimes and MinorCrimes to the sums of their crime-tracking factions' counts; keep watching the crimes (WatchCrimes). As a new game starts a faction may be listed before its counts (F3NV_State.AddForms): one without both is not asked about.}
   WatchCrimes()
   Int[] hot = new Int[0]
-  Int i = CrimeFactions.GetSize()
+  Int i = Math.Min(MajorCounts.GetSize(), MinorCounts.GetSize()) as Int
   While i > 0
     i -= 1
     If (MajorCounts.GetAt(i) as GlobalVariable).GetValue() > 0.0 || (MinorCounts.GetAt(i) as GlobalVariable).GetValue() > 0.0
