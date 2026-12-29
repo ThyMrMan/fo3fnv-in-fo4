@@ -1,0 +1,42 @@
+; K is pressed in the saloon at Goodsprings with the crosshair on Trudy.
+int iKey
+int iN
+int iDoors
+ref rOne
+array_var aAll
+array_var aOne
+Begin Function {iKey}
+	PrintToConsole "F3NVProbe 629 key = %g want 37" iKey
+	set rOne to GetCrosshairRef
+	set iN to rOne == TrudyRef
+	PrintToConsole "F3NVProbe 633 crosshair is Trudy = %g want 1" iN
+	set iN to (player.GetEqObj 5) == 0
+	PrintToConsole "F3NVProbe 533 no weapon in hand = %g want 1" iN
+	set rOne to TrudyRef.GBO
+	set iN to GetObjectType rOne
+	PrintToConsole "F3NVProbe 533 base object type = %g want 42" iN
+	PrintToConsole "F3NVProbe 641 name = %z want Trudy" (TrudyRef.LNGetName)
+	set iN to player.GetLOS TrudyRef
+	PrintToConsole "F3NVProbe 569 line of sight = %g want 1" iN
+	set iN to TrudyRef.IsCompassHostile
+	PrintToConsole "F3NVProbe 650 hostile = %g want 0" iN
+	let aAll := GetRefs 28 0
+	foreach aOne <- aAll
+		set rOne to aOne["value"]
+		if rOne.IsLoadDoor
+			set iDoors to iDoors + 1
+		endif
+	loop
+	set iN to iDoors > 0
+	PrintToConsole "F3NVProbe 654 load doors = %g want 1" iN
+	let iN := Ar_Size aAll
+	set iN to iN >= iDoors && iN > 0
+	PrintToConsole "F3NVProbe 644 doors = %g want 1" iN
+	player.ModActorValue Lockpick 1
+	TrudyRef.PlaySound3D AMBCeilingFanLP
+	set iN to IsSoundPlaying AMBCeilingFanLP TrudyRef
+	PrintToConsole "F3NVProbe 573 playing = %g want 1" iN
+	TrudyRef.StopSound AMBCeilingFanLP
+	set iN to IsSoundPlaying AMBCeilingFanLP TrudyRef
+	PrintToConsole "F3NVProbe 573 stopped = %g want 0" iN
+End

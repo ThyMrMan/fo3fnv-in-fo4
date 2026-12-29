@@ -243,10 +243,18 @@ def _narrow_ref_types(conv, tree) -> None:
     for low, ptype in narrowed.items():
         if low in params and ptype != 'Int' and not _symbols.fits_reference(ptype):
             ptype = 'Form'
-        for spelling in (low, safe_property_name(low).lower()):
-            sc.var_types[spelling] = ptype
-        for prop in [name for name in sc.property_refs if name.lower() == safe_property_name(low).lower()]:
-            sc.property_refs[prop] = ptype
+        _retype(sc, low, ptype)
+    for low in _lambdas.given_records(tree, lambda name: conv.type_of(name) or conv._base_record_type(name)):
+        if low in refs and low not in narrowed:
+            _retype(sc, low, 'Form')
+
+
+def _retype(sc, low: str, ptype: str) -> None:
+    """Give variable `low` the type `ptype`, in both its spellings and in its property."""
+    for spelling in (low, safe_property_name(low).lower()):
+        sc.var_types[spelling] = ptype
+    for prop in [name for name in sc.property_refs if name.lower() == safe_property_name(low).lower()]:
+        sc.property_refs[prop] = ptype
 
 
 def _load_facts(conv, tree) -> None:

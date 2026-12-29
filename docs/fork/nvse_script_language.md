@@ -241,7 +241,8 @@ or user function.
 - **Arguments after the mode** go to the lambda or function. About 20 calls in
   the 80 trial mods pass some, and they were dropped.
 - **The parameters are set after the wait.** They are the script's own variables,
-  which a second call of the lambda sets too.
+  which a second call of the lambda sets too. One that some call gives a record is a Form:
+  a weapon given to it was cast to a reference, and lost.
 - **`CallWhen`'s flags** say who gets the arguments: 1 the function, 2 the
   condition. They may be written as a sum, `(1 + 2 + 16)`. The condition may be a lambda
   or a user function.

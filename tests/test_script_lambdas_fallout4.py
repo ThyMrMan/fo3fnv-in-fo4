@@ -61,6 +61,14 @@ def test_a_delayed_lambda_is_a_function_started_on_its_own_thread(convert):
     assert 'MiscObject Property Caps001 Auto Const' in out
 
 
+def test_a_delayed_lambda_keeps_a_record_it_is_given(convert):
+    """A parameter the lambda only hands on may be a record, and stays a Form; one it moves is a reference."""
+    out = convert(_block('CallAfterSeconds 5 (begin function {ref rOne, ref rTwo}\nset bDone to GetObjectType rOne\n'
+                         'rTwo.MoveTo SomeRef\nend) 0 Caps001 SomeRef'))
+    body = _function(out, 'TES4Lambda1')
+    assert body[1:3] == ['rOne = akArg0', 'rTwo = akArg1 as ObjectReference']
+
+
 def test_call_when_waits_for_its_condition(convert):
     """The function loops until the condition lambda's expression holds."""
     out = convert(_block('CallWhen (begin function {}\nSomeRef.Enable\nend) ({} => bDone == 1)'))

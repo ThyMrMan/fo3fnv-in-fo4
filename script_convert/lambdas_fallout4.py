@@ -22,7 +22,7 @@ from script_convert.target import ARRAY_TYPE, av_property, fallout4_actor_values
 from script_convert.source import nodes as N
 from script_convert.source.lambda_scope import is_lambda, lambdas_in
 from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
-from script_convert.symbols import type_of_expr
+from script_convert.symbols import fits_reference, type_of_expr
 
 #: A filter's xNVSE keys: the event's first and second form.
 FILTERS = {'first': 0, '1': 0, 'second': 1, '2': 1}
@@ -1083,6 +1083,24 @@ def form_lambda_params(tree) -> set:
         params = split_param_names(lam.filter) if lam else ()
         if node and at < len(params):
             out.add(params[at].lower())
+    return out
+
+
+#: Where a delayed call names the lambdas its arguments (from the fourth on) go to.
+_DELAYED_AT = {'callafterseconds': (1,), 'callafter': (1,), 'callafterframes': (1,), 'callwhen': (0, 1)}
+
+
+def given_records(tree, lookup) -> set:
+    """Lowercased names of the lambda parameters a delayed call gives a record, no reference (`lookup`: type_of_expr's).
+    See: docs/fork/nvse_script_language.md#delayed-calls
+    """
+    by_name, out = {b.name: b for b in tree.blocks if b.btype == LAMBDA_BLOCK}, set()
+    for call in _iter_calls(tree):
+        for at in _DELAYED_AT.get(call.name.lower(), ()):
+            block = by_name.get(getattr(call.args[at], 'text', '')) if at < len(call.args) else None
+            params = split_param_names(block.filter) if block else ()
+            kinds = [type_of_expr(node, lookup) for node in call.args[3:]]
+            out |= {p.lower() for p, kind in zip(params, kinds) if kind and not fits_reference(kind)}
     return out
 
 

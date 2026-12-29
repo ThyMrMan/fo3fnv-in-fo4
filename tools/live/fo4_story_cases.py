@@ -846,7 +846,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'walk': lambda: walk(bridge, rest, front, step_boxes.poll),
              'shoot': lambda: shoot(bridge, rest, front, game.trace.hits_on, step_boxes.poll),
              'swing': lambda: swing(bridge, rest, front, game.trace.hits_on, step_boxes.poll),
-             'errors': lambda: sweep.errors(game, rest), 'check': lambda: sweep.check(game, rest, run_step),
+             'errors': lambda: sweep.errors(game, rest), 'logged': lambda: sweep.logged(game, rest), 'check': lambda: sweep.check(game, rest, run_step),
              'unmet': lambda: sweep.check(game, rest, run_step, True),
              'load': lambda: sweep.load(game, rest, ready), 'report': lambda: sweep.report(game)}
     if verb not in steps:
