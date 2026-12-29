@@ -147,7 +147,7 @@ def music(fnv, factions=None):
     """A Music over FNV records `fnv` {FormID: [(tag, data)]}, its file tracks named rather than written."""
     out = object.__new__(MU.Music)
     out.builder = stub(factions=factions or {})
-    out.made, out.tracks, out.scored, out.fnv, out.markers = {}, {}, set(), fnv, {}
+    out.made, out.tracks, out.lists, out.scored, out.fnv, out.markers = {}, {}, {}, set(), fnv, {}
     out._file_track = lambda name, when, tests=(), faction=0: out.tracks.setdefault((name, when, tests), len(out.tracks) + 1)
     return out
 
