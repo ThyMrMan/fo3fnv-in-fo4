@@ -43,7 +43,7 @@ PARAM_TYPES = {
     'tes4polyfill.update3d': {0: 'ObjectReference'},
     **dict.fromkeys(('kill', 'getfactionrelation'), {0: 'Actor'}),
     'sayto': {0: 'ObjectReference'},
-    **dict.fromkeys(('stringtoref', 'editoridtoformid', 'getvariable'), {0: 'String'}),
+    **dict.fromkeys(('stringtoref', 'editoridtoformid', 'getvariable', 'getrefvariable'), {0: 'String'}),
     'setvariable': {0: 'String', 1: 'Float'},
     **dict.fromkeys(('stopsound', 'stopsoundalt', 'issoundplaying'), {1: 'ObjectReference'}),
     'getrandominrange': {0: 'Int', 1: 'Int'},

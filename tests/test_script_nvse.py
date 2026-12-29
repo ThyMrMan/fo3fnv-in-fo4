@@ -257,13 +257,16 @@ def _with_scripts(body: str, decls: str, **scripts) -> list:
     ('SetVariable $sName fNum HubQ', 'TES4Polyfill.SetScriptVariable(HubQ, "{0}Hub", sName, fNum as Float)'),
     ('rWho.SetVariable "Waiting" 1', 'TES4Polyfill.SetScriptVariable(rWho, "{0}Ally|{0}Hub", "Waiting", 1 as Float)'),
     ('set fNum to rWho.GetVariable "Waiting"', 'fNum = TES4Polyfill.GetScriptVariable(rWho, "{0}Ally|{0}Hub", "Waiting")'),
+    ('set rWho to rWho.GetRefVariable "rFriend"', 'rWho = TES4Polyfill.GetScriptForm(rWho, "{0}Ally", "rFriend")'),
+    ('if eval rWho.GetRefVariable "Waiting" == 1\nset fNum to 2\nendif', 'If False  ;NE: Type mismatch fix (rWho.GetRefVariable "Waiting" == 1)'),
+    ('if rWho.IsActorDetected == 0\nset fNum to 2\nendif', 'If !(TES4Polyfill.ActorDetected(rWho))'),
     ('rWho.SetVariable $sName 1', ';NE: TODO: rWho.SetVariable sName, 1'),
     ('rWho.SetVariable "Nowhere" 1', ';NE: TODO: rWho.SetVariable "Nowhere", 1'),
 ])
 def test_a_variable_is_reached_by_its_name(fallout4, line, want):
     """In the owner's own script, else in whichever declares the name; a note when neither is known."""
     xref = CrossRefGraph()
-    xref.script_all_vars = {'hub': {'waiting': 'Int'}, 'ally': {'waiting': 'Float'}, 'other': {'i': 'Int'}}
+    xref.script_all_vars = {'hub': {'waiting': 'Int'}, 'ally': {'waiting': 'Float', 'rfriend': 'ObjectReference'}, 'other': {'i': 'Int'}}
     xref.script_formid_to_edid = {'00000901': 'Hub', '00000902': 'Ally', '00000903': 'Other'}
     xref.edid_to_formid['hubq'], xref.record_type['00000900'], xref.record_scri['00000900'] = '00000900', 'QUST', '00000901'
     out = ScriptConverter(xref).convert_standalone(

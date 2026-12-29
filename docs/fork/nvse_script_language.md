@@ -567,6 +567,27 @@ owner both from a JSON file), and where no script on hand declares the name. A
 variable renamed because Fallout 4 reserves its name is found by a spelled name
 only.
 
+<a id="get-ref-variable"></a>`GetRefVariable` is for reference variables:
+`TES4Polyfill.GetScriptForm`. On a number it gives no form in New Vegas either. Script
+numbers are doubles, and the command keeps the low 32 bits of the variable
+(`Commands_Script.cpp`, `eScriptVar_GetRef`), which are 0 for any small whole number. So
+where every script declaring the name declares a number, the converter writes `None`.
+Party Banter 2 asks 32 times whether a companion's `Waiting` is 0 or 1 this way: `== 0`
+is always true and `== 1` never, there as here, so companions told to wait join its
+talks in both games.
+
+## <a id="actor-detected"></a>IsActorDetected
+
+The game's own command, without an argument: whether anyone detects the actor.
+`Fallout3.exe` `0x797800` calls `0x8D4E10`, which walks the loaded (high process) actors
+and answers yes at the first **person** (vtable `+0x218`, true for `Character` only) whose
+detection level of the actor is 3. Friends count, creatures and the player do not; one
+in combat with the actor who has lost it for some seconds is passed over. FalloutNV.exe
+has the same command (`0x5CDA20`), its code encrypted on disk.
+`TES4Polyfill.ActorDetected` asks `IsDetectedBy` of the people within 5000 units, the
+farthest FO3/FNV detect anyone. Party Banter 2 picks its 14 "EnemyDetected" talks by it;
+before, they were never chosen.
+
 ## <a id="water-immersion"></a>GetWaterImmersionPerc
 
 How much of an actor's height is under water, 0 to 1 (JIP LN; `FalloutNV.exe`

@@ -222,7 +222,7 @@ _FORM_RETURNING = {
     'getbaseobject': 'Form',
     'getbaseform': 'Form',
     'getformfrommod': 'Form',
-    'editoridtoformid': 'Form',
+    'editoridtoformid': 'Form', 'getrefvariable': 'Form',
     'buildref': 'Form',
     'stringtoref': 'Form',
     'getobjecteffect': 'Form',

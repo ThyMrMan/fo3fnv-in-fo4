@@ -329,6 +329,7 @@ _EXTENDER = {
     'getactivemenumode': Cmd('TES4Polyfill.ActiveMenuMode()', flags='zero_arg'),
     #: See: docs/fork/nvse_script_language.md#small-commands
     'getpcdetectionstate': Cmd('TES4Polyfill.PlayerDetection()', flags='zero_arg'),
+    'isactordetected': Cmd('TES4Polyfill.ActorDetected({ref})', ACTOR, flags='bare_bool cmp_bool zero_arg'),
     'getglobaltimemultiplier': Cmd('1.0', flags='zero_arg'),
     'clamp': Cmd('Math.Min(Math.Max({f0}, {f1}), {f2})', max_args=3),
     'stopidle': Cmd('{ref}.PlayAnimation("IdleForceDefaultState")', ACTOR, flags='zero_arg'),
