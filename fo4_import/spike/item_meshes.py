@@ -14,7 +14,7 @@ from fo4_import.nif import ground_model, hair_mesh, headgear, outfit
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import MeshFiles, files_of
 from fo4_import.pipeline.player_body import BodyFiles
-from fo4_import.pipeline.work_cache import cached, standing, versioned
+from fo4_import.pipeline.work_cache import cached, versioned
 from fo4_import.spike.statics import ground_files
 
 SEXES = ('male', 'female')
@@ -136,8 +136,8 @@ class ItemMeshes:
         """Names of FNV worn `model`'s shapes shown only once a limb is cut."""
         if model not in self.caps_of:
             path = self.path(model)
-            self.caps_of[model] = standing('worn_caps', ground_model.__name__, (path.read_bytes(),),
-                                           lambda: ground_model.not_worn(path, skin=False))
+            self.caps_of[model] = cached('worn_caps', ground_model.__name__, (path.read_bytes(),),
+                                         lambda: ground_model.not_worn(path, skin=False))
         return self.caps_of[model]
 
     def fit(self, sex: str, model: str = None) -> headgear.HeadFit:
@@ -180,8 +180,8 @@ class ItemMeshes:
         """hair_mesh.sits_on_hair() of FNV hat `model` placed on `sex`'s head."""
         field, field_key = hair_mesh.fallout4_hat_field()
         static, fit, frame, caps = self._placing(model, sex)
-        return standing('sits_on_hair', hair_mesh.__name__, (*self._place_key(model, sex), field_key),
-                        lambda: hair_mesh.sits_on_hair(headgear.placed(static, fit, frame, caps), field))
+        return cached('sits_on_hair', hair_mesh.__name__, (*self._place_key(model, sex), field_key),
+                      lambda: hair_mesh.sits_on_hair(headgear.placed(static, fit, frame, caps), field))
 
     def _placing(self, model: str, sex: str) -> tuple:
         """(converted NIF, head fit, head frame, caps) `model` is placed by."""
@@ -193,10 +193,10 @@ class ItemMeshes:
         return static, fit.digest, None if frame is None else frame.tobytes(), tuple(sorted(caps))
 
     def worn_head(self, model: str, sex: str, slots: tuple, read: bool = True) -> 'bytes | None':
-        """headgear.worn() of `model`; `read` False: only kept (standing)."""
+        """headgear.worn() of `model`; `read` False: only kept (cached)."""
         static, fit, frame, caps = self._placing(model, sex)
-        return standing('headgear_worn', headgear.__name__, (*self._place_key(model, sex), slots),
-                        lambda: headgear.worn(static, fit, slots, frame, caps), read)
+        return cached('headgear_worn', headgear.__name__, (*self._place_key(model, sex), slots),
+                      lambda: headgear.worn(static, fit, slots, frame, caps), read)
 
     def outfit(self, rec: dict) -> 'tuple | None':
         """(FO4 slots of an accessory or None (neck_slots), {sex: FNV model}) of FNV outfit `rec` (upper body, or

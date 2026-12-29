@@ -1609,10 +1609,16 @@ same bytes as the old code's.
 <a id="items-kept-code"></a>**A kept value brings its code along.** A
 plugin's inputs record names the functions that ran in its build, and the
 plugin goes stale when one changes. Work read from a cache did not run, so
-its functions were missing from the record (#248). `work_cache.standing` is
-`cached` that also counts the functions a kept value was made by as run
-here (`ran_code.note`, read from the entry's `.ran` file). All the sites
-above use it. The older `cached` sites and the mesh cache do not yet.
+its functions were missing from the record (#248). So reading a kept value
+counts the functions that made it as run here (`work_cache.count_makers`,
+from the entry's `.ran` file, through `ran_code.note`): `work_cache.current`
+does it for every site, and `mesh_cache` for a mesh's conversion and its
+files. Many entries share one record, so each is read once per process, by
+its digest.
+
+`current_ran`, and `_standing` and `_convert_kept` of `mesh_cache`, are
+named in the records of about 340,000 kept meshes. An edit to one of them
+converts all of those again.
 
 <a id="items-archives"></a>**One index of the game's archives.** Guns,
 fists, the hand check, the head and body fits each opened and indexed all of

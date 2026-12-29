@@ -27,7 +27,7 @@ def _double(number: int) -> tuple:
 
 def _job(number: int) -> tuple:
     """One job: _double() of `number`, kept in the work cache."""
-    return WC.standing(SITE, __name__, (number,), lambda: _double(number))
+    return WC.cached(SITE, __name__, (number,), lambda: _double(number))
 
 
 def _maker(base: int):
@@ -94,5 +94,5 @@ def test_reading_a_kept_value_counts_the_code_that_made_it_as_run():
     assert any(key.endswith('_double') for key in makers)
     ran_code.RAN.difference_update(makers)
     with ran_code.capture() as seen:
-        WC.standing(SITE, __name__, (50,), None, read=False)
+        WC.cached(SITE, __name__, (50,), None, read=False)
     assert makers <= seen and makers <= ran_code.RAN

@@ -3,11 +3,13 @@
 See: docs/fork/fo4_build_speed.md#shared-meshes
 """
 
+import json
 from types import SimpleNamespace
 
 import pytest
 
 from fo4_import.pipeline import mesh_cache as MC
+from fo4_import.pipeline import ran_code
 from fo4_import.pipeline import work_cache as WC
 
 
@@ -66,6 +68,20 @@ def test_a_worker_makes_the_files_the_build_writes(games, monkeypatch):
     for entry in WC.CACHE.glob(f'{MC.FILES_SITE}/*/*'):
         entry.unlink()
     assert not MC._kept(memo, folders['fnv'])
+
+
+def test_reading_a_kept_mesh_counts_the_code_that_made_it_as_run(games):
+    """A build that only reads a kept mesh, or its files, still goes stale with the converter."""
+    mesh, folders, runs = games
+    MC.files_of(mesh, folders['fnv'])
+    entry = next(MC.CACHE.glob('*/*.ran'))
+    makers = set(json.loads(entry.read_text(encoding='utf-8')))
+    assert any(key.endswith('convert') for key in makers)
+    for read in (MC.cached_convert, MC.files_of):
+        ran_code.RAN.difference_update(makers)
+        read(mesh, folders['fnv'])
+        assert makers <= ran_code.RAN
+    assert runs == ['fnv']
 
 
 def test_the_check_before_a_build_knows_which_conversion_is_its_own(games):

@@ -14,7 +14,7 @@ See: docs/fork/fo4_weapon_routes_plan.md#checks
 from fo4_import.base.install import game_archives
 from fo4_import.havok.gun_view import Arms
 from fo4_import.nif.gun import MUZZLE
-from fo4_import.pipeline.work_cache import standing
+from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike.gun_choice import STANCES, built_in_scope
 from fo4_import.spike.weapon_routes import anim_type
 
@@ -42,8 +42,8 @@ class WeaponChecks:
         if kept is None or kept[0] is None or kept[1] is None:
             return {**checks, 'clips': 'template'}, None
         lift = float(kept[0].lift or 0.0)
-        share = standing('arms_cover', Arms.__module__, (kept[1], lift, kept[2]),
-                         lambda: self._arms().cover(kept[1], lift, kept[2]))
+        share = cached('arms_cover', Arms.__module__, (kept[1], lift, kept[2]),
+                       lambda: self._arms().cover(kept[1], lift, kept[2]))
         return {**checks, 'arms': 'unread' if share is None else f'{share:.0%}'}, share
 
     def settled(self, rec: dict, chosen: tuple) -> tuple:

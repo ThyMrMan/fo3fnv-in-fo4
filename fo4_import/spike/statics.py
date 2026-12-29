@@ -32,7 +32,7 @@ from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, hei
                                            smoothness, spec_channel, spec_glossiness, spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import MeshFiles, cached_convert, cached_files, files_of, mesh_files, written
-from fo4_import.pipeline.work_cache import glow_map, height_map, spec_height_map, spec_map, standing
+from fo4_import.pipeline.work_cache import cached, glow_map, height_map, spec_height_map, spec_map
 from fo4_import.nif.terminal import placed_bounds, with_screen
 from fo4_import.nif.tree import tree_mesh
 from fo4_import.spike import records as R
@@ -106,9 +106,9 @@ def ground_files(export_dir: Path, model: str, read: bool = True) -> 'MeshFiles 
     path = export_file(export_dir, 'meshes', model.replace('/', '\\').lower())
     files = files_of(path, export_dir, None, False)
     body = export_file(export_dir, 'meshes', str(ground_model.BODY_TEMPLATE))
-    made = standing('ground_model', ground_model.__name__, (files.nif, path.read_bytes(), body.read_bytes()),
-                    lambda: ground_model.ground(files.nif, ground_model.not_worn(path), ground_model.body_template(body)),
-                    read)
+    made = cached('ground_model', ground_model.__name__, (files.nif, path.read_bytes(), body.read_bytes()),
+                  lambda: ground_model.ground(files.nif, ground_model.not_worn(path), ground_model.body_template(body)),
+                  read)
     return None if made is None else files._replace(nif=made[0], bounds=made[1])
 
 
