@@ -40,7 +40,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
                                    run_update_now, sleep_registration,
                                    target_menu_name, variable_type)
 from script_convert.emit import script as _script
-from script_convert.emit.commands import target_row
+from script_convert.command_rows_fallout4 import target_row
 from script_convert.say_to_done import held_says
 from script_convert.topic_lookup import topic_property
 from script_convert.trigger_objects import guarded
@@ -245,9 +245,8 @@ def _narrow_ref_types(conv, tree) -> None:
             ptype = 'Form'
         for spelling in (low, safe_property_name(low).lower()):
             sc.var_types[spelling] = ptype
-        safe = safe_property_name(low)
-        if safe in sc.property_refs:
-            sc.property_refs[safe] = ptype
+        for prop in [name for name in sc.property_refs if name.lower() == safe_property_name(low).lower()]:
+            sc.property_refs[prop] = ptype
 
 
 def _load_facts(conv, tree) -> None:

@@ -498,7 +498,8 @@ def projectile_call(ctx, call):
 
 
 def armor_trait_call(ctx, call):
-    """xNVSE Get/SetArmor*, Get/SetEquipmentBipedMask and Get/SetHealth on Fallout 4."""
+    """xNVSE Get/SetArmor*, Get/SetEquipmentBipedMask and Get/SetHealth on Fallout 4: the value, then the item.
+    JIP's SetArmorClass names the item first."""
     if not is_fallout4():
         return None
     is_set, trait = _ARMOR_INT_OPS[call.name]
@@ -506,7 +507,8 @@ def armor_trait_call(ctx, call):
         return f'F3NV_Extender.GetArmorInt({_form_target(ctx, call, 0)}, {trait})'
     if not len(call):
         return None
-    return f'F3NV_Extender.SetArmorInt({_form_target(ctx, call, 1)}, {trait}, {ctx._cast(call.arg(0), "Int")})'
+    form, value = (0, 1) if call.name == 'setarmorclass' else (1, 0)
+    return f'F3NV_Extender.SetArmorInt({_form_target(ctx, call, form)}, {trait}, {ctx._cast(call.arg(value), "Int")})'
 
 
 def form_id_call(ctx, call):

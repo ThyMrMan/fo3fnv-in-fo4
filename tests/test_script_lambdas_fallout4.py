@@ -114,6 +114,12 @@ def test_call_when_gives_the_condition_its_argument(convert):
     assert body[-1] == 'TES4_MyUDF.TES4Call(None, akForm0)'
 
 
+def test_call_when_flags_may_be_a_sum(convert):
+    """`(1 + 2 + 16)` gives the argument to both, as 19 does."""
+    out = convert(_block('CallWhen MyUDF ({ref r} => r.GetDead) (1 + 2 + 16) SomeRef'))
+    assert _function(out, 'TES4When_MyUDF_akForm0')[0] == 'While !((akFormTest0 as Actor).IsDead())'
+
+
 def test_a_lambda_in_a_user_function_is_given_the_locals_it_names(convert):
     """What both the function and the lambda, or one inside it, name is passed; a sibling's variable is not."""
     out = convert(_udf('set i to 5\nCallAfter 1 (begin function {}\nset i to i + 1\n'

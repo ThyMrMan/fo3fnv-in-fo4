@@ -196,6 +196,8 @@ class VarUsage:
     form_type: str = ''
     #: The kinds the commands it is the first argument of take (_FIRST_ARGUMENT).
     given: set = field(default_factory=set)
+    #: The record kinds the commands it is an argument of take (their rows' types).
+    taken: set = field(default_factory=set)
     #: Every value assigned to this variable, as parse nodes.  A caller that
     #: needs cross-ref data the symbol table does not hold -- what RECORD a
     #: name refers to, so a `ref` only ever holding SPEL records is declared
@@ -223,6 +225,12 @@ def _mark_receiver(usage: dict, expr, method: str) -> None:
         entry.actor_usage = True
 
 
+def _row_types(name: str) -> dict:
+    """The record kinds command `name` takes on the target: {argument: Papyrus type}."""
+    row = _fo4_rows.target_row(COMMAND_ROWS.get(name))
+    return row.types if row is not None else {}
+
+
 def _note_ref_usage(usage: dict, node) -> None:
     """Mark every tracked variable this AST node uses as a reference, actor or comparison operand."""
     if isinstance(node, N.Member):
@@ -235,11 +243,13 @@ def _note_ref_usage(usage: dict, node) -> None:
         first = usage.get(_bare(node.args[0]).lower()) if node.args else None
         if first is not None and node.name.lower() in _FIRST_ARGUMENT:
             first.given.add(_FIRST_ARGUMENT[node.name.lower()])
-        for arg in node.args:
+        types = _row_types(node.name.lower())
+        for i, arg in enumerate(node.args):
             entry = usage.get(arg.name.lower()) if isinstance(arg, N.Ident) else None
             if entry is not None:
                 entry.ref_usage = True
                 entry.actor_usage |= actor_arg
+                entry.taken.add(types.get(i, 'Form'))
         return
     if not (isinstance(node, N.BinOp) and node.op in ('==', '!=')):
         return
@@ -325,7 +335,7 @@ def _classify_assignment(usage, value, lookup):
         usage.int_assign = True
         return
     if _names_a_typed_call(value) and vtype in _FORM_RETURNING.values() or _returns_base_form(value, vtype):
-        usage.form_type = vtype
+        usage.form_type = vtype if usage.form_type in ('', vtype) else 'Form'
     elif (isinstance(value, N.Index) or (isinstance(value, N.Unary) and value.op == '*')) and not usage.form_type:
         usage.form_type = 'Form'
     elif isinstance(value, N.Ident) and vtype not in ('', 'Form', 'Int', 'Float', 'Bool', 'String'):
@@ -386,6 +396,13 @@ def _holds_other_kinds(use: VarUsage, record_type_of) -> bool:
                                       for kind in _assigned_kinds(use, record_type_of))
 
 
+def _one_kind(use: VarUsage, only: str) -> str:
+    """`only`, all it is set to, or Form when a command takes another kind."""
+    if not fits_reference(only) and use.taken - {only, 'Form', 'ObjectReference', 'Actor'}:
+        return 'Form'
+    return only if only != 'ObjectReference' else ''
+
+
 def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
     """Resolved Papyrus type for one `ref` variable's `VarUsage`, or '' if unchanged."""
     if use.is_int_flag:
@@ -396,7 +413,7 @@ def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
         return 'Actor'
     kinds = _assigned_kinds(use, record_type_of)
     if use.form_type and len(use.given) == 1 and not kinds:
-        return next(iter(use.given - {'ObjectReference'}), '')
+        return next(iter(use.given))
     if use.int_assign:
         return use.form_type or _mixed_record_type(use, record_type_of)
     if not kinds:
@@ -404,8 +421,7 @@ def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
             return use.form_type
         return 'Form' if _compared_base_form(use, record_type_of) else ''
     if len(kinds) == 1:
-        only = next(iter(kinds))
-        return only if only not in ('ObjectReference', 'Form') else ''
+        return _one_kind(use, next(iter(kinds)))
     if all(k in _BASE_OBJECT_PAPYRUS for k in kinds):
         return 'Form'
     return use.form_type

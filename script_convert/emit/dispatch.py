@@ -24,7 +24,8 @@ from script_convert.command_rows import (
     HANDLED_COMMANDS, ACTOR_ONLY_FUNCTIONS, OBJREF_IMPLICIT_SELF_FUNCTIONS,
     OBJREF_SHARED_FUNCTIONS, ZERO_ARG_REF_FUNCTIONS, command_prefix_row
 )
-from script_convert.emit.commands import emit_row, target_row
+from script_convert.command_rows_fallout4 import target_row
+from script_convert.emit.commands import emit_row
 from script_convert.implicit_subject import stage_subject as implicit_stage_subject
 from script_convert.target import script_as_actor, self_as_actor
 from script_convert.source import nodes as N

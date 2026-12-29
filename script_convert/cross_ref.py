@@ -1081,13 +1081,16 @@ class CrossRefGraph:
 
     def _set_value_kinds(self, value: str) -> set:
         """What `set x to <value>` puts in x: {'zero'}, {'int'} (a number, arithmetic, a numeric command such as
-        `GetItemCount`, or a global), or {'ref'} plus 'baseform' when the value names a base record."""
+        `GetItemCount`, or a global), or {'ref'} plus 'baseform' when the value names a base record or a command
+        returns any form (`EditorIDToFormID`)."""
         if _NUMBER_RE.match(value):
             return {'zero'} if value == '0' else {'int'}
         command = _COMMAND_RE.match(value)
-        if ('"' not in value and _ARITHMETIC_RE.search(value)) or (
-                command and command_return_type(command.group(1)) in ('Int', 'Float')):
+        returned = command_return_type(command.group(1)) if command else ''
+        if ('"' not in value and _ARITHMETIC_RE.search(value)) or returned in ('Int', 'Float'):
             return {'int'}
+        if returned == 'Form':
+            return {'ref', 'baseform'}
         name = value.strip('"')
         if not _WORD_RE.match(name) or is_player(name):
             return {'ref'}

@@ -222,7 +222,8 @@ or user function.
 - **The parameters are set after the wait.** They are the script's own variables,
   which a second call of the lambda sets too.
 - **`CallWhen`'s flags** say who gets the arguments: 1 the function, 2 the
-  condition. The condition may be a lambda or a user function.
+  condition. They may be written as a sum, `(1 + 2 + 16)`. The condition may be a lambda
+  or a user function.
 - `CallFunctionNoWait` takes an argument of exactly the declared type, no parent
   or child of it (Fallout 4's own `ScriptObject.psc` says so), so a reference
   travels as `Form` through a typed local, and an array

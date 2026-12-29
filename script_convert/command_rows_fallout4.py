@@ -24,7 +24,7 @@ from script_convert.command_rows import ACTOR, AV, COMMAND_ROWS, MAP, OBJREF, RA
 from script_convert.constants_falloutnv import ENEMY_LIST
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
                                    HEALTH_RESET, SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, STANDINGS_PROPERTY,
-                                   STANDINGS_SCRIPT, av_property)
+                                   STANDINGS_SCRIPT, av_property, is_fallout4)
 
 #: The script-package quest a converted script reaches (Cmd self_type).
 SCRIPT_PACKAGES = (SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT)
@@ -446,6 +446,11 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
 
 #: A row that is one call and nothing else: `X.Name({ref}, {a0})`.
 _WHOLE_CALL_RE = re.compile(r'(?:[\w{}]+\.)*(\w+)\([^()]*\)')
+
+
+def target_row(row):
+    """`row`, or its Fallout 4 row on that target (None stays None)."""
+    return FALLOUT4_ROWS.get(row, row) if is_fallout4() and row is not None else row
 
 
 def _flagged(flag: str) -> frozenset:

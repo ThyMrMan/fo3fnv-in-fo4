@@ -987,9 +987,9 @@ class ScriptConverter:
 
         TES4 let one script read another's variables directly.  The owner is a
         property typed as a generated script class, so the remote script's
-        variable table answers what the member is -- three sites resolved this
-        identically by hand. The owning script's own typing decides over the TES4 declaration: a `ref` it calls an
-        actor-only method on is Actor there, and a `ref` only ever given numbers is Int.
+        variable table answers what the member is.
+        The owning script's own typing decides over the TES4 declaration: a `ref` it calls an
+        actor-only method on is Actor there, one only ever given numbers is Int, and one given a base record is Form.
         See: docs/commentary/script_convert.md#generated-script-types
         """
         if '.' not in dotted or not self.xref:
@@ -1004,6 +1004,8 @@ class ScriptConverter:
             return 'Actor'
         if (script, member_low) in self.xref.ref_as_int:
             return 'Int'
+        if (script, member_low) in self.xref.ref_as_base_form:
+            return 'Form'
         return self.xref.script_all_vars.get(script, {}).get(member_low, '')
 
     def _script_edid_for(self, owner_type: str) -> str:

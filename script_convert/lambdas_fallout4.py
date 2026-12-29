@@ -156,8 +156,7 @@ def call_when(ctx, call):
     See: docs/fork/nvse_script_language.md#delayed-calls
     """
     name, test = call.source(0, '').strip(), call.source(1, '').strip()
-    flags = call.source(2, '0').strip()
-    flags = int(flags) if flags.isdigit() else 0
+    flags = _flag_bits(call.source(2, '0'))
     if not _starts(ctx):
         return ctx.note(call.written())
     given = _sent(ctx, call, 3, _taken(ctx, test)) if flags & 2 else []
@@ -168,6 +167,11 @@ def call_when(ctx, call):
     lines = [f'  While !({held})', f'    Utility.Wait({WHEN_TEST})', '  EndWhile']
     return _delayed(ctx, call, name, lines, _sent(ctx, call, 3, _taken(ctx, name)) if flags & 1 else [], first,
                     f'TES4When_{safe_property_name(name)}', test)
+
+
+def _flag_bits(written: str) -> int:
+    """A flags argument, a number or a sum (`(1 + 2 + 16)`); 0 for others."""
+    return sum(map(int, re.findall(r'\d+', written))) if re.fullmatch(r'[\s\d()+|]+', written) else 0
 
 
 def _condition(ctx, call, test: str, first: list) -> str:
@@ -638,8 +642,11 @@ def set_on_quest_stage(ctx, call):
     if handled is None:
         return ctx.note(call.written())
     quest_src = call.source(2).strip()
-    quest = call.arg(2) if ctx.sc.var_types.get(quest_src.lower()) else safe_property_name(quest_src)
-    if not ctx.sc.var_types.get(quest_src.lower()):
+    held = ctx.sc.var_types.get(quest_src.lower())
+    quest = call.arg(2) if held else safe_property_name(quest_src)
+    if held == 'Form':
+        quest = f'({quest} as Quest)'
+    elif not held:
         ctx.sc.property_refs.setdefault(quest, 'Quest')
     _add_arm(ctx, _STAGE, f'akSender == {quest} && auiStageID == {call.arg(3)}', handled)
     return f'{host_prefix(ctx)}RegisterForRemoteEvent({quest}, "{_STAGE.name}")'

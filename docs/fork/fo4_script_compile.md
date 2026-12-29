@@ -127,6 +127,31 @@ references elsewhere, so it widens to Form. The kind of node decides, not the ty
 produces: `Armor` is both a narrow return type and the type of an ARMO property, and
 declaring the variable `Armor` for the property broke every other assignment to it.
 
+### <a id="ref-one-use"></a>A `ref` typed by one of its uses (#693)
+
+A command that names a record types the property it names: `PlaySound3D x` makes `x` a Sound,
+`ListGetNthForm x 0` a FormList. For the script's own `ref` that was wrong whenever the
+variable also held something else, and it came too late, after the line that fills it was
+already written without a cast. Item Cards sets `rAmmo` to `GetWeaponAmmo`, a single ammo or a
+list of them, and the line was dropped. Such a variable now stays the Form it was decided to
+be, and the one use casts it: `(rAmmo as FormList).GetAt(0)` (`emit/commands.py` `_held`).
+
+- A `ref` set from calls of two kinds is a Form; the last one used to win.
+- `GetRace` names its type like the other calls that return a record.
+- A `ref` set only to a record Papyrus has no narrower type for is a Form, no ObjectReference.
+- A variable named like a placed record in another case (`rMichelle`) kept the record's type,
+  because the names were compared with their case.
+- A `ref` set to one kind of record and given to a command that takes another is a Form too:
+  Enhanced Creatures sets `rECRForm` to a spell and later calls `ListClear rECRForm`.
+- A `ref` another script fills from a command that returns any form is a Form in both. Master
+  Build's cars got neither their weapon nor their engine sounds: `TFDCController` reads them
+  with `EditorIDToFormID` and sets them on `TFDCDrive`, cast to a reference.
+
+Converted before and after: 15 scripts of the 80 trial mods and 9 of the 62 set and built mods
+differ, none of either game. Compiled with the scripts that use them (19 and 15), those with a
+line the compiler refuses fell from 13 to 4 and from 9 to 1, and no script got worse. What is left names a record or variable of a mod that is
+not installed, or reads `this` in an event handler (#717).
+
 ## <a id="package-events"></a>Package blocks run from the package's fragments (2026-11-16, not yet played)
 
 `begin OnPackageStart|Done|End|Change <package>` became Fallout 4's `OnPackageStart` and
