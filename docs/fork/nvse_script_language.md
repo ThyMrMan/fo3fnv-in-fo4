@@ -1022,6 +1022,7 @@ Not yet played.
 | `SetOnKeyDown/UpEventHandler <handler> <1/0> [key]`, `SetEventHandler "OnKeyDown:28"` | `F3NV_Extender.ListenForInput` |
 | `SetOnControlDown/UpEventHandler <handler> <1/0> [control]`, `"OnControlDown:13"` | the same |
 | `SetEventHandler "OnButtonDown:8192"` (a gamepad button mask) | the same |
+| `SetOnTriggerDown/UpEventHandler <handler> <1/0> <0 left, 1 right>` | the same |
 | `IsKeyPressed`, `IsControlPressed` | `KeyPressed`, `ControlPressed` |
 | `GetControl`, `GetAltControl` | `ControlKey` |
 
@@ -1038,14 +1039,51 @@ was called for.
   none: Grab (27) is always Z, and Wait (15) is the converter's own wait key.
   A gamepad's stick is not heard as Forward, Back, Left or Right.
 - **Turning one off** without a key ends every key of that handler.
-- The handler runs a moment after the press, not inside it, and cannot keep the
-  game from acting on the key: `DisableKey` and `DisableControl` stay notes.
+- The handler runs a moment after the press, not inside it; a script keeps the
+  game from acting on a key by [switching it off](#switched-keys).
 - Handlers last until the game closes, as in FNV.
 
 The DLL calls `TES4Polyfill.InputEvent`, which starts the script's
 `TES4On_<event>_<handler>`. The name is all that identifies a handler, so a
 function turned off in another script than the one that turned it on is found;
 a lambda's name also carries its script's.
+
+## <a id="switched-keys"></a>Keys a script switches off or presses
+
+| Script | `F3NV_Extender` |
+|---|---|
+| `DisableKey`, `EnableKey <key> [mask]` | `SwitchOffKey` |
+| `DisableControl`, `EnableControl <control> [mask]` | `SwitchOffControl` |
+| `IsKeyDisabled`, `IsControlDisabled` | `KeyOff`, `ControlOff` |
+| `TapKey`, `HoldKey`, `ReleaseKey <key>`, `TapControl <control>` | `TapKey`, `HoldKey`, `TapControl` |
+
+Every button the game hears passes one function,
+`BSInputEventQueue::AddButtonEvent` (`0x1673C00`), called from two places
+(`0x16760DF`, `0x1676205`); menus, the player's controls and our own Wait key
+all read that queue. `F3NV.dll` stands in for the function at both:
+
+- **A key switched off** never reaches the queue. If the game had it down, it
+  hears one release. As in xNVSE, `OnKeyDown` and `OnControlDown` handlers still
+  hear the key, and `IsKeyPressed` reads it as up.
+- **A tapped or held key** is queued like a real one: down with the seconds so
+  far each frame, then a release. Only the game gets it, not Windows.
+- `DisableControl` works on what the control is bound to at that moment, a key
+  and a mouse button, never a gamepad button. That is xNVSE's rule too.
+- `mask` 1 is the player's own presses, 2 scripts' presses, 3 or none both.
+- It lasts until the game closes, and no save keeps it.
+
+In the mods counted, Advanced 3rd Person Camera switches off the change of view
+(control 13) while its own key works, and The Frontier's vehicles tap the
+Pip-Boy's control to open it for a driver. With `UsePOVKey = 2`, not its
+default, the first mod keeps the key off and tells a tap from a hold by JIP's
+`AuxTimer` commands, which do not convert: the player could then no longer
+change the view.
+
+Three handler families of the same mods stay notes. `SetOnRenderUpdateEventHandler`
+and JohnnyGuitar's `SetJohnnyOnRenderUpdateEventHandler` (15 lines) move tiles of
+New Vegas's own menus every drawn frame, and Fallout 4 has neither the tiles nor a
+script fast enough. `SetOnPlayGroupEventHandler` (31 lines) names animation groups,
+which Fallout 4 does not have.
 
 ## <a id="main-loop"></a>SetGameMainLoopCallback
 

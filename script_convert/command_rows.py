@@ -62,7 +62,8 @@ PARAM_TYPES = {
     'sv_slice': {0: 'String', 1: 'Int', 2: 'Int'},
     'sv_setslice': {0: 'String', 1: 'Int', 2: 'Int', 3: 'String'},
     **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
-                     'setoncontrolupeventhandler'), {2: 'Int'}),
+                     'setoncontrolupeventhandler', 'setontriggerdowneventhandler', 'setontriggerupeventhandler'),
+                    {2: 'Int'}),
     **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), {2: 'Int', 3: 'Int'}),
 }
 
@@ -423,6 +424,8 @@ COMMAND_ROWS = {
     'isidleplaying': Cmd(note='{f}', flags='zero_arg'),
     'isindangerouswater': Cmd(note='{f}', flags='zero_arg'),
     #: Bare 0, operand position. See: docs/commentary/script_convert.md#neutralised-command-inert-in-position
+    'iscontroldisabled': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
+    'iskeydisabled': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'iskeypressed': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'iskeypressed2': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'iskeypressed3': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),

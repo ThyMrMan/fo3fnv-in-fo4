@@ -56,9 +56,9 @@ LISTEN = 'F3NV_Extender.ListenForInput("{0}", Self, "TES4_T", "TES4On_{0}_MyUDF"
 STOP = 'F3NV_Extender.ListenForInput("{0}", None, "", "TES4On_{0}_MyUDF", False, {1})'
 
 
-@pytest.mark.parametrize('kind', ('Key', 'Control'))
+@pytest.mark.parametrize('kind', ('Key', 'Control', 'Trigger'))
 @pytest.mark.parametrize('way', ('Down', 'Up'))
-def test_a_key_or_control_handler_is_the_dlls_listener(convert, kind, way):
+def test_a_key_control_or_trigger_handler_is_the_dlls_listener(convert, kind, way):
     """On with a code, off with one and off with none; the wrapper hands the function the code."""
     command, event = f'SetOn{kind}{way}EventHandler MyUDF', f'on{kind}{way}'.lower()
     out = convert(f'{command} 1 28\n{command} 0 28\n{command} 0')
@@ -113,6 +113,31 @@ def test_key_and_control_reads_are_the_dlls(convert):
     assert re.search(r'If !\(?F3NV_Extender\.ControlPressed\(6( as Int)?\)', text)
     assert re.search(r'iKey = F3NV_Extender\.ControlKey\(5( as Int)?, false\)', text)
     assert re.search(r'iKey = F3NV_Extender\.ControlKey\(5( as Int)?, True\)', text) and ';NE:' not in text
+
+
+@pytest.mark.parametrize('line, call', (
+    ('DisableKey 47', 'SwitchOffKey(47 as Int, True, 0 as Int)'), ('EnableKey 47 1', 'SwitchOffKey(47 as Int, False, 1 as Int)'),
+    ('DisableControl 13', 'SwitchOffControl(13 as Int, True, 0 as Int)'),
+    ('EnableControl 13 2', 'SwitchOffControl(13 as Int, False, 2 as Int)'),
+    ('TapKey 1', 'TapKey(1 as Int)'), ('HoldKey 17', 'HoldKey(17 as Int, True)'),
+    ('ReleaseKey 17', 'HoldKey(17 as Int, False)'), ('TapControl 14', 'TapControl(14 as Int)')))
+def test_keys_a_script_switches_off_or_presses_are_the_dlls(convert, line, call):
+    """No mask is 0, which the DLL reads as both."""
+    out = convert(line)
+    assert f'F3NV_Extender.{call}' in out and not any(';NE:' in text for text in out)
+
+
+def test_switched_off_keys_read_as_bools(convert):
+    """IsKeyDisabled and IsControlDisabled alone and against a number."""
+    text = '\n'.join(convert('if IsKeyDisabled 264 && IsControlDisabled 13 == 0\nset i to 1\nendif', 'int i'))
+    assert re.search(r'If F3NV_Extender\.KeyOff\(264[^)]*\) && !\(?F3NV_Extender\.ControlOff\(13', text), text
+
+
+def test_every_input_native_runs_off_the_main_thread():
+    """input.cpp names each native it registers in AnyThread, and hears the triggers."""
+    named = set(re.findall(r'"(\w+)", EXTENDER_SCRIPT', INPUT_CPP))
+    assert named == set(re.findall(r'"(\w+)"', INPUT_CPP[INPUT_CPP.index('AnyThread(vm'):])) and 'TapControl' in named
+    assert '"ontriggerdown", "ontriggerup"' in INPUT_CPP
 
 
 # ---------------------------------------------------------------------------

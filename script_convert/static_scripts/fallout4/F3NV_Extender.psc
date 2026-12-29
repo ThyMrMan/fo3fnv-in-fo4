@@ -426,7 +426,7 @@ Int Function SoldCount(Form akItem) Global Native
 ; ---- Keys, controls and the main loop (input.cpp) ----
 
 Bool Function ListenForInput(String asEvent, Form akHost, String asScript, String asFunc, Bool abOn, Int aiCode) Global Native
-{JIP LN's key and control handlers, xNVSE's OnButtonDown and OnButtonUp: asEvent is OnKeyDown, OnKeyUp, OnControlDown, OnControlUp, OnButtonDown or OnButtonUp. Calls asFunc(Int) of akHost's asScript for key, control or button mask aiCode; off with -1 ends every code's.
+{JIP LN's key and control handlers, xNVSE's OnButtonDown and OnButtonUp: asEvent is OnKeyDown, OnKeyUp, OnControlDown, OnControlUp, OnButtonDown, OnButtonUp, OnTriggerDown or OnTriggerUp. Calls asFunc(Int) of akHost's asScript for key, control, button mask or trigger (0 left, 1 right) aiCode; off with -1 ends every code's.
 See: docs/fork/nvse_script_language.md#input}
 
 Function SetMainLoop(Form akHost, String asScript, String asFunc, Bool abOn, Int aiFrames, Int aiModes, ObjectReference akRef) Global Native
@@ -436,13 +436,35 @@ Function LoopDone(Int aiLoop) Global Native
 {SetMainLoop's function returned, so its next turn may come.}
 
 Bool Function KeyPressed(Int aiKey) Global Native
-{xNVSE IsKeyPressed: whether the key with DirectInput scan code aiKey, or a mouse button from 256, is down.}
+{xNVSE IsKeyPressed: whether the game takes the key with DirectInput scan code aiKey, or a mouse button from 256, as down: SwitchOffKey hides it, HoldKey counts.}
 
 Bool Function ControlPressed(Int aiControl) Global Native
 {xNVSE IsControlPressed: whether what the player bound to FNV control aiControl is down.}
 
 Int Function ControlKey(Int aiControl, Bool abMouse) Global Native
 {xNVSE GetControl, or GetAltControl for abMouse: the key, or mouse button from 0, of FNV control aiControl; -1 for none.}
+
+Function SwitchOffKey(Int aiKey, Bool abOff, Int aiMask) Global Native
+{xNVSE DisableKey, or EnableKey with abOff False: the game stops hearing key aiKey until it closes; key handlers still do. aiMask 1 is the player's presses, 2 TapKey's and HoldKey's, 0 or 3 both.
+See: docs/fork/nvse_script_language.md#switched-keys}
+
+Function SwitchOffControl(Int aiControl, Bool abOff, Int aiMask) Global Native
+{xNVSE DisableControl and EnableControl: SwitchOffKey on the key and mouse button the player bound to FNV control aiControl.}
+
+Bool Function KeyOff(Int aiKey) Global Native
+{xNVSE IsKeyDisabled: whether SwitchOffKey or SwitchOffControl has key aiKey off.}
+
+Bool Function ControlOff(Int aiControl) Global Native
+{xNVSE IsControlDisabled: whether SwitchOffControl has FNV control aiControl off.}
+
+Function HoldKey(Int aiKey, Bool abDown) Global Native
+{xNVSE HoldKey, or ReleaseKey for False: the game takes key aiKey as held down until it is released.}
+
+Function TapKey(Int aiKey) Global Native
+{xNVSE TapKey: the game hears key aiKey pressed for one frame.}
+
+Bool Function TapControl(Int aiControl) Global Native
+{xNVSE TapControl: TapKey on the mouse button or else the key of FNV control aiControl. Whether it has one.}
 
 ; ---- EditorIDs (names.cpp) and water (water.cpp) ----
 
