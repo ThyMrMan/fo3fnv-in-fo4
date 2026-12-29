@@ -713,7 +713,7 @@ def _base_type(builder: CellBuilder, fnv: int) -> str:
 
 def _placed_at(builder: CellBuilder, ref: dict) -> tuple:
     """(position, rotation) of FNV reference `ref`; a terminal or converted gun takes back its mesh's move
-    (Terminals.move, Guns.turn) through guns.turned.
+    (Terminals.move, Equipment.turn) through guns.turned.
     See: docs/fork/fo4_spikes.md#placed-guns
     """
     pos, rot = place(ref)
@@ -722,7 +722,7 @@ def _placed_at(builder: CellBuilder, ref: dict) -> tuple:
     fnv, equipment = int(ref['NAME'], 16), getattr(builder, 'equipment', None)
     if equipment is not None and fnv in equipment.weapon_ammo:
         builder.counts['placed guns turned as their mesh'] += 1
-        move = equipment.guns.turn(fnv)
+        move = equipment.turn(fnv)
     return (pos, rot) if move is None else turned(pos, rot, float(ref.get('XSCL.Scale', 1.0)), move)
 
 
@@ -1196,6 +1196,7 @@ def held_content(builder: CellBuilder, export_dir: Path) -> None:
         for fid, (sig, _) in builder.edits.carriers.items():
             builder.held |= {builder.ids.held(fid), builder.items.item(fid) if sig in ITEM_TYPES else None}
         remake(builder, builder.edits)
+        builder.sounds.make_replaced()
 
 
 def _world_pathing(builder: CellBuilder, worlds: list) -> dict:

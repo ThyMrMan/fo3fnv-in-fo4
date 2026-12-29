@@ -15,9 +15,10 @@ from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, subgraph_entries
 from fo4_import.havok.melee_clips import (ANIMS, SPEC_1HM, SPEC_2HM, SPEC_H2H, SPEC_H2H_3, SPEC_H2H_5, MeleeClips,
-                                          MeleeSpec, traded)
+                                          MeleeSpec, spec_files, traded)
 from fo4_import.pipeline.export_index import own_records
 from fo4_import.spike.conversation import PLAYER_BASE
+from fo4_import.spike.master_bases import brings_any
 from fo4_import.spike.mutant_subgraphs import additive_race
 from fo4_import.spike.records import pack_kywd
 from fo4_import.spike.void_actors import copy_record
@@ -95,17 +96,23 @@ class MeleeAnims:
         return self._clips
 
     def _own(self, spec: MeleeSpec) -> int:
-        """Our keyword for `spec`, writing its clips and human entries on first use."""
-        if spec.key not in self.own:
-            writer, fo4, old = self.builder.writer, self.builder.fo4, self.builder.keywords[spec.vanilla]
-            fid = writer.derive_formid(KEYWORD_SITE, spec.key)
-            kind = next(struct.unpack('<I', first_sub(r.body, b'TNAM'))[0] for r, _ in walk(fo4, b'KYWD')
-                        if r.form_id == old)
-            writer.add_record('KYWD', pack_kywd(fid, spec.edid, kind))
-            written = self._clips_writer().add(old, fid, spec)
-            self.own[spec.key], self.replaced[fid] = fid, old
-            self.builder.counts['melee swings on FNV clips'] += len(written)
-        return self.own[spec.key]
+        """Our keyword for `spec`, writing its clips and human entries on first use; a master's keyword keeps the
+        master's entries, and its clips when the plugin brings none of its own (brings_any)."""
+        if spec.key in self.own:
+            return self.own[spec.key]
+        writer, fo4, old = self.builder.writer, self.builder.fo4, self.builder.keywords[spec.vanilla]
+        fid = self.own[spec.key] = writer.derive_formid(KEYWORD_SITE, spec.key)
+        if self.builder.built and fid >> 24 != writer.own_index:
+            if not brings_any(self.builder.export_dir, spec_files(spec)):
+                return fid
+        else:
+            self.replaced[fid] = old
+        kind = next(struct.unpack('<I', first_sub(r.body, b'TNAM'))[0] for r, _ in walk(fo4, b'KYWD')
+                    if r.form_id == old)
+        writer.add_record('KYWD', pack_kywd(fid, spec.edid, kind))
+        written = self._clips_writer().add(old, fid, spec)
+        self.builder.counts['melee swings on FNV clips'] += len(written)
+        return fid
 
     def _write_bare_unarmed(self) -> None:
         """Override UnarmedHuman (0xC2C27) so bare-handed fighting uses FNV_AnimsUnarmed, in a game's own build: one

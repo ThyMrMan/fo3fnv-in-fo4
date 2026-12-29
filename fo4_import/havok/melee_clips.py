@@ -275,6 +275,14 @@ def planned_names(spec: MeleeSpec, persp: int) -> dict:
     return out
 
 
+def spec_files(spec: MeleeSpec) -> list:
+    """The FNV files `spec`'s clips are made from, as paths under an export's meshes."""
+    stems = {view: {f'{spec.cls}aim', *(name.split(' (')[0] for name in planned_names(spec, view.perspective).values())}
+             for view in VIEWS}
+    return [f'{view.fnv}\\{name}' for view in VIEWS
+            for name in ('skeleton.nif', *(f'{stem}.kf' for stem in sorted(stems[view])))]
+
+
 # ---------------------------------------------------------------------------
 # Writer
 # ---------------------------------------------------------------------------

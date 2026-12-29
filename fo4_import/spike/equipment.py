@@ -54,6 +54,7 @@ from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAY
 from fo4_import.spike.weapon_checks import WeaponChecks
 from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear, own_gun
 from fo4_import.spike.creature_gear import ROUTE as GEAR_ROUTE, CreatureGear
+from fo4_import.spike.master_weapons import MasterWeapons
 from fo4_import.spike.aim_models import AimModels
 from fo4_import.spike.weapon_vats import WeaponVats
 from fo4_import.spike.fists import Fists
@@ -78,6 +79,8 @@ from record_convert.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
 
 #: derive_formid sites (key: FNV FormID).
 SITES = {'WEAP': 'FNV WEAP', 'ARMO': 'FNV ARMO', 'ARMA': 'FNV ARMA', 'MSWP': 'FNV MSWP'}
+#: The route of a weapon a master's build made (Equipment._taken).
+MASTER_ROUTE = 'as its master made it'
 #: derive_formid site of a weapon's on-hit enchantment (key: the FNV weapon's EditorID).
 HIT_SITE = 'FNV weapon hit'
 #: derive_formid site of an armor's DR enchantment (key: the FNV armor's FormID); the actor value carrying FNV's DR.
@@ -316,11 +319,12 @@ class Equipment:
         hung = frozenset().union(*(fields.get('unfitted', ()) for fields in self.fnv.values()))
         self.meshes = ItemMeshes(builder.export_dir, player_body.files(), hung)
         self.statics, self.poses, self.worn_paths = {}, {}, {}
-        self.ahead, self.gear = set(), CreatureGear(self._write_gear)
+        self.ahead, self.gear, self.theirs = set(), CreatureGear(self._write_gear), {}
         self.guns = Guns(builder, self.strings)
         self.melee = MeleeAnims(builder, self.guns)
         self.fists = Fists(builder.export_dir, builder.data_dir, lambda *made: self.meshes.worn_body(*made, SEXES[0], False))
-        self.weapon_mods = WeaponMods(builder, self.guns.mods)
+        self.weapon_mods, self.masters = WeaponMods(builder, self.guns.mods), MasterWeapons(
+            builder, SITES['WEAP'], self.fists.models)
         self.by_anim = {kind: set() for kind in WEAPON_ANIM_LISTS}
         self.weapon_ammo, self.creature_guns, self.fired, self.swaps = {}, {}, {}, set()
         rules = self.table.rules
@@ -483,17 +487,45 @@ class Equipment:
         return list({repr(job): job for job in jobs}.values())
 
     def weap(self, fnv: int, rec: dict) -> 'int | None':
-        """The FO4 weapon for FNV WEAP `rec` (_weapon), listed under its FNV animation type (anim_lists); None for a
-        creature's built-in one, which `gear` keeps for scripts and lists (Items.form)."""
+        """The FO4 weapon for FNV WEAP `rec` (_taken, else _weapon), listed under its FNV animation type (anim_lists);
+        None for a creature's built-in one, which `gear` keeps for scripts and lists (Items.form)."""
         if self.routes.gear(rec):
             fid = self.builder.items.gear[fnv] = self.builder.writer.derive_formid(SITES['WEAP'], fnv)
             self.gear.keep(fnv, rec, fid, self.builder)
             return None
-        self._make_ahead('WEAP', self._weapon_jobs)
-        fid = self._weapon(fnv, rec)
+        fid = self._taken(fnv, rec)
+        if fid is None:
+            self._make_ahead('WEAP', self._weapon_jobs)
+            fid = self._weapon(fnv, rec)
         if fid is not None and int(rec.get('DNAM.FalloutAnimType', -1)) in self.by_anim:
             self.by_anim[int(rec['DNAM.FalloutAnimType'])].add(fid)
         return fid
+
+    def _taken(self, fnv: int, rec: dict) -> 'int | None':
+        """The masters' weapon of FNV WEAP `rec` used as it is (MasterWeapons), its projectile, ammo and mod items made
+        and what a build keeps of each weapon noted, as _weapon() does; None for one this build makes, a creature's
+        gun (on a Not Playable FO4 one) among them, whose equip slot and ammo _gun() keeps aside."""
+        subs, template = self.masters.subs(fnv, rec), self._template(rec)
+        if subs is None or template and struct.unpack_from('<I', template[b'DNAM'], DNAM_FLAGS)[0] & FO4_NOT_PLAYABLE:
+            return None
+        fid, dnam, mods = self.builder.writer.derive_formid(SITES['WEAP'], fnv), dict(subs)[b'DNAM'], self.weapon_mods.guns
+        is_gun, thrown = dnam[DNAM_ANIM] == ANIM_GUN, dnam[DNAM_ANIM] in ANIM_THROWN
+        if is_gun or thrown:
+            self.builder.projectiles.of(int(rec.get('DNAM.Projectile', '0'), 16), thrown, fid if thrown else 0)
+        ammo = self.fnv.get(fnv, {}).get('ammo') if is_gun else None
+        for item in [ammo] * bool(ammo) + [slot[1] for slot in (mods[fnv].slots if fnv in mods else ())]:
+            self.builder.items.item(item)
+        if is_gun:
+            self.weapon_ammo[fnv], self.theirs[fnv] = struct.unpack_from('<I', dnam, DNAM_AMMO)[0], rec
+        self.routes.note(rec, MASTER_ROUTE, '')
+        self._wired(fnv, fid, subs)
+        return fid
+
+    def turn(self, fnv: int):
+        """Guns.turn() of weapon `fnv`, a _taken() one made here first."""
+        if fnv in self.theirs:
+            self._weapon(fnv, self.theirs.pop(fnv))
+        return self.guns.turn(fnv)
 
     def _write_gear(self, fnv: int, rec: dict, entry: Replacement) -> None:
         """Write creature gear `rec` (FormID `fnv`) on `entry`."""
@@ -910,14 +942,19 @@ class Equipment:
             out += [(made, 1)] + ([(items.item(ammo), rounds)] if ammo and items.item(ammo) else [])
         return out + self.weapon_mods.test_items()
 
+    def _wired(self, fnv: int, fid: int, subs: list) -> list:
+        """Weapon copy `subs` taking its ammo's and condition's mods (not `gear`'s), what it fires noted in `fired`."""
+        subs = subs if fnv in self.gear.made else self.condition.wire(fnv, fid, self.ammo_mods.wire(fnv, subs))
+        fnam = dict(subs).get(b'FNAM', b'')
+        self.fired.update({fid: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]}
+                          if len(fnam) >= FNAM_OVERRIDE + 4 else {})
+        return subs
+
     def _write(self, sig: str, fnv: int, subs: list) -> int:
         """Add a `sig` record of `subs` on its hashed FormID, Non-Playable as its FNV item (playability); the FormID."""
         fid, fields = self.builder.writer.derive_formid(SITES[sig], fnv), self.fnv.get(fnv, {})
         if sig == 'WEAP':
-            subs = subs if fnv in self.gear.made else self.condition.wire(fnv, fid, self.ammo_mods.wire(fnv, subs))
-            fnam = dict(subs).get(b'FNAM', b'')
-            self.fired.update({fid: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]}
-                              if len(fnam) >= FNAM_OVERRIDE + 4 else {})
+            subs = self._wired(fnv, fid, subs)
         elif sig == 'ARMO':
             subs = self.condition.wire_armor(fnv, fid, subs, fields)
         flags, subs = playability(sig, subs, fields)

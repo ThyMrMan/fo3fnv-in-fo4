@@ -18,12 +18,14 @@ See: docs/fork/fo4_spikes.md#spike-4-sounds
 """
 
 import functools
+import os
 import re
 import struct
 from pathlib import Path
 
 from fo4_import.base.ba2_pack import sound_root
 from fo4_import.base.install import source_walk
+from fo4_import.base.source import asset_dirs
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.records import pack_u32
@@ -70,6 +72,23 @@ def looping_sounds() -> dict:
         if value:
             out[rec.form_id] = struct.unpack('<I', value)[0]
     return out
+
+
+def own_sounds(export_dir) -> set:
+    """The folders of the sound files the plugin of `export_dir` brings itself, voices aside, and those files without
+    their extension: paths under Data\\Sound, lower case."""
+    out = set()
+    for root in (Path(folder) / 'sound' for folder in asset_dirs(export_dir)):
+        for at, folders, files in os.walk(root):
+            folders[:] = [name for name in folders if name.lower() != 'voice']
+            rel = Path(at).relative_to(root).as_posix().lower()
+            out.update({rel, *(f'{rel}/{Path(name).stem.lower()}' for name in files)} if files else ())
+    return out
+
+
+def _named_file(rec: dict) -> str:
+    """The file or folder SOUN `rec` names, under Data\\Sound, lower case."""
+    return rec.get('FNAM.Filename', '').replace('\\', '/').strip('/').lower()
 
 
 class Sounds:
@@ -174,13 +193,25 @@ class Sounds:
         shipped: FNV's music stingers).
         See: docs/fork/fo4_pipeline.md#sound-properties
         """
-        name = rec.get('FNAM.Filename', '').replace('\\', '/').strip('/').lower()
+        name = _named_file(rec)
         source = export_file(self.export_dir, 'sound', name)
         if source.is_dir():
             return sorted(f'{name}/{p.name}' for p in source.iterdir() if p.suffix.lower() in AUDIO)
         stem = name.rsplit('.', 1)[0] if '.' in name.rsplit('/', 1)[-1] else name
         found = [f for f in (name, *(stem + ext for ext in AUDIO)) if export_file(self.export_dir, 'sound', f).is_file()]
         return found[:1]
+
+    def make_replaced(self) -> None:
+        """Make the descriptors the masters made of SOUNs the plugin brings its own files for: what plays one may be a
+        master's record used as it is (spike.master_weapons), and its files ship with the descriptor.
+        See: docs/fork/fo4_build_speed.md#master-weapons
+        """
+        own = own_sounds(self.export_dir)
+        for fnv, rec in self.records.items() if own else ():
+            name = _named_file(rec)
+            if not own.isdisjoint((name, name.rsplit('.', 1)[0])) and \
+                    self.builder.writer.from_master(SNDR_SITE, f'{fnv:08X}') is not None:
+                self.descriptor(fnv)
 
     def song(self, fnv: int, file: str) -> int:
         """FNV song SOUN `fnv` as a radio song SNDR playing `file`, made once."""
