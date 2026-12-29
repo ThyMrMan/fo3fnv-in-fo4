@@ -3,6 +3,8 @@
 See: docs/fork/nvse_script_language.md#arrays
 """
 
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -270,9 +272,31 @@ def test_ar_map_is_a_map_of_its_pairs(fallout4):
                 'array_var a\narray_var b\nref r\n')
     none = ', None' * 18
     assert f'a = TES4Polyfill.ArrayMap(CRUI_Array.List(2, "k", "l"{none}), CRUI_Array.List(2, 1, r{none}))' in got
-    assert (f'CRUI_Array.Append(b, Utility.VarArrayToVar(TES4Polyfill.ArrayMap(CRUI_Array.List(1, 5{none}, None), '
+    assert (f'CRUI_Array.Append(b, F3NV_Arrays.VarOf(TES4Polyfill.ArrayMap(CRUI_Array.List(1, 5{none}, None), '
             f'CRUI_Array.List(1, "x"{none}, None))))') in got
-    assert 'CRUI_Array.Append(b, Utility.VarArrayToVar(CRUI_Array.Construct("Map")))' in got
+    assert 'CRUI_Array.Append(b, F3NV_Arrays.VarOf(CRUI_Array.Construct("Map")))' in got
+
+
+def test_an_inner_array_is_read_and_stored_by_reference(fallout4):
+    """F4SE's own conversions copy, so a write into an array inside another would be lost.
+    See: docs/fork/nvse_script_language.md#nested-arrays
+    """
+    got = _body('  let a["k"]["l"] := 2\n  let b := a["k"]\n  let a["m"] := b\n  let b := Ar_DeepCopy a\n',
+                'array_var a\narray_var b\n')
+    assert 'CRUI_Array.Set(F3NV_Arrays.ArrayOf(CRUI_Array.Get(a, "k")), "l", 2)' in got
+    assert 'b = F3NV_Arrays.ArrayOf(CRUI_Array.Get(a, "k"))' in got
+    assert 'CRUI_Array.Set(a, "m", F3NV_Arrays.VarOf(b))' in got and 'b = F3NV_Arrays.DeepCopy(a)' in got
+
+
+def test_the_dll_registers_the_array_natives():
+    """Both F3NV_Arrays natives are in F3NV.dll's build and started with the others."""
+    plugin = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition'
+    source = (plugin / 'arrays.cpp').read_text(encoding='utf-8')
+    papyrus = plugin.parents[1] / 'script_convert' / 'static_scripts' / 'fallout4' / 'F3NV_Arrays.psc'
+    natives = re.findall(r'Function (\w+)\(.*Global Native', papyrus.read_text(encoding='utf-8'))
+    assert natives == ['ArrayOf', 'VarOf'] == re.findall(r'"(\w+)", ARRAYS_SCRIPT', source)
+    assert ' arrays.cpp ' in (plugin / 'build.bat').read_text(encoding='utf-8')
+    assert 'RegisterArrays(vm)' in (plugin / 'plugin.cpp').read_text(encoding='utf-8')
 
 
 def test_two_elements_compare_by_what_they_hold(fallout4):

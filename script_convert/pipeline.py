@@ -659,7 +659,7 @@ def _udf_event_args(want: list) -> list:
     out = ['None']
     for i, t in enumerate(want[1:]):
         val = f'CRUI_Array.ValueAt(akArgs, {i})'
-        out.append(f'Utility.VarToVarArray({val})' if t == 'Var[]' else f'({val} as {t if t in _UDF_SCALARS else "Form"})')
+        out.append(f'F3NV_Arrays.ArrayOf({val})' if t == 'Var[]' else f'({val} as {t if t in _UDF_SCALARS else "Form"})')
     return out
 
 

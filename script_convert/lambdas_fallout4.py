@@ -320,7 +320,7 @@ def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
             ctx.sc.hoisted_funcs[fn_name] = ('Var[] akArgs', [f'  {hname}()'])
             return fn_name
         types = [ctx.sc.var_types.get(p.lower(), 'Form') for p in params]
-        unpacked = [f'Utility.VarToVarArray(CRUI_Array.ValueAt(akArgs, {i}))' if t == ARRAY_TYPE
+        unpacked = [f'F3NV_Arrays.ArrayOf(CRUI_Array.ValueAt(akArgs, {i}))' if t == ARRAY_TYPE
                     else f'(CRUI_Array.ValueAt(akArgs, {i}) as {t if t in _SCALARS else "Form"})'
                     for i, t in enumerate(types)]
         ctx.sc.hoisted_funcs[fn_name] = ('Var[] akArgs', [f'  {hname}({", ".join(unpacked)})'])
@@ -881,7 +881,7 @@ def _started(ctx, name: str, sent: list) -> str:
     args, lines = f'TES4_Args{ctx.sc.loop_locals}', []
     for i, (kind, value) in enumerate(sent):
         if kind == ARRAY_TYPE:
-            value = f'Utility.VarArrayToVar({value})'
+            value = f'F3NV_Arrays.VarOf({value})'
         elif ctx.sc.var_types.get(value.lower()) != kind and value != 'akSpeakerRef':
             lines.append(f'{kind} {args}_{i} = {value}')
             value = f'{args}_{i}'
