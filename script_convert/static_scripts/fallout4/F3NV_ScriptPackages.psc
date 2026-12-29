@@ -1,9 +1,11 @@
 ScriptName F3NV_ScriptPackages extends Quest Hidden
-{FO3/FNV script packages (AddScriptPackage, RemoveScriptPackage) on Fallout 4. Alias i of this quest is a collection alias whose package list runs Packages[i], ahead of its members' own packages. An actor stands in at most one, as FO3/FNV keep one script package per actor: adding another replaces it. A Dialogue package ends once its actor talks (Talked). Each plugin has its own such quest; a plugin's names the game's (Hub), which every one registers with at start, and Add, Remove and Talked look across them all, so an actor stands in one alias of all of them.}
+{FO3/FNV script packages (AddScriptPackage, RemoveScriptPackage) on Fallout 4. Alias i of this quest is a collection alias whose package list runs Packages[i], ahead of its members' own packages. An actor stands in at most one, as FO3/FNV keep one script package per actor: adding another replaces it. A Dialogue package ends once its actor talks (Talked), one that finishes at its end (Finished). Each plugin has its own such quest; a plugin's names the game's (Hub), which every one registers with at start, and Add, Remove and Talked look across them all, so an actor stands in one alias of all of them.}
 
 Package[] Property Packages Auto Const
 Package[] Property Talks Auto Const
 {The packages among Packages that are FO3/FNV Dialogue packages, done once their actor has talked.}
+Package[] Property Ends Auto Const
+{The packages among Packages that are over once done (Finished). One given to an actor with no packages of its own is not here: it keeps the finished one, as in FO3/FNV.}
 Package[] Property Loose Auto Const
 {The packages among Packages FO3/FNV drop once their actor is unloaded (no Must Complete or Must Reach Location, not Dialogue): see LetGo.}
 Package[] Property FallBack Auto Const
@@ -194,6 +196,35 @@ Bool Function TalkedHere(Actor akActor)
   Return False
 EndFunction
 
+Function Finished(Actor akActor, Package akPackage)
+  {The end fragment of `akPackage`, a script's package, for `akActor`: FO3/FNV let a finished one go, and the actor's own packages take over. So the actor leaves the alias running it, unless a script has given it another by now. See docs/fork/fo4_pipeline.md#script-package-done}
+  F3NV_ScriptPackages[] quests = Quests()
+  Int q = 0
+  While q < quests.Length
+    If quests[q].Ends && quests[q].Ends.Find(akPackage) >= 0 && quests[q].Given(akActor) == akPackage
+      If TES4Polyfill.Tracing()
+        TES4Polyfill.TraceWrite("scriptpackage", TES4Polyfill.TraceName(akActor) + "|" + akPackage + "|done, let go")
+      EndIf
+      quests[q].ReleaseHeld(akActor)
+      akActor.EvaluatePackage()
+      Return
+    EndIf
+    q += 1
+  EndWhile
+EndFunction
+
+Package Function Given(Actor akActor)
+  {The package whose alias Hold recorded `akActor` in; None for none.}
+  Int at = -1
+  If Held
+    at = Held.Find(akActor)
+  EndIf
+  If at < 0
+    Return None
+  EndIf
+  Return Packages[HeldAlias[at]]
+EndFunction
+
 Function EvaluateAfterTalk(Actor akActor)
   {Once `akActor` is in no scene (5 min at most), it re-evaluates its packages: its own, now its talk's script package is gone.}
   Int waited = 0
@@ -249,20 +280,13 @@ Function LetGo(Actor akActor)
   If place && place.IsAttached()
     Return
   EndIf
-  Int at = -1
-  If Held
-    at = Held.Find(akActor)
-  EndIf
-  Package given = None
-  If at >= 0
-    given = Packages[HeldAlias[at]]
-  EndIf
-  If !given || Loose.Find(given) < 0
+  Package running = Given(akActor)
+  If !running || Loose.Find(running) < 0
     UnregisterForRemoteEvent(akActor, "OnUnload")
-  ElseIf FallBack && FallBack.Find(given) >= 0 || akActor.IsPlayerTeammate()
+  ElseIf FallBack && FallBack.Find(running) >= 0 || akActor.IsPlayerTeammate()
     UnregisterForRemoteEvent(akActor, "OnUnload")
     If TES4Polyfill.Tracing()
-      TES4Polyfill.TraceWrite("scriptpackage", TES4Polyfill.TraceName(akActor) + "|" + given + "|unloaded, let go")
+      TES4Polyfill.TraceWrite("scriptpackage", TES4Polyfill.TraceName(akActor) + "|" + running + "|unloaded, let go")
     EndIf
     ReleaseHeld(akActor)
     akActor.EvaluatePackage()

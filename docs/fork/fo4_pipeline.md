@@ -2978,10 +2978,38 @@ the first. `RemoveScriptPackage` takes it away.
     package's alias and re-evaluates.
   - `RemoveScriptPackage` is `Remove(actor)`.
   - The player's own script packages keep their seat handling.
-- **Drift.** FNV also drops a finished script package without "must
-  complete" at the next re-evaluation. Here it stays until replaced or
-  removed: a Travel package's actor keeps standing at its destination
-  until the script moves it on.
+- <a id="script-package-done"></a>**One that finishes is over
+  ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672), not yet
+  built).** Both games drop a script package once it is done: the actor's own
+  list is picked from again, and with nothing valid there the actor keeps the
+  finished one. Here it stayed until a script replaced or removed it, so a
+  Travel's actor stood at its destination for good. And both start one
+  without testing its conditions or schedule, which the alias tested.
+  - `script_convert/given_packages.py` marks the packages any script text
+    gives (lines' end scripts and packages' own among them, which the first
+    scan missed: Fallout 3 99 packages, not 75; New Vegas 447, not 381). The
+    converter and the importer both read it: 83 and 294 are marked.
+  - A marked package that finishes (Find, Escort, Travel, Flee, Use Weapon, a
+    Patrol walked once, a chat with an NPC) closes its end fragment with
+    `TES4ScriptPackages.Finished`, which takes the actor off it (`Ends`). Not
+    one Must Complete holds for its hours, as both games keep it that long.
+  - One given to an actor with no packages of its own is left out of `Ends`
+    (Fallout 3 11, New Vegas 89): that actor keeps the finished package, as
+    in FO3/FNV. The other 55 and 106 end.
+  - One no actor lists loses its conditions and schedule
+    ([greetings too](#script-package-conditions)): Fallout 3 11, New Vegas
+    49. One an actor also lists (14 and 22) keeps them for that list: every alias puts the keyword
+    `F3NV_GivenPackage` on its actors, and each condition block passes for an
+    actor with it (`given_keyword.start_anyway`).
+  - Hand-outs that could fail before: New Vegas's roulette dealers
+    (`RouletteDealerPackage1`), the customers fleeing the Van Graffs
+    (`IsInCombat`), the thugs leaving after a Speech success (VMS33) and
+    `VMS18SecuritronFire1` (a random percent); Fallout 3's Hannibal, sent on
+    to the Memorial (`MS06GoToMemorial`).
+  - *Still different:* the packages that never finish (Follow, Accompany,
+    Sandbox, Guard, Ambush, Use Item At) and those held for hours keep their
+    conditions, the only thing that ends them here: 18 in New Vegas, 2 in
+    Fallout 3, and all of them hold when handed out.
 - <a id="script-package-unloaded"></a>**An unloaded actor is let go
   ([#742](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/742), first try
   failed in play on 2026-12-29).** FO3/FNV hold an actor to a script package until it is done only
@@ -3020,13 +3048,9 @@ the first. `RemoveScriptPackage` takes it away.
   Found on Clover (Fallout 3): `FollowersCloverGreetPlayer` tests
   `Followers.CloverFired == 1`, which is 0 when Eulogy sells her, so she
   never greeted the player and could not be hired.
-  - `packages.free_greets` drops the conditions of a Dialogue package
-    with the player that only scripts give. Its end does not need them:
-    the talk takes it off (`Talked`).
-  - A script's other packages keep theirs. FO3/FNV drop one when it is
-    done, and ours has only its conditions to end it: Fallout 3 hands out
-    67 packages, 23 with conditions (16 of them Dialogue); New Vegas 352,
-    100 with conditions (27 Dialogue).
+  - `given_packages.given` drops the conditions of a Dialogue package
+    that only scripts give. Its end does not need them: the talk takes it off
+    (`Talked`). Other packages: [one that finishes](#script-package-done).
 - <a id="script-package-release"></a>**Searching every alias (2026-11-04,
   after play; not yet played).** `Release` takes an actor the quest has no
   record of out of every package alias, one `RemoveRef` per alias; each
@@ -4553,6 +4577,13 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   PLDT near reference, e.g. Victor's circuit marker). The FO4 copy's
   Patrol Start is that reference; before, it was the actor's linked
   reference, which Victor doesn't have, so he never ran his circuit.
+- <a id="patrol-once"></a>**A Patrol walked once (not yet built).** FNV's
+  `PKPT` flag Repeatable is FO4's Patrol input "Repeatable?", and the copied
+  vanilla instance has it set, so every patrol went round forever and never
+  ran its end script. Now each copy follows the source
+  (`Packages._repeats`): 121 of New Vegas's 505 patrols and 38 of Fallout
+  3's 180 are walked once, 24 of them with an end script. Vanilla does the
+  same on 22 of its 148.
 - <a id="patrol-points"></a>**Patrol points (built 2026-11-01, untested in
   game).** FNV has 1,347 patrol points. 106 run a script on the patroller
   that reaches them, and 14 make it say a topic. Mr. Janitor's route uses

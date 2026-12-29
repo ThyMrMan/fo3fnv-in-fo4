@@ -12,6 +12,7 @@ See: docs/fork/fo4_script_compile.md#package-events
 import re
 
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
+from script_convert.given_packages import ends, given
 from script_convert.package_end_idles import END_SECONDS, holds_end, with_end_seconds
 from script_convert.say_to_done import script_name
 from script_convert.target import is_fallout4
@@ -119,7 +120,8 @@ def chat_arrival(rec: dict, section: str, topic: str) -> tuple:
 def package_hooks(scripts, packages) -> dict:
     """{PACK FormID (upper hex): {section: [(script name, function)]}} of `scripts`' package blocks (SCPT records)
     naming `packages` (PACK records); a SayTo package to the player also gets an OnBegin (walk_up), an NPC chat with
-    sections of its own an OnBegin and an OnEnd (chat_arrival), one its end idle holds an OnEnd (end_idle).
+    sections of its own an OnBegin and an OnEnd (chat_arrival), one its end idle holds an OnEnd (end_idle), as
+    does one a script gives that ends (given_end; a chat without sections has F3NV_DialoguePackage's).
     See: docs/fork/fo4_pipeline.md#say-to-packages
     """
     by_name = {(r.get('EditorID') or '').lower(): (r.get('FormID') or '').upper() for r in packages}
@@ -133,9 +135,8 @@ def package_hooks(scripts, packages) -> dict:
     for rec in packages:
         fid = (rec.get('FormID') or '').upper()
         chat = talks_to_npc(rec) and package_flags(rec, hooks.get(fid, {}))
-        own = [('OnBegin',)] * (says_to_player(rec) or bool(chat)) + [('OnEnd',)] * (day_marked(rec) or bool(chat)
-                                                                                           or holds_end(rec))
-        for section, in own:
+        end = day_marked(rec) or chat or holds_end(rec) or ends(rec) and not talks_to_npc(rec)
+        for section in ['OnBegin'] * bool(says_to_player(rec) or chat) + ['OnEnd'] * bool(end):
             hooks.setdefault(fid, {}).setdefault(section, [])
     return hooks
 
@@ -151,8 +152,9 @@ def end_idle(rec: dict, section: str) -> list:
 
 def package_work(by_type: dict, export_dir='') -> list:
     """[(PACK record, its section hooks)] of `by_type`'s packages with a fragment to write; hooks on Fallout 4 only,
-    the length of an end idle that holds one read from `export_dir`."""
-    packs = with_end_seconds(by_type.get('PACK', ()), export_dir)
+    the packages scripts give (given) and the length of an end idle that holds one read from `export_dir`."""
+    packs = by_type.get('PACK', ())
+    packs = with_end_seconds(given(packs, export_dir) if export_dir else packs, export_dir)
     hooks = package_hooks(by_type.get('SCPT', ()), packs) if is_fallout4() else {}
     pairs = [(rec, hooks.get((rec.get('FormID') or '').upper(), {})) for rec in packs]
     return [(rec, hooked) for rec, hooked in pairs if package_sections(rec, hooked)]

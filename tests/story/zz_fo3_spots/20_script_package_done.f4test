@@ -1,0 +1,25 @@
+# Issue #672: a package a script gives is over once done, and the actor goes back to its own. Stage 30 of MS06 (Head of
+# State) sends Hannibal Hamlin to the Lincoln Memorial's marker (MS06ClaimMemorial, 028EEB); once there Fallout 3 lets
+# that package go. Ours kept him on it for good. The player and Hannibal are put near the marker first.
+case fo3_script_package_done
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {Fallout3.esm:028EE2} 0 0 50
+wait 5
+ready 120
+settle 10
+check expect {Fallout3.esm:0239DD}.GetDead == 0 | issue 672 control: Hannibal is alive
+run {Fallout3.esm:0239DD}.moveto player 0 600 0
+wait 3
+check until 20 {Fallout3.esm:0239DD}.HasLoaded3D == 1 | issue 672 control: Hannibal is there
+check expect {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 0 | issue 672 control: no script has sent him yet
+run setstage {Fallout3.esm:014E99} 30
+check until 15 {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 1 | issue 672 control: the quest sends him to the memorial
+check until 90 {Fallout3.esm:0239DD}.GetDistance {Fallout3.esm:028EE2} < 200 | issue 672 control: he gets there
+check until 30 {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 0 | issue 672 the walk is over once done
+check errors 5 F3NV_ScriptPackages | issue 672 the script packages raise no errors
+report
+end
