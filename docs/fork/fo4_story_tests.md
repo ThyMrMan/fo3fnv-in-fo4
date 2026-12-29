@@ -1158,7 +1158,7 @@ the five Fallout 3 mods in `tests/story/zz_mods_fo3/`. `FO3_Mods` is a copy of
 
 | Profile | Added plugins, in load order |
 |---|---|
-| `FNV_NewMods` | `Sunshine On My Shoulders.esm`, after the masters |
+| `FNV_NewMods` | `Sunshine On My Shoulders.esm`, then `Strip Lights Region Fix.esm` (#713), after the masters |
 | `FO3_Mods` | `Unofficial Fallout 3 Patch.esm`, `Vault 691.esm`, `Goodies.esm`, then `BLTC.esp`, `DMButchOverhaul.esp` |
 
 - **Every Fallout 3 case may open with a box:** the Unofficial Patch warns that

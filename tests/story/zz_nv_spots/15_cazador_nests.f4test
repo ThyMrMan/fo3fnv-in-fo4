@@ -1,0 +1,45 @@
+# Issue #677: a reference to a static collection is placed as its parts, and
+# the parts follow what is done to it. The eight cazador nests at Mountain Shadows Campground (VERT3ShadowMCampNest01REF
+# to 08REF) start disabled until VERShadows01QuestScript lets the cazadores move in, four days after the Vipers there died,
+# while the player is inside a building or in another world. Its variables are set to that moment, then its own pass
+# enables them. A collection's id in a step is its first part, so the checks read the parts and not the marker.
+case cazador_nests
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+check expect GetQuestRunning FNV_VERShadows01 == 1 | issue 677 control: the campground's quest runs
+check expect {FalloutNV.esm:168C43}.GetDisabled == 1 | issue 677 control: the first nest is not there yet
+check expect {FalloutNV.esm:168BF8}.GetDisabled == 1 | issue 677 control: nor the second
+run coc FNV_AerotechTent
+wait 5
+ready 120
+run setpqv FNV_VERShadows01 fTimePassed -100
+run setpqv FNV_VERShadows01 bVipersDead 1
+run setpqv FNV_VERShadows01 bEncounterPlayed 1
+run setpqv FNV_VERShadows01 bUpdateSpeed 1
+run setpqv FNV_VERShadows01 bStartShow 1
+check until 60 {FalloutNV.esm:168C43}.GetDisabled == 0 | issue 677 the quest brings in the first nest
+check until 20 {FalloutNV.esm:168BF8}.GetDisabled == 0 | issue 677 and the second
+check until 20 {FalloutNV.esm:168BF2}.GetDisabled == 0 | issue 677 and the last
+check errors 5 FALLOUTNV_VERShadows01QuestScript | issue 677 the quest raises no errors
+run cow FNV_WastelandNV -15 9
+wait 5
+ready 120
+settle 10
+run tcl
+run player.setpos x -59089
+run player.setpos y 37150
+run player.setpos z 4700
+wait 5
+check until 30 {FalloutNV.esm:168C43}.HasLoaded3D == 1 | issue 677 the first nest is drawn
+look {FalloutNV.esm:168C43}
+wait 2
+shot nv_cazador_nest
+run tcl
+end
