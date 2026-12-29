@@ -315,6 +315,12 @@ specifiers, known only as the script runs, so
 four values; `%r` and `%g` used to show as they stand
 ([#711](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/711)).
 
+Papyrus writes a Float as `50.000000`, so one that fills a specifier, or that `$`
+or `ToString` makes a text, goes through `FormatText` too and prints as the
+specifier says (`$` as `%g`: `50`). A `MessageExAlt` text can start with an icon, a
+sound (`$name`) or a face (`#3`), each ended by a bar. A Fallout 4 notification has
+none of them, so only what follows the last bar is shown.
+
 ## <a id="slices"></a>Slices of a string
 
 `s[a:b]` is the text from character `a` to `b`, both included; one below 0
@@ -434,8 +440,14 @@ note: convert the mod again after exporting the one that has it.
 
 The 80 trial mods have 364 such calls in 26 mods. Of the 352 names given as
 plain text (two can be on one line), 49 are FalloutNV.esm's, 86 its DLC's, 127
-Fallout 3's and 90 in no export here. A name worked out while the game runs
-stays a note, and reads as `None`.
+Fallout 3's and 90 in no export here.
+
+A name put together while the game runs (`"AuthorisationStamp" + location`, which
+Freepost buys its stamps by) starts with a text of the script. So the script gets
+a function `TES4_FormNamed` that knows every record of its plugin and masters
+whose EditorID starts with a text of four letters or more that it joins, formats
+or assigns. A text that more than 200 EditorIDs start with is left out. Where no record is found, as for
+a name read from an ini, the call stays a note and reads as `None`.
 
 An argument that is itself a command (`ListAddForm MyList (EditorIDToFormID
 "X")`, `GetInCell (...)`, `SetStage (...) 5`) is converted and cast to the type

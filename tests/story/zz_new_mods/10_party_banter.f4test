@@ -1,0 +1,31 @@
+# Party Banter 2 (issues 709, 710): its quest fills arrays of 28 companion pairs and their talks, then has two hired
+# companions near each other talk. Boone and Veronica are made companions as the companion cases do; their first talk
+# (pb2BooneVeronica1) begins with Veronica. A talk chosen sets the quest's cooldown to 600 seconds and more.
+case new_party_banter
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check until 60 GetQuestRunning FNV_pb2Quest == 1 | Party Banter its quest runs
+check replies 600 bInit\w*[^\w-]+1\b sqv FNV_pb2Quest | Party Banter its talks are set up
+run setpqv FNV_VNPCFollowers bBooneHired 1
+run set TES4QVar_VNPCFollowers_bBooneHired to 1
+run setpqv FNV_VNPCFollowers bVeronicaHired 1
+run set TES4QVar_VNPCFollowers_bVeronicaHired to 1
+run {FalloutNV.esm:096BCE}.enable
+run {FalloutNV.esm:096BCE}.moveto player 100 0 0
+run {FalloutNV.esm:0E32A9}.enable
+run {FalloutNV.esm:0E32A9}.moveto player -100 0 0
+wait 2
+run {FalloutNV.esm:096BCE}.setplayerteammate 1
+run {FalloutNV.esm:0E32A9}.setplayerteammate 1
+check until 5 {FalloutNV.esm:096BCE}.GetPlayerTeammate == 1 | Party Banter control: Boone is a teammate
+check until 5 {FalloutNV.esm:0E32A9}.GetPlayerTeammate == 1 | Party Banter control: Veronica is a teammate
+# The pairs are read again every 30 seconds, and a talk is looked for every 5.
+check replies 150 fGlobalCooldown\w*[^\w-]+[6-9]\d\d sqv FNV_pb2Quest | Party Banter a talk was chosen for the two
+check talking 30 {FalloutNV.esm:0E32A9} {FalloutNV.esm:096BCE} >= 4 | Party Banter the two are heard talking
+run sqv FNV_pb2Quest
+check errors 5 "@plugin:Party Banter 2.esm" @extender | Party Banter no Party Banter or extender script errors
+report
+end

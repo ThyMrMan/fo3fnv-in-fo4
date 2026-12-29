@@ -3,6 +3,10 @@
 import re
 
 from script_convert.constants import papyrus_quoted
+from script_convert.target import is_fallout4
+
+#: What a MessageExAlt text names before its last bar: an icon, a sound (`$name`), a face (`#3`).
+_MESSAGE_ART = re.compile(r'^(?:[^|]*\|)+(?=.)', re.S)
 
 #: A specifier: flags, width, precision, letter; or `%%`.
 SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d*)?[a-zA-Z])')
@@ -15,16 +19,29 @@ def value_specs(fmt: str) -> list:
     return [m for m in SPEC.finditer(fmt) if m.group(0).lower() not in _FIXED]
 
 
+def as_text(value: str, ptype: str = '', spec: str = '%g') -> str:
+    """`value` as a String: a Float by `spec`, not its cast's 50.000000.
+    See: docs/fork/nvse_script_language.md#message-text
+    """
+    made = f'({value} as String)'
+    return f'F3NV_Extender.FormatText("{spec}", 1, {made})' if ptype == 'Float' and is_fallout4() else made
+
+
+def without_art(body: str) -> str:
+    """A MessageExAlt text without the icon and sound it names."""
+    return _MESSAGE_ART.sub('', body)
+
+
 def joined(fmt: str, values: list) -> str:
-    """`fmt` with its specifiers filled from `values` (Papyrus expressions) in order.
+    """`fmt` with its specifiers filled from `values` (Papyrus expression, its type) in order.
 
     One left without a value stays as written: `%` is also an ordinary character ("100% done").
     See: docs/fork/nvse_script_language.md#message-text
     """
     pieces, last = [], 0
-    for m, value in zip(value_specs(fmt), values):
+    for m, (value, ptype) in zip(value_specs(fmt), values):
         pieces += [_literal(fmt[last:m.start()])] if m.start() > last else []
-        pieces.append(f'({value} as String)')
+        pieces.append(as_text(value, ptype, m.group(0)))
         last = m.end()
     pieces += [_literal(fmt[last:])] if last < len(fmt) or not pieces else []
     return ' + '.join(pieces)

@@ -61,6 +61,19 @@ def test_a_name_we_cannot_find_is_none(body, name):
     assert any(line.startswith('r = None  ;NE: ') for line in body(f'let r := EditorIDToFormID {name}'))
 
 
+@pytest.mark.parametrize('line', ['sv_Construct "Shar%z" s', 's + "red"', '"Shar" + s'])
+def test_a_name_put_together_is_looked_up_as_the_script_runs(body, line):
+    """The script carries a lookup of the records its own texts can start: `Shar` starts Shared, `red` nothing."""
+    got = body(f'let s := {line}\nlet r := EditorIDToFormID s')
+    if line.endswith('"red"'):
+        assert any(out.startswith('r = None  ;NE: ') for out in got)
+        return
+    assert 'r = TES4_FormNamed(s)' in got
+    at = got.index('Form Function TES4_FormNamed(String asName) Global')
+    assert got[at + 1:at + 6] == ['If asName == "shared"', 'Return Game.GetFormFromFile(0x012345, "FalloutNV.esm")',
+                                  'EndIf', 'Return None', 'EndFunction']
+
+
 @pytest.mark.parametrize('line, want', [
     ('ListAddForm MyList (EditorIDToFormID "Shared")',
      'TES4Polyfill.ListAddForm(MyList, Game.GetFormFromFile(0x012345, "FalloutNV.esm"))'),
