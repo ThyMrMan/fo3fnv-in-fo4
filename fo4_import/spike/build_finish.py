@@ -1,5 +1,5 @@
-"""The end of a build, after every record is made: collision, voices and sounds, the archives, the records
-written from everything made, the script compile, then the plugin, its ledger and the stale files pruned.
+"""The end of a build: the records written from everything made, the script compile, collision, voices and sounds,
+then the plugin, its ledger, the stale files pruned and the archives.
 
 See: docs/fork/fo4_plugin_layout.md#stage-times
 """
@@ -353,18 +353,20 @@ def _scripts_manifest(builder, export_dir: Path, scripts_dir, links: dict) -> 'd
 
 @timed('ledger and cleanup')
 def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, helper: int) -> collections.Counter:
-    """Collision, assets, the records written from everything made, scripts, then the plugin, its ledger and the
-    stale files pruned; `builder`'s counts (`helper`: the helper plugin's master index)."""
+    """The records written from everything made, scripts, then the meshes' and sounds' files, the plugin, its ledger
+    and the stale files pruned; `builder`'s counts (`helper`: the helper plugin's master index).
+    See: docs/fork/fo4_plugin_layout.md#files-after-records
+    """
     builder.counts['creature gear written for scripts'] = builder.equipment.gear.write(builder)
     builder.counts["records a mod's config files name"] = script_runner.make_named(builder)
-    _collision(builder, data_dir)
-    _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)
     links = builder.scripts.links.write()
     weathers.write_queued(builder)
     _compile(builder, data_dir, scripts_dir)
     _lists(builder, data_dir)
     builder.counts['weapons in the route report'] = builder.equipment.routes.write(out)
+    _collision(builder, data_dir)
+    _assets(builder, export_dir, data_dir, out)
     _write_plugin(builder, out, data_dir)
     _faces(builder, data_dir, out)
     builder.counts['legacy per-plugin LOD files removed'] = drop_legacy_lod(data_dir)
