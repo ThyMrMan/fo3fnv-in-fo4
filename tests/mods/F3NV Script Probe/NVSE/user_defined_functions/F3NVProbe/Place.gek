@@ -1,4 +1,4 @@
-; K is pressed in the saloon at Goodsprings with the crosshair on Trudy.
+; U is pressed in the saloon at Goodsprings with the crosshair on Trudy.
 int iKey
 int iN
 int iDoors
@@ -6,7 +6,7 @@ ref rOne
 array_var aAll
 array_var aOne
 Begin Function {iKey}
-	PrintToConsole "F3NVProbe 629 key = %g want 37" iKey
+	PrintToConsole "F3NVProbe 629 key = %g want 22" iKey
 	set rOne to GetCrosshairRef
 	set iN to rOne == TrudyRef
 	PrintToConsole "F3NVProbe 633 crosshair is Trudy = %g want 1" iN
@@ -33,6 +33,17 @@ Begin Function {iKey}
 	set iN to iN >= iDoors && iN > 0
 	PrintToConsole "F3NVProbe 644 doors = %g want 1" iN
 	player.ModActorValue Lockpick 1
+	set iN to GetPCDetectionState
+	PrintToConsole "F3NVProbe 576 seen = %g want 0" iN
+	set iN to player.ActorHasEffect ChemIncSTBuffout
+	PrintToConsole "F3NVProbe 576 Buffout works = %g want 1" iN
+	player.AddItem WeapKnife 1
+	player.RemoveItemTarget WeapKnife TrudyRef 1
+	set iN to TrudyRef.GetItemCount WeapKnife
+	PrintToConsole "F3NVProbe 576 handed over = %g want 1" iN
+	TrudyRef.StopIdle
+	TrudyRef.SetActorFullNameAlt "Probe"
+	PrintToConsole "F3NVProbe 576 new name = %z want Probe" (TrudyRef.LNGetName)
 	TrudyRef.PlaySound3D AMBCeilingFanLP
 	set iN to IsSoundPlaying AMBCeilingFanLP TrudyRef
 	PrintToConsole "F3NVProbe 573 playing = %g want 1" iN

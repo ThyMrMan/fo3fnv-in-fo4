@@ -49,6 +49,12 @@ def test_a_test_in_arithmetic_is_a_number(body, line, want):
     assert want in body(line)
 
 
+def test_a_weapon_test_is_stored_as_a_number(body):
+    """Papyrus stores no Bool in an Int by itself."""
+    got = [line for line in body('let i := IsWeaponRanged rA') if line.startswith('i = ')]
+    assert len(got) == 1 and got[0].endswith(' as Int')
+
+
 def test_a_file_check_in_arithmetic_is_a_number(body):
     """A helper's own declaration says it gives a Bool."""
     assert any(line.startswith('f = 2 - (F3NV_Extender.FileExists(') and line.endswith(' as Int)')

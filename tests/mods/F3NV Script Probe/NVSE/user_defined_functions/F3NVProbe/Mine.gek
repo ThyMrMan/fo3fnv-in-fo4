@@ -1,0 +1,19 @@
+; Y is pressed with the player's own mine laid.
+int iKey
+int iN
+int iFound
+ref rOne
+array_var aAll
+array_var aOne
+Begin Function {iKey}
+	let aAll := GetRefs 51 0
+	foreach aOne <- aAll
+		set rOne to aOne["value"]
+		if rOne.GetProjectileRefWeapon == WeapMineFrag
+			set iFound to iFound + 1
+			set iN to rOne.GetProjectileRefSource == player
+			PrintToConsole "F3NVProbe 643 laid by the player = %g want 1" iN
+		endif
+	loop
+	PrintToConsole "F3NVProbe 643 mines = %g want 1" iFound
+End

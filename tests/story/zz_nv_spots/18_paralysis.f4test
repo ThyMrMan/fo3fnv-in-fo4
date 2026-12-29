@@ -1,0 +1,27 @@
+# Issue #557: a spell that only paralyzes was left out of the build. Miss Fortune's (MissFortuneParalysisSpell, 9
+# seconds) is cast on Chet in the empty test cell.
+case nv_paralysis
+run coc QASmoke
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 200 0
+wait 4
+look {FalloutNV.esm:104C79}
+check until 10 {FalloutNV.esm:104C79}.GetAV Paralysis == 0 | issue 557 control: Chet is not paralyzed
+shot nv_paralysis_before
+run {FalloutNV.esm:104C79}.cast {FalloutNV.esm:13B2CD} {FalloutNV.esm:104C79} Instant
+check until 5 {FalloutNV.esm:104C79}.GetAV Paralysis > 0 | issue 557 Miss Fortune's spell paralyzes
+wait 2
+look {FalloutNV.esm:104C79}
+shot nv_paralysis_during
+check until 20 {FalloutNV.esm:104C79}.GetAV Paralysis == 0 | issue 557 it ends by itself
+check expect {FalloutNV.esm:104C79}.GetDead == 0 | issue 557 control: Chet is alive
+wait 6
+shot nv_paralysis_after
+report
+end

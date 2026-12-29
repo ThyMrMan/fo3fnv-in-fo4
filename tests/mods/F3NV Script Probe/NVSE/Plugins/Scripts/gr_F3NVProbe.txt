@@ -43,6 +43,40 @@ PrintToConsole "F3NVProbe 647 word = %z want probe" sS
 iN = Call (CompileScript "F3NVProbe\Kind.gek") rWeap
 PrintToConsole "F3NVProbe 660 kind = %g want 40" iN
 
+fN = Call (CompileScript "F3NVProbe\Fade.gek")
+PrintToConsole "F3NVProbe 632 image effect = %.2f want 1.00" fN
+iN = Call (CompileScript "F3NVProbe\Moves.gek") SunnyREF
+PrintToConsole "F3NVProbe 626 animation = %g want -1" iN
+
+; Small commands (576).
+fN = GetGlobalTimeMultiplier
+PrintToConsole "F3NVProbe 576 time = %.2f want 1.00" fN
+fN = Clamp 12 1 10
+PrintToConsole "F3NVProbe 576 clamp = %.2f want 10.00" fN
+iN = GetItemValue rWeap
+PrintToConsole "F3NVProbe 576 value = %g want 750" iN
+iN = IsWeaponRanged rWeap
+PrintToConsole "F3NVProbe 576 pistol ranged = %g want 1" iN
+iN = IsWeaponRanged WeapKnife
+PrintToConsole "F3NVProbe 576 knife ranged = %g want 0" iN
+ListAddForm NVCassWeapons WeapKnife
+iN = ListGetFormIndex NVCassWeapons WeapKnife
+iN = iN >= 0
+PrintToConsole "F3NVProbe 576 in the list = %g want 1" iN
+RemoveFormFromFormlist NVCassWeapons WeapKnife
+iN = ListGetFormIndex NVCassWeapons WeapKnife
+PrintToConsole "F3NVProbe 576 out of the list = %g want -1" iN
+
+; Values that change their type by themselves (675).
+iN = 5
+iN *= (iN > 0)
+PrintToConsole "F3NVProbe 675 times a test = %g want 5" iN
+iN = 2 - (IsFormValid rWeap)
+PrintToConsole "F3NVProbe 675 minus a test = %g want 1" iN
+fN = 7.9
+iN = fN
+PrintToConsole "F3NVProbe 675 whole = %g want 7" iN
+
 ; Text (674, 641).
 sS = "abcdef"
 sS = sS[1:3]
@@ -52,6 +86,14 @@ PrintToConsole "F3NVProbe 674 slice = %z want bcd" sS
 aA = Ar_List "one", "two", "three"
 sS = $(aA[1])
 PrintToConsole "F3NVProbe 752 element = %z want two" sS
+if eval (int iSize = Ar_Size aA) > 0
+	PrintToConsole "F3NVProbe 626 declared in a test = %g want 3" iSize
+endif
+Ar_Erase aA
+iN = Ar_Size aA
+PrintToConsole "F3NVProbe 675 emptied = %g want 0" iN
+iN = GetPipBoyMode
+PrintToConsole "F3NVProbe 626 Pip-Boy = %g want 0" iN
 
 ; A quest failed by a script (542).
 iN = GetQuestFailed VMS21
@@ -86,7 +128,18 @@ SetOnHitEventHandler (Begin Function {}
 	PrintToConsole "F3NVProbe 717 hit is the player = %g want 0" iN
 End) 1
 
-; K (37): the checks that need a place, its people and doors.
-SetOnKeyDownEventHandler (CompileScript "F3NVProbe\Place.gek") 1 37
+SetOnFastTravelEventHandler (Begin Function {ref rMark}
+	iN = IsFormValid rMark
+	PrintToConsole "F3NVProbe 653 landed at a place = %g want 1" iN
+End) 1
+SetOnDyingEventHandler 1 (Begin Function {ref rDead}
+	iN = rDead == TrudyRef
+	PrintToConsole "F3NVProbe 576 died = %g want 1" iN
+End) 0 TrudyRef
+
+; U (22): the checks that need a place, its people and doors. Y (21): the ones on a laid mine.
+; Neither is a key of the game.
+SetOnKeyDownEventHandler (CompileScript "F3NVProbe\Place.gek") 1 22
+SetOnKeyDownEventHandler (CompileScript "F3NVProbe\Mine.gek") 1 21
 SetGameMainLoopCallback (CompileScript "F3NVProbe\Loop.gek") 1 60 1
 PrintToConsole "F3NVProbe 621 end"

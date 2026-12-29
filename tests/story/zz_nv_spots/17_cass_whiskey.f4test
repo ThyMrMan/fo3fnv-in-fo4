@@ -1,0 +1,61 @@
+# Issue #682: Cass's whiskey contest. After "Be my guest." her answer turns on the player: Endurance over 8, or an
+# alcohol withdrawal (0015C795, which offers "I feel great, actually. Another?"); Endurance over 6 (0015C796); anyone
+# else (0015C797). The line that asks for the withdrawal was left out, and its choice with it. Three contests in one
+# talk each: a weak player, the same one addicted to alcohol, and one with Endurance 10. After "Another?" Endurance
+# over 9 drinks on (0015C792) and a weaker player has won (0015C793).
+case nv_cass_whiskey
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run {FalloutNV.esm:135F19}.enable
+run {FalloutNV.esm:135F19}.moveto player 0 120 0
+wait 3
+run player.additem {FalloutNV.esm:032C75} 60
+check until 10 player.GetItemCount {FalloutNV.esm:032C75} >= 60 | issue 682 control: the whiskey is there
+# Her first greeting has its own answers.
+check talk 40 {FalloutNV.esm:135F19} | issue 682 control: Cass talks
+wait 3
+bye 10
+check closed 30 DialogueMenu | issue 682 control: the first talk is left
+# 1. Endurance 4, no withdrawal.
+run player.setav Endurance 4
+run setpqv FNV_VDialogueCass iWhiskeyChallenge 1
+run set TES4QVar_VDialogueCass_iWhiskeyChallenge to 1
+check talk 40 {FalloutNV.esm:135F19} | issue 682 control: Cass talks again
+check choose 30 Got the whiskey | issue 682 control: the contest is offered
+check choose 40 Be my guest | issue 682 control: the player lets her go first
+check hear 40 Cass 0015C797,0015C796,0015C795 | issue 682 control: she answers
+check until 40 GetGlobalValue TES4QVar_VDialogueCass_iWhiskeyChallenge == 5 | issue 682 control: a weak player passes out (0015C797)
+bye 10
+check closed 40 DialogueMenu | issue 682 control: the talk is left
+# 2. The same, addicted to alcohol.
+run player.addspell {Fallout4.esm:03E061}
+wait 2
+run setpqv FNV_VDialogueCass iWhiskeyChallenge 1
+run set TES4QVar_VDialogueCass_iWhiskeyChallenge to 1
+check talk 40 {FalloutNV.esm:135F19} | issue 682 control: Cass talks a third time
+check choose 30 Got the whiskey | issue 682 control: the contest is offered again
+check choose 40 Be my guest | issue 682 control: the player lets her go first again
+check hear 40 Cass 0015C795 | issue 682 an addicted player holds their drink
+check choose 40 I feel great, actually | issue 682 "Another?" is offered
+check hear 40 Cass 0015C793 | issue 682 Cass gives up against a weaker player
+bye 10
+check closed 40 DialogueMenu | issue 682 control: the talk is left again
+# 3. Endurance 10, no withdrawal.
+run player.removespell {Fallout4.esm:03E061}
+run player.setav Endurance 10
+wait 2
+run setpqv FNV_VDialogueCass iWhiskeyChallenge 1
+run set TES4QVar_VDialogueCass_iWhiskeyChallenge to 1
+check talk 40 {FalloutNV.esm:135F19} | issue 682 control: Cass talks a fourth time
+check choose 30 Got the whiskey | issue 682 control: the contest is offered a third time
+check choose 40 Be my guest | issue 682 control: the player lets her go first a third time
+check hear 40 Cass 0015C795 | issue 682 a player with Endurance 10 holds their drink
+check choose 40 I feel great, actually | issue 682 "Another?" is offered to them too
+check hear 40 Cass 0015C792 | issue 682 Cass drinks another round
+bye 10
+report
+end

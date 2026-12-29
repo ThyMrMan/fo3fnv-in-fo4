@@ -1,0 +1,6 @@
+; An image effect named in a function's file (632).
+Begin Function {}
+	ApplyImageSpaceModifier FriendOfTheNightISFX
+	RemoveImageSpaceModifier FriendOfTheNightISFX
+	SetFunctionValue 1
+End
