@@ -1,0 +1,84 @@
+# Issues #784 and #499: a pile of random greetings is drawn from, and one marked Say Once a Day rests 12 hours.
+# Moira greets a new customer once (031EC0 or 0B1823), then draws from four random lines, each once a day (02D2B0,
+# 0309EC, 03E58A, 0309ED), and once those rest from two that may repeat (031EC1, 05ECD7). Before, she said 02D2B0 every
+# time. Millicent Wellington (Tenpenny Suites) introduces herself once, then draws from four plain random lines
+# (0192CF, 020021, 020022, 020023); before, only the first was ever heard. Six talks miss the others once in 1,000 runs.
+case fo3_greetings_once_a_day
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_MegatonCratersideSupply
+wait 5
+ready 120
+settle 5
+run {Fallout3.esm:02D2BC}.cf "Actor.SetRestrained" true
+run player.moveto {Fallout3.esm:02D2BC} 0 100 0
+wait 3
+look {Fallout3.esm:02D2BC}
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: Moira talks
+check heard 40 Moira Brown 031EC0,0B1823 | issue 784 control: she greets a new customer
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the first talk is left
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: she talks a 2nd time
+check heard 40 Moira Brown 02D2B0,0309EC,03E58A,0309ED | issue 784 the 2nd talk opens with one of her four daily lines
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 2nd talk is left
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: she talks a 3rd time
+check heard 40 Moira Brown 02D2B0,0309EC,03E58A,0309ED | issue 784 the 3rd talk opens with one of her four daily lines
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 3rd talk is left
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: she talks a 4th time
+check heard 40 Moira Brown 02D2B0,0309EC,03E58A,0309ED | issue 784 the 4th talk opens with one of her four daily lines
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 4th talk is left
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: she talks a 5th time
+check heard 40 Moira Brown 02D2B0,0309EC,03E58A,0309ED | issue 784 the 5th talk opens with one of her four daily lines
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 5th talk is left
+check logged 2 |0002D2B0|Begin | issue 499 her 1st daily line was said
+check logged 2 |000309EC|Begin | issue 499 her 2nd daily line was said, so none came twice
+check logged 2 |0003E58A|Begin | issue 499 her 3rd daily line was said, so none came twice
+check logged 2 |000309ED|Begin | issue 499 her 4th daily line was said, so none came twice
+check talk 40 {Fallout3.esm:02D2BC} | issue 784 control: she talks a 6th time
+check heard 40 Moira Brown 031EC1,05ECD7 | issue 499 with all four resting she draws from the other two
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 6th talk is left
+report
+end
+case fo3_greetings_random
+load f3nvtest_cg04_exit_male
+settle 30
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_Tenpenny02
+wait 5
+ready 120
+settle 5
+run {Fallout3.esm:017A0E}.cf "Actor.SetRestrained" true
+run player.moveto {Fallout3.esm:017A0E} 0 100 0
+wait 3
+look {Fallout3.esm:017A0E}
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: Millicent talks
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the first talk is left
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: she talks a 2nd time
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 2nd talk is left
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: she talks a 3rd time
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 3rd talk is left
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: she talks a 4th time
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 4th talk is left
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: she talks a 5th time
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 5th talk is left
+check talk 40 {Fallout3.esm:017A0E} | issue 784 control: she talks a 6th time
+bye 10
+check closed 40 DialogueMenu | issue 784 control: the 6th talk is left
+check heard 5 Millicent Wellington 020021,020022,020023 | issue 784 not always the first line of the pile
+report
+end

@@ -54,11 +54,15 @@ check expect {Fallout3.esm:003B46}.GetAV Health >= 1000 | issue 563 control: Luc
 check expect {Fallout3.esm:003B3C}.GetAV Health >= 1000 | issue 563 control: Moriarty at full health
 check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} > 100 | issue 563 control: Moriarty stands beside Lucas
 check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} < 160 | issue 563 control: inside the blast's radius
+run player.equipitem {Fallout3.esm:004336}
+wait 3
 check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004336} from 550 | issue 563 control: the laser rifle hits Lucas
 check until 5 {Fallout3.esm:003B46}.GetAV Health < 1000 | issue 563 control: the laser hurts Lucas
 check expect {Fallout3.esm:003B3C}.GetAV Health >= 1000 | issue 563 control: the laser leaves Moriarty whole
 run {Fallout3.esm:003B46}.restoreav health 1000
 wait 1
+run player.equipitem {BrokenSteel.esm:006725}
+wait 3
 check shoot 1 {Fallout3.esm:003B46} {BrokenSteel.esm:006725} from 550 | issue 563 control: the Tesla Cannon hits Lucas
 shot fo3_tesla_blast
 unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: Lucas's health after the Tesla Cannon

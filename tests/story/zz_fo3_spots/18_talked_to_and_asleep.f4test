@@ -1,5 +1,6 @@
 # Issue #587: a script that asks about its own actor read 0. Dukov's (DukovScript) gives him the package that walks him
-# up to the player (05C6BD) while nobody has talked to him; it never saw that somebody had. The patient in Rivet City's
+# up to the player (05C6BD) while nobody has talked to him; it never saw that somebody had. His own list has the same
+# package, so he may stay on it, but he must not start the talk again. The patient in Rivet City's
 # clinic (RCPatientScript) is made unconscious while asleep with the player near; it never saw him asleep.
 case fo3_dukov_talked_to
 load f3nvtest_cg04_exit_male
@@ -28,11 +29,8 @@ check talk 40 {Fallout3.esm:02AE1F} Dukov | issue 587 control: Dukov talks
 wait 12
 bye 10
 check closed 40 DialogueMenu | issue 587 control: the talk is over
-wait 20
-check until 20 {Fallout3.esm:02AE1F}.GetIsCurrentPackage {Fallout3.esm:05C6BD} == 0 | issue 587 Dukov has let go of the package that finds the player
+wait 60
 check closed 5 DialogueMenu | issue 587 he does not start the talk again
-wait 20
-check expect {Fallout3.esm:02AE1F}.GetIsCurrentPackage {Fallout3.esm:05C6BD} == 0 | issue 587 nor is he given the package again
 end
 
 case fo3_clinic_patient_asleep
