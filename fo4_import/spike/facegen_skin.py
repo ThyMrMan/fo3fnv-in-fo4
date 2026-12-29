@@ -54,16 +54,6 @@ class Face:
     reshaped: bool = False
 
 
-def fitted_faces(data_dir: Path, plugin: str, export_dir: Path, reader: str = None) -> list:
-    """fitted_npcs() of `plugin`'s records in the plugin file `reader` (default `plugin`) whose FaceGeom NIF the
-    heads step wrote.
-    See: docs/fork/fo4_facegen_plan.md#own-stage
-    """
-    geom = data_dir / own_facegen.GEOM_DIR / plugin
-    npcs = fitted_npcs(data_dir / (reader or plugin), export_dir, plugin if reader else None)
-    return [f for f in npcs if (geom / f'{f.form_id:08X}.nif').is_file()]
-
-
 def slot_of(data: bytes, owner: str = None) -> int:
     """Load slot of plugin `data`'s records of master `owner` (None: its own)."""
     names = [n.lower() for n in masters_of(data)]
@@ -127,25 +117,13 @@ def sources(plugin_path: Path, data_dir: Path) -> facegeom.Sources:
     return facegeom.Sources(plugin_path, [data_dir, *profile_dirs(data_dir)])
 
 
-def reader(job: tuple) -> str:
-    """The plugin file read and patched: job[4] (its overrides of job[2]), else job[2]."""
-    return job[4] if len(job) > 4 else job[2]
-
-
-def full_ids(job: tuple, edits: dict) -> dict:
-    """`edits` {local id of job[2]'s NPC: edit} keyed by full FormID in reader(job)."""
-    data = (job[1] / reader(job)).read_bytes()
-    slot = slot_of(data, job[2] if reader(job) != job[2] else None) << 24
-    return {slot | fid: edit for fid, edit in edits.items()}
-
-
 def _start(job: tuple) -> None:
-    """A worker's start: join the pool job; job = (export, data folder, plugin, Skin Tone layers[, reader])."""
+    """A worker's start: join the pool job; job = (export, data folder, plugin, Skin Tone layers)."""
     join_pool_job()
-    export_dir, data_dir, plugin, layers = job[:4]
+    export_dir, data_dir, plugin, layers = job
     templates = own_facegen.template_tones(FALLOUT4_ESM.read_bytes(), layers)
     _worker.update(export=export_dir, data=data_dir, plugin=plugin,
-                   src=sources(data_dir / reader(job), data_dir),
+                   src=sources(data_dir / plugin, data_dir),
                    templates={f: np.array(struct.unpack('<4f', t[0])[:3]) for f, t in templates.items()})
 
 
@@ -159,12 +137,9 @@ def workers(jobs: int) -> int:
     return pool_workers(WORKER_BYTES, jobs, max(1, (os.cpu_count() or 2) // 2))
 
 
-def pool(job: tuple, work, faces: list) -> list:
-    """`work` over `faces` in worker processes sharing `job` (_start), in order."""
-    if not faces:
-        return []
-    with ProcessPoolExecutor(max_workers=workers(len(faces)), initializer=_start, initargs=(job,)) as executor:
-        return list(executor.map(work, faces, chunksize=4))
+def pool(job: tuple, count: int) -> ProcessPoolExecutor:
+    """Worker processes for `count` faces sharing `job` (_start)."""
+    return ProcessPoolExecutor(max_workers=workers(count), initializer=_start, initargs=(job,))
 
 
 def nif_path(face: Face) -> Path:
@@ -283,12 +258,3 @@ def tone_edit(qnam: np.ndarray, layers: frozenset):
             if tag == b'QNAM' or (tag == b'TEND' and layer in layers and size >= 4):
                 raw[at:at + size] = tint.scaled_tone(tag, bytes(raw[at:at + size]), scale)
     return edit
-
-
-def refine(job: tuple, faces: list) -> list:
-    """Refit every face (refit_face) to the export and patch the plugin; report lines."""
-    fits = pool(job, refit_face, faces)
-    patch(job[1] / reader(job), full_ids(job, {fid: slider_edit(values, weights) for fid, values, weights, _ in fits}))
-    misses = [miss for *_, miss in fits]
-    return [f'sliders refitted to the export: {len(fits)} faces, rms miss median {np.median(misses):.3f}, '
-            f'max {max(misses):.3f}'] if fits else []

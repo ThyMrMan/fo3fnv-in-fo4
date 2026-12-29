@@ -3,11 +3,11 @@
     py -3.14 -m fo4_import.spike.facegen --export <FalloutNV.esm export> --data <mod folder> FalloutNV.esm
 
 Writes a FaceGeom NIF and face textures at vanilla's formats for each NPC
-the Creation Kit would export (facegeom.exported), in a worker pool; an NPC
-that fails is listed with its error and left without FaceGen. Each fitted
-NPC's sliders are refitted to that export's miss (facegen_skin.refine) and
-its head written again, then each fitted NPC gets FNV's skin, its rear head
-texture and skin tone (facegen_skin_cache.skin); the people named by --reshape
+the Creation Kit would export (facegeom.exported), in a worker pool, each
+face from its record to its finished files (whole_faces); an NPC that fails
+is listed with its error and left without FaceGen. Each fitted NPC's sliders
+are refitted to that head's miss and its head written again, then it gets
+FNV's skin, its rear head texture and skin tone; the people named by --reshape
 get FNV's head shape too (face.wrap). Last, the FaceGeom NIFs go
 into the plugin's Main archive and the face textures into its Textures
 archive, as vanilla ships both, and the loose copies leave the mod folder
@@ -17,7 +17,6 @@ See: docs/fork/fo4_facegen_plan.md#own-stage
 """
 
 import argparse
-import dataclasses
 import json
 import os
 import shutil
@@ -39,7 +38,7 @@ from fo4_import.nif import file as nif_file
 from fo4_import.pipeline.build_inputs import aside
 from fo4_import.pipeline.build_steps import last_stages, stamp_path
 from fo4_import.pipeline.stage_timer import charged, records, report, sample
-from fo4_import.spike import facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
+from fo4_import.spike import facegen_inherit, facegen_skin, whole_faces
 from fo4_import.spike.imagespace import LUT_FOLDER
 from record_convert.base.plugin_reader import subrecords, walk
 
@@ -50,8 +49,6 @@ FACEGEN_DIRS = (Path('Meshes/Actors/Character/FaceGenData/FaceGeom'),
 FACES_SUFFIX = '.faces.json'
 #: The plugin as its build wrote it, kept beside the faces stamp, and the file naming which build that copy is.
 BUILT_SUFFIX, BUILT_OF_SUFFIX = '.built', '.built.txt'
-#: What --reshape says for every fitted person.
-EVERYONE = 'all'
 #: The argument running only the overrides step (build_plan, when only a master's faces ran since).
 OVERRIDES_ONLY = '--overrides-only'
 
@@ -195,58 +192,6 @@ def outdated(plugin_path: Path, data_dir: Path, master_dirs=()) -> list:
     return stale
 
 
-def own_export(job: tuple, forms: list, textures: bool = True, redrawn: frozenset = frozenset()) -> list:
-    """Write our own FaceGen for `forms` (facegen_own.export_own; face textures only with `textures`, no _d for
-    `redrawn`); report lines, each failure (left without FaceGen) with its error.
-    See: docs/fork/fo4_facegen_plan.md#own-stage
-    """
-    written, kept, skipped, failed, misses = facegen_own.export_own(job, forms, textures, redrawn)
-    lines = [f'own FaceGen written: {written + kept} ({kept} from the work cache), not exported (as the CK): '
-             f'{skipped}, failed: {len(failed)}']
-    lines += [f'  work cache missed {count}: {why}' for why, count in misses.most_common()]
-    return lines + [f'  {form_id:08X} {error}' for form_id, error in sorted(failed.items())]
-
-
-def override_faces(job: tuple, export_dir: Path, names: frozenset = frozenset()) -> list:
-    """FaceGen of their own for the faces the plugin's overrides change (facegen_inherit.changed), under their
-    master's folder name, each master's old one cleared first, those in `names` reshaped; report lines.
-    See: docs/fork/fo4_facegen_plan.md#override-faces
-    """
-    data_dir, plugin, lines = job[1], job[2], []
-    for owner in masters_of((data_dir / plugin).read_bytes()):
-        clear(owner, data_dir, staged=True)
-    for owner, forms in facegen_inherit.changed(data_dir, plugin, export_dir).items():
-        lines += owner_faces((*job[:2], owner, job[3], plugin), forms, names)
-    return lines
-
-
-def owner_faces(job: tuple, forms: list, names: frozenset = frozenset()) -> list:
-    """Heads, refit, heads of the refitted and skin of master job[2]'s NPCs `forms` as the plugin job[4] overrides
-    them, patched into its records, those in `names` reshaped. A failed face's files go, so it keeps its master's
-    FaceGen and values. Report lines."""
-    data_dir, owner, plugin = job[1], job[2], job[4]
-    redrawn = frozenset(f.form_id for f in facegen_skin.fitted_npcs(data_dir / plugin, job[0], owner) if not f.own)
-    written, kept, skipped, failed, _ = facegen_own.export_own(job, forms, True, redrawn)
-    for form_id in failed:
-        for folder in FACEGEN_DIRS:
-            for path in (data_dir / folder / owner).glob(f'{form_id:08X}*'):
-                path.unlink()
-    lines = [f'{owner} faces the overrides change: {written + kept} drawn ({kept} from the work cache), '
-             f'not exported (as the CK): {skipped}, failed: {len(failed)}']
-    lines += [f'  {form_id:08X} {error}' for form_id, error in sorted(failed.items())]
-    faces = reshaped(facegen_skin.fitted_faces(data_dir, owner, job[0], plugin), names)
-    lines += facegen_skin.refine(job, faces)
-    facegen_own.export_own(job, [f.form_id for f in faces], False, redrawn)
-    return lines + facegen_skin_cache.skin(job, faces)
-
-
-def reshaped(faces: list, names: frozenset) -> list:
-    """`faces`, those in `names` (lower case, EVERYONE) taking FNV's head shape.
-    See: docs/fork/fo4_facegen_plan.md#wrapped-heads
-    """
-    return [dataclasses.replace(f, reshaped=EVERYONE in names or f.edid.lower() in names) for f in faces]
-
-
 def geometry(data_dir: Path, plugin: str) -> tuple:
     """Archive prefixes of the plugin's and its masters' FaceGeom folders."""
     names = [plugin, *masters_of((data_dir / plugin).read_bytes())]
@@ -276,42 +221,25 @@ def pack(data_dir: Path, plugin: str, keep_loose: bool) -> None:
         print('loose files the archives hold, removed:', charged('faces drop loose', drop_packed, data_dir, plugin))
 
 
-def heads(job: tuple, forms: list = None) -> None:
-    """Write the plugin's FaceGen heads (own_export) for every NPC, the old ones cleared first, without the _d the
-    skin step draws again (a fitted NPC without its own face set), or only the FaceGeom NIFs of refitted `forms`
-    (the refit changes sliders, which no face texture reads); printed.
-    See: docs/fork/fo4_facegen_plan.md#second-pass
+def draw(args, data_dir: Path, export_dir: Path) -> None:
+    """Every face of the plugin and of its masters it overrides, the old files cleared first (whole_faces); printed.
+    See: docs/fork/fo4_facegen_plan.md#one-pool
     """
-    data_dir, plugin = job[1], job[2]
-    if forms is None:
-        clear(plugin, data_dir)
-    redrawn = frozenset(f.form_id for f in facegen_skin.fitted_npcs(data_dir / plugin, job[0]) if not f.own)
-    lines = own_export(job, facegen_own.own_npcs(data_dir / plugin) if forms is None else forms, forms is None,
-                       redrawn)
-    for line in lines:
-        print(line, flush=True)
+    clear(args.plugin, data_dir)
+    for owner in masters_of((data_dir / args.plugin).read_bytes()):
+        clear(owner, data_dir, staged=True)
+    job = (export_dir, data_dir, args.plugin, skin_tone_layers(FALLOUT4_ESM.read_bytes()))
+    for line in whole_faces.run(job, frozenset(name.strip() for name in args.reshape.lower().split(','))):
+        print(line)
 
 
 def steps(args, data_dir: Path, export_dir: Path) -> None:
-    """Restore, heads, refit, heads of the refitted, skin, overrides' faces (facegen_inherit) and pack, each charged
+    """Restore, draw every face, give overridden ones their master's values (facegen_inherit) and pack, each charged
     to its stage (stage_timer).
     See: docs/fork/fo4_facegen_plan.md#stage-times
     """
     print('loose files restored from the Main archive:', charged('faces restore', restore, data_dir, args.plugin))
-    job = (export_dir, data_dir, args.plugin, skin_tone_layers(FALLOUT4_ESM.read_bytes()))
-    charged('faces heads', heads, job)
-    faces = charged('faces fitted list', facegen_skin.fitted_faces, data_dir, args.plugin, export_dir)
-    for line in charged('faces refit', facegen_skin.refine, job, faces):
-        print(line)
-    if faces:
-        charged('faces heads refitted', heads, job, [f.form_id for f in faces])
-    names = frozenset(name.strip() for name in args.reshape.lower().split(','))
-    faces = reshaped(faces, names)
-    print('people given FNV\'s head shape:', ', '.join(f.edid for f in faces if f.reshaped) or 'none')
-    for line in charged('faces skin', facegen_skin_cache.skin, job, faces):
-        print(line)
-    for line in charged('faces override heads', override_faces, job, export_dir, names):
-        print(line)
+    charged('faces draw', draw, args, data_dir, export_dir)
     overrides(args, data_dir, export_dir)
     charged('faces pack', pack, data_dir, args.plugin, args.keep_loose)
 
@@ -324,7 +252,7 @@ def overrides(args, data_dir: Path, export_dir: Path) -> None:
 
 
 def main():
-    """Heads, refine, heads again, skin and pack, in workers on one BLAS thread each (configure_multiprocessing);
+    """Draw every face and pack them, in workers on one BLAS thread each (configure_multiprocessing);
     print what was done. The faces stamp records the plugin build this ran on (faces_stale).
     See: docs/commentary/performance.md#blas-threads-commit
     """
@@ -336,7 +264,7 @@ def main():
     ap.add_argument('--own-facegen', action='store_true',
                     help='DEPRECATED, no effect: the heads are always ours (faces stamps of older builds pass it)')
     ap.add_argument('--reshape', default='', metavar='EDID,...',
-                    help=f"FNV EditorIDs of the people whose heads take FNV's shape, or '{EVERYONE}'")
+                    help=f"FNV EditorIDs of the people whose heads take FNV's shape, or '{whole_faces.EVERYONE}'")
     ap.add_argument(OVERRIDES_ONLY, action='store_true',
                     help="Only give the faces this plugin overrides its master's values again (a master's ran since)")
     ap.add_argument('plugin', help='Plugin file name')

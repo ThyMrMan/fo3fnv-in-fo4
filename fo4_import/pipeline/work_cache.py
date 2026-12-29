@@ -79,10 +79,15 @@ def current_ran(entry: Path) -> 'str | None':
     return hashlib.sha1(text.encode()).hexdigest() if changed(json.loads(text)) is None else None
 
 
+def ran_of(site: str, inputs: tuple) -> dict:
+    """{key: identity} of the functions that made `site`'s entry for `inputs`."""
+    return json.loads(read_whole(ran_path(_entry(site, inputs))))
+
+
 def stale_code(site: str, inputs: tuple) -> 'str | None':
     """The changed function that made `site`'s entry for `inputs` stale; None without an entry or a change."""
     try:
-        return changed(json.loads(ran_path(_entry(site, inputs)).read_text(encoding='utf-8')))
+        return changed(ran_of(site, inputs))
     except OSError:
         return None
 

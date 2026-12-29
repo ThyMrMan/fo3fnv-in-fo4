@@ -5,8 +5,9 @@ See: docs/fork/fo4_facegen_plan.md#own-stage
 
 import json
 import struct
-from concurrent.futures.process import BrokenProcessPool
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -15,7 +16,8 @@ from fo4_import.face import facegeom, own_facegen
 from fo4_import.face.facegeom import Rec
 from fo4_import.pipeline import code_identity, file_access, ran_code, work_cache
 from fo4_import.pipeline.build_steps import stamp_path
-from fo4_import.spike import facegen, facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
+from fo4_import.spike import (face_steps, facegen, facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache,
+                              whole_faces)
 from record_convert.base.writer import pack_subrecord
 
 
@@ -51,22 +53,16 @@ def test_own_npcs_are_the_plugins_own_records(tmp_path):
     assert facegen_own.own_npcs(tmp_path / 'p.esp') == [0x800, 0x802]
 
 
-def test_fitted_faces_are_only_those_the_export_wrote(tmp_path, monkeypatch):
-    """A fitted NPC with no FaceGeom (the export skips one taking traits) is not refitted or skinned (001810D4);
-    nor is a converted creature (Dead Money's Ghost People), which FNV has no NPC_ record or FaceGen for."""
+def test_a_converted_creature_is_no_fitted_face(tmp_path, monkeypatch):
+    """Dead Money's Ghost People, NPCs here, have no NPC_ record or FaceGen in FNV to refit or skin to."""
     w = FO4PluginWriter(masters=['Fallout4.esm'], is_esm=False, description='t')
-    for fid in (0x01000800, 0x01000801, 0x01000802):
+    for fid in (0x01000800, 0x01000802):
         subs = pack_subrecord('EDID', f'{own_facegen.FNV_PREFIX}Npc{fid & 0xFFF:X}\0'.encode())
         subs += pack_subrecord('ACBS', bytes(20)) + pack_subrecord('FMRI', b'\0' * 4)
         w.add_record('NPC_', pack_fo4_record('NPC_', fid, 0, subs))
     w.write(str(tmp_path / 'p.esp'))
-    geom = tmp_path / own_facegen.GEOM_DIR / 'p.esp'
-    geom.mkdir(parents=True)
-    for stem in ('00000800', '00000802'):
-        (geom / f'{stem}.nif').write_bytes(b'')
-    npcs = ({'EditorID': 'Npc800'}, {'EditorID': 'Npc801'}, {})
-    monkeypatch.setattr(facegen_skin, 'export_records', lambda export_dir, sig: npcs if sig == 'NPC_' else ())
-    assert [f.form_id for f in facegen_skin.fitted_faces(tmp_path, 'p.esp', tmp_path)] == [0x800]
+    monkeypatch.setattr(facegen_skin, 'export_records', lambda _, sig: ({'EditorID': 'Npc800'}, {}) if sig == 'NPC_' else ())
+    assert [f.form_id for f in facegen_skin.fitted_npcs(tmp_path / 'p.esp', tmp_path)] == [0x800]
 
 
 def test_only_a_face_set_of_the_plugins_own_marks_an_own_skin(tmp_path, monkeypatch):
@@ -79,13 +75,9 @@ def test_only_a_face_set_of_the_plugins_own_marks_an_own_skin(tmp_path, monkeypa
         subs += pack_subrecord('FTST', struct.pack('<I', ftst))
         w.add_record('NPC_', pack_fo4_record('NPC_', fid, 0, subs))
     w.write(str(tmp_path / 'p.esp'))
-    geom = tmp_path / own_facegen.GEOM_DIR / 'p.esp'
-    geom.mkdir(parents=True)
-    for stem in ('00000800', '00000801'):
-        (geom / f'{stem}.nif').write_bytes(b'')
     npcs = ({'EditorID': 'Npc800'}, {'EditorID': 'Npc801'})
     monkeypatch.setattr(facegen_skin, 'export_records', lambda export_dir, sig: npcs if sig == 'NPC_' else ())
-    assert [f.own for f in facegen_skin.fitted_faces(tmp_path, 'p.esp', tmp_path)] == [False, True]
+    assert [f.own for f in facegen_skin.fitted_npcs(tmp_path / 'p.esp', tmp_path)] == [False, True]
 
 
 def _npc_plugin(path: Path, masters: list, form_id: int, edid: str) -> None:
@@ -152,34 +144,13 @@ def test_old_faces_are_found_in_a_mod_built_on_another_mod(tmp_path):
     assert facegen.outdated(mod / 'Mod.esp', mod, [patch]) == [face]
 
 
-def test_a_failing_npc_is_reported_not_raised(monkeypatch):
-    """own_face returns the error of a face that fails; a broken pool fails every face."""
-    monkeypatch.setattr(facegen_skin, 'shared', lambda: {'src': None, 'plugin': 'p.esp', 'data': None})
-
-    def boom(*_):
-        """A write that fails."""
-        raise ValueError('bad head part')
-    monkeypatch.setattr(facegen_own, 'write_face', boom)
-    assert facegen_own.own_face(0x800) == (0x800, 'ValueError: bad head part', '')
-    monkeypatch.setattr(facegen_skin, 'pool', lambda job, work, forms: [
-        (0x800, 'written', 'code changed'), (0x801, 'skipped', ''), (0x802, 'KeyError: x', ''), (0x803, 'kept', '')])
-    assert facegen_own.export_own(None, [0x800, 0x801, 0x802, 0x803]) == (
-        1, 1, 1, {0x802: 'KeyError: x'}, {'code changed': 1})
-
-    def broken(*_):
-        """A pool whose worker died."""
-        raise BrokenProcessPool('killed')
-    monkeypatch.setattr(facegen_skin, 'pool', broken)
-    written, kept, skipped, failed, _ = facegen_own.export_own(None, [0x800, 0x801])
-    assert (written, kept, skipped, sorted(failed)) == (0, 0, 0, [0x800, 0x801])
-
-
 class _Src(facegeom.Sources):
     """Sources over in-memory records and files."""
 
     def __init__(self, files: dict, records: dict):
         """Hold `files` {path: bytes} and `records` {(owner, local id): Rec}."""
         self.files, self.records, self.masters, self.seen = files, records, {'p.esp': []}, set()
+        self.dirs = []
 
     def stored(self, rel: str) -> bytes:
         """The held file."""
@@ -202,15 +173,19 @@ def _kept_face(tmp_path, monkeypatch) -> tuple:
 
     def run(acbs: bytes, race: bytes, texture: bytes, other: bytes = b'o', misses: list = None,
             loaded: dict = None) -> tuple:
-        """One build's write of face 801 (ACBS `other`), then face 800 (its cache miss, if any, added to
-        `misses`), with the other plugins `loaded` {name: masters} in the load order; face 800's."""
+        """One build's write of head 801 (ACBS `other`), then head 800 (its cache miss, if any, added to
+        `misses`), with the other plugins `loaded` {name: masters} in the load order; head 800's."""
         records = {('p.esp', 0x800): Rec('p.esp', b'NPC_', [(b'ACBS', acbs)]),
                    ('p.esp', 0x801): Rec('p.esp', b'NPC_', [(b'ACBS', other)]),
                    ('p.esp', 0x900): Rec('p.esp', b'RACE', [(b'DATA', race)])}
         src, out = _Src({'textures\\x.dds': texture}, records), tmp_path / f'mod{len(made)}'
         src.masters.update(loaded or {})
-        facegen_own.write_face(src, 'p.esp', 0x801, out)
-        status = facegen_own.write_face(src, 'p.esp', 0x800, out, misses=misses)
+        facegen_own.cached_files(src, 'p.esp', 0x801)
+        head = facegen_own.cached_files(src, 'p.esp', 0x800)
+        if misses is not None and head.why:
+            misses.append(head.why)
+        face_steps.write_files(out, head.files)
+        status = 'skipped' if head.files is None else 'written' if head.why else 'kept'
         return status, (out / 'meshes/x.nif').read_bytes() if (out / 'meshes/x.nif').exists() else None
     return run, made
 
@@ -231,24 +206,24 @@ def test_a_cache_miss_says_why(tmp_path, monkeypatch):
     for build in ((b'a', b'r', b'tex'), (b'a', b'r', b'tex'), (b'a', b'r2', b'tex'), (b'a', b'r2', b'new'),
                   (b'b', b'r2', b'new')):
         run(*build, misses=misses)
-    none = 'no entry (NPC record, masters or head files)'
-    assert misses == [none, 'read RACE record changed', 'read file changed (textures\\x.dds)', none]
+    assert misses == [NONE, 'read RACE record changed', 'read file changed (textures\\x.dds)', NONE]
+
+
+#: Why a face or skin with no entry is made.
+NONE = 'no entry (NPC record, masters or head files)'
 
 
 def _skin_runs(tmp_path, monkeypatch):
-    """run(*faces): the skin step's report over `faces` in this process, through the work cache in tmp_path; each
-    draw reads the export's head.egt and sources.json, and one with its own face set runs _shine()."""
+    """run(*faces): why each of `faces`' skins was drawn ('': kept), in this process through the work cache in
+    tmp_path; each draw reads the export's head.egt and sources.json, and one with its own face set runs _shine()."""
     export, data = tmp_path / 'export', tmp_path / 'mod'
     export.mkdir()
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
-    monkeypatch.setattr(facegen_skin_cache.tempfile, 'gettempdir', lambda: str(tmp_path / 'temp'))
-    monkeypatch.setattr(facegen_skin, 'patch', lambda *_: None)
-    monkeypatch.setattr(facegen_skin, 'full_ids', lambda job, edits: edits)
+    monkeypatch.setattr(face_steps.tempfile, 'gettempdir', lambda: str(tmp_path / 'temp'))
     monkeypatch.setattr(facegen_skin, 'skin_face', _draw)
-    monkeypatch.setattr(facegen_skin, 'pool', lambda job, work, faces: [work(f) for f in faces])
 
     def run(*faces) -> list:
-        """One build's skin step, in a new worker: heads written, nothing read or run yet."""
+        """One build's skins, in a new worker: heads written, nothing read or run yet."""
         records = {('p.esp', f.form_id): Rec('p.esp', b'NPC_', []) for f in faces}
         src = _Src({}, records)
         src.dirs = [data]
@@ -260,7 +235,7 @@ def _skin_runs(tmp_path, monkeypatch):
         for face in faces:
             facegen_skin.nif_path(face).parent.mkdir(parents=True, exist_ok=True)
             facegen_skin.nif_path(face).write_bytes(b'head')
-        return facegen_skin_cache.skin((None, data, 'p.esp', None), list(faces))
+        return [facegen_skin_cache.skin_face(face).why for face in faces]
     return run
 
 
@@ -288,13 +263,12 @@ def test_a_mod_added_to_the_source_registry_keeps_the_skins(tmp_path, monkeypatc
     (export / 'sources.json').write_text('{}', encoding='utf-8')
     (export / 'head.egt').write_bytes(b'one')
     with monkeypatch.context() as before:
-        before.setattr(facegen_skin_cache, 'NO_INPUT', ('.py', '.pyc'))
-        assert run(face)[0] == 'faces skinned: 1 (0 from the work cache)'
+        before.setattr(face_steps, 'NO_INPUT', ('.py', '.pyc'))
+        assert run(face) == [NONE]
     (export / 'sources.json').write_text('{"mod": 1}', encoding='utf-8')
-    assert run(face) == ['faces skinned: 1 (1 from the work cache)']
+    assert run(face) == ['']
     (export / 'head.egt').write_bytes(b'two')
-    drawn = run(face)
-    assert drawn[0] == 'faces skinned: 1 (0 from the work cache)' and 'head.egt)' in drawn[1]
+    assert 'head.egt)' in run(face)[0]
 
 
 def _next_build(cache: Path, count: int) -> None:
@@ -317,53 +291,137 @@ def test_the_builds_own_cache_files_are_no_input_of_a_skin(tmp_path, monkeypatch
     (tmp_path / 'export' / 'sources.json').write_text('{}', encoding='utf-8')
     (tmp_path / 'export' / 'head.egt').write_bytes(b'one')
     monkeypatch.setattr(code_identity.data_paths, 'FO4_CACHE', cache)
-    monkeypatch.setattr(facegen_skin_cache.calibration, 'base_paths', lambda: [base])
+    monkeypatch.setattr(face_steps.calibration, 'base_paths', lambda: [base])
     monkeypatch.setattr(facegen_skin, 'skin_face', lambda face: (base.read_bytes(), _draw(face))[1])
-    kept, drawn = 'faces skinned: 1 (1 from the work cache)', 'faces skinned: 1 (0 from the work cache)'
     with monkeypatch.context() as before:
-        before.setattr(facegen_skin_cache, 'read_inputs', sorted)
+        before.setattr(face_steps, 'read_inputs', sorted)
         _next_build(cache, 1)
-        assert run(face)[0] == drawn
+        assert run(face) == [NONE]
         _next_build(cache, 2)
-        assert f'{code_identity.MEMO})' in run(face)[1]
+        assert f'{code_identity.MEMO})' in run(face)[0]
     _next_build(cache, 3)
-    assert run(face) == [kept]
+    assert run(face) == ['']
     base.write_bytes(b'two')
-    again = run(face)
-    assert again[0] == drawn and f'{base.name})' in again[1]
+    assert f'{base.name})' in run(face)[0]
     _next_build(cache, 4)
-    assert run(face) == [kept]
+    assert run(face) == ['']
 
 
 def test_code_only_a_face_set_runs_leaves_the_other_skins(tmp_path, monkeypatch):
-    """The face with its own face set is drawn after the others, so when the code only it runs changes, only it is
-    drawn again, and the report names the function."""
+    """The face with its own face set is drawn after the others (whole_faces.drawn), so when the code only it runs
+    changes, only it is drawn again, and the reason names the function."""
     run, export = _skin_runs(tmp_path, monkeypatch), tmp_path / 'export'
     (export / 'sources.json').write_text('{}', encoding='utf-8')
     (export / 'head.egt').write_bytes(b'one')
-    faces = [facegen_skin.Face(0x800, 'a', False, True), facegen_skin.Face(0x801, 'b', False, False)]
-    assert run(*faces)[0] == 'faces skinned: 2 (0 from the work cache)'
+    faces = [facegen_skin.Face(0x801, 'b', False, False), facegen_skin.Face(0x800, 'a', False, True)]
+    assert run(*faces) == [NONE, NONE]
     monkeypatch.setattr(work_cache, 'changed', lambda ran: next((k for k in ran if k.endswith('_shine')), None))
-    assert run(*faces) == ['faces skinned: 2 (1 from the work cache)',
-                           '  work cache missed 1: code changed (tests/test_fo4_facegen_own.py::_shine)']
+    assert run(*faces) == ['', 'code changed (tests/test_fo4_facegen_own.py::_shine)']
 
 
-def test_normal_maps_faces_share_are_written_once_a_run_kept_skins_included(tmp_path, monkeypatch):
-    """Two faces naming one shared normal map have it written once, after the pool; so do the same faces when both
-    skins come from the work cache.
+def test_normal_maps_faces_share_are_written_once_a_run(tmp_path, monkeypatch):
+    """Two faces naming one shared normal map have it written once, after them.
 
     See: docs/fork/fo4_facegen_plan.md#rear-relief
     """
-    run, export, wrote = _skin_runs(tmp_path, monkeypatch), tmp_path / 'export', []
-    (export / 'sources.json').write_text('{}', encoding='utf-8')
-    (export / 'head.egt').write_bytes(b'one')
-    shared = {'face\\rear_1_n.dds': ('body_n.dds', ((0.0, 0.0), (0.5, 0.5)))}
-    monkeypatch.setattr(facegen_skin, 'skin_face', lambda face: (*_draw(face)[:3], shared))
-    monkeypatch.setattr(facegen_skin, 'sources', lambda plugin_path, data_dir: 'src')
+    wrote, shared = [], {'face\\rear_1_n.dds': ('body_n.dds', ((0.0, 0.0), (0.5, 0.5)))}
+    monkeypatch.setattr(facegen_skin, '_worker', {'src': 'src', 'data': tmp_path})
+    monkeypatch.setattr(facegen_skin, 'pool', _here)
     monkeypatch.setattr(facegen_skin, 'write_normals', lambda *args: wrote.append(args))
-    faces = [facegen_skin.Face(0x800, 'a', False, False), facegen_skin.Face(0x801, 'b', False, False)]
-    assert [run(*faces)[0] for _ in range(2)] == [f'faces skinned: 2 ({n} from the work cache)' for n in (0, 2)]
-    assert wrote == [('src', tmp_path / 'mod', shared)] * 2
+    monkeypatch.setattr(whole_faces, 'finished', lambda order: whole_faces.Done(order, True, None, (None, [], shared)))
+    whole_faces.drawn(None, [whole_faces.Order('p.esp', n, None) for n in (0x800, 0x801)])
+    assert wrote == [('src', tmp_path, shared)]
+
+
+def _here(_job, _count) -> nullcontext:
+    """A pool running in this process."""
+    return nullcontext(SimpleNamespace(map=lambda work, items, chunksize=1: map(work, items)))
+
+
+FACES = [facegen_skin.Face(0x801, 'a', False, False), facegen_skin.Face(0x802, 'b', False, True), None]
+
+
+def _whole_runs(tmp_path, monkeypatch) -> tuple:
+    """(run, asked): run(face, *subs) finishes face 801 (`subs` added to its record) in a new worker, its files in
+    tmp_path/mod; asked lists the steps made: a head's texture kinds, 'refit' and 'skin'."""
+    monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
+    data, asked = tmp_path / 'mod', []
+
+    def head(src, plugin, form_id, kinds):
+        """A head of its record's sliders."""
+        asked.append(kinds)
+        return {'h.nif': src.records[plugin, form_id].first(b'FMRS')}
+
+    def skin(face):
+        """A skin drawn over the head."""
+        asked.append('skin')
+        (data / 'h.nif').write_bytes((data / 'h.nif').read_bytes() + b' skin')
+        return face.form_id, np.ones(3), ['a line'], {}
+    monkeypatch.setattr(facegen_own, 'face_files', head)
+    monkeypatch.setattr(facegen_skin, 'skin_face', skin)
+    monkeypatch.setattr(facegen_skin, 'nif_path', lambda face: data / 'h.nif')
+    monkeypatch.setattr(facegen_skin, 'refit_face', lambda face: asked.append('refit') or (0x801, {1: [0.0]}, [0.5], 0.1))
+    monkeypatch.setattr(facegen_skin, 'slider_edit', lambda rows, weights: _refit)
+
+    def run(face, *subs) -> whole_faces.Done:
+        """One build's face."""
+        del asked[:]
+        rec = Rec('p.esp', b'NPC_', [(b'EDID', b'n\0'), (b'FMRS', b'old'), *subs])
+        src = _Src({}, {('p.esp', 0x801): rec})
+        src.dirs = [data]
+        monkeypatch.setattr(facegen_skin, '_worker', {'src': src, 'data': data, 'plugin': '', 'templates': {}, 'export': None})
+        monkeypatch.setitem(file_access._STATE, 'reads', set())
+        return whole_faces.finished(whole_faces.Order('p.esp', 0x801, face))
+    return run, asked
+
+
+def _refit(raw: bytearray, subs: list) -> None:
+    """Write new sliders of the old's size into a record."""
+    at = raw.index(b'old')
+    raw[at:at + 3] = b'new'
+
+
+def test_a_face_is_finished_in_one_pass_and_kept_whole(tmp_path, monkeypatch):
+    """A fitted face: its head without the _d the skin draws, the refit, the head again on the new sliders with no
+    texture, and the skin. The next build writes it with no step made, also when its scripts or packages changed.
+
+    See: docs/fork/fo4_facegen_plan.md#one-pool
+    """
+    run, asked = _whole_runs(tmp_path, monkeypatch)
+    done = run(FACES[0])
+    assert asked == [('msn', 's'), 'refit', (), 'skin'] and done.exported and done.why == NONE
+    assert (done.sliders[1], done.skin[1]) == ([0.5], ['a line'])
+    (tmp_path / 'mod' / 'h.nif').write_bytes(b'')
+    again = run(FACES[0], (b'VMAD', b'script'), (b'PKID', b'pack'))
+    assert asked == [] and again.why == '' and (tmp_path / 'mod' / 'h.nif').read_bytes() == b'new skin'
+    assert (again.sliders, again.skin[1]) == (done.sliders, done.skin[1])
+    assert run(FACES[0], (b'HCLF', b'hair')).why == NONE and asked
+
+
+def test_only_a_fitted_face_is_refitted_and_a_face_set_of_its_own_keeps_its_diffuse(tmp_path, monkeypatch):
+    """One not fitted is its head alone, all textures; a face with its own face set draws its _d with the head too,
+    here the one kept of the first."""
+    run, asked = _whole_runs(tmp_path, monkeypatch)
+    done = run(FACES[2])
+    assert done.exported and done.skin is None and asked == [('d', 'msn', 's')]
+    assert run(FACES[1]).skin and asked == ['refit', (), 'skin']
+
+
+def test_a_head_that_fails_is_listed_and_a_face_not_exported_counted(tmp_path, monkeypatch):
+    """finished() gives a failing head's error; the report counts exported, skipped and failed faces apart."""
+    run, _ = _whole_runs(tmp_path, monkeypatch)
+
+    def files(src, plugin, form_id, kinds):
+        """No face for a fitted order, an error for the other."""
+        raise ValueError('bad head part')
+    monkeypatch.setattr(facegen_own, 'face_files', files)
+    failed = run(None)
+    monkeypatch.setattr(facegen_own, 'face_files', lambda *a: None)
+    skipped = run(FACES[0])
+    assert (failed.error, failed.exported, skipped.error, skipped.exported) == ('ValueError: bad head part', False, '', False)
+    lines = whole_faces.summary('p.esp', [failed, skipped])
+    assert lines == ['p.esp faces: 0 (0 from the work cache), not exported (as the CK): 1, failed: 1',
+                     '  00000801 ValueError: bad head part']
 
 
 def test_another_plugin_in_the_load_order_keeps_the_face(tmp_path, monkeypatch):
@@ -389,33 +447,14 @@ def test_another_npcs_record_does_not_remake_a_face(tmp_path, monkeypatch):
     assert made == [0x801, 0x800, 0x801]
 
 
-def test_the_second_pass_writes_head_meshes_only(tmp_path, monkeypatch):
-    """heads() over every NPC asks for face textures, all but the _d of a fitted NPC the skin step draws again; over
-    the refitted forms, FaceGeom NIFs only.
-
-    See: docs/fork/fo4_facegen_plan.md#second-pass
-    """
-    asked = []
-    monkeypatch.setattr(facegen_skin, 'pool', lambda job, work, forms: [work(f) for f in forms])
-    monkeypatch.setattr(facegen_skin, 'shared', lambda: {'src': None, 'plugin': 'p.esp', 'data': tmp_path})
-    monkeypatch.setattr(facegen_skin, 'fitted_npcs', lambda path, export: [facegen_skin.Face(0x802, 'a', False, False)])
-    monkeypatch.setattr(facegen_own, 'write_face', lambda *a: asked.append(a[4]) or facegen_own.WRITTEN)
-    monkeypatch.setattr(facegen_own, 'own_npcs', lambda path: [0x801, 0x802])
-    monkeypatch.setattr(facegen, 'clear', lambda plugin, data_dir: None)
-    job = (None, tmp_path, 'p.esp', None)
-    facegen.heads(job)
-    facegen.heads(job, [0x800])
-    assert asked == [('d', 'msn', 's'), ('msn', 's'), ()]
-
-
 def test_a_mesh_only_face_keeps_its_own_entry(tmp_path, monkeypatch):
     """With and without textures, one NPC's faces are kept apart: neither pass takes the other's files."""
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
     monkeypatch.setattr(facegen_own, 'face_files', lambda src, plugin, form_id, kinds: {'f': bytes([len(kinds)])})
     src = _Src({}, {('p.esp', 0x800): Rec('p.esp', b'NPC_', [(b'ACBS', b'a')])})
     for _ in range(2):
-        assert facegen_own.cached_files(src, 'p.esp', 0x800, ('d', 'msn', 's'))[0] == {'f': bytes([3])}
-        assert facegen_own.cached_files(src, 'p.esp', 0x800, ())[0] == {'f': bytes([0])}
+        assert facegen_own.cached_files(src, 'p.esp', 0x800, ('d', 'msn', 's')).files == {'f': bytes([3])}
+        assert facegen_own.cached_files(src, 'p.esp', 0x800, ()).files == {'f': bytes([0])}
 
 
 def _overriding_mod(tmp_path) -> None:
@@ -442,9 +481,9 @@ def test_a_masters_faces_the_mod_overrides_are_read_from_the_mod(tmp_path, monke
     own = facegen_skin.fitted_npcs(tmp_path / 'mod.esp', tmp_path)
     fnv = facegen_skin.fitted_npcs(tmp_path / 'mod.esp', tmp_path, 'FalloutNV.esm')
     assert [(f.form_id, f.own) for f in own] == [(0x800, True)] and [(f.form_id, f.own) for f in fnv] == [(0x123, True)]
-    job = (tmp_path, tmp_path, 'FalloutNV.esm', None, 'mod.esp')
-    assert facegen_skin.full_ids(job, {0x123: 'e'}) == {0x01000123: 'e'}
-    assert facegen_skin.full_ids((tmp_path, tmp_path, 'mod.esp', None), {0x800: 'e'}) == {0x02000800: 'e'}
+    done = [whole_faces.Done(whole_faces.Order(owner, face.form_id, face), True, ({}, [], 0.1), (np.ones(3), [], {}))
+            for owner, face in (('FalloutNV.esm', fnv[0]), ('mod.esp', own[0]))]
+    assert sorted(whole_faces.edits(tmp_path / 'mod.esp', 'mod.esp', frozenset(), done)) == [0x01000123, 0x02000800]
     assert facegen.geometry(tmp_path, 'mod.esp')[2] == 'meshes/actors/character/facegendata/facegeom/falloutnv.esm/'
 
 
