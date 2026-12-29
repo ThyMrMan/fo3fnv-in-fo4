@@ -245,6 +245,25 @@ materials are read when a cell loads.
      FNV hid the distant view in fog at a shorter view distance; ours shows
      plain, low-detail object LOD instead. Either distance fog or better
      LOD.
+   - <a id="widened-lists"></a>**A mod that changes a master's lists (#713,
+     written 2026-12-28, not built or played).** A mod may add its own region
+     to a master's imposters (Strip Lights Region Fix: the Strip's lights
+     show from more of the Mojave) or edit the master's region. The build
+     groups the masters' cards again by the lists as the mod leaves them and
+     compares each group with the masters' own. A group the masters do not
+     have becomes an ability of the mod's own quest. A master's group whose
+     cards changed keeps its ability, and the mod overrides its effects with
+     the cards it has now, so no card answers to two groups. The masters'
+     cards are read from their built `_HideEffect` records, since a mod's own
+     export cannot tell which cards its master kept. `Cards` is a constant
+     script property, so a running save takes the change too. A mod whose own
+     card shares a master's group is added to that group the same way; before
+     #713 its effects replaced the master's and dropped the master's cards.
+     - Strip Lights Region Fix: 19 of FalloutNV.esm's 77 kept cards gain a
+       region (9 `StripLightsRegion`, 10 `StripLightsRegionClose`), none
+       loses one.
+     - Two mods changing the same master group conflict and the last one
+       wins, as in FNV without a region merger such as hNVSE's.
 4. **<a id="route-lights"></a>Modern lighting, with a Classic switch**
    (built 2026-11-09, not played).
    - **Found (census 2026-11-09).** None of FNV's 8,376 placed lights
