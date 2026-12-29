@@ -868,6 +868,29 @@ sets two, and its drop boxes hang on the second. F4SE's new game message comes
 from the main menu's New alone (`0x106FA20`), so a game a `coc` starts, every
 laptop test, had none; it now counts as new.
 
+### <a id="started-saves"></a>Start-up work and saves
+
+A mod's start-up script runs at New Vegas's start menu (`begin MenuMode 4`): it
+reads its INI into temporary values (names with `*`), and sets its event
+handlers, which the game then holds until it closes, whatever save is loaded.
+Fallout 4 runs the script only once a save is loaded, and a Papyrus event
+registration lives in that save. Three rules make up for it:
+
+- **Temporary values outlast a load,** as in JIP LN, which clears only the saved
+  ones (`internal/serialization.h`, `ProcessDataChangedFlags`). Keywords from
+  `AssignKeyword` do too. Clearing them set Freepost's storage to carry nothing
+  after a second load, since its script reads the INI once per launch.
+- **A save whose scripts never started up counts as a new launch.** The co-save
+  lists the scripts that asked `GetGameRestarted` or `GetGameLoaded` (`STRT`). When
+  one that asked since launch isn't in the loaded save's list, every script starts
+  up again with no temporary value: a script may skip its start-up when a
+  temporary value says it is done. F3NV.log says `scripts start up anew` or `scripts
+  go on`. A start-up script that multiplies a record's value multiplies it twice
+  then, as nothing puts the record back.
+- **A start-up quest runs the load handlers it sets for the save it started in**
+  (`TES4_JustLoaded`, from `OnInit`): `PostLoadGame` came before it could listen.
+  A new game runs only its `NewGame` handlers.
+
 ### <a id="message-box-buttons"></a>Message boxes with a function
 
 JIP LN's `MessageBoxExAlt <function> "^title^text|button|button"` shows a box whose

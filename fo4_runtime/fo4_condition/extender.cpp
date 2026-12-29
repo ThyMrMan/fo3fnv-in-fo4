@@ -11,6 +11,7 @@
 #include "f4se/GameTypes.h"
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
+#include "f4se/PluginAPI.h"
 
 #include <windows.h>
 
@@ -37,6 +38,8 @@ std::mutex g_extLock;
 std::unordered_set<std::string> g_restartedSeen;
 std::unordered_set<std::string> g_loadedSeen;
 std::unordered_set<std::string> g_newGameSeen;
+std::unordered_set<std::string> g_startedNow;     // scripts that did their start-up work since the game was launched
+std::unordered_set<std::string> g_startedInSave;  // and those that did it in the playthrough being played (co-save)
 bool g_isNewGame = true;  // F4SE tells of the main menu's New and of loads, not of a game a coc starts
 const char *INI_MISSING = "\x01__F3NV_MISSING__";
 
@@ -79,11 +82,19 @@ bool SafeRelative(const char *raw, fs::path &out) {
     return true;
 }
 
-// xNVSE GetGameRestarted (Commands_Game.cpp): true once per process launch for each calling script.
+// Remember that script `key` did its start-up work, under g_extLock.
+void NoteStarted(const std::string &key) {
+    g_startedNow.insert(key);
+    g_startedInSave.insert(key);
+}
+
+// xNVSE GetGameRestarted (Commands_Game.cpp): true once per process launch for each calling script, and again in a save
+// the start-up work was never done in (OnExtenderGameLoaded).
 bool GameRestarted(StaticFunctionTag *, BSFixedString script) {
     std::string key = Lower(script.c_str());
     if (key.empty()) return false;
     std::lock_guard<std::mutex> hold(g_extLock);
+    NoteStarted(key);
     return g_restartedSeen.insert(std::move(key)).second;
 }
 
@@ -92,6 +103,7 @@ bool GameLoaded(StaticFunctionTag *, BSFixedString script) {
     std::string key = Lower(script.c_str());
     if (key.empty()) return false;
     std::lock_guard<std::mutex> hold(g_extLock);
+    NoteStarted(key);
     return g_loadedSeen.insert(std::move(key)).second;
 }
 
@@ -641,11 +653,41 @@ void AnyThread(VirtualMachine *vm, std::initializer_list<const char *> natives) 
     for (const char *name : natives) vm->SetFunctionFlags(EXTENDER_SCRIPT, name, IFunction::kFunctionFlag_NoWait);
 }
 
+// Scripts register for Papyrus events in their start-up work, and those live in the save. So a save some script never did
+// it in counts as the game started anew: every script starts up again, with no temporary value left.
 void OnExtenderGameLoaded(bool isNewGame) {
+    bool anew = isNewGame;
+    {
+        std::lock_guard<std::mutex> hold(g_extLock);
+        g_isNewGame = isNewGame;
+        g_loadedSeen.clear();
+        g_newGameSeen.clear();
+        if (isNewGame) g_startedInSave.clear();
+        for (const std::string &key : g_startedNow) anew = anew || !g_startedInSave.count(key);
+        if (anew) g_startedNow.clear(), g_restartedSeen.clear();
+    }
+    if (anew) ForgetTemporaries();
+    _MESSAGE("scripts %s", anew ? "start up anew" : "go on");
+}
+
+// ---- Co-save (through auxvar.cpp's callbacks) ----
+
+void RevertStarted() {
     std::lock_guard<std::mutex> hold(g_extLock);
-    g_isNewGame = isNewGame;
-    g_loadedSeen.clear();
-    g_newGameSeen.clear();
+    g_startedInSave.clear();
+}
+
+void SaveStarted(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version) {
+    std::lock_guard<std::mutex> hold(g_extLock);
+    if (g_startedInSave.empty() || !ser->OpenRecord(chunk, version)) return;
+    for (const std::string &key : g_startedInSave) ser->WriteRecordData(key.c_str(), UInt32(key.size() + 1));
+}
+
+void LoadStarted(const F4SESerializationInterface *ser, UInt32 length) {
+    std::string names(length, '\0');
+    if (!length || ser->ReadRecordData(&names[0], length) != length) return;
+    std::lock_guard<std::mutex> hold(g_extLock);
+    for (size_t at = 0; at < names.size(); at += std::strlen(names.c_str() + at) + 1) g_startedInSave.insert(names.c_str() + at);
 }
 
 void RegisterExtender(VirtualMachine *vm) {

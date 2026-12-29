@@ -5,6 +5,8 @@ case new_party_banter_cass
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
+# The save stands at the edge of Goodsprings: its box to revise the character would hold every script.
+run stopquest {FalloutNV.esm:11649E}
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 run set gamehour to 12

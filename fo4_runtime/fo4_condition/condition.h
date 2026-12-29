@@ -434,8 +434,14 @@ std::string ArchiveRun();
 
 // ---- FOSE/xNVSE/JIP LN runtime natives (extender.cpp; docs/fork/nvse_script_language.md) ----
 
-// Clear per-script GetGameLoaded / NewGame state on a save load or new game.
+// Clear per-script GetGameLoaded / NewGame state on a save load or new game, and all start-up state in a save whose scripts
+// never started up (docs/fork/nvse_script_language.md#started-saves).
 void OnExtenderGameLoaded(bool isNewGame);
+
+// The scripts that did their start-up work in this playthrough, kept in the co-save through auxvar.cpp.
+void RevertStarted();
+void SaveStarted(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version);
+void LoadStarted(const F4SESerializationInterface *ser, UInt32 length);
 
 // Let scripts call these F3NV_Extender natives without waiting a frame (F4SE's NoWait flag). Each must be safe on any
 // thread: it reads or stores single values, or holds a lock (docs/fork/nvse_script_language.md#no-wait).
@@ -515,6 +521,9 @@ bool WriteIniSynced(const char *setting, const char *value, const char *file, co
 
 // Register F4SE co-save callbacks (JPAV, JPRM) and form-delete cleanup for persistent AuxVars and RefMaps.
 void InitAuxVarSerialization(void *serialization, UInt32 handle);
+
+// Drop the temporary ('*') AuxVars and RefMaps and the assigned keywords, which otherwise last until the game closes.
+void ForgetTemporaries();
 
 // Register F3NV_Extender's AuxVar* and RefMap* natives.
 void RegisterAuxVars(VirtualMachine *vm);

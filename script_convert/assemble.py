@@ -1256,6 +1256,7 @@ def lifecycle(conv, tree, extends: str, body: list) -> list:
     polls = ([f'  {arm_update(interval)}']
              if (sc.has_gamemode or sc.has_scripteffectupdate) else [])
     boot = ['  RegisterForRemoteEvent(Game.GetPlayer(), "OnPlayerLoadGame")', '  TES4_MenuMode4()'] if startup else []
+    boot += ['  TES4_JustLoaded()'] if _lambdas.JUST_LOADED in body else []
     start = boot + polls + ([f'  {HIT_REGISTRATION}'] if hits else []) + (death_registration() if deaths else [])
     if sleeps:
         start.append(f'  {sleep_registration(True)}')
@@ -1612,10 +1613,7 @@ def menu_blocks(conv, tree, extends: str) -> list:
         if conv.sc.msgbox_hook and _is_message_box(block) or is_fallout4() and _is_dialogue_menu(block):
             continue
         if _is_main_menu(block, extends):
-            out += ['Function TES4_MenuMode4()'] + _script.emit_body(conv, block.body, extends, 1) + ['EndFunction', '']
-            arms_load = conv.sc.remote_events.setdefault('Event Actor.OnPlayerLoadGame(Actor akSender)', [])
-            if ('', 'TES4_MenuMode4()') not in arms_load:
-                arms_load.insert(0, ('', 'TES4_MenuMode4()'))
+            out += _lambdas.startup_block(conv, lambda block=block: _script.emit_body(conv, block.body, extends, 1))
             continue
         label, menu = ('MenuMode %s' % (block.filter or '')).strip(), menu_name(block)
         body = _script.emit_body(conv, block.body, extends, 2 if menu else 1)
