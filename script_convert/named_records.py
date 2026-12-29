@@ -1,4 +1,4 @@
-"""The plugin and object id of a record a script asks for by its EditorID, found in the exports on hand.
+"""The call that finds a record a script asks for by its EditorID or FormID, looked up in the exports on hand.
 
 Fallout 4 keeps almost no EditorIDs while it runs, so the converter looks the name up. A name can be a record of a
 plugin the script's own does not need: a DLC, the other game, or another mod.
@@ -14,6 +14,7 @@ from asset_convert.sources import source_registry
 from core.mod_sources import PLUGIN_SUFFIXES
 from core.plugin_masters import masters_from_export_header
 from fo4_import.base.source import GAME_PLUGINS, export_root, record_dir
+from script_convert.constants import NAMED_CALL, papyrus_quoted
 from script_convert.record_names import active_plugins
 
 #: Export files without EditorIDs.
@@ -22,22 +23,36 @@ _UNNAMED = frozenset(('LAND', 'NAVM', 'NAVI', 'INFO'))
 _NAMED = re.compile(rb'^FormID=([0-9A-F]{8})\r?\nEditorID=([^\r\n]+)', re.M)
 #: Lowest object id a plugin can own; Fallout 4 has other records of its own below it.
 FIRST_OWN_ID = 0x800
+#: Record types the games' own builds give a new object id, wholly (weapons) or in part (spells).
+_RENUMBERED = frozenset((
+    'ALCH', 'AMMO', 'ARMO', 'CDCK', 'CHAL', 'CREA', 'CSNO', 'CSTY', 'DEBR', 'DIAL', 'ENCH', 'EXPL', 'GMST', 'GRAS',
+    'IMGS', 'IPCT', 'IPDS', 'MGEF', 'NPC_', 'PROJ', 'REGN', 'SOUN', 'SPEL', 'TREE', 'WATR', 'WEAP'))
+#: Placed references: built without a name, with their object id.
+PLACED = frozenset(('ACHR', 'ACRE', 'PGRE', 'PMIS', 'REFR'))
+#: The games' plugins, lower case.
+_GAMES = frozenset(name.lower() for names in GAME_PLUGINS.values() for name in names)
 
 
 def names_in(folder: str, plugin: str):
-    """(EditorID, owning plugin, object id) of each named record in the export of `plugin` at `folder`."""
+    """(EditorID, owning plugin, object id, record type) of each named record in the export of `plugin` at `folder`."""
     owners = (*masters_from_export_header(folder), plugin)
     for path in sorted(Path(folder).glob('*.txt')):
         for fid, name in () if path.stem in _UNNAMED else _NAMED.findall(path.read_bytes()):
             slot = int(fid[:2], 16)
             if slot < len(owners):
-                yield name.decode('utf-8', 'replace'), owners[slot], int(fid[2:], 16)
+                yield name.decode('utf-8', 'replace'), owners[slot], int(fid[2:], 16), path.stem
 
 
 @functools.cache
 def _records(folder: str, plugin: str) -> dict:
-    """{EditorID, lower: (owning plugin, object id)} of names_in."""
-    return {name.lower(): (owner, oid) for name, owner, oid in names_in(folder, plugin)}
+    """{EditorID, lower: (owning plugin, object id, record type)} of names_in."""
+    return {name.lower(): tuple(rest) for name, *rest in names_in(folder, plugin)}
+
+
+@functools.cache
+def _own_records(folder: str, plugin: str) -> dict:
+    """{object id: (EditorID, record type)} of the records `plugin` owns."""
+    return {oid: (name, sig) for name, owner, oid, sig in names_in(folder, plugin) if owner.lower() == plugin.lower()}
 
 
 @functools.cache
@@ -67,24 +82,58 @@ def own_plugin(xref) -> str:
     return _plugin_file(name, export_dir) or name
 
 
-def _own(low: str, xref) -> 'tuple | None':
-    """(plugin, object id) of the record `low` of the script's own plugin or a master."""
-    plugins, fid = active_plugins(), int(xref.edid_to_formid.get(low) or '0', 16)
-    slot = plugins[fid >> 24] if fid >> 24 < len(plugins) else ''
-    owner = _plugin_file(slot, str(getattr(xref, 'export_dir', '') or '')) if fid else ''
-    return (owner, fid & 0xFFFFFF) if owner else None
+def _keeps_id(plugin: str, sig: str) -> bool:
+    """Whether the build of `plugin` keeps the object ids of its `sig` records."""
+    return sig in PLACED or plugin.lower() in _GAMES and sig not in _RENUMBERED
 
 
-def _elsewhere(low: str, xref) -> 'tuple | None':
-    """(plugin, object id) of the record `low` in the first export on hand that has it."""
+def _call(name: str, plugin: str, oid: int, sig: str) -> str:
+    """The call finding record `name` of `plugin`: by its id if kept, else by name."""
+    if _keeps_id(plugin, sig):
+        return f'Game.GetFormFromFile(0x{oid:06X}, {papyrus_quoted(plugin)})'
+    return f'F3NV_Extender.FormNamedIn({papyrus_quoted(name)}, {papyrus_quoted(plugin)})'
+
+
+def _own(name: str, xref) -> str:
+    """named_call() of a record of the script's own plugin or a master; '' for none."""
+    plugins, fid = active_plugins(), xref.edid_to_formid.get(name.lower()) or '0'
+    oid, slot = int(fid, 16) & 0xFFFFFF, int(fid, 16) >> 24
+    owner = _plugin_file(plugins[slot], str(getattr(xref, 'export_dir', '') or '')) if slot < len(plugins) else ''
+    if not owner or oid < FIRST_OWN_ID:
+        return ''
+    sig = xref.record_type.get(fid, '')
+    if _keeps_id(owner, sig):
+        return _call(name, owner, oid, sig)
+    return f'{NAMED_CALL}{papyrus_quoted(name)}, {papyrus_quoted(own_plugin(xref))})'
+
+
+def _elsewhere(name: str, xref) -> str:
+    """named_call() of the record in the first export on hand that has it; '' for none. One an add-on puts in a
+    master's id range, which that master's export lacks, is the add-on's in Fallout 4."""
     if not getattr(xref, 'export_dir', ''):
-        return None
-    exports = _exported(str(export_root(xref.export_dir)), next(iter(active_plugins()), ''))
-    return next((got for got in (_records(*one).get(low) for one in exports) if got), None)
+        return ''
+    root = str(export_root(xref.export_dir))
+    exports = _exported(root, next(iter(active_plugins()), ''))
+    found = next(((one[1], *got) for one in exports if (got := _records(*one).get(name.lower()))), None)
+    if not found or found[2] < FIRST_OWN_ID:
+        return ''
+    holder, owner, oid, sig = found
+    home = next((one for one in exports if one[1].lower() == owner.lower()), None)
+    if holder != owner and home and oid not in _own_records(*home) and sig not in PLACED:
+        return f'F3NV_Extender.FormNamedIn({papyrus_quoted(name)}, {papyrus_quoted(holder)})'
+    return _call(name, owner, oid, sig)
 
 
-def find_named(name: str, xref) -> 'tuple | None':
-    """(plugin, object id) of the record `name`: a master's, else the first found."""
-    found = _own(name.lower(), xref) or _elsewhere(name.lower(), xref)
-    return found if found and found[1] >= FIRST_OWN_ID else None
+def named_call(name: str, xref) -> str:
+    """The Papyrus call finding record `name`; '' when no export has it.
+    See: docs/fork/nvse_script_language.md#editor-ids
+    """
+    return _own(name, xref) or _elsewhere(name, xref)
 
+
+def numbered_call(plugin: str, oid: int, xref) -> str:
+    """The Papyrus call finding the record with FO3/FNV object id `oid` in `plugin`, as an export on hand names it."""
+    export_dir = getattr(xref, 'export_dir', '')
+    folder = record_dir(export_dir, plugin) if export_dir else None
+    found = _own_records(str(folder), plugin).get(oid) if folder and folder.is_dir() else None
+    return _call(found[0] if found else '', plugin, oid, found[1] if found else 'REFR')

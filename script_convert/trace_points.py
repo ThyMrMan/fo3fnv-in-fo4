@@ -36,7 +36,7 @@ _INFO_WHEN = {'Fragment_1': 'begin', 'Fragment_0': 'end'}
 FNV_GOODBYE = 0x01
 #: A statement giving the player an item or taking one: indent, the call, the item, then the arguments after it.
 _PLAYER_ITEM = re.compile(r'^(\s*)(?:Game\.GetPlayer\(\)|PlayerREF|Player)\.(AddItem|RemoveItem)\('
-                          r'(F3NV_Extender\.FormNamed\([^)]*\)|\w+(?![\w.(]))(\s*,\s*([^,)]*))?')
+                          r'(F3NV_Extender\.FormNamed(?:In)?\([^)]*\)|\w+(?![\w.(]))(\s*,\s*([^,)]*))?')
 
 
 def items(lines: list) -> list:

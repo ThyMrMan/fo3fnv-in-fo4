@@ -356,6 +356,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     """Collision, assets, the records written from everything made, scripts, then the plugin, its ledger and the
     stale files pruned; `builder`'s counts (`helper`: the helper plugin's master index)."""
     builder.counts['creature gear written for scripts'] = builder.equipment.gear.write(builder)
+    builder.counts["records a mod's config files name"] = script_runner.make_named(builder)
     _collision(builder, data_dir)
     _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)

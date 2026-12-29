@@ -450,8 +450,11 @@ Form Function FormNamed(String asName, String asPlugin = "") Global Native
 {JohnnyGuitar EditorIDToFormID of a name only the running script knows: the record of asPlugin, of its masters, then of any loaded plugin.
 See: docs/fork/nvse_script_language.md#name-tables}
 
+Form Function FormNamedIn(String asName, String asPlugin) Global Native
+{EditorIDToFormID or GetFormFromMod of a record the converter found: asPlugin's record of that name, whatever its FormID here.}
+
 String Function EditorIDOf(Form akForm) Global Native
-{JohnnyGuitar GetEditorID: akForm's EditorID, or its base's for a reference without one; "" when no table has it.}
+{JohnnyGuitar GetEditorID: akForm's EditorID, or its base's for a reference without one; "" when neither is known.}
 
 Float Function WaterImmersion(ObjectReference akActor) Global Native
 {JIP LN GetWaterImmersionPerc: how much of akActor's height is under water, 0.0 to 1.0.}

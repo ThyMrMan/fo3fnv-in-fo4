@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from asset_convert.sources import source_registry
-from fo4_import.spike import name_tables
+from fo4_import.spike import name_tables, script_runner
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.record_names import PLUGINS_ENV
@@ -17,10 +17,14 @@ from script_convert.target import FALLOUT4, TARGET_ENV
 
 #: {plugin: (its masters, {export file: [(FormID, EditorID)]})} of the exports on hand.
 EXPORTS = {
-    'FalloutNV.esm': ((), {'MISC': [('00012345', 'Shared')]}),
-    'DeadMoney.esm': (('FalloutNV.esm',), {'ACTI': [('01014077', 'DLCOven'), ('00012399', 'Moved')]}),
+    'FalloutNV.esm': ((), {'MISC': [('00012345', 'Shared')], 'ACTI': [('00012399', 'Old')],
+                           'WEAP': [('00012400', 'Gun')]}),
+    'DeadMoney.esm': (('FalloutNV.esm',), {'ACTI': [('01014077', 'DLCOven'), ('00012399', 'Moved'), ('00012500', 'Added')],
+                                          'CREA': [('01014078', 'Ghost')]}),
     'Fallout3.esm': ((), {'MISC': [('00054321', 'Shared'), ('00000014', 'Low')], 'CELL': [('00001234', 'Tower')],
-                          'QUST': [('00004321', 'CG04')], 'FLST': [('00005555', 'AList')]}),
+                          'QUST': [('00004321', 'CG04')], 'FLST': [('00005555', 'AList')],
+                          'NPC_': [('00000A62', 'Gob')], 'ACHR': [('00006666', 'GobRef')]}),
+    'Other.esp': ((), {'MISC': [('00007777', 'Token')], 'REFR': [('00007778', 'TokenRef')]}),
 }
 DECLS = 'array_var aNames\nref r\nref rRef\nint i\nstring_var s\n'
 
@@ -39,8 +43,10 @@ def body(monkeypatch, tmp_path):
                 ''.join(f'Signature={sig}\nFormID={fid}\nEditorID={name}\n' for fid, name in rows), encoding='utf-8')
     xref = CrossRefGraph()
     xref.export_dir = str(tmp_path / 'My Mod')
-    xref.edid_to_formid.update(shared='00012345', ownstamp='01000900')
+    xref.edid_to_formid.update(shared='00012345', ownstamp='01000900', gun='00012400')
+    xref.record_type.update({'00012345': 'MISC', '01000900': 'MISC', '00012400': 'WEAP'})
     source_registry.put(str(tmp_path), 'MyMod.esp', {'plugin': 'MyMod.esp', 'group_dir': 'My Mod'})
+    source_registry.put(str(tmp_path), 'Other.esp', {'plugin': 'Other.esp', 'group_dir': 'Other.esp'})
 
     def convert(statements: str) -> list:
         """The whole script's lines."""
@@ -61,9 +67,22 @@ def test_a_name_is_found_in_the_exports(body, line, want):
     assert want in body(line)
 
 
-def test_a_mods_own_record_is_found_by_its_plugin_file(body):
-    """Its script counts the plugin by its folder, the mod name."""
-    assert 'r = Game.GetFormFromFile(0x000900, "MyMod.esp")' in body('let r := EditorIDToFormID "OwnStamp"')
+@pytest.mark.parametrize('line, want', [
+    ('let r := EditorIDToFormID "gob"', 'r = F3NV_Extender.FormNamedIn("gob", "Fallout3.esm")'),
+    ('let r := EditorIDToFormID "Ghost"', 'r = F3NV_Extender.FormNamedIn("Ghost", "DeadMoney.esm")'),
+    ('let r := EditorIDToFormID "GobRef"', 'r = Game.GetFormFromFile(0x006666, "Fallout3.esm")'),
+    ('let r := EditorIDToFormID "Gun"', 'r = F3NV_Extender.FormNamed("Gun", "MyMod.esp")'),
+    ('let r := EditorIDToFormID "OwnStamp"', 'r = F3NV_Extender.FormNamed("OwnStamp", "MyMod.esp")'),
+    ('let r := EditorIDToFormID "Added"', 'r = F3NV_Extender.FormNamedIn("Added", "DeadMoney.esm")'),
+    ('let r := EditorIDToFormID "Token"', 'r = F3NV_Extender.FormNamedIn("Token", "Other.esp")'),
+    ('let r := EditorIDToFormID "TokenRef"', 'r = Game.GetFormFromFile(0x007778, "Other.esp")'),
+    ('let r := GetFormFromMod "Fallout3.esm" "A62"', 'r = F3NV_Extender.FormNamedIn("Gob", "Fallout3.esm")'),
+    ('let r := GetFormFromMod "Fallout3.esm" "4321"', 'r = Game.GetFormFromFile(0x004321, "Fallout3.esm")'),
+    ('let r := GetFormFromMod "Fallout3.esm" "4322"', 'r = Game.GetFormFromFile(0x004322, "Fallout3.esm")'),
+])
+def test_a_record_the_build_numbers_again_is_found_by_name(body, line, want):
+    """A person, an add-on's record in a master's id range, another mod's."""
+    assert want in body(line)
 
 
 @pytest.mark.parametrize('name', ['"Nobody"', '"Low"'])
@@ -93,31 +112,49 @@ def _table(data_dir, plugin: str) -> list:
     return path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
 
 
-@pytest.mark.parametrize('call, others', [('F3NV_Extender.FormNamed(s, "DeadMoney.esm")', True), ('Return', False)])
+@pytest.mark.parametrize('call, others', [('F3NV_Extender.FormNamed(s, "DeadMoney.esm")', True), ('Return', False),
+                                          ('F3NV_Extender.FormNamedIn("Gob", "Fallout3.esm")', False)])
 def test_a_build_writes_the_name_tables(body, tmp_path, call, others):
-    """Its own records always, no edit of a master's; the games' records when a script looks one up by name."""
+    """Its own references as it numbers them, no edit of a master's; the games' when a script looks a name up."""
     scripts, data = tmp_path / 'psc', tmp_path / 'data'
     scripts.mkdir()
     (scripts / 'A.psc').write_text(call, encoding='utf-8')
-    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod', scripts=SimpleNamespace(dir=scripts))
+    ids = SimpleNamespace(held={0x01000900: 0x05000801, 0x01000901: None}.get)
+    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod', scripts=SimpleNamespace(dir=scripts), ids=ids)
     builder.export_dir.mkdir()
     (builder.export_dir / '_HEADER.txt').write_text('Master[0]=DeadMoney.esm\n', encoding='utf-8')
-    (builder.export_dir / 'MISC.txt').write_text(
-        'FormID=01000900\nEditorID=OwnStamp\nFormID=00014077\nEditorID=Edited\nFormID=00015000\nEditorID=Added\n'
+    (builder.export_dir / 'REFR.txt').write_text(
+        'FormID=01000900\nEditorID=OwnRef\nFormID=00014077\nEditorID=Edited\nFormID=01000901\nEditorID=Gone\n'
         'FormID=01000014\nEditorID=Low\n', encoding='utf-8')
+    (builder.export_dir / 'MISC.txt').write_text('FormID=01000902\nEditorID=OwnStamp\n', encoding='utf-8')
     assert name_tables.write(builder, data) == (4 if others else 1)
-    assert _table(data, 'MyMod.esp') == ['FalloutNV.esm\tDeadMoney.esm', '000900 OwnStamp', '015000 Added\tDeadMoney.esm']
-    assert _table(data, 'DeadMoney.esm') == (
-        ['FalloutNV.esm', '012399 Moved\tFalloutNV.esm', '014077 DLCOven'] if others else [])
-    assert _table(data, 'Fallout3.esm')[1:2] == (['001234 Tower'] if others else [])
+    assert _table(data, 'MyMod.esp') == ['FalloutNV.esm\tDeadMoney.esm', '000801 OwnRef']
+    assert _table(data, 'DeadMoney.esm') == (['FalloutNV.esm'] if others else [])
+    assert _table(data, 'Fallout3.esm') == (['', '006666 GobRef'] if others else [])
+
+
+@pytest.mark.parametrize('call, made', [('F3NV_Extender.FormNamed(s, "MyMod.esp")', ['horn', 'tfdchmg']), ('Return', [])])
+def test_a_build_makes_the_records_a_config_file_names(body, tmp_path, call, made):
+    """A setting's value that is one name, when a script looks names up; no number, key, comment or sentence."""
+    scripts, config = tmp_path / 'psc', tmp_path / 'My Mod' / 'misc' / 'Config' / 'Cars'
+    scripts.mkdir()
+    config.mkdir(parents=True)
+    (scripts / 'A.psc').write_text(call, encoding='utf-8')
+    (config / 'Car.ini').write_text('[Sounds]\nrSound=Horn ; loud\nrWeapon= TFDCHMG\nfMass=1500\n;rOld=Bell\nsText=a b\n',
+                                    encoding='utf-8')
+    asked = []
+    builder = SimpleNamespace(export_dir=tmp_path / 'My Mod',
+                              scripts=SimpleNamespace(dir=scripts, by_name=lambda name: asked.append(name) or 1))
+    assert script_runner.make_named(builder) == len(made)
+    assert asked == made
 
 
 def test_the_dll_reads_the_folder_the_build_writes():
-    """And registers both lookups."""
+    """And registers the look-ups."""
     source = (Path(__file__).parents[1] / 'fo4_runtime/fo4_condition/names.cpp').read_text(encoding='utf-8')
     folder = 'Data/' + name_tables.FOLDER.as_posix()
     assert f'FOLDER = "{folder}"'.replace('/', '\\\\') in source
-    assert '"FormNamed", EXTENDER_SCRIPT' in source and '"EditorIDOf", EXTENDER_SCRIPT' in source
+    assert all(f'"{name}", EXTENDER_SCRIPT' in source for name in ('FormNamed', 'FormNamedIn', 'EditorIDOf'))
 
 
 @pytest.mark.parametrize('line, want', [
