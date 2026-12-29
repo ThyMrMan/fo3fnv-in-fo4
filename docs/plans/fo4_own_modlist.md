@@ -203,7 +203,8 @@ And in the table file:
 - **Both Nellis mods.** They change one object in common; the overhaul loads first, as
   Nuclear Sunset has it.
 - **Strip Lights Region Fix** is in, directly below YUP, as its author asks.
-- **Texture packs** are [compared below](#textures), not picked yet.
+- **Texture packs:** NVTUP, Ojo Bueno, Weapon Retexture Project, then the list's single
+  packs ([compared below](#textures)).
 
 ## <a id="check"></a>The set checked as a group
 
@@ -289,7 +290,7 @@ side, from file sizes. Read from the downloads; none seen in game for this list.
 | Weapon Retexture Project | installed | 112 | 102 | 1.7x | guns |
 | The packs already in the list | NS | 902 | 540 | 2 to 8x | clothes, vaults, interiors, robots, signs |
 
-**Suggested, lowest first** (on the app's [Texture packs](../fork/fo4_gui.md#texture-packs)
+**Chosen, lowest first** (on the app's [Texture packs](../fork/fo4_gui.md#texture-packs)
 screen a lower row wins):
 
 1. **NVTUP** as the base, so nothing is left blurry.
@@ -297,8 +298,8 @@ screen a lower row wins):
 3. **Weapon Retexture Project.**
 4. The list's single packs.
 
-- **NMC** is a matter of taste: it adds bumps NVTUP lacks, but it is only 2x, has its own
-  grittier look, and would hide NVTUP in 1,347 places. If wanted, it goes between 1 and 2.
+- **NMC** stays out: it adds bumps NVTUP lacks, but it is only 2x, has its own
+  grittier look, and would hide NVTUP in 1,347 places.
 - **Luxor** and **Sandstone Desert** stay out: the first adds only pictures made for another
   game, the second repeats Ojo Bueno.
 - **Nothing more has to be downloaded.** The one gap left is sharper normal maps.
