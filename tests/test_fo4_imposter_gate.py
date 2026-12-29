@@ -12,6 +12,7 @@ from fo4_import.spike import imposter_gate as G
 from fo4_import.spike import placement as PL
 from fo4_import.spike import records as R
 from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Two FNV regions and their watch globals; three glow cards (FNV FormIDs) and their FO4 copies.
 CLOSE, MINI, CLOSE_GLOBAL, MINI_GLOBAL = 0x16ACA4, 0x172D32, 0x0A000101, 0x0A000102
@@ -36,17 +37,18 @@ def gate_builder(ref_ids: dict) -> tuple:
     pairs)])."""
     records, effects, spells = [], [], []
     return SimpleNamespace(
-        counts=Counter(), export_dir=Path('FalloutNV.esm'), ref_ids=ref_ids, scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
+        counts=Counter(), export_dir=Path('FalloutNV.esm'), ref_ids=ref_ids, held=set(), in_masters=None, built=[],
+        masters=[], ids=SimpleNamespace(held=lambda fnv: 0x01000000 | fnv), scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
             vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast, vmad)) or len(effects),
             ability=lambda edid, pairs: spells.append((edid, pairs)) or 0x0A000200 + len(spells))),
         region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get),
-        writer=SimpleNamespace(own_formid=lambda site, key: {'quest': 0x0A000300, 'catch up': 0x0A000301}[key],
+        writer=SimpleNamespace(own_index=0x0A, own_formid=lambda site, key: {'quest': 0x0A000300, 'catch up': 0x0A000301}[key],
                                add_record=lambda sig, rec: records.append(rec))), records, effects, spells
 
 
-def lists(monkeypatch, regions: dict, hourly: 'frozenset | None' = None) -> None:
-    """List `regions` {ref: its regions}, the `hourly` (None: all) lit by the hour."""
-    monkeypatch.setattr(G, 'imposters', lambda: regions)
+def lists(monkeypatch, regions: dict, hourly: 'frozenset | None' = None, before: 'dict | None' = None) -> None:
+    """List `regions`, the `hourly` ones (None: all) lit at night; masters: `before`."""
+    monkeypatch.setattr(G, 'imposters', lambda skip=0: (before or {}) if skip else regions)
     monkeypatch.setattr(G, 'glow_cards', lambda _dir: frozenset(regions) if hourly is None else hourly)
 
 
@@ -143,3 +145,62 @@ def test_alias_spells_sit_before_the_alias_end():
     """ALSP follows the forced reference and precedes ALED (xEdit's FO4 alias order)."""
     tags = [tag for tag, _ in subrecords(R.pack_qust(0x0A000001, 'Q', '', 0, [], 'Player', 0x14, spells=(5,))[24:])]
     assert tags.index(b'ALFR') < tags.index(b'ALSP') < tags.index(b'ALED')
+
+
+def master_gates(monkeypatch, builder, groups: dict) -> None:
+    """Have a built master gate `groups` {name: its cards}: effect ids 0x01000801 up, each spell's 0x01000901 up."""
+    names = [f'FNV_ImposterGate_{name}' for name in groups]
+    ids = {edid: 0x01000901 + n for n, edid in enumerate(names)}
+    ids.update({f'{edid}_{part}': 0x01000801 + 3 * n + i for n, edid in enumerate(names)
+                for i, part in enumerate(('Show', 'Hide', 'Day'))})
+    effect, ability = builder.scripts.effects.vmad_effect, builder.scripts.effects.ability
+    builder.scripts.effects = SimpleNamespace(
+        vmad_effect=lambda edid, *rest: ids.get(edid) or 0x0A000400 + effect(edid, *rest),
+        ability=lambda edid, pairs: ability(edid, pairs) and ids.get(edid, 0x0A000200))
+    hides = {ids[f'FNV_ImposterGate_{name}_Hide']: (0, pack_string_subrecord(
+        'EDID', f'FNV_ImposterGate_{name}_HideEffect') + pack_subrecord('VMAD', object_scripts(
+            [(G.SCRIPT, {}, {'Cards': ('objects', cards), 'Show': ('bool', False)})]))) for name, cards in groups.items()}
+    monkeypatch.setattr(G, 'of_type', lambda built, sig, masters: hides)
+    builder.in_masters = frozenset(fid for cards in groups.values() for fid in cards)
+
+
+def test_a_mod_widening_a_masters_list_takes_the_card_from_the_masters_group(monkeypatch):
+    """The card a mod's region lists too gets an ability of the mod's own; the master's effects are held (so the
+    build keeps their overrides) with the card left, and the mod's quest gives only its own ability."""
+    monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0, 0))
+    builder, records, _, spells = gate_builder({})
+    master_gates(monkeypatch, builder, {'16ACA4': [0x011711BB, 0x011711BC], '172D32': [0x011730BD]})
+    before = {0x1711BB: frozenset({CLOSE}), 0x1711BC: frozenset({CLOSE}), 0x1730BD: frozenset({MINI}), 0x99: frozenset({MINI})}
+    lists(monkeypatch, {**before, 0x1711BC: frozenset({CLOSE, MINI})}, before=before)
+    written = []
+    effect = builder.scripts.effects.vmad_effect
+    builder.scripts.effects.vmad_effect = lambda edid, vmad, *rest: written.append((edid, vmad)) or effect(edid, vmad, *rest)
+    G.ImposterGate(builder).write()
+    assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4', 'FNV_ImposterGate_16ACA4_172D32']
+    hides = [vmad for edid, vmad in written if edid.endswith('_Hide')]
+    assert hides == [gate_vmad(0x011711BB, False, {}), gate_vmad(0x011711BC, False, {})]
+    assert {0x01000801, 0x01000802, 0x01000803} <= builder.held and 0x01000804 not in builder.held
+    assert [data for tag, data in subrecords(records[0][24:]) if tag == b'ALSP'] == [struct.pack('<I', 0x0A000200)]
+
+
+def test_a_mod_leaving_its_masters_lists_alone_writes_no_gate(monkeypatch):
+    """No card of its own and no changed list: nothing is read or written."""
+    builder, records, effects, spells = gate_builder({})
+    listed = {0x1711BB: frozenset({CLOSE})}
+    lists(monkeypatch, listed, before=listed)
+    G.ImposterGate(builder).write()
+    assert records == effects == spells == []
+
+
+def test_a_mods_own_card_joins_its_masters_group_beside_the_masters_cards(monkeypatch):
+    """The master's effects are overridden with both cards, and no quest is needed."""
+    monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0, 0))
+    builder, records, _, spells = gate_builder({})
+    master_gates(monkeypatch, builder, {'16ACA4': [0x011711BB]})
+    before = {0x1711BB: frozenset({CLOSE})}
+    lists(monkeypatch, {**before, 0x2000801: frozenset({CLOSE})}, before=before)
+    gate = G.ImposterGate(builder)
+    gate.add(0x2000801, 0x0A000801)
+    gate.write()
+    assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4'] and records == []
+    assert builder.held == {0x01000801, 0x01000802, 0x01000803}
