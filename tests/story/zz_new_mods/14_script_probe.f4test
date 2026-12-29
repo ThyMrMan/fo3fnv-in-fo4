@@ -29,11 +29,16 @@ check logged 5 F3NVProbe 712 off = 0 want 0 | issue 712 off
 check logged 5 F3NVProbe 712 on = 1 want 1 | issue 712 on
 check logged 30 F3NVProbe 674 later = 40 12 want 40 12 | issue 674 later
 check logged 30 F3NVProbe 629 loop = 3 want 3 | issue 629 loop
+# Trudy is disabled until Sunny's lessons end.
+run {FalloutNV.esm:104C6D}.enable
+wait 3
 run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
 run player.moveto {FalloutNV.esm:104C6D} 0 -60 0
 settle 5
 look {FalloutNV.esm:104C6D}
-check press K
+wait 1
+shot probe_trudy
+check press k
 check logged 5 F3NVProbe 629 key = 37 want 37 | issue 629 key
 check logged 5 F3NVProbe 633 crosshair is Trudy = 1 want 1 | issue 633 crosshair is Trudy
 check logged 5 F3NVProbe 533 no weapon in hand = 1 want 1 | issue 533 no weapon in hand

@@ -196,14 +196,15 @@ def errors(game, rest: str) -> None:
 
 
 def logged(game, rest: str) -> None:
-    """Waits `[seconds]` (default 5) for a line of this game's Papyrus log that holds the text after them, as written.
+    """Waits `[seconds]` (default 5) for a line of this game's Papyrus log that holds the text after them, whatever
+    its case: Papyrus keeps one spelling of a text for all its uses.
     See: docs/fork/fo4_story_tests.md#logged
     """
     seconds, _, text = rest.partition(' ')
     if not seconds.replace('.', '', 1).isdigit():
         seconds, text = '5', rest
     deadline, path = time.time() + float(seconds), Path(game.trace.path)
-    while text not in (path.read_text('utf-8', 'replace') if path.is_file() else ''):
+    while text.lower() not in (path.read_text('utf-8', 'replace').lower() if path.is_file() else ''):
         if time.time() > deadline:
             raise CaseFailed('the script log has no line with: %s' % text)
         time.sleep(0.5)
