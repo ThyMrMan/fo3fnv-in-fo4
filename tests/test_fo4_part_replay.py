@@ -172,14 +172,15 @@ def test_a_script_view_holds_what_the_record_stages_read_and_not_the_body():
     assert view(base) == view(base.replace('StartTimer(5.0)', 'TES4Polyfill.TracePass(Self, "", "ran")'))
     assert view(base) != view(base.replace('Auto Const\n', 'Auto Const\nTopic Property Hello Auto Const\n'))
     assert view(base) != view(base.replace('VCG02.SetStage(5)', 'VCG03.SetStage(5)'))
+    assert view(base) != view(base.replace('StartTimer(5.0)', 'F3NV_Extender.FormNamed(sName, "A.esp")'))
 
 
 def test_only_the_listed_modules_read_converted_scripts():
-    """Each fo4_import module reading a .psc file's text is in script_view.READERS, compiles scripts, or reads the
-    pinned Cleanroom UI sources (cleanroom.py)."""
+    """Each fo4_import module reading a .psc file's text is in script_view.READERS, compiles scripts, or reads other
+    files: the pinned Cleanroom UI sources (cleanroom.py), a mod's INI files (script_runner.py)."""
     from fo4_import.spike.script_view import READERS
     compilers = {'fo4_import/base/caprica.py', 'fo4_import/base/papyrus.py', 'fo4_import/base/salvage.py', 'fo4_import/pipeline/build_inputs.py',
-                 'fo4_import/cleanroom.py'}
+                 'fo4_import/cleanroom.py', 'fo4_import/spike/script_runner.py'}
     found = set()
     for path in (ROOT / 'fo4_import').rglob('*.py'):
         text = path.read_text(encoding='utf-8')

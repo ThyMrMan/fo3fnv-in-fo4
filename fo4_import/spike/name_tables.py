@@ -36,6 +36,11 @@ def write_table(data_dir: Path, plugin: str, folder: Path, built_id) -> int:
     return len(rows)
 
 
+def lookups(text: str) -> list:
+    """Which of the calls a build looks for script `text` has; [] for most."""
+    return [i for i, pattern in enumerate((_LOOKS_UP, _ASKS)) if pattern.search(text.encode())]
+
+
 def _calls(scripts_dir, pattern) -> bool:
     """Whether a script in `scripts_dir` has a call `pattern` matches."""
     return bool(scripts_dir) and any(pattern.search(p.read_bytes()) for p in sorted(Path(scripts_dir).glob('*.psc')))
