@@ -34,6 +34,8 @@ settle 5
 check until 60 {Fallout3.esm:02A4E8}.HasLoaded3D == 1 | issue 661 control: Butch is there
 check expect {Fallout3.esm:02A4E8}.GetPlayerTeammate == 0 | issue 661 control: Butch is not a companion yet
 check talk 60 {Fallout3.esm:02A4E8} Butch | issue 661 Butch talks
+# His first words outside the vault have their own answers; the gang is asked about after them.
+check choose 40 Sounds like a deal. Good to see you on the outside, Butch! | issue 661 Butch greets an old friend
 check choose 40 Still want to start that gang, Butch? | issue 661 Butch can be asked about his gang
 check choose 60 Come along with me, and we'll make an awesome gang. | issue 661 the hire line is listed
 check hear 30 Butch 0007FBFD | issue 661 Butch agrees
