@@ -10,7 +10,7 @@ import re
 
 from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit.expr import is_bool_valued
-from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
+from script_convert.nvse_falloutnv import as_form_list, format_text, format_values, shown_text
 from script_convert.named_records import find_named
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference, type_of_expr
@@ -398,7 +398,7 @@ def message_ex_alt(ctx, call):
     """FO4 `MessageExAlt <secs> "<fmt>"`: Debug.Notification of formatted text."""
     if not is_fallout4() or len(call) < 2:
         return None
-    return f'Debug.Notification({format_text(ctx, call.args[1:], call.extends)})'
+    return f'Debug.Notification({shown_text(ctx, call.args[1:], call.extends)})'
 
 
 def ini_default_call(ctx, call):

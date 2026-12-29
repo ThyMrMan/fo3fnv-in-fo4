@@ -1176,15 +1176,10 @@ def get_in_cell(ctx, call) -> str:
 
 @command('setessential')
 def set_essential(ctx, call) -> str:
-    """SetEssential -- TES4 names a BASE id (`SetEssential <base> 1`).
+    """`SetEssential <base> 1`: on the base, which a placed reference, or a variable holding one, leads to.
 
-    The property must be typed to match what VMAD BINDS it to (the SCRO
-    FormID, which for a base EditorID is the base record).  An Actor-derived
-    type on a base would be UNBINDABLE -- a base is not an Actor -- and abort
-    the whole script's init, so the quest never finishes init and its aliases
-    never fill.  That was the FGC01Rats bug: QuillWeave (an NPC_ base) typed
-    as the Actor script.  A PLACED ref goes the other way and reaches the base
-    through the reference.
+    A base's property is an ActorBase whatever script the base has: an Actor type cannot bind to it, and the
+    failure stops the whole script's init (FGC01Rats, QuillWeave).
     """
     parts = ctx.arg_srcs()
     if not parts:
@@ -1199,6 +1194,8 @@ def set_essential(ctx, call) -> str:
     if _record_type(ctx, parts[0]) in PLACED_REF_SIGS:
         ctx.sc.property_refs[target] = 'Actor'
         return (f'({target} as Actor).GetActorBase().SetEssential({value})')
+    if parts[0].lower() in ctx.sc.var_types:
+        return f'{_owner_base(ctx, target)}.SetEssential({value})'
     # Base form (or unresolved): bind as ActorBase and call directly.  Forced
     # even over an attached-script type, since only ActorBase can bind there.
     ctx.sc.property_refs[target] = 'ActorBase'

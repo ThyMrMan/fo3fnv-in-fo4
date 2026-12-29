@@ -33,6 +33,8 @@ INPUT_CPP = (ROOT / 'fo4_runtime/fo4_condition/input.cpp').read_text(encoding='u
 TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
 QUEST_FAIL_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_fail.cpp').read_text(encoding='utf-8')
+ACTIVATION_CPP = (ROOT / 'fo4_runtime/fo4_condition/activation.cpp').read_text(encoding='utf-8')
+MESSAGE_BOX_CPP = (ROOT / 'fo4_runtime/fo4_condition/message_box.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
 EXTENDER_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Extender.psc').read_text(encoding='utf-8')
 HARDCORE_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Hardcore.psc').read_text(encoding='utf-8')
@@ -91,26 +93,24 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """The extender files, events, crosshair, input, texts, quest_* and auxvar.cpp register every F3NV_Extender native."""
+    """The DLL's sources register every F3NV_Extender native, and plugin.cpp starts each of them."""
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
                 ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp ',
-                ' cell_refs.cpp ', ' compass.cpp '):
+                ' cell_refs.cpp ', ' compass.cpp ', ' activation.cpp ', ' message_box.cpp '):
         assert src in BUILD_BAT
-    assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
-    assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
-    assert 'RegisterAuxVars(vm)' in PLUGIN_CPP and 'InitAuxVarSerialization(' in PLUGIN_CPP
-    assert 'RegisterEngineEvents(vm)' in PLUGIN_CPP and 'RegisterTexts(vm)' in PLUGIN_CPP
-    assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
-    assert 'HookStageDone()' in PLUGIN_CPP and 'RegisterQuestFail(vm)' in PLUGIN_CPP
-    assert 'RegisterQuestItems(vm)' in PLUGIN_CPP and 'HookQuestItems()' in PLUGIN_CPP
-    assert 'RegisterCellRefs(vm)' in PLUGIN_CPP and 'RegisterCompass(vm)' in PLUGIN_CPP
-    assert 'RegisterInput(vm)' in PLUGIN_CPP and 'ListenForKeys(' in PLUGIN_CPP and 'ResetLoops()' in PLUGIN_CPP
+    for call in ('RegisterExtender(vm)', 'RegisterExtenderTraits(vm)', 'RegisterExtenderIO(vm)',
+                 'OnExtenderGameLoaded(', 'RegisterAuxVars(vm)', 'InitAuxVarSerialization(',
+                 'RegisterEngineEvents(vm)', 'RegisterTexts(vm)', 'ListenForEngineEvents()', 'HookDescriptions()',
+                 'HookStageDone()', 'RegisterQuestFail(vm)', 'RegisterQuestItems(vm)', 'HookQuestItems()',
+                 'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
+                 'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()'):
+        assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
-                            + COMPASS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 154
+                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 158
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
