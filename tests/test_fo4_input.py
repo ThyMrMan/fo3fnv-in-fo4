@@ -192,22 +192,24 @@ def test_words_in_a_string_declare_no_form(tmp_path):
     assert 'Potion Property Stimpak Auto' in out and 'Y.TES4Call(None, Stimpak)' in out
 
 
-def test_a_functions_own_event_passes_its_host_as_self(tmp_path):
+@pytest.mark.parametrize('result', ['', 'Int '])
+def test_a_functions_own_event_passes_its_host_as_self(tmp_path, result):
     """JSawyer's companion stimpak handler turns itself off and on: only TES4Call has the host as a parameter."""
     (tmp_path / 'X.psc').write_text(
         'ScriptName X extends Quest\n{Converted from TES4: X}\n'
-        'Function TES4Call(ObjectReference akCallingRef, X TES4Host_X) Global\n  Listen(TES4Host_X)\nEndFunction\n\n'
+        f'{result}Function TES4Call(ObjectReference akCallingRef, X TES4Host_X) Global\n  Listen(TES4Host_X)\nEndFunction\n\n'
         'Function TES4Event_menuclick_X(Var[] akArgs)\n  X.TES4Call(None)\nEndFunction\n', encoding='utf-8')
     udf_fallout4.finish_calls(str(tmp_path), {'x': [('TES4Host_X', 'X')]}, {'X': ([('X', ('None',))], {})})
     out = (tmp_path / 'X.psc').read_text(encoding='utf-8')
     assert 'X.TES4Call(None, Self)' in out and 'Listen(TES4Host_X)' in out and 'Property TES4Host_X' not in out
 
 
-def test_a_form_an_event_function_declares_is_a_parameter_too(tmp_path):
+@pytest.mark.parametrize('result', ['', 'Int '])
+def test_a_form_an_event_function_declares_is_a_parameter_too(tmp_path, result):
     """Agua Fria's startup call passed two forms its function had only as its event functions' properties."""
     (tmp_path / 'X.psc').write_text(
         'ScriptName X extends Quest\n{Converted from TES4: X}\n\nMessage Property Shown Auto Const\n\n'
-        'Function TES4Call(ObjectReference akCallingRef) Global\n  Y.TES4Call(None)\nEndFunction\n\n'
+        f'{result}Function TES4Call(ObjectReference akCallingRef) Global\n  Y.TES4Call(None)\nEndFunction\n\n'
         'Function TES4Event_a(Var[] akArgs)\n  Shown.Show()\nEndFunction\n', encoding='utf-8')
     udf_fallout4.finish_calls(str(tmp_path), {'x': [], 'y': [('Shown', 'Message')]}, {'X': ([('Y', ('None',))], {})})
     out = (tmp_path / 'X.psc').read_text(encoding='utf-8')

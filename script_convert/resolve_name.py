@@ -45,6 +45,12 @@ from script_convert.weapon_hits import EFFECT
 #: and no decimal literal in these scripts does.
 _FORMID_RE = re.compile(r'[0-9A-Fa-f]{6,8}')
 
+
+def is_form_id(text: str) -> bool:
+    """Whether operand `text` is spelled as a FormID, not as a number."""
+    return bool(_FORMID_RE.fullmatch(text)) and (not text.isdigit() or text.startswith('0'))
+
+
 #: The engine function tables extracted from Oblivion.exe and SkyrimSE.exe (which keeps FO3's functions).
 ENGINE_TABLES = ('fo3fnv_export/oblivion_engine_tables.json',
                  'record_convert/generated/dialog_engine_tables.json')
@@ -132,7 +138,7 @@ def resolve(conv, expr: str, extends: str) -> str:
     """Resolve one bare identifier to Papyrus text."""
     expr = expr.strip()
     if not expr or expr.isdigit():
-        return expr
+        return is_form_id(expr) and _record(conv, expr) or expr
 
     if expr[0] == '"' and expr[-1] == '"' and len(expr) > 2:
         return _quoted(conv, expr[1:-1], extends)
@@ -414,8 +420,7 @@ def _record(conv, expr: str):
     if unnamed:
         return unnamed
 
-    if _FORMID_RE.fullmatch(expr) and (not expr.isdigit()
-                                       or expr.startswith('0')):
+    if is_form_id(expr):
         expr = xref.formid_to_edid.get(expr.upper().zfill(8), '') or expr
 
     fid, expr = record_formid(conv, expr)

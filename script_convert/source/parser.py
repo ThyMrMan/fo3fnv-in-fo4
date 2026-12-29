@@ -399,7 +399,7 @@ class Parser:
 
     def _parse_lambda(self, line: int) -> Expr:
         """An xNVSE lambda `begin function {...} ... end` or `{...} => expr`, in brackets or not: its block joins
-        `lambdas`, and the expression is its name.
+        `lambdas`, and the expression is its name. An arrow that ends its line takes the lines down to its bracket.
 
         See: docs/fork/fo4_plan_closing_drift.md#g18
         """
@@ -411,7 +411,8 @@ class Parser:
         if arrow:
             while self.accept_op('=', '>'):
                 pass
-            block.body = [ExprStmt(expr=self.parse_expression(), line=line)]
+            block.body = (self._parse_body(_ARROW_TERMINATORS) if self.cur.kind in (T.NEWLINE, T.COMMENT)
+                          else [ExprStmt(expr=self.parse_expression(), line=line)])
         else:
             block.body = self._parse_body(_BLOCK_TERMINATORS)
             self.accept_ident('end')
@@ -557,7 +558,7 @@ class Parser:
             self.advance()
         tok = self.cur
         low = tok.text.lower() if tok.kind is T.IDENT else ''
-        if low and low in terminators:
+        if (low or tok.text) in terminators:
             return None
         if low == 'elseif' and terminators in (_BLOCK_TERMINATORS, _TOP_TERMINATORS):
             return self._parse_if(tok.line)
@@ -862,6 +863,7 @@ _KEYWORD_PARSERS = {
 _IF_TERMINATORS = frozenset({'elseif', 'else', 'endif', 'end'})
 _WHILE_TERMINATORS = frozenset({'loop', 'endwhile', 'end'})
 _BLOCK_TERMINATORS = frozenset({'end'})
+_ARROW_TERMINATORS = frozenset({')'})
 _TOP_TERMINATORS = frozenset()
 
 

@@ -42,8 +42,8 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb & FO3 crit calls,
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
 // compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub,
-// quest_items.cpp's five calls, thing_lines.cpp's two jumps:
-// ~70 calls and eleven stubs.
+// quest_items.cpp's five calls, thing_lines.cpp's two jumps, activation.cpp's branch and stub:
+// ~70 calls and twelve stubs.
 const size_t TRAMPOLINE_SIZE = 4096;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -82,6 +82,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
         ResetThingLines();
         ResetBusy();
         ResetLoops();
+        ResetActivations();
         return;
     }
     if (msg->type == F4SEMessagingInterface::kMessage_NewGame ||
@@ -123,6 +124,8 @@ bool Register(VirtualMachine *vm) {
     RegisterExtenderIO(vm);
     RegisterEngineEvents(vm);
     RegisterInput(vm);
+    RegisterActivation(vm);
+    RegisterMessageBox(vm);
     RegisterCrosshair(vm);
     RegisterCellRefs(vm);
     RegisterCompass(vm);
@@ -171,7 +174,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookGunLines();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
-        HookThingLines(g_tasks);
+        HookThingLines(g_tasks), HookActivation(g_tasks);
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

@@ -525,7 +525,8 @@ def udf(conv, tree, extends: str) -> list:
                        for name, ptype in zip(params, types)])
     conv.sc.udf_signature = ['ObjectReference'] + types
     if conv.sc.udf_returns:
-        lines = _returning_udf(conv.sc.udf_return_type, sig, lines)
+        asked = conv.xref and (conv.sc.edid or '').lower() in conv.xref.user_functions.asked
+        lines = _returning_udf(conv.sc.udf_return_type, sig, lines, '1' if asked else '0')
     else:
         lines = ['Function TES4Call(%s)' % sig] + lines + ['EndFunction', '']
     return _udf4.function(conv, variable_properties(conv, tree), lines) if _udf4.is_global(tree, conv) else lines
@@ -535,14 +536,15 @@ def udf(conv, tree, extends: str) -> list:
 _SELF_RE = re.compile(r'\bSelf\b')
 
 
-def _returning_udf(rtype: str, sig: str, lines: list) -> list:
+def _returning_udf(rtype: str, sig: str, lines: list, unset: str = '0') -> list:
     """`TES4Call` returning the `SetFunctionValue` result, at its end and every `return`; Int when no value set
-    the type, and a bare 0 set as the result reads None when the function returns a form.
+    the type, and a bare 0 set as the result reads None when the function returns a form. `unset` is an Int's until
+    one is set: 1 for a handler that may stop an activation, which goes on without an answer.
 
     See: docs/commentary/script_convert.md#set-function-value
     """
     rtype = rtype or 'Int'
-    init = {'Int': '0', 'Float': '0.0', 'String': '""', 'Bool': 'False'}.get(rtype, 'None')
+    init = {'Int': unset, 'Float': '0.0', 'String': '""', 'Bool': 'False'}.get(rtype, 'None')
     if init == 'None':
         lines = [re.sub(rf'^(\s*{UDF_RESULT_VAR} = )0$', r'\1None', line) for line in lines]
     tail = [] if lines and lines[-1].strip().startswith('Return') \

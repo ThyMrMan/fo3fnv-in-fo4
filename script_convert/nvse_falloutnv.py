@@ -443,10 +443,22 @@ def format_values(args, after: int) -> int:
 
 def format_text(conv, args, extends: str) -> str:
     """sv_Construct's printf: the format's text, its specifiers filled from the arguments after it."""
-    if not args or not (isinstance(args[0], N.Literal) and args[0].is_string):
-        return text(conv, args[0], extends, 'String') if args else '""'
+    if not args:
+        return '""'
+    if not (isinstance(args[0], N.Literal) and args[0].is_string):
+        return text(conv, args[0], extends, 'String')
     fmt = args[0].text[1:-1]
     return joined(fmt, [text(conv, value, extends, 'String') for value in args[1:1 + len(value_specs(fmt))]])
+
+
+def shown_text(conv, args, extends: str) -> str:
+    """`format_text` for a message on screen: F3NV.dll fills a format only the running script knows.
+    See: docs/fork/nvse_script_language.md#message-text
+    """
+    if not args or isinstance(args[0], N.Literal) and args[0].is_string:
+        return format_text(conv, args, extends)
+    values = [f'({text(conv, value, extends, "String")} as String)' for value in args[1:5]]
+    return f'F3NV_Extender.FormatText({", ".join([text(conv, args[0], extends, "String"), str(len(values)), *values])})'
 
 
 # ---------------------------------------------------------------------------

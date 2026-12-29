@@ -203,13 +203,7 @@ def is_bool_valued(conv, node: N.Expr) -> bool:
 def emit(conv, node: N.Expr, extends: str) -> str:
     """Papyrus text for one TES4 expression node."""
     if isinstance(node, N.Literal):
-        # A quoted STRING may be a TES4 EditorID: the game let a form name be
-        # quoted anywhere a form was wanted (`player.additem "MGWellKey" 1`,
-        # and Nehrim's `"1TrapFireMineWorldRef".GetDisabled`).  Emitting the
-        # quotes gives Papyrus a String where a Form is declared -- a hard
-        # compile error.  The converter owns the record lookup, so ask it.
-        return conv.emit_string(node.text, extends) if node.is_string \
-            else _number(node.text)
+        return _literal(conv, node, extends)
 
     if isinstance(node, N.Ident):
         return conv.emit_name(node.name, extends)
@@ -218,15 +212,7 @@ def emit(conv, node: N.Expr, extends: str) -> str:
         return conv.emit_member(emit_bare(conv, node.owner), node.name, extends)
 
     if isinstance(node, N.Unary):
-        inner = emit(conv, node.operand, extends)
-        # OBSE `$x` is a string cast, not an operator Papyrus knows.
-        if node.op == '$':
-            return f'({inner} as String)'
-        if node.op == '+':
-            return inner
-        if isinstance(node.operand, N.BinOp) and (node.operand.op in _ARITH or node.op == '!'):
-            inner = f'({inner})'
-        return f'{node.op}{inner}'
+        return _unary(conv, node, extends)
 
     if isinstance(node, N.Call):
         # OBSE `eval <expr>` only forces evaluation order; the value is the
@@ -250,6 +236,25 @@ def emit(conv, node: N.Expr, extends: str) -> str:
         return conv.note('xNVSE lambda - not converted', 'None') if is_lambda(node) else node.text
 
     return ''
+
+
+def _literal(conv, node: N.Literal, extends: str) -> str:
+    """A number, or the form a quoted EditorID or a bare FormID names."""
+    if node.is_string:
+        return conv.emit_string(node.text, extends)
+    return conv.emit_name(node.text, extends) if node.text.isdigit() else _number(node.text)
+
+
+def _unary(conv, node: N.Unary, extends: str) -> str:
+    """A sign, `!`, or OBSE's string cast `$x`."""
+    inner = emit(conv, node.operand, extends)
+    if node.op == '$':
+        return f'({inner} as String)'
+    if node.op == '+':
+        return inner
+    if isinstance(node.operand, N.BinOp) and (node.operand.op in _ARITH or node.op == '!'):
+        inner = f'({inner})'
+    return f'{node.op}{inner}'
 
 
 def _number(text: str) -> str:

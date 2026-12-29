@@ -2843,6 +2843,21 @@ Function InputEvent(Form akHost, String asScript, String asFunc, Int aiCode) Glo
 EndFunction
 
 ; fallout4: new
+Function ActivationEvent(Form akHost, String asScript, String asFunc, Form akRef, Form akBy, Int aiGoing, Int aiHeld) Global
+  {F3NV.dll calls this for each handler of F3NV_Extender.ListenForActivation: runs akHost's asScript.asFunc(akRef, akBy, aiGoing) and says whether that stopped activation aiHeld.}
+  ScriptObject inst = akHost.CastAs(asScript)
+  Bool stops = False
+  If inst
+    Var[] args = new Var[3]
+    args[0] = akRef as ObjectReference
+    args[1] = akBy as ObjectReference
+    args[2] = aiGoing
+    stops = inst.CallFunction(asFunc, args) as Bool
+  EndIf
+  F3NV_Extender.ActivationAnswered(aiHeld, stops)
+EndFunction
+
+; fallout4: new
 Function StatEvent(Form akHost, String asScript, String asFunc, Form akWho, Int aiCode, Float afOld, Float afNew) Global
   {F3NV.dll calls this for each listener of F3NV_Extender.ListenForStat: runs akHost's asScript.asFunc on its own thread, akWho first unless it is None, the player.}
   ScriptObject inst = akHost.CastAs(asScript)

@@ -21,7 +21,7 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
 from script_convert.anim_action_falloutnv import anim_action, play_idle
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.extender_fallout4 import EXTENDER_HANDLERS, list_arg
-from script_convert.lambdas_fallout4 import (STAT_EVENTS, ar_foreach, call_after, call_when, main_loop,
+from script_convert.lambdas_fallout4 import (STAT_EVENTS, ar_foreach, call_after, call_when, main_loop, message_box,
                                              remove_event_handler,
                                              set_event_handler, set_on_crippled_limb, set_on_dying, set_on_fast_travel,
                                              set_on_hit, set_on_key, set_on_menu_click, set_on_menu_event,
@@ -670,6 +670,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     **dict.fromkeys(('setonkeydowneventhandler', 'setonkeyupeventhandler',
                                      'setoncontroldowneventhandler', 'setoncontrolupeventhandler'), set_on_key),
                     **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), main_loop),
+                    'messageboxexalt': message_box,
                     **EXTENDER_HANDLERS,
                     'setforcesneak': force_sneak,
                     'playbink': play_bink,
