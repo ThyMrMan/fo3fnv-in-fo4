@@ -9354,10 +9354,11 @@ duration.
   stem by distance as the regions have it. A mod that gives its master's marker
   a parent does the same to it, on a copy of its FormID, and shrinks the
   master's music region to a radius of 1. A master's marker that a mod only
-  names in a script stays a region, as does an interior's. Two mods of 120
-  exports have any: Dry Wells Reloaded swaps the town's music for a battle's
-  (2 markers), Functional Post Game Ending turns off one of New Vegas's
-  (`00167796`).
+  names in a script stays a region, as does an interior's. Of 120
+  exports five have any, 16 markers: The Frontier's battle music (11), Dry Wells
+  Reloaded swapping the town's music for a battle's (2), and one each that
+  Functional Post Game Ending (`00167796`), New Vegas Bounties II (`001676FD`)
+  and Into the Deep turn off or on with a parent.
 - **Files and sources.** Music files convert to `Data\Music\FNV` with the
   sound jobs. Media sets, controllers, markers, worldspace music and the
   default objects are read from the source plugin (the export does not
