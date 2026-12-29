@@ -34,6 +34,7 @@ from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.creature_furniture import convert, stand_in
+from fo4_import.spike.destruction import fo4_names
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.say_topics import conditions_of, parsed
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
@@ -57,6 +58,8 @@ FOREVER = (255, 255)
 LOOSE = 0x01
 #: FNV human clips' folder (lowercase), and where their conversions go under Meshes.
 FNV_HUMAN = 'characters\\_male\\'
+#: FNV dog idle a script plays (lower case) -> Fallout4.esm's, as our dogs are on Dogmeat's skeleton and graph.
+DOG_IDLES = {'loosedogbarksinglehighpriority': 'Dogmeat_Bark_Alert', 'loosedoggrowl': 'Dogmeat_Growl_Warning'}
 FO4_CLIPS = 'Actors\\Character\\Animations'
 #: The FNV response keys naming a line's idles: the speaker's and the listener's.
 LINE_IDLE_KEYS = ('SpeakerIdle', 'ListenerIdle')
@@ -123,9 +126,13 @@ class Idles:
         return SEATED if self.clips.seated(model) else ''
 
     def named(self, edid: str) -> 'int | None':
-        """`idle` of the FNV idle named `edid`; None if unknown."""
-        fnv = self.names.get(edid.lower())
-        return None if fnv is None else self.idle(fnv)
+        """The idle a script names `edid`: Fallout4.esm's own (DOG_IDLES), else `idle`; None if unknown.
+        See: docs/fork/fo4_idles.md#dog-idles
+        """
+        fnv, dog = self.names.get(edid.lower()), DOG_IDLES.get(edid.lower())
+        if fnv is None:
+            return None
+        return fo4_names(self.builder.fo4, b'IDLE')[dog] if dog else self.idle(fnv)
 
     def line(self, rec: dict) -> tuple:
         """(speaker, listener) FO4 idle (0: none) per response of FNV line `rec`."""
