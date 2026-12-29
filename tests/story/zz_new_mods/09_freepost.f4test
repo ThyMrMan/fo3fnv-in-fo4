@@ -31,6 +31,8 @@ check expect player.GetItemCount 0000000F == 100 | issue 711 the stamp cost 30 c
 # 2. Its storage is a container that takes the player's things.
 check answer 10 Send/Receive Items | issue 711 the storage is offered
 check menu 15 ContainerMenu | issue 711 the storage opens
+# A key sent as the window opens can be lost.
+wait 2
 check press Tab
 check closed 20 ContainerMenu
 # 3. An upgrade costs 300 caps and adds 100 pounds.
