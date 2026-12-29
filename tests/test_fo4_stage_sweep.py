@@ -185,12 +185,12 @@ def game_with_log(tmp_path):
     return SimpleNamespace(trace=C.Trace(log), bridge=None), log
 
 
-def test_logged_finds_a_printed_line_as_written(tmp_path):
-    """The text is searched as it stands; a line that is not there fails the step."""
+def test_logged_finds_a_printed_line(tmp_path):
+    """The text is searched whatever its case; a line that is not there fails the step."""
     log = tmp_path / 'Papyrus.0.log'
     log.write_text('[12/29/2026 - 10:00:00AM] F3NVProbe 571 half of 5 = 2.50 want 2.50\n', encoding='utf-8')
     game = SimpleNamespace(trace=SimpleNamespace(path=log))
-    S.logged(game, '1 F3NVProbe 571 half of 5 = 2.50')
+    S.logged(game, '1 F3NVProbe 571 Half of 5 = 2.50')
     with pytest.raises(S.CaseFailed):
         S.logged(game, '0 F3NVProbe 571 half of 5 = 2.5 ')
 
