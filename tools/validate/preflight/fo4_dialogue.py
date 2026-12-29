@@ -111,8 +111,14 @@ class Fo4Dialogue:
         return done, topics
 
     def conditions(self, rec) -> list:
-        """The decoded CTDAs of one built INFO."""
-        return [decode_condition(data) for data in every(rec, 'CTDA')]
+        """The decoded CTDAs of one built INFO, each with its string parameters (a script variable's name)."""
+        out = []
+        for sub in rec.subrecords:
+            if sub.type == 'CTDA':
+                out.append(decode_condition(sub.data))
+            elif sub.type in ('CIS1', 'CIS2'):
+                out[-1] += (sub.data,)
+        return out
 
     def line_speakable(self, rec) -> bool:
         """Whether a placed actor passes the line's GetIsID tests."""

@@ -15,7 +15,7 @@ from tools.validate.preflight import (asset_load, build_diff, dialogue_loss, dia
                                       script_health, world_links)
 from tools.validate.preflight.plugin_index import PluginIndex, vmad_scripts
 from tools.validate.preflight.quest_converted import ConvertedDialogue, Script, load_scripts, parse_script
-from tools.validate.preflight.quest_source import (Setter, SourceGame, SourceInfo, addressed_elsewhere,
+from tools.validate.preflight.quest_source import (Setter, SourceGame, SourceInfo, addressed_elsewhere, decode_condition,
                                                    find_setters, never_passes, required_speakers, speakable)
 from tools.validate.vmad_property_typecheck import binding_problem, reference_problem
 
@@ -260,7 +260,7 @@ def test_a_binding_fits_when_any_record_under_the_id_does():
 
 def ctda(func, param, flags=0):
     """A decoded `func(param) == 1` condition, OR'd with the next when flags has 0x01."""
-    return (flags, 1.0, func, param, 0)
+    return flags, 1.0, func, param, 0, (0, 0)
 
 
 def test_only_an_all_getisid_or_chain_binds_the_speaker():
@@ -273,10 +273,14 @@ def test_only_an_all_getisid_or_chain_binds_the_speaker():
 def test_a_line_requiring_and_ruling_out_its_speaker_is_never_said():
     """Red Lucy's "Two." answer: GetIsID Lucy == 1 AND GetIsID Lucy != 1; ruling out another speaker leaves it."""
     lucy, other = 5, 6
-    assert not speakable([ctda(72, lucy), (0x20, 1.0, 72, lucy, 0)], {lucy})
-    assert not speakable([ctda(72, lucy), (0x00, 0.0, 72, lucy, 0)], {lucy})
-    assert speakable([ctda(72, lucy), (0x20, 1.0, 72, other, 0)], {lucy})
-    assert never_passes([ctda(71, 9), (0x00, 0.0, 71, 9, 0)]) and not never_passes([ctda(71, 9, 1), (0, 0.0, 71, 9, 0)])
+    assert not speakable([ctda(72, lucy), (0x20, 1.0, 72, lucy, 0, (0, 0))], {lucy})
+    assert not speakable([ctda(72, lucy), (0x00, 0.0, 72, lucy, 0, (0, 0))], {lucy})
+    assert speakable([ctda(72, lucy), (0x20, 1.0, 72, other, 0, (0, 0))], {lucy})
+    done, undone = (decode_condition(struct.pack('<B3xfHxxIIII', 0, value, 59, 9, stage, 0, 0))
+                    for value, stage in ((1.0, 10), (0.0, 20)))
+    assert not never_passes([done, undone]) and never_passes([done, (*undone[:5], done[5])])
+    assert never_passes([ctda(71, 9), (0x00, 0.0, 71, 9, 0, (0, 0))])
+    assert not never_passes([ctda(71, 9, 1), (0, 0.0, 71, 9, 0, (0, 0))])
 
 
 def test_a_placed_activator_can_speak():
@@ -330,11 +334,14 @@ def test_a_conversation_topic_plays_only_from_hello_a_script_or_a_link_and_never
 
 
 def test_a_line_its_quest_keeps_from_its_only_speaker_is_never_said():
-    """Cerberus's Underworld chats: the line needs Cerberus, its quest's conditions rule Cerberus out."""
+    """Cerberus's Underworld chats: the line needs Cerberus, its quest's conditions rule Cerberus out; an OR flag on
+    the quest's last condition joins nothing of the line's."""
     game = SourceGame.__new__(SourceGame)
     game.present, game.quest_conditions = {7, 8}, {0xA: (bytes.fromhex(
         '00000000' '00000000' '48000000' '07000000' '00000000' '00000000' '00000000'),)}
     assert not game.says(SourceInfo(1, 0x10, 0xA, [ctda(72, 7)], [], []))
+    game.quest_conditions[0xC] = (bytes.fromhex('01000000' '0000803F' '47000000' '09000000' + '00000000' * 3),)
+    assert not game.says(SourceInfo(4, 0x10, 0xC, [(0, 0.0, 71, 9, 0, (0, 0))], [], []))
     assert game.says(SourceInfo(2, 0x10, 0xA, [ctda(72, 8)], [], [])) and game.says(
         SourceInfo(3, 0x10, 0xB, [ctda(72, 7)], [], []))
 

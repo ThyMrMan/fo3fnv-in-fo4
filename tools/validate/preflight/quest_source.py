@@ -225,19 +225,21 @@ def find_fighting(text: str) -> list:
 
 
 def decode_condition(data: bytes) -> tuple:
-    """(type, comparison value, function, parameter 1, run-on) of a CTDA; a short one reads zeros past its end.
+    """(type, comparison value, function, parameter 1, run-on, (parameter 2, reference)) of a CTDA; a short one
+    reads zeros past its end.
 
     See: docs/commentary/record_convert_conditions.md#fallout-short-ctda
     """
-    data = data + bytes(max(0, 24 - len(data)))
+    data = data + bytes(max(0, 28 - len(data)))
     ctype, comp = data[0], struct.unpack_from('<f', data, 4)[0]
     func, param = struct.unpack_from('<HxxI', data, 8)
-    return ctype, comp, func, param, struct.unpack_from('<I', data, 20)[0]
+    second, run_on, reference = struct.unpack_from('<3I', data, 16)
+    return ctype, comp, func, param, run_on, (second, reference)
 
 
 def _requires_id(condition: tuple, side: int = SUBJECT) -> bool:
     """Whether a condition is `GetIsID X == 1` (or `!= 0`) run on `side`."""
-    ctype, comp, func, _param, run_on = condition
+    ctype, comp, func, _param, run_on = condition[:5]
     return func == GET_IS_ID and run_on == side and ((ctype >> 5 == 0 and comp == 1.0)
                                                       or (ctype >> 5 == 1 and comp == 0.0))
 
@@ -257,6 +259,11 @@ def condition_groups(info: SourceInfo) -> list:
     """[[(condition, its CTDA bytes)]] of `info`, an OR chain in one list."""
     rows = [(cond[0], cond, raw) for cond, raw in zip_longest(info.conditions, info.raw, fillvalue=b'')]
     return [[row[1:] for row in group] for group in or_groups(rows)]
+
+
+def closed(conditions: list) -> list:
+    """`conditions` with the last one's OR flag cleared, so another list can follow."""
+    return [*conditions[:-1], *((c[0] & ~0x01, *c[1:]) for c in conditions[-1:])]
 
 
 def lone_conditions(info: SourceInfo) -> list:
@@ -287,7 +294,7 @@ def _truth(condition: tuple) -> 'bool | None':
 
 
 def never_passes(conditions: list) -> bool:
-    """Whether two lone tests require one function, parameter and subject both true and false (Red Lucy's "Two."
+    """Whether two lone tests require one function, parameters and subject both true and false (Red Lucy's "Two."
     answer: GetIsID Lucy == 1 AND != 1; VDialogueTEST's quest: GetInFaction == 1 AND == 0).
     See: docs/commentary/tools_preflight.md#dialogue-loss
     """
@@ -598,7 +605,7 @@ class SourceGame:
         See: docs/commentary/tools_preflight.md#dialogue-loss
         """
         quest = [decode_condition(d) for d in self.quest_conditions.get(info.quest, ())]
-        return speakable(quest + info.conditions, self.present)
+        return speakable(closed(quest) + info.conditions, self.present)
 
     def radio_lines(self) -> set:
         """FormIDs of the Radio lines a station plays: its quest's RadioHello lines, then the lines of each topic a

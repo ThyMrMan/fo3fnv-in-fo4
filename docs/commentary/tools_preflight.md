@@ -323,7 +323,10 @@ what the conversion lost.
 A line counts when the source can say it: its topic is reachable and a placed
 actor can speak it (see [source setters](#source-setters)). A line never
 passes when two lone tests require one function, parameter and subject both
-true and false, in its own conditions or its quest's (`never_passes`). FNV
+true and false, in its own conditions or its quest's (`never_passes`). The
+second parameter, the reference and a built test's variable name count too:
+without them "stage 10 done, stage 20 not" on one quest read as never true, on
+both sides, which hid lost lines and called built ones unsayable. FNV
 authors such dead lines: Red Lucy's answers "Two." and "Three." (`00159565`,
 `001595B7`) require her and rule her out, so FNV never says them or the 18
 lines after them, and the converter's `_can_say` leaves them out too; Big Sal's
