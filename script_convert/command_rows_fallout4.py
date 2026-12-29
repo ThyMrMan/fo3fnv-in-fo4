@@ -84,6 +84,9 @@ _NATIVES = {
     'exitgame': Cmd('Game.QuitToMainMenu()', max_args=0),
     'getxpfornextlevel': Cmd('Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)', flags='zero_arg'),
     'showallmapmarkers': Cmd('Game.ShowAllMapMarkers()', max_args=0),
+    **dict.fromkeys(('forceflee', 'flee'), Cmd(
+        'F3NV_Combat.ForceFlee({ref}, {p0}, {a1})', ACTOR, types={0: 'Cell'},
+        defaults={0: 'None', 1: 'None'}, flags='actor_only zero_arg', max_args=2)),
     'setvatstarget': Cmd('F3NV_Combat.SetVATSTarget({ref}, {b0})', OBJREF, defaults={0: '1'}),
     'setactorfullname': Cmd('{ref}.GetBaseObject().SetName({p0}.GetName())', OBJREF, types={0: 'Message'}),
     #: FO3/FNV's enable never waits; FO4's latent Enable never returns for a loaded reference without 3D.

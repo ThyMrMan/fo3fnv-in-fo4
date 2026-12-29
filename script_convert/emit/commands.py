@@ -161,8 +161,9 @@ class _Args(dict):
         return self._c.arg_src(n, default).strip().strip('"')
 
     def _property(self, n: int, default: str) -> str:
-        """Argument n as a property name."""
-        return property_of(self._c, self._c.arg_src(n, default))
+        """Argument n as a property name; a missing one whose default is None stays None."""
+        name = self._c.arg_src(n, default)
+        return name if name == 'None' else property_of(self._c, name)
 
     def _expr(self, n: int, default: str) -> str:
         """Argument n converted to Papyrus, as its parameter's type."""

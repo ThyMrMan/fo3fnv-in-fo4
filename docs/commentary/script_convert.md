@@ -1973,33 +1973,6 @@ not change how it fights. `TES4Polyfill.SetConfidenceTier` stands the actor down
 against the same target. This is a disassembly finding; it has not been
 confirmed in game.
 
-## ForceFlee is a package
-<a id="forceflee-is-a-package"></a>
-
-**Code:** `commands.force_flee`, `tes5_import/packages/force_flee.py`,
-`say_topics.build_force_flee_slots`.
-
-Skyrim keeps `ForceFlee` (opcode 0x10F5) only as a console command. Papyrus
-cannot call it, and the old conversion (`SetActorValue("Confidence", 0)`) both
-dropped the destination and left the actor Cowardly forever: per the CK wiki a
-Cowardly actor never fights again. Skyrim's own mechanism is the Flee procedure,
-a package:
-
-- `ForceFlee <cell> <ref>` / `ForceFlee <cell>` becomes a `FleeTo` (000C7039)
-  package to that reference (PLDT type 0), else into that cell (type 1).
-- `ForceFlee` with no destination becomes a `FleeFrom` (000197F1) package, which
-  flees the actor's threats until it is `fFleeDistanceExterior` (5000) away, the
-  value vanilla WEJS11SigarFlee writes.
-
-The packages sit in an alias pool on the `TES4ForceFlees` quest, one pool per
-destination, built exactly like the StartConversation force-greet pool. The
-call becomes `TES4Polyfill.FillPoolSlot(TES4ForceFlees, first, count, actor)`,
-and the package's OnEnd fragment (`TES4_ForceGreetDone`) empties the alias when
-the flee completes, so nothing about the actor stays changed. Oblivion uses it
-once (the Paradise cultist, `forceflee ParadiseGrotto01, MQ15ResurrectPad3`);
-FalloutNV a handful of times. Unconfirmed in game, including whether a Flee
-package runs while its actor is in combat.
-
 ## GameMode steps are rates (2026-09-26, confirmed in game)
 <a id="gamemode-steps-are-rates"></a>
 
@@ -5429,9 +5402,8 @@ release call lives in the same unloaded script's update loop and can never run.
 Where Skyrim has no matching call, the engine's own mechanism is preferred over
 a Papyrus approximation.
 
-- **`ForceFlee` / `Flee`** (UESP index 407): Skyrim's flee is a package
-  procedure, handed out through an alias pool
-  ([ForceFlee is a package](#forceflee-is-a-package)).
+- **`ForceFlee` / `Flee`** (UESP index 407): the engine's own flee, called
+  through F3NV.dll ([force flee](../fork/fo4_combat_feel.md#force-flee)).
 - **`SetForceRun`** → the `SpeedMult` actor value; Skyrim has no force-run flag
   and the AV is what the engine reads for movement speed. Its getter reads the
   live sneak state for the same reason. `setforcerun` is deliberately absent

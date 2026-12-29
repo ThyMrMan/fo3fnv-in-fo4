@@ -21,7 +21,7 @@ import re
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
@@ -51,7 +51,6 @@ from script_convert.constants import FALLOUT4_GREETING_TALK, TALKING_ACTIVATOR, 
 from record_convert.actors.confidence import (
     FACTION_EDID as CONFIDENCE_FACTION, FLEE_SPELL_EDID as CONFIDENCE_FLEE_SPELL,
     MARGIN_FACTION_EDID as FLEE_MARGIN_FACTION, SCALE_EDID as FLEE_HEALTH_SCALE)
-from record_convert.dialogue.say_topics import flee_key
 
 #: TES4 command name (lowercase) -> handler `(ctx, call) -> str | None`.
 REGISTRY: dict = dict(FALLOUT_HANDLERS)
@@ -420,20 +419,6 @@ def _actor_arg(ctx, call) -> str:
     if ref != 'Self' or call.extends == 'Actor':
         return ref
     return self_as_actor()
-
-
-@command('forceflee', 'flee')
-def force_flee(ctx, call) -> str:
-    """ForceFlee [cell] [ref]: hand the actor its destination's Flee package.
-
-    See: docs/commentary/script_convert.md#forceflee-is-a-package
-    """
-    slot = ctx.force_flee_slots.get(flee_key(ctx.arg_srcs()))
-    if not slot:
-        return ctx.note(f'NE: {call.raw_name} - no ForceFlee pool for this destination')
-    ctx.sc.property_refs[FORCE_FLEE_QUEST] = 'Quest'
-    return (f'TES4Polyfill.FillPoolSlot({FORCE_FLEE_QUEST}, {slot[0]}, '
-            f'{slot[1]}, {_actor_arg(ctx, call)})')
 
 
 #: SayLine's assumed length for an unmeasured line, and the beat between them.

@@ -125,7 +125,7 @@ uintptr_t LoadStub(const UInt8 *load, size_t size, uintptr_t hook);
 // g_branchTrampoline (set up); false when not all of them.
 bool HookFlee();
 
-// Register F3NV_Combat's native SetFleeRules.
+// Register F3NV_Combat's natives SetFleeRules and ForceFlee.
 void RegisterFlee(VirtualMachine *vm);
 
 // ---- FO3/FNV's V.A.T.S. cap and cloak term (vats.cpp; docs/reference/fallout_vats.md#vats-ours) ----

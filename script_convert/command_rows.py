@@ -351,7 +351,8 @@ COMMAND_ROWS = {
     'essentialdeathreload': Cmd(note='{f}'),
     'flamesoff': Cmd(note='{f} has no Skyrim equivalent'),
     'flameson': Cmd(note='{f} has no Skyrim equivalent'),
-    #: ForceFlee → StartCombat avoidance (approximate)
+    'forceflee': Cmd(note='{f} {a}'),
+    'flee': Cmd(note='{f} {a}'),
     'getaltcontrol': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     #: GetBookRead -> no direct equivalent, return 0
     'getbookread': Cmd(note='{f}'),

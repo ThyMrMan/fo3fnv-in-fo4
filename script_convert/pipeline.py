@@ -80,7 +80,6 @@ from record_convert.dialogue.conversations import (build_conversation_plan,
                                                 build_script_chain_map,
                                                 generate_driver_psc)
 from record_convert.dialogue.say_topics import build_force_greet_slots
-from record_convert.dialogue.say_topics import build_force_flee_slots
 from record_convert.dialogue.unlocks import build_unlock_plan
 from record_convert.packages.patrol_falloutnv import (has_patrol_script, is_patrol_point,
                                                    load_patrol_points, patrol_scan_source)
@@ -178,7 +177,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
                         quest_delays=None, quest_objectives=None,
                         conversation_chains=None, force_greet_slots=None,
                         info_begin_scripts=False, say_to_done=None,
-                        objective_globals=None, force_flee_slots=None, menu_only=None,
+                        objective_globals=None, menu_only=None,
                         quest_var_globals=None, atomic_adds=None, anim_shared=None):
     """Seed one worker with the parent state that spawning does not carry.
 
@@ -229,7 +228,6 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
                                               'imposters': frozenset()})
     ScriptConverter.conversation_chains = conversation_chains or {}
     ScriptConverter.force_greet_slots = force_greet_slots or {}
-    ScriptConverter.force_flee_slots = force_flee_slots or {}
     # script EditorID -> button-MessageBox MESG plan; the importer writes the
     # records this makes the converter reference (message_menus.py).
     ScriptConverter.message_menus = message_menus or {}
@@ -339,7 +337,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
                 build_force_greet_slots(by_type),
                 export_is_fallout(export_dir),
                 say_to_done_hooks(by_type, said_to_topics(by_type)),
-                objectives, build_force_flee_slots(by_type), menu_only_infos(by_type), quest_vars,
+                objectives, menu_only_infos(by_type), quest_vars,
                 *_fallout4_plans(export_dir, by_type, chain, xref))
     stats['written'] = _drain_written()
     return {'initargs': initargs, 'scpt_work': scpt_work,

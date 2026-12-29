@@ -2951,25 +2951,15 @@ class TestSayTimerConversion:
             ScriptConverter.force_greet_slots = saved
         assert 'TES4Polyfill.ForceGreet(TES4ForceGreets, 1, 1, GaiusRef)' in result
 
-    def test_forceflee_joins_its_destinations_flee_pool(self, converter):
-        """`ForceFlee <cell>, <ref>` fills a slot of that destination's pool; a variable named Flee does not count.
+    def test_forceflee_passes_its_destination_on_fallout4(self, converter, monkeypatch):
+        """`ForceFlee [cell] [ref]`, with and without a destination.
 
-        See: docs/commentary/script_convert.md#forceflee-is-a-package
+        See: docs/fork/fo4_combat_feel.md#force-flee
         """
-        from record_convert.dialogue.say_topics import build_force_flee_slots
-        by_type = {'INFO': [{'ResultScript': 'forceflee ParadiseGrotto01, MQ15ResurrectPad3'}],
-                   'SCPT': [{'SCTX': 'begin GameMode\nKimballRef.ForceFlee\n'
-                                     'set Flee to 1\nif Flee == 1\nendif\nend'}]}
-        slots = build_force_flee_slots(by_type)
-        assert slots == {'paradisegrotto01|mq15resurrectpad3': (0, 1), '|': (1, 1)}
-        saved = ScriptConverter.force_flee_slots
-        ScriptConverter.force_flee_slots = slots
-        try:
-            result = conv_lines(converter,
-                'forceflee ParadiseGrotto01, MQ15ResurrectPad3', 'Actor')
-        finally:
-            ScriptConverter.force_flee_slots = saved
-        assert result == 'TES4Polyfill.FillPoolSlot(TES4ForceFlees, 0, 1, Self)'
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        assert conv_lines(converter, 'forceflee ParadiseGrotto01, MQ15ResurrectPad3', 'Actor') == (
+            'F3NV_Combat.ForceFlee(Self, ParadiseGrotto01, MQ15ResurrectPad3)')
+        assert conv_lines(converter, 'ForceFlee', 'Actor') == 'F3NV_Combat.ForceFlee(Self, None, None)'
 
     def test_sayline_uses_the_topics_measured_maximum_as_fallback(self, converter):
         from script_convert.converter import ScriptConverter

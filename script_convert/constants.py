@@ -700,9 +700,6 @@ FORCE_GREET_QUEST = 'TES4ForceGreets'
 #: The importer's FLST of every actor's talking-as list, which SetTalkingActivatorActor's FormList property names.
 TALKING_LISTS_PROPERTY = 'TES4TalkingAsLists'
 
-#: The importer's flee alias quest, which ForceFlee's Quest property names.
-FORCE_FLEE_QUEST = 'TES4ForceFlees'
-
 #: The importer's combat-approach alias quest, which StartCombat and StopCombat's Quest property names.
 COMBAT_APPROACH_QUEST = 'TES4CombatApproaches'
 
