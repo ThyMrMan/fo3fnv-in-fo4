@@ -1,7 +1,7 @@
 # Plan: a New Vegas modlist of our own (2026-12-28)
 
-Status: **a first draft of the list, for the user to cut down.** Read only:
-nothing was built or played for it.
+Status: **the list is chosen and checked as a group ([below](#check)); building it
+comes next.** Read and tried in scratch only: nothing was built or played for it.
 
 **Goal.** A larger Viva New Vegas for the converted game: mods that carry over to
 Fallout 4, and more of them than New Vegas's engine could hold. It may be
@@ -10,12 +10,13 @@ their own downloads ([why](fo4_modlists.md)).
 
 It draws on the two lists installed here: Viva New Vegas Extended (VNV) and
 Nuclear Sunset (NS), 1,772 switched-on entries. Every entry, with its verdict,
-reason and Nexus number, is in [fo4_own_modlist.tsv](fo4_own_modlist.tsv).
+reason and Nexus number, is in [fo4_own_modlist.tsv](fo4_own_modlist.tsv). The plugins in load order are in
+[fo4_own_modlist_order.txt](fo4_own_modlist_order.txt).
 
 | | In | Maybe | Out |
 |---|---:|---:|---:|
-| VNV | 16 | 5 | 120 |
-| NS | 151 | 489 | 991 |
+| VNV | 15 | 5 | 121 |
+| NS | 152 | 486 | 993 |
 
 An entry is a folder in the list. Many mods have several (a file, its settings,
 its fix), so the tables below count mods.
@@ -36,12 +37,13 @@ have to come from their original downloads. All of those are kept.
 
 **State** in the tables: *built* means it was converted here
 and a finished build is installed; *trial passed* means its records and scripts were made and compiled in
-memory only; *exported only* means its data was read out and no more; *not tried*
+memory only; *scripts tried* means its data was read out and its scripts,
+if it has any, were converted; *exported only* means its data was read out and no more; *not tried*
 means none of these.
 
-## <a id="in"></a>In: 75 mods
+## <a id="in"></a>In: 78 mods
 
-### Base: fixes and restored content (12)
+### Base: fixes and restored content (11)
 
 | Mod | From | State | Why |
 |---|---|---|---|
@@ -49,28 +51,26 @@ means none of these.
 | Goodies | VNV, NS | built | cut content; its edits meet most other mods, so load order matters |
 | YUP | VNV | built | the bug fix patch most other mods expect |
 | YUPDate | VNV | built | newer fixes on top of YUP |
+| Essential Vanilla Enhancements Merged | NS | scripts tried | the same for the main game; 40 cells and 23 records shared with Goodies |
+| Home and Safehouse Tweaks | NS | scripts tried | crafting stations and storage in the player homes |
+| Monorail Track Fix | NS | scripts tried | puts the monorail track right; 12 cells |
 | Landscape Disposition Fix | VNV | exported only | ground and object height fixes |
 | New Vegas Mesh Improvement Mod | VNV, NS | exported only | repaired models |
 | Physics Sounds - Restored | NS | exported only | missing impact sounds |
 | Placement Fixes | VNV | exported only | puts 2,000 floating or sunk objects right |
-| Strip Lights Region Fix | VNV | exported only | the Strip seen from afar |
-| Essential Vanilla Enhancements Merged | NS | not tried | the same for the main game; 40 cells and 23 records shared with Goodies |
-| Home and Safehouse Tweaks | NS | not tried | crafting stations and storage in the player homes |
-| Monorail Track Fix | NS | not tried | puts the monorail track right; 12 cells |
 
-### Rules (7)
+### Rules (6)
 
 | Mod | From | State | Why |
 |---|---|---|---|
 | Agua Fria | VNV | built | the rebalance; JSawyer Ultimate changes the same 83 loot lists and 46 of 47 armors, so only one of the two |
 | Mr. House Assassins | NS | trial passed | robots hunt you if you betray Mr. House |
-| Essential Caravan Merchants | NS | not tried | one script, converts whole |
-| Harder Strip Access | NS | not tried | getting into the Strip is harder |
-| Novac Karma | NS | not tried | one script, converts whole |
-| Primm Karma | NS | not tried | one script, converts whole |
-| The Freepost Mojave Express Expansion | NS | not tried | send your goods from one Mojave Express box to another |
+| Essential Caravan Merchants | NS | scripts tried | one script, converts whole |
+| Harder Strip Access | NS | scripts tried | getting into the Strip is harder |
+| Novac Karma | NS | scripts tried | one script, converts whole |
+| Primm Karma | NS | scripts tried | one script, converts whole |
 
-### Quests and people (16)
+### Quests and people (17)
 
 | Mod | From | State | Why |
 |---|---|---|---|
@@ -85,11 +85,12 @@ means none of these.
 | The Long 15 | NS | trial passed | NCR quests; by far the largest here (74,098 records), so in the last batch |
 | Uncanny Valley Research Center | NS | trial passed | a research center in Big MT |
 | Zion Trail (four parts) | NS | trial passed | new land beside Zion; its parts go together |
-| 3DNPC bundle | NS | not tried | 73 voiced people, 1,936 lines; shares 14 cells with Killer |
-| Party Banter 2.0 | NS | not tried | companions talk to each other: 1,729 lines |
-| Race to the Bottom | NS | not tried | six named quests, 45 in all; no command the converter lacks |
-| The Fiends Leave the Mojave | NS | not tried | a choice in the story now shows in the world |
-| The Great Khans Stay in the Mojave | NS | not tried | a choice in the story now shows in the world |
+| 3DNPC bundle | NS | scripts tried | 73 voiced people, 1,936 lines; shares 14 cells with Killer |
+| Brave New World | NS | scripts tried | new voices for 2,583 lines and 145 voice types; the last mod to change a line wins |
+| Party Banter 2.0 | NS | scripts tried | companions talk to each other: 1,729 lines |
+| Race to the Bottom | NS | scripts tried | six named quests, 45 in all; no command the converter lacks |
+| The Fiends Leave the Mojave | NS | scripts tried | a choice in the story now shows in the world |
+| The Great Khans Stay in the Mojave | NS | scripts tried | a choice in the story now shows in the world |
 
 ### World and radio (10)
 
@@ -98,57 +99,57 @@ means none of these.
 | Sunshine On My Shoulders | VNV | built | weather and light through the day |
 | The Living Desert | VNV, NS | built | travelers, patrols and changes that follow the story |
 | A World of (Less) Pain | NS | trial passed | many new places to explore; no quests, 35,761 records |
-| Conelrad Radio | NS | not tried | a new radio station |
-| Cowboy Radio | NS | not tried | a new radio station |
-| Faction Wasteland Presence | NS | not tried | patrols of the Khans, NCR, Legion, Brotherhood and Securitrons |
-| Gun Runners Actually Run Guns | NS | not tried | Gun Runner caravans, workers and a new place; no command the converter lacks |
-| Imperium Radio | NS | not tried | a new radio station |
-| Mojave Merchants and Desert Dealers | NS | not tried | new shops with voiced people; no command the converter lacks |
-| Mojave Wildlife | NS | not tried | 179 more places where the game's own creatures appear |
+| Conelrad Radio | NS | scripts tried | a new radio station |
+| Cowboy Radio | NS | scripts tried | a new radio station |
+| Faction Wasteland Presence | NS | scripts tried | patrols of the Khans, NCR, Legion, Brotherhood and Securitrons |
+| Gun Runners Actually Run Guns | NS | scripts tried | Gun Runner caravans, workers and a new place; no command the converter lacks |
+| Imperium Radio | NS | scripts tried | a new radio station |
+| Mojave Merchants and Desert Dealers | NS | scripts tried | new shops with voiced people; no command the converter lacks |
+| Mojave Wildlife | NS | scripts tried | 179 more places where the game's own creatures appear |
 
 ### Places redone (30)
 
 | Mod | From | State | Why |
 |---|---|---|---|
-| Better Bases: Kings | NS | not tried | one place redone |
-| Bunkers, Bases and Basements | NS | not tried | more to see and enter around the Mojave |
-| Coherent Follower's Outpost | NS | not tried | one place redone |
-| Cottonwood Cove: Sniper's Nest | NS | not tried | one place redone |
-| Doctor's House | NS | not tried | one place redone |
-| Freeside Facelift LITE | NS | not tried | Freeside; the two share 27 cells, and Nuclear Sunset runs both |
-| Gun Runner's Arsenal Displayed | NS | not tried | DLC weapons on show at the Gun Runners |
-| Hidden Valley Overhauled | NS | not tried | one place redone |
-| Interiors Improved: Tops | NS | not tried | one place redone |
-| Legion Fort Open | NS | not tried | one place redone |
-| Less Empty Nellis | NS | not tried | Nellis; pick this or the other Nellis mod, they share 13 cells |
-| Lime's Fort Overhaul | NS | not tried | one place redone |
-| Lime's Old Mormon Fort Overhaul | NS | not tried | one place redone |
-| Lived-In AIO | NS | not tried | more to see and enter around the Mojave |
-| More Freeside Passages | NS | not tried | Freeside; the two share 27 cells, and Nuclear Sunset runs both |
-| New Damnation (Hoover Dam) | NS | not tried | one place redone |
-| New Vegas Suburban Overhaul | NS | not tried | more to see and enter around the Mojave |
-| Reactive Primm | NS | not tried | one place redone |
-| Simple Open Strip | NS | not tried | the Strip without its loading gates; moves 24 packages, so test it early |
-| Sleep Under the Sign | NS | not tried | more to see and enter around the Mojave |
-| Strip 2023 Lite | NS | not tried | a fuller Strip; needs Simple Open Strip |
-| The Great DLC Interior Overhaul | NS | not tried | DLC interiors redone |
-| The Mogul Mausoleum (Lucky 38) | NS | not tried | one place redone |
-| The Platinum Vault | NS | not tried | one place redone |
-| The Thorn - Overhauled | NS | not tried | one place redone |
-| The Town of Vice (Gomorrah) | NS | not tried | one place redone |
-| Van Graff Overhaul and Overcharged | NS | not tried | one place redone (Overcharged is an add-on to 1.4) |
-| Vault 21 Improved | NS | not tried | one place redone |
-| Vault 22 Flora Overhaul | NS | not tried | one place redone |
-| Vikki and Vance Improvements | NS | not tried | one place redone |
+| Better Bases: Kings | NS | scripts tried | one place redone |
+| Bunkers, Bases and Basements | NS | scripts tried | more to see and enter around the Mojave |
+| Coherent Follower's Outpost | NS | scripts tried | one place redone |
+| Cottonwood Cove: Sniper's Nest | NS | scripts tried | one place redone |
+| Doctor's House | NS | scripts tried | one place redone |
+| Freeside Facelift LITE | NS | scripts tried | Freeside; the two share 27 cells, and Nuclear Sunset runs both |
+| Gun Runner's Arsenal Displayed | NS | scripts tried | DLC weapons on show at the Gun Runners |
+| Hidden Valley Overhauled | NS | scripts tried | one place redone |
+| Interiors Improved: Tops | NS | scripts tried | one place redone |
+| Legion Fort Open | NS | scripts tried | one place redone |
+| Less Empty Nellis | NS | scripts tried | Nellis; pick this or the other Nellis mod, they share 13 cells |
+| Lime's Fort Overhaul | NS | scripts tried | one place redone |
+| Lime's Old Mormon Fort Overhaul | NS | scripts tried | one place redone |
+| Lived-In AIO | NS | scripts tried | more to see and enter around the Mojave |
+| More Freeside Passages | NS | scripts tried | Freeside; the two share 27 cells, and Nuclear Sunset runs both |
+| New Damnation (Hoover Dam) | NS | scripts tried | one place redone |
+| New Vegas Suburban Overhaul | NS | scripts tried | more to see and enter around the Mojave |
+| Reactive Primm | NS | scripts tried | one place redone |
+| Simple Open Strip | NS | scripts tried | the Strip without its loading gates; moves 24 packages, so test it early |
+| Sleep Under the Sign | NS | scripts tried | more to see and enter around the Mojave |
+| Strip 2023 Lite | NS | scripts tried | a fuller Strip; needs Simple Open Strip |
+| The Great DLC Interior Overhaul | NS | scripts tried | DLC interiors redone |
+| The Mogul Mausoleum (Lucky 38) | NS | scripts tried | one place redone |
+| The Platinum Vault | NS | scripts tried | one place redone |
+| The Thorn - Overhauled | NS | scripts tried | one place redone |
+| The Town of Vice (Gomorrah) | NS | scripts tried | one place redone |
+| Van Graff Overhaul and Overcharged | NS | scripts tried | one place redone (Overcharged is an add-on to 1.4) |
+| Vault 21 Improved | NS | scripts tried | one place redone |
+| Vault 22 Flora Overhaul | NS | scripts tried | one place redone |
+| Vikki and Vance Improvements | NS | scripts tried | one place redone |
 
 ### Looks (73 downloads)
 
 Texture-only replacers, not tried: clothes and armor of the factions, robots, a few
 creatures, vault, bunker and bathroom interiors, signs, posters and billboards.
 A texture has no script or shape to go wrong, so these are the easy ones. Some
-cover the same files; the check in step 3 finds those.
+cover the same files, and then the last one installed wins.
 
-### Built already, in neither list
+### Built already, in neither list (4)
 
 New Vegas Bounties II and III, Russell and NVWillow belong here: they are built, and
 the first three use the same Someguy master.
@@ -162,10 +163,6 @@ The ones that would change the list most:
 | 3DNPC - Interior Overhaul | NS | not tried | an add-on to the 3DNPC bundle |
 | A Sterling Silver Reward | NS | not tried | small story change; the list merged it into its own plugin, the original has one |
 | Better Mr. House Ending | NS | not tried | small story change; the list merged it into its own plugin, the original has one |
-| Brave New World (BNW) | NS | not tried | new voices for 2,583 lines and 145 voice types; the last mod to change a line wins |
-| Brave New World (BNW) - Hotfix | NS | not tried | new voices for 2,583 lines and 145 voice types; the last mod to change a line wins |
-| Brave New World (BNW) - WAV Files | NS | not tried | new voices for 2,583 lines and 145 voice types; the last mod to change a line wins |
-| Dead Money Tweaks (DMT) | NS | not tried | rebuilds Dead Money (21,774 records); changes 20 records Essential DLC Enhancements changes too |
 | Honest Hearts Ant Burrow Restored | NS | not tried | a cut cave; the list merged it, the original has its own plugin |
 | House and Followers Truce | NS | not tried | small story change; the list merged it into its own plugin, the original has one |
 | House and Kings Truce | NS | not tried | small story change; the list merged it into its own plugin, the original has one |
@@ -189,31 +186,101 @@ The ones that would change the list most:
 
 And in the table file:
 
-- **83 rule changes:** perks, damage, loot, small scripts. Perk overhauls: at most one.
+- **84 rule changes:** perks, damage, loot, small scripts. Perk overhauls: at most one.
 - **29 sound mods.**
 - **354 looks:** 126 with new models, the gun models, single armor packs, and the
   large packs (NMC, Ojo Bueno, Luxor) of which one can be the base.
 
-## <a id="choices"></a>Choices to make
+## <a id="choices"></a>What was chosen
 
-1. **Agua Fria or JSawyer Ultimate, not both.** Both are built. All 83 loot lists
-   and 46 of the 47 armors Agua Fria changes, JSawyer changes too. Agua Fria is
-   in because VNV uses it.
-2. **Nellis:** Less Empty Nellis or the Lightweight Overhaul.
-3. **One base texture pack**, or none.
-4. **The Living Desert, A World of Pain, 3DNPC and Lived-In together** make a much
-   busier Mojave. Wanted?
+- **Agua Fria**, not JSawyer Ultimate: all 83 loot lists and 46 of the 47 armors
+  Agua Fria changes, JSawyer changes too.
+- **The busier Mojave:** The Living Desert, A World of Pain, 3DNPC and Lived-In
+  together.
+- **New Vegas Bounties II and III, Russell and NVWillow** join.
+- **Brave New World** is in, **Dead Money Tweaks** is out.
+- Not answered, so set to the simpler side: Less Empty Nellis is the Nellis mod, and
+  there is no base texture pack yet.
 
-## <a id="risks"></a>What to check as a group
+## <a id="check"></a>The set checked as a group
 
-- **Goodies meets almost everything.** It shares 143 cells with Functional Post Game
-  Ending, 51 with Lived-In, 49 with A World of Pain and 45 with The Living Desert.
-  Two mods that each place their own objects in a cell get along; two that move
-  the same object, or change the same walking mesh, do not.
-- **Simple Open Strip** moves people and doors that main quests use: test it early.
-- The lists carry 195 entries that join two mods. Which are needed depends on the set.
-- **Order of building:** what is built already first, then the ones whose trial
-  passed, The Long 15 last (74,098 records).
+107 plugins with the patches, the game's ten included. Read from the plugins and
+tried in scratch; **nothing here was seen in game.**
+
+### Order and masters
+
+No master is missing or loads too late. Seven orders were compared by how many
+edits a later mod undoes. The lists' own order is the best of them: 2,810, against
+2,826 to 3,002. Most of those are intended (a place mod moving an object).
+
+### Dropped by the check
+
+- **Strip Lights Region Fix** rewrites the region list of 6,169 cells and undoes YUP
+  in 704 of them.
+- **The Freepost Mojave Express Expansion** moves to *maybe*: its boxes open through
+  two commands we do not convert (#711).
+
+### Clashes that can show in play
+
+The later mod wins. What it undoes:
+
+| What | Count | Mostly |
+|---|---:|---|
+| Walking meshes of a cell | 106 | Strip 2023 Lite over Simple Open Strip 9 (made for it), 3DNPC over Killer 9, Mojave Merchants over Lived-In 8, Fort Open over Lime's Fort 7 |
+| Conditions and scripts of spoken lines | 261 | Brave New World over YUP 130, YUPDate over YUP 67 (intended) |
+| Script text | 156 | YUPDate over YUP 75 (intended), Goodies over YUP 22 and over Essential Vanilla 10 |
+| People, items and lists | 366 | Goodies over YUP 113, the Brave New World and YUP patch over YUPDate 34 |
+| Switches on people | 38 | Vault 21's patch over Functional Post Game Ending 12, Goodies over Mojave Wildlife 10 |
+| Quests | 17 | Goodies over YUP 6 |
+
+- **Walking meshes** are the ones to watch: in such a cell people may walk through
+  what the earlier mod added. The rest of both mods stays.
+- **Brave New World undoes 130 of YUP's line fixes**, even with its own YUP patch.
+  Those lines work as they did before YUP.
+
+### Which files to take
+
+- **Brave New World:** the *Revoice Only* plugin. It gives 142 people their voice in
+  their own record; the *Scripted* one does it in a script while playing.
+- **Not Party Banter's Brave New World patch.** It is a full copy of the scripted
+  plugin and would overwrite the rest.
+- **Goodies and Essential DLC Enhancements:** Nuclear Sunset's newer editions. The
+  finished builds here are of the older ones.
+- **Patches, in this order,** after everything else: they are the last lines of the
+  [order file](fo4_own_modlist_order.txt), from `Extra Goodies.esp` on.
+
+### Scripts
+
+Every plugin of the set that carries scripts and had not been tried before was
+converted and compiled: 5,680 of 5,681 scripts compile. Party Banter aside, 700 of 116,437
+lines (0.6%) are left out, most of them in Essential Vanilla
+Enhancements and Goodies:
+
+- **Party Banter 2.0: its conversations never start.** They live in an array another
+  script fills, which does not convert (#710). Its reactions to events do. It stays
+  in the list and needs that fix.
+- **Essential Vanilla Enhancements:** 300 lines, 188 of them who repairs or sells what.
+- **Goodies:** 253 lines: borrowed ownership, parts shown on creatures, weapon mods on
+  people's guns. The items of the four pre-order packs are not handed out.
+- **3DNPC:** the companions Hope and Vincent can die where the mod protects them (#712).
+- **Van Graff Overhaul:** 28 lines: the wear of a few people's gear, a hair choice.
+
+Most of the place mods have no script at all.
+
+### <a id="batches"></a>Building it
+
+1. **Base and what was built before:** YUP, YUPDate, Placement Fixes, Landscape
+   Disposition Fix, Monorail Track Fix, Physics Sounds, New Vegas Mesh Improvement,
+   Essential Vanilla and DLC Enhancements, Someguy Series, Agua Fria, Sunshine, The
+   Living Desert, Better Brotherhood, Goodies, Autumn Leaves, Bounties II and III,
+   Russell, NVWillow. Of these, the fixes, Essential Vanilla and the newer Goodies
+   and DLC Enhancements have no build yet.
+2. **Quests and people:** Functional Post Game Ending, Bounties I LE, Killer LE, Dry
+   Wells, Zion Trail, Uncanny Valley, Into the Deep, Race to the Bottom, 3DNPC,
+   Mr. House Assassins, Great Khans, Fiends, A World of Pain, Brave New World.
+3. **Places, world, radio and the small rule mods,** then the patches, and **The Long 15 last** (74,098
+   records). Play the Strip early here: Simple Open Strip moves people and doors
+   that main quests use.
 
 ## <a id="out"></a>Out, by reason
 
@@ -237,15 +304,14 @@ And in the table file:
 | Aiming, moving, throwing or menus: Fallout 4 has its own | 10 |
 | Works through the Base Object Swapper plugin (DLL) | 8 |
 | Makes New Vegas run faster; no use in Fallout 4 | 7 |
+| Another version or an engine-speed edit of a mod already here | 7 |
 | Built on its own menu wheel; the converted game already has companion orders | 7 |
-| Another version or an engine-speed edit of a mod already here | 6 |
 | Too much of its script has no Fallout 4 command (15% or more) | 5 |
 
 ## <a id="next"></a>Next
 
 1. ~~Sort both lists.~~ This page.
-2. The user cuts it down.
-3. The chosen set is checked together: clashes, order, masters, commands with no
-   conversion.
+2. ~~The user cuts it down.~~
+3. ~~The chosen set is checked together.~~ [The result](#check).
 4. The user builds it in two or three batches.
 5. Only what this list shows broken gets fixed.
