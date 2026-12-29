@@ -59,6 +59,8 @@ SAID_GREETING_KEY, SAID_GREETING_EDID, SAID_GREETING_PROPERTY = 'said GREETING',
 PACKAGE_SPEAKER = 'akspeakerref'
 #: FNV's HELLO topic, the passing greeting.
 HELLO = '000000D2'
+#: FNV's ANY topic: a line whose Link From names it may follow a line of any topic.
+ANY_TOPIC = '000000D3'
 #: FNV topics the engine plays itself (HELLO, GOODBYE, the barks) -> the FO4 topic kind its engine plays the same way.
 ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_BARKS}
 #: The test leading every HELLO line: the player (PlayerRef) is not sneaking (fo4_pipeline.md#hello-sneak).
@@ -704,6 +706,19 @@ def closed(conds: list) -> list:
 def parsed(rec: dict) -> list:
     """An FNV record's conditions, parsed, in order."""
     return [C.parse(raw) for raw in raws(rec)]
+
+
+def fids(rec: dict, key: str) -> list:
+    """A `key`[i] FormID list of FNV record `rec`, as the export's upper-case hex."""
+    return [rec[f'{key}[{i}]'].upper() for i in range(int(rec.get(f'{key}Count', 0) or 0))]
+
+
+def follows(rec: dict, said: str) -> bool:
+    """Whether FNV line `rec` may come after one of topic `said` (chat, station).
+    See: docs/reference/fallout_dialogue_start.md#link-from
+    """
+    links = fids(rec, 'LinkFrom')
+    return said in links or ANY_TOPIC in links or not (links or fids(rec, 'Choice') or fids(rec, 'FollowUp'))
 
 
 def conditions_under(rec: dict, prefix: str) -> dict:

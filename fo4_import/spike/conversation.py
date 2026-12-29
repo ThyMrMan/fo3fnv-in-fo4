@@ -52,8 +52,8 @@ from fo4_import.spike.readiness import CHOICE_UNANSWERED
 from fo4_import.spike.script_packages import quest_id
 from fo4_import.spike.skill_tags import tagged
 from fo4_import.spike.speech_checks import FAILED, ROLLS, check_rows, checked, helpers
-from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, parsed,
-                                         raws, with_conditions, with_quest)
+from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, fids,
+                                         follows, parsed, raws, with_conditions, with_quest)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX
 from record_convert.base.plugin_reader import subrecords
@@ -221,11 +221,6 @@ def with_failures(lines: dict, plan: dict) -> dict:
     return out
 
 
-def _fids(rec: dict, key: str) -> list:
-    """A Key[i] FormID list, as the export's upper-case hex."""
-    return [rec[f'{key}[{i}]'].upper() for i in range(int(rec.get(f'{key}Count', 0) or 0))]
-
-
 class Conversations:
     """The scenes and scene topics of one FNV quest's conversations; `topics` and `scenes` hold the records."""
 
@@ -234,7 +229,7 @@ class Conversations:
         self.say, self.quest, self.fid, self.form_map = say, quest, quest_fid, form_map
         self.lines = {r['FormID'].upper(): r for r in say.infos.get(quest['FormID'].upper(), [])}
         self.hub, self.topics, self.scenes, self.own, self.labels = shared, [], [], {}, {}
-        self.packaged, self.legacy, self.building, self.chats = {}, {}, 0, []
+        self.packaged, self.legacy, self.building, self.chats, self.barred = {}, {}, 0, [], {}
 
     def has_lines(self) -> bool:
         """Whether the quest needs its Speaker and Listener (say.spoken)."""
@@ -281,6 +276,7 @@ class Conversations:
         fid = self.say.builder.new_id(f'QUST chat {self.quest["FormID"]} {topic}')
         child = Conversations(self.say, self.quest, fid, self.form_map, self.hub)
         child.own, child.labels, child.packaged, child.legacy = self.own, self.labels, self.packaged, self.legacy
+        child.barred = self.barred
         self.chats.append((fid, f'{self.quest["EditorID"]}_Chat_{topic}', child))
         return child
 
@@ -356,7 +352,7 @@ class Conversations:
         """Whether `step` (a chat's inner step) is the topic list, a join or a master's.
         See: docs/fork/fo4_pipeline.md#scene-joins
         """
-        inner = step[2] if step[0] == 'chat' else step
+        inner = step[2][:2] if step[0] == 'chat' else step
         return inner == ('menu', self.hub.topics) or inner in self.hub.joins or self._master_place(step) is not None
 
     def _master_place(self, step: tuple) -> 'tuple | None':
@@ -424,10 +420,12 @@ class Conversations:
 
     def _members(self, step: tuple, whole: bool = False) -> list:
         """The FNV lines of `step` (a split line's first part): its lines, every line of its menu's topics, or
-        a split line's later part (marked BACK with a menu it names); a chat step's are its inner step's. `whole`
-        adds the masters' lines the build does not write (Hub.outside)."""
+        a split line's later part (marked BACK with a menu it names); a chat step's are its inner step's, those
+        that may not follow what was said (_after) left out. `whole` adds the masters' lines the build does not
+        write (Hub.outside)."""
         if step[0] == 'chat':
-            return self._members(step[2], whole)
+            barred = self.barred.get(step, ())
+            return [rec for rec in self._members(step[2], whole) if hub_key(rec) not in barred]
         lines = collections.ChainMap(self.hub.lines, self.hub.outside) if whole else self.hub.lines
         topics = (self.hub.by_topic, self.hub.outside_topics) if whole else (self.hub.by_topic,)
         if step[0] == 'part':
@@ -441,9 +439,8 @@ class Conversations:
         Choices; after a line with neither the Hub's topic list (FNV lists the topics again), or for a failure copy
         the menu it goes back to (_goes_back); None after a Goodbye.
 
-        Said by `alias` in a chat, the step is a chat step: the next part
-        and Follow Ups by the same actor, Choices by the other unless the
-        line names itself next (FNV Next Speaker Self); None after neither.
+        Said by `alias` in a chat, the step is a chat step: the next part and Follow Ups by the same actor, Choices
+        (_after) by the other unless it names itself next (Next Speaker Self); None after neither.
         """
         back = self._goes_back(rec, menu) if alias is None else None
         if rec.get(PART, 1) < rec.get(PARTS, 1):
@@ -453,13 +450,29 @@ class Conversations:
         nxt = _next(rec)
         if alias is not None and nxt is not None:
             same = nxt[0] == 'line' or int(rec.get('DATA.NextSpeaker', 0) or 0) == NEXT_SELF
-            return 'chat', alias if same else _other(alias), nxt
+            step = 'chat', alias if same else _other(alias), nxt
+            return step if nxt[0] == 'line' else self._after(step, rec['ParentDIAL'].upper())
         if alias is not None:
             return None
         if back or nxt is not None:
             return back or nxt
         listed = self.hub.topics or self._master_place(('menu', self.hub.topics))
         return ('menu', self.hub.topics) if listed and not int(rec.get('DATA.Flags', 0) or 0) & GOODBYE else None
+
+    def _after(self, step: tuple, said: str) -> 'tuple | None':
+        """Chat menu `step` said after a line of FNV topic `said`, without the lines that may not follow it
+        (`barred`): the step itself for the first lines left out of it, one naming `said` too for others. None when no
+        line may follow.
+        See: docs/fork/fo4_pipeline.md#chat-follows
+        """
+        lines = self._members(step[2], True)
+        barred = frozenset(hub_key(rec) for rec in lines if not follows(rec, said))
+        if len(barred) == len(lines):
+            return None
+        if self.barred.setdefault(step, barred) != barred:
+            step = (*step[:2], (*step[2], said))
+            self.barred[step] = barred
+        return step
 
     def _goes_back(self, rec: dict, menu: 'tuple | None') -> 'tuple | None':
         """The menu failure copy `rec` goes back to after it, when it has no Follow Ups, Choices or Goodbye:
@@ -766,7 +779,7 @@ def part(rec: dict, number: int) -> dict:
 def _next(rec: dict):
     """The step after FNV line `rec`: ('line', Follow Ups) or ('menu', Choices), each topic once (a topic listed
     twice is offered once); None after a Goodbye or neither."""
-    follow, choices = list(dict.fromkeys(_fids(rec, 'FollowUp'))), list(dict.fromkeys(_fids(rec, 'Choice')))
+    follow, choices = list(dict.fromkeys(fids(rec, 'FollowUp'))), list(dict.fromkeys(fids(rec, 'Choice')))
     if int(rec.get('DATA.Flags', 0)) & GOODBYE or not (follow or choices):
         return None
     return ('line', tuple(follow)) if follow else ('menu', tuple(choices))

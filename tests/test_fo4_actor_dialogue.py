@@ -11,12 +11,15 @@ from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, hub
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.say_once import SayOnce
+from fo4_import.spike.say_topics import fids
 from record_convert.base.plugin_reader import subrecords, walk
 
 #: FNV forms: Cass, a voice type, the Kings' faction; FNV's GOODBYE topic and Cass's answer topic.
 CASS, VOICE, KINGS = 0x133FDD, 0x0717E1, 0x13FB6A
 FORMS = {CASS: 0x0A000001, VOICE: 0x0A000002, KINGS: 0x0A000003}
 GOODBYE_TOPIC, SASS = '000000D4', '0015A934'
+#: A line whose Link From names HELLO.
+AFTER_HELLO = {'LinkFromCount': '1', 'LinkFrom[0]': A.HELLO}
 IS_ID, VOICE_TYPE = C.FO4.index('GetIsID'), C.FO4.index('GetIsVoiceType')
 
 
@@ -95,7 +98,7 @@ def test_chat_lines_are_hellos_offering_conversation_choices_and_keep_going_past
                  set())
     found = A.chat_lines(shared)
     assert list(found) == ['00156407']
-    assert A.choices(found['00156407']) == [SASS] and not int(found['00156407']['DATA.Flags']) & GOODBYE
+    assert fids(found['00156407'], 'Choice') == [SASS] and not int(found['00156407']['DATA.Flags']) & GOODBYE
 
 
 def test_sides_split_condition_groups_by_the_actor_they_test():
@@ -149,7 +152,7 @@ def test_answers_ending_the_chat_or_leading_on_keep_one_scene():
     ending it, so stopping the quest at the scene's end never cuts the reply."""
     reply = '00163C6C'
     lines = [_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)]),
-             _line('A2', SASS, 'C', [_test('GetIsID', CASS)], [reply]), _line('R1', reply, 'K')]
+             _line('A2', SASS, 'C', [_test('GetIsID', CASS)], [reply], **AFTER_HELLO), _line('R1', reply, 'K')]
     out, counts = _build(lines)
     assert counts['actor dialogue in several scenes'] == 0
     (_, scene), = out['SCEN']
@@ -157,6 +160,16 @@ def test_answers_ending_the_chat_or_leading_on_keep_one_scene():
     ends = {dict(subrecords(b))[b'NAM2'].rstrip(b'\0'): struct.unpack_from('<H', dict(subrecords(b))[b'ENAM'])[0]
             & R.INFO_END_SCENE for _, b in out['INFO']}
     assert ends[b'A1'] and not ends[b'A2']
+
+
+def test_the_listener_is_someone_with_an_answer_that_may_follow_the_hello():
+    """An answer anyone may give, written for another topic, is not said and does not open the Listener to all."""
+    other = _line('A2', SASS, 'C', LinkFromCount='1', **{'LinkFrom[0]': SASS})
+    out, _ = _build([_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)]), other])
+    (_, body), = out['QUST']
+    cass = (0, 1.0, IS_ID, FORMS[CASS], R.RUN_SUBJECT)
+    assert _ctdas(_aliases(body)[LISTENER_ALIAS])[-2:] == [cass, cass]
+    assert [dict(subrecords(b))[b'NAM2'].rstrip(b'\0') for _, b in out['INFO']] == [b'00156407', b'A1']
 
 
 def test_a_hello_whose_alias_test_cannot_convert_builds_no_quest():

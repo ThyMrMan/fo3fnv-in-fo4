@@ -454,6 +454,21 @@ topics and songs, whose lines choose what follows (FNV INFO Choices):
   RadioHello that ended within 1 s of its line starting (traced `short
   step`), nor more than five short steps in a row; the 5 s timer
   restarts the station.
+- <a id="last-topic"></a>**What may follow what (#689, not yet built).** The
+  games test a line's Link From against the topic just said
+  ([rule](../reference/fallout_dialogue_start.md#link-from)): a Galaxy News
+  song intro names the news it closes. A step is shared by every line that
+  chooses the same topics (up to 37 of them on Galaxy News), so what was said
+  is tested at run time. Each line tells the program its topic
+  (`F3NV_RadioLine.SaidTopic`, kept as `F3NV_RadioPlaylist.LastTopic`: the
+  FNV topic's object id, so a DLC's build agrees with its game's), and a line
+  whose Link From is not ANY passes only as the program starts (0) or after a
+  topic it names. A line that leads back to RadioHello tells 0, as the
+  station then starts over. Lines that no longer play after some topic that
+  leads to them: Galaxy News 381 of 781 (424 of 878 with Broken Steel), the
+  Enclave's 85 of 167, Black Mountain 158 of 186, Radio New Vegas 9 of 216
+  (nine generic song intros with a blank Link From, which its engine never
+  reaches either).
 - <a id="script-topics"></a>**Topics only scripts say (built 2026-11-08, not played).** 15 lines in the region are reached by no
   line's Choices; FNV's scripts say them at story moments: Black
   Mountain's music intros, Segment 12 and three event lines (GetHim,
