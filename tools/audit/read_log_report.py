@@ -412,15 +412,20 @@ def _status(units: set, labels: list, runs: set, known: set) -> str:
 
 
 def _times(mod_rec: Recording, labels: list, runs: set, known: set) -> list:
-    """Report lines: the mod build's units and their own seconds by how a replay treats each."""
-    spent = collections.Counter()
+    """Report lines: the mod build's units and their own seconds by how a replay treats each, and each of these by
+    kind of unit (stages by name)."""
+    spent, kinds = collections.Counter(), collections.defaultdict(collections.Counter)
     for uid, seconds in mod_rec.spent.items():
-        spent['outside any unit' if labels[uid][0] == 'process' else 'rerun' if labels[uid] in runs
-              else 'new unit' if labels[uid] not in known else 'replayed'] += seconds
+        label = labels[uid]
+        how = ('outside any unit' if label[0] == 'process' else 'rerun' if label in runs
+               else 'new unit' if label not in known else 'replayed')
+        spent[how] += seconds
+        kinds[how][' '.join(label) if label[0] == 'stage' else label[0]] += seconds
     count = collections.Counter('rerun' if label in runs else 'new unit' if label not in known else 'replayed'
                                 for label in labels if label[0] != 'process')
     return [f'  units {sum(count.values())}: ' + ', '.join(f'{k} {v}' for k, v in count.most_common()),
-            '  seconds: ' + ', '.join(f'{k} {v:.0f}' for k, v in spent.most_common())]
+            '  seconds: ' + ', '.join(f'{k} {v:.0f}' for k, v in spent.most_common())] + [
+            f'    {how}: ' + ', '.join(f'{k} {v:.1f}' for k, v in kinds[how].most_common(12)) for how in kinds]
 
 
 def replay_check(game_rec: Recording, game: Path, mod: Path, mod_rec: Recording, plugin: Path, limit: int) -> list:

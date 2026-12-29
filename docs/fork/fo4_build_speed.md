@@ -647,6 +647,9 @@ second of audio on the laptop, single-threaded).
 
 ## <a id="replay"></a>5. Mod builds replay the game build
 
+**Not to be built:** [measured again](#replay-again), it would save about a tenth
+of a mod's time beyond a direct fix.
+
 **The idea.** [Part D](fo4_plugin_layout.md#incremental) cuts a build into
 units (a cell, a base form, a topic, a quest, one of the passes over a whole
 type). A unit that runs is recorded: the records it wrote, the ids it handed
@@ -788,6 +791,29 @@ memos and the `CellBuilder` init. Each can be asked as a narrower question
 4. **The coarse units need splitting** before replay pays: the worldspace by
    cell, the setup stages into questions. Without that, a landscape mod
    reruns about 5 minutes; with it, likely under 2 (not measured).
+
+<a id="replay-again"></a>**Measured again on 2026-12-29 (#326): do not build it.** Builds have
+become much faster since, so the game and three mods were recorded again
+(`read_log --no-assets`, one process, logging on and cold mesh and gun caches, so
+the seconds are higher than a normal build's). `read_log_report --check` gives
+each mod's own seconds:
+
+| | Better Brotherhood | Agua Fria | DLC Enhancements |
+|---|---|---|---|
+| All | 204 | 219 | 136 |
+| A replay would skip | 97 (48%) | 84 (38%) | 41 (30%) |
+| of it, the game's own guns | 66 (255 guns) | 48 (226) | 13 (256) |
+| of it, the mod's script conversion, which no replay can skip | 13 | 17 | 12 |
+| Left for a replay | 18 (9%) | 19 (9%) | 16 (12%) |
+| Rerun | 63 | 81 | 55 |
+| The mod's own new records | 42 | 49 | 36 |
+| Records it would get wrong | 25 | 55 | 24 |
+
+- **The gain is the game's guns.** Better Brotherhood holds 2 guns and makes 255
+  of the game's again, as the DLC and other mods do. Taking them from the master
+  ([as its statics are](#master-bases)) gives most of what a replay would.
+- What a replay reruns is setup every build needs: ledger and cleanup 10-14 s,
+  scope models 9, quests 6-8, the whole-file memos 7-8.
 
 **The byte-for-byte bar needs one adjustment.** SLRF's single miss is a TERM
 copy that is unreferenced in the old-way plugin. The region build copies

@@ -405,10 +405,15 @@ def _skipped(*_args, **_kwargs) -> None:
     """An asset step left out (no_assets)."""
 
 
+def _no_collision(builder, _data_dir) -> None:
+    """The collision step left out (no_assets): no mesh is a master's."""
+    builder.finished_alike = []
+
+
 def no_assets() -> None:
     """Leave out ASSET_STEPS."""
     for name in ASSET_STEPS:
-        _set(build_finish, name, _skipped)
+        _set(build_finish, name, _no_collision if name == '_collision' else _skipped)
 
 
 def _audit(event: str, args: tuple) -> None:
