@@ -524,4 +524,9 @@ void ApplyLodToggleFlags();
 // Find the helper plugin's TES4PipBoyLight and set it each frame through F4SE's `taskInterface`; once data is loaded.
 void WatchPipboyLight(void *taskInterface);
 
+// ---- Arrays inside arrays (arrays.cpp; docs/fork/nvse_script_language.md#nested-arrays) ----
+
+// Register F3NV_Arrays' natives (ArrayOf, VarOf).
+void RegisterArrays(VirtualMachine *vm);
+
 }  // namespace condition

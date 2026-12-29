@@ -68,8 +68,8 @@ Why this shape:
 - **Truth matches.** A Papyrus array is true when its length is above 0.
   The kind element keeps a valid but empty array true, as an xNVSE array id
   is; `None` is false.
-- **Nested arrays** go through F4SE's `Utility.VarArrayToVar` and
-  `VarToVarArray`: a `Var` cannot hold an array directly.
+- **Nested arrays** go through `F3NV_Arrays.VarOf` and `ArrayOf`
+  ([below](#nested-arrays)): Papyrus cannot put an array in a `Var` itself.
 
 | xNVSE | Papyrus |
 |---|---|
@@ -119,11 +119,30 @@ array of a quest's script, and 2,415 lines writing it were left out
   and one given to `MoveTo` an ObjectReference (`symbols._FIRST_ARGUMENT`), so its
   assignment is cast. `SayTo`'s target and topic are cast where they are used.
 
+### <a id="nested-arrays"></a>An array inside another
+
+xNVSE's inner array is a reference: `let a["k"]["l"] := 2`, or a write through a
+variable set from `a["k"]`, changes the one `a` holds. F4SE's
+`Utility.VarToVarArray` and `VarArrayToVar` copy it (each unpacks into a C++
+vector and allocates a new array), so such a write changed a copy nobody kept.
+Party Banter 2's table of 28 companion pairs stayed 28 empty maps in play, and
+no pair ever talked ([#710](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/710)).
+
+- `F3NV_Arrays.ArrayOf(Var)` and `VarOf(Var[])` (`arrays.cpp` in F3NV.dll) hand
+  over the array itself: the game counts a reference when a value holding an
+  array is copied. A save keeps it as it kept F4SE's.
+- `Ar_Copy` shares inner arrays, `Ar_DeepCopy` (`F3NV_Arrays.DeepCopy`) copies
+  them too, as in xNVSE. While every read copied, the two were the same.
+- **An absent key.** `Get` answers None, and `None as Int` leaves the compiler's
+  temporary variable None: each later assignment to it in that function logs
+  "Mismatched types assigning to variable named ::temp3". Such an error points
+  at a read before it.
+
 ### <a id="calls-by-name"></a>Passing an array to a function called by name
 
 `CallFunctionNoWait` and `CallGlobalFunctionNoWait` unbox each argument, then
 Fallout4.exe (1.11.240, RVA `0x213f940`) requires its type to be exactly the
-declared parameter type. An array sent through `VarArrayToVar` therefore needs
+declared parameter type. An array sent through `VarOf` therefore needs
 a `Var[]` parameter. A `Var` parameter refuses it with `Type mismatch for
 argument 1.` and an empty stack, before the function runs, so an error check
 that looks for a script name misses it. `TES4Polyfill.DispatchEvent` calls the

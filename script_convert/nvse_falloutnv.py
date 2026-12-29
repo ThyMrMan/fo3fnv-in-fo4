@@ -20,8 +20,8 @@ from script_convert.symbols import needs_actor, type_of_expr
 from script_convert.target import ARRAY_TYPE, is_fallout4
 from script_convert.source import nodes as N
 
-#: The Papyrus script holding the array functions (Cleanroom UI's papyrus/CRUI_Array.psc, fo4_import.cleanroom).
-ARRAY = 'CRUI_Array'
+#: The Papyrus scripts of the array functions (Cleanroom UI, fo4_import.cleanroom) and of arrays inside arrays (ours).
+ARRAY, NESTED = 'CRUI_Array', 'F3NV_Arrays'
 #: Arguments CRUI_Array.List takes after its count (xNVSE ar_List takes at most 20); unused ones pass None.
 LIST_SLOTS = 20
 #: xNVSE's ar_BadNumericIndex (Commands_Array.cpp `s_arrayErrorCodeNum`).
@@ -48,7 +48,7 @@ _ARRAY_CALLS = {
     'ar_size': ('Size', 'Int', (0,)), 'ar_haskey': ('HasKey', 'Bool', (0,)),
     'ar_find': ('Find', '', (1,)), 'ar_append': ('Append', 'Bool', (0,)),
     'ar_erase': ('Erase', 'Int', (0,)), 'ar_copy': ('Copy', ARRAY_TYPE, (0,)),
-    'ar_deepcopy': ('Copy', ARRAY_TYPE, (0,)),
+    'ar_deepcopy': ('DeepCopy', ARRAY_TYPE, (0,)),
 }
 #: Array commands -> (TES4Polyfill function, Papyrus result type, array arg positions, int arg positions).
 _POLY_ARRAY_CALLS = {
@@ -135,7 +135,7 @@ def _cast(text: str, want: str) -> str:
     if not want or want == 'Var':
         return text
     if want == ARRAY_TYPE:
-        return f'Utility.VarToVarArray({text})'
+        return f'{NESTED}.ArrayOf({text})'
     return f'({text} as {want})'
 
 
@@ -409,7 +409,7 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
     func, rtype, arrays = _ARRAY_CALLS[low]
     args = [array_text(conv, a, extends) if i in arrays else value_text(conv, a, extends)
             for i, a in enumerate(node.args)]
-    call = f'{ARRAY}.{func}({", ".join(args)})'
+    call = f'{NESTED if func == "DeepCopy" else ARRAY}.{func}({", ".join(args)})'
     return call if rtype else _cast(call, want or 'Float')
 
 
@@ -440,11 +440,11 @@ def as_form_list(conv, node, papyrus: str) -> str:
 
 
 def value_text(conv, node, extends: str) -> str:
-    """Papyrus for a value stored as a Var: an array goes through VarArrayToVar, and a quoted name is a text."""
+    """Papyrus for a value stored as a Var: an array goes through VarOf, and a quoted name is a text."""
     if isinstance(node, N.Literal) and node.is_string:
         return papyrus_quoted(node.text[1:-1])
     if is_array(conv, node):
-        return f'Utility.VarArrayToVar({array_text(conv, node, extends)})'
+        return f'{NESTED}.VarOf({array_text(conv, node, extends)})'
     return text(conv, node, extends)
 
 
