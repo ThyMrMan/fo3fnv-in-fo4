@@ -31,9 +31,10 @@ from fo4_import.spike import records as R
 from fo4_import.helpers_plugin import actor_value_form, form_id
 from fo4_import.spike.readiness import LINE, LINE_LEFT_OUT
 from fo4_import.spike.region_watch import REGION_KEY
+from fo4_import.spike.say_daily import SCRIPT as SAY_DAILY_SCRIPT, SayDaily, says_daily
 from fo4_import.spike.say_once import SCRIPT as SAY_ONCE_SCRIPT, SayOnce
 from fo4_import.spike.skill_tags import Tags
-from fo4_import.spike.speech_checks import SPEECH, gate
+from fo4_import.spike.speech_checks import FAILED, SPEECH, gate, outcome, says_once
 from record_convert.dialogue.speech_chance_falloutnv import failure_plan
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
@@ -64,8 +65,6 @@ ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_
 UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: FNV INFO key of the line before it in its topic: a DLC inserting lines rewrites it on the master's.
 ORDER = 'PNAM.PrevInfo'
-#: FNV INFO DATA flag Say Once, and its second flags' Say Once a Day.
-SAY_ONCE, SAY_DAILY = 0x04, 0x01
 #: The script a line whose speaker idle loops forever carries: the loop stops when the speaker's package changes.
 LOOP_SCRIPT = 'F3NV_LoopIdle'
 #: The script a line carries whose speaker idle replaces a held one (Idles.switch), its idle and bridge properties.
@@ -73,7 +72,7 @@ SWITCH_SCRIPT, SWITCH_IDLE, SWITCH_BRIDGE = 'F3NV_SwitchIdle', 'Played', 'Bridge
 #: The script on a line's last part whose speaker plays a counted Special Idle gesture (Idles.gestures): it ends there.
 GESTURE_SCRIPT = 'F3NV_GestureIdle'
 #: The helper scripts a line's own flags and idles put on it (SayTopics.converted).
-MANAGED = frozenset({SAY_ONCE_SCRIPT, LOOP_SCRIPT, SWITCH_SCRIPT, GESTURE_SCRIPT})
+MANAGED = frozenset({SAY_ONCE_SCRIPT, SAY_DAILY_SCRIPT, LOOP_SCRIPT, SWITCH_SCRIPT, GESTURE_SCRIPT})
 #: Keys of a split line's part (conversation.part): its number and the line's count of parts.
 PART, PARTS = '_part', '_parts'
 #: Key of a shared info's copy naming the topic that borrows it (conversation.shared_lines).
@@ -230,7 +229,7 @@ def borrowed_lines(dials: dict, said: set, lines: dict) -> dict:
 @dataclass(frozen=True)
 class Said:
     """What one FNV line is as an FO4 INFO, whatever scene it sits in: its response texts and idles, its own
-    `conditions` (CTDAs), those closing them (`tail`: unsaid, a speech challenge), its helper scripts and flags."""
+    `conditions` (CTDAs), those closing them (`tail`: unsaid, rested, a speech challenge), its helper scripts and flags."""
 
     lines: tuple
     idles: tuple
@@ -250,10 +249,10 @@ class SayTopics:
         carrying its quest's dialogue conditions (with_quest), their Say Once stages reserved; topics are written
         through `builder` (its script_vars() names). `links` [(option INFO, answer topic)] and `checks` [(answer
         INFO, FO4 actor value, number needed)] are the menus' links file rows (fo4_import.dialogue_menu)."""
-        self.builder, self.voiced, self.once = builder, [], SayOnce(builder.writer, builder.built)
+        self.builder, self.export_dir, self.voiced = builder, export_dir, []
+        self.once, self.daily = SayOnce(builder.writer, builder.built), SayDaily(builder.writer)
         self.silent, self.outside, self.links, self.checks, self.left = [], [], [], [], set()
-        self.dials = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}
-        self.export_dir, self.theirs = export_dir, {}
+        self.dials, self.theirs = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}, {}
         self.quest_conditions = quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
         self.infos, own, by_id, self.by_topic = {}, dlc_lines(export_dir), {}, {}
         for rec in export_records(export_dir, 'INFO'):
@@ -266,7 +265,7 @@ class SayTopics:
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
         self.lines, self.places, self.moved = by_id, None, moved_lines(export_dir, by_id)
-        self.once.reserve(fid for fid, rec in by_id.items() if int(rec.get('DATA.Flags', 0) or 0) & SAY_ONCE)
+        self.once.reserve(fid for fid, rec in by_id.items() if says_once(rec))
         self.tags = Tags.of_export(export_dir)
         self.challenges = {rec['FormID'].upper(): found for rec, found in failure_plan(list(by_id.values()))}
         self.engine = {**ENGINE_TOPICS, **named_barks(self.dials)}
@@ -352,7 +351,7 @@ class SayTopics:
             linked = None if dial in self.engine else self.say_target
             lead = UNSNEAKED if dial.upper() == HELLO else b''
             infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=f'{quest["FormID"]} topic {dial}',
-                                           flags=daily(rec), linked=linked, lead=lead) for rec in lines) if i]
+                                           linked=linked, lead=lead) for rec in lines) if i]
             kind = self.engine.get(dial, R.TOPIC_CUSTOM)
             record = R.pack_dial(fid, f'FNV_{self.dials[dial]["EditorID"]}', quest_fid, kind, len(infos),
                                  0 if dial in self.engine else branch)
@@ -368,8 +367,8 @@ class SayTopics:
         branches, topics = [], []
         for key, edid, lines in self.copied:
             fid, branch = (self.builder.new_id(f'{sig} {key}') for sig in ('DIAL', 'DLBR'))
-            infos = [i for i in (self.info(rec, form_map, flags=daily(rec), owner=quest_fid, place=key,
-                                           linked=self.say_target) for rec in lines) if i]
+            infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=key, linked=self.say_target)
+                                 for rec in lines) if i]
             topics.append(pack_topic(R.pack_dial(fid, edid, quest_fid, R.TOPIC_CUSTOM, len(infos), branch), fid, infos))
             branches.append(R.pack_dlbr(branch, f'{edid}Branch', quest_fid, fid))
         return branches, topics
@@ -428,7 +427,7 @@ class SayTopics:
              prompt: str = '', forced: 'int | None' = None, linked: 'int | None' = None, lead: bytes = b'') -> bytes:
         """One FNV line as an FO4 INFO of quest `owner`; b'' when a condition cannot convert.
 
-        `scene` (scene, phase) it starts, its speaker forced into alias `forced`; `flags` beside Say Once;
+        `scene` (scene, phase) it starts, its speaker forced into alias `forced`; `flags` beside its own;
         `helpers` more scripts on its first part; `lead` / `extra` CTDAs open / end its conditions; Target tests on alias
         `target` (else keyword `linked`'s linked reference); `speaker` its NPC; `place` names this copy;
         `prompt` its menu prompt. A split line's later parts have no conditions or Say Once.
@@ -449,19 +448,35 @@ class SayTopics:
 
     def converted(self, rec: dict, form_map: dict, marked: bool, **where) -> 'Said | None':
         """FNV line `rec` as Said, its Target tests run as `where` says (conditions_of's target and linked); `marked`:
-        a Say Once line sets and tests its marker. None when a condition cannot convert."""
+        it sets and tests what keeps it said (_marks). None when a condition cannot convert."""
         first, last = _ends(rec)
         conditions = conditions_of(rec, form_map, self.script_vars, **where) if first else b''
         if conditions is None:
             return None
-        once = first and int(rec.get('DATA.Flags', 0)) & SAY_ONCE
-        scripts = [self.once.script(rec['FormID'])] if once and marked else []
-        tail = self.once.unsaid([rec['FormID']]) if scripts else b''
-        tail += gate(rec, form_map.get(('av', SPEECH)), self.builder.scripts, self.once) if first else b''
+        tail, scripts = self._marks(rec) if first and marked else (b'', [])
+        tail += gate(rec, form_map.get(('av', SPEECH)), self.builder.scripts) if first else b''
         held, idles = self._idles(rec, first, last)
         lines = [rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0) or 0))]
-        flags = (R.INFO_SAY_ONCE if once else 0) | (R.INFO_END_SCENE if opens_barter(rec, first, last) else 0)
+        lines[:1] = [outcome(self.export_dir, rec) + text for text in lines[:1]] if first else lines[:1]
+        flags = R.INFO_END_SCENE if opens_barter(rec, first, last) else 0
+        flags |= int(rec.get('DATA.Flags', 0) or 0) & (R.INFO_SAY_ONCE | R.INFO_RANDOM) if first else 0
         return Said(tuple(lines) or (R.SILENT_LINE,), idles, conditions, tail, tuple(scripts + held), flags)
+
+    def _marks(self, rec: dict) -> tuple:
+        """(CTDAs, scripts) keeping FNV line `rec` said once, or once a day by its speaker; a failure copy keeps its
+        challenge said too.
+        See: docs/fork/fo4_pipeline.md#say-once-a-day
+        """
+        lines, tail, scripts = [line for line in (rec, rec.get(FAILED)) if line], b'', []
+        once = [line['FormID'] for line in lines if says_once(line)]
+        if once:
+            tail += b''.join(self.once.unsaid([line]) for line in once)
+            scripts.append(self.once.script(*once))
+        rests = [line['FormID'] for line in lines if says_daily(line)]
+        if rests:
+            tail += b''.join(map(self.daily.rested, rests))
+            scripts.append(self.daily.script(*rests))
+        return tail, scripts
 
     def position(self, rec: dict) -> int:
         """Where FNV line `rec` stands among every plugin's lines, the oldest plugin's first (oldest_first)."""
@@ -684,19 +699,6 @@ def with_conditions(rec: dict, conds: list) -> dict:
 def closed(conds: list) -> list:
     """Raw conditions `conds`, the last one's OR-with-next flag cleared."""
     return conds[:-1] + [f'{int(conds[-1][:2], 16) & ~OR:02x}{conds[-1][2:]}'] if conds else []
-
-
-def daily(rec: dict) -> int:
-    """FNV line `rec`'s Reset Hours (records.INFO_HALF_DAY) when it is Say Once a Day and one GetIsID names its
-    speaker, else 0: FNV remembers a said line per speaker, Fallout 4 for everyone at once.
-    See: docs/fork/fo4_pipeline.md#say-once-a-day
-    """
-    if not int(rec.get('DATA.Flags2', 0) or 0) & SAY_DAILY:
-        return 0
-    alone = [group[0] for group in C.groups(parsed(rec)) if len(group) == 1]
-    named = any(c['func'] == 'GetIsID' and c['run_on'] == C.RUN_SUBJECT and c['value'] == 1
-                and not c['op_flags'] & COMPARE for c in alone)
-    return R.INFO_HALF_DAY if named else 0
 
 
 def parsed(rec: dict) -> list:

@@ -44,8 +44,8 @@ from record_convert.base.writer import pack_string_subrecord
 
 #: FNV's radio topic every station's program starts at (RadioHello).
 RADIO_HELLO = '00000126'
-#: FNV topic type Radio; INFO flags Random and Random End, which FO4's ENAM has at the same bits.
-RADIO_TOPIC, RANDOM_FLAGS = '7', 0x22
+#: FNV topic type Radio.
+RADIO_TOPIC = '7'
 #: FNV INFO flag Goodbye: the line ends its station's run.
 GOODBYE = 0x01
 #: FNV voice type MaleAdult01Default, for a station whose lines all play sounds (Fallout 3's distress signals).
@@ -281,9 +281,8 @@ class Program:
         return pack_topic(R.pack_dial(fid, name, self.quest, TOPIC, len(infos)), fid, infos), fid
 
     def _line(self, line: dict, form_map: dict) -> bytes:
-        """FNV radio `line` as an FO4 line said by the speaker of its voice (FNV's Random flags kept), telling the
-        playlist its song and next step as it begins (F3NV_RadioLine); b'' with nothing to play (_voice), no speaker
-        or a condition not converting.
+        """FNV radio `line` as an FO4 line said by the speaker of its voice, telling the playlist its song and next
+        step as it begins (F3NV_RadioLine); b'' with nothing to play (_voice), no speaker or a condition not converting.
         See: docs/fork/fo4_radio.md#silent-script-lines
         """
         speaker, soun, path = self._voice(line)
@@ -293,8 +292,8 @@ class Program:
             return b''
         song = self._song(line, soun, path) if path else 0
         tells = ((LINE_SCRIPT, {}, {'Song': ('int', song), 'NextStep': ('int', self.next_step(line))}),)
-        return self.builder.say.info(line, form_map, flags=int(line.get('DATA.Flags', 0)) & RANDOM_FLAGS,
-                                     speaker=speaker, owner=self.quest, place=f'radio {line["FormID"]}', helpers=tells)
+        return self.builder.say.info(line, form_map, speaker=speaker, owner=self.quest,
+                                     place=f'radio {line["FormID"]}', helpers=tells)
 
     def _voice(self, line: dict, skip: int = 0) -> tuple:
         """(speaker NPC, SOUN, song file or None) of FNV radio `line`; the speaker 0 with no recording, song, result

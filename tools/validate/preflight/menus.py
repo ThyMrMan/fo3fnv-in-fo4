@@ -6,7 +6,7 @@ links it to an answer topic holding a line, so: every option of the
 plugin's menus (its own, and the masters' menus it adds lines to) has a link;
 every link names such an option and an answer topic (the plugin's or a built
 master's) with a line; every skill check names an INFO and an actor value that
-exist, Fallout4.esm's included.
+exist, Fallout4.esm's included, or a Speech challenge's chance global.
 
 See: docs/fork/fo4_dialogue_menu_plan.md#converter
 See: docs/fork/swf_framework.md#translations
@@ -45,8 +45,8 @@ def player_topics(index) -> set:
 
 
 def read_links(path: Path, names: list) -> tuple:
-    """([(option, answer)], [(INFO, actor value)]) of the links file `path`, as FormIDs in the load order `names`
-    (lower case); a FormID whose plugin is not in `names` is None."""
+    """([(option, answer)], [(INFO, actor value or global)]) of the links file `path`, as FormIDs in the load order
+    `names` (lower case); a FormID whose plugin is not in `names` is None."""
     def fid(plugin: str, oid: str) -> 'int | None':
         """FormID of `plugin`'s object id `oid` (hex)."""
         return names.index(plugin.lower()) << 24 | int(oid, 16) if plugin.lower() in names else None
@@ -120,7 +120,7 @@ def link_rows(records: Records, options: set, links: list, checks: list) -> dict
             'answer topic with no line': sorted({f'{a:08X}' for o, a in links if kind(a, 'DIAL')
                                                  and not records.lines(a)}),
             'skill check on a missing form': [f'{i}, {v}' for i, v in checks
-                                              if not kind(i, 'INFO') or not kind(v, 'AVIF')]}
+                                              if not kind(i, 'INFO') or not (kind(v, 'AVIF') or kind(v, 'GLOB'))]}
 
 
 def links_path(plugin: Path) -> Path:

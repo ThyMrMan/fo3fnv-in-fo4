@@ -4,7 +4,8 @@ movie and words, installed from Cleanroom UI.
 CleanroomDialogue.dll reads every file in F4SE/Plugins/CleanroomDialogue. A
 row of four columns links a menu option (an INFO of a scene's player topic)
 to its answer topic; a row of five names the skill check an answer INFO's
-prompt carries. Each FormID is a plugin name and an object id, so a row
+prompt carries, or the global holding a Speech challenge's chance (needed 0).
+Each FormID is a plugin name and an object id, so a row
 resolves under any load order or ESL. Each plugin writes its own file, named
 after it, and deletes its file in the folder of older builds; the masterless
 build also installs the movie, words and settings (CleanroomDialogue.ini) and
@@ -24,7 +25,7 @@ OLD_LINKS = Path('F4SE') / 'Plugins' / 'F3NV_Menus'
 #: The hub plugin and links tools.dialog.menu_rebuild made for XDI-built menus: deleted, as the build has its own.
 LEGACY = ('F3NV_MenuHub.esp', (OLD_LINKS / 'F3NV_MenuHub.txt').as_posix())
 HEADER = ('# option plugin, option INFO, answer plugin, answer DIAL | answer plugin, answer INFO, skill plugin, '
-          'skill AVIF, needed (CleanroomDialogue.dll dialogue.cpp)')
+          'skill AVIF or chance GLOB, needed (CleanroomDialogue.dll dialogue.cpp)')
 #: CleanroomDialogue.dll's settings in a mod, written by the masterless build.
 SETTINGS = Path('F4SE') / 'Plugins' / 'CleanroomDialogue.ini'
 #: FO3/FNV's menus: the [Leave] row (off by default), and everyone outside a talk standing still while it runs.
@@ -52,7 +53,7 @@ def write_links(path: Path, rows: list) -> Path:
 
 
 def rows(names: list, links: list, checks: list) -> list:
-    """Links rows of `links` [(option, answer)] and `checks` [(answer INFO, actor value, needed)]; `names` the
+    """Links rows of `links` [(option, answer)] and `checks` [(answer INFO, AVIF or GLOB, needed)]; `names` the
     plugin of each load index (the masters, then the plugin)."""
     def named(fid: int) -> tuple:
         """(plugin, FormID) of `fid`."""

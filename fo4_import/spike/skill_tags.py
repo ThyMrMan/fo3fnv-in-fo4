@@ -3,8 +3,8 @@
 The engine tags a line whose INFO names an actor value or perk (KNAM) with that form's name. A Speech challenge
 adds its live chance; any other line adds the int value of its first GetActorValue condition, whatever the
 operator. Fallout 3 shows the name alone. The build bakes the tag; the dialogue menu DLL rewrites a numbered one
-live from its check row (FNV's `[Speech 30/50]` on a fail). A challenge's live chance has no row, so it shows
-`[Speech]`.
+live from its check row (FNV's `[Speech 30/50]` on a fail), and a challenge's `[Speech]` as `[Speech, 40%]` from its
+chance row (speech_checks.check_rows).
 
 See: docs/reference/fallout_dialogue_checks.md#the-tag-both-games
 """

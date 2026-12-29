@@ -85,6 +85,12 @@ def test_an_own_line_in_a_masters_menu_is_an_option(tmp_path, monkeypatch):
                                                      [tmp_path / 'Game.esm'])} == found
 
 
+def test_a_challenges_chance_global_passes(tmp_path, monkeypatch):
+    """A check row may name a global: a Speech challenge's chance."""
+    monkeypatch.setattr(M, 'game_ids', lambda sig: frozenset({0x39}) if sig == 'GLOB' else frozenset())
+    assert kinds(tmp_path, [(OPTION, ANSWER), (OTHER, ANSWER)], [(LINE, 0x39, 0)]) == set()
+
+
 def test_a_check_on_fallout_4s_own_actor_value_passes(tmp_path, monkeypatch):
     """A skill check names Fallout4.esm's S.P.E.C.I.A.L.; an id it does not hold is still a fault."""
     monkeypatch.setattr(M, 'game_ids', lambda sig: frozenset({0x2C2}) if sig == 'AVIF' else frozenset())

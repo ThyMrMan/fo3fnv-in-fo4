@@ -311,13 +311,18 @@ build's baked `[Name N] text` as the no-DLL fallback.
   GetActorValue condition whatever the operator, and that number goes in
   its five-column check row; FO3 shows the name alone and writes no row; a
   Speech challenge shows `[Speech]` ([checks](../reference/fallout_dialogue_checks.md#ours)).
+  A challenge that rolls has a check row naming its chance global instead of an
+  actor value, its number 0 ([percent](fo4_pipeline.md#speech-percent)).
   The option takes the first tagged line's tag among those sharing its
   prompt. Before D31 the tag came from the conditions alone (measured then
   on the hub rebuild, FNV + YUP: 4,481 of 4,496 tagged options matched).
 - **DLL**: the option shows the prompt of the answer line `Pick` chose
   (FNV shows the first passing line's), else the option's own. `Tagged`
   rewrites its tag from `player->actorValueOwner.GetValue(av)`, using that
-  line's check row, else the option's, and flags a failed row.
+  line's check row, else the option's, and flags a failed row. A row naming a
+  global (`Chanced`) shows a challenge's chance, `[Speech, 40%]  text`, never as
+  failed. The NPC then says the line the option was listed with, unless it no
+  longer passes ([random lines](fo4_pipeline.md#random-lines)).
 - **Color** (V): DialogueMenu colors each registered holder through
   0x1043EF0(menu, target, type, dim). Type 0 is the HUD color; 1/4/5,
   2/6 and 3/7 are the speech-challenge tints `iDialogueSC_Easy/Med/Hard_Tint*`
@@ -513,7 +518,6 @@ made only of our code and tints the holders it registers.
     the End Scene answer.
 - **Not yet built:**
   - The engine's `IsPlayerTalking` fix;
-  - speech challenges (the text and odds are not added to the prompt);
   - text replacement in prompts beyond `&PCName;` and `&PCRace;`
     ([prompt macros](#prompt-macros)).
 

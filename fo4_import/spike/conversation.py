@@ -592,9 +592,10 @@ class Conversations:
         place = f'answer {dial}{start}' if moved else f'answer{start}'
         tag = self.say.tags.of(checked(rec))
         info = self._line(rec, None, place=place, prompt=tagged(self._prompt(rec, dial), tag),
-                          helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once), menu=menu)
+                          helpers=helpers(self.say.builder, rec, tag, self.form_map), menu=menu)
         if info:
-            self.say.checks += check_rows(struct.unpack_from('<I', info, 12)[0], tag, self.form_map)
+            self.say.checks += check_rows(struct.unpack_from('<I', info, 12)[0], rec, tag, self.form_map,
+                                          self.say.builder.scripts)
         return info
 
     def _exit(self) -> int:

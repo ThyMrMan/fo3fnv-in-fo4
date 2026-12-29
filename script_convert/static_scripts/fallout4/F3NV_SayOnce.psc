@@ -5,7 +5,13 @@ Quest Property Marks Auto Const
 {The marker quest (FNV_TES4SayOnce).}
 Int Property Stage Auto Const
 {This line's marker stage in it.}
+Quest Property AlsoMarks Auto Const
+{The marker quest and stage of the Say Once Speech challenge this Say Once failing answer marks too; None for any other line.}
+Int Property AlsoStage Auto Const
 
 Event OnBegin(ObjectReference akSpeakerRef, bool abHasBeenSaid)
   Marks.SetStage(Stage)
+  If AlsoMarks
+    AlsoMarks.SetStage(AlsoStage)
+  EndIf
 EndEvent

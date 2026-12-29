@@ -14,7 +14,6 @@ from fo3fnv_export.record_types.falloutnv import export_deltas
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import speech_checks as SC
-from fo4_import.spike.say_once import SayOnce
 from fo4_import.spike.skill_tags import KNAM, Tag, Tags, shown, tagged
 
 #: FNV's Speech and Science AVIFs, a perk; their FO4 Speech actor value.
@@ -77,35 +76,55 @@ def _ctdas(blob: bytes) -> list:
 
 
 def test_a_rolling_challenge_passes_at_its_threshold_and_its_failure_copy_below():
-    """Average (DNAM 3): GetValue Speech >= TES4SpeechNeed3 on the player; the copy < it, and while a Say Once
-    challenge is unsaid; any other line has no gate."""
-    once, challenge = SayOnce(), _line(**{'DNAM.SpeechChallenge': '3', 'DATA.Flags': str(0x80 | SC.SAY_ONCE)})
-    rolls = SC.gate({**challenge, SC.ROLLS: True}, FO4_SPEECH, _Scripts, once)
+    """Average (DNAM 3): GetValue Speech >= TES4SpeechNeed3 on the player; the copy < it; any other line has no
+    gate."""
+    challenge = _line(**{'DNAM.SpeechChallenge': '3', 'DATA.Flags': str(0x80 | SC.SAY_ONCE)})
+    rolls = SC.gate({**challenge, SC.ROLLS: True}, FO4_SPEECH, _Scripts)
     test = (SC.GET_VALUE, FO4_SPEECH, R.RUN_REFERENCE, C.PLAYER_REF)
     assert _ctdas(rolls) == [(SC.AT_LEAST | C.USE_GLOBAL, 0x0A000103, *test)]
-    failed = SC.gate({**_line(), SC.FAILED: challenge}, FO4_SPEECH, _Scripts, once)
-    assert _ctdas(failed[:38]) == [(SC.BELOW | C.USE_GLOBAL, 0x0A000103, *test)]
-    assert failed[38:] == once.unsaid([challenge['FormID']]) and SC.gate(challenge, FO4_SPEECH, _Scripts, once) == b''
+    failed = SC.gate({**_line(), SC.FAILED: challenge}, FO4_SPEECH, _Scripts)
+    assert _ctdas(failed) == [(SC.BELOW | C.USE_GLOBAL, 0x0A000103, *test)]
+    assert SC.gate(challenge, FO4_SPEECH, _Scripts) == b''
+
+
+def test_a_rolling_challenge_shows_its_levels_live_chance():
+    """The menu row of a challenge that rolls, and of its failure copy, names its level's chance global; one no failure
+    line answers always succeeds and has none."""
+    scripts = SimpleNamespace(speech_chance=lambda name: 0x0A000200 + SC.CHANCE_GLOBALS.index(name))
+    tag, challenge = Tag('Speech', challenge=True), _line(**{'DNAM.SpeechChallenge': '4', 'DATA.Flags': '128'})
+    for line in ({**challenge, SC.ROLLS: True}, {**_line(), SC.FAILED: challenge}):
+        assert SC.check_rows(0x99, line, tag, {}, scripts) == [(0x99, 0x0A000204, 0)]
+    assert SC.check_rows(0x99, challenge, tag, {}, scripts) == []
+
+
+def test_a_challenges_answer_starts_with_its_result(monkeypatch):
+    """FO3's exe words, or the game's own; a failure line keeps its word where a mod edits it (no FAILED key)."""
+    monkeypatch.setattr(SC, 'setting', lambda d, name, default: default)
+    SC.outcomes.cache_clear()
+    challenge = _line(**{'DATA.Flags': '128'})
+    said = [SC.outcome('X', rec) for rec in (challenge, {**_line(), SC.FAILED: challenge},
+                                             _line(ParentDIAL='000000FD'), _line())]
+    SC.outcomes.cache_clear()
+    assert said == ['[SUCCESS] ', '[FAILED] ', '[FAILED] ', '']
 
 
 def test_saying_a_line_counts_what_the_engine_counts(monkeypatch):
     """A won challenge: its level's XP (FO3's 5/10/20/30/50); a check line: its skill and number; a failure copy:
-    the Say Once challenge marked said, a Speech Failure and FO3's disposition penalty for the challenge's difficulty
-    (its level's, here Very Hard 80); an untagged line: nothing."""
+    a Speech Failure and FO3's disposition penalty for the challenge's difficulty (its level's, here Very Hard 80); an
+    untagged line: nothing."""
     monkeypatch.setattr(SC, 'challenge_xp', lambda export_dir: (0, 5, 10, 20, 30, 50))
     monkeypatch.setattr(SC, 'difficulty', lambda export_dir, rank: (-1.0, 10.0, 40.0, 55.0, 70.0, 80.0)[rank])
     builder = SimpleNamespace(export_dir='X', challenges=SimpleNamespace(kept=[1]),
                               writer=SimpleNamespace(derive_formid=lambda site, key: 0x77))
-    form_map, once = {('av', SC.SPEECH): FO4_SPEECH}, SayOnce()
+    form_map = {('av', SC.SPEECH): FO4_SPEECH}
     challenge = _line(**{'DNAM.SpeechChallenge': '5', 'DATA.Flags': str(0x80 | SC.SAY_ONCE)})
-    assert SC.helpers(builder, challenge, Tag('Speech', challenge=True), form_map, once) == [
+    assert SC.helpers(builder, challenge, Tag('Speech', challenge=True), form_map) == [
         (SC.CHECK_SCRIPT, {}, {'Xp': ('int', 50)})]
-    assert SC.helpers(builder, _line(), Tag('Speech', (SC.SPEECH, 50)), form_map, once) == [
+    assert SC.helpers(builder, _line(), Tag('Speech', (SC.SPEECH, 50)), form_map) == [
         (SC.CHECK_SCRIPT, {'Challenges': 0x77, 'Skill': FO4_SPEECH}, {'Required': ('int', 50)})]
-    assert SC.helpers(builder, {**_line(), SC.FAILED: challenge}, None, form_map, once) == [
-        once.script(challenge['FormID']),
+    assert SC.helpers(builder, {**_line(), SC.FAILED: challenge}, None, form_map) == [
         (SC.FAILED_SCRIPT, {'Challenges': 0x77, 'Standings': 0x77}, {'Difficulty': ('float', 80.0)})]
-    assert SC.helpers(builder, _line(), None, form_map, once) == []
+    assert SC.helpers(builder, _line(), None, form_map) == []
 
 
 def test_challenge_xp_is_the_masters_setting_else_the_exes(monkeypatch):

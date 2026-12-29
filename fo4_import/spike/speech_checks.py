@@ -2,11 +2,12 @@
 
 A challenge line that can fail (ROLLS) passes while the player's Speech reaches its level's rolled threshold
 global; right after it, a copy of each failure line answering it (FAILED, conversation.with_failures) passes below
-it. Every challenge and failure line's End fragment rolls the thresholds again (the shared script stage). Said from
+it. A roll sets the thresholds for the speaker's disposition as a talk opens and at each challenge and failure line's
+end (F3NV_FalloutStandings.RollSpeech). Such an answer starts with the game's word for its result. Said from
 a menu, a won challenge gives FO3's XP for its level and a Speech Success, another tagged line with a GetActorValue
 condition counts a Speech Success or Failure by the player's value against its number, and a failure copy counts a
-Speech Failure, lowers the speaker's disposition toward the player as FO3 does and, for a Say Once challenge, marks
-the challenge said (it leaves the list, as in FO3).
+Speech Failure and lowers the speaker's disposition toward the player as FO3 does; it keeps its challenge said too
+(SayTopics.converted), which leaves the list as in FO3.
 
 See: docs/fork/fo4_pipeline.md#speech-challenges
 """
@@ -22,12 +23,15 @@ from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.skill_tags import shown
 from fo4_import.spike.standings import quest_id as standings_quest
 from record_convert.character_data_falloutnv import ENGINE_SETTINGS, game_of
-from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS, chance_settings, difficulties
+from record_convert.dialogue.speech_chance_falloutnv import (CHANCE_GLOBALS, NEED_GLOBALS, XP_SETTINGS, chance_settings,
+                                                          difficulties, is_challenge, is_failure)
 
 #: Hub line keys: a challenge line followed by failure copies; a failure copy's challenge line.
 ROLLS, FAILED = '_rolls', '_failed'
 #: A failure copy's script (counts a Speech Failure); a tagged line's (XP, Speech Successes or Failures).
 FAILED_SCRIPT, CHECK_SCRIPT = 'F3NV_SpeechFailed', 'F3NV_SpeechCheck'
+#: The settings of the word before a lost and a won challenge's answer, and the exe's defaults (no plugin sets them).
+OUTCOMES = (('sSpeechChallengeFailure', '[FAILED]'), ('sSpeechChallengeSuccess', '[SUCCESS]'))
 #: The Speech actor value (FO3 and FNV both list it at this index).
 SPEECH = C.FNV_AV_NAMES.index('Speech')
 #: FO4 GetValue; the >= and < operators; FNV INFO DATA flag Say Once.
@@ -49,16 +53,29 @@ def says_once(rec: dict) -> bool:
     return bool(int(rec.get('DATA.Flags', 0) or 0) & SAY_ONCE)
 
 
-def gate(rec: dict, speech: 'int | None', scripts, once) -> bytes:
-    """CTDAs on Hub line `rec`: a rolling challenge's Speech (FO4 actor value `speech`) at least its threshold
-    global (`scripts`.speech_need); a failure copy's below it, while a Say Once challenge is unsaid (`once`)."""
+def gate(rec: dict, speech: 'int | None', scripts) -> bytes:
+    """The CTDA on Hub line `rec`: a rolling challenge's Speech (FO4 actor value `speech`) at least its threshold
+    global (`scripts`.speech_need); a failure copy's below it; b'' on any other line."""
     challenge = rec.get(FAILED)
     if not (challenge or rec.get(ROLLS)) or speech is None:
         return b''
     op, challenge = (BELOW, challenge) if challenge else (AT_LEAST, rec)
     threshold = struct.unpack('<f', struct.pack('<I', scripts.speech_need(NEED_GLOBALS[level(challenge)])))[0]
-    test = R.pack_ctda(op | C.USE_GLOBAL, threshold, GET_VALUE, speech, run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
-    return test + (once.unsaid([challenge['FormID']]) if op == BELOW and says_once(challenge) else b'')
+    return R.pack_ctda(op | C.USE_GLOBAL, threshold, GET_VALUE, speech, run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
+
+
+@functools.cache
+def outcomes(export_dir: str) -> tuple:
+    """The words before a lost and a won challenge's answer."""
+    return tuple(setting(export_dir, name, default) for name, default in OUTCOMES)
+
+
+def outcome(export_dir, rec: dict) -> str:
+    """The word and space FNV line `rec` starts with: its challenge's result, or ''.
+    See: docs/reference/fallout_dialogue_checks.md#the-fo3-roll
+    """
+    lost = FAILED in rec or is_failure(rec)
+    return f'{outcomes(str(export_dir))[not lost]} ' if lost or is_challenge(rec) else ''
 
 
 @functools.cache
@@ -75,16 +92,20 @@ def difficulty(export_dir: str, rank: int) -> float:
     return difficulties(chance_settings(export_records(export_dir, 'GMST')))[rank]
 
 
-def check_rows(fid: int, tag, form_map: dict) -> list:
-    """[(answer INFO `fid`, FO4 actor value, number needed)]: the links file row of its `tag`'s number; [] without one.
+def check_rows(fid: int, rec: dict, tag, form_map: dict, scripts) -> list:
+    """[(answer INFO `fid`, FO4 actor value, number needed)]: the links file row of line `rec`'s `tag`'s number; of a
+    challenge that rolls, (`fid`, its level's chance global of `scripts`, 0); [] without either.
     See: docs/fork/fo4_dialogue_menu_plan.md#converter
     """
+    if tag and tag.challenge:
+        rolls = rec.get(ROLLS) or rec.get(FAILED)
+        return [(fid, scripts.speech_chance(CHANCE_GLOBALS[level(checked(rec))]), 0)] if rolls else []
     check = shown(tag)
     skill = form_map.get(('av', check[0])) if check else None
     return [(fid, skill, check[1])] if skill else []
 
 
-def helpers(builder, rec: dict, tag, form_map: dict, once) -> list:
+def helpers(builder, rec: dict, tag, form_map: dict) -> list:
     """The scripts answer line `rec` (its `tag`, skill_tags.Tags.of) carries for what saying it counts.
     See: docs/reference/fallout_dialogue_checks.md#the-tag-both-games
     """
@@ -92,9 +113,8 @@ def helpers(builder, rec: dict, tag, form_map: dict, once) -> list:
     counter = {'Challenges': counting_quest(builder.writer)} if challenges and challenges.kept else {}
     challenge = rec.get(FAILED)
     if challenge:
-        marks = [once.script(challenge['FormID'])] if says_once(challenge) else []
         lost = {'Difficulty': ('float', difficulty(str(builder.export_dir), level(challenge)))}
-        return marks + [(FAILED_SCRIPT, {**counter, 'Standings': standings_quest(builder)}, lost)]
+        return [(FAILED_SCRIPT, {**counter, 'Standings': standings_quest(builder)}, lost)]
     if tag is None:
         return []
     if tag.challenge:

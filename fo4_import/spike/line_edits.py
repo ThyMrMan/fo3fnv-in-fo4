@@ -120,7 +120,8 @@ class LineEdits:
         another number, whose master's own row the menu DLL would show."""
         if line[1] not in self.edits or line[2] != '1' or not place.startswith(ANSWER):
             return []
-        old, new = (check_rows(fid, self.say.tags.of(rec), form_map) for rec in self.edits[line[1]])
+        old, new = (check_rows(fid, rec, self.say.tags.of(rec), form_map, self.builder.scripts)
+                    for rec in self.edits[line[1]])
         return [row for row in new if row not in old + self.say.checks]
 
     def _moves(self) -> None:
@@ -261,7 +262,7 @@ class Merge:
 
     def _counted(self, subs: list, old: dict, new: dict) -> list:
         """Answer `subs` with the check script of `new` where `old`'s differs."""
-        was, now = (helpers(self.edits.builder, rec, self.say.tags.of(rec), self.form_map, self.say.once)
+        was, now = (helpers(self.edits.builder, rec, self.say.tags.of(rec), self.form_map)
                     for rec in (old, new))
         return subs if was == now else self._with_scripts(subs, object_scripts(now), frozenset({CHECK_SCRIPT}), False)
 

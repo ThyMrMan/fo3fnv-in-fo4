@@ -59,8 +59,7 @@ from script_convert.quest_fragments import (quest_fragment_psc,
 from script_convert.record_names import plugins_of, record_script, set_plugins
 from script_convert.say_durations import scan_voice_durations
 from script_convert.script_helpers import with_helpers
-from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper
-from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, rerolls
+from record_convert.dialogue.speech_chance_falloutnv import rerolls
 from script_convert.force_greet_lines import in_menu_only, menu_only_infos
 from script_convert.goodbye_talk import END_TALK, ends_talk
 from script_convert.talked_to_pc import greeted
@@ -316,9 +315,6 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     quest_script_vars = build_quest_script_vars(by_type)
     _write_conversation_driver(export_dir, output_dir, by_type,
                                quest_script_vars, say_durations)
-    helper = speech_helper(export_dir, by_type['INFO'])
-    if helper:
-        write_psc(output_dir, *helper)
     message_menus = build_message_plan(by_type['SCPT'], chain['MESG'])
     if message_menus:
         print(f'    Button menus: {sum(len(v) for v in message_menus.values())} '
@@ -913,7 +909,7 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
     """(script name, Papyrus) of one INFO's TopicInfo fragment script; `speech` rolls the next challenge.
 
     See: docs/commentary/script_convert.md#info-fragment-scripts
-    See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
+    See: docs/fork/fo4_pipeline.md#speech-challenges
     """
     refs = scro_list(rec)
     rec = {**rec, **{k: scro_text(rec[k], refs, xref) for k in ('ResultScript', 'ResultScriptEnd') if rec.get(k)}}
@@ -927,10 +923,10 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
                              _WORKER_CTX.get('quest_edid_by_fid') or {})
     script_name = record_script(script_prefix('_TIF__'), rec['FormID'])
     out_lines = [f'ScriptName {script_name} extends TopicInfo Hidden', '']
-    globals_set = list(reveals) + (list(NEED_GLOBALS) if speech else [])
-    declared = {gname.lower() for gname in globals_set}
-    out_lines += [form_property('GlobalVariable', gname) for gname in globals_set]
-    props = {**(conv.sc.property_refs if conv else {}), **SERVICE_MENU_PROPERTY.get(service_kind, {})}
+    declared = {gname.lower() for gname in reveals}
+    out_lines += [form_property('GlobalVariable', gname) for gname in reveals]
+    props = {**(conv.sc.property_refs if conv else {}), **SERVICE_MENU_PROPERTY.get(service_kind, {}),
+             **({target.STANDINGS_PROPERTY: target.STANDINGS_SCRIPT} if speech else {})}
     if props:
         out_lines += property_declarations(props, declared)
     if declared:
@@ -938,7 +934,7 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
     out_lines += _info_begin_fragment(body_lines, seq_gate, length, [*begin_lines, *greeted(rec)], reveals)
     done = (_WORKER_CTX.get('say_to_done') or {}).get((rec.get('ParentDIAL') or '').upper(), ())
     out_lines += _info_end_fragment(body_lines, seq_gate, service_kind, length,
-                                    fragment_calls(done) + ([reroll_line()] if speech else []),
+                                    fragment_calls(done) + ([target.ROLL_SPEECH] if speech else []),
                                     [END_TALK] if ends_talk(rec) or service_kind in SERVICE_MENU_PROPERTY else [])
     if conv:
         out_lines.extend(conv.get_fragment_helpers())
