@@ -799,13 +799,21 @@ def _consumed_effect_test(ctx, call, effect_edid: str) -> str:
     return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
 
 
+#: The helper plugin's global F3NV.dll keeps at 1 while the Pip-Boy light is on.
+PIPBOY_LIGHT_GLOBAL = 'TES4PipBoyLight'
+
+
 @command('isspelltarget')
 def is_spell_target(ctx, call) -> str:
     """IsSpellTarget X -- the family test of X's first effect that is an MGEF.
 
     Papyrus has no per-spell test; the effect the spell applies is the
-    nearest one.
+    nearest one. Fallout 4's Pip-Boy light is no spell but F3NV.dll's global.
+    See: docs/fork/fo4_pipeline.md#pipboy-light
     """
+    if is_fallout4() and call.source(0, '').strip('"').lower() == 'pipboylight':
+        ctx.sc.property_refs[PIPBOY_LIGHT_GLOBAL] = 'GlobalVariable'
+        return f'({PIPBOY_LIGHT_GLOBAL}.GetValue() == 1.0)'
     effects = ctx.xref.spell_effects.get(call.source(0, '').strip('"').lower(),
                                          ()) if ctx.xref else ()
     code = next((c for c, _ in effects if _is_mgef(ctx.xref, c)), '')

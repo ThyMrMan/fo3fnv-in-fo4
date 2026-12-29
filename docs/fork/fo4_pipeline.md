@@ -1348,6 +1348,21 @@ fourth (2026-10-31):
   form list entry that is an actor base FO3 never places is made on demand
   (`Items._built`, as [line-actors](#line-actors)), so Chesterbrook's
   `NPCFFDCChesterbrookBoSLIST` holds its paladin (6 lines).
+- <a id="spell-tests"></a>*A test of a spell on someone reads the spell we
+  made (2026-12-28, not built).* `condition_forms.condition_spells`. FO4 has
+  `IsSpellTarget` too, but only consumables' ids were known, so a test of a
+  spell left its line out. The spell is now found as a script property's is
+  (`Scripts.spell_form`): a script effect's spell, a perk's ability or the
+  addiction Fallout 4 has in its place. New Vegas has one such line,
+  0015C795: a player with Endurance 9 whom Cass's whiskey left addicted
+  outlasts her ("I feel great, actually. Another?").
+- <a id="pipboy-light"></a>*The Pip-Boy light (2026-12-28, not built).* FO3
+  and FNV light it with an ability, `PipBoyLight` (000147), which Old World
+  Blues' stealth suit script and its 4 lines test, and Lonesome Road's
+  000C432. Fallout 4's light is no spell: the player holds it (+0xC38, what
+  0xD769A0 asks). F3NV.dll (`pipboy_light.cpp`) keeps the helper global
+  `TES4PipBoyLight` at 1 while it is on, and conditions and scripts read
+  that. Without the DLL the light reads as off.
 - *Renamed.* PlayerInRegion is GetInCurrentLocation on the player, of the
   location made from that map region (a cell takes the region holding its
   centre, so it is cell-grained where FNV tests the polygon).

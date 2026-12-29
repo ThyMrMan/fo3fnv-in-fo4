@@ -1072,6 +1072,20 @@ End
         assert 'Actor Property AnnouncerRef Auto' in result and 'ActorBase Property DoorVoice Auto' in result
         assert 'noLook' not in result
 
+    def test_the_pipboy_light_is_read_from_its_global_on_fallout4(self, converter, monkeypatch):
+        """Old World Blues' stealth suit asks for the light's ability, which Fallout 4 has not.
+
+        See: docs/fork/fo4_pipeline.md#pipboy-light
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        result = converter.convert_standalone('SuitScript', 'ScriptName SuitScript\nshort Said\nBegin OnActivate\n'
+                                              '  if player.IsSpellTarget PipBoyLight == 1 && Said == 0\n    set Said to 1\n'
+                                              '  elseif player.IsSpellTarget PipBoyLight == 0\n    set Said to 0\n  endif\n'
+                                              'End\n', 'ObjectReference', 'SuitScript')
+        assert 'If (TES4PipBoyLight.GetValue() == 1.0) == 1 && Said == 0' in result
+        assert 'ElseIf (TES4PipBoyLight.GetValue() == 1.0) == 0' in result
+        assert 'GlobalVariable Property TES4PipBoyLight Auto Const' in result
+
     def test_set_on_a_reference_sets_the_scripts_own_variable(self, converter):
         """`<ref>.Set <var> to <value>`, Fallout 3's medic armor."""
         result = converter.convert_standalone('SuitScript', 'ScriptName SuitScript\nfloat SayTimer\nBegin OnActivate\n'

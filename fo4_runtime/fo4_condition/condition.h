@@ -499,4 +499,9 @@ void LoadLodToggles();
 // Re-apply flag 0x100 (LOD Respects Enable State) on resolved toggle parents after a save load or new game.
 void ApplyLodToggleFlags();
 
+// ---- The Pip-Boy light as a global (pipboy_light.cpp; docs/fork/fo4_pipeline.md#pipboy-light) ----
+
+// Find the helper plugin's TES4PipBoyLight and set it each frame through F4SE's `taskInterface`; once data is loaded.
+void WatchPipboyLight(void *taskInterface);
+
 }  // namespace condition

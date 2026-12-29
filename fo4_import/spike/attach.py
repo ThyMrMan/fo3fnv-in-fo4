@@ -97,7 +97,7 @@ PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT
                    ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect',
                    ('Form', FALLOUT4_SOUND_PREFIX): '_sound_marker'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
-TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': '_spell_form',
+TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': 'spell_form',
                 'ActorBase': 'actor_base', 'MusicType': '_music_type', 'Weather': '_weather'}
 
 
@@ -350,7 +350,7 @@ class ObjectScripts:
                 or self.builder.package_types.list_form(prop)
                 or self.form_list(prop) or self.builder.items.by_name(prop))
 
-    def _spell_form(self, prop: str) -> 'int | None':
+    def spell_form(self, prop: str) -> 'int | None':
         """A Spell property: script-effect spell, perk ability, else FO4 addiction."""
         consumables = getattr(self.builder, 'consumables', None)
         return (self.effects.spell(prop) or (self.builder.perks and self.builder.perks.named_ability(prop))

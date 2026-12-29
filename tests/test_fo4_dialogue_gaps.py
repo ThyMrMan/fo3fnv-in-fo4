@@ -88,6 +88,25 @@ def test_a_script_effect_test_reads_its_family_keyword_and_base_karma_the_karma_
     assert struct.unpack_from('<HxxI', base, 14) == (CD.FO4.index('GetGlobalValue'), karma)
 
 
+def test_a_spell_test_reads_the_spell_made_and_the_pipboy_light_its_global(tmp_path):
+    """Cass's `IsSpellTarget WithdrawalAlcohol` names the FO4 addiction in its place; `IsSpellTarget PipBoyLight` reads
+    the helper global F3NV.dll keeps.
+    See: docs/fork/fo4_pipeline.md#spell-tests
+    """
+    withdrawal, addiction, light = 0x6698C, 0x0F72E3, 0x02000A02
+    (tmp_path / 'SPEL.txt').write_text('---RECORD_BEGIN---\nSignature=SPEL\nFormID=0006698C\nEditorID=WithdrawalAlcohol\n'
+                                       '---RECORD_END---\n', encoding='utf-8')
+    builder = SimpleNamespace(export_dir=tmp_path, scripts=SimpleNamespace(
+        spell_form=lambda name: addiction if name == 'WithdrawalAlcohol' else None))
+    tested = [line(raw('IsSpellTarget', 1.0, spell)) for spell in (withdrawal, SAY.PIPBOY_LIGHT, 0x1234)]
+    form_map = CF.condition_spells(builder, tested, {})
+    assert form_map == {withdrawal: addiction}
+    ctda = SAY.conditions_of(tested[0], form_map, {})
+    assert struct.unpack_from('<HxxI', ctda, 14) == (CD.FO4.index('IsSpellTarget'), addiction)
+    lit = SAY.conditions_of(tested[1], {SAY.PIPBOY_LIGHT_KEY: light}, {})
+    assert struct.unpack_from('<HxxI', lit, 14) == (CD.FO4.index('GetGlobalValue'), light)
+
+
 def test_a_form_list_entry_that_is_an_actor_base_is_made_on_demand():
     """Chesterbrook's NPC list names an NPC only a script places: the list's entry makes it (Npcs.actor_form), so
     `IsInList` of the list is not settled as never true; a non-actor entry asks no actor."""

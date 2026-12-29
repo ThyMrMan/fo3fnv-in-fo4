@@ -101,6 +101,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ListenForEngineEvents();
     ListenForKeys(g_tasks);
     ResolveUnarmedMoves();
+    WatchPipboyLight(g_tasks);
 }
 
 bool Register(VirtualMachine *vm) {
