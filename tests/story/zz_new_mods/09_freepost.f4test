@@ -16,7 +16,8 @@ run coc FNV_NovacMotelLobby
 wait 5
 ready 120
 run player.moveto {FreePostMojave.esm:01004E9E} 0 -80 0
-settle 5
+# The add-ons' own notices (Hypatia's signal, Gun Runners' Arsenal) come up to three minutes into a game.
+settle 120
 look {FreePostMojave.esm:01004E9E}
 activate {FreePostMojave.esm:01004E9E}
 check box 15 The dropbox is in much the same condition as Novac | issue 711 the first use shows the box's story

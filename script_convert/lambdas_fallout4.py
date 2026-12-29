@@ -294,12 +294,15 @@ def _filter_test(ctx, event: Remote, slot: int, form: str, raw: str, text: str) 
 
 
 def _new_game_handler(ctx, call):
-    """`SetEventHandler "NewGame" <handler>`: run once on F4SE kMessage_NewGame via F3NV_Extender.NewGame."""
+    """`SetEventHandler "NewGame" <handler>`: run once in a new game, each handler under its own name.
+    See: docs/fork/nvse_script_language.md#new-game-handlers
+    """
     handled = _handler(ctx, call.source(1), ()) if _hosted(ctx) and len(call) >= 2 else None
     if handled is None:
         return ctx.note(call.written())
     host = host_prefix(ctx) if handled.startswith(LAMBDA_PREFIX) else ''
-    return f'If F3NV_Extender.NewGame({papyrus_quoted(ctx.sc.edid or "Script")})\n  {host}{handled}\nEndIf'
+    key = f'{ctx.sc.edid or "Script"}:{call.source(1).strip()}'
+    return f'If F3NV_Extender.NewGame({papyrus_quoted(key)})\n  {host}{handled}\nEndIf'
 
 
 def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':

@@ -37,7 +37,7 @@ std::mutex g_extLock;
 std::unordered_set<std::string> g_restartedSeen;
 std::unordered_set<std::string> g_loadedSeen;
 std::unordered_set<std::string> g_newGameSeen;
-bool g_isNewGame = false;
+bool g_isNewGame = true;  // F4SE tells of the main menu's New and of loads, not of a game a coc starts
 const char *INI_MISSING = "\x01__F3NV_MISSING__";
 
 static_assert(sizeof(TESLeveledList) == 0x30, "TESLeveledList size mismatch");
@@ -95,9 +95,9 @@ bool GameLoaded(StaticFunctionTag *, BSFixedString script) {
     return g_loadedSeen.insert(std::move(key)).second;
 }
 
-// xNVSE NewGame event gate: true once per script after kMessage_NewGame (cleared on kMessage_PostLoadGame).
-bool NewGame(StaticFunctionTag *, BSFixedString script) {
-    std::string key = Lower(script.c_str());
+// xNVSE NewGame event gate: true once per handler in a game no save was loaded into.
+bool NewGame(StaticFunctionTag *, BSFixedString handler) {
+    std::string key = Lower(handler.c_str());
     if (key.empty()) return false;
     std::lock_guard<std::mutex> hold(g_extLock);
     return g_isNewGame && g_newGameSeen.insert(std::move(key)).second;
