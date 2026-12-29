@@ -620,14 +620,18 @@ def planned(kf_dir: Path, cls: str, names: dict, perspective: int) -> list:
     return spun(rows, cls, names['attack'], lambda stem: kf_file(kf_dir, stem).is_file())
 
 
+def clip_stems(kf_dir: Path, cls: str, names: dict, perspective: int) -> set:
+    """The FNV clips one view's clips read: the aim, the equip and each planned one."""
+    return {cls + 'aim', cls + 'equip', *(stem for _, stem, _ in planned(kf_dir, cls, names, perspective))}
+
+
 def clip_reads(kf_dir: Path, cls: str, names: dict, perspective: int) -> tuple:
-    """((name, SHA-1 or None), ...) of every FNV file one view's clips read: the skeleton, the aim and equip clips and each
-    planned stem (a sighted one's presence decides its stem), each found in its own export layer.
+    """((name, SHA-1 or None), ...) of every FNV file one view's clips read: the skeleton and clip_stems (a sighted
+    one's presence decides its stem), each found in its own export layer.
     See: docs/fork/fo4_build_speed.md#keys
     """
     files = {'skeleton.nif': kf_dir / 'skeleton.nif',
-             **{cls + action: kf_file(kf_dir, cls + action) for action in ('aim', 'equip')}}
-    files.update((stem, kf_file(kf_dir, stem)) for _, stem, _ in planned(kf_dir, cls, names, perspective))
+             **{stem: kf_file(kf_dir, stem) for stem in clip_stems(kf_dir, cls, names, perspective)}}
     return tuple((name, hashlib.sha1(path.read_bytes()).hexdigest() if path.is_file() else None)
                  for name, path in sorted(files.items()))
 

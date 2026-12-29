@@ -1898,6 +1898,67 @@ file at the path is not written. Reading and hashing 4,000 clips of the game's
 Main archive takes 0.4 s. AnimTextData files are still written, as later steps
 read them from the plugin's own folder.
 
+<a id="master-weapons"></a>**A master's weapon is taken, not made (#786).** A
+mod placing or handing out the game's weapons made each again: its mesh, its
+hold checks, its parts and its clips. Better Brotherhood holds 2 weapons and
+made 294. In the 40 plugins built by 2026-12-28 not one record was kept that
+came of a master's weapon the plugin neither holds nor edits, so making them
+changed no plugin. `spike/master_weapons.py` uses the built master's weapon when
+
+- the weapon names no record the plugin holds or changes, itself included
+  (`held_keys.Holds.ids`): its projectile, ammo, sounds, mods, script and
+  enchantment are all in its export record;
+- the plugin brings no file of it: its model, a texture the model names, or a
+  clip or skeleton its class reads (`master_bases.brings_any`);
+- it is not on a Not Playable FO4 gun (a creature's), whose equip slot and
+  ammo the actor needs. Those are on FO4's own mesh and cost little.
+
+`Equipment._taken` then does what later steps still need of a weapon: it makes
+its ammo, its projectile and its loose mods (each may be the plugin's own by its
+files), and notes its ammo, what it fires, and its rows for the round, casing
+and condition records, all read from the built weapon. A taken gun the plugin
+*places* is still made in full (`Equipment.turn`), because the reference takes
+back the turn of the gun's mesh.
+
+Two things follow from "only what the plugin brings itself":
+
+- **Mods no longer ship clips of guns they do not touch.** A game's export has
+  no masters, so the game's build finds only its own clips. A mod's file lookup
+  also searches every DLC, where it found clips the game's build had not
+  (`2hlattackloop.kf`), or the game's clip in place of the one a DLC's own gun
+  was made with (`1hpaim.kf`). The gun then came out unlike its master's, so
+  its clips shipped, and the mod's copy won in game. Better Brotherhood's
+  archive held 4,851 such clips and not one was the mod's own.
+- **A replaced sound file ships by itself.** A mod with its own copy of a
+  master's sound file shipped it because it made something playing it, often a
+  gun. `Sounds.make_replaced` makes the descriptors of those sounds directly.
+
+A melee class works the same way: a master's class keyword keeps the clips and
+the entries the master gave it (`MeleeAnims._own`), so a mod no longer writes a
+second copy of the Power Armor entries.
+
+Measured 2026-12-29 by making only the weapons of eight built plugins in scratch
+folders, with the code before and after. No whole build was run, and each side
+kept its own mesh and clip cache, filled in part by the runs before it, so the
+times are a guide:
+
+| Plugin | Weapons | Taken | Before | After | Files no longer shipped |
+|---|---|---|---|---|---|
+| Better Brotherhood | 294 | 278 | 83.5 s | 4.4 s | 5,129 |
+| New Vegas Bounties II | 216 | 159 | 138.4 s | 49.2 s | 1 |
+| Agua Fria | 345 | 280 | 132.0 s | 49.0 s | 4,106 |
+| Old World Blues | 256 | 136 | 153.0 s | 113.4 s | 184 |
+| YUP | 406 | 90 | 251.6 s | 170.6 s | 1,954 |
+| Unofficial Fallout 3 Patch | 242 | 2 | 165.8 s | 165.8 s | 0 |
+| Broken Steel | 124 | 82 | 9.3 s | 4.4 s | 0 |
+| Butch Overhaul | 60 | 55 | 8.0 s | 3.0 s | 90 |
+
+Every record left in the plugin was the same both ways, but for the copied Power
+Armor race each lost and two sounds YUP edits, which its build already held. No
+FormID moved, and every file no longer shipped is in a master's archive. YUP
+gains 12 sound files of its own that nothing had asked for before. A patch that
+edits most of its game's guns, as the Fallout 3 one does, gains nothing.
+
 <a id="shared-meshes"></a>**A mesh both games ship is kept for each.** The mesh
 cache is keyed by the mesh's bytes and holds the times of the textures it was
 made with. Fallout 3 and New Vegas ship many of the same meshes with textures of

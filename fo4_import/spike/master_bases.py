@@ -14,6 +14,7 @@ import functools
 import re
 from pathlib import Path
 
+from fo4_import.base.source import asset_dirs
 from fo4_import.nif.convert_static import texture_source
 from fo4_import.pipeline.export_index import export_file, export_masters, master_records, overlays, own_records
 from fo4_import.spike.object_lod import HAS_TREE_LOD
@@ -85,3 +86,21 @@ def textures(path: Path) -> frozenset:
     raw = path.read_bytes().lower()
     names = {TEXTURE.search(raw, max(0, end.start() - LONGEST), end.end()).group() for end in ENDING.finditer(raw)}
     return frozenset(texture_source(name.decode('latin-1').strip()).replace('\\', '/') for name in names)
+
+
+@functools.cache
+def brings(export_dir: str, rel: str) -> bool:
+    """Whether the plugin of `export_dir` has file `rel` of its own."""
+    return any((Path(folder) / rel).is_file() for folder in asset_dirs(export_dir))
+
+
+def brings_any(export_dir, files, models=()) -> bool:
+    """Whether the plugin of `export_dir` has one of `files` or `models` (paths under meshes) of its own, or a texture
+    one of the models names; an asset overlay's build brings everything.
+    See: docs/fork/fo4_build_speed.md#master-weapons
+    """
+    here, meshes = str(export_dir), [f'meshes/{rel}'.replace('\\', '/').lower() for rel in (*models, *files)]
+    if overlays() or any(brings(here, rel) for rel in meshes):
+        return True
+    nifs = [export_file(here, *rel.split('/')) for rel in meshes[:len(models)]]
+    return any(brings(here, rel) for nif in nifs if nif.is_file() for rel in textures(nif))

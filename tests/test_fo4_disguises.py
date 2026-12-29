@@ -50,6 +50,7 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
     eq.routes = WeaponRoutes(eq.table, (), collections.Counter())
     eq.weapon_mods = eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.weight_speed = SimpleNamespace(on=False, keywords=lambda weight: [])
+    eq.masters = SimpleNamespace(subs=lambda fnv, rec: None)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.fired, eq.reach_scale, eq.enchantments, eq.ahead = {}, 1.0, {}, {'WEAP'}
     eq.melee = SimpleNamespace(keywords=lambda rec, template: {})

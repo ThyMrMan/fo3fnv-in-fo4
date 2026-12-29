@@ -30,4 +30,5 @@ def test_a_weapon_takes_its_hashed_id():
     builder = SimpleNamespace(writer=_Writer(), counts=Counter(), fnv_id=lambda fnv: 0x0B000000 | fnv)
     eq = SimpleNamespace(builder=builder, condition=SimpleNamespace(wire=lambda fnv, fid, subs: subs),
                          ammo_mods=SimpleNamespace(wire=lambda f, s: s), fired={}, fnv={}, gear=SimpleNamespace(made={}))
+    eq._wired = lambda *made: E.Equipment._wired(eq, *made)
     assert E.Equipment._write(eq, 'WEAP', 0x00004330, []) == 0x0B00ABCD
