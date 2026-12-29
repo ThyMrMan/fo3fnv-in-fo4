@@ -108,7 +108,8 @@ _KEPT_STATE = {
 
 #: FO3/FNV weather commands keeping their override flag. See: docs/fork/fo4_pipeline.md#weather-override
 _WEATHER = {
-    'israining': Cmd('(Weather.GetCurrentWeather().GetClassification() == 2)', flags='zero_arg bare_bool cmp_bool'),
+    'israining': Cmd('(Weather.GetCurrentWeather() && Weather.GetCurrentWeather().GetClassification() == 2)',
+                     flags='zero_arg bare_bool cmp_bool'),
     'forceweather': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
     'fw': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
     'setweather': Cmd('{p0}.SetActive({b1}, False)', types={0: 'Weather'}, defaults={1: '0'}),
