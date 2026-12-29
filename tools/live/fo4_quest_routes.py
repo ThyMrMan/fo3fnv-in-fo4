@@ -139,7 +139,7 @@ class Routes:
         """
         tests = defaultdict(list)
         for info in path:
-            for ctype, value, func, quest, _run_on in (g[0] for g in or_groups(info.conditions) if len(g) == 1):
+            for ctype, value, func, quest, *_rest in (g[0] for g in or_groups(info.conditions) if len(g) == 1):
                 if func == GET_STAGE and quest in self.source.quest_fids:
                     tests[quest].append((OPS[CTDA_OPS[min(ctype >> 5, 5)]], value))
         apart = sum(not any(all(op(stage, value) for op, value in wants)
