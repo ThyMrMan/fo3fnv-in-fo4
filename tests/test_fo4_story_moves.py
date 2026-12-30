@@ -481,6 +481,14 @@ def test_shoot_fails_after_its_most_shots_without_a_hit(no_console, monkeypatch)
     assert walks == ["0B000002 %d" % near for near in (M.CLOSEST_SHOT,) * 3]
 
 
+def test_shoot_at_a_spot_aims_there_every_time():
+    """`from` and `at` may both trail, in either order; without them neither is set."""
+    assert M.stand_off('2 0B000002 at 0.3,0.79,0.9'.split()) == (['2', '0B000002'], None, (0.3, 0.79, 0.9))
+    assert M.stand_off('0B000002 from 90 at 0,1,0.5'.split()) == (['0B000002'], 90.0, (0.0, 1.0, 0.5))
+    assert M.stand_off('0B000002 at 0,1,0.5 from 90'.split()) == (['0B000002'], 90.0, (0.0, 1.0, 0.5))
+    assert M.stand_off(['0B000002']) == (['0B000002'], None, None)
+
+
 def test_shoot_from_a_range_never_walks_closer(no_console, monkeypatch):
     """`from 4300`: a target 4200 units off is shot from where the player stands, and a miss walks no closer."""
     world = World({"0B000002": (4200.0, 0.0)})

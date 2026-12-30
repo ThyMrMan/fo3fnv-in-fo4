@@ -5117,13 +5117,38 @@ type would drop the roars of their FO4 body's voice type.
       fired `OnTriggerEnter` (the trace logged Dad inside it, never the player).
     - FO3 gives 30 trigger bases a model from `meshes\triggers\` (`TrigPlayerWall01.nif`). That
       model's collision is a `bhkSimpleShapePhantom` on layer 1 (L_STATIC), flagged as an editor
-      marker. FNV's trigger bases have no model, and its triggers fire.
+      marker. Of the bases placed as triggers, 16 of FO3's 326 and 18 of FNV's 705 have a model.
     - Fallout4.esm's 5,146 activator primitives sit on bases with no model. Most leave `XTRI` off;
       20 write `XTRI = 12`, L_TRIGGER (`DN050BabyTrigger`, `DN050SafetyTrigger` …).
-    - The reading: without `XTRI`, a primitive takes the layer of its base model's collision, and
-      FO3's trigger model makes it static.
-    - A primitive on an activator now writes `XTRI = 12` (`placement._trigger`), as the Skyrim
-      converter does (`world_falloutnv.trigger_layer`).
+    - The first reading, that a primitive without `XTRI` takes the layer of its base model's
+      collision, is wrong. Both engines give an activator's primitive a body of its own on its
+      `XTRI`, or on 22 (L_ACTORZONE) without one, model or not (FO4 1.10.163's `0x1404064a0`,
+      FO3's `0x4f7b70`). What stopped the player at Dad's trigger is not known; 12 cured it.
+    - 12 also meets loose items, dead bodies and shots, which FO3's 22 does not (its layer table,
+      built at `0x9f9400`): [loose objects](#trigger-objects) enter for that reason. Of 2,377
+      placed triggers in FO3, FNV and Lonesome Road, 38 run a block that never asks who entered.
+      Moving to 22 needs a test first ([#806](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/806)).
+    - A primitive on an activator now writes `XTRI = 12` (`placement._trigger`).
+  - <a id="marker-layer"></a>**An invisible wall keeps its author's collision layer (2026-12-29,
+    not built;** [#805](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/805)**).**
+    - A CollisionMarker (`0x21`) is a solid, invisible box, plane or sphere. `XTRI` names its layer,
+      which decides what it stops. Without one, FO3 (`0x4f8140`) and FO4 (1.10.163's `0x140406b50`)
+      both use 3, L_TRANSPARENT: people stop, shots pass.
+    - We dropped the field, so every wall acted as a 3. Of FO3's 1,210 markers 178 write a layer: 3
+      on 85, 22 on 41 (stops people only), 27 on 33 (L_INVISIBLE_WALL: stops shots too), 1 on 14,
+      2 on 4, 5 on 1. So 93 stopped the wrong things: 52 let shots through that FO3 stops, and the
+      41 also stopped thrown and dropped items and bodies.
+    - The other sources with one: Operation: Anchorage 35, The Pitt 13, Point Lookout 13, Broken
+      Steel 4, UUF3P 5, Mothership Zeta 3, YUP 2, Lonesome Road 2, Honest Hearts 1, Vault 691 1.
+      FalloutNV.esm has none.
+    - `placement._layer` now writes the authored layer by FO4's number (`collision.LAYERS`: FO3's
+      32 is FO4's 35). Fallout4.esm does the same on 1,071 of its 1,939 markers, 33 of them on 22.
+      A layer flagged as a trigger's stays solid on a marker: the flag only picks which trigger
+      bodies are listened to (`0x140641740`).
+    - A trigger that wrote its own layer keeps 23 (L_PROJECTILEZONE: only shots and throws set it
+      off): both `MS01TriggerJunkyard`, `FFbaseballTRIG` and Point Lookout's
+      `DLC04FF05ExplosionDummy`. 21 (`IntroTrigger`, `MQ01CityAmbushFailsafe`) is not copied but
+      stays 12: FO3's L_ACOUSTIC_SPACE meets people, FO4's only the camera.
 - **Corpses vanishing as the player walks up (fixed and played
   2026-10-18: Bison Steve's convicts).** The bodies stayed lootable but
   went undrawn. Bison Steve's two FNV rooms leave its lobby in no room;
@@ -7733,41 +7758,21 @@ Measured in a kept game on the night of 2026-11-18:
   the move to Cleanroom UI does not explain it.
 
 
-### <a id="cg02-targets-unhit"></a>Open: CG02's BB gun targets take no hits (story runs 2026-11-18)
+### <a id="cg02-targets-unhit"></a>CG02's BB gun targets: the test aimed beside the disc (2026-12-29)
 
-In `cg02_targets` the player fires the BB gun at each of the three targets
-(`CG02TargetSCRIPT`, OnHitWith with no weapon: any hit counts). From the
-range's inside marker (about 900 units away), then from 380 to 480 units,
-aimed exactly (`GetHeadingAngle` 0), 6 BBs leave each time
-(`FNV_ammoBB` 50 → 44). `CG02.targetCount` stays 0, and the trace has no
-`TraceHit` line from the targets' OnHit (registered on load). The built
-mesh (`meshes\fnv\clutter\questitems\cg02targetpractice01.nif` in
-`Fallout3 - Main.ba2`) has its geometry and a `bhkPhysicsSystem`. The
-source body is layer 2 (ANIMSTATIC), keyframed (motion 6, quality 2),
-BSXFlags 11. The BB projectile (`BBProjectile`, 0003BF09) is a plain
-missile: speed 8000, range 10000, no gravity. `fo4_collision_audit --near
-2290 -12650 200` finds no collision part moved, resized or lost among the 8
-models there. Suspected, not checked: the walk stopped at the range's
-counter (about 380 units from the targets), and the 10-year-old's muzzle may
-sit below its top, so the BBs hit the counter. Also not checked: the built
-body's layer and motion, and a hit by another weapon.
+In every story run from 2026-11-18 to 2026-12-29 the three targets
+(`CG02Target`, `CG02TargetSCRIPT`) counted 0 hits, from 94 to 900 units
+([#800](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/800)). The build is
+right: the invisible wall in front of the range lets shots through, as its
+[layer](#marker-layer) says. Fallout 3's own `cg02targetpractice01.nif` gives the target one
+convex shape, the round disc at the top corner of the figure: y 29 to 56,
+z 42 to 68, in an object of y -2 to 55, z -50 to 67. Our mesh has the same.
+`shoot` aimed at the middle of the bounds across (y 26) and at five heights,
+so every shot passed 3 units or more beside the disc. The case now aims at the
+disc (`at 0.3,0.79,0.9`).
 
-**Probes on the night of 2026-11-18.** The counter theory is wrong:
-- From the marker `09DEC9`, 94 units from target `0304EB`, two shots
-  still counted nothing. So did shots with the player scaled to 1.5
-  (muzzle raised).
-- The same BB gun then killed the radroach (`setstage CG02 55`, 8 shots),
-  and CG02 reached stage 70. The gun, the projectile and the hit on an
-  actor all work, so `cg02_radroach` passes once the targets are done.
-- So the targets themselves take no hit. Their base is an ACTI
-  (`FNV_CG02Target`) carrying the script and the source's destruction
-  data (`DEST`: health 1, one stage at 50%, no destroy or disable flag).
-  The collision converter keeps the source's layer 2 (`havok_filter`). The
-  body is fixed unless its node keeps an animation.
-
-Next: read the built body's layer and motion out of the `bhkPhysicsSystem`.
-Then fire at a vanilla FO4 activator that has a hit event, and at the same
-mesh without `DEST`, to tell the collision apart from the destruction data.
+The radroach after them (stage 55) dies from the same gun (8 shots, probe of
+2026-11-18), though the later runs' shots mostly missed it too.
 
 ## <a id="goodbye-ends-talk"></a>A Goodbye line ends the talk (2026-11-12, after play; not yet played)
 

@@ -1,6 +1,6 @@
 """FO3/FNV reference subrecords FO4 keeps, read from the source plugin (install.use_source): bounds, primitive,
-portal and linked rooms, ragdoll, parents, ownership, item count (XCNT), open by default (ONAM) and an occlusion
-plane's size and linked planes (XOCP, XORD), all in the source's layout.
+portal and linked rooms, ragdoll, parents, ownership, item count (XCNT), open by default (ONAM), an occlusion
+plane's size and linked planes (XOCP, XORD), and a primitive's collision layer (XTRI), all in the source's layout.
 
 The export writes a reference's XPRM but not XMBO (a room marker's bound
 half extents), XPOD (a portal's origin and destination rooms), XRMR/XLRM
@@ -20,16 +20,19 @@ import functools
 import struct
 
 from fo4_import.base.install import source_walk
+from fo4_import.nif.collision import LAYERS
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
-#: The subrecords written, in FO4's REFR order: all copied but XTRI, the trigger layer an activator's primitive gets.
+#: The subrecords written, in FO4's REFR order: all copied but XTRI (_layer).
 ORDER = (b'XMBO', b'XPRM', b'XPOD', b'XORD', b'XOCP', b'XRMR', b'XLRM', b'XRGD', b'XRDS', b'XAPD', b'XAPR', b'XTRI',
          b'XOWN', b'XRNK', b'XESP', b'XCNT', b'XPRD', b'ONAM', b'XMRK', b'FNAM', b'FULL', b'TNAM')
 #: The subrecords copied.
 KEPT = tuple(tag for tag in ORDER if tag != b'XTRI')
 #: XTRI on a primitive placed on an activator: FO4's L_TRIGGER, as vanilla's DN050BabyTrigger writes it.
 TRIGGER_LAYER = struct.pack('<I', 12)
+#: The XTRI such a primitive keeps when FO3/FNV wrote it: L_PROJECTILEZONE, which only shots and throws set off.
+PROJECTILE_LAYER = struct.pack('<I', 23)
 #: Patrol data after XPRD as all 7,684 vanilla points write it: flag, no idle, then a PDTO (none crashes FO4).
 PATROL_REST = pack_subrecord('XPPA', b'') + pack_subrecord('INAM', bytes(4))
 #: A map marker's fields, kept only on a reference with XMRK (FNV uses TNAM and XRDS elsewhere too).
@@ -73,11 +76,23 @@ def _trigger(subs: list) -> bool:
     return b'XPRM' in tags and _on_activator(tags)
 
 
+def _layer(subs: list) -> 'bytes | None':
+    """FO4 XTRI data of a reference's subrecords: a trigger's TRIGGER_LAYER or PROJECTILE_LAYER, else the collision
+    layer FO3/FNV wrote, by its FO4 number; None when they wrote none, as both engines then use layer 3.
+    See: docs/fork/fo4_pipeline.md#marker-layer
+    """
+    own = dict(subs).get(b'XTRI')
+    if _trigger(subs):
+        return own if own == PROJECTILE_LAYER else TRIGGER_LAYER
+    layer = struct.unpack('<I', own)[0] if own else None
+    return own and struct.pack('<I', LAYERS.get(layer, layer))
+
+
 @functools.cache
 def _scan() -> tuple:
     """({FNV reference FormID: [(tag, data)]} of the references and actors holding any KEPT subrecord,
-    {FormID: record flags} of all of them), read once from the source plugin; a trigger box's XMBO left out, its
-    trigger layer added.
+    {FormID: record flags} of all of them), read once from the source plugin; a trigger box's XMBO left out, a
+    primitive's collision layer (_layer) added.
     See: docs/fork/fo4_pipeline.md#trigger-layer
     """
     out, flags = {}, {}
@@ -85,7 +100,8 @@ def _scan() -> tuple:
         flags[rec.form_id] = rec.flags
         subs = list(subrecords(rec.body))
         found = [(tag, data) for tag, data in subs if tag in KEPT and (tag != b'XMBO' or _room_bound(subs))]
-        found += [(b'XTRI', TRIGGER_LAYER)] if _trigger(subs) else []
+        layer = _layer(subs)
+        found += [(b'XTRI', layer)] if layer else []
         if found:
             out[rec.form_id] = found
     return out, flags

@@ -142,7 +142,7 @@ run and turns a source reference into the FO4 FormID.
 | `bye` | built: the dialogue menu's own exit | CG02 |
 | `pick <menu> <choice>` | test DLL `invoke`: calls a function in our own Flash movie (Cleanroom UI tags and traits), the one its button calls | CG03's tags; FNV's tags (90) and traits (102) |
 | `kill <ref>` | `<ref>.Kill player`: OnDeath with the player as killer | CG02's radroach (70), CG04 |
-| `shoot <ref>` | built 2026-11-18; kills CG02's radroach (70), but the BB targets take no hit ([open](fo4_pipeline.md#cg02-targets-unhit)): draws the weapon, faces the target and pitches to its bounds' middle (`SetAngle` z and x), then a left click per shot. OnHitWith needs a real hit | CG02's BB gun targets (55) |
+| `shoot <ref>` | built 2026-11-18; kills CG02's radroach (70); the BB targets take a hit on their disc only ([why](fo4_pipeline.md#cg02-targets-unhit)): draws the weapon, faces the target and pitches to its bounds' middle (`SetAngle` z and x), then a left click per shot. OnHitWith needs a real hit | CG02's BB gun targets (55) |
 | `terminal <entry>` | test DLL `call` on `TerminalMenu`'s code functions, found by disassembly as LooksMenu's were | CG04's Overseer terminal |
 | `sit <ref>` | `activate` on the furniture | CG03's G.O.A.T. desk |
 
@@ -218,8 +218,9 @@ Each step ends with its cases passing on the laptop for both sexes.
 4. **`pick`**: tags and traits. CG03's tags, FNV 90 and 102. These menus
    are also played here for the first time.
 5. **`kill`, then `shoot`**: CG02 to stage 95. `shoot` is built
-   (2026-11-18): Dad's talk in the range sets 50, and the BBs leave, but
-   the targets take no hit yet ([open](fo4_pipeline.md#cg02-targets-unhit)).
+   (2026-11-18): Dad's talk in the range sets 50, and the BBs leave.
+   The targets take a hit on their disc only
+   ([why](fo4_pipeline.md#cg02-targets-unhit)).
 6. **`terminal`**: CG04 to the exit, then both redo boxes
    ([work 3 and 4](#special-work)).
 
