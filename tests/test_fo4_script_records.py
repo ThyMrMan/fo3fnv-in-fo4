@@ -129,7 +129,7 @@ def test_the_gate_resumes_what_was_played_once_it_has_enabled_a_reference():
     ('PlayMusic Stinger', 'TES4Polyfill.PlayMusic(Stinger)'),
     ('BoxRef.ResetInventory', 'TES4Polyfill.ResetInventory(BoxRef)'),
     ('if Player.IsSpellTarget StealthBoy\nendif',
-     'If (TES4Effect_Invis && Game.GetPlayer().HasMagicEffect(TES4Effect_Invis))'),
+     'If (TES4Effect_invis && Game.GetPlayer().HasMagicEffect(TES4Effect_invis))'),
 ])
 def test_rows(graph, source, papyrus):
     """Each command converts with no `;NE:` note."""

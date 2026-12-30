@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from script_convert import commands as script_commands, trace_points
 from script_convert.scro_refs import resolve_scro_aliases
 from script_convert.target import FALLOUT4, TARGET_ENV
-from script_convert.cross_ref import CrossRefGraph
+from script_convert.cross_ref import CrossRefGraph, index_record_details
 from script_convert.resolve import resolve_property_formid
 from script_convert.converter import ScriptConverter
 from script_convert.message_menus import build_message_plan
@@ -2247,17 +2247,23 @@ class TestIsSpellTarget:
 class TestHasMagicEffect:
     """Every copy of an MGEF carries its family keyword; the script tests that."""
 
-    def test_a_stealth_boy_is_tested_by_its_own_effect_on_fallout4(self, converter, monkeypatch):
-        """No Fallout 4 keyword marks a Stealth Boy, so HasMagicEffect StealthBoyInvis asks for the effect itself.
-
-        See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
+    @pytest.mark.parametrize('item, test, prop, kind', [
+        ('0006824E', 'HasMagicEffect', 'TES4Effect_psychomagiceffect', 'MagicEffect'),
+        ('00044B10', 'HasMagicEffectWithKeyword', 'TES4FX_psychomagiceffect', 'Keyword')])
+    def test_fallout4_tests_the_effect_itself_unless_it_runs_a_script(self, converter, monkeypatch, item, test, prop,
+                                                                      kind):
+        """An effect whose associated item is no script (Psycho's is a perk) becomes one of Fallout 4's, which carries
+        no family keyword.
+        See: docs/fork/fo4_pipeline.md#script-effect-tests
         """
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
-        converter.xref.edid_to_formid['stealthboyinvis'] = '00012346'
-        converter.xref.record_type['00012346'] = 'MGEF'
-        result = conv_line(converter, 'if player.HasMagicEffect StealthBoyInvis == 0', 'ObjectReference')
-        assert 'Game.GetPlayer().HasMagicEffect(TES4Effect_StealthBoyInvis)' in result
-        assert converter.get_property_refs()['TES4Effect_StealthBoyInvis'] == 'MagicEffect'
+        xref = converter.xref
+        xref.edid_to_formid['psychomagiceffect'], xref.record_type['00012346'] = '00012346', 'MGEF'
+        xref.script_formid_to_edid['00044B10'] = 'FlamerScript'
+        index_record_details(vars(xref), 'MGEF', '00012346', 'PsychoMagicEffect', {'DATA.AssocItem': item})
+        result = conv_line(converter, 'if player.HasMagicEffect PsychoMagicEffect == 0', 'ObjectReference')
+        assert f'!({prop} && Game.GetPlayer().{test}({prop}))' in result
+        assert converter.get_property_refs()[prop] == kind
 
     def test_mgef_tests_family_keyword(self, xref_magic):
         """HasMagicEffect on an MGEF becomes HasMagicEffectWithKeyword on its family."""

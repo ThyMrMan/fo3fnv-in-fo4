@@ -1,0 +1,80 @@
+# Issue #803: a script's test of a magic effect that runs no script was always false
+# (fo4_pipeline.md#script-effect-tests). Three of Fallout 3's scripts ask one:
+# - GenericScript sets Addicted, which the doctors' cure lines read. An addiction of our own (ant nectar's) was not
+#   seen. Only the game's own roll puts a withdrawal on the player, so the case drinks ten (031020): 20 a dose,
+#   less 70, over 100 at the ninth.
+# - GenericScript casts PlayerConcussed (Perception -4 while the head is crippled) when the player lacks it, so it cast
+#   it again on each pass. Now it casts it once, so the effect itself must follow the head: crippled, healed, crippled.
+# - The Prototype Medic Power Armor (07836E) injects Med-X (050F8F) in combat with a limb crippled, one dose at a time
+#   (240 s). It used up one each pass.
+case fo3_effect_tests
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.setav Perception 8
+wait 12
+check expect player.GetAV PerceptionCondition >= 99 | issue 803 control: the head starts whole
+check expect player.GetAV Perception == 8 | issue 803 control: Perception 8
+run player.damageav PerceptionCondition 100
+check until 20 player.GetAV Perception == 4 | issue 803 a crippled head takes 4 Perception
+run player.restoreav PerceptionCondition 200
+check until 20 player.GetAV Perception == 8 | issue 803 the head healed gives it back
+run player.damageav PerceptionCondition 100
+check until 20 player.GetAV Perception == 4 | issue 803 crippled again it takes 4 again
+wait 15
+check expect player.GetAV Perception == 4 | issue 803 and no more than 4
+run player.restoreav PerceptionCondition 200
+check until 20 player.GetAV Perception == 8 | issue 803 the head healed again
+check expect GetGlobalValue TES4QVar_Generic_Addicted == 0 | issue 803 control: not addicted
+run player.additem {Fallout3.esm:031020} 10
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+run player.equipitem {Fallout3.esm:031020}
+wait 1
+check until 10 player.HasMagicEffect {Fallout4.esm:1EB997} == 1 | issue 803 control: the player has ant nectar's withdrawal
+check until 20 GetGlobalValue TES4QVar_Generic_Addicted == 1 | issue 803 the doctors see it
+# The Foolhardy mercenary of Craterside Supply fights the player (tdetect off would end the fight).
+detection on
+run player.moveto {Fallout3.esm:01FF18}
+wait 3
+ready 120
+run player.additem {Fallout3.esm:050F8F} 10
+run player.additem {Fallout3.esm:07836E} 1
+run player.equipitem {Fallout3.esm:07836E}
+check until 10 player.GetEquipped {Fallout3.esm:07836E} == 1 | issue 803 control: the medic armor is on
+unmet expect player.GetItemCount {Fallout3.esm:050F8F} < -9999 | diagnostic: issue 803 Med-X before the fight
+run {Fallout3.esm:01FF18}.setav health 5000
+run {Fallout3.esm:01FF18}.restoreav health 5000
+run {Fallout3.esm:01FF18}.startcombat player
+check until 20 player.IsInCombat == 1 | issue 803 control: a fight
+run player.damageav PerceptionCondition 100
+check until 40 player.GetItemCount {Fallout3.esm:050F8F} == 9 | issue 803 control: the armor injects one Med-X
+wait 40
+check expect player.IsInCombat == 1 | issue 803 control: still a fight
+check expect player.GetItemCount {Fallout3.esm:050F8F} == 9 | issue 803 the armor waits while that one works
+run {Fallout3.esm:01FF18}.stopcombat
+report
+end

@@ -50,9 +50,9 @@ bye 10
 report
 end
 
-# The weak player addicted to alcohol. The game's own roll casts the withdrawal (AbAddictionAlcohol, Fallout4.esm
-# 03E061), so the test casts it too. Given with addspell on 2026-12-29 Cass did not see it, so what the player then
-# carries is read first: the effect (1EB997) and the test her line makes (IsSpellTarget).
+# The weak player addicted to alcohol. Only the game's own roll puts a withdrawal (AbAddictionAlcohol, Fallout4.esm
+# 03E061) on the player (MagicCaster::CastAddiction, 0x140c632f0): given with addspell or cast from the console it
+# has no effect (2026-12-29). So the player drinks twelve bottles of Dixon's whiskey (122B4A: 50% a bottle).
 case nv_cass_whiskey_addicted
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -60,14 +60,31 @@ ready 120
 run stopquest {FalloutNV.esm:11649E}
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-run player.addspell {Fallout4.esm:03E061}
-wait 3
-unmet expect player.HasMagicEffect {Fallout4.esm:1EB997} < -9999 | diagnostic: issue 682 the effect, the spell given
-unmet expect player.IsSpellTarget {Fallout4.esm:03E061} < -9999 | diagnostic: issue 682 the line's own test, the spell given
-run player.removespell {Fallout4.esm:03E061}
-wait 3
-unmet expect player.IsSpellTarget {Fallout4.esm:03E061} < -9999 | diagnostic: issue 682 the line's own test, the spell taken back
-run player.cast {Fallout4.esm:03E061} player Instant
+run player.additem {FalloutNV.esm:122B4A} 12
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
+run player.equipitem {FalloutNV.esm:122B4A}
+wait 1
 check until 10 player.HasMagicEffect {Fallout4.esm:1EB997} == 1 | issue 682 control: the player is addicted
 check until 10 player.IsSpellTarget {Fallout4.esm:03E061} == 1 | issue 682 control: the line's own test sees it
 run {FalloutNV.esm:135F19}.enable

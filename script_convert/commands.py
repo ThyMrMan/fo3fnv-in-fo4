@@ -21,7 +21,7 @@ import re
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_CONSUMED_EFFECTS, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
     FALLOUT4_STAT_NAMES, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
@@ -796,22 +796,16 @@ def _is_mgef(xref, edid: str) -> bool:
     return bool(fid) and xref.record_type.get(fid) == 'MGEF'
 
 
-def _effect_family_test(ctx, call, effect_edid: str) -> str:
-    """`<actor>.HasMagicEffectWithKeyword(<family>)`: true while any copy of the MGEF is on the actor. Fallout 4
-    guards it: its effects are vanilla's, so a family keyword is often unfilled.
-
-    See: docs/commentary/record_convert_magic.md#effect-families
+def _effect_test(ctx, call, effect_edid: str) -> str:
+    """Whether MGEF `effect_edid` is on the actor: by the family keyword every copy of it carries or, on Fallout 4,
+    where only script effects are copied so, by the effect any other becomes. Fallout 4 guards the unfilled property.
+    See: docs/fork/fo4_pipeline.md#script-effect-tests
     """
-    kw = mgef_family_keyword_name(effect_edid)
-    test = f'{{ref}}.HasMagicEffectWithKeyword({kw})'
-    row = Cmd(f'({kw} && {test})' if is_fallout4() else test, ACTOR, self_type=(kw, 'Keyword'))
-    return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
-
-
-def _consumed_effect_test(ctx, call, effect_edid: str) -> str:
-    """Whether the FO4 effect a consumable's `effect_edid` becomes is on the actor."""
-    prop = FALLOUT4_EFFECT_PREFIX + effect_edid
-    row = Cmd(f'({prop} && {{ref}}.HasMagicEffect({prop}))', ACTOR, self_type=(prop, 'MagicEffect'))
+    prop, kind, test = mgef_family_keyword_name(effect_edid), 'Keyword', 'HasMagicEffectWithKeyword'
+    if is_fallout4() and not ctx.xref.runs_script(effect_edid):
+        prop, kind, test = FALLOUT4_EFFECT_PREFIX + effect_edid.lower(), 'MagicEffect', 'HasMagicEffect'
+    asked = f'{{ref}}.{test}({prop})'
+    row = Cmd(f'({prop} && {asked})' if is_fallout4() else asked, ACTOR, self_type=(prop, kind))
     return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
 
 
@@ -821,7 +815,7 @@ PIPBOY_LIGHT_GLOBAL = 'TES4PipBoyLight'
 
 @command('isspelltarget')
 def is_spell_target(ctx, call) -> str:
-    """IsSpellTarget X -- the family test of X's first effect that is an MGEF.
+    """IsSpellTarget X -- the test of X's first effect that is an MGEF.
 
     Papyrus has no per-spell test; the effect the spell applies is the
     nearest one. Fallout 4's Pip-Boy light is no spell but F3NV.dll's global.
@@ -836,10 +830,7 @@ def is_spell_target(ctx, call) -> str:
     if not code:
         return ctx.note(f'{call.written()} (spell has no convertible effect)',
                         value='False')
-    fid = ctx.xref.edid_to_formid.get(call.source(0, '').strip('"').lower())
-    if is_fallout4() and ctx.xref.record_type.get(fid) == 'ALCH':
-        return _consumed_effect_test(ctx, call, code)
-    return _effect_family_test(ctx, call, code)
+    return _effect_test(ctx, call, code)
 
 
 @command('isplayable', 'isplayable2')
@@ -852,15 +843,9 @@ def is_playable(ctx, call) -> str:
 
 @command('hasmagiceffect', 'actorhaseffect')
 def has_magic_effect(ctx, call) -> str:
-    """HasMagicEffect X, JIP LN ActorHasEffect X -- the family test of MGEF X; declines for anything else.
-    See: docs/fork/fo4_pipeline.md#effect-family-stand-ins
-    """
+    """HasMagicEffect X, JIP LN ActorHasEffect X: MGEF X's test, else None."""
     edid = call.source(0, '').strip('"')
-    if not _is_mgef(ctx.xref, edid):
-        return None
-    if is_fallout4() and edid.lower() in FALLOUT4_CONSUMED_EFFECTS:
-        return _consumed_effect_test(ctx, call, edid)
-    return _effect_family_test(ctx, call, edid)
+    return _effect_test(ctx, call, edid) if _is_mgef(ctx.xref, edid) else None
 
 
 @command('getiscurrentpackage')

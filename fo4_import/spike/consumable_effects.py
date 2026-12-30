@@ -27,6 +27,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.healing_skills import FOOD
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
+from script_convert.constants import FALLOUT4_EFFECT_PREFIX
 
 #: FO4 casting types; an effect's must be its spell's. See: docs/fork/fo4_perks.md#scripted-abilities
 CONSTANT, FIRE_AND_FORGET, CONCENTRATION = 0, 1, 2
@@ -83,6 +84,8 @@ VALUE_TEST, GET_VALUE = 'GetActorValue', C.FO4.index('GetValue')
 COMPARE = 0xE0
 #: The effect an item with none left carries at magnitude 0, as vanilla's VRWorkshopShared_MutfruitFake.
 NO_EFFECT = 'FortifyHealth'
+#: How the names of a withdrawal's FNV effects start (lower case), and the effect every FO4 addiction carries.
+WITHDRAWAL, ANY_ADDICTION = ('addictred', 'addictioneffect'), 'abAddictionCount'
 #: DATA offset of an FO4 magic effect's actor value.
 AV_AT = 0x44
 #: derive_formid sites of the copies (key: the skill's name; FNV effect EditorID and actor value).
@@ -112,7 +115,7 @@ DROP_REASONS = {None: 'no record', 1: 'script did not convert', VALUE_MODIFIER: 
 RAD_LEVEL, FNV_HEALTH = 54, 16
 #: Every Fallout4.esm magic effect this module reads.
 WANTED = {*(e for fo4 in EFFECTS.values() for e in fo4), *(t for t, _ in RETARGETED.values()),
-          *VALUE_TEMPLATES.values(), NO_EFFECT}
+          *VALUE_TEMPLATES.values(), NO_EFFECT, ANY_ADDICTION}
 
 
 def fnv_effects(rec: dict) -> list:
@@ -168,6 +171,7 @@ class Effects:
         """`vanilla`: {EditorID: (FormID, data)}; `values`: {value_key(): FormID}."""
         self.builder, self.helper_index, self.vanilla, self.hardcore = builder, helper_index, vanilla, hardcore
         self.copies, self.values, self.fnv_values, self.rads, self.health = {}, values or {}, None, set(), set()
+        self.tested = None
 
     def subs(self, rec: dict) -> bytes:
         """EFID/EFIT pairs for FNV consumable `rec`; NO_EFFECT at magnitude 0 when none carries."""
@@ -233,9 +237,14 @@ class Effects:
         return None if any(not C.compare(c, 0.0) for c in conds) else b''
 
     def named(self, edid: str) -> 'int | None':
-        """The first FO4 effect FNV effect `edid` (any case) is mapped to (EFFECTS)."""
-        found = next((fo4 for fnv, fo4 in EFFECTS.items() if fnv.lower() == edid.lower()), None)
-        return self.vanilla[found[0]][0] if found else None
+        """The FO4 effect a script asks for to test FNV effect `edid` (any case): ANY_ADDICTION for a withdrawal's,
+        else the first it becomes; None for none.
+        See: docs/fork/fo4_pipeline.md#script-effect-tests
+        """
+        if edid.lower().startswith(WITHDRAWAL):
+            return self.vanilla[ANY_ADDICTION][0]
+        name = next((n for n in self._fnv_values() if n.lower() == edid.lower()), edid)
+        return next(iter(self._fo4(name, self._fnv_value(name)[1])), None)
 
     def targets(self, edid: str, av: int, magnitude: float, food: bool = False) -> list:
         """[(FO4 effect FormID, magnitude)] for FNV effect `edid` (a `food`'s)."""
@@ -263,7 +272,7 @@ class Effects:
 
     def _fo4(self, edid: str, av: int) -> list:
         """FormIDs of the FO4 effects for FNV effect `edid` (on FNV actor value index `av`): a mapped, retargeted or
-        skill effect, else its converted script as a script effect; [] with none."""
+        skill effect, its converted script as a script effect, by_value's or a _marker; [] with none."""
         if edid in EFFECTS:
             return [self.vanilla[e][0] for e in EFFECTS[edid]]
         if edid in RETARGETED:
@@ -273,13 +282,36 @@ class Effects:
             skill = C.FNV_AV_NAMES[av].replace(' ', '')
             return [self.copy(SKILL_TEMPLATE, skill, 'skill', skill, f'FNV_Fortify{skill}')]
         scripted = self.builder.scripts.effects.consumed(edid)
-        return [scripted] if scripted else self.by_value(edid, av)
+        return [scripted] if scripted else self.by_value(edid, av) or self._marker(edid)
+
+    def _tested(self, edid: str) -> bool:
+        """Whether a script of the build or its masters tests FNV effect `edid` by a FALLOUT4_EFFECT_PREFIX property."""
+        if self.tested is None:
+            self.tested = {name.lower() for facts in self.builder.scripts.facts.values()
+                           for _, name in facts.properties if name.startswith(FALLOUT4_EFFECT_PREFIX)}
+        return (FALLOUT4_EFFECT_PREFIX + edid).lower() in self.tested
+
+    def _marker(self, edid: str) -> list:
+        """[a hidden effect that does nothing, written once] for FNV effect `edid` when a script tests it (_tested),
+        so the test finds it; [] for any other.
+        See: docs/fork/fo4_pipeline.md#script-effect-tests
+        """
+        if not self._tested(edid):
+            return []
+        if edid not in self.copies:
+            self.copies[edid] = self.builder.scripts.effects.vmad_effect(f'FNV_{edid}', b'', DELIVERY['Self'],
+                                                                         flags=HIDDEN)
+        return [self.copies[edid]]
+
+    def _fnv_values(self) -> dict:
+        """fnv_value_effects(), read once."""
+        if self.fnv_values is None:
+            self.fnv_values = fnv_value_effects()
+        return self.fnv_values
 
     def _fnv_value(self, edid: str) -> tuple:
         """(archetype, actor value, flags) of FNV effect `edid`; (None, -1, 0) for none."""
-        if self.fnv_values is None:
-            self.fnv_values = fnv_value_effects()
-        return self.fnv_values.get(edid, (None, -1, 0))
+        return self._fnv_values().get(edid, (None, -1, 0))
 
     def paralyzes(self, edid: str) -> bool:
         """Whether FNV effect `edid` is of the Paralysis archetype."""
@@ -303,8 +335,8 @@ class Effects:
 
     def by_value(self, edid: str, av: int) -> list:
         """[FO4 effect] of FNV Value Modifier effect `edid` on its actor value (the effect item's `av`, else its own),
-        of its kind (lowers, recovers): Fallout4.esm's plain one, else a VALUE_TEMPLATES copy; paralyze_self() for a
-        paralysis; [] for another archetype or an actor value FO4 lacks.
+        of its kind (lowers, recovers): Fallout4.esm's plain one, else a VALUE_TEMPLATES copy, its own when a script
+        tests it (_tested); paralyze_self() for a paralysis; [] for another archetype or an actor value FO4 lacks.
         See: docs/fork/fo4_pipeline.md#effects-by-actor-value
         """
         if self.paralyzes(edid):
@@ -317,10 +349,11 @@ class Effects:
         if fo4_av is None:
             return []
         kind = (bool(flags & DETRIMENTAL), bool(flags & RECOVER))
-        if (fo4_av, *kind) in self.values:
+        own_copy, template = self._tested(edid), VALUE_TEMPLATES[kind]
+        if (fo4_av, *kind) in self.values and not own_copy:
             return [self.values[(fo4_av, *kind)]]
-        template = VALUE_TEMPLATES[kind]
-        return [self.copy(template, name, 'copy', f'{template} {name}', f'FNV_{template}_{name}')]
+        key = edid if own_copy else template
+        return [self.copy(template, name, 'copy', f'{key} {name}', f'FNV_{key}_{name}')]
 
     def drop_reason(self, edid: str) -> str:
         """Why FNV effect `edid` has no FO4 effect (DROP_REASONS by its archetype)."""

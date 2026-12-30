@@ -1,0 +1,73 @@
+# Issue #803: a script's test of a magic effect that runs no script was always false
+# (fo4_pipeline.md#script-effect-tests), New Vegas's side of zz_fo3_spots/22_effect_tests.
+# GenericScript: the crippled head's Perception (PlayerConcussed, now cast once) and Addicted, with ant nectar's
+# withdrawal (ten doses of 031020), which the doctors did not see.
+case nv_effect_tests
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.setav Perception 8
+wait 12
+check expect player.GetAV PerceptionCondition >= 99 | issue 803 control: the head starts whole
+check expect player.GetAV Perception == 8 | issue 803 control: Perception 8
+run player.damageav PerceptionCondition 100
+check until 20 player.GetAV Perception == 4 | issue 803 a crippled head takes 4 Perception
+run player.restoreav PerceptionCondition 200
+check until 20 player.GetAV Perception == 8 | issue 803 the head healed gives it back
+run player.damageav PerceptionCondition 100
+check until 20 player.GetAV Perception == 4 | issue 803 crippled again it takes 4 again
+wait 15
+check expect player.GetAV Perception == 4 | issue 803 and no more than 4
+run player.restoreav PerceptionCondition 200
+check until 20 player.GetAV Perception == 8 | issue 803 the head healed again
+check expect GetGlobalValue TES4QVar_Generic_Addicted == 0 | issue 803 control: not addicted
+run player.additem {FalloutNV.esm:031020} 10
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+run player.equipitem {FalloutNV.esm:031020}
+wait 1
+check until 10 player.HasMagicEffect {Fallout4.esm:1EB997} == 1 | issue 803 control: the player has ant nectar's withdrawal
+check until 20 GetGlobalValue TES4QVar_Generic_Addicted == 1 | issue 803 the doctors see it
+report
+end
+
+# Old World Blues' Stealth Suit Mk II injects Med-X (050F8F) with a limb crippled while none is active. It never saw
+# the one it had given, so it used up all of them.
+case nv_stealth_suit_medx
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.additem {FalloutNV.esm:050F8F} 10
+run player.additem {OldWorldBlues.esm:0100C12F} 1
+run player.equipitem {OldWorldBlues.esm:0100C12F}
+check until 10 player.GetEquipped {OldWorldBlues.esm:0100C12F} == 1 | issue 803 control: the stealth suit is on
+wait 10
+check expect player.GetItemCount {FalloutNV.esm:050F8F} == 10 | issue 803 control: ten Med-X, no limb crippled
+run player.damageav PerceptionCondition 100
+check until 40 player.GetItemCount {FalloutNV.esm:050F8F} == 9 | issue 803 control: the suit injects one Med-X
+wait 40
+check expect player.GetItemCount {FalloutNV.esm:050F8F} == 9 | issue 803 the suit waits while that one works
+report
+end

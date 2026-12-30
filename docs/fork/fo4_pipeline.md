@@ -5682,24 +5682,55 @@ with no force or damage) takes a routed stand-in
 ([explosion routes](#explosion-routes)). The FO3 whole-map build named 29
 explosions.
 
-<a id="effect-family-stand-ins"></a>**Effect families of replaced items
-(2026-11-19, not played).** A converted `HasMagicEffect` tests a `TES4FX_`
-family keyword, which only copies of script effects carried. FO3/FNV
-addictions and morphine are not script effects: the player takes FO4's own
-chems (`replacements.json`), so the family reads the keyword FO4's matching
-effect carries (`script_effects.FAMILY_STAND_INS`). Every FO4 addiction
-effect carries `AddictionEffect` (the per-chem `AddictionKeyword*` are on
-the chem items, not the effects, and FO4's own doctors test
-`AddictionEffect`), so each addiction family reads that. GenericScript only
-asks whether the player has any addiction, so its `Addicted`, which the
-doctors' cure lines read, is exact. `MorphineEffect` reads Med-X's
-`StackMedXDamageResist`. Concussion has no FO4 effect and stays None, so
-GenericScript recasts `PlayerConcussed` each pass; the same spell refreshes
-rather than stacks. `StealthBoyInvis` has no keyword to stand in either:
-Fallout 4's Stealth Boy gives `ChameleonEffectStealthBoy`, which carries none.
-The effect itself is tested (`FALLOUT4_CONSUMED_EFFECTS`), as `IsSpellTarget
-StealthBoy` already was. Four scripts ask it of the player: the White Glove
-kitchen patroller, El Dorado's guards and Honest Hearts' two chase timers.
+<a id="script-effect-tests"></a>**A script's test of an effect
+([#803](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/803), not built).**
+`HasMagicEffect`, `ActorHasEffect` and `IsSpellTarget` (which tests the
+spell's first effect) ask one of two things:
+- **An effect that runs a script** (its associated item is one,
+  `CrossRefGraph.runs_script`): its `TES4FX_<effect>` family keyword, which
+  every copy of a script effect carries.
+- **Any other effect**: the Fallout 4 effect it becomes, a
+  `TES4Effect_<effect>` property (`consumable_effects.Effects.named`).
+  - `RestoreHealth` is `RestoreHealthFood`, `ChemIncDmgResistPsycho` (Med-X)
+    its copy on Fallout 3's damage resistance, `PsychoMagicEffect` is
+    `ExtraDamage25Psycho`, `StealthBoyInvis` is `ChameleonEffectStealthBoy`.
+  - A withdrawal's effects (`AddictRed*`, `AddictionEFFECT`) are
+    `abAddictionCount`, which all 25 of Fallout4.esm's addictions carry and
+    our own do too. GenericScript only asks whether the player has any
+    addiction, so its `Addicted`, which the doctors' cure lines read, is
+    exact.
+  - An effect with nothing to become (`MorphineEffect` ignores crippled
+    limbs, an actor value Fallout 4 lacks; `Concussion`) is a hidden effect
+    that does nothing, on the spells that carry it, when a script of the build
+    or its masters tests it (`Effects._marker`).
+  - A tested effect that would share Fallout4.esm's plain effect of its actor
+    value gets a copy of its own (`Effects.by_value`), so the test does not
+    find another effect's.
+
+Before, only the Stealth Boy's test asked for the effect. The addictions read
+the keyword `AddictionEffect`, which none of our own addictions carries: Turbo,
+Steady, Hydra, Rebound, tobacco, Nuka-Cola Quantum (both games) and ant nectar
+(both games) left `Addicted` at 0, so no doctor offered the cure. Med-X's read
+`StackMedXDamageResist`, from when the player still took Fallout 4's own chems.
+Every other test was always false (read in the scripts, not seen in play):
+- Old World Blues' stealth suit injects Med-X while none is active, so it used
+  up all of it with a limb crippled, as Fallout 3's Prototype Medic Power Armor
+  did.
+- In Hardcore the stealth suit's and Lonesome Road's auto-inject stimpaks
+  did not wait for the last one.
+- Implant Y-7 never paid for food.
+- GenericScript cast `PlayerConcussed` again on each pass. One cast is enough: only the conditions of the
+  effect record keep an effect from being added (`MagicTarget::AddTargetData::CheckAddEffect`, 0x140c6c470). Those of
+  the spell's own effect entry (here the crippled head) are asked again every second
+  (`ActiveEffect::EvaluateConditions`, 0x140c4ee40).
+
+Not covered: `Poison` on a creature's bite, which is an attack spell
+(`attack_spells`), so Lonesome Road's tourniquet and Willow's talk of poison
+stay unused for it. A mod's test of an effect that its masters' scripts never
+test finds a marker or an own copy only on the spells the mod itself carries;
+no other built mod has such a test.
+
+**In game:** `zz_fo3_spots/22_effect_tests`, `zz_nv_spots/21_effect_tests`.
 
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,
@@ -6476,9 +6507,8 @@ each limb by 100).
     creature poisons the antivenom script dispels gain their damage. The six
     weapon poisons with such effects take the poison path first, unchanged.
     Fallout3.esm consumables: none change.
-  - Not routed: the family stand-ins (`script_effects.FAMILY_STAND_INS`),
-    since a vanilla effect is shared by every source and a `HasMagicEffect`
-    on it would match them all.
+  - Not shared: an effect a script tests, which would match every source of
+    the vanilla effect ([script-effect-tests](#script-effect-tests)).
 - <a id="paralysis"></a>**Paralysis (not built,
   [#557](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/557)).** FNV's
   Paralysis archetype (24) had no route, so its effects were left out. It is
