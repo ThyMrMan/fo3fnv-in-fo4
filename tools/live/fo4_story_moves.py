@@ -16,6 +16,7 @@ from pathlib import Path
 
 from fo4_import.base.ledger import ID, ONE_TO_ONE, Ledger, ledger_path
 from fo4_import.base.source_ids import is_light
+from fo4_import.fixture_lights import SITE as LAMP_LIGHT_SITE
 from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.consumables import SITES as CONSUMABLE_SITES
 from fo4_import.spike.equipment import SITES
@@ -97,13 +98,15 @@ class CaseFailed(Exception):
 def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
     """`plugin`'s own object id for source record `oid`: a placed actor's, an NPC's, converted gear's or a chem's or
     ammo's (SITES) from the ledger (its id is made, not kept; keyed by the whole source id, so a DLC's starts 01,
-    tried too for a case that leaves it off), a static collection's first part, a light plugin's, else itself.
+    tried too for a case that leaves it off), a static collection's first part, the light added to a lamp, a light
+    plugin's, else itself.
     See: docs/fork/fo4_story_tests.md#dlc-made-ids
     """
     sites, low = [*SITES.values(), *CONSUMABLE_SITES.values()], oid & 0xFFFFFF
     made = [fid for whole in (oid, DLC_INDEX | low) for fid in
             (ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{whole:08X}')),
              ledger.get(ID, MADE_SITE, NPC_KEY.format(whole)), ledger.get(ID, PART_SITE, (f'{whole:08X}', 0)),
+             ledger.get(ID, LAMP_LIGHT_SITE, f'{whole:08X}'),
              *(ledger.get(ID, s, whole) for s in sites))]
     found = next((fid for fid in made if fid is not None), None)
     if found is not None:
