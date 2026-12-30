@@ -54,6 +54,33 @@ def test_changed_scripts_and_new_helpers_ship_but_not_unused_conversions(tmp_pat
     assert [p.stem for p in changed] == ['F3NV_ReputationTab', 'TES4Polyfill']
 
 
+def test_scripts_compile_in_the_projects_own_temp_folder(tmp_path, monkeypatch):
+    """The scratch folder is on the project's drive, so a master's scripts can be linked into it; made if missing."""
+    monkeypatch.setattr(fo4_hotfix, 'SCRATCH', tmp_path / 'temp')
+    monkeypatch.setattr(fo4_hotfix, 'compile_fallout4', lambda args: (set(), {}, ['A']))
+    source = tmp_path / 'A.psc'
+    source.write_text('x')
+    pex, failed, work = fo4_hotfix.compile_changed([source], '')
+    assert work.parent == tmp_path / 'temp' and (work / 'src' / 'A.psc').read_text() == 'x'
+    assert not pex and list(failed) == ['A']
+
+
+def test_a_hotfix_without_a_plugin_is_of_the_built_new_vegas_mod():
+    """The default is where builds go, beside the mods it reads."""
+    args = fo4_hotfix.parse([])
+    assert args.plugin.name == 'FalloutNV.esm' and args.plugin.parents[1] == args.mods
+
+
+def test_a_hotfix_of_no_plugin_stops_before_it_looks_for_records(tmp_path):
+    """A path in the records folder is refused, and the build stamp there stays where it is."""
+    books = tmp_path / 'F3NV_Build.mohidden'
+    books.mkdir(parents=True)
+    (books / 'X.esm.build.json').write_text('{}')
+    with pytest.raises(SystemExit, match='no plugin'):
+        fo4_hotfix.main(['--plugin', str(books / 'X.esm')])
+    assert (books / 'X.esm.build.json').is_file()
+
+
 def test_a_hotfix_replaces_its_last_and_a_later_build_clears_it(tmp_path):
     """Installing replaces the plugin's earlier files; a build begun before the hotfix keeps it, one begun after
     clears it and its manifest entry."""
