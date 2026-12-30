@@ -5,7 +5,8 @@
 Which fixtures, and which light, is spike.fixture_rule's. The plugin is light (.esl), its masters are the built
 plugin's then the plugin, and it holds copies of the cells it adds to and the new lights, nothing else, so it is
 ticked on or off without touching a build. Load it right after the built plugin, before its DLC and mods, so
-their edits of those cells win. A light keeps its fixture's enable parent, emittance and persistence.
+their edits of those cells win. A light keeps its fixture's enable parent, emittance and persistence. Once it
+is in a mod folder, each build of the plugin makes it again there (build_steps.remake_lights).
 
 See: docs/fork/fo4_look.md#fixture-lights
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 from fo4_import.base.install import masters_of
 from fo4_import.base.ledger import Ledger, LedgerWriter, ledger_path
 from fo4_import.base.source_ids import SourceIds, is_light
+from fo4_import.pipeline.build_steps import LIGHTS_PLUGIN
 from fo4_import.pipeline.export_index import master_names, unlisted_masters
 from fo4_import.spike import records as R
 from fo4_import.spike.fixture_rule import DISABLED, FixtureLights
@@ -33,7 +35,7 @@ PERSISTENT = 0x400
 
 def plugin_name(built: str) -> str:
     """The Fixture Lights plugin's file name for built plugin `built`."""
-    return f'{Path(built).stem} - Fixture Lights.esl'
+    return LIGHTS_PLUGIN.format(Path(built).stem)
 
 
 class Built:

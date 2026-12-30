@@ -68,7 +68,7 @@ machine):
 - `tools/release/fo4_deploy.py`: `refusal` (missing folders, a running or
   failed stamp, the game running), `plan` (copy by size and time, list
   stale files), `listed_only` for a DLC's own file list, and
-  `clear_built_hotfixes`. `MOD` is a fixed path under the MO2 instance
+  `settle_deployed`. `MOD` is a fixed path under the MO2 instance
   (`creation_kit.MO2`); `script_hotfix.HOTFIX_MODS` names one hotfix mod per
   source game (a converted mod has [its own](fo4_hotfix.md#where)).
 - `tools/release/fo4_hotfix.py`: `build_options` reads the stamp's
