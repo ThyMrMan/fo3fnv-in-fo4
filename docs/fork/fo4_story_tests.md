@@ -409,7 +409,7 @@ Jessup's talk and opened 13 s later, just as the route sweep began VMQ02 with
 failed, and it was still open in the run's last snapshot. So `accept_boxes`
 first leaves the menu with Back (`leave_level_up`: `ProcessUserEvent Cancel`,
 which keeps the points unspent), as a player does before talking on. `talk`,
-`bye`, `load` and `settle` do this, never a plain wait: the opening's `tags` and
+`bye`, `load` and `settle` do this, never a plain `wait`: the opening's `tags` and
 `traits` steps wait for that same menu.
 
 <a id="level-up-pause"></a>**That menu pauses the game, and a `wait` counts on
@@ -425,6 +425,12 @@ never came back. `load` now leaves the menu in the 6 s it waits after a load,
 and `settle` whenever it opens; 13 cases lost their own copy of that. A
 Fallout 3 case that waited right after its load and passed before 2026-12-29
 proves nothing about time.
+
+A notice box does the same. With the menu closed, `fo3_player_limbs` passed
+again: a DLC's radio notice opened 25 s after the load and no script pass ran
+for the next 92 s, all of its `wait`s. So a `wait` over 10 s now takes up a
+notice box, as `until` and `settle` do, and leaves one with a choice. A shorter
+`wait` leaves the box to the next step, which may be its `answer`.
 
 <a id="face-while-greeted"></a>**Manny Vargas walks off from his own talk
 (open, 2026-12-10).** VMQ01 stage 50's talk with Manny failed in all six NV
