@@ -301,6 +301,17 @@ flags only the factions the victim or a loaded detecting member shares, and is
 a major count only if one was flagged; a Minor Crime weapon's assault is a
 minor count and flags nothing (`FNV_MinorCrime`).
 
+**The case failed on and off until 2026-12-30 (#260).** Over 24 tries with a
+traced hit, the town turned hostile in 11 of 12 where the first shot hit, and
+in 5 of 12 where he had begun to walk and it took two or more. The trace has
+the hit before he draws, so he was not in combat yet. Nothing checked whether
+he noticed the player: Fallout4.exe's assault handler (0xc6dab0) and
+Fallout3.exe's (0x7cf270) both count only witnesses that detect the attacker,
+the victim included. `02_assault` and `04_cooldown` now hold him, turn him to
+the player and check `GetDetected` before the shot; `crime_assault_unseen`
+(`05_minor_and_distant`) shoots him in the back and expects a calm town. Not
+run yet.
+
 Gap: a creature's NPC owner is not alerted. Check: `zz_crime/02_assault`,
 `03_murder` ([crime-faction](fo4_pipeline.md#crime-faction))
 
