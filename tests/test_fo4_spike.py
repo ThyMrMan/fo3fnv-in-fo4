@@ -964,6 +964,21 @@ def test_a_trigger_box_is_on_the_trigger_layer(monkeypatch):
                                      + pack_subrecord('XTRI', struct.pack('<I', 12)))
 
 
+def test_a_primitive_keeps_the_collision_layer_its_author_wrote(monkeypatch):
+    """A collision marker's XTRI goes over by FO4's number and stays off where none was written; a trigger keeps
+    only the projectile zone's, any other (22 and 21 are people's in FO3) being L_TRIGGER."""
+    monkeypatch.setattr(PL, '_activators', lambda: frozenset({0xACAC}))
+
+    def layer(base, own):
+        """The XTRI number a primitive of `base` gets when the source wrote `own`."""
+        written = [(b'XTRI', struct.pack('<I', own))] if own is not None else []
+        got = PL._layer([(b'NAME', struct.pack('<I', base)), (b'XPRM', b'p' * 32), *written])
+        return got and struct.unpack('<I', got)[0]
+
+    assert [layer(0x21, own) for own in (None, 1, 3, 22, 27, 32)] == [None, 1, 3, 22, 27, 35]
+    assert [layer(0xACAC, own) for own in (None, 12, 21, 22, 23)] == [12, 12, 12, 12, 23]
+
+
 def test_a_light_keeps_fnvs_falloff_and_fov_and_a_slow_flicker_moves_at_half_speed():
     """Falloff exponent and FOV are FNV's; flicker slow (0x40) doubles the period; a steady light does not move."""
     rec = {'DATA.Radius': '256', 'DATA.Color.R': '255', 'DATA.Color.G': '200', 'DATA.Color.B': '100',

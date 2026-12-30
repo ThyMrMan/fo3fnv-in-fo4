@@ -16,7 +16,7 @@ See: docs/commentary/tools_preflight.md#world-links
 import struct
 from collections import defaultdict
 
-from fo4_import.spike.placement import TRIGGER_LAYER
+from fo4_import.spike.placement import PROJECTILE_LAYER, TRIGGER_LAYER
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.plugin_index import first, u32
 
@@ -87,12 +87,13 @@ def marker_findings(game: str, index) -> list:
 
 
 def trigger_findings(game: str, index) -> list:
-    """One error listing a Fallout 4 build's trigger boxes that lack the trigger layer (XTRI 12).
+    """One error listing a Fallout 4 build's trigger boxes on no trigger layer (XTRI 12, or 23 for shots alone).
     See: docs/fork/fo4_pipeline.md#trigger-layer
     """
     activators = {r.form_id for r in index.by_type['ACTI']}
     bare = [index.edid(r.form_id) or f'{r.form_id:08X}' for r in index.by_type['REFR']
-            if first(r, 'XPRM') and u32(first(r, 'NAME')) in activators and first(r, 'XTRI') != TRIGGER_LAYER]
+            if first(r, 'XPRM') and u32(first(r, 'NAME')) in activators
+            and first(r, 'XTRI') not in (TRIGGER_LAYER, PROJECTILE_LAYER)]
     if not index.fo4 or not bare:
         return []
     return [Finding('world', f'world|{game}|trigger|layer', 'error',

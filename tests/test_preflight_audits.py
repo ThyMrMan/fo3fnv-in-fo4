@@ -460,11 +460,12 @@ def test_world_links_flag_broken_doors_traps_targets_and_markers():
 
 
 def test_a_trigger_box_without_the_trigger_layer_is_an_error():
-    """A primitive on an activator needs XTRI 12; one on a static, or one that has it, is fine."""
-    layer = struct.pack('<I', 12)
+    """A primitive on an activator needs XTRI 12 or 23; one on a static, or one that has it, is fine."""
+    layer, shots = struct.pack('<I', 12), struct.pack('<I', 23)
     index = PluginIndex([rec('ACTI', 0x10), rec('STAT', 0x11),
                          rec('REFR', 0x20, [('NAME', struct.pack('<I', 0x10)), ('XPRM', b'\0' * 32), ('XTRI', layer)]),
                          rec('REFR', 0x21, [('NAME', struct.pack('<I', 0x10)), ('XPRM', b'\0' * 32)]),
+                         rec('REFR', 0x23, [('NAME', struct.pack('<I', 0x10)), ('XPRM', b'\0' * 32), ('XTRI', shots)]),
                          rec('REFR', 0x22, [('NAME', struct.pack('<I', 0x11)), ('XPRM', b'\0' * 32)])], fo4=True)
     found = world_links.trigger_findings('G', index)
     assert [(f.key, f.detail) for f in found] == [('world|G|trigger|layer', ('00000021',))]

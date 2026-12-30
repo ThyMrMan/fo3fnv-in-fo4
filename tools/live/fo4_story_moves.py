@@ -411,9 +411,9 @@ def look(bridge: Bridge, me: dict, there: dict) -> 'tuple[float, float]':
     return eye, pitch
 
 
-def aim(bridge: Bridge, target: str, rise: float = 0.5) -> str:
-    """Looks at `target`'s bounds, middle across, `rise` of their height up; what it aimed from and at."""
-    me, there = where(bridge), inside(where(bridge, target), (0.5, 0.5, rise))
+def aim(bridge: Bridge, target: str, spot: tuple = (0.5, 0.5, 0.5)) -> str:
+    """Looks at `spot` of `target`'s bounds (its share of them on each axis); what it aimed from and at."""
+    me, there = where(bridge), inside(where(bridge, target), spot)
     eye, pitch = look(bridge, me, there)
     return 'eye (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), pitch %.1f' % (
         me['x'], me['y'], eye, there['x'], there['y'], there['z'], pitch)
@@ -467,7 +467,7 @@ def swung() -> None:
 
 
 def shoot(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
-    """`[hits] <ref> [weapon] [from <units>]`: attack down the sights.
+    """`[hits] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`: down the sights.
     See: docs/fork/fo4_story_tests.md#goodsprings
     """
     attack(bridge, rest, (front, hits_on, boxes), (SHOOT_FROM, CLOSEST_SHOT, sighted_shot))
@@ -499,10 +499,13 @@ def ready_weapon(bridge: Bridge, front, boxes, settle: bool) -> str:
 
 
 def stand_off(words: list) -> tuple:
-    """(`words` without a trailing `from <units>`, those units or None)."""
-    if len(words) > 2 and words[-2] == 'from':
-        return words[:-2], float(words[-1])
-    return words, None
+    """(`words` without a trailing `from <units>` and `at <x>,<y>,<z>`, those units or None, those shares or
+    None)."""
+    said = {'from': None, 'at': None}
+    while len(words) > 2 and words[-2] in said:
+        said[words[-2]] = tuple(float(v) for v in words[-1].split(','))
+        words = words[:-2]
+    return words, said['from'] and said['from'][0], said['at']
 
 
 def _console_num(bridge: Bridge, command: str) -> 'float | None':
@@ -518,12 +521,12 @@ def _target_state(bridge: Bridge, target: str) -> tuple:
 
 
 def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
-    """`[hits] <ref> [weapon] [from <units>]`, `hooks` = (front, hits_on, boxes), `how` = (first reach, closest
-    reach, one attack): the player walks within reach of the ref (or, blocked, stays), then each time readies, aims
+    """`[hits] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`, `hooks` = (front, hits_on, boxes), `how` = (first
+    reach, closest reach, one attack): the player walks within reach of the ref (or, blocked, stays), then readies, aims
     and attacks SHOT_GAP s apart until `hits` connect (counted by traced OnHit lines, target Health drops, or death
     for actors without an OnHit script), stepping nearer after misses; fails after MOST_SHOTS per hit."""
     (front, hits_on, boxes), (near, closest, strike) = hooks, how
-    words, held = stand_off(rest.split())
+    words, held, spot = stand_off(rest.split())
     near, closest = (held, held) if held else (near, closest)
     hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
     target, start, free, landed = words[0], hits_on(words[0]), True, 0
@@ -536,7 +539,8 @@ def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
             free = approach(bridge, target, near, front, boxes)
         drawn = ready_weapon(bridge, front, boxes, walked or not shot)
         near = max(near * 2 // 3, closest)
-        print('    attack %d (%s): %s' % (shot + 1, drawn, aim(bridge, target, RISES[shot % len(RISES)])), flush=True)
+        aimed = aim(bridge, target, spot or (0.5, 0.5, RISES[shot % len(RISES)]))
+        print('    attack %d (%s): %s' % (shot + 1, drawn, aimed), flush=True)
         strike()
         time.sleep(SHOT_GAP)
         hp, dead = _target_state(bridge, target)

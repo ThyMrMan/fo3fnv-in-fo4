@@ -110,10 +110,10 @@ choose 60 Thanks, Dad.
 until 30 GetStageDone FNV_CG02 50 == 1                # "Shoot all three targets"
 closed 60 DialogueMenu
 check walk 60 {Fallout3.esm:09DEC9} 300               # nearer the targets (plates 57 wide; from 900 units hip fire missed all 6); set aside with the shots (male run: blocked at once, Dad beside the player)
-check shoot 2 {Fallout3.esm:0304EB}                   # CG02TargetSCRIPT counts every hit on any target: 3 is 55
-check shoot 2 {Fallout3.esm:07674B}
-check shoot 2 {Fallout3.esm:076746}
-check until 30 GetStageDone FNV_CG02 55 == 1          # set aside: the targets take no hit from the case's shots yet
+check shoot 2 {Fallout3.esm:0304EB} at 0.3,0.79,0.9   # only the disc at the plate's top corner takes a hit (#800); CG02TargetSCRIPT counts every hit on any target: 3 is 55
+check shoot 2 {Fallout3.esm:07674B} at 0.3,0.79,0.9
+check shoot 2 {Fallout3.esm:076746} at 0.3,0.79,0.9
+check until 30 GetStageDone FNV_CG02 55 == 1
 unless GetStageDone FNV_CG02 55 == 1 | run setstage FNV_CG02 55
 until 30 GetStageDone FNV_CG02 55 == 1
 end
