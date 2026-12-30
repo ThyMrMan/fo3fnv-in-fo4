@@ -16,7 +16,7 @@ from fo4_import.nif.blocks import pack_effect, pack_texture_set
 from fo4_import.nif.file import NifFile, write
 from tests.test_preflight_fo4 import OWN, fo4_index, rec, u32
 from tests.test_preflight_audits import zs
-from tools.validate.preflight import asset_nif, build_history, built_masters, dlc_overrides, quest_targets
+from tools.validate.preflight import asset_fo4, asset_nif, build_history, built_masters, dlc_overrides, quest_targets
 from tools.validate.preflight.asset_load import norm
 from tools.validate.preflight.plugin_index import PluginIndex
 
@@ -52,6 +52,13 @@ def test_shader_names_unset_wrong_and_effect_bgsm():
     assert dict(bad) == {('shader-name', 'BSX'): {'meshes\\bsx.nif'},
                          ('effect-bgsm', 'Materials\\fnv\\a.bgsm'): {'meshes\\bgsm.nif'}}
     assert set(materials) == {'materials\\fnv\\a.bgsm'} and not unreadable
+
+
+def test_a_material_no_shader_uses_is_not_missing():
+    """Issue #390; bytes that are no NIF still give every name in them."""
+    assert asset_fo4.materials_in(nif(-1, 2)) == {'materials\\fnv\\a.bgsm'}
+    assert asset_fo4.materials_in(nif(-1, -1)) == set()
+    assert asset_fo4.materials_in(b'\0\0materials\\fnv\\x.bgsm\0') == {'materials\\fnv\\x.bgsm'}
 
 
 def built(stamp: str, records: dict, contents: dict) -> dict:

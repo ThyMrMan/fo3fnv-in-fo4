@@ -11,6 +11,7 @@ See: docs/fork/fo4_preflight.md#assets
 """
 
 import re
+import struct
 from collections import defaultdict
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from tools.validate.preflight import asset_nif
 from tools.validate.preflight.asset_load import model_users, norm, textures_in, users_detail
 from tools.validate.preflight.findings import Finding
 
-#: A material path inside NIF bytes.
+#: A material path inside NIF bytes, for a NIF that cannot be read block by block.
 _MATERIAL = re.compile(rb'[A-Za-z0-9_\\/ .\'&()-]{3,200}\.bg[se]m', re.I)
 
 #: Users listed per material or texture finding.
@@ -46,6 +47,18 @@ def material_textures(path: str, data: bytes):
         return None
 
 
+def materials_in(data: bytes) -> set:
+    """The material paths a NIF's shaders name; a name left in its string table that no shader uses is none.
+
+    See: docs/fork/fo4_preflight.md#materials
+    """
+    try:
+        names = [name for _kind, name in asset_nif.shader_parts(data)[0]]
+    except (ValueError, struct.error, UnicodeDecodeError, IndexError):
+        names = [match.decode('latin-1') for match in _MATERIAL.findall(data)]
+    return {norm(name, 'materials') for name in names if name.lower().endswith(asset_nif.MATERIALS)}
+
+
 def _named_by(kind: str, names: set) -> tuple:
     """Detail lines naming the first files that use a material or texture."""
     return tuple(f'named by {kind} {n}' for n in sorted(names)[:_SHOWN])
@@ -62,8 +75,8 @@ def mesh_findings(game: str, users: dict, files: Files, source_dir: Path) -> tup
                                f'{path} is not in the build, its masters or Fallout 4 ({where}): a red error marker',
                                users_detail(users[path])))
             continue
-        for match in _MATERIAL.findall(data):
-            materials[norm(match.decode('latin-1'), 'materials')].add(path)
+        for name in materials_in(data):
+            materials[name].add(path)
         for tex in textures_in(data):
             textures[tex].add(path)
     return out, materials, textures

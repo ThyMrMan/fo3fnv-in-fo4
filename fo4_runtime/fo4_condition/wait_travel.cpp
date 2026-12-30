@@ -71,7 +71,7 @@ RelocAddr<uintptr_t> FAST_TRAVEL_TIME_CALL(0xD585BA);
 RelocAddr<uintptr_t> FAST_TRAVEL_CALL(0xD56D2D);
 RelocAddr<uintptr_t> PLAYER_INPUT_DISPATCH_CALL(0xC34EE7);
 
-const UInt32 AV_ENDURANCE = 0x2C4, AV_HEAL_RATE = 0x2D9, DEFAULT_WAIT_VK = 0x54;
+const UInt32 AV_ENDURANCE = 0x2C4, AV_HEAL_RATE = 0x2D7, DEFAULT_WAIT_VK = 0x54;
 const size_t AV_HEALTH_AT = 0xD8, RESTORE_AV_SLOT = 0x40 / sizeof(void *);
 
 std::mutex g_pkgLock;

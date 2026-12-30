@@ -13,6 +13,7 @@ from fo4_import.spike import condition as C, records as R
 from fo4_import.spike.ammo_mods import ATTACK_DAMAGE, PROPERTY
 from fo4_import.spike.equipment import magazine_shots
 from fo4_import.spike.npc_skills import merged_prps
+from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS as AV
 from script_convert.pipeline import pack_wstring
 from script_convert.symbols import STATIC_SCRIPT_CLASSES
 from record_convert.base.writer import pack_subrecord
@@ -212,3 +213,9 @@ def test_condition_rows_carry_recycler_regen_marks_filtered_by_plugin():
     rows = cond._mod_values(lambda form: form >> 24 == 4)
     assert rows['RegenMarks'] == ('objects', [0x04000041]) and rows['RegenEvery'] == ('ints', [2])
 
+
+def test_fast_travel_heals_by_endurance_and_heal_rate():
+    """The hourly heal reads the values an effect on them changes (#811)."""
+    source = Path('fo4_runtime/fo4_condition/wait_travel.cpp').read_text(encoding='utf-8')
+    wanted = 'AV_ENDURANCE = 0x%X, AV_HEAL_RATE = 0x%X' % (AV['Endurance'], AV['HealRate'])
+    assert wanted in source
