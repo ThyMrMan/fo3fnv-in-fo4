@@ -1,0 +1,67 @@
+# Issue #805: an invisible wall stops what its reference names (XTRI). 0AB533 names layer 27, people and shots; 0AF5F2
+# names none, so it stops people only, in both engines. Before, 0AB533 was built without its layer and let shots pass.
+# Both walls are persistent and enabled, so they are brought to the clear line of QASmoke's floor that
+# 05_damage_at_range uses: Lucas Simms (003B46) stands 700 units from the player with the wall half way. 0AF5F2 is 576
+# wide, 64 thick and 256 high, 0AB533 1640, 136 and 952. Not tested: a wall on layer 22 (all are temporary references,
+# which nothing can bring here) letting a thrown thing by.
+case fo3_wall_layers
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav TES4SmallGuns 100
+run player.removeitem {Fallout3.esm:004333} 99
+run player.additem {Fallout3.esm:004333} 1
+run player.additem {Fallout3.esm:0207F7} 50
+run player.equipitem {Fallout3.esm:004333}
+run {Fallout3.esm:003B46}.moveto player
+wait 3
+run {Fallout3.esm:003B46}.removeallitems
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setav HealRate 0
+run {Fallout3.esm:003B46}.setav HealRateMult 0
+run {Fallout3.esm:003B46}.setav health 1000
+run {Fallout3.esm:003B46}.restoreav health 1000
+run {Fallout3.esm:003B46}.setpos x -2565
+run {Fallout3.esm:003B46}.setpos y -2603
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 2
+run {Fallout3.esm:003B46}.setpos x -2500
+run {Fallout3.esm:003B46}.setpos y -3300
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run {Fallout3.esm:0AF5F2}.moveto player
+run {Fallout3.esm:0AF5F2}.setpos x -2532
+run {Fallout3.esm:0AF5F2}.setpos y -2950
+run {Fallout3.esm:0AF5F2}.setpos z 128
+run {Fallout3.esm:0AF5F2}.setangle z 0
+wait 3
+check expect {Fallout3.esm:0AF5F2}.GetInSameCell player == 1 | issue 805 control: the plain wall stands in QASmoke
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004333} from 800 | issue 805 control: a shot passes a wall that names no layer
+check expect {Fallout3.esm:003B46}.GetAV Health < 999 | issue 805 control: that shot hurt Lucas
+run {Fallout3.esm:0AF5F2}.disable
+run {Fallout3.esm:003B46}.restoreav health 1000
+run {Fallout3.esm:0AB533}.moveto player
+run {Fallout3.esm:0AB533}.setpos x -2532
+run {Fallout3.esm:0AB533}.setpos y -2950
+run {Fallout3.esm:0AB533}.setpos z 400
+run {Fallout3.esm:0AB533}.setangle z 0
+run player.removeitem {Fallout3.esm:0207F7} 99
+run player.additem {Fallout3.esm:0207F7} 40
+wait 3
+check expect {Fallout3.esm:0AB533}.GetInSameCell player == 1 | issue 805 control: the shot-proof wall stands in QASmoke
+check expect {Fallout3.esm:003B46}.GetAV Health >= 999 | issue 805 control: Lucas is whole again
+unmet shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004333} from 800 | issue 805 six shots at Lucas behind the shot-proof wall (none should hit)
+check expect player.GetItemCount {Fallout3.esm:0207F7} <= 36 | issue 805 control: the shots were fired
+check expect {Fallout3.esm:003B46}.GetAV Health >= 999 | issue 805 a wall on layer 27 stops shots
+end
