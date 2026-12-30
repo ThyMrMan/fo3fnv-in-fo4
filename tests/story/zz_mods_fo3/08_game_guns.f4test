@@ -1,0 +1,106 @@
+# The game's own guns with mods on (#786): a mod takes them as the game's build made them.
+# Each fires past a reload, then is shown in first and third person.
+case game_guns_fo3_mods
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 5
+ready 240
+run {Fallout3.esm:003B46}.moveto player 0 250 0
+wait 3
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setav health 100000
+run player.removeitem {Fallout3.esm:004241} 10000
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 90
+run player.equipitem {Fallout3.esm:00434F}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:00434F} == 1 | issue 786 10mm_pistol is in hand
+check shoot 14 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | issue 786 10mm_pistol fires 14 shots, over a reload
+check until 5 player.GetItemCount {Fallout3.esm:004241} <= 76 | issue 786 10mm_pistol uses its ammo
+run player.moveto {Fallout3.esm:003B46} 0 -240 0
+wait 2
+look {Fallout3.esm:003B46}
+wait 3
+shot game_guns_fo3_mods_10mm_pistol_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 10mm_pistol control: it is drawn
+shot game_guns_fo3_mods_10mm_pistol_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {Fallout3.esm:004240} 10000
+run player.additem {Fallout3.esm:01FFEC} 1
+run player.additem {Fallout3.esm:004240} 90
+run player.equipitem {Fallout3.esm:01FFEC}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:01FFEC} == 1 | issue 786 assault_rifle is in hand
+check shoot 26 {Fallout3.esm:003B46} {Fallout3.esm:01FFEC} | issue 786 assault_rifle fires 26 shots, over a reload
+check until 5 player.GetItemCount {Fallout3.esm:004240} <= 64 | issue 786 assault_rifle uses its ammo
+run player.moveto {Fallout3.esm:003B46} 0 -240 0
+wait 2
+look {Fallout3.esm:003B46}
+wait 3
+shot game_guns_fo3_mods_assault_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 assault_rifle control: it is drawn
+shot game_guns_fo3_mods_assault_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {Fallout3.esm:0207F7} 10000
+run player.additem {Fallout3.esm:004333} 1
+run player.additem {Fallout3.esm:0207F7} 90
+run player.equipitem {Fallout3.esm:004333}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:004333} == 1 | issue 786 hunting_rifle is in hand
+check shoot 7 {Fallout3.esm:003B46} {Fallout3.esm:004333} | issue 786 hunting_rifle fires 7 shots, over a reload
+check until 5 player.GetItemCount {Fallout3.esm:0207F7} <= 83 | issue 786 hunting_rifle uses its ammo
+run player.moveto {Fallout3.esm:003B46} 0 -240 0
+wait 2
+look {Fallout3.esm:003B46}
+wait 3
+shot game_guns_fo3_mods_hunting_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 hunting_rifle control: it is drawn
+shot game_guns_fo3_mods_hunting_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {Fallout3.esm:004485} 10000
+run player.additem {Fallout3.esm:004336} 1
+run player.additem {Fallout3.esm:004485} 90
+run player.equipitem {Fallout3.esm:004336}
+wait 3
+check expect player.GetEquipped {Fallout3.esm:004336} == 1 | issue 786 laser_rifle is in hand
+check shoot 5 {Fallout3.esm:003B46} {Fallout3.esm:004336} | issue 786 laser_rifle fires 5 shots, over a reload
+check until 5 player.GetItemCount {Fallout3.esm:004485} <= 85 | issue 786 laser_rifle uses its ammo
+run player.moveto {Fallout3.esm:003B46} 0 -240 0
+wait 2
+look {Fallout3.esm:003B46}
+wait 3
+shot game_guns_fo3_mods_laser_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 laser_rifle control: it is drawn
+shot game_guns_fo3_mods_laser_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+end

@@ -4,6 +4,8 @@
 # Time runs at TimeScale 3000 for the waits (55 s is about 46 game hours); `set gamehour` would not move GameDaysPassed.
 # The player waits in Vault 101, away from Megaton, so nobody of the crime dies and ends it early. The add-ons'
 # opening quests are stopped: their "has been loaded" box stopped the clock in every run up to 2026-12-13.
+# An assault turns a faction only when the victim or a member of it notices the player, in Fallout 3 too
+# (docs/reference/fallout_crime_and_aggression.md#faction-enmity), so he is held and turned to the player (#260).
 case crime_cooldown
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -20,7 +22,11 @@ run player.equipitem {Fallout3.esm:0000434F}
 run player.moveto {Fallout3.esm:00003B46}
 wait 3
 check until 10 {Fallout3.esm:00003B46}.IsInCombat == 0 | D5 Lucas Simms calm first
+run {Fallout3.esm:00003B46}.cf "Actor.SetRestrained" true
+turn {Fallout3.esm:00003B46} player
+check until 15 {Fallout3.esm:00003B46}.GetDetected player == 1 | D5 control: Lucas Simms sees the player
 check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D5 shoot Lucas Simms with the 10mm pistol
+run {Fallout3.esm:00003B46}.cf "Actor.SetRestrained" false
 check until 10 GetPCEnemyofFaction {Fallout3.esm:000043F7} == 1 | D5 Megaton's residents turn on the player
 run player.moveto {Fallout3.esm:01D73B}
 ready 120

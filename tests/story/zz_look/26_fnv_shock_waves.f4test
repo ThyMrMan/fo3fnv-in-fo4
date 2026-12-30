@@ -1,0 +1,78 @@
+# Shock waves bend what is behind them (#526): two explosions at a tenth of the speed, a picture every few frames.
+# Judged by eye against the "before" picture. Converted explosions have ids of their own (FNV_<EditorID>).
+case shock_waves_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tgm
+run set timescale to 0
+run player.unequipall
+run coc QASmoke
+wait 3
+ready 120
+run player.setangle z 0
+run {FalloutNV.esm:104C0F}.setav health 100000
+run {FalloutNV.esm:104C0F}.moveto player 0 650 0
+wait 2
+look {FalloutNV.esm:104C0F}
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+check expect {FalloutNV.esm:104C0F}.GetInSameCell player == 1 | issue 526 control: Doc stands where the explosions go off
+run tm
+wait 1
+shot nv_large_before
+run sgtm 0.1
+run {FalloutNV.esm:104C0F}.placeatme {FalloutNV.esm:201585} 1
+shot nv_large_1
+wait 0.2
+shot nv_large_2
+wait 0.2
+shot nv_large_3
+wait 0.2
+shot nv_large_4
+wait 0.2
+shot nv_large_5
+wait 0.2
+shot nv_large_6
+wait 0.2
+shot nv_large_7
+wait 0.2
+shot nv_large_8
+wait 0.2
+shot nv_large_9
+wait 0.2
+run sgtm 1
+wait 9
+run {FalloutNV.esm:104C0F}.moveto player 0 650 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 1
+shot nv_pulse_before
+run sgtm 0.1
+run {FalloutNV.esm:104C0F}.placeatme {FalloutNV.esm:B77445} 1
+shot nv_pulse_1
+wait 0.2
+shot nv_pulse_2
+wait 0.2
+shot nv_pulse_3
+wait 0.2
+shot nv_pulse_4
+wait 0.2
+shot nv_pulse_5
+wait 0.2
+shot nv_pulse_6
+wait 0.2
+shot nv_pulse_7
+wait 0.2
+shot nv_pulse_8
+wait 0.2
+shot nv_pulse_9
+wait 0.2
+run sgtm 1
+wait 9
+run tm
+run tgm
+run set timescale to 30
+end

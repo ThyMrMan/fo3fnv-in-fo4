@@ -57,6 +57,38 @@ check until 15 GetPCEnemyofFaction {Fallout3.esm:0043F7} == 1 | D2 assault turns
 check until 15 GetPCEnemyofFaction {Fallout3.esm:04BB91} == 1 | D2 assault turns MegatonCrimeFaction hostile even with allies far away
 end
 
+# D2 (#260): an assault nobody notices turns no faction, in Fallout 3 as in Fallout 4: Lucas Simms, alone in QASmoke with
+# his back to the player (heading 0, the player south of him), fights back, but Megaton stays calm.
+case crime_assault_unseen
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 50
+run player.equipitem {Fallout3.esm:00434F}
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:003B46}.moveto player 0 200 0
+wait 1
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setangle z 0
+check until 20 {Fallout3.esm:003B46}.GetDetected player == 0 | D2 unseen control: Lucas Simms does not notice the player
+check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 unseen control: Megaton residents calm before the shot
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D2 unseen control: shoot Lucas Simms in the back
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
+wait 32
+unmet expect {Fallout3.esm:003B46}.IsInCombat == 9 | measured: does the unseen victim fight back
+check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 an unseen assault leaves MegatonResidentFaction calm
+check expect GetPCEnemyofFaction {Fallout3.esm:04BB91} == 0 | D2 an unseen assault leaves MegatonCrimeFaction calm
+end
+
 # D2 (#7): Minor Crime weapon assault (WeapMesmetron 004339, FNV_MinorCrime keyword) records a minor crime without
 # turning the victim's crime-tracking factions hostile (ASSU -> F3NV_FalloutStandings.Assault -> MinorCounts).
 case crime_minor_weapon

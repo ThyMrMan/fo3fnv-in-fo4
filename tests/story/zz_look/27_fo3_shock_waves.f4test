@@ -1,0 +1,144 @@
+# Shock waves bend what is behind them (#526): three explosions and the Zeta bridge shield at a tenth of the speed.
+# Judged by eye against the "before" picture. Converted explosions have ids of their own (FNV_<EditorID>).
+case shock_waves_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tgm
+run set timescale to 0
+run player.unequipall
+run coc QASmoke
+wait 3
+ready 120
+run {Fallout3.esm:0AF5F2}.moveto player
+run {Fallout3.esm:0AF5F2}.setpos x -2500
+run {Fallout3.esm:0AF5F2}.setpos y -3300
+run {Fallout3.esm:0AF5F2}.setpos z 60
+run player.setpos x -2565
+run player.setpos y -2603
+run player.setpos z 8
+wait 2
+check expect {Fallout3.esm:0AF5F2}.GetInSameCell player == 1 | issue 526 control: the explosions have their place
+look {Fallout3.esm:0AF5F2}
+run tm
+wait 1
+shot fo3_large_before
+run sgtm 0.1
+run {Fallout3.esm:0AF5F2}.placeatme {Fallout3.esm:E11585} 1
+shot fo3_large_1
+wait 0.2
+shot fo3_large_2
+wait 0.2
+shot fo3_large_3
+wait 0.2
+shot fo3_large_4
+wait 0.2
+shot fo3_large_5
+wait 0.2
+shot fo3_large_6
+wait 0.2
+shot fo3_large_7
+wait 0.2
+shot fo3_large_8
+wait 0.2
+shot fo3_large_9
+wait 0.2
+run sgtm 1
+wait 9
+wait 1
+shot fo3_flashbang_before
+run sgtm 0.1
+run {Fallout3.esm:0AF5F2}.placeatme {Fallout3.esm:7E32F6} 1
+shot fo3_flashbang_1
+wait 0.2
+shot fo3_flashbang_2
+wait 0.2
+shot fo3_flashbang_3
+wait 0.2
+shot fo3_flashbang_4
+wait 0.2
+shot fo3_flashbang_5
+wait 0.2
+shot fo3_flashbang_6
+wait 0.2
+shot fo3_flashbang_7
+wait 0.2
+shot fo3_flashbang_8
+wait 0.2
+shot fo3_flashbang_9
+wait 0.2
+run sgtm 1
+wait 9
+wait 1
+shot zeta_cryo_before
+run sgtm 0.1
+run {Fallout3.esm:0AF5F2}.placeatme {Zeta.esm:87DC41} 1
+shot zeta_cryo_1
+wait 0.2
+shot zeta_cryo_2
+wait 0.2
+shot zeta_cryo_3
+wait 0.2
+shot zeta_cryo_4
+wait 0.2
+shot zeta_cryo_5
+wait 0.2
+shot zeta_cryo_6
+wait 0.2
+shot zeta_cryo_7
+wait 0.2
+shot zeta_cryo_8
+wait 0.2
+shot zeta_cryo_9
+wait 0.2
+run sgtm 1
+wait 9
+run tm
+run startquest FNV_DLC05MZ3
+run coc FNV_DLC05Bridge
+wait 2
+ready 120
+settle 20
+check until 10 GetQuestRunning FNV_DLC05BridgeLD == 1 | issue 526 control: the bridge quest runs
+check expect {Zeta.esm:00BCFA}.GetInSameCell player == 1 | issue 526 control: the shield stands on the bridge
+run player.moveto {Zeta.esm:007C3D} 0 -90 0
+wait 1
+run player.setangle z 0
+run player.setangle x 10
+run tm
+wait 1
+shot zeta_shield_before
+run sgtm 0.1
+run {Zeta.esm:00BCFA}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
+shot zeta_shield_1
+wait 0.2
+shot zeta_shield_2
+wait 0.2
+shot zeta_shield_3
+wait 0.2
+shot zeta_shield_4
+wait 0.2
+shot zeta_shield_5
+wait 0.2
+shot zeta_shield_6
+wait 0.2
+shot zeta_shield_7
+wait 0.2
+shot zeta_shield_8
+wait 0.2
+shot zeta_shield_9
+wait 0.2
+run sgtm 1
+wait 9
+run tm
+run tgm
+run set timescale to 30
+end

@@ -5443,7 +5443,7 @@ graded under (`write_queued`). FNV has 4 such weathers across 7 scripts;
   - `NewVegasRegion` gives (255, 227, 170) by day; the inverted-daylight
     regions are black by day and white at night.
 
-<a id="refraction"></a>**Refraction surfaces (built 2026-10-27, not played).** An FNV lit
+<a id="refraction"></a>**Refraction surfaces (built 2026-10-27, seen 2026-12-30).** An FNV lit
 shape whose `BSShaderPPLightingProperty` sets `sf_refraction` draws only a
 distortion of what is behind it (heat shimmer, gas, explosion waves, Mr.
 Handy jets). It used to fall through to an opaque BGSM of its texture: a
@@ -5457,14 +5457,16 @@ refraction strength. `convert_static._refract_blocks` writes that, at FNV's
 in 69 meshes (explosions, the glowing ones' burst, Mr. Handy and Mr. Gutsy
 jets, the ghoul body effects of Point Lookout and Dead Money, the Helios
 laser, Zeta shields, the gas traps); 47 have strength 0 at rest.
-- **Strength animation (#526, not played).** A `BSRefractionStrengthController`
+- **Strength animation (#526, seen 2026-12-30 on the pulse mine, the flashbang
+  and the cryo grenade; the Zeta shield window not yet).** A `BSRefractionStrengthController`
   raises the strength while the effect plays. It is carried as vanilla's
   `BSLightingShaderPropertyFloatController` on variable 0 (dozens of vanilla
   meshes), FNV's keys unchanged: they peak at 0.03 to 0.4, the Helios
   laser at 1.15; vanilla rests at 0 to 0.797. Both games and their DLC
   have 104 meshes with one: 85 on a refracting surface (100 controllers,
   all carried), 19 on windows, plants, signs and lamps that do not
-  refract, which get none.
+  refract, which get none. **Case:** `zz_look/26_fnv_shock_waves` and
+  `27_fo3_shock_waves`, a picture every few frames at a tenth of the speed.
 - `sf_fire_refraction`'s own animation (its period) is not carried.
 
 <a id="glow"></a>**Glow maps** (lighting pass, step 3). FNV lights a lit shape's glow
