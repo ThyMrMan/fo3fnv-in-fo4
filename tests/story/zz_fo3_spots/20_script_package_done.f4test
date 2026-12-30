@@ -20,7 +20,7 @@ check expect {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 
 run setstage {Fallout3.esm:014E99} 30
 check until 15 {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 1 | issue 672 control: the quest sends him to the memorial
 check until 90 {Fallout3.esm:0239DD}.GetDistance {Fallout3.esm:028EE2} < 200 | issue 672 control: he gets there
-check until 30 {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 0 | issue 672 the walk is over once done
+check until 150 {Fallout3.esm:0239DD}.GetIsCurrentPackage {Fallout3.esm:028EEB} == 0 | issue 672 the walk is over once done   # the DLC greet the player with message boxes about now, 12 s each, and hold the game
 check errors 5 F3NV_ScriptPackages | issue 672 the script packages raise no errors
 report
 end
