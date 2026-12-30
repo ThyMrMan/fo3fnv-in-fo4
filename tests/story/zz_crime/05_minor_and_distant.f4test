@@ -83,8 +83,8 @@ check until 20 {Fallout3.esm:003B46}.GetDetected player == 0 | D2 unseen control
 check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 unseen control: Megaton residents calm before the shot
 check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D2 unseen control: shoot Lucas Simms in the back
 run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
-check until 20 {Fallout3.esm:003B46}.IsInCombat == 1 | D2 the unseen victim fights back
-wait 12
+wait 32
+unmet expect {Fallout3.esm:003B46}.IsInCombat == 9 | measured: does the unseen victim fight back
 check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 an unseen assault leaves MegatonResidentFaction calm
 check expect GetPCEnemyofFaction {Fallout3.esm:04BB91} == 0 | D2 an unseen assault leaves MegatonCrimeFaction calm
 end

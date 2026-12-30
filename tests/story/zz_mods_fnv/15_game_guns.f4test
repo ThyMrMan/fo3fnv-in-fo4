@@ -1,0 +1,101 @@
+# The game's own guns with mods on (#786): a mod takes them as the game's build made them.
+# Each fires past a reload, then is shown in first and third person.
+case game_guns_vnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 5
+ready 240
+run {FalloutNV.esm:104C0F}.moveto player 0 250 0
+wait 3
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.removeitem {FalloutNV.esm:004241} 10000
+run player.additem {FalloutNV.esm:00434F} 1
+run player.additem {FalloutNV.esm:004241} 90
+run player.equipitem {FalloutNV.esm:00434F}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:00434F} == 1 | issue 786 10mm_pistol is in hand
+check shoot 14 {FalloutNV.esm:104C0F} {FalloutNV.esm:00434F} | issue 786 10mm_pistol fires 14 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:004241} <= 76 | issue 786 10mm_pistol uses its ammo
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
+shot game_guns_vnv_10mm_pistol_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 10mm_pistol control: it is drawn
+shot game_guns_vnv_10mm_pistol_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {FalloutNV.esm:004240} 10000
+run player.additem {FalloutNV.esm:0E9C3B} 1
+run player.additem {FalloutNV.esm:004240} 90
+run player.equipitem {FalloutNV.esm:0E9C3B}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:0E9C3B} == 1 | issue 786 service_rifle is in hand
+check shoot 22 {FalloutNV.esm:104C0F} {FalloutNV.esm:0E9C3B} | issue 786 service_rifle fires 22 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:004240} <= 68 | issue 786 service_rifle uses its ammo
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
+shot game_guns_vnv_service_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 service_rifle control: it is drawn
+shot game_guns_vnv_service_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {FalloutNV.esm:004240} 10000
+run player.additem {FalloutNV.esm:07EA24} 1
+run player.additem {FalloutNV.esm:004240} 90
+run player.equipitem {FalloutNV.esm:07EA24}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:07EA24} == 1 | issue 786 varmint_rifle is in hand
+check shoot 7 {FalloutNV.esm:104C0F} {FalloutNV.esm:07EA24} | issue 786 varmint_rifle fires 7 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:004240} <= 83 | issue 786 varmint_rifle uses its ammo
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
+shot game_guns_vnv_varmint_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 varmint_rifle control: it is drawn
+shot game_guns_vnv_varmint_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+run player.removeitem {FalloutNV.esm:004485} 10000
+run player.additem {FalloutNV.esm:004336} 1
+run player.additem {FalloutNV.esm:004485} 90
+run player.equipitem {FalloutNV.esm:004336}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:004336} == 1 | issue 786 laser_rifle is in hand
+check shoot 5 {FalloutNV.esm:104C0F} {FalloutNV.esm:004336} | issue 786 laser_rifle fires 5 shots, over a reload
+check until 5 player.GetItemCount {FalloutNV.esm:004485} <= 85 | issue 786 laser_rifle uses its ammo
+run player.moveto {FalloutNV.esm:104C0F} 0 -240 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 3
+shot game_guns_vnv_laser_rifle_fp
+run cgf "Game.ForceThirdPerson"
+wait 3
+run player.cf "Actor.DrawWeapon"
+wait 3
+check until 10 player.IsWeaponOut >= 1 | issue 786 laser_rifle control: it is drawn
+shot game_guns_vnv_laser_rifle_tp
+run cgf "Game.ForceFirstPerson"
+wait 2
+end

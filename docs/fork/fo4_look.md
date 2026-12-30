@@ -324,8 +324,9 @@ materials are read when a cell loads.
        XLIG. Doc's globes have FNV emissive white but convert with
        emissive black, so the globe outside the flicker sequence stays
        dark.
-   - <a id="fill-marker"></a>**Fills are marked as fills (not built, not
-     played).** A light with a word Fill, Amb, Ambi or Ambient in its
+   - <a id="fill-marker"></a>**Fills are marked as fills (three rooms of
+     each game look as they did before it, laptop 2026-12-30; not seen with path
+     tracing).** A light with a word Fill, Amb, Ambi or Ambient in its
      EditorID, and no mesh of its own, is Non Specular (LIGH DATA 0x8000):
      it lights a surface but puts no shine on it (`light_roles.fill_flag`).
      - **Vanilla:** 15,145 of 39,211 placed lights with no role in their
@@ -382,9 +383,9 @@ materials are read when a cell loads.
 
 ## <a id="fixture-lights"></a>Lamps with no light
 
-In code, tested on a small made-up plugin; not yet run on a real build or played
-([#316](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/316)).
-`py -3.14 -m fo4_import.fixture_lights --export export/FalloutNV.esm
+Made for both games and their DLC, and seen on the laptop on 2026-12-30
+([#316](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/316),
+[seen](#fixture-lights-seen)). `py -3.14 -m fo4_import.fixture_lights --export export/FalloutNV.esm
 --plugin <built FalloutNV.esm> --out <folder>` writes the optional
 `FalloutNV - Fixture Lights.esl`: a small shadowless light at each lit lamp or
 sign the makers left without one. The same command makes one for Fallout3.esm
@@ -447,6 +448,20 @@ source FormID and kept in its ledger, so making it again keeps them.
 - Moved into the main plugin later, the lights would get new ids there. Nothing
   refers to them and they keep no state in a save, so that costs nothing.
 - **Not looked at:** lamps inside static collections (SCOL).
+
+**<a id="fixture-lights-seen"></a>Seen in game** (`zz_look/12_fixture_lamps` and
+`13_fo3_fixture_lamps`, each spot with the plugin off and on). The emergency
+light of Springvale's school lights its wall and ceiling (picture 10% to 23%
+brighter), the ceiling lamps of Vault-Tec's headquarters their own housings and
+the ceiling, the Ultra-Luxe bath house's lamp the ceiling and a post; the
+Chryslus building's barely shows. Nothing is too bright, and the frame rate
+stayed within 4.
+
+- **Vault 19 shows nothing:** its lamp gets the vault doors' red light, radius 32.
+- **The Hoover Dam power plant shows nothing:** `OffRmLightHanging01` stands there
+  at 2.28 times its size. The rule scales the light's distance from the lamp but
+  not its radius, so it is 293 units below and reaches 244. 4 of the 188 lights in
+  FalloutNV, none of the 192 in Fallout3. Not fixed.
 
 ## <a id="grass"></a>Part A: grass
 

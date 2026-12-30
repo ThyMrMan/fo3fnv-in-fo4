@@ -309,8 +309,10 @@ he noticed the player: Fallout4.exe's assault handler (0xc6dab0) and
 Fallout3.exe's (0x7cf270) both count only witnesses that detect the attacker,
 the victim included. `02_assault` and `04_cooldown` now hold him, turn him to
 the player and check `GetDetected` before the shot; `crime_assault_unseen`
-(`05_minor_and_distant`) shoots him in the back and expects a calm town. Not
-run yet.
+(`05_minor_and_distant`) shoots him in the back and expects a calm town.
+**Run on 2026-12-30:** seen, the town turned hostile in all three tries (two of
+them on the third shot); unseen, one traced hit left both factions calm, and he
+had not fought back after 20 s.
 
 Gap: a creature's NPC owner is not alerted. Check: `zz_crime/02_assault`,
 `03_murder` ([crime-faction](fo4_pipeline.md#crime-faction))
