@@ -76,62 +76,6 @@ it feeds `raw_hex` straight into `remap_formid`, so a master's actor would
 rebind to whatever record our offset lands on. The correction applied is the
 index-byte shift the record's own key already carries.
 
-## <a id="phase-0-stale-bounds-cache"></a>Phase 0 — a stale bounds cache reads as all-zeroes
-
-One scan produces BOTH the mesh-bounds and collision caches: the two analyses
-share a NIF parse costing far more than either of them (`scan_mesh_data`). It
-runs when EITHER cache is missing, since a single pass fills both anyway.
-
-**A bounds cache that EXISTS but predates the current entry schema counts as
-missing.** Entries are plain lists, so a cache written before a field was added
-parses cleanly and reads as all-zeroes for that field — which is how Nehrim
-served flag-less entries for every mesh long after the HELD bit shipped, leaving
-breakaway planks and traps unreleased.
-
-`BOUNDS_SCHEMA_VERSION` (`collision_extract.py`) is bumped whenever an entry
-gains a field or a field changes meaning; a cache below it is regenerated, never
-trusted. The hole it closes: the HELD bit (bit 1) shipped 2026-08-05, but the scan
-then ran only when the cache file was ABSENT, so Nehrim kept its 2026-08-02 cache
-and 0 of its 11,946 meshes carried the bit. `needs_havok_release` answered False
-for every one and mwallplankbreakaway01's planks hung in mid-air. Oblivion's
-cache happened to be rebuilt an hour after that commit, so the bug looked
-Nehrim-only. Version 4 widened bit 0 from "constrained island" to "any simulated
-body" (STAT → MSTT).
-
-**A current cache still takes the mesh stage's pending fragments.** The mesh
-stage records each mesh it writes as a fragment, and only this function merges
-them. It used to return as soon as both caches were current, so a scoped
-`--meshes-only --mesh-subdirs` rebuild never reached the caches: the new
-ctrapcavein01/ctraplogs01 HELD bits stayed invisible to `--scripts-only`, and
-their scripts never gained `ReleaseBreakaway`. With both caches current, the
-fragments are now folded over them (`fold_mesh_entries`: no NIF parse, and
-meshes no longer on disk drop out).
-
-**Being current includes being READABLE, not just carrying the right magic.**
-`collision_cache_is_current` originally compared only the 8 magic bytes. A local
-`collision_cache.bin` written at a superseded header layout — magic, then a
-*second* u32 before the entry table, so entries begin at offset 16 rather than
-12 — still matched `TESCOL04` and passed the gate, then failed in `_deserialize`
-on entry 0 (`'utf-8' codec can't decode byte 0xdc`). `load_collision` catches
-that and returns 0, so `get_collision` answered `None` for all 5,951 meshes and
-every cell voxelized an empty world. Measured on Oblivion.esm: the blob decodes
-cleanly from offset 16 and consumes all 68,464,197 bytes exactly, confirming the
-extra header field rather than corruption.
-
-The gate therefore walks the entry table's lengths and requires it to consume the
-blob EXACTLY (`_entry_table_is_intact`); reading lengths only, it decodes no
-floats. A cache that cannot be read is rescanned instead of silently half-read.
-The unit tests build their fixtures through `_serialize`, so a writer/reader pair
-that is self-consistent but disagrees with an on-disk file passes all of them —
-which is exactly how this shipped.
-
-**`TESCOL07` / schema 4.** Bumped when TREE bases began keying to their
-converted SpeedTree NIF (`<ns>/speedtrees/<name>.nif`) instead of the
-unresolvable `<name>.spt.nif`. Which meshes a cell carves changed, so every
-cache written before the bump is regenerated rather than trusted — the magic
-and `COLLISION_SCHEMA_VERSION` move together, and the old blob is
-byte-compatible, so nothing but the version distinguishes them.
-
 ## <a id="the-esm-flag-comes-from-the-source-header"></a>The ESM flag comes from the source header, not the extension
 
 `convert.py` `phase_import` sets `is_esm` from bit 0 of the `Flags=` line in the

@@ -404,7 +404,6 @@ ASSET_ALLOWED = {
     # assets_for IS the mapping from a record dir to its asset tree.
     ('output_layout.py', 'assets_for'),
     # These receive an already-resolved asset root, not a record dir.
-    ('asset_convert/collision/collision_extract.py', 'scan_mesh_data'),
     ('record_convert/navmesh/from_pgrd.py', '_door_axis_map'),
     ('record_convert/navmesh/from_pgrd.py', '_bounds_map'),
     # animdata_base is a PER-PLUGIN cache and correctly sits in the record dir.

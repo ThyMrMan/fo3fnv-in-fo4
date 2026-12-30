@@ -5601,6 +5601,28 @@ the texture's presence is what turns it on.
     vertibird's still `Left` (its rotors turn by `Idle`), one waits for a button.
   - Vanilla scripts leave `abStartOver` out (`DN158_YangtzeReactorScript`). How
     their meshes get by was not looked into.
+- <a id="unequip-lets-go"></a>**`Unequip` lets a held object go (#684,
+  not played).** Fallout 3 and New Vegas hang a trap in place until a script plays
+  its `Unequip`; the clip only starts it off (0.03 s, the chandelier's 0.17 s)
+  and the physics does the rest.
+  - *Which.* Every mesh with weight whose only sequence is `Unequip` is one:
+    the two brahmin corpses, the engine block, the two I-beams, the log, the
+    sidewalk grate, Tranquility Lane's chandelier and the Museum of
+    Technology's P-51 (9 of the 6,520 models Fallout 3's objects use). The bear
+    trap also has an `Unequip`, which no script plays. Three scripts play it in
+    both games and all DLC: `TrapMaceSCRIPT`, `TrapSidewalkGrateSCRIPT` and
+    `MQ04ChandelierTriggerScript`.
+  - *Two ways to hold.* The grate and the chandelier are keyframed bodies with
+    weight. The swinging traps are free bodies on chains, hung pulled up and
+    asleep, and their `Unequip` moves no node, so our mesh has no sequence and
+    the log says so once per trap.
+  - *Ours.* `TES4Polyfill.ReleaseBreakaway` after the play: a 0.2 s wait,
+    `SetMotionType` dynamic, then `ApplyHavokImpulse(0, 0, 1, 5)`, as vanilla's
+    `DefaultDisableHavokOnLoad.ReleaseToHavok`. `SetMotionType` alone opens the
+    grate and leaves a swinging trap asleep.
+  - *Before.* The call depended on `mesh_bounds_cache.json`, a file only the old
+    Skyrim converter wrote: New Vegas's `TrapMaceSCRIPT` had it, Fallout 3's
+    three scripts did not.
 - That build also turned emittance on for lit shapes with an animated
   emissive color but no glow map. It was dropped: FNV's lit shaders
   without a glow map have no emittance input (`SLS2000` takes no

@@ -73,39 +73,8 @@ Vanilla is the reference for the released state: `trapmace01.nif` ships every
 through `_convert_blend_collision` before this branch. Regression test:
 `test_held_trap_ships_post_release_quality`.
 
-**The release is keyed on the MESH, never the animation-group name.**
-`physics_flags_from_data` bit 1 = "ships a keyframed body that kept a non-zero
-mass", which `_convert_collision` writes for held pieces only (36 meshes).
-Keying off the group name cannot work: `forward` is **491 of Oblivion's 850**
-`playgroup` calls and is overwhelmingly gates, doors and portcullises that must
-keep following their clip exactly — yet it is *also* the tripwire's break group.
-The mesh knows which is which; the name does not.
-
-**The bounds cache is SCHEMA-VERSIONED — bump the version when you add a field**
-(2026-08-14). `mesh_bounds_cache.json` carries a `"__schema__": [N]` entry, and
-`collision_extract.bounds_cache_is_current()` treats any cache written at a
-lower version — or with no stamp at all — as missing, so it regenerates instead
-of being trusted. Bump `BOUNDS_SCHEMA_VERSION` in the same commit as any change
-to an entry's fields.
-
-This is not hypothetical tidiness; skipping it shipped a bug. Entries are plain
-lists, so a cache written before a field existed parses cleanly and reads as
-**zero** for that field, which is indistinguishable from a computed zero. The
-scan used to run only when the file was **absent**, so when bit 1 (HELD) shipped
-on 2026-08-05 Nehrim simply kept its 2026-08-02 cache: 0 of its 11,946 meshes
-carried the bit, `needs_havok_release` answered False for every one, and **no**
-converted `playgroup` emitted `TES4Polyfill.ReleaseBreakaway`.
-`mwallplankbreakaway01`'s planks stopped falling. Oblivion's cache happened to
-be rebuilt an hour after that commit, so the *same mesh* still worked there —
-which made it look like a Nehrim mesh bug rather than a stale cache. Diagnostic
-that settles it in one step: compare the entry length for the same path key
-across two plugins' caches (`[…, 2]` vs a bare 6-element list).
-
-`--scripts-only` cannot rebuild the cache (it runs with no mesh scan), so
-`script_convert/pipeline.py` prints a loud warning when the cache is stale
-rather than silently emitting scripts with no release. The script stage also
-has to load that cache in **both** the parent and the spawned workers (Windows
-spawn does not inherit module state), or every lookup silently answers 0.
+**Fallout 3 and New Vegas name the release.** There the `Unequip` animation is
+the release and nothing else is: [Unequip lets go](../fork/fo4_pipeline.md#unequip-lets-go).
 
 **Layer 14 (`OL_TRAP`) on the striking body is LOAD-BEARING — never remap it.**
 `_remap_world_filter` passes 14 through unchanged and must keep doing so: it is

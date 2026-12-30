@@ -88,10 +88,10 @@ def test_a_script_testing_for_a_played_idle_has_idles_recorded():
     assert not idles('if GetAnimAction == 2\\r\\nendif') and not idles('; if GetAnimAction == 13')
 
 
-def _played(graph, ref: str) -> list:
-    """The lines `<ref>.PlayGroup Backward 1` converts to, `ref` an activator."""
+def _played(graph, ref: str, group: str = 'Backward') -> list:
+    """The lines `<ref>.PlayGroup <group> 1` converts to, `ref` an activator."""
     graph.record_type['00000001'] = graph.record_type['00000007'] = 'ACTI'
-    lines = [line.strip() for line in _converted(graph, f'{ref}.PlayGroup Backward 1').splitlines()]
+    lines = [line.strip() for line in _converted(graph, f'{ref}.PlayGroup {group} 1').splitlines()]
     return [line for line in lines if ref in line and 'Property' not in line]
 
 
@@ -104,6 +104,17 @@ def test_a_play_on_a_region_imposter_is_recorded_before_its_3d_is_asked_for(grap
     assert _played(graph, 'BoxRef') == ['TES4Polyfill.AnimPlayed(BoxRef, "Backward", 0.0000)', asked.format('BoxRef'),
                                         play.format('BoxRef')]
     assert _played(graph, 'SomeRef') == [asked.format('SomeRef'), play.format('SomeRef')]
+
+
+def test_an_unequip_play_lets_the_objects_bodies_fall(graph):
+    """The swinging traps, the sidewalk grate and the chandelier hang until their `Unequip`; nothing else is let go.
+    See: docs/fork/fo4_pipeline.md#unequip-lets-go
+    """
+    assert _played(graph, 'SomeRef', 'unequip')[1:] == ['SomeRef.PlayGamebryoAnimation("unequip", True)',
+                                                        'TES4Polyfill.ReleaseBreakaway(SomeRef)']
+    helper = (SCRIPTS.parent / 'TES4Polyfill.psc').read_text(encoding='utf-8')
+    body = helper[helper.index('Function ReleaseBreakaway('):].split('EndFunction')[0]
+    assert body.index('akRef.SetMotionType(akRef.Motion_Dynamic, true)') < body.index('akRef.ApplyHavokImpulse(')
 
 
 def test_the_gate_resumes_what_was_played_once_it_has_enabled_a_reference():
