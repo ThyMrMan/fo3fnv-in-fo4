@@ -738,6 +738,33 @@ the male run's last save, made after the
 - Left to look at: `NVDLC02MQ00` stage 10 not set by its own timer in 30 s, and
   a None call in `ZionArrivalCodeH…`'s timer at stage 100.
 
+### <a id="alone"></a>A queue the test machine runs by itself (built 2026-12-30)
+
+`fo4_test_queue` runs on this PC and drives the test machine over ssh, so this
+PC has to stay on. `tools/live/fo4_alone.py` moves that part over too:
+
+```
+python -m tools.live.fo4_alone start temp/queue_old_nv.json
+python -m tools.live.fo4_alone status
+python -m tools.live.fo4_alone collect queue_old_nv
+python -m tools.live.fo4_alone end
+```
+
+- `start` checks the jobs, sends the checkout and every profile's mods once,
+  then the jobs, and starts `fo4_test_queue` there in a scheduled task of its
+  own (`F3NVQueue`, log in `temp/queue_alone/run.log`). The machine's own
+  settings file then has the host `.` (`fo4_laptop.HERE`): each command runs
+  there without ssh, and nothing is sent between jobs.
+- Only jobs of cases can run so. A sweep reads the export and a recording's
+  cases are converted here.
+- Results stay there, one folder per job in `temp/test_queue/<name>`, until
+  `collect` brings them to the same folder here. It can be run while the queue
+  goes on, and given job names it brings only those.
+- A push, `stop` or another queue from this PC would end its game, so they are
+  refused until the queue ends or `end` stops it. After the test machine itself
+  restarts mid-queue, `end` is needed too.
+- A scheduled task ends after 72 hours.
+
 ## <a id="cases"></a>2. Story cases
 
 The same grammar as upstream's `.tes4test`, so cases and the runner core

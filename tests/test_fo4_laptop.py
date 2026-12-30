@@ -171,6 +171,7 @@ def test_stop_goes_on_past_an_ssh_session_left_open(monkeypatch):
         return L.subprocess.CompletedProcess(command, 0, b'', b'')
 
     monkeypatch.setattr(L.subprocess, 'run', fake_run)
+    monkeypatch.setattr(L, 'alone', lambda _cfg: False)
     monkeypatch.setattr(L, 'instance', lambda cfg, args: ran.append(' '.join(args)) or 0)
     assert L.stop({'host': 'laptop'}) == 0
     assert ran == ['schtasks /end /tn %s' % L.TASK, L.RUNNER_KILL, 'stop']

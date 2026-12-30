@@ -68,10 +68,12 @@ INSTANCE_SECONDS = 300
 REMOTE_TAR = r'"%SystemRoot%\System32\tar.exe"'
 CONFIG = S.config_dir() / 'fo4_laptop.json'
 TASK = 'F3NVStoryCases'
-#: Stops the story-case runner the task started, which `schtasks /end` leaves running.
-RUNNER_KILL = ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object '
-               "{ $_.CommandLine -match 'tools.live.(fo4_story_cases|fo4_test_instance|source_record)' -and $_.Name -eq 'python.exe' } | "
-               'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"')
+#: The task of a queue the test machine works through by itself (fo4_alone), and its task files' folder in the checkout.
+ALONE_TASK, ALONE = 'F3NVQueue', Path('temp') / 'queue_alone'
+#: Where the queues' results go, a folder each, in either checkout.
+QUEUES = Path('temp') / 'test_queue'
+#: `host` in the test machine's own settings: its commands run there, without ssh.
+HERE = '.'
 PROFILE_FILES = ('modlist.txt', 'plugins.txt', 'loadorder.txt', 'fallout4.ini', 'fallout4prefs.ini',
                  'fallout4custom.ini')
 #: What `fetch --kind all` brings back from the instance profile, with the newest run's evidence.
@@ -115,13 +117,26 @@ def cmdline(args) -> str:
                     for a in args)
 
 
-def ssh(cfg: dict, command: str) -> list:
-    """The ssh command running cmd.exe `command` on the test machine."""
-    return [SSH, *SSH_OPTIONS, cfg['host'], command]
+def kill_python(modules: str) -> str:
+    """The command ending the Python there that runs tools.live's `modules` (a|b)."""
+    return ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object '
+            "{ $_.CommandLine -match 'tools.live.(%s)' -and $_.Name -eq 'python.exe' } | "
+            'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"' % modules)
+
+
+#: Stops the story-case runner the task started, which `schtasks /end` leaves running.
+RUNNER_KILL = kill_python('fo4_story_cases|fo4_test_instance|source_record')
+
+
+def ssh(cfg: dict, command: str) -> 'list | str':
+    """The command running cmd.exe `command` there: over ssh, or as it is at HERE."""
+    return 'cmd /c ' + command if cfg['host'] == HERE else [SSH, *SSH_OPTIONS, cfg['host'], command]
 
 
 def remote(cfg: dict, *args: str) -> list:
-    """The ssh command running this module with `args` on the test machine."""
+    """The command running this module with `args` on the test machine (ssh)."""
+    if cfg['host'] == HERE:
+        return [sys.executable, '-u', '-m', 'tools.live.fo4_laptop', *args]
     return ssh(cfg, 'cd /d "%s" && py -3.14 -u -m tools.live.fo4_laptop %s' % (cfg['repo'], cmdline(args)))
 
 
@@ -135,7 +150,7 @@ def ssh_run(command: list, data: bytes = b'', seconds: float = PROBE_SECONDS, tr
         try:
             done = subprocess.run(command, input=data, capture_output=True, timeout=seconds)
         except subprocess.TimeoutExpired:
-            print('%s: no end after %d s (try %d of %d): ended' % (command[-1][:120], seconds, attempt, tries),
+            print('%s: no end after %d s (try %d of %d): ended' % (str(command)[-120:], seconds, attempt, tries),
                   flush=True)
             done = None
             continue
@@ -177,6 +192,13 @@ def has_checkout(cfg: dict) -> bool:
     if done is None or done.returncode >= LOST:
         raise SystemExit('%s did not answer a probe in %d tries' % (cfg['host'], PROBE_TRIES))
     return b'yes' in done.stdout
+
+
+def alone(cfg: dict) -> bool:
+    """Whether the test machine works through its own queue (fo4_alone), not ended."""
+    folder = '%s\\%s' % (cfg['repo'], ALONE)
+    done = ssh_run(ssh(cfg, 'if exist "%s\\run.cmd" if not exist "%s\\run.done" echo yes' % (folder, folder)), tries=PROBE_TRIES)
+    return done is not None and b'yes' in done.stdout
 
 
 def piped(first: list, second: list, seconds: float = TRANSFER_SECONDS) -> tuple:
@@ -255,9 +277,13 @@ def pushed_files(cfg: dict, rels: 'list | None' = None) -> list:
 
 def push_checkout(cfg: dict) -> None:
     """Stops a game a run kept (it locks the bridge's DLLs), then sends this checkout, removing there the files an
-    earlier push sent and the cases (CHECKOUT_CASES) this checkout no longer has.
+    earlier push sent and the cases (CHECKOUT_CASES) this checkout no longer has. The test machine itself (HERE) only
+    stops the game.
     See: docs/fork/fo4_story_tests.md#laptop
     """
+    if cfg['host'] == HERE:
+        stop(cfg)
+        return
     fresh = not has_checkout(cfg)
     if not fresh:
         stop(cfg)
@@ -267,7 +293,11 @@ def push_checkout(cfg: dict) -> None:
 
 
 def push(cfg: dict) -> int:
-    """Sends this checkout (push_checkout), the profile's enabled mods and its profile files to the test machine; 0."""
+    """Sends this checkout (push_checkout), the profile's enabled mods and its profile files to the test machine, which
+    has them already when it works alone (HERE); 0."""
+    if cfg['host'] == HERE:
+        push_checkout(cfg)
+        return 0
     general, folders = mo2_layout(machine_from(S.load()).mo2)
     profile = profile_dir(general, folders, cfg['profile'])
     push_checkout(cfg)
@@ -348,7 +378,10 @@ def best_effort(cfg: dict, command: str) -> None:
 
 
 def stop(cfg: dict) -> int:
-    """Ends the run task, the case runner it leaves (RUNNER_KILL), then the game."""
+    """Ends the run task, the case runner it leaves (RUNNER_KILL), then the game; refused from this PC while the test
+    machine works through its own queue (alone)."""
+    if cfg['host'] != HERE and alone(cfg):
+        raise SystemExit('%s works through its own queue: see tools.live.fo4_alone (status, end)' % cfg['host'])
     best_effort(cfg, 'schtasks /end /tn %s' % TASK)
     best_effort(cfg, RUNNER_KILL)
     return instance(cfg, ['stop'])
@@ -434,15 +467,20 @@ def end_stalled() -> int:
     return STALLED
 
 
-def start_task(folder: Path, commands: list) -> int:
-    """Runs `commands` in the logged-on desktop session through a scheduled task and follows them."""
+def launch(folder: Path, commands: list, task: str = TASK) -> None:
+    """Starts `commands` in the logged-on desktop session through scheduled `task`, its files in `folder`."""
     folder.mkdir(parents=True, exist_ok=True)
     for stale in (folder / 'run.log', folder / 'run.done'):
         stale.unlink(missing_ok=True)
     script = task_script(folder, commands)
-    subprocess.run(['schtasks', '/create', '/f', '/tn', TASK, '/sc', 'once', '/st', '00:00', '/it',
+    subprocess.run(['schtasks', '/create', '/f', '/tn', task, '/sc', 'once', '/st', '00:00', '/it',
                     '/tr', '"%s"' % script], check=True, capture_output=True)
-    subprocess.run(['schtasks', '/run', '/tn', TASK], check=True, capture_output=True)
+    subprocess.run(['schtasks', '/run', '/tn', task], check=True, capture_output=True)
+
+
+def start_task(folder: Path, commands: list) -> int:
+    """Runs `commands` in the logged-on desktop session (launch) and follows them."""
+    launch(folder, commands)
     return follow(folder / 'run.log', folder / 'run.done')
 
 
@@ -458,6 +496,19 @@ def local_smoke(mo2: str, profile: str) -> int:
     build = module('tools.live.fo4_test_instance', ['build', '--mo2', mo2, '--profile', profile])
     return start_task(T.Instance(1, visible=True).profile,
                       [build, module('tools.live.fo4_test_instance', ['--visible', 'smoke'])])
+
+
+def local_queue(name: str) -> int:
+    """Starts the queue in temp/test_queue/`name`/jobs.json, its results beside it, under this machine's own settings:
+    the stdin JSON's, at HERE; 0.
+    See: docs/fork/fo4_story_tests.md#alone
+    """
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps({**json.load(sys.stdin), 'host': HERE}, indent=2), encoding='utf-8')
+    out = REPO / QUEUES / name
+    launch(REPO / ALONE, [module('tools.live.fo4_test_queue', [str(out / 'jobs.json'), '--out', str(out)])], ALONE_TASK)
+    print(json.dumps('started %s' % name))
+    return 0
 
 
 def local_follow(offset: int) -> int:
@@ -554,6 +605,7 @@ def parse_args(argv=None):
         local.add_argument('--profile', required=True)
     sub.choices['local-run'].add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('local-follow').add_argument('--offset', type=int, required=True)
+    sub.add_parser('local-queue').add_argument('--name', required=True)
     sub.add_parser('pack-logs').add_argument('--kind', choices=FETCH_KINDS, default='all')
     sub.add_parser('query').add_argument('text', help='a console line for the game a run kept (--keep-on-fail)')
     ask = sub.add_parser('ask', help="one bridge command for the kept game, e.g. ask invoke 'SPECIALMenu editingName'")
@@ -597,6 +649,7 @@ def main(argv=None) -> int:
         'local-run': lambda: local_run(args.mo2, args.profile, rest),
         'local-smoke': lambda: local_smoke(args.mo2, args.profile),
         'local-follow': lambda: local_follow(args.offset),
+        'local-queue': lambda: local_queue(args.name),
         'local-record': lambda: local_record(args.game, args.dir, rest),
         'pack-logs': lambda: pack_logs(args.kind),
         'query': lambda: instance(load_config(), ['console', args.text]),

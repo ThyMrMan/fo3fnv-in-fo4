@@ -269,7 +269,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('jobs', type=Path)
     ap.add_argument('--check', action='store_true', help='only check the jobs')
-    ap.add_argument('--out', type=Path, default=REPO / 'temp' / 'test_queue' / time.strftime('%Y-%m-%d_%H%M%S'))
+    ap.add_argument('--out', type=Path, default=REPO / L.QUEUES / time.strftime('%Y-%m-%d_%H%M%S'))
     args = ap.parse_args(argv)
     jobs = json.loads(args.jobs.read_text(encoding='utf-8'))['jobs']
     found = problems(jobs)
