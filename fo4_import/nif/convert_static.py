@@ -1179,7 +1179,7 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     kept = kept_nodes(root, manager) if animate else []
     joined = any(isinstance(b, NifFormat.bhkConstraint) for b in data.blocks)
     found = particle_systems(root)
-    bones = _bones(root, kept or _skeleton_nodes(root, joined, every_bone), found)
+    bones = _bones(root, _skeleton_nodes(root, kept, joined, every_bone), found)
     nodes = add_nodes(nif, bones, root, NODE_FLAGS) if bones else {id(root): 0}
     placed = placed_nodes(nif, root, nodes, NODE_FLAGS, animated and not every_bone)
     out.animatable = manager is not None and animatable(manager)
@@ -1277,11 +1277,15 @@ def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> bool:
     return bool(seen)
 
 
-def _skeleton_nodes(root, joined: bool, every_bone: bool) -> list:
-    """FNV nodes kept as bones: all, or a jointed mesh's bodied ones and parents."""
-    if every_bone:
+def _skeleton_nodes(root, kept: list, joined: bool, every_bone: bool) -> list:
+    """FNV nodes kept as bones, parents first: a sequence's `kept` ones and a jointed mesh's bodied ones; with neither,
+    all when `every_bone`.
+    See: docs/fork/fo4_pipeline.md#joints-animated
+    """
+    if every_bone and not kept:
         return with_parents(root, bool)
-    return with_parents(root, _has_body) if joined else []
+    given = {id(node) for node in kept}
+    return with_parents(root, lambda node: id(node) in given or _has_body(node)) if joined else kept
 
 
 def _has_body(node) -> bool:
