@@ -143,6 +143,11 @@ void RegisterVats(VirtualMachine *vm);
 // sneaks, through g_branchTrampoline (set up); false when not both.
 bool HookHello();
 
+// ---- Why a random chat ends as it begins (chats.cpp; docs/fork/fo4_pipeline.md#chat-refused) ----
+
+// Log each random chat that starts or is refused, with why, through g_branchTrampoline (set up); false when not.
+bool TraceChats();
+
 // ---- FO3/FNV visual sneak light & skill term (detection.cpp; issues #58 & #70) ----
 
 // Scale FO4's renderer light into FO3/FNV's 0..100 range and apply FNV's unconditional -0.5 * S visual sneak
