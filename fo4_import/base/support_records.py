@@ -59,16 +59,16 @@ def pack_event_quest(fid: int, edid: str, event: bytes, vmad: bytes = b'', prior
     return pack_fo4_record('QUST', fid, 0, subs + b''.join(packed for _, packed in aliases))
 
 
-#: Quest alias flag Allow Reserved, and ALFD All: any reference of the event (vanilla's ADIA quests' aliases).
-ALLOW_RESERVED, EVENT_ALL = 0x200, 0x7FFFFFFF
+#: Quest alias flag Allow Reserved.
+ALLOW_RESERVED = 0x200
 
 
-def pack_event_alias(alias: int, name: str, event: bytes, conditions: bytes) -> bytes:
-    """A reference alias filled from a reference of Story Manager `event` passing `conditions`, as vanilla
-    ConvDiamondCityGenericNPC03's EvenToned."""
+def pack_event_alias(alias: int, name: str, event: bytes, member: bytes, conditions: bytes) -> bytes:
+    """A reference alias filled from `member` (b'R1', b'R2') of Story Manager `event` when it passes `conditions`, as
+    vanilla CabotHouseConvEdwardJack01's Edward."""
     subs = pack_subrecord('ALST', struct.pack('<I', alias)) + pack_string_subrecord('ALID', name)
     subs += pack_subrecord('FNAM', struct.pack('<I', ALLOW_RESERVED)) + pack_subrecord('ALFE', event)
-    subs += pack_subrecord('ALFD', struct.pack('<I', EVENT_ALL)) + conditions
+    subs += pack_subrecord('ALFD', member.ljust(4, b'\0')) + conditions
     return subs + pack_subrecord('VTCK', struct.pack('<I', 0)) + pack_subrecord('ALED', b'')
 
 

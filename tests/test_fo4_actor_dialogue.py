@@ -150,8 +150,8 @@ def test_a_plugins_chat_does_not_copy_its_masters_lines():
 
 
 def test_a_hello_chat_builds_an_adia_quest_its_scene_and_a_story_node_after_vanillas():
-    """Cass's HELLO: aliases filled from the ADIA event (Speaker on the voice test, Listener on Cass as Subject and
-    as the answer's speaker, neither the player), a scene beginning on quest start and stopping it with the HELLO
+    """Cass's HELLO: the ADIA event's two actors, one per alias so no NPC fills both (Speaker on the voice test,
+    Listener on Cass as Subject and as the answer's speaker, neither the player), a scene beginning on quest start and stopping it with the HELLO
     then Cass's answer, and one quest node after the event's last child starting one quest a day."""
     out, counts = _build([_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)])])
     assert counts['actor dialogue quests'] == 1
@@ -159,9 +159,9 @@ def test_a_hello_chat_builds_an_adia_quest_its_scene_and_a_story_node_after_vani
     subs = dict(subrecords(body))
     assert subs[b'ENAM'] == A.ADIA and subs[b'DNAM'][2] == 40 and struct.unpack('<I', subs[b'ANAM'])[0] == 1001
     aliases = _aliases(body)
-    for alias in (SPEAKER_ALIAS, LISTENER_ALIAS):
+    for alias, member in ((SPEAKER_ALIAS, b'R1\0\0'), (LISTENER_ALIAS, b'R2\0\0')):
         fill = dict(aliases[alias])
-        assert fill[b'ALFE'] == A.ADIA and struct.unpack('<I', fill[b'ALFD'])[0] == 0x7FFFFFFF
+        assert fill[b'ALFE'] == A.ADIA and fill[b'ALFD'] == member
     player = (0, 0.0, IS_ID, A.PLAYER_BASE, R.RUN_SUBJECT)
     assert _ctdas(aliases[SPEAKER_ALIAS]) == [player, (0, 1.0, VOICE_TYPE, FORMS[VOICE], R.RUN_SUBJECT)]
     cass = (0, 1.0, IS_ID, FORMS[CASS], R.RUN_SUBJECT)
