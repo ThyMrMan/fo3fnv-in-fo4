@@ -1702,7 +1702,7 @@ stays Optional in scenes where it only listens.
   Scene5's line is the Speaker's. Dad and Jonas's chain (Scene8, 7, 6) fits
   too. The update order is inferred from the trace order, not disassembled.
 
-<a id="actor-dialogue"></a>**NPC-to-NPC chats as Actor Dialogue quests (built 2026-10-31, not yet played).**
+<a id="actor-dialogue"></a>**NPC-to-NPC chats as Actor Dialogue quests (built 2026-10-31, played 2026-12-30).**
 `spike/actor_dialogue.py`. FNV starts a random conversation when an NPC
 greets another with a HELLO line whose Link From is blank and which offers
 Choices: the other NPC (the Target) answers from those topics, and later
@@ -1736,7 +1736,7 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   the answers by the Listener, its Target tests on the Listener alias. It
   begins on quest start and stops the quest at its end (FNAM 0x03, as
   `ConvDiamondCityGenericNPC03Scene`'s 0x17).
-- <a id="chat-stages"></a>**The whole chat is one scene (#795, not built).**
+- <a id="chat-stages"></a>**The whole chat is one scene (#795, passes in game 2026-12-30).**
   `actor_dialogue.Chat`. A chat used to be split into several scenes, as
   [any conversation is](#scene-joins), and the first one's end stopped the
   quest: the next scene was cut as it began. Of 380 logged runs, 21 second
@@ -1770,6 +1770,8 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
     is, so a step it has no phase for is left out and counted (`actor
     dialogue steps left out`): 10, all in the Unofficial Fallout 3 Patch.
   - `tools.validate.fo4_trace` counts how far the random chats of a run got.
+    On the round of 2026-12-30, 12 of 12 got their answer (Moriarty's Saloon,
+    Point Lookout's cathedral).
 - <a id="actor-dialogue-own-lines"></a>**A DLC's or mod's chat says the
   plugin's own lines alone.** Its Listener is filled only by someone who has
   one of them. A step no master plays says the masters' lines too in a player
@@ -1797,7 +1799,8 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   `DmndGenericNPCConversations`), where FNV repeats a HELLO whenever its
   conditions pass: accepted drift.
 - <a id="actor-dialogue-node"></a>**A DLC's or mod's chats have a node of
-  their own (#818, not built).** The node is a generated record, so a DLC got
+  their own (#818, passes in game 2026-12-30: `zz_fo3_spots/23_dlc_chat`, 11 of
+  Point Lookout's in four minutes).** The node is a generated record, so a DLC got
   the game's, with its chats added; that is no edit the DLC holds, so
   [`drop_unchanged`](fo4_plugin_layout.md#dlc-dialogue) took it out and
   nothing listed the chats. None of the 173 in the nine built plugins with
@@ -1813,8 +1816,8 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
     node straight after the one it names, so the plugin loaded last is tried
     first, then the others, then the game: no node shares the event, and one
     that starts no quest passes it on.
-- <a id="chat-refused"></a>**A chat's two roles take one actor each (#819, not
-  built).** Of 133 chats in 409 laptop logs, 80 began and said nothing, 52 of
+- <a id="chat-refused"></a>**A chat's two roles take one actor each (#819,
+  passes in game 2026-12-30: 12 chats started, none refused; 4 of 10 were before).** Of 133 chats in 409 laptop logs, 80 began and said nothing, 52 of
   them over exactly one frame after they began. Both aliases asked for any
   actor of the event (ALFD All), so an NPC passing both roles' tests could
   fill both, and nobody can chat to themselves:
@@ -5203,8 +5206,8 @@ type would drop the roars of their FO4 body's voice type.
       placed triggers in FO3, FNV and Lonesome Road, 38 run a block that never asks who entered.
       Moving to 22 needs a test first ([#806](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/806)).
     - A primitive on an activator now writes `XTRI = 12` (`placement._trigger`).
-  - <a id="marker-layer"></a>**An invisible wall keeps its author's collision layer (2026-12-29,
-    not built;** [#805](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/805)**).**
+  - <a id="marker-layer"></a>**An invisible wall keeps its author's collision layer (passes in game
+    2026-12-30 for layers 3 and 27, `zz_fo3_spots/24_wall_layers`; 22 not tried;** [#805](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/805)**).**
     - A CollisionMarker (`0x21`) is a solid, invisible box, plane or sphere. `XTRI` names its layer,
       which decides what it stops. Without one, FO3 (`0x4f8140`) and FO4 (1.10.163's `0x140406b50`)
       both use 3, L_TRANSPARENT: people stop, shots pass.
@@ -5782,7 +5785,8 @@ with no force or damage) takes a routed stand-in
 explosions.
 
 <a id="script-effect-tests"></a>**A script's test of an effect
-([#803](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/803), not built).**
+([#803](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/803), built
+2026-12-30).**
 `HasMagicEffect`, `ActorHasEffect` and `IsSpellTarget` (which tests the
 spell's first effect) ask one of two things:
 - **An effect that runs a script** (its associated item is one,
@@ -5832,8 +5836,13 @@ test finds a marker or an own copy only on the spells the mod itself carries;
 no other built mod has such a test.
 
 **In game:** `zz_fo3_spots/22_effect_tests`, `zz_nv_spots/21_effect_tests`. On
-the builds before the fix (2026-12-29) both failed as expected: Perception 1
-instead of 4 with the head crippled and `Addicted` 1 on a new player.
+the builds before the fix (2026-12-29) both failed as expected: `Addicted` 1 on
+a new player and all Med-X used up. On the round of 2026-12-30 all of it passes
+but one check: Perception still read 1 instead of 4 with the head crippled. That
+was never the repeated casts, which replace each other, but Fallout 4's engine,
+which takes all of it; `F3NV.dll` stops that
+([crippled head](../reference/fallout_injury.md#head-perception)). With that DLL
+both games pass.
 
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,

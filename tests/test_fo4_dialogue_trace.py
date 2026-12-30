@@ -57,15 +57,17 @@ def test_the_scene_carries_its_vmad_after_its_editor_id():
 
 
 def test_the_reader_counts_how_far_the_random_chats_got(tmp_path):
-    """Three chats: one ends at once, one says its first line, one is answered; another scene does not count."""
-    steps = [('Chat00004142_Scene0', 'Begin'), ('Chat00004142_Scene0', 'End')]
-    steps += [('Chat0004E607_Scene0', when) for when in ('begin', 'phase 1 start', 'phase 1 done', 'End')]
-    steps += [('Chat0001EC99_Scene0', when) for when in ('Begin', 'phase 1 done', 'phase 2 start', 'phase 2 done', 'End')]
-    steps += [('Shared_Scene3000', when) for when in ('Begin', 'phase 1 done', 'phase 2 done', 'End')]
+    """Four chats: one ends at once, one says its first line, one's answer is cut and one's is said (its last line ends
+    the scene, so that phase is never done); another scene does not count."""
+    said = [(0.1, 'Begin'), (1.0, 'phase 1 start'), (3.0, 'phase 1 done')]
+    runs = {'Chat00004142_Scene0': [(0.1, 'Begin'), (0.2, 'End')], 'Chat0004E607_Scene0': [*said, (3.1, 'End')],
+            'Chat0001EC9A_Scene0': [*said, (3.1, 'phase 2 start'), (3.2, 'End')],
+            'Chat0001EC99_Scene0': [*said, (3.1, 'phase 2 start'), (5.3, 'End')],
+            'Shared_Scene3000': [*said, (3.1, 'phase 2 start'), (5.3, 'End')]}
     log = tmp_path / 'Papyrus.0.log'
-    log.write_text(''.join(f'[x] TES4TRACE|{i}.5|scenestep|[F3NV_TraceScene <FNV_{name} (08D7B237)>]|{when}\n'
-                           for i, (name, when) in enumerate(steps)), encoding='utf-8')
-    assert fo4_trace.chats(fo4_trace.read(log)) == {'began': 3, 'said': 2, 'answered': 1}
+    log.write_text(''.join(f'[x] TES4TRACE|{t}|scenestep|[F3NV_TraceScene <FNV_{name} (08D7B237)>]|{when}\n'
+                           for name, steps in runs.items() for t, when in steps), encoding='utf-8')
+    assert fo4_trace.chats(fo4_trace.read(log)) == {'began': 4, 'said': 3, 'answered': 1}
 
 
 def test_a_goodbye_line_ends_marked(monkeypatch):

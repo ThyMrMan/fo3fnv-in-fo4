@@ -33,8 +33,8 @@ import re
 import sys
 from pathlib import Path
 
-#: A random chat's scene (spike.actor_dialogue.Chat) in a scenestep line, and a phase it got through.
-CHAT, PHASE_DONE = re.compile(r'<FNV_Chat[0-9A-F]{8}_Scene0 '), re.compile(r'phase (\d+) done', re.IGNORECASE)
+#: A random chat's scene (spike.actor_dialogue.Chat) in a scenestep line, and a phase of it after the first beginning.
+CHAT, ANSWER = re.compile(r'<FNV_Chat[0-9A-F]{8}_Scene0 '), re.compile(r'phase (?!1 )\d+ start')
 _LINE = re.compile(r'TES4TRACE\|([-\d.]+)\|(\w+)\|(.*)$')
 #: The Papyrus VM's warning that calls are piling up behind a busy script object.
 _JAM = 'Count of suspended stacks is over our warning threshold'
@@ -42,6 +42,8 @@ _JAM = 'Count of suspended stacks is over our warning threshold'
 REPEAT_WINDOW = 30.0
 #: Units an actor's z may drop between its load and 5 s later before it counts as fallen.
 FALL = 100.0
+#: Seconds a chat goes on after its answer began when the answer was spoken; a cut one ended within a frame or two.
+SPOKEN = 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -99,13 +101,14 @@ def say_flags(events: list) -> list:
     for t, kind, f in events:
         if kind == 'say' and len(f) >= 3 and f[2].lower() in ('not started', 'dropped'):
             out.append((t, f'say {f[2]}: {f[0]} {f[1]}'))
-        elif kind == 'scene' and len(f) >= 4 and f[3].lower() == 'false':
+        if kind == 'scene' and len(f) >= 4 and f[3].lower() == 'false':
             out.append((t, f'scene not started: {f[0]} ({f[1]}, {f[2]})'))
-        elif kind == 'line' and len(f) >= 3 and f[2].lower() == 'begin':
-            key = (f[0], f[1])
-            if key in begun and t - begun[key] < REPEAT_WINDOW:
-                out.append((t, f'line {f[1]} begun again by {f[0]} after {t - begun[key]:.1f} s'))
-            begun[key] = t
+        if kind != 'line' or len(f) < 3 or f[2].lower() != 'begin':
+            continue
+        key = (f[0], f[1])
+        if key in begun and t - begun[key] < REPEAT_WINDOW:
+            out.append((t, f'line {f[1]} begun again by {f[0]} after {t - begun[key]:.1f} s'))
+        begun[key] = t
     return out
 
 
@@ -137,15 +140,21 @@ def load_flags(events: list) -> list:
 
 def chats(events: list) -> collections.Counter:
     """How many random chats `began`, got through their first line (`said`) and went on past it (`answered`).
+
+    The last line ends the scene, so its phase is never done: the time from the answer's start to the End tells.
     See: docs/fork/fo4_pipeline.md#chat-stages
     """
-    out = collections.Counter()
-    for _, kind, f in events:
-        if kind == 'scenestep' and len(f) >= 2 and CHAT.search(f[0]):
-            done = PHASE_DONE.fullmatch(f[1])
-            out['began'] += f[1].lower() == 'begin'
-            out['said'] += done is not None and done[1] == '1'
-            out['answered'] += done is not None and done[1] == '2'
+    out, answer = collections.Counter(), {}
+    for t, kind, f in events:
+        if kind != 'scenestep' or len(f) < 2 or not CHAT.search(f[0]):
+            continue
+        step = f[1].lower()
+        out['began'] += step == 'begin'
+        out['said'] += step == 'phase 1 done'
+        if ANSWER.fullmatch(step):
+            answer.setdefault(f[0], t)
+        elif step == 'end':
+            out['answered'] += t - answer.pop(f[0], t) >= SPOKEN
     return out
 
 
