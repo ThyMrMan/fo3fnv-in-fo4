@@ -1,0 +1,48 @@
+# FNV_VMS57 (source VMS57): 2 stages
+case VMS57
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS57 == 1 | run startquest FNV_VMS57
+check until 10 GetQuestRunning FNV_VMS57 == 1 | FNV_VMS57 start
+check errors | FNV_VMS57 start
+# stage 10 route talk: info 000E848D
+# stage 10 else talk: info 000E848A
+unless GetStageDone FNV_VMS57 10 == 1 | check run player.setav TES4Speech 50 | FNV_VMS57 stage 10: the route
+unless GetStageDone FNV_VMS57 10 == 1 | check run player.moveto {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check wait 5 | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check look {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check talk 30 {FalloutNV.esm:000E61A3} Neil | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check look {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check steer 20 {FalloutNV.esm:000E61A3} What makes this a "dangerous place?" || Sounds like you've had enough of Tabitha. What if you had some help? || Hey! Let's you and me - you know, us! - let's overthrow Tabitha together! >> With Tabitha gone, what will happen to this place? || Let's do it. || What will you do now? || I'll leave things here to you, then. || Not yet. Wait here. || Okay, I can make that work. || That's your plan? I *am* an intruder in the village! | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check heard 60 Neil 000E848D,000E848A | FNV_VMS57 stage 10: talk 1 with Neil
+check bye | FNV_VMS57 stage 10: talk 1 with Neil
+unless GetStageDone FNV_VMS57 10 == 1 | check until 10 GetStageDone FNV_VMS57 10 == 1 | FNV_VMS57 stage 10: the route
+unless GetStageDone FNV_VMS57 10 == 1 | run setstage FNV_VMS57 10
+check until 10 GetStageDone FNV_VMS57 10 == 1 | FNV_VMS57 stage 10
+check errors | FNV_VMS57 stage 10
+# stage 100 route talk: info 000E947B
+# stage 100 else talk: info 0015C49A
+# stage 100 else talk: info 000E947B
+unless GetStageDone FNV_VMS57 100 == 1 | check run player.moveto {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check wait 5 | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check talk 30 {FalloutNV.esm:000E61A2} Tabitha | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check steer 20 {FalloutNV.esm:000E61A2} What will you do now? >> Does this mean you're not going to kill me? || You're welcome. || [Dumb] Uh... what? || Aren't you the super mutant from the radio? I'm a huge fan. || <Say nothing.> || We no follow you no more! We follow Neil! He no call us dumb-dumbs! || We no dumb-dumbs! You the stupid, not us! We's taking over! || Hi. We "dumb-dumbs" is rebelling! You no lead us no more! | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check heard 60 Tabitha 000E947B | FNV_VMS57 stage 100: talk 1 with Tabitha
+check bye | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check run player.moveto {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check wait 5 | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check talk 30 {FalloutNV.esm:000E61A3} Neil | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check steer 20 {FalloutNV.esm:000E61A3} I'll leave things here to you, then. >> What will you do now? || With Tabitha gone, what will happen to this place? || Let's do it. || Not yet. Wait here. || Okay, I can make that work. || That's your plan? I *am* an intruder in the village! | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check heard 60 Neil 0015C49A | FNV_VMS57 stage 100: talk 2 with Neil
+check bye | FNV_VMS57 stage 100: talk 2 with Neil
+unless GetStageDone FNV_VMS57 100 == 1 | check until 10 GetStageDone FNV_VMS57 100 == 1 | FNV_VMS57 stage 100: the route
+unless GetStageDone FNV_VMS57 100 == 1 | run setstage FNV_VMS57 100
+check until 10 GetStageDone FNV_VMS57 100 == 1 | FNV_VMS57 stage 100
+check errors | FNV_VMS57 stage 100
+end

@@ -1,0 +1,51 @@
+# FNV_NVDLC03ThinkTankDoctorBorous (source NVDLC03ThinkTankDoctorBorous): 5 stages
+case NVDLC03ThinkTankDoctorBorous
+# start route gap: no route
+unless GetQuestRunning FNV_NVDLC03ThinkTankDoctorBorous == 1 | run startquest FNV_NVDLC03ThinkTankDoctorBorous
+check until 10 GetQuestRunning FNV_NVDLC03ThinkTankDoctorBorous == 1 | FNV_NVDLC03ThinkTankDoctorBorous start
+check errors | FNV_NVDLC03ThinkTankDoctorBorous start
+# stage 10 route talk: info 01013514
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check run player.moveto {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check wait 5 | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check look {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check talk 30 {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check look {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check steer 20 {OldWorldBlues.esm:01003D44} Who are you - what do you do here? >> Calm down. I just had some questions. || Do you always get this dramatic? || Animal? Did you just call me an animal? || Hello || Hope you think on what you've done. || < Test Node: Do Not Translate > || Um... maybe it's like a memory or something? || Sounds like Gabe really loved you. || Does this dog bowl look familiar? || I had other questions. || Why does Klein want these particular technologies? || I want to know more about Mobius and the Forbidden Zone. || Evidence to the contrary? || Give me a single, concrete fact. One. Fact. || It sounds to me like you hurt someone who loved you very much. || It's nothing to be ashamed of. Gabe knew his place - as a specimen. || Helped any animals discover their genetic potential recently? || Blindly operate on any poor animals recently? || So Nightstalkers were created for what purpose, then? || All right... when did you create Cazadores? || Is this Gabe's bowl? Your dog from X-8, Gabe? || Go ahead, you might make me more fertile or impregnate me. || No, that's all right, trust me. || I don't think they're sterile, they breed, all right. || What makes you think they haven't escaped? || Contained at Big Mountain? Those things are all over the Mojave! || What was this explosion? || Test cities? || Don't you want to leave here? || You don't seem to have a grasp on your own research. || Well, it seems to me it belongs to a friend of yours. || You are responsible for Cazadores? || Why have you leveled this place? || Wait a minute - that means you're trapped here? || So I get my brain back, I can leave. || That fence doesn't make much sense to me. || Can you tell me about the Big Em... uh, Big Mountain? || Tell me about this "Radar Fence" around the Crater. || Can you tell me about the Big Empty? || Never mind, we've spoken enough. | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+check bye | FNV_NVDLC03ThinkTankDoctorBorous stage 10: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 10: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | run setstage FNV_NVDLC03ThinkTankDoctorBorous 10
+check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 10 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 10
+check errors | FNV_NVDLC03ThinkTankDoctorBorous stage 10
+# stage 20 route wait: stage NVDLC03ThinkTankDoctorBorous
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 20 == 1 | check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 20 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 20: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 20 == 1 | run setstage FNV_NVDLC03ThinkTankDoctorBorous 20
+check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 20 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 20
+check errors | FNV_NVDLC03ThinkTankDoctorBorous stage 20
+# stage 30 route wait: stage NVDLC03ThinkTankDoctorBorous
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 30 == 1 | check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 30 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 30: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 30 == 1 | run setstage FNV_NVDLC03ThinkTankDoctorBorous 30
+check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 30 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 30
+check errors | FNV_NVDLC03ThinkTankDoctorBorous stage 30
+# stage 35 route talk: info 0101194E
+# stage 35 else talk: info 01011945
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | unless player.GetItemCount {OldWorldBlues.esm:01011382} >= 1 | check run player.additem {OldWorldBlues.esm:01011382} 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | unmet expect GetGlobalValue TES4QVar_NVDLC03DialogueBorous_nGabeConfront == 0 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | unless GetGlobalValue TES4QVar_NVDLC03DialogueBorous_nGabeConfront == 0 | check run setpqv FNV_NVDLC03DialogueBorous nGabeConfront 0 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | unless GetGlobalValue TES4QVar_NVDLC03DialogueBorous_nGabeConfront == 0 | check run set TES4QVar_NVDLC03DialogueBorous_nGabeConfront to 0 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check run player.moveto {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check wait 5 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check look {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check talk 30 {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check look {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check steer 20 {OldWorldBlues.esm:01003D44} < Test Node: Do Not Translate > || Well, it seems to me it belongs to a friend of yours. || Sounds like Gabe really loved you. || Um... maybe it's like a memory or something? >> Is this Gabe's bowl? Your dog from X-8, Gabe? || Calm down. I just had some questions. || Do you always get this dramatic? || Animal? Did you just call me an animal? || Hello || Hope you think on what you've done. || Does this dog bowl look familiar? || I had other questions. || Why does Klein want these particular technologies? || I want to know more about Mobius and the Forbidden Zone. || Evidence to the contrary? || Give me a single, concrete fact. One. Fact. || It sounds to me like you hurt someone who loved you very much. || It's nothing to be ashamed of. Gabe knew his place - as a specimen. || Helped any animals discover their genetic potential recently? || Blindly operate on any poor animals recently? || So Nightstalkers were created for what purpose, then? || All right... when did you create Cazadores? || Go ahead, you might make me more fertile or impregnate me. || No, that's all right, trust me. || I don't think they're sterile, they breed, all right. || What makes you think they haven't escaped? || Contained at Big Mountain? Those things are all over the Mojave! || What was this explosion? || Test cities? || Don't you want to leave here? || You don't seem to have a grasp on your own research. || You are responsible for Cazadores? || Why have you leveled this place? || Wait a minute - that means you're trapped here? || So I get my brain back, I can leave. || That fence doesn't make much sense to me. || Who are you - what do you do here? || Can you tell me about the Big Em... uh, Big Mountain? || Tell me about this "Radar Fence" around the Crater. || Can you tell me about the Big Empty? || Never mind, we've spoken enough. | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+check bye | FNV_NVDLC03ThinkTankDoctorBorous stage 35: talk 1 with 01003D44
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 35: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | run setstage FNV_NVDLC03ThinkTankDoctorBorous 35
+check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 35 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 35
+check errors | FNV_NVDLC03ThinkTankDoctorBorous stage 35
+# stage 100 route wait: stage NVDLC03ThinkTankDoctorBorous
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 100 == 1 | check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 100 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 100: the route
+unless GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 100 == 1 | run setstage FNV_NVDLC03ThinkTankDoctorBorous 100
+check until 10 GetStageDone FNV_NVDLC03ThinkTankDoctorBorous 100 == 1 | FNV_NVDLC03ThinkTankDoctorBorous stage 100
+check errors | FNV_NVDLC03ThinkTankDoctorBorous stage 100
+end

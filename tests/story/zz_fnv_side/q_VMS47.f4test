@@ -1,0 +1,55 @@
+# FNV_VMS47 (source VMS47): 2 stages
+case VMS47
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS47 == 1 | run startquest FNV_VMS47
+check until 10 GetQuestRunning FNV_VMS47 == 1 | FNV_VMS47 start
+check errors | FNV_VMS47 start
+# stage 20 route talk: info 0014C46B
+unless GetStageDone FNV_VMS47 20 == 1 | check run player.setav TES4Speech 33 | FNV_VMS47 stage 20: the route
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check run player.moveto {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check wait 5 | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check look {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check talk 30 {FalloutNV.esm:001413BF} Jerry the Punk | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check look {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check steer 20 {FalloutNV.esm:001413BF} I could ask them for you. >> It sounds like you're not happy being a Great Khan. Maybe you'd be happier someplace else. || Maybe you should just ditch this place. || Probably. You seem like their type. || Why don't you go there and find out? || That doesn't sound so bad. || Why isn't poetry "Great Khan-like?" || You don't sound too eager for your initiation. || Can you tell me about the Great Khans? || What is this initiation? || It sounded like you were writing poetry. || What do you know about the Followers of the Apocalypse? || What are you doing? || Goodbye. || Time for me to go. || I need to get going. || See you later. || I'll talk to you later. || <Log Off> || Well then, never mind. || <Give Med-X> Painkillers like these, you mean? || Just wait here a minute, I'll be back with some Med-X. || That's not really my problem, is it? || I had some other questions, actually. || What do you think about the Khans' alliance with Caesar? || That was terrible. Really, really awful. || Wow, that... really was something. || Hello || HelloResponse || Why don't you just cheat? || I'd like to hear some of your poetry. | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_30 == 1 | check heard 60 Jerry the Punk 0014C48A | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+check bye | FNV_VMS47 stage 20: talk 1 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check run player.moveto {FalloutNV.esm:00115C5F} | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check wait 5 | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check look {FalloutNV.esm:00115C5F} | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check talk 30 {FalloutNV.esm:00115C5F} Julie Farkas | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check look {FalloutNV.esm:00115C5F} | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check steer 20 {FalloutNV.esm:00115C5F} None whatsoever. >> I met a kid who's unsatisfied with life in the Great Khans. Will you take him on as a Follower? || Maybe another time. || Is there anything I can do to help? || If I wanted to calm things down in Freeside, where would I start? || With a surplus of supplies, you could use your caps and influence to expand. || RadAway. || Fixer. || A stimpak. || You said you could spare some supplies? || I helped with that addiction problem you mentioned. || I'd like to talk about something else. || Let's talk about something else. || Thank you. You've been very helpful. || That is all for now. || The Garrets should be sending over supplies shortly. || Do you sell medical supplies? || I'd like to buy medical supplies. || Never mind. || I don't have the caps. || Nothing, let's talk about something else. || The King thinks those troops have been attacking Locals. || On second thought, never mind. || He's obviously a bright, sensitive soul, and he loves literature. || Well, he's a poet. Kind of. || The Followers would act as support safely away from combat. || I think the Followers should support an Independent Vegas through the coming battle at the dam. || I think the Followers should support NCR in the coming battle at the dam. || Sure let me take a look at those magazines. || I'm not interested right now. || Yes! I'll join. || You would establish a foothold in the region and be one step closer to rebuilding the Mojave. || What do you need? || Seems like you need a steady supply, not just whatever I can grab for you. || Things seem pretty rough here in Freeside. || You get your chems and can help anyone who gets addicted. || The Garret Twins. || I'll see what I can do to help them. || Where should I start looking? || Tell me about Jacob. || Tell me about Bill Ronte. || You said something about helping addicts? || You've got yourself a deal. || You need medical supplies? || The King brought him here for treatment then? || So you can't heal him? || The King said you could tell me more about his robotic dog. || Which merchants might be willing to make a deal? || A regular shipment of supplies is what you need here. || I need medical services. || I need some injuries patched up. || <Pay 10 caps> || What is this place? || What do you do here? || Who are the Followers of the Apocalypse? || Is there anyone who could do all that? || One. || Two. || Three. || I've got a chem problem. || I've been exposed to radiation. || Hit me with a stimpak, Doc. || Heal me up completely. || I've got some wounds I need you to look at. || Just staple it all together. I'll fix my gimpy bits later. || What's the Atomic Wrangler? || Tell me about the Van Graffs. || What do you know about Mick and Ralph? || Who are The Kings? || What's all the fuss about the water pump? || Let's talk about Freeside. || Do you know anything about NCR soldiers here in Freeside? || Where can I find this Ezekiel? || Who is Ezekiel? || I'm looking for something that could inspire the Great Khans. Know of anything like that? || They won't have nearly enough doctors without the Followers' support. || I have some medical supplies to drop off. || What does it mean to join the Followers of the Apocalypse? || I'd like to talk about joining the Followers of the Apocalypse. || This is a golden opportunity for the Followers to spread knowledge and care throughout the Mojave. || Part of my plan involves automated security for the region. || So there's no chance he'll ever get better? || I think I found someone who will be able to cover your supplies. || Med-X || Rad-Away || Fixer || Would you rather see Caesar's Legion win and enslave everyone? || I'm setting plans in motion which will ensure both the Legion and NCR are pushed out of the Mojave. || I'm sure I can get help with supply shortages. | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check heard 60 Julie Farkas 0014C47E | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+check bye | FNV_VMS47 stage 20: talk 2 with Julie Farkas
+unless GetStageDone FNV_VMS47 20 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS47_40 == 1 | FNV_VMS47 stage 20: the route
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check run setobjectivedisplayed FNV_VMS47 40 1 | FNV_VMS47 stage 20: the route
+unless GetStageDone FNV_VMS47 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS47_40 == 1 | check run set TES4ObjShown_VMS47_40 to 1 | FNV_VMS47 stage 20: the route
+unless GetStageDone FNV_VMS47 20 == 1 | check run player.moveto {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check wait 5 | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check look {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check talk 30 {FalloutNV.esm:001413BF} Jerry the Punk | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check look {FalloutNV.esm:001413BF} | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check steer 20 {FalloutNV.esm:001413BF} The Followers have agreed to take you on as a member. Head to the Old Mormon Fort. | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check heard 60 Jerry the Punk 0014C46B | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+check bye | FNV_VMS47 stage 20: talk 3 with Jerry the Punk
+unless GetStageDone FNV_VMS47 20 == 1 | check until 10 GetStageDone FNV_VMS47 20 == 1 | FNV_VMS47 stage 20: the route
+unless GetStageDone FNV_VMS47 20 == 1 | run setstage FNV_VMS47 20
+check until 10 GetStageDone FNV_VMS47 20 == 1 | FNV_VMS47 stage 20
+check errors | FNV_VMS47 stage 20
+# stage 30 route kill: object script VRRCJerryThePunkScript
+# stage 30 else kill: object script VFSJulieFarkasSCRIPT
+unless GetStageDone FNV_VMS47 30 == 1 | check run player.moveto {FalloutNV.esm:001413BF} | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check settle 5 | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check run {FalloutNV.esm:001413BF}.kill | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check run player.moveto {FalloutNV.esm:00115C5F} | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check settle 5 | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check run {FalloutNV.esm:00115C5F}.kill | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | check until 10 GetStageDone FNV_VMS47 30 == 1 | FNV_VMS47 stage 30: the route
+unless GetStageDone FNV_VMS47 30 == 1 | run setstage FNV_VMS47 30
+check until 10 GetStageDone FNV_VMS47 30 == 1 | FNV_VMS47 stage 30
+check errors | FNV_VMS47 stage 30
+end

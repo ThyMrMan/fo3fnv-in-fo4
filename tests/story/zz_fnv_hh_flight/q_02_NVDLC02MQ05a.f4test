@@ -1,0 +1,12 @@
+# FNV_NVDLC02MQ05a (source NVDLC02MQ05a): 2 stages
+case NVDLC02MQ05a
+# stage 10 route wait: stage NVDLC02MQ05
+unless GetStageDone FNV_NVDLC02MQ05a 10 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ05a 10 == 1 | FNV_NVDLC02MQ05a stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ05a 10 == 1 | run setstage FNV_NVDLC02MQ05a 10
+check until 10 GetStageDone FNV_NVDLC02MQ05a 10 == 1 | FNV_NVDLC02MQ05a stage 10
+check errors | FNV_NVDLC02MQ05a stage 10
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC02MQ05a 100 == 1 | run setstage FNV_NVDLC02MQ05a 100
+check until 10 GetStageDone FNV_NVDLC02MQ05a 100 == 1 | FNV_NVDLC02MQ05a stage 100
+check errors | FNV_NVDLC02MQ05a stage 100
+end

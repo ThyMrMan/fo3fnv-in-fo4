@@ -1,0 +1,67 @@
+# FNV_VMS12 (source VMS12): 3 stages
+case VMS12
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 000F7E98
+unless GetQuestRunning FNV_VMS12 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check wait 5 | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check talk 30 {FalloutNV.esm:000F5712} Major Dhatri | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check steer 20 {FalloutNV.esm:000F5712} Yes, it does. >> What do you know about the Fiends? || You're having trouble with the Fiends? || Never mind. No more bounties, for now. || Anything else I need to know? || None of them. || Tell me again what you know about the target. || I heard you're Bitter-Root's father. || What can you tell me about the Great Khans? || You were at Bitter Springs, I'm told. || All right. I'll do it. || Where can I find her? || I've changed my mind. I want to choose a different bounty. || Might be. Give me their names. || I'd like to hear about your open bounties. || I want to claim a bounty. || Violet. || Got any more open bounties? || Driver Nephi. || Cook-Cook. || Where is Lt. Gorobets? || Who is Little Buster? || Goodbye. || No. I don't think so. || No. I've had enough. || No, I've had enough for now. | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check heard 60 Major Dhatri 000F7E98 | FNV_VMS12 start: talk 1 with Major Dhatri
+check bye | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check until 10 GetQuestRunning FNV_VMS12 == 1 | FNV_VMS12 start: the route
+unless GetQuestRunning FNV_VMS12 == 1 | run startquest FNV_VMS12
+check until 10 GetQuestRunning FNV_VMS12 == 1 | FNV_VMS12 start
+check errors | FNV_VMS12 start
+# stage 5 route wait: info 000F7E98
+unless GetStageDone FNV_VMS12 5 == 1 | check until 10 GetStageDone FNV_VMS12 5 == 1 | FNV_VMS12 stage 5: the route
+unless GetStageDone FNV_VMS12 5 == 1 | run setstage FNV_VMS12 5
+check until 10 GetStageDone FNV_VMS12 5 == 1 | FNV_VMS12 stage 5
+check errors | FNV_VMS12 stage 5
+# stage 100 route talk: info 000F7EA3
+unless GetStageDone FNV_VMS12 100 == 1 | unmet expect GetGlobalValue TES4QVar_VMS12_nKillCount == 3 | FNV_VMS12 stage 100: the route
+unless GetStageDone FNV_VMS12 100 == 1 | unless GetGlobalValue TES4QVar_VMS12_nKillCount == 3 | check run setpqv FNV_VMS12 nKillCount 3 | FNV_VMS12 stage 100: the route
+unless GetStageDone FNV_VMS12 100 == 1 | unless GetGlobalValue TES4QVar_VMS12_nKillCount == 3 | check run set TES4QVar_VMS12_nKillCount to 3 | FNV_VMS12 stage 100: the route
+unless GetStageDone FNV_VMS12 100 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check wait 5 | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check talk 30 {FalloutNV.esm:000F5712} Major Dhatri | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check steer 20 {FalloutNV.esm:000F5712} I want to claim a bounty. >> Never mind. No more bounties, for now. || Anything else I need to know? || None of them. || Tell me again what you know about the target. || I heard you're Bitter-Root's father. || What can you tell me about the Great Khans? || You were at Bitter Springs, I'm told. || All right. I'll do it. || Where can I find her? || I've changed my mind. I want to choose a different bounty. || Might be. Give me their names. || Yes, it does. || I'd like to hear about your open bounties. || Violet. || What do you know about the Fiends? || You're having trouble with the Fiends? || Got any more open bounties? || Driver Nephi. || Cook-Cook. || Where is Lt. Gorobets? || Who is Little Buster? || Goodbye. || No. I don't think so. || No. I've had enough. || No, I've had enough for now. | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check heard 60 Major Dhatri 000F7EA3 | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+check bye | FNV_VMS12 stage 100: talk 1 with Major Dhatri
+unless GetStageDone FNV_VMS12 100 == 1 | check until 10 GetStageDone FNV_VMS12 100 == 1 | FNV_VMS12 stage 100: the route
+unless GetStageDone FNV_VMS12 100 == 1 | run setstage FNV_VMS12 100
+check until 10 GetStageDone FNV_VMS12 100 == 1 | FNV_VMS12 stage 100
+check errors | FNV_VMS12 stage 100
+# stage 110 excludes 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 000F7E98
+unless GetQuestRunning FNV_VMS12 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check wait 5 | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check talk 30 {FalloutNV.esm:000F5712} Major Dhatri | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check look {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check steer 20 {FalloutNV.esm:000F5712} Yes, it does. >> What do you know about the Fiends? || You're having trouble with the Fiends? || Never mind. No more bounties, for now. || Anything else I need to know? || None of them. || Tell me again what you know about the target. || I heard you're Bitter-Root's father. || What can you tell me about the Great Khans? || You were at Bitter Springs, I'm told. || All right. I'll do it. || Where can I find her? || I've changed my mind. I want to choose a different bounty. || Might be. Give me their names. || I'd like to hear about your open bounties. || I want to claim a bounty. || Violet. || Got any more open bounties? || Driver Nephi. || Cook-Cook. || Where is Lt. Gorobets? || Who is Little Buster? || Goodbye. || No. I don't think so. || No. I've had enough. || No, I've had enough for now. | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check heard 60 Major Dhatri 000F7E98 | FNV_VMS12 start: talk 1 with Major Dhatri
+check bye | FNV_VMS12 start: talk 1 with Major Dhatri
+unless GetQuestRunning FNV_VMS12 == 1 | check until 10 GetQuestRunning FNV_VMS12 == 1 | FNV_VMS12 start: the route
+unless GetQuestRunning FNV_VMS12 == 1 | run startquest FNV_VMS12
+check until 10 GetQuestRunning FNV_VMS12 == 1 | FNV_VMS12 start
+check errors | FNV_VMS12 start
+run setstage FNV_VMS12 5
+check errors | FNV_VMS12 stages set again
+# stage 110 route kill: object script MajorDhatriScript
+unless GetStageDone FNV_VMS12 110 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 stage 110: the route
+unless GetStageDone FNV_VMS12 110 == 1 | check settle 5 | FNV_VMS12 stage 110: the route
+unless GetStageDone FNV_VMS12 110 == 1 | check run {FalloutNV.esm:000F5712}.kill | FNV_VMS12 stage 110: the route
+unless GetStageDone FNV_VMS12 110 == 1 | check until 10 GetStageDone FNV_VMS12 110 == 1 | FNV_VMS12 stage 110: the route
+unless GetStageDone FNV_VMS12 110 == 1 | run setstage FNV_VMS12 110
+check until 10 GetStageDone FNV_VMS12 110 == 1 | FNV_VMS12 stage 110
+check errors | FNV_VMS12 stage 110
+end

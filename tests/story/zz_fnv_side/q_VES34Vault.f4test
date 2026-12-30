@@ -1,0 +1,39 @@
+# FNV_VES34Vault (source VES34Vault): 3 stages
+case VES34Vault
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VES34Vault == 1 | run startquest FNV_VES34Vault
+check until 10 GetQuestRunning FNV_VES34Vault == 1 | FNV_VES34Vault start
+check errors | FNV_VES34Vault start
+# stage 10 route talk: info 0015A209
+unless GetStageDone FNV_VES34Vault 10 == 1 | check run player.moveto {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check wait 5 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check look {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check talk 30 {FalloutNV.esm:0015A246} Morgan Blake | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check look {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check steer 20 {FalloutNV.esm:0015A246} I'll go check it out. >> What's going on around here? || Goodbye. | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check heard 60 Morgan Blake 0015A209 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+check bye | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check until 10 GetStageDone FNV_VES34Vault 10 == 1 | FNV_VES34Vault stage 10: the route
+unless GetStageDone FNV_VES34Vault 10 == 1 | run setstage FNV_VES34Vault 10
+check until 10 GetStageDone FNV_VES34Vault 10 == 1 | FNV_VES34Vault stage 10
+check errors | FNV_VES34Vault stage 10
+# stage 70 route kill: object script V34MorganBlakeScript
+unless GetStageDone FNV_VES34Vault 70 == 1 | check run cow FNV_WastelandNV -2 20 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check wait 2 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check ready 120 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check run player.moveto {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check settle 5 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check run {FalloutNV.esm:0015A246}.kill | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check until 10 GetStageDone FNV_VES34Vault 70 == 1 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | run setstage FNV_VES34Vault 70
+check until 10 GetStageDone FNV_VES34Vault 70 == 1 | FNV_VES34Vault stage 70
+check errors | FNV_VES34Vault stage 70
+# stage 80 route wait: stage VES34Vault
+unless GetStageDone FNV_VES34Vault 80 == 1 | check until 10 GetStageDone FNV_VES34Vault 80 == 1 | FNV_VES34Vault stage 80: the route
+unless GetStageDone FNV_VES34Vault 80 == 1 | run setstage FNV_VES34Vault 80
+check until 10 GetStageDone FNV_VES34Vault 80 == 1 | FNV_VES34Vault stage 80
+check errors | FNV_VES34Vault stage 80
+end

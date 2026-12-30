@@ -1,0 +1,674 @@
+# FNV_VMS25 (source VMS25): 17 stages
+case VMS25
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+# stage 10 route talk: info 00120679
+# stage 10 else talk: info 0012069D
+# stage 10 else talk: info 0012066B
+unless GetStageDone FNV_VMS25 10 == 1 | check run player.setav TES4Barter 70 | FNV_VMS25 stage 10: the route
+unless GetStageDone FNV_VMS25 10 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check wait 5 | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. >> I'll find out for you but not cheaply - 400 caps. || The best don't come cheap, Walter. 400 caps' my fee. || I may be able to help you. || What do you plan to do about him? || How is Heck a threat to other ranchers in The Wasteland? || Heck claims to be an honest rancher. || What else can you tell me about Heck Gunderson? || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || Heck's looking for his disappeared son. I've agreed to find him. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || You should know that Heck's dead. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || Okay, 200 for information about Heck, right? || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Consider it done. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check heard 60 Walter Phebus 00120679,0012069D,0012066B | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 10: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 10 == 1 | check until 10 GetStageDone FNV_VMS25 10 == 1 | FNV_VMS25 stage 10: the route
+unless GetStageDone FNV_VMS25 10 == 1 | run setstage FNV_VMS25 10
+check until 10 GetStageDone FNV_VMS25 10 == 1 | FNV_VMS25 stage 10
+check errors | FNV_VMS25 stage 10
+# stage 15 route trigger: object script VMS18HeckArrestTriggerSCRIPT
+# stage 15 else trigger: object script VMS18HeckArrestTriggerSCRIPT
+# stage 15 else kill: object script VMS18HeckGundersonSCRIPT
+unless GetStageDone FNV_VMS25 15 == 1 | unless GetStage FNV_VMS25 >= 10 | check run setstage FNV_VMS25 10 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check wait 2 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check ready 120 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check wait 2 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check ready 120 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check settle 5 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check until 10 GetStageDone FNV_VMS25 15 == 1 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | run setstage FNV_VMS25 15
+check until 10 GetStageDone FNV_VMS25 15 == 1 | FNV_VMS25 stage 15
+check errors | FNV_VMS25 stage 15
+# stage 20 excludes 15: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+check errors | FNV_VMS25 stages set again
+# stage 20 route talk: info 0010FB15
+unless GetStageDone FNV_VMS25 20 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check wait 5 | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check heard 60 Heck Gunderson 0010FB15 | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+check bye | FNV_VMS25 stage 20: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 20 == 1 | check until 10 GetStageDone FNV_VMS25 20 == 1 | FNV_VMS25 stage 20: the route
+unless GetStageDone FNV_VMS25 20 == 1 | run setstage FNV_VMS25 20
+check until 10 GetStageDone FNV_VMS25 20 == 1 | FNV_VMS25 stage 20
+check errors | FNV_VMS25 stage 20
+# stage 29 route talk: info 00120681
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check wait 5 | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || How is Heck a threat to other ranchers in The Wasteland? || Heck claims to be an honest rancher. || What else can you tell me about Heck Gunderson? || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || Heck's looking for his disappeared son. I've agreed to find him. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check heard 60 Walter Phebus 0011F85B,00120679 | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check wait 5 | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check steer 20 {FalloutNV.esm:0010D4EF} You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check heard 60 Heck Gunderson 0010FB15 | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 29: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 29 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check run setpqv FNV_VMS25 TedDisappeared 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDisappeared == 1 | check run set TES4QVar_VMS25_TedDisappeared to 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check wait 5 | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} I'm not interested right now. Sorry, Walter. >> 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || Heck's looking for his disappeared son. I've agreed to find him. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || You might like to know that Heck's barely protected, right now. || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || Maybe Heck would listen to your pleas if his son's life was at stake. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || I may be able to help you. || You should know that Heck's dead. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Consider it done. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check heard 60 Walter Phebus 00120681 | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 29: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | check until 10 GetStageDone FNV_VMS25 29 == 1 | FNV_VMS25 stage 29: the route
+unless GetStageDone FNV_VMS25 29 == 1 | run setstage FNV_VMS25 29
+check until 10 GetStageDone FNV_VMS25 29 == 1 | FNV_VMS25 stage 29
+check errors | FNV_VMS25 stage 29
+# stage 30 route talk: info 00123920
+# stage 30 else talk: info 0012391B
+unless GetStageDone FNV_VMS25 30 == 1 | check run player.setav TES4Barter 80 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 30: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 30 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check wait 5 | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Consider it done. >> 500 and Ted's history. || So, 250 for Ted it is? || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || Ted's worth 500 to you, then? || Let's talk prices. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || What else can you tell me about Heck Gunderson? || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || I'd like to ask you some other questions. || What do you plan to do about him? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || I'll take care of them. || Heck for 500, correct? || We said 1000 for Heck, right? || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. || You should know that Heck's dead. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check heard 60 Walter Phebus 00123920,0012391B | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 30: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | check until 10 GetStageDone FNV_VMS25 30 == 1 | FNV_VMS25 stage 30: the route
+unless GetStageDone FNV_VMS25 30 == 1 | run setstage FNV_VMS25 30
+check until 10 GetStageDone FNV_VMS25 30 == 1 | FNV_VMS25 stage 30
+check errors | FNV_VMS25 stage 30
+# stage 40 excludes 30: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 40 route talk: info 00123929
+# stage 40 else talk: info 00123924
+unless GetStageDone FNV_VMS25 40 == 1 | check run player.setav TES4Barter 90 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 40: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check wait 5 | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Consider it done. >> Heck for 500, correct? || Heck's life? That's big game, a 1000 caps. || We said 1000 for Heck, right? || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || Let's talk prices. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || What else can you tell me about Heck Gunderson? || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || I'd like to ask you some other questions. || What do you plan to do about him? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || I may be able to help you. || You should know that Heck's dead. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check heard 60 Walter Phebus 00123929,00123924 | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 40: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | check until 10 GetStageDone FNV_VMS25 40 == 1 | FNV_VMS25 stage 40: the route
+unless GetStageDone FNV_VMS25 40 == 1 | run setstage FNV_VMS25 40
+check until 10 GetStageDone FNV_VMS25 40 == 1 | FNV_VMS25 stage 40
+check errors | FNV_VMS25 stage 40
+# stage 50 excludes 40: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 50 route talk: info 0012391F
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 50: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 50 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check wait 5 | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Consider it done. >> I'll take care of them. || Let's talk prices. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || What else can you tell me about Heck Gunderson? || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || I'd like to ask you some other questions. || What do you plan to do about him? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. || You should know that Heck's dead. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check heard 60 Walter Phebus 0012391F | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 50: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | check until 10 GetStageDone FNV_VMS25 50 == 1 | FNV_VMS25 stage 50: the route
+unless GetStageDone FNV_VMS25 50 == 1 | run setstage FNV_VMS25 50
+check until 10 GetStageDone FNV_VMS25 50 == 1 | FNV_VMS25 stage 50
+check errors | FNV_VMS25 stage 50
+# stage 60 excludes 50: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+run setstage FNV_VMS25 30
+run setstage FNV_VMS25 40
+check errors | FNV_VMS25 stages set again
+# stage 60 route kill: object script VMS18TedGundersonSCRIPT
+unless GetStageDone FNV_VMS25 60 == 1 | unless GetStage FNV_VMS25 >= 30 | check run setstage FNV_VMS25 30 | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check wait 5 | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check heard 60 Heck Gunderson 0010FB10 | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+check bye | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 60 == 1 | check run player.moveto {FalloutNV.esm:0010D4F0} | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | check settle 5 | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | check run {FalloutNV.esm:0010D4F0}.kill | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | check until 10 GetStageDone FNV_VMS25 60 == 1 | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | run setstage FNV_VMS25 60
+check until 10 GetStageDone FNV_VMS25 60 == 1 | FNV_VMS25 stage 60
+check errors | FNV_VMS25 stage 60
+# stage 70 route trigger: object script VMS18HeckArrestTriggerSCRIPT
+# stage 70 else kill: object script VMS18HeckGundersonSCRIPT
+unless GetStageDone FNV_VMS25 70 == 1 | unless GetStage FNV_VMS25 >= 30 | check run setstage FNV_VMS25 30 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check wait 2 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check ready 120 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check settle 5 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check until 10 GetStageDone FNV_VMS25 70 == 1 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | run setstage FNV_VMS25 70
+check until 10 GetStageDone FNV_VMS25 70 == 1 | FNV_VMS25 stage 70
+check errors | FNV_VMS25 stage 70
+# stage 80 excludes 70: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+run setstage FNV_VMS25 30
+run setstage FNV_VMS25 40
+run setstage FNV_VMS25 50
+run setstage FNV_VMS25 60
+check errors | FNV_VMS25 stages set again
+# stage 80 route trigger: object script VMS18HeckArrestTriggerSCRIPT
+# stage 80 else kill: object script VMS18HeckGundersonSCRIPT
+# stage 80 else kill: object script VMS18TedGundersonSCRIPT
+unless GetStageDone FNV_VMS25 80 == 1 | unless GetStage FNV_VMS25 >= 30 | check run setstage FNV_VMS25 30 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | unless GetStageDone FNV_VMS25 50 == 1 | check run setstage FNV_VMS25 50 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check wait 5 | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check heard 60 Heck Gunderson 0010FB10 | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+check bye | FNV_VMS25 stage 80: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 80 == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check wait 2 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check ready 120 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check settle 5 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0010D4F0} | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check settle 5 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4F0}.kill | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check until 10 GetStageDone FNV_VMS25 80 == 1 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | run setstage FNV_VMS25 80
+check until 10 GetStageDone FNV_VMS25 80 == 1 | FNV_VMS25 stage 80
+check errors | FNV_VMS25 stage 80
+# stage 100 route kill: object script VMS25WalterSCRIPT
+unless GetStageDone FNV_VMS25 100 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 100: the route
+unless GetStageDone FNV_VMS25 100 == 1 | check settle 5 | FNV_VMS25 stage 100: the route
+unless GetStageDone FNV_VMS25 100 == 1 | check run {FalloutNV.esm:0011E6B9}.kill | FNV_VMS25 stage 100: the route
+unless GetStageDone FNV_VMS25 100 == 1 | check until 10 GetStageDone FNV_VMS25 100 == 1 | FNV_VMS25 stage 100: the route
+unless GetStageDone FNV_VMS25 100 == 1 | run setstage FNV_VMS25 100
+check until 10 GetStageDone FNV_VMS25 100 == 1 | FNV_VMS25 stage 100
+check errors | FNV_VMS25 stage 100
+# stage 110 route kill: object script VMS25EthelSCRIPT
+unless GetStageDone FNV_VMS25 110 == 1 | check run player.moveto {FalloutNV.esm:0011EB8E} | FNV_VMS25 stage 110: the route
+unless GetStageDone FNV_VMS25 110 == 1 | check settle 5 | FNV_VMS25 stage 110: the route
+unless GetStageDone FNV_VMS25 110 == 1 | check run {FalloutNV.esm:0011EB8E}.kill | FNV_VMS25 stage 110: the route
+unless GetStageDone FNV_VMS25 110 == 1 | check until 10 GetStageDone FNV_VMS25 110 == 1 | FNV_VMS25 stage 110: the route
+unless GetStageDone FNV_VMS25 110 == 1 | run setstage FNV_VMS25 110
+check until 10 GetStageDone FNV_VMS25 110 == 1 | FNV_VMS25 stage 110
+check errors | FNV_VMS25 stage 110
+# stage 120 excludes 30, 40, 50, 60, 80, 100, 110: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 120 route talk: info 00127B42
+# stage 120 else talk: info 00127B43
+# stage 120 else talk: info 00127B3B
+unless GetStageDone FNV_VMS25 120 == 1 | check run player.setav TES4Barter 80 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check wait 2 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check ready 120 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check wait 2 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check ready 120 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 120: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run setpqv FNV_VMS25 TargetDead 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run set TES4QVar_VMS25_TargetDead to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run setpqv FNV_VMS25 HeckDead 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run set TES4QVar_VMS25_HeckDead to 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check wait 5 | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} The big Gunderson's worth 750 caps, at least. || You should know that Heck's dead. >> You don't have to worry about Heck, ever again. || What was that about settling a score? || I've dealt with the Gundersons. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || Let's talk prices. || I'd like to ask you some other questions. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || I'm not interested right now. Sorry, Walter. || How is Heck a threat to other ranchers in The Wasteland? || Actually, let me consider it first. || What do you plan to do about him? || What else can you tell me about Heck Gunderson? || How do Wastelanders cope with current times? || Let's talk about Heck Gunderson. || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || Ted's dead. || Goodbye. || Consider it done. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check heard 60 Walter Phebus 00127B42,00127B43,00127B3B | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 120: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | check until 10 GetStageDone FNV_VMS25 120 == 1 | FNV_VMS25 stage 120: the route
+unless GetStageDone FNV_VMS25 120 == 1 | run setstage FNV_VMS25 120
+check until 10 GetStageDone FNV_VMS25 120 == 1 | FNV_VMS25 stage 120
+check errors | FNV_VMS25 stage 120
+# stage 125 excludes 120: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 15
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 125 route talk: info 00127B3B
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check wait 2 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check ready 120 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run setpqv FNV_VMS25 HeckDead 1 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run set TES4QVar_VMS25_HeckDead to 1 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check wait 5 | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} You should know that Heck's dead. >> What was that about settling a score? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'd like to ask you some other questions. || I'm not interested right now. Sorry, Walter. || How is Heck a threat to other ranchers in The Wasteland? || Actually, let me consider it first. || What do you plan to do about him? || Heck claims to be an honest rancher. || What else can you tell me about Heck Gunderson? || How do Wastelanders cope with current times? || Let's talk about Heck Gunderson. || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || Heck's looking for his disappeared son. I've agreed to find him. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || You might like to know that Heck's barely protected, right now. || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || Maybe Heck would listen to your pleas if his son's life was at stake. || I want to talk to you about our deal. || I may be able to help you. || I've dealt with the Gundersons. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Ted's dead. || Goodbye. || Consider it done. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check heard 60 Walter Phebus 00127B3B | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 125: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 125 == 1 | check until 10 GetStageDone FNV_VMS25 125 == 1 | FNV_VMS25 stage 125: the route
+unless GetStageDone FNV_VMS25 125 == 1 | run setstage FNV_VMS25 125
+check until 10 GetStageDone FNV_VMS25 125 == 1 | FNV_VMS25 stage 125
+check errors | FNV_VMS25 stage 125
+# stage 127 excludes 15, 125: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 127 route talk: info 00127B3C
+# stage 127 else talk: info 00127B3D
+unless GetStageDone FNV_VMS25 127 == 1 | check run player.setav TES4Barter 70 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check wait 2 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check ready 120 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 127: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run setpqv FNV_VMS25 TargetDead 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run set TES4QVar_VMS25_TargetDead to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unmet expect GetGlobalValue TES4QVar_VMS25_TedDead == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDead == 1 | check run setpqv FNV_VMS25 TedDead 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDead == 1 | check run set TES4QVar_VMS25_TedDead to 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check wait 5 | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} The young Gunderson's worth 500 caps, at least. >> Ted's dead. || I've dealt with the Gundersons. || Let's talk prices. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || What else can you tell me about Heck Gunderson? || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || I'd like to ask you some other questions. || What do you plan to do about him? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. || You should know that Heck's dead. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Heck and Ted are dead. || You don't have to worry about Heck, ever again. || Goodbye. || Consider it done. || Okay, I'll be back when I find out more about him. || We do. || Two Gundersons, that's worth a 1000 caps at least. || I don't charge for good deeds. || The big Gunderson's worth 750 caps, at least. | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check heard 60 Walter Phebus 00127B3C,00127B3D | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 127: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | check until 10 GetStageDone FNV_VMS25 127 == 1 | FNV_VMS25 stage 127: the route
+unless GetStageDone FNV_VMS25 127 == 1 | run setstage FNV_VMS25 127
+check until 10 GetStageDone FNV_VMS25 127 == 1 | FNV_VMS25 stage 127
+check errors | FNV_VMS25 stage 127
+# stage 130 excludes 127: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
+check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
+check errors | FNV_VMS25 start
+run setstage FNV_VMS25 10
+run setstage FNV_VMS25 20
+run setstage FNV_VMS25 29
+check errors | FNV_VMS25 stages set again
+# stage 130 route talk: info 00127B41
+# stage 130 else talk: info 00127B3A
+# stage 130 else talk: info 00127B3F
+unless GetStageDone FNV_VMS25 130 == 1 | check run player.setav TES4Barter 90 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check wait 2 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check ready 120 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run coc FNV_ULCasino | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check wait 2 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check ready 120 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Okay, I'll be back when I find out more about him. || Heck's looking for his disappeared son. I've agreed to find him. || You might like to know that Heck's barely protected, right now. || - >> I'll find out for you but not cheaply - 400 caps. || What do you plan to do about him? || Heck claims to be an honest rancher. || I want to talk to you about our deal. || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || What else can you tell me about Heck Gunderson? || I'd like to ask you some other questions. || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Let's talk prices. || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check heard 60 Walter Phebus 0011F85B,00120679,00120695,00123923 | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+check bye | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check wait 5 | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} Let me help find your son. || You lost your son? >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || That's just what they'd want. You'd be driving the city to eat each other. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4ObjShown_VMS18_10 == 1 | check heard 60 Heck Gunderson 0010FB10,0010FB15 | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+check bye | FNV_VMS25 stage 130: talk 2 with Heck Gunderson
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run setpqv FNV_VMS25 WalterFirstTalk 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterFirstTalk == 1 | check run set TES4QVar_VMS25_WalterFirstTalk to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run setpqv FNV_VMS25 WalterHiresYou 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run set TES4QVar_VMS25_WalterHiresYou to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run setpqv FNV_VMS25 WalterLearnsOfHeck 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfHeck == 1 | check run set TES4QVar_VMS25_WalterLearnsOfHeck to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run setpqv FNV_VMS25 WalterLearnsOfTed 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run set TES4QVar_VMS25_WalterLearnsOfTed to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run setpqv FNV_VMS25 TargetDead 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run set TES4QVar_VMS25_TargetDead to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unmet expect GetGlobalValue TES4QVar_VMS25_TedDead == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDead == 1 | check run setpqv FNV_VMS25 TedDead 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_TedDead == 1 | check run set TES4QVar_VMS25_TedDead to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run setpqv FNV_VMS25 HeckDead 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run set TES4QVar_VMS25_HeckDead to 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check wait 5 | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check talk 30 {FalloutNV.esm:0011E6B9} Walter Phebus | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check steer 20 {FalloutNV.esm:0011E6B9} Goodbye. || I don't charge for good deeds. || Two Gundersons, that's worth a 1000 caps at least. >> Heck and Ted are dead. || Ted's dead. || You don't have to worry about Heck, ever again. || I've dealt with the Gundersons. || Let's talk prices. || Heck claims to be an honest rancher. || I want to talk to you about our deal. || You might like to know that Heck's barely protected, right now. || Maybe Heck would listen to your pleas if his son's life was at stake. || How is Heck a threat to other ranchers in The Wasteland? || Heck's looking for his disappeared son. I've agreed to find him. || What else can you tell me about Heck Gunderson? || What was that about settling a score? || Let's talk about Heck Gunderson. || It turns out that Ted Gunderson's disappeared. Heck's looking for him. || I'd like to ask you some other questions. || What do you plan to do about him? || What's being a Bighorn rancher like? || Tell me again about your home. || Are you a Bighorn rancher? || You're not from around here, are you? || I have questions about you. || Then have, I don't know, some water or something. || You look more than just too hot - what's the matter? || I'm not interested right now. Sorry, Walter. || Actually, let me consider it first. || How do Wastelanders cope with current times? || I'd like to ask you about the Wasteland. || What are the most dangerous places in the Wasteland? || 500 and Ted's history. || Heck's a powerful man - I'd need extra for his son's life, 500 caps. || I'll take care of them. || So, 250 for Ted it is? || Ted's worth 500 to you, then? || Heck for 500, correct? || We said 1000 for Heck, right? || Heck's life? That's big game, a 1000 caps. || Heck's life and a safe future have a steep price, Walter. 1000 caps' my fee. || I may be able to help you. || You should know that Heck's dead. || We said 400 for information about Heck, right? || The best don't come cheap, Walter. 400 caps' my fee. || Okay, 200 for information about Heck, right? || I'll find out for you but not cheaply - 400 caps. || Why was Heck such a threat to other ranchers? || Consider it done. || Okay, I'll be back when I find out more about him. || We do. || The big Gunderson's worth 750 caps, at least. || The young Gunderson's worth 500 caps, at least. | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check heard 60 Walter Phebus 00127B41,00127B3A,00127B3F | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+check bye | FNV_VMS25 stage 130: talk 3 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | check until 10 GetStageDone FNV_VMS25 130 == 1 | FNV_VMS25 stage 130: the route
+unless GetStageDone FNV_VMS25 130 == 1 | run setstage FNV_VMS25 130
+check until 10 GetStageDone FNV_VMS25 130 == 1 | FNV_VMS25 stage 130
+check errors | FNV_VMS25 stage 130
+# stage 140 route talk: info 00127DBA
+# stage 140 else talk: info 001194FC
+# stage 140 else talk: info 001194FC
+unless GetStageDone FNV_VMS25 140 == 1 | check run player.setav TES4Speech 35 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check wait 5 | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check steer 20 {FalloutNV.esm:0010D4EF} That's just what they'd want. You'd be driving the city to eat each other. >> You can blame the White Glove Society. They're all cannibals. || Your son is confused. He doesn't know what he's saying. || <Lie> I don't know who took him. I just found him. || Sorry. I didn't realize the situation was so serious. || No, I haven't. || <Lie> Yes, I saw him here in the hotel. || But, but, but... that's so unfair. You should only punish the man who did it. || Let's not be hasty. You don't have to punish the entire Strip. || That sounds like a fantastic idea. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bMortimerDoubleCross == 0 | check heard 60 Heck Gunderson 001194F8 | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+check bye | FNV_VMS25 stage 140: talk 1 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check run player.moveto {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check wait 5 | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check look {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check talk 30 {FalloutNV.esm:0010D4F2} Mortimer | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check look {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check steer 20 {FalloutNV.esm:0010D4F2} I'll do it. >> What about the boy you kidnapped? || Tell me what I need to do. || Wouldn't putting St. Clair's body into a dumpster give it a terrible taste? || What did you do? || The main course is a person? || Do you have any work that needs to be done? || <Lie> I, too, know what it is to feel the Craving. How can I support your cause? || I, too, know what it is to feel the Craving. How can I support your cause? || I've heard your group dines on human flesh. || I framed Heck Gunderson and sent a Securitron to arrest him. || I convinced Ted it was all a terrible misunderstanding. || Ted Gunderson is dead. He wouldn't listen to reason. || I planted evidence in Heck Gunderson's room. || I trapped Carlyle St. Clair in the dumpster outside his house. || I sent Carlyle St. Clair to come and speak with you. || Carlyle St. Clair is dead. || I left one of my companions in the freezer for your enjoyment. || Not yet. || <Loudly> Bad news, Mortimer. No one's eating the boy you kidnapped tonight. || Sorry, Mortimer. Secret recipe. It isn't human, though, I can tell you that. || I'm looking for the Gourmand. Am I in the right place? || [Attack] You all heard his confession! The punishment for cannibalism is death! || Too late, Mortimer. You already said too much. | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check heard 60 Mortimer 00125ACD | FNV_VMS25 stage 140: talk 2 with Mortimer
+check bye | FNV_VMS25 stage 140: talk 2 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check until 10 GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check run setpqv FNV_VMS18 bAcceptedMortimerQuest 1 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bAcceptedMortimerQuest == 1 | check run set TES4QVar_VMS18_bAcceptedMortimerQuest to 1 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unmet expect GetGlobalValue TES4QVar_VMS18_bTedBlamedWhiteGloves == 0 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bTedBlamedWhiteGloves == 0 | check run setpqv FNV_VMS18 bTedBlamedWhiteGloves 0 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | unless GetGlobalValue TES4QVar_VMS18_bTedBlamedWhiteGloves == 0 | check run set TES4QVar_VMS18_bTedBlamedWhiteGloves to 0 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | check run player.moveto {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check wait 5 | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check look {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check talk 30 {FalloutNV.esm:0010D4F2} Mortimer | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check look {FalloutNV.esm:0010D4F2} | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check steer 20 {FalloutNV.esm:0010D4F2} Not yet. || I sent Carlyle St. Clair to come and speak with you. || I trapped Carlyle St. Clair in the dumpster outside his house. || I left one of my companions in the freezer for your enjoyment. >> I framed Heck Gunderson and sent a Securitron to arrest him. || I convinced Ted it was all a terrible misunderstanding. || Ted Gunderson is dead. He wouldn't listen to reason. || I planted evidence in Heck Gunderson's room. || Carlyle St. Clair is dead. || <Loudly> Bad news, Mortimer. No one's eating the boy you kidnapped tonight. || Sorry, Mortimer. Secret recipe. It isn't human, though, I can tell you that. || I'm looking for the Gourmand. Am I in the right place? || [Attack] You all heard his confession! The punishment for cannibalism is death! || Too late, Mortimer. You already said too much. | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check heard 60 Mortimer 00127DBA | FNV_VMS25 stage 140: talk 3 with Mortimer
+check bye | FNV_VMS25 stage 140: talk 3 with Mortimer
+unless GetStageDone FNV_VMS25 140 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check wait 5 | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check talk 30 {FalloutNV.esm:0010D4EF} Heck Gunderson | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check look {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check steer 20 {FalloutNV.esm:0010D4EF} <Lie> I don't know who took him. I just found him. || That sounds like a fantastic idea. || That's just what they'd want. You'd be driving the city to eat each other. || Let's not be hasty. You don't have to punish the entire Strip. || But, but, but... that's so unfair. You should only punish the man who did it. >> Your son is confused. He doesn't know what he's saying. || Ted's dead. || You can blame the White Glove Society. They're all cannibals. || No, I haven't. || Sorry. I didn't realize the situation was so serious. || Let me help find your son. || What business did you have here at the hotel? || Did you say something about a white glove? || So you're a rancher? || You lost your son? || Why is your bodyguard allowed to have a gun? || Ted's been kidnapped. He's here in the hotel. || <Lie> Yes, I saw him here in the hotel. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || <Log Off> || He's over in the bathhouse, wearing a skimpy two-piece bathing suit. | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check heard 60 Heck Gunderson 001194FC | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+check bye | FNV_VMS25 stage 140: talk 4 with Heck Gunderson
+unless GetStageDone FNV_VMS25 140 == 1 | check until 10 GetStageDone FNV_VMS25 140 == 1 | FNV_VMS25 stage 140: the route
+unless GetStageDone FNV_VMS25 140 == 1 | run setstage FNV_VMS25 140
+check until 10 GetStageDone FNV_VMS25 140 == 1 | FNV_VMS25 stage 140
+check errors | FNV_VMS25 stage 140
+end

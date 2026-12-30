@@ -1,0 +1,277 @@
+# FNV_VMS16b (source VMS16b): 6 stages
+case VMS16b
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00106A78
+# start else talk: info 0015ED52
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check wait 5 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check steer 20 {FalloutNV.esm:00104C68} What was that you said about Ringo? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. || I already took care of Ringo. | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check heard 60 Joe Cobb 00104C56 | FNV_VMS16b start: talk 2 with Joe Cobb
+check bye | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run setpqv FNV_VFreeformGoodsprings bJoeCobbTerritory 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run set TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory to 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 3 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check wait 5 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check steer 20 {FalloutNV.esm:00104C68} Deal. || I already took care of Ringo. >> If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What say I help you take over this town? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || Never mind. I need to think about this. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check heard 60 Joe Cobb 00106A78,0015ED52 | FNV_VMS16b start: talk 4 with Joe Cobb
+check bye | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
+check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start
+check errors | FNV_VMS16b start
+# stage 10 route wait: info 00106A78
+unless GetStageDone FNV_VMS16b 10 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check wait 5 | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 10 == 1 | check until 10 GetStageDone FNV_VMS16b 10 == 1 | FNV_VMS16b stage 10: the route
+unless GetStageDone FNV_VMS16b 10 == 1 | run setstage FNV_VMS16b 10
+check until 10 GetStageDone FNV_VMS16b 10 == 1 | FNV_VMS16b stage 10
+check errors | FNV_VMS16b stage 10
+# stage 20 excludes 10: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00106A78
+# start else talk: info 0015ED52
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check wait 5 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check steer 20 {FalloutNV.esm:00104C68} What was that you said about Ringo? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. || I already took care of Ringo. | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check heard 60 Joe Cobb 00104C56 | FNV_VMS16b start: talk 2 with Joe Cobb
+check bye | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run setpqv FNV_VFreeformGoodsprings bJoeCobbTerritory 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run set TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory to 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 3 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check wait 5 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check steer 20 {FalloutNV.esm:00104C68} Deal. || I already took care of Ringo. >> If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What say I help you take over this town? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || Never mind. I need to think about this. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check heard 60 Joe Cobb 00106A78,0015ED52 | FNV_VMS16b start: talk 4 with Joe Cobb
+check bye | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
+check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start
+check errors | FNV_VMS16b start
+# stage 20 route talk: info 0015ED52
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b stage 20: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check wait 5 | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check steer 20 {FalloutNV.esm:00104C68} What was that you said about Ringo? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. || I already took care of Ringo. | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check heard 60 Joe Cobb 00104C56 | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+check bye | FNV_VMS16b stage 20: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | FNV_VMS16b stage 20: the route
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run setpqv FNV_VFreeformGoodsprings bJoeCobbTerritory 1 | FNV_VMS16b stage 20: the route
+unless GetStageDone FNV_VMS16b 20 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run set TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory to 1 | FNV_VMS16b stage 20: the route
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+check bye | FNV_VMS16b stage 20: talk 3 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 20 == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check wait 5 | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check steer 20 {FalloutNV.esm:00104C68} I already took care of Ringo. >> If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What say I help you take over this town? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check heard 60 Joe Cobb 0015ED52 | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+check bye | FNV_VMS16b stage 20: talk 4 with Joe Cobb
+unless GetStageDone FNV_VMS16b 20 == 1 | check until 10 GetStageDone FNV_VMS16b 20 == 1 | FNV_VMS16b stage 20: the route
+unless GetStageDone FNV_VMS16b 20 == 1 | run setstage FNV_VMS16b 20
+check until 10 GetStageDone FNV_VMS16b 20 == 1 | FNV_VMS16b stage 20
+check errors | FNV_VMS16b stage 20
+# stage 30 route talk: info 0015ED5E
+# stage 30 else talk: info 0015ED4D
+unless GetStageDone FNV_VMS16b 30 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS16b_20 == 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_20 == 1 | check run setobjectivedisplayed FNV_VMS16b 20 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_20 == 1 | check run set TES4ObjShown_VMS16b_20 to 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS16b_15 == 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_15 == 1 | check run setobjectivedisplayed FNV_VMS16b 15 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_15 == 1 | check run set TES4ObjShown_VMS16b_15 to 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b stage 30: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 30 == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check wait 5 | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check steer 20 {FalloutNV.esm:00104C68} Ringo's dead. What now? || - >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check heard 60 Joe Cobb 0015ED5E,0015ED4D | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+check bye | FNV_VMS16b stage 30: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 30 == 1 | check until 10 GetStageDone FNV_VMS16b 30 == 1 | FNV_VMS16b stage 30: the route
+unless GetStageDone FNV_VMS16b 30 == 1 | run setstage FNV_VMS16b 30
+check until 10 GetStageDone FNV_VMS16b 30 == 1 | FNV_VMS16b stage 30
+check errors | FNV_VMS16b stage 30
+# stage 70 route talk: info 0015ED57
+unless GetStageDone FNV_VMS16b 70 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS16b_60 == 1 | FNV_VMS16b stage 70: the route
+unless GetStageDone FNV_VMS16b 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_60 == 1 | check run setobjectivedisplayed FNV_VMS16b 60 1 | FNV_VMS16b stage 70: the route
+unless GetStageDone FNV_VMS16b 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS16b_60 == 1 | check run set TES4ObjShown_VMS16b_60 to 1 | FNV_VMS16b stage 70: the route
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 70 == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check wait 5 | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check steer 20 {FalloutNV.esm:00104C68} I've done all I can. Let's take over Goodsprings. >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? || Ringo's dead. What now? || Goodbye. || I already took care of Ringo. | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check heard 60 Joe Cobb 0015ED57 | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+check bye | FNV_VMS16b stage 70: talk 2 with Joe Cobb
+unless GetStageDone FNV_VMS16b 70 == 1 | check until 10 GetStageDone FNV_VMS16b 70 == 1 | FNV_VMS16b stage 70: the route
+unless GetStageDone FNV_VMS16b 70 == 1 | run setstage FNV_VMS16b 70
+check until 10 GetStageDone FNV_VMS16b 70 == 1 | FNV_VMS16b stage 70
+check errors | FNV_VMS16b stage 70
+# stage 100 route wait: quest script VMS16bQuestScript
+unless GetStageDone FNV_VMS16b 100 == 1 | check until 60 GetStageDone FNV_VMS16b 100 == 1 | FNV_VMS16b stage 100: the route
+unless GetStageDone FNV_VMS16b 100 == 1 | run setstage FNV_VMS16b 100
+check until 10 GetStageDone FNV_VMS16b 100 == 1 | FNV_VMS16b stage 100
+check errors | FNV_VMS16b stage 100
+# stage 110 excludes 70: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00106A78
+# start else talk: info 0015ED52
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 1 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check wait 5 | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check steer 20 {FalloutNV.esm:00104C68} What was that you said about Ringo? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What say I help you take over this town? || Never mind. I need to think about this. || Deal. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. || I already took care of Ringo. | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check heard 60 Joe Cobb 00104C56 | FNV_VMS16b start: talk 2 with Joe Cobb
+check bye | FNV_VMS16b start: talk 2 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run setpqv FNV_VFreeformGoodsprings bJoeCobbTerritory 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory == 1 | check run set TES4QVar_VFreeformGoodsprings_bJoeCobbTerritory to 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check wait 5 | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b start: talk 3 with Sunny Smiles
+check bye | FNV_VMS16b start: talk 3 with Sunny Smiles
+unless GetQuestRunning FNV_VMS16b == 1 | check until 60 {FalloutNV.esm:00104C68}.GetDisabled == 0 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check wait 5 | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check talk 30 {FalloutNV.esm:00104C68} Joe Cobb | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check look {FalloutNV.esm:00104C68} | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check steer 20 {FalloutNV.esm:00104C68} Deal. || I already took care of Ringo. >> If you run the town, they'll have to work for you. Food, water, and money will be yours. || Free food, I guess. || It's easy pickings. Why, you got somewhere else to be? || What say I help you take over this town? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || Hello || StartCombat || What was that you said about Ringo? || Never mind. I need to think about this. || Never mind. || I just need to know if I should watch my step around you. || I was just curious. || This area is your territory? || Tell me about the NCR. || What do you know about the Legion? || What's been going on in the rest of the wasteland? || Forget I said anything. || So what's next for you guys? || Here - the spare medical supplies from Doc Mitchell. || Do you know anything about Hoover Dam? || You can't find Ringo yourself? || What were you in prison for? || I've done all I can. Let's take over Goodsprings. || Ringo's dead. What now? || Goodbye. | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check heard 60 Joe Cobb 00106A78,0015ED52 | FNV_VMS16b start: talk 4 with Joe Cobb
+check bye | FNV_VMS16b start: talk 4 with Joe Cobb
+unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start: the route
+unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
+check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start
+check errors | FNV_VMS16b start
+run setstage FNV_VMS16b 10
+run setstage FNV_VMS16b 20
+run setstage FNV_VMS16b 30
+check errors | FNV_VMS16b stages set again
+# stage 110 route kill: object script GoodspringsJoeCobbScript
+unless GetStageDone FNV_VMS16b 110 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check wait 5 | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+check bye | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16b 110 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 110: the route
+unless GetStageDone FNV_VMS16b 110 == 1 | check settle 5 | FNV_VMS16b stage 110: the route
+unless GetStageDone FNV_VMS16b 110 == 1 | check run {FalloutNV.esm:00104C68}.kill | FNV_VMS16b stage 110: the route
+unless GetStageDone FNV_VMS16b 110 == 1 | check until 10 GetStageDone FNV_VMS16b 110 == 1 | FNV_VMS16b stage 110: the route
+unless GetStageDone FNV_VMS16b 110 == 1 | run setstage FNV_VMS16b 110
+check until 10 GetStageDone FNV_VMS16b 110 == 1 | FNV_VMS16b stage 110
+check errors | FNV_VMS16b stage 110
+end

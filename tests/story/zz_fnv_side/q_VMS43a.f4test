@@ -1,0 +1,80 @@
+# FNV_VMS43a (source VMS43a): 10 stages
+case VMS43a
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 15 route talk: info 00144AD8
+unless GetStageDone FNV_VMS43a 15 == 1 | unmet expect GetGlobalValue TES4QVar_VMS43a_AstorAgrees == 1 | FNV_VMS43a stage 15: the route
+unless GetStageDone FNV_VMS43a 15 == 1 | unless GetGlobalValue TES4QVar_VMS43a_AstorAgrees == 1 | check run setpqv FNV_VMS43a AstorAgrees 1 | FNV_VMS43a stage 15: the route
+unless GetStageDone FNV_VMS43a 15 == 1 | unless GetGlobalValue TES4QVar_VMS43a_AstorAgrees == 1 | check run set TES4QVar_VMS43a_AstorAgrees to 1 | FNV_VMS43a stage 15: the route
+unless GetStageDone FNV_VMS43a 15 == 1 | check run player.moveto {FalloutNV.esm:0013FE89} | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check wait 5 | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check look {FalloutNV.esm:0013FE89} | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check talk 30 {FalloutNV.esm:0013FE89} Private Edwards | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check look {FalloutNV.esm:0013FE89} | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check steer 20 {FalloutNV.esm:0013FE89} Astor has agreed to let you join him. >> You aren't feral are you? || <Questions> || Former? What happened? || Can I ask you something else? || Can I have your dog tag? || You know, there's an NCR soldier outside who wants me to kill you for it. || There must be someplace you can go. || Why haven't you gone feral yet? || Can you tell me what happened here? || Actually I have another question. || I'm positive, they're all gone. || Before I take care of them, can I ask you about your dog tag? || Well, there may still be a few out there. || Actually lets talk about something else. || Maybe they'll let you back in? || You're right, ghouls aren't fit to be in the army. || You define who you are, not some dog tag. || He thinks you're suffering. || Actually, I want to talk about something else. || But ghouls are immune to radiation. || Is that the only thing you're afraid of? || Can I ask  you something else? || Now that you're free to leave you don't need your dog tag anymore do you? || Maybe First Sergeant Astor will let you join him? || You should work things out with First Sergeant Astor. || Let's talk about something else first. || I want to talk about something else. || Can I ask you about something else then? || On second thought maybe somewhere else would work better. || Actually, let me ask you something else first. || Lets talk about something else first. || Goodbye. || <Lie> They are definitely all gone. || [Attack] Don't worry, I'll put you out of your misery. || Your humanity is a part of you, not kept in some dog tag. || Give me your dog tag, now! || [Attack] You're a rabid dog that needs to be put down. || There are plenty of places out in the wasteland. || I heard Ranger Station Echo up north is manned by other ghouls. || I'll take care of them. Be right back. || You should just go kill him. || There's still radiation in your house. || I'll go talk to him first. || <Lie> Oh yeah, I'm sure he'd love to see you. || It's either him or the wasteland. | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check heard 60 Private Edwards 00144AD8 | FNV_VMS43a stage 15: talk 1 with Private Edwards
+check bye | FNV_VMS43a stage 15: talk 1 with Private Edwards
+unless GetStageDone FNV_VMS43a 15 == 1 | check until 10 GetStageDone FNV_VMS43a 15 == 1 | FNV_VMS43a stage 15: the route
+unless GetStageDone FNV_VMS43a 15 == 1 | run setstage FNV_VMS43a 15
+check until 10 GetStageDone FNV_VMS43a 15 == 1 | FNV_VMS43a stage 15
+check errors | FNV_VMS43a stage 15
+# stage 16 route wait: object script CampSearchlightEdwardsLeavingScript
+unless GetStageDone FNV_VMS43a 16 == 1 | check until 60 GetStageDone FNV_VMS43a 16 == 1 | FNV_VMS43a stage 16: the route
+unless GetStageDone FNV_VMS43a 16 == 1 | run setstage FNV_VMS43a 16
+check until 10 GetStageDone FNV_VMS43a 16 == 1 | FNV_VMS43a stage 16
+check errors | FNV_VMS43a stage 16
+# stage 17 route wait: object script CampSearchlightEdwardsLeavingScript
+unless GetStageDone FNV_VMS43a 17 == 1 | check until 60 GetStageDone FNV_VMS43a 17 == 1 | FNV_VMS43a stage 17: the route
+unless GetStageDone FNV_VMS43a 17 == 1 | run setstage FNV_VMS43a 17
+check until 10 GetStageDone FNV_VMS43a 17 == 1 | FNV_VMS43a stage 17
+check errors | FNV_VMS43a stage 17
+# stage 18 route wait: object script CampSearchlightEdwardsLeavingScript
+unless GetStageDone FNV_VMS43a 18 == 1 | check until 60 GetStageDone FNV_VMS43a 18 == 1 | FNV_VMS43a stage 18: the route
+unless GetStageDone FNV_VMS43a 18 == 1 | run setstage FNV_VMS43a 18
+check until 10 GetStageDone FNV_VMS43a 18 == 1 | FNV_VMS43a stage 18
+check errors | FNV_VMS43a stage 18
+# stage 19 route wait: object script CampSearchlightEdwardsLeavingScript
+unless GetStageDone FNV_VMS43a 19 == 1 | check until 60 GetStageDone FNV_VMS43a 19 == 1 | FNV_VMS43a stage 19: the route
+unless GetStageDone FNV_VMS43a 19 == 1 | run setstage FNV_VMS43a 19
+check until 10 GetStageDone FNV_VMS43a 19 == 1 | FNV_VMS43a stage 19
+check errors | FNV_VMS43a stage 19
+# stage 20 route kill: object script EdwardsDeadScript
+unless GetStageDone FNV_VMS43a 20 == 1 | check run player.moveto {FalloutNV.esm:0013FE89} | FNV_VMS43a stage 20: the route
+unless GetStageDone FNV_VMS43a 20 == 1 | check settle 5 | FNV_VMS43a stage 20: the route
+unless GetStageDone FNV_VMS43a 20 == 1 | check run {FalloutNV.esm:0013FE89}.kill | FNV_VMS43a stage 20: the route
+unless GetStageDone FNV_VMS43a 20 == 1 | check until 10 GetStageDone FNV_VMS43a 20 == 1 | FNV_VMS43a stage 20: the route
+unless GetStageDone FNV_VMS43a 20 == 1 | run setstage FNV_VMS43a 20
+check until 10 GetStageDone FNV_VMS43a 20 == 1 | FNV_VMS43a stage 20
+check errors | FNV_VMS43a stage 20
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS43a 15
+run setstage FNV_VMS43a 16
+run setstage FNV_VMS43a 17
+run setstage FNV_VMS43a 18
+run setstage FNV_VMS43a 19
+check errors | FNV_VMS43a stages set again
+# stage 21 route wait: object script CampSearchlightEdwardsFindsAstorScript
+unless GetStageDone FNV_VMS43a 21 == 1 | check until 60 GetStageDone FNV_VMS43a 21 == 1 | FNV_VMS43a stage 21: the route
+unless GetStageDone FNV_VMS43a 21 == 1 | run setstage FNV_VMS43a 21
+check until 10 GetStageDone FNV_VMS43a 21 == 1 | FNV_VMS43a stage 21
+check errors | FNV_VMS43a stage 21
+# stage 25 route wait: object script CampSearchlightEdwardsAddsGhoulsScript
+unless GetStageDone FNV_VMS43a 25 == 1 | check until 60 GetStageDone FNV_VMS43a 25 == 1 | FNV_VMS43a stage 25: the route
+unless GetStageDone FNV_VMS43a 25 == 1 | run setstage FNV_VMS43a 25
+check until 10 GetStageDone FNV_VMS43a 25 == 1 | FNV_VMS43a stage 25
+check errors | FNV_VMS43a stage 25
+# stage 30 route wait: object script ActivateEdwardsEchoSandbox
+unless GetStageDone FNV_VMS43a 30 == 1 | check until 60 GetStageDone FNV_VMS43a 30 == 1 | FNV_VMS43a stage 30: the route
+unless GetStageDone FNV_VMS43a 30 == 1 | run setstage FNV_VMS43a 30
+check until 10 GetStageDone FNV_VMS43a 30 == 1 | FNV_VMS43a stage 30
+check errors | FNV_VMS43a stage 30
+# stage 35 route wait: object script ActivateEdwardsCamp
+unless GetStageDone FNV_VMS43a 35 == 1 | check until 60 GetStageDone FNV_VMS43a 35 == 1 | FNV_VMS43a stage 35: the route
+unless GetStageDone FNV_VMS43a 35 == 1 | run setstage FNV_VMS43a 35
+check until 10 GetStageDone FNV_VMS43a 35 == 1 | FNV_VMS43a stage 35
+check errors | FNV_VMS43a stage 35
+end

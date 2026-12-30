@@ -1,0 +1,219 @@
+# FNV_VMS31 (source VMS31): 10 stages
+case VMS31
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
+check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
+check errors | FNV_VMS31 start
+# stage 10 route talk: info 00125399
+unless GetStageDone FNV_VMS31 10 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check wait 5 | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check steer 20 {FalloutNV.esm:00120DD9} I can't help you right now. >> I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || Things look pretty rough in here. || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check heard 60 Dr. Richards 00125399 | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+check bye | FNV_VMS31 stage 10: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 10 == 1 | check until 10 GetStageDone FNV_VMS31 10 == 1 | FNV_VMS31 stage 10: the route
+unless GetStageDone FNV_VMS31 10 == 1 | run setstage FNV_VMS31 10
+check until 10 GetStageDone FNV_VMS31 10 == 1 | FNV_VMS31 stage 10
+check errors | FNV_VMS31 stage 10
+# stage 20 route talk: info 0012539B
+unless GetStageDone FNV_VMS31 20 == 1 | unless GetStage FNV_VMS31 >= 10 | check run setstage FNV_VMS31 10 | FNV_VMS31 stage 20: the route
+unless GetStageDone FNV_VMS31 20 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check wait 5 | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check steer 20 {FalloutNV.esm:00120DD9} I can look into this for you. >> I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || Things look pretty rough in here. || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check heard 60 Dr. Richards 0012539B | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+check bye | FNV_VMS31 stage 20: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 20 == 1 | check until 10 GetStageDone FNV_VMS31 20 == 1 | FNV_VMS31 stage 20: the route
+unless GetStageDone FNV_VMS31 20 == 1 | run setstage FNV_VMS31 20
+check until 10 GetStageDone FNV_VMS31 20 == 1 | FNV_VMS31 stage 20
+check errors | FNV_VMS31 stage 20
+# stage 60 route wait: object script VMS31ObserveSneakTriggerSCRIPT
+unless GetStageDone FNV_VMS31 60 == 1 | unless GetStage FNV_VMS31 >= 20 | check run setstage FNV_VMS31 20 | FNV_VMS31 stage 60: the route
+unless GetStageDone FNV_VMS31 60 == 1 | check until 60 GetStageDone FNV_VMS31 60 == 1 | FNV_VMS31 stage 60: the route
+unless GetStageDone FNV_VMS31 60 == 1 | run setstage FNV_VMS31 60
+check until 10 GetStageDone FNV_VMS31 60 == 1 | FNV_VMS31 stage 60
+check errors | FNV_VMS31 stage 60
+# stage 70 route talk: info 00125387
+# stage 70 else talk: info 0012B015
+# stage 70 else talk: info 0012B011
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetStage FNV_VMS31 >= 20 | check run setstage FNV_VMS31 20 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | check run player.setav TES4Medicine 50 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | check run player.setav TES4Speech 50 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run player.additem {FalloutNV.esm:0012B039} 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check run player.moveto {FalloutNV.esm:00127212} | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check wait 5 | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check look {FalloutNV.esm:00127212} | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check talk 30 {FalloutNV.esm:00127212} Private Sexton | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check look {FalloutNV.esm:00127212} | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check steer 20 {FalloutNV.esm:00127212} What makes you think that? >> Have you heard anything about Dr. Richards' missing medical supplies? || Let's talk about something else. || How's the morale doing? || Maybe another time. || Sign me up. || I still don't know. || Count me out. || I'll kill you for asking. || I couldn't care less. || What is your assignment? || That is the stupidest joke I've heard. || About that competition. || Skip the puns. What is this idea you have? || I can't believe you just said that. || That's hilarious. You think of it on your own? || Wow. Bringing up morale must be a difficult. || Have you actually tried that? || I don't know. It doesn't sound very good. || Hell yeah. Tell me about it. || Are you complaining? || So there's no hope in Hope. || Here are some ears. || That's all I need. || I love fighting. I'm going back out there now. | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check heard 60 Private Sexton 00127A0E | FNV_VMS31 stage 70: talk 1 with Private Sexton
+check bye | FNV_VMS31 stage 70: talk 1 with Private Sexton
+unless GetStageDone FNV_VMS31 70 == 1 | check until 10 GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check run setpqv FNV_VMS31 iSextonMentionedStone 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iSextonMentionedStone == 1 | check run set TES4QVar_VMS31_iSextonMentionedStone to 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | check until 10 GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run setpqv FNV_VMS31 iFoundEmptySyringe 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run set TES4QVar_VMS31_iFoundEmptySyringe to 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check wait 5 | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check talk 30 {FalloutNV.esm:00123CC7} Private Stone | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check steer 20 {FalloutNV.esm:00123CC7} Dilated eyes, increased heart rate... I think you took the drugs. || I know what's really going on. You can trust me. || Then why did I find this empty syringe in your pocket? >> Do you know anything about Dr. Richards' missing medical supplies? || Private Sexton mentioned you wander around the camp at night. || What's your problem? || Okay. Thanks anyway. || You look a little sick. Maybe you should see Dr. Richards. || How are things around camp? || For some reason I don't believe you. || I sometimes do the same thing. || Yeah, right. Why don't you tell me what's really going on? || I saw you stealing the supplies. || This better be good. || I don't care about your explanations. || Doing drugs isn't going to change anything. || What about the injured men that need this medicine? || Hum... I think I understand. || That's a poor excuse. || I'm going to turn you in. || I want you to turn yourself in. || Because it's the right thing to do. || I could ask you the same thing. || I'm just enjoying a late night stroll. || Sneaking around at night is a little suspicious. || I won't turn you in... if you make it worth my while. || If you promise to stop, I won't turn you in. || Not interested. || Alright, hand it over. || It's better if you turn yourself in rather than me turning you in. | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check heard 60 Private Stone 00125387,0012B015,0012B011 | FNV_VMS31 stage 70: talk 2 with Private Stone
+check bye | FNV_VMS31 stage 70: talk 2 with Private Stone
+unless GetStageDone FNV_VMS31 70 == 1 | check until 10 GetStageDone FNV_VMS31 70 == 1 | FNV_VMS31 stage 70: the route
+unless GetStageDone FNV_VMS31 70 == 1 | run setstage FNV_VMS31 70
+check until 10 GetStageDone FNV_VMS31 70 == 1 | FNV_VMS31 stage 70
+check errors | FNV_VMS31 stage 70
+# stage 80 excludes 70: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
+check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
+check errors | FNV_VMS31 start
+run setstage FNV_VMS31 10
+run setstage FNV_VMS31 20
+run setstage FNV_VMS31 60
+check errors | FNV_VMS31 stages set again
+# stage 80 route talk: info 00125380
+# stage 80 else talk: info 00125378
+unless GetStageDone FNV_VMS31 80 == 1 | unless GetStage FNV_VMS31 >= 60 | check run setstage FNV_VMS31 60 | FNV_VMS31 stage 80: the route
+unless GetStageDone FNV_VMS31 80 == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check wait 5 | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check talk 30 {FalloutNV.esm:00123CC7} Private Stone | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check steer 20 {FalloutNV.esm:00123CC7} Alright, hand it over. || I won't turn you in... if you make it worth my while. >> I'm going to turn you in. || Because it's the right thing to do. || That's a poor excuse. || Hum... I think I understand. || What about the injured men that need this medicine? || Doing drugs isn't going to change anything. || I don't care about your explanations. || I want you to turn yourself in. || This better be good. || I saw you stealing the supplies. || Dilated eyes, increased heart rate... I think you took the drugs. || I know what's really going on. You can trust me. || Then why did I find this empty syringe in your pocket? || Do you know anything about Dr. Richards' missing medical supplies? || Private Sexton mentioned you wander around the camp at night. || What's your problem? || Okay. Thanks anyway. || You look a little sick. Maybe you should see Dr. Richards. || How are things around camp? || For some reason I don't believe you. || I sometimes do the same thing. || Yeah, right. Why don't you tell me what's really going on? || I could ask you the same thing. || I'm just enjoying a late night stroll. || Sneaking around at night is a little suspicious. || If you promise to stop, I won't turn you in. || Not interested. || It's better if you turn yourself in rather than me turning you in. | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check heard 60 Private Stone 00125380,00125378 | FNV_VMS31 stage 80: talk 1 with Private Stone
+check bye | FNV_VMS31 stage 80: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 80 == 1 | check until 10 GetStageDone FNV_VMS31 80 == 1 | FNV_VMS31 stage 80: the route
+unless GetStageDone FNV_VMS31 80 == 1 | run setstage FNV_VMS31 80
+check until 10 GetStageDone FNV_VMS31 80 == 1 | FNV_VMS31 stage 80
+check errors | FNV_VMS31 stage 80
+# stage 100 route talk: info 00123CB9
+# stage 100 else talk: info 0014D9B0
+unless GetStageDone FNV_VMS31 100 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run player.additem {FalloutNV.esm:0012B039} 1 | FNV_VMS31 stage 100: the route
+unless GetStageDone FNV_VMS31 100 == 1 | check until 10 GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | FNV_VMS31 stage 100: the route
+unless GetStageDone FNV_VMS31 100 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run setpqv FNV_VMS31 iFoundEmptySyringe 1 | FNV_VMS31 stage 100: the route
+unless GetStageDone FNV_VMS31 100 == 1 | unless GetGlobalValue TES4QVar_VMS31_iFoundEmptySyringe == 1 | check run set TES4QVar_VMS31_iFoundEmptySyringe to 1 | FNV_VMS31 stage 100: the route
+unless GetStageDone FNV_VMS31 100 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check wait 5 | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check steer 20 {FalloutNV.esm:00120DD9} Yes. Private Stone was stealing them. || I found this syringe on Private Stone. >> I wanted to talk to you about your missing medical supplies. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Major Polatli said you might need some help. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check heard 60 Dr. Richards 00123CB9,0014D9B0 | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+check bye | FNV_VMS31 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 100 == 1 | check until 10 GetStageDone FNV_VMS31 100 == 1 | FNV_VMS31 stage 100: the route
+unless GetStageDone FNV_VMS31 100 == 1 | run setstage FNV_VMS31 100
+check until 10 GetStageDone FNV_VMS31 100 == 1 | FNV_VMS31 stage 100
+check errors | FNV_VMS31 stage 100
+# stage 120 excludes 80, 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
+check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
+check errors | FNV_VMS31 start
+run setstage FNV_VMS31 10
+run setstage FNV_VMS31 20
+run setstage FNV_VMS31 60
+check errors | FNV_VMS31 stages set again
+# stage 120 route talk: info 0014D9AF
+unless GetStageDone FNV_VMS31 120 == 1 | unless GetStage FNV_VMS31 >= 60 | check run setstage FNV_VMS31 60 | FNV_VMS31 stage 120: the route
+unless GetStageDone FNV_VMS31 120 == 1 | check run player.setav TES4Speech 60 | FNV_VMS31 stage 120: the route
+unless GetStageDone FNV_VMS31 120 == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check wait 5 | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check talk 30 {FalloutNV.esm:00123CC7} Private Stone | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check steer 20 {FalloutNV.esm:00123CC7} It's better if you turn yourself in rather than me turning you in. >> I want you to turn yourself in. || That's a poor excuse. || Hum... I think I understand. || What about the injured men that need this medicine? || Doing drugs isn't going to change anything. || I don't care about your explanations. || This better be good. || I saw you stealing the supplies. || Dilated eyes, increased heart rate... I think you took the drugs. || I know what's really going on. You can trust me. || Then why did I find this empty syringe in your pocket? || Do you know anything about Dr. Richards' missing medical supplies? || Private Sexton mentioned you wander around the camp at night. || What's your problem? || Okay. Thanks anyway. || You look a little sick. Maybe you should see Dr. Richards. || How are things around camp? || For some reason I don't believe you. || I sometimes do the same thing. || Yeah, right. Why don't you tell me what's really going on? || I'm going to turn you in. || Because it's the right thing to do. || I could ask you the same thing. || I'm just enjoying a late night stroll. || Sneaking around at night is a little suspicious. || I won't turn you in... if you make it worth my while. || If you promise to stop, I won't turn you in. || Not interested. || Alright, hand it over. | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check heard 60 Private Stone 0014D9AF | FNV_VMS31 stage 120: talk 1 with Private Stone
+check bye | FNV_VMS31 stage 120: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 120 == 1 | check until 10 GetStageDone FNV_VMS31 120 == 1 | FNV_VMS31 stage 120: the route
+unless GetStageDone FNV_VMS31 120 == 1 | run setstage FNV_VMS31 120
+check until 10 GetStageDone FNV_VMS31 120 == 1 | FNV_VMS31 stage 120
+check errors | FNV_VMS31 stage 120
+# stage 125 route talk: info 00123CC5
+unless GetStageDone FNV_VMS31 125 == 1 | unless GetStage FNV_VMS31 >= 120 | check run setstage FNV_VMS31 120 | FNV_VMS31 stage 125: the route
+unless GetStageDone FNV_VMS31 125 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check wait 5 | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check steer 20 {FalloutNV.esm:00120DD9} I wanted to talk to you about your missing medical supplies. >> I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check heard 60 Dr. Richards 00123CC5 | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+check bye | FNV_VMS31 stage 125: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS31 125 == 1 | check until 10 GetStageDone FNV_VMS31 125 == 1 | FNV_VMS31 stage 125: the route
+unless GetStageDone FNV_VMS31 125 == 1 | run setstage FNV_VMS31 125
+check until 10 GetStageDone FNV_VMS31 125 == 1 | FNV_VMS31 stage 125
+check errors | FNV_VMS31 stage 125
+# stage 130 excludes 125: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
+check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
+check errors | FNV_VMS31 start
+run setstage FNV_VMS31 10
+run setstage FNV_VMS31 20
+run setstage FNV_VMS31 60
+run setstage FNV_VMS31 70
+run setstage FNV_VMS31 80
+run setstage FNV_VMS31 120
+check errors | FNV_VMS31 stages set again
+# stage 130 route talk: info 00123CB2
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetStage FNV_VMS31 >= 60 | check run setstage FNV_VMS31 60 | FNV_VMS31 stage 130: the route
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check wait 5 | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check talk 30 {FalloutNV.esm:00123CC7} Private Stone | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check look {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check steer 20 {FalloutNV.esm:00123CC7} Alright, hand it over. >> I'm going to turn you in. || Because it's the right thing to do. || That's a poor excuse. || Hum... I think I understand. || What about the injured men that need this medicine? || Doing drugs isn't going to change anything. || I don't care about your explanations. || I want you to turn yourself in. || This better be good. || I saw you stealing the supplies. || Dilated eyes, increased heart rate... I think you took the drugs. || I know what's really going on. You can trust me. || Then why did I find this empty syringe in your pocket? || Do you know anything about Dr. Richards' missing medical supplies? || Private Sexton mentioned you wander around the camp at night. || What's your problem? || Okay. Thanks anyway. || You look a little sick. Maybe you should see Dr. Richards. || How are things around camp? || For some reason I don't believe you. || I sometimes do the same thing. || Yeah, right. Why don't you tell me what's really going on? || I could ask you the same thing. || I'm just enjoying a late night stroll. || Sneaking around at night is a little suspicious. || I won't turn you in... if you make it worth my while. || If you promise to stop, I won't turn you in. || Not interested. || It's better if you turn yourself in rather than me turning you in. | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check heard 60 Private Stone 00125380 | FNV_VMS31 stage 130: talk 1 with Private Stone
+check bye | FNV_VMS31 stage 130: talk 1 with Private Stone
+unless GetStageDone FNV_VMS31 130 == 1 | check until 10 GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | FNV_VMS31 stage 130: the route
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check run setpqv FNV_VMS31 iStoneSlideOrBlackmail 1 | FNV_VMS31 stage 130: the route
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check run set TES4QVar_VMS31_iStoneSlideOrBlackmail to 1 | FNV_VMS31 stage 130: the route
+unless GetStageDone FNV_VMS31 130 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check wait 5 | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check steer 20 {FalloutNV.esm:00120DD9} <Lie> I wasn't able to find out anything. >> I wanted to talk to you about your missing medical supplies. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check heard 60 Dr. Richards 00123CB2 | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+check bye | FNV_VMS31 stage 130: talk 2 with Dr. Richards
+unless GetStageDone FNV_VMS31 130 == 1 | check until 10 GetStageDone FNV_VMS31 130 == 1 | FNV_VMS31 stage 130: the route
+unless GetStageDone FNV_VMS31 130 == 1 | run setstage FNV_VMS31 130
+check until 10 GetStageDone FNV_VMS31 130 == 1 | FNV_VMS31 stage 130
+check errors | FNV_VMS31 stage 130
+# stage 210 route kill: object script VCFHPrivateStoneScript
+# stage 210 else kill: object script VCFHAlexRichardsScript
+# stage 210 else kill: object script VMS30InjuredTrooper03Script
+unless GetStageDone FNV_VMS31 210 == 1 | unless GetStage FNV_VMS31 >= 20 | check run setstage FNV_VMS31 20 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00123CC7}.kill | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00120DD9}.kill | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00121001} | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00121001}.kill | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check until 10 GetStageDone FNV_VMS31 210 == 1 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | run setstage FNV_VMS31 210
+check until 10 GetStageDone FNV_VMS31 210 == 1 | FNV_VMS31 stage 210
+check errors | FNV_VMS31 stage 210
+end

@@ -1,0 +1,106 @@
+# FNV_VMS36 (source VMS36): 4 stages
+case VMS36
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
+check until 10 GetQuestRunning FNV_VMS36 == 1 | FNV_VMS36 start
+check errors | FNV_VMS36 start
+# stage 10 route talk: info 00133F09
+# stage 10 else talk: info 0014009A
+unless GetStageDone FNV_VMS36 10 == 1 | unless GetStage FNV_VMS37 >= 20 | check run setstage FNV_VMS37 20 | FNV_VMS36 stage 10: the route
+unless GetStageDone FNV_VMS36 10 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check wait 5 | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check talk 30 {FalloutNV.esm:00133044} Captain Gilles | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check steer 20 {FalloutNV.esm:00133044} What can I do to help? >> What is this place? || Are things going better at the camp now? || How are things around the camp? || Why is the flag upside down? || These supplies are irradiated, but if we filter them with Rad-X they'll be safe. || These supplies are radioactive, so swallow lots of lead before you eat them. || <Lie, give radioactive supplies> These supplies should be "helpful." Enjoy them. || I found these supply caches in some caves up the mountain. Maybe they'll help. || I found this supply cache in a cave up the mountain. Maybe it will help. || I found another supply cache for the camp. || I'd like to ask about something else. || I found your attacker. There's a Great Khan hiding out in the mountains. I can lead your men there. || I've dealt with the attacks on the camp. They won't be a problem any more. || I see. Well, that's too bad. Good luck. || Why are there so many Great Khan tags around the camp? || That's very noble of you. I'd like to talk about something else though. || Well, it's taken care of now. I convinced him to leave Bitter Springs alone. || Well, it's taken care of now. He's dead. || I've got other questions. || Not yet, but I had some questions. || What's this about someone killing refugees? || How can I help with medical supplies? || What kind of supplies? || Where would you get new troops from? || What incident? || You mean the massacre three years ago? || It was a Great Khan raider. He had a base camp in a cave up in the mountains. || It was a Great Khan named Oscar Velasco. His family was killed by the NCR, and he wanted revenge. || Any idea why a Great Khan would be so far from Red Rock Canyon? || Like what? It looks to me like the NCR ran the Khans out of Bitter Springs altogether. | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check heard 60 Captain Gilles 00133F09,0014009A | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+check bye | FNV_VMS36 stage 10: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 10 == 1 | check until 10 GetStageDone FNV_VMS36 10 == 1 | FNV_VMS36 stage 10: the route
+unless GetStageDone FNV_VMS36 10 == 1 | run setstage FNV_VMS36 10
+check until 10 GetStageDone FNV_VMS36 10 == 1 | FNV_VMS36 stage 10
+check errors | FNV_VMS36 stage 10
+# stage 20 route talk: info 00133F0B
+# stage 20 else talk: info 00133F13
+# stage 20 else talk: info 00133F14
+unless GetStageDone FNV_VMS36 20 == 1 | unless GetStage FNV_VMS36 >= 10 | check run setstage FNV_VMS36 10 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | unless player.GetItemCount {FalloutNV.esm:00130D0B} >= 1 | check run player.additem {FalloutNV.esm:00130D0B} 1 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | unless GetGlobalValue TES4QVar_VMS36_SuppliesDelivered >= 2 | check run setpqv FNV_VMS36 SuppliesDelivered 2 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | unless GetGlobalValue TES4QVar_VMS36_SuppliesDelivered >= 2 | check run set TES4QVar_VMS36_SuppliesDelivered to 2 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | unless player.GetItemCount {FalloutNV.esm:00130D0C} >= 2 | check run player.additem {FalloutNV.esm:00130D0C} 2 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | unless player.GetItemCount {FalloutNV.esm:00130D0C} >= 1 | check run player.additem {FalloutNV.esm:00130D0C} 1 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | check run player.setav TES4Science 25 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check wait 5 | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check talk 30 {FalloutNV.esm:00133044} Captain Gilles | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check steer 20 {FalloutNV.esm:00133044} These supplies are irradiated, but if we filter them with Rad-X they'll be safe. || These supplies are radioactive, so swallow lots of lead before you eat them. || I found these supply caches in some caves up the mountain. Maybe they'll help. || I found this supply cache in a cave up the mountain. Maybe it will help. || I found another supply cache for the camp. >> How are things around the camp? || What is this place? || Are things going better at the camp now? || <Lie, give radioactive supplies> These supplies should be "helpful." Enjoy them. || I'd like to ask about something else. || I found your attacker. There's a Great Khan hiding out in the mountains. I can lead your men there. || I've dealt with the attacks on the camp. They won't be a problem any more. || I see. Well, that's too bad. Good luck. || Why are there so many Great Khan tags around the camp? || That's very noble of you. I'd like to talk about something else though. || Well, it's taken care of now. I convinced him to leave Bitter Springs alone. || Well, it's taken care of now. He's dead. || I've got other questions. || Not yet, but I had some questions. || What can I do to help? || What's this about someone killing refugees? || How can I help with medical supplies? || What kind of supplies? || Where would you get new troops from? || Why is the flag upside down? || What incident? || You mean the massacre three years ago? || It was a Great Khan raider. He had a base camp in a cave up in the mountains. || It was a Great Khan named Oscar Velasco. His family was killed by the NCR, and he wanted revenge. || Any idea why a Great Khan would be so far from Red Rock Canyon? || Like what? It looks to me like the NCR ran the Khans out of Bitter Springs altogether. | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check heard 60 Captain Gilles 00133F0B,00133F13,00133F14 | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+check bye | FNV_VMS36 stage 20: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 20 == 1 | check until 10 GetStageDone FNV_VMS36 20 == 1 | FNV_VMS36 stage 20: the route
+unless GetStageDone FNV_VMS36 20 == 1 | run setstage FNV_VMS36 20
+check until 10 GetStageDone FNV_VMS36 20 == 1 | FNV_VMS36 stage 20
+check errors | FNV_VMS36 stage 20
+# stage 30 route talk: info 00134A6F
+# stage 30 else talk: info 00143916
+unless GetStageDone FNV_VMS36 30 == 1 | unless GetStage FNV_VMS36 >= 20 | check run setstage FNV_VMS36 20 | FNV_VMS36 stage 30: the route
+unless GetStageDone FNV_VMS36 30 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check wait 5 | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check talk 30 {FalloutNV.esm:00133044} Captain Gilles | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check steer 20 {FalloutNV.esm:00133044} Are things going better at the camp now? || What is this place? || How are things around the camp? >> These supplies are irradiated, but if we filter them with Rad-X they'll be safe. || These supplies are radioactive, so swallow lots of lead before you eat them. || <Lie, give radioactive supplies> These supplies should be "helpful." Enjoy them. || I found these supply caches in some caves up the mountain. Maybe they'll help. || I found this supply cache in a cave up the mountain. Maybe it will help. || I found another supply cache for the camp. || I'd like to ask about something else. || I found your attacker. There's a Great Khan hiding out in the mountains. I can lead your men there. || I've dealt with the attacks on the camp. They won't be a problem any more. || I see. Well, that's too bad. Good luck. || Why are there so many Great Khan tags around the camp? || That's very noble of you. I'd like to talk about something else though. || Well, it's taken care of now. I convinced him to leave Bitter Springs alone. || Well, it's taken care of now. He's dead. || I've got other questions. || Not yet, but I had some questions. || What can I do to help? || What's this about someone killing refugees? || How can I help with medical supplies? || What kind of supplies? || Where would you get new troops from? || Why is the flag upside down? || What incident? || You mean the massacre three years ago? || It was a Great Khan raider. He had a base camp in a cave up in the mountains. || It was a Great Khan named Oscar Velasco. His family was killed by the NCR, and he wanted revenge. || Any idea why a Great Khan would be so far from Red Rock Canyon? || Like what? It looks to me like the NCR ran the Khans out of Bitter Springs altogether. | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check heard 60 Captain Gilles 00134A6F,00143916 | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+check bye | FNV_VMS36 stage 30: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 30 == 1 | check until 10 GetStageDone FNV_VMS36 30 == 1 | FNV_VMS36 stage 30: the route
+unless GetStageDone FNV_VMS36 30 == 1 | run setstage FNV_VMS36 30
+check until 10 GetStageDone FNV_VMS36 30 == 1 | FNV_VMS36 stage 30
+check errors | FNV_VMS36 stage 30
+# stage 40 excludes 30: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
+check until 10 GetQuestRunning FNV_VMS36 == 1 | FNV_VMS36 start
+check errors | FNV_VMS36 start
+run setstage FNV_VMS36 10
+run setstage FNV_VMS36 20
+check errors | FNV_VMS36 stages set again
+# stage 40 route talk: info 00133F1C
+# stage 40 else kill: object script SgtMcCredieScript
+# stage 40 else kill: object script VBSCaptainGillesSCRIPT
+unless GetStageDone FNV_VMS36 40 == 1 | unless player.GetItemCount {FalloutNV.esm:00130D0B} >= 1 | check run player.additem {FalloutNV.esm:00130D0B} 1 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check wait 5 | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check talk 30 {FalloutNV.esm:00133044} Captain Gilles | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check steer 20 {FalloutNV.esm:00133044} What can I do to help? >> What is this place? || Are things going better at the camp now? || How are things around the camp? || Why is the flag upside down? || These supplies are irradiated, but if we filter them with Rad-X they'll be safe. || These supplies are radioactive, so swallow lots of lead before you eat them. || <Lie, give radioactive supplies> These supplies should be "helpful." Enjoy them. || I found these supply caches in some caves up the mountain. Maybe they'll help. || I found this supply cache in a cave up the mountain. Maybe it will help. || I found another supply cache for the camp. || I'd like to ask about something else. || I found your attacker. There's a Great Khan hiding out in the mountains. I can lead your men there. || I've dealt with the attacks on the camp. They won't be a problem any more. || I see. Well, that's too bad. Good luck. || Why are there so many Great Khan tags around the camp? || That's very noble of you. I'd like to talk about something else though. || Well, it's taken care of now. I convinced him to leave Bitter Springs alone. || Well, it's taken care of now. He's dead. || I've got other questions. || Not yet, but I had some questions. || What's this about someone killing refugees? || How can I help with medical supplies? || What kind of supplies? || Where would you get new troops from? || What incident? || You mean the massacre three years ago? || It was a Great Khan raider. He had a base camp in a cave up in the mountains. || It was a Great Khan named Oscar Velasco. His family was killed by the NCR, and he wanted revenge. || Any idea why a Great Khan would be so far from Red Rock Canyon? || Like what? It looks to me like the NCR ran the Khans out of Bitter Springs altogether. | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check heard 60 Captain Gilles 00133F09 | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+check bye | FNV_VMS36 stage 40: talk 1 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS36_70 == 1 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check run setobjectivedisplayed FNV_VMS36 70 1 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS36_70 == 1 | check run set TES4ObjShown_VMS36_70 to 1 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check wait 5 | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check talk 30 {FalloutNV.esm:00133044} Captain Gilles | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check look {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check steer 20 {FalloutNV.esm:00133044} <Lie, give radioactive supplies> These supplies should be "helpful." Enjoy them. >> How are things around the camp? || What is this place? || Are things going better at the camp now? || These supplies are irradiated, but if we filter them with Rad-X they'll be safe. || These supplies are radioactive, so swallow lots of lead before you eat them. || I found these supply caches in some caves up the mountain. Maybe they'll help. || I found this supply cache in a cave up the mountain. Maybe it will help. || I found another supply cache for the camp. || I'd like to ask about something else. || I found your attacker. There's a Great Khan hiding out in the mountains. I can lead your men there. || I've dealt with the attacks on the camp. They won't be a problem any more. || I see. Well, that's too bad. Good luck. || Why are there so many Great Khan tags around the camp? || That's very noble of you. I'd like to talk about something else though. || Well, it's taken care of now. I convinced him to leave Bitter Springs alone. || Well, it's taken care of now. He's dead. || I've got other questions. || Not yet, but I had some questions. || What can I do to help? || What's this about someone killing refugees? || How can I help with medical supplies? || What kind of supplies? || Where would you get new troops from? || Why is the flag upside down? || What incident? || You mean the massacre three years ago? || It was a Great Khan raider. He had a base camp in a cave up in the mountains. || It was a Great Khan named Oscar Velasco. His family was killed by the NCR, and he wanted revenge. || Any idea why a Great Khan would be so far from Red Rock Canyon? || Like what? It looks to me like the NCR ran the Khans out of Bitter Springs altogether. | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check heard 60 Captain Gilles 00133F1C | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+check bye | FNV_VMS36 stage 40: talk 2 with Captain Gilles
+unless GetStageDone FNV_VMS36 40 == 1 | check run player.moveto {FalloutNV.esm:0010B908} | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check settle 5 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:0010B908}.kill | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check settle 5 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:00133044}.kill | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check until 10 GetStageDone FNV_VMS36 40 == 1 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | run setstage FNV_VMS36 40
+check until 10 GetStageDone FNV_VMS36 40 == 1 | FNV_VMS36 stage 40
+check errors | FNV_VMS36 stage 40
+end

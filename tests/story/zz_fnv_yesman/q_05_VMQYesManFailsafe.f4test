@@ -1,0 +1,27 @@
+# FNV_VMQYesManFailsafe (source VMQYesManFailsafe): 2 stages
+case VMQYesManFailsafe
+# start route gap: no route
+unless GetQuestRunning FNV_VMQYesManFailsafe == 1 | run startquest FNV_VMQYesManFailsafe
+check until 10 GetQuestRunning FNV_VMQYesManFailsafe == 1 | FNV_VMQYesManFailsafe start
+check errors | FNV_VMQYesManFailsafe start
+# stage 1 route wait: quest script VMQYesManFailsafeSCRIPT
+unless GetStageDone FNV_VMQYesManFailsafe 1 == 1 | check until 60 GetStageDone FNV_VMQYesManFailsafe 1 == 1 | FNV_VMQYesManFailsafe stage 1: the route
+unless GetStageDone FNV_VMQYesManFailsafe 1 == 1 | run setstage FNV_VMQYesManFailsafe 1
+check until 10 GetStageDone FNV_VMQYesManFailsafe 1 == 1 | FNV_VMQYesManFailsafe stage 1
+check errors | FNV_VMQYesManFailsafe stage 1
+# stage 100 route talk: info 00157C1A
+# stage 100 else talk: info 00161196
+# stage 100 else talk: info 00157C37
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check wait 5 | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check steer 20 {FalloutNV.esm:001164FA} Which tribes should I "get to know"? || Mr. House is out of the picture already. || Say Mr. House was going to suffer an accident. How would that happen? || If something happens to Mr. House, I may be in touch. || What are the details of the plan? >> Is there anything else I should do before the battle? || I'm ready to go to the dam. || Why did Mr. House want Kimball kept alive? || {good NCR rep}I'm on good terms with the NCR. They'll let me help protect him. || {Terrible NCR rep}The NCR hates me. They won't let me within 1000 feet of Kimball. || I don't care what happens to Kimball. || What will the override module let you do? || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || I've already made arrangements with the Followers. I'm ready to fight at the dam. || Just tell me what to do. || Is this because I didn't upgrade that army of Securitrons under Caesar's Fort? || What are you talking about? || The dam is too valuable to destroy! || You want me to destroy Hoover Dam? || Send power to the Fort. || I want this dam out of operation. || I have a few things to take care of before the battle at Hoover Dam. || Okay, I'll get it done. || I'll be on my way. || All right, I'll go talk to the Followers. || What sort of options? || What do I do? | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check heard 60 Yes Man 00157C1A,00161196,00157C37 | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+check bye | FNV_VMQYesManFailsafe stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | check until 10 GetStageDone FNV_VMQYesManFailsafe 100 == 1 | FNV_VMQYesManFailsafe stage 100: the route
+unless GetStageDone FNV_VMQYesManFailsafe 100 == 1 | run setstage FNV_VMQYesManFailsafe 100
+check until 10 GetStageDone FNV_VMQYesManFailsafe 100 == 1 | FNV_VMQYesManFailsafe stage 100
+check errors | FNV_VMQYesManFailsafe stage 100
+end

@@ -1,0 +1,84 @@
+# FNV_VTechatticup (source VTechatticup): 4 stages
+case VTechatticup
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VTechatticup == 1 | run startquest FNV_VTechatticup
+check until 10 GetQuestRunning FNV_VTechatticup == 1 | FNV_VTechatticup start
+check errors | FNV_VTechatticup start
+# stage 10 route talk: info 00130765
+# stage 10 else talk: info 00130162
+# stage 10 else talk: info 00130161
+unless GetStageDone FNV_VTechatticup 10 == 1 | check run player.setav TES4Barter 45 | FNV_VTechatticup stage 10: the route
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check run player.moveto {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check wait 5 | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check talk 30 {FalloutNV.esm:00134B9C} Private Renolds | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check steer 20 {FalloutNV.esm:00134B9C} Why are you out here alone? >> Extra encouragement would also increase their chances. || You sure they're still alive? || Were they the NCR hostages in the mine? || I changed my mind. I'll save your squad. || They're still in the mine. || Your friends are safe. || I'm busy right now. || I'll take a look and see if there's anything I can do. || They're already dead. || I got them out alive. || The odds are too small. You're on your own. | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check heard 60 Private Renolds 0013015F | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+check bye | FNV_VTechatticup stage 10: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check until 10 GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | FNV_VTechatticup stage 10: the route
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check run setpqv FNV_VTechatticup HostageStorVar 1 | FNV_VTechatticup stage 10: the route
+unless GetStageDone FNV_VTechatticup 10 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostageStorVar == 1 | check run set TES4QVar_VTechatticup_HostageStorVar to 1 | FNV_VTechatticup stage 10: the route
+unless GetStageDone FNV_VTechatticup 10 == 1 | check run player.moveto {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check wait 5 | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check talk 30 {FalloutNV.esm:00134B9C} Private Renolds | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check steer 20 {FalloutNV.esm:00134B9C} I changed my mind. I'll save your squad. || Extra encouragement would also increase their chances. || I'll take a look and see if there's anything I can do. >> You sure they're still alive? || Why are you out here alone? || Were they the NCR hostages in the mine? || They're still in the mine. || Your friends are safe. || I'm busy right now. || They're already dead. || I got them out alive. || The odds are too small. You're on your own. | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check heard 60 Private Renolds 00130765,00130162,00130161 | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+check bye | FNV_VTechatticup stage 10: talk 2 with Private Renolds
+unless GetStageDone FNV_VTechatticup 10 == 1 | check until 10 GetStageDone FNV_VTechatticup 10 == 1 | FNV_VTechatticup stage 10: the route
+unless GetStageDone FNV_VTechatticup 10 == 1 | run setstage FNV_VTechatticup 10
+check until 10 GetStageDone FNV_VTechatticup 10 == 1 | FNV_VTechatticup stage 10
+check errors | FNV_VTechatticup stage 10
+# stage 20 route wait: quest script VTechatticupQuestScript
+unless GetStageDone FNV_VTechatticup 20 == 1 | unless GetStage FNV_VTechatticup >= 10 | check run setstage FNV_VTechatticup 10 | FNV_VTechatticup stage 20: the route
+unless GetStageDone FNV_VTechatticup 20 == 1 | check until 60 GetStageDone FNV_VTechatticup 20 == 1 | FNV_VTechatticup stage 20: the route
+unless GetStageDone FNV_VTechatticup 20 == 1 | run setstage FNV_VTechatticup 20
+check until 10 GetStageDone FNV_VTechatticup 20 == 1 | FNV_VTechatticup stage 20
+check errors | FNV_VTechatticup stage 20
+# stage 100 route talk: info 00134B9B
+# stage 100 else talk: info 00137389
+unless GetStageDone FNV_VTechatticup 100 == 1 | unless GetStage FNV_VTechatticup >= 10 | check run setstage FNV_VTechatticup 10 | FNV_VTechatticup stage 100: the route
+unless GetStageDone FNV_VTechatticup 100 == 1 | unmet expect GetGlobalValue TES4QVar_VTechatticup_HostagesFreed == 1 | FNV_VTechatticup stage 100: the route
+unless GetStageDone FNV_VTechatticup 100 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostagesFreed == 1 | check run setpqv FNV_VTechatticup HostagesFreed 1 | FNV_VTechatticup stage 100: the route
+unless GetStageDone FNV_VTechatticup 100 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostagesFreed == 1 | check run set TES4QVar_VTechatticup_HostagesFreed to 1 | FNV_VTechatticup stage 100: the route
+unless GetStageDone FNV_VTechatticup 100 == 1 | check run player.moveto {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check wait 5 | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check talk 30 {FalloutNV.esm:00134B9C} Private Renolds | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check steer 20 {FalloutNV.esm:00134B9C} Your friends are safe. || I got them out alive. >> Extra encouragement would also increase their chances. || Were they the NCR hostages in the mine? || You sure they're still alive? || Why are you out here alone? || I changed my mind. I'll save your squad. || They're still in the mine. || I'm busy right now. || I'll take a look and see if there's anything I can do. || They're already dead. || The odds are too small. You're on your own. | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check heard 60 Private Renolds 00134B9B,00137389 | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+check bye | FNV_VTechatticup stage 100: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 100 == 1 | check until 10 GetStageDone FNV_VTechatticup 100 == 1 | FNV_VTechatticup stage 100: the route
+unless GetStageDone FNV_VTechatticup 100 == 1 | run setstage FNV_VTechatticup 100
+check until 10 GetStageDone FNV_VTechatticup 100 == 1 | FNV_VTechatticup stage 100
+check errors | FNV_VTechatticup stage 100
+# stage 110 route talk: info 00136F83
+# stage 110 else kill: object script TecMineHostage
+# stage 110 else wait: object script NVTechNCRRenoldsSCRIPT
+unless GetStageDone FNV_VTechatticup 110 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostagesDead >= 1 | check run setpqv FNV_VTechatticup HostagesDead 1 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | unless GetGlobalValue TES4QVar_VTechatticup_HostagesDead >= 1 | check run set TES4QVar_VTechatticup_HostagesDead to 1 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run player.moveto {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check wait 5 | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check talk 30 {FalloutNV.esm:00134B9C} Private Renolds | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check look {FalloutNV.esm:00134B9C} | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check steer 20 {FalloutNV.esm:00134B9C} They're already dead. >> Were they the NCR hostages in the mine? || Extra encouragement would also increase their chances. || You sure they're still alive? || Why are you out here alone? || I changed my mind. I'll save your squad. || They're still in the mine. || Your friends are safe. || I'm busy right now. || I'll take a look and see if there's anything I can do. || I got them out alive. || The odds are too small. You're on your own. | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check heard 60 Private Renolds 00136F83 | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+check bye | FNV_VTechatticup stage 110: talk 1 with Private Renolds
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run player.moveto {FalloutNV.esm:0012319B} | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check settle 5 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319B}.kill | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run player.moveto {FalloutNV.esm:0012319C} | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check settle 5 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319C}.kill | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check until 60 GetStageDone FNV_VTechatticup 110 == 1 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | run setstage FNV_VTechatticup 110
+check until 10 GetStageDone FNV_VTechatticup 110 == 1 | FNV_VTechatticup stage 110
+check errors | FNV_VTechatticup stage 110
+end

@@ -1,0 +1,26 @@
+# FNV_vFreeformForlornHope02 (source vFreeformForlornHope02): 1 stages
+case vFreeformForlornHope02
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vFreeformForlornHope02 == 1 | run startquest FNV_vFreeformForlornHope02
+check until 10 GetQuestRunning FNV_vFreeformForlornHope02 == 1 | FNV_vFreeformForlornHope02 start
+check errors | FNV_vFreeformForlornHope02 start
+# stage 10 route talk: info 00123CB1
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | unmet expect GetGlobalValue TES4QVar_VMS30_iMayesCollectionQuest == 0 | FNV_vFreeformForlornHope02 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | unless GetGlobalValue TES4QVar_VMS30_iMayesCollectionQuest == 0 | check run setpqv FNV_VMS30 iMayesCollectionQuest 0 | FNV_vFreeformForlornHope02 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | unless GetGlobalValue TES4QVar_VMS30_iMayesCollectionQuest == 0 | check run set TES4QVar_VMS30_iMayesCollectionQuest to 0 | FNV_vFreeformForlornHope02 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check run player.moveto {FalloutNV.esm:00120DD8} | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check wait 5 | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check talk 30 {FalloutNV.esm:00120DD8} Quartermaster Mayes | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check steer 20 {FalloutNV.esm:00120DD8} Seems easy enough. >> I'm always willing to give a helping hand. || A little morbid, isn't it? || About that thing you wanted... || How're things around the camp? || I found some NCR dogtags. || Uh, no thanks, maybe later. || Tell me about yourself. || Do you know anything about Dr. Richards' missing medical supplies? || I'd like to ask about something else. || I'd like to trade. || Whatever it is, I think you need it more than I do. || Thanks, I appreciate it. || Yeah, let's play again. || I'm all done playing for now. || This sounds pretty dangerous. || Any idea on where I should start looking? || How can I help with your supply problems? || Quit complaining, it's not that bad here. || The situation looks pretty bad here. || I wanted to ask about your missing men. || Major Polatli sent me to help you out. || I found the supplies you were looking for. || Speaking of supplies... I found some nearby, are they yours? || [PRESS DEMO] I'll look for your men and supplies. Send me to HELIOS One. || Goodbye. | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check heard 60 Quartermaster Mayes 00123CB1 | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+check bye | FNV_vFreeformForlornHope02 stage 10: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | check until 10 GetStageDone FNV_vFreeformForlornHope02 10 == 1 | FNV_vFreeformForlornHope02 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope02 10 == 1 | run setstage FNV_vFreeformForlornHope02 10
+check until 10 GetStageDone FNV_vFreeformForlornHope02 10 == 1 | FNV_vFreeformForlornHope02 stage 10
+check errors | FNV_vFreeformForlornHope02 stage 10
+end

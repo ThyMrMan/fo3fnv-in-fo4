@@ -1,0 +1,115 @@
+# FNV_VMS15 (source VMS15): 9 stages
+case VMS15
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 20 route talk: info 001050FD
+unless GetStageDone FNV_VMS15 20 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check wait 5 | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check talk 30 {FalloutNV.esm:000FF26B} Pearl | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check steer 20 {FalloutNV.esm:000FF26B} Where do I start? || Sorry, not interested. I'll be leaving. >> How might I be of assistance? || How can we trust each other if you're going to be keeping secrets? || I don't like being kept in dark, grandma. Clue me in. || You mean you were expecting me? Like a prophecy or something? || You didn't exactly roll out a red carpet! || Jack is interested in a girl. || I'd like to talk about allowing Janet to visit Jack. || I'm looking for a howitzer firing mechanism. || You tell me. What do people have to say about me? || I'm still trying to figure out who to help and how. || I've spoken to Loyal. The B-29 is on the way. || The ballast worked. The B-29 is at the surface, ready to go. || There may be a battle in the near future at the Hoover Dam, can you offer any assistance? || Are you and your people still ready to help in the upcoming battle at Hoover Dam? || She works for the Crimson Caravan. || Just some kookie dame looking for love. || It would mean a lot to Jack if she could come to Nellis. || She's a great gal, you'll love her. || Come on, Pearl, think of the joy it would bring Jack. He's in love. || I assure you, Janet would not be a threat to the tribe. || She couldn't hurt a fly. Let her into Nellis. || Never mind. Let's talk about something else. || Well, I think. I've done everything I can to help out. || Goodbye. | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check heard 60 Pearl 001050FD | FNV_VMS15 stage 20: talk 1 with Pearl
+check bye | FNV_VMS15 stage 20: talk 1 with Pearl
+unless GetStageDone FNV_VMS15 20 == 1 | check until 10 GetStageDone FNV_VMS15 20 == 1 | FNV_VMS15 stage 20: the route
+unless GetStageDone FNV_VMS15 20 == 1 | run setstage FNV_VMS15 20
+check until 10 GetStageDone FNV_VMS15 20 == 1 | FNV_VMS15 stage 20
+check errors | FNV_VMS15 stage 20
+# stage 30 route wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 30 == 1 | unless GetStage FNV_VMS15 >= 20 | check run setstage FNV_VMS15 20 | FNV_VMS15 stage 30: the route
+unless GetStageDone FNV_VMS15 30 == 1 | check until 60 GetStageDone FNV_VMS15 30 == 1 | FNV_VMS15 stage 30: the route
+unless GetStageDone FNV_VMS15 30 == 1 | run setstage FNV_VMS15 30
+check until 10 GetStageDone FNV_VMS15 30 == 1 | FNV_VMS15 stage 30
+check errors | FNV_VMS15 stage 30
+# stage 40 route activate: object script VMS15BallastDeployerScript
+unless GetStageDone FNV_VMS15 40 == 1 | check run player.moveto {FalloutNV.esm:0010063C} | FNV_VMS15 stage 40: the route
+unless GetStageDone FNV_VMS15 40 == 1 | check wait 5 | FNV_VMS15 stage 40: the route
+unless GetStageDone FNV_VMS15 40 == 1 | check look {FalloutNV.esm:0010063C} | FNV_VMS15 stage 40: the route
+unless GetStageDone FNV_VMS15 40 == 1 | check activate {FalloutNV.esm:0010063C} Ballast Detonator | FNV_VMS15 stage 40: the route
+unless GetStageDone FNV_VMS15 40 == 1 | check until 10 GetStageDone FNV_VMS15 40 == 1 | FNV_VMS15 stage 40: the route
+unless GetStageDone FNV_VMS15 40 == 1 | run setstage FNV_VMS15 40
+check until 10 GetStageDone FNV_VMS15 40 == 1 | FNV_VMS15 stage 40
+check errors | FNV_VMS15 stage 40
+# stage 110 route talk: info 000FFCA5
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4QVar_VMS15_PlaneFloated == 1 | check run player.moveto {FalloutNV.esm:0010063C} | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4QVar_VMS15_PlaneFloated == 1 | check wait 5 | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4QVar_VMS15_PlaneFloated == 1 | check look {FalloutNV.esm:0010063C} | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4QVar_VMS15_PlaneFloated == 1 | check activate {FalloutNV.esm:0010063C} Ballast Detonator | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check wait 5 | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check look {FalloutNV.esm:000FF26A} | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check talk 30 {FalloutNV.esm:000FF26A} Loyal | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check look {FalloutNV.esm:000FF26A} | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check steer 20 {FalloutNV.esm:000FF26A} Your plan worked. The plane floated up. Seemed to be intact. >> Tell me again what I need to do. || Where is the bomber located? || I fixed the arrays and improved their efficiency a bit too. || I repaired the solar arrays. || I repaired the solar arrays and increased their efficiency. || Let's talk about something else. || Okay, I was just curious. || I'm genuinely interested in your people's history. What are the pods for? || Where should I look for spare parts? || Funny you should mention that, I have array parts right here. || I passed through a place called Helios One. Maybe I could find parts there. || You don't need anything blown up? || Can I get a code to use the VR pods in the mess hall? || I'm looking for ways to make myself useful. || Lady in the water? What's that? || That sounds really creepy, Loyal. || Raquel said you were working on some kind of weapon to fight the giant ants? || How do you expect to raise a bomber from the bottom of a lake? || That sounds impossible. || Oh. Does it have a dial or something? Turn it up to 11! || Maybe tilt the... megareceiver? To 73.5 kilonewtons...? || How exactly do you plan to get the plane back here? || If it's so simple, why haven't you done it? || All right. I'm game. || That's just about the stupidest idea I ever heard. || Are you planning to use diversionary tactics to draw their attention? || But won't that attract the attention of the NCR? || Maybe another time. Goodbye. || Any ideas how to get to the bottom of Lake Mead without drowning? || Goodbye. || Any signal over 22,000 hertz at 150 or more decibels should do the trick. || Think of it as a field test. A trial run. || I think I can handle a few ants without a sonic emitter. || Glad to have helped. || I'll be back. I've got work to do. | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check heard 60 Loyal 00100622 | FNV_VMS15 stage 110: talk 1 with Loyal
+check bye | FNV_VMS15 stage 110: talk 1 with Loyal
+unless GetStageDone FNV_VMS15 110 == 1 | check until 10 GetGlobalValue TES4ObjDone_VMS15_50 == 1 | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check run setobjectivecompleted FNV_VMS15 50 1 | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | unless GetGlobalValue TES4ObjDone_VMS15_50 == 1 | check run set TES4ObjDone_VMS15_50 to 1 | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check wait 5 | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check talk 30 {FalloutNV.esm:000FF26B} Pearl | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check steer 20 {FalloutNV.esm:000FF26B} I've spoken to Loyal. The B-29 is on the way. || The ballast worked. The B-29 is at the surface, ready to go. >> I'm still trying to figure out who to help and how. || You tell me. What do people have to say about me? || Well, I think. I've done everything I can to help out. || I'm looking for a howitzer firing mechanism. || There may be a battle in the near future at the Hoover Dam, can you offer any assistance? || Are you and your people still ready to help in the upcoming battle at Hoover Dam? || It would mean a lot to Jack if she could come to Nellis. || She's a great gal, you'll love her. || Come on, Pearl, think of the joy it would bring Jack. He's in love. || I assure you, Janet would not be a threat to the tribe. || She couldn't hurt a fly. Let her into Nellis. || Never mind. Let's talk about something else. || She works for the Crimson Caravan. || Just some kookie dame looking for love. || I'd like to talk about allowing Janet to visit Jack. || Jack is interested in a girl. || How might I be of assistance? || You didn't exactly roll out a red carpet! || You mean you were expecting me? Like a prophecy or something? || How can we trust each other if you're going to be keeping secrets? || I don't like being kept in dark, grandma. Clue me in. || Sorry, not interested. I'll be leaving. || Goodbye. || Where do I start? | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check heard 60 Pearl 000FFCA5 | FNV_VMS15 stage 110: talk 2 with Pearl
+check bye | FNV_VMS15 stage 110: talk 2 with Pearl
+unless GetStageDone FNV_VMS15 110 == 1 | check until 10 GetStageDone FNV_VMS15 110 == 1 | FNV_VMS15 stage 110: the route
+unless GetStageDone FNV_VMS15 110 == 1 | run setstage FNV_VMS15 110
+check until 10 GetStageDone FNV_VMS15 110 == 1 | FNV_VMS15 stage 110
+check errors | FNV_VMS15 stage 110
+# stage 112 route kill: object script NellisPearlScript
+# stage 112 else wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 112 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 112: the route
+unless GetStageDone FNV_VMS15 112 == 1 | check settle 5 | FNV_VMS15 stage 112: the route
+unless GetStageDone FNV_VMS15 112 == 1 | check run {FalloutNV.esm:000FF26B}.kill | FNV_VMS15 stage 112: the route
+unless GetStageDone FNV_VMS15 112 == 1 | check until 60 GetStageDone FNV_VMS15 112 == 1 | FNV_VMS15 stage 112: the route
+unless GetStageDone FNV_VMS15 112 == 1 | run setstage FNV_VMS15 112
+check until 10 GetStageDone FNV_VMS15 112 == 1 | FNV_VMS15 stage 112
+check errors | FNV_VMS15 stage 112
+# stage 114 route kill: object script NellisLoyalScript
+# stage 114 else wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 114 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_VMS15 stage 114: the route
+unless GetStageDone FNV_VMS15 114 == 1 | check settle 5 | FNV_VMS15 stage 114: the route
+unless GetStageDone FNV_VMS15 114 == 1 | check run {FalloutNV.esm:000FF26A}.kill | FNV_VMS15 stage 114: the route
+unless GetStageDone FNV_VMS15 114 == 1 | check until 60 GetStageDone FNV_VMS15 114 == 1 | FNV_VMS15 stage 114: the route
+unless GetStageDone FNV_VMS15 114 == 1 | run setstage FNV_VMS15 114
+check until 10 GetStageDone FNV_VMS15 114 == 1 | FNV_VMS15 stage 114
+check errors | FNV_VMS15 stage 114
+# stage 116 route kill: object script NellisArgyllScript
+# stage 116 else wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 116 == 1 | check run player.moveto {FalloutNV.esm:000FF267} | FNV_VMS15 stage 116: the route
+unless GetStageDone FNV_VMS15 116 == 1 | check settle 5 | FNV_VMS15 stage 116: the route
+unless GetStageDone FNV_VMS15 116 == 1 | check run {FalloutNV.esm:000FF267}.kill | FNV_VMS15 stage 116: the route
+unless GetStageDone FNV_VMS15 116 == 1 | check until 60 GetStageDone FNV_VMS15 116 == 1 | FNV_VMS15 stage 116: the route
+unless GetStageDone FNV_VMS15 116 == 1 | run setstage FNV_VMS15 116
+check until 10 GetStageDone FNV_VMS15 116 == 1 | FNV_VMS15 stage 116
+check errors | FNV_VMS15 stage 116
+# stage 118 route kill: object script NellisRaquelSCRIPT
+# stage 118 else wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 118 == 1 | unless {FalloutNV.esm:000FF57C}.GetDisabled == 0 | check run {FalloutNV.esm:000FF57C}.enable | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check run player.moveto {FalloutNV.esm:000FF57C} | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check wait 5 | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check look {FalloutNV.esm:000FF57C} | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check talk 30 {FalloutNV.esm:000FF57C} Boomer Guard | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check look {FalloutNV.esm:000FF57C} | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check heard 60 Boomer Guard 000FF7F9 | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+check bye | FNV_VMS15 stage 118: talk 1 with Boomer Guard
+unless GetStageDone FNV_VMS15 118 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VMS15 stage 118: the route
+unless GetStageDone FNV_VMS15 118 == 1 | check settle 5 | FNV_VMS15 stage 118: the route
+unless GetStageDone FNV_VMS15 118 == 1 | check run {FalloutNV.esm:000FF269}.kill | FNV_VMS15 stage 118: the route
+unless GetStageDone FNV_VMS15 118 == 1 | check until 60 GetStageDone FNV_VMS15 118 == 1 | FNV_VMS15 stage 118: the route
+unless GetStageDone FNV_VMS15 118 == 1 | run setstage FNV_VMS15 118
+check until 10 GetStageDone FNV_VMS15 118 == 1 | FNV_VMS15 stage 118
+check errors | FNV_VMS15 stage 118
+# stage 120 route kill: object script NellisJackSCRIPT
+# stage 120 else wait: quest script VMS15Script
+unless GetStageDone FNV_VMS15 120 == 1 | check run player.moveto {FalloutNV.esm:000FF268} | FNV_VMS15 stage 120: the route
+unless GetStageDone FNV_VMS15 120 == 1 | check settle 5 | FNV_VMS15 stage 120: the route
+unless GetStageDone FNV_VMS15 120 == 1 | check run {FalloutNV.esm:000FF268}.kill | FNV_VMS15 stage 120: the route
+unless GetStageDone FNV_VMS15 120 == 1 | check until 60 GetStageDone FNV_VMS15 120 == 1 | FNV_VMS15 stage 120: the route
+unless GetStageDone FNV_VMS15 120 == 1 | run setstage FNV_VMS15 120
+check until 10 GetStageDone FNV_VMS15 120 == 1 | FNV_VMS15 stage 120
+check errors | FNV_VMS15 stage 120
+end

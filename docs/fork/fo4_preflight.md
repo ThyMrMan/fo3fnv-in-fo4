@@ -150,6 +150,12 @@ block by block with the converter's reader (`fo4_import.nif.file.read_header`,
   string (fixed in `outfit.text`).
 - An effect shader never names a `.bgsm` (`effect-bgsm`); vanilla has 2,062
   skinned actor effect shaders and none names anything but a `.bgem`.
+- A mesh a record uses is asked for the materials its shaders name, no longer
+  for every name in its bytes (#390, 2026-12-30): the copies that cast no shadow
+  (`*_unshadowed.nif`) keep the old names in their string table, and 8 of them
+  were reported missing for New Vegas. Over the 11,682 meshes of FalloutNV, the
+  8,215 of Fallout3 and the 959 of Dead Money no shader names a material the
+  byte search missed.
 - Every material named this way, and every texture a texture set or an effect
   shader names, joins the material and texture checks above. The build's
   texture staging folder (`output/fo4_cache/ba2/<data folder>-<hash>/`,

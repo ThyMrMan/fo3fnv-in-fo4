@@ -1,0 +1,279 @@
+# FNV_VMS02 (source VMS02): 11 stages
+case VMS02
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00156F87
+unless GetQuestRunning FNV_VMS02 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check wait 5 | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check steer 20 {FalloutNV.esm:000D7036} I'll do it. >> What do you need done? || You only want me to deal with Chavez? || What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || I got rid of him. || What exactly is "funny" about that merchant you want me to check out? || Chavez has been dealt with. You won't see him around here anymore. || I'll need to think about this. || Got any spare powder and dynamite available? || You've got trouble. The NCR are planning a raid on this place soon. || Goodbye. | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check heard 60 Eddie 00156F87 | FNV_VMS02 start: talk 1 with Eddie
+check bye | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start: the route
+unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
+check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start
+check errors | FNV_VMS02 start
+# stage 10 route wait: info 00156F87
+unless GetStageDone FNV_VMS02 10 == 1 | check until 10 GetStageDone FNV_VMS02 10 == 1 | FNV_VMS02 stage 10: the route
+unless GetStageDone FNV_VMS02 10 == 1 | run setstage FNV_VMS02 10
+check until 10 GetStageDone FNV_VMS02 10 == 1 | FNV_VMS02 stage 10
+check errors | FNV_VMS02 stage 10
+# stage 15 route talk: info 00156F8D
+# stage 15 else kill: object script NCRCFChavezScript
+unless GetStageDone FNV_VMS02 15 == 1 | check run player.setav TES4Speech 30 | FNV_VMS02 stage 15: the route
+unless GetStageDone FNV_VMS02 15 == 1 | unless {FalloutNV.esm:000E32A3}.GetDisabled == 0 | check run setstage FNV_VMS02 10 | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | unless {FalloutNV.esm:000E32A3}.GetDisabled == 0 | check wait 2 | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | unless {FalloutNV.esm:000E32A3}.GetDisabled == 0 | check run {FalloutNV.esm:000E32A3}.enable | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check run player.moveto {FalloutNV.esm:000E32A3} | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check wait 5 | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check look {FalloutNV.esm:000E32A3} | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check talk 30 {FalloutNV.esm:000E32A3} Chavez | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check look {FalloutNV.esm:000E32A3} | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check steer 20 {FalloutNV.esm:000E32A3} Eddie's just going to keep chasing you. Quit while you're ahead... and alive. || How about you walk away and I'll do the same? That way it's easy on both of us. >> Eddie sent me to deal with you. || {Terrifying Presence}< Cock your head and grin. > || I'm not going to let you live. || Goodbye. | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check heard 60 Chavez 00156F8D | FNV_VMS02 stage 15: talk 1 with Chavez
+check bye | FNV_VMS02 stage 15: talk 1 with Chavez
+unless GetStageDone FNV_VMS02 15 == 1 | check run player.moveto {FalloutNV.esm:000E32A3} | FNV_VMS02 stage 15: the route
+unless GetStageDone FNV_VMS02 15 == 1 | check settle 5 | FNV_VMS02 stage 15: the route
+unless GetStageDone FNV_VMS02 15 == 1 | check run {FalloutNV.esm:000E32A3}.kill | FNV_VMS02 stage 15: the route
+unless GetStageDone FNV_VMS02 15 == 1 | check until 10 GetStageDone FNV_VMS02 15 == 1 | FNV_VMS02 stage 15: the route
+unless GetStageDone FNV_VMS02 15 == 1 | run setstage FNV_VMS02 15
+check until 10 GetStageDone FNV_VMS02 15 == 1 | FNV_VMS02 stage 15
+check errors | FNV_VMS02 stage 15
+# stage 20 route talk: info 00155EEB
+unless GetStageDone FNV_VMS02 20 == 1 | unless GetStageDone FNV_VMS02 15 == 1 | check run setstage FNV_VMS02 15 | FNV_VMS02 stage 20: the route
+unless GetStageDone FNV_VMS02 20 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check wait 5 | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check steer 20 {FalloutNV.esm:000D7036} Chavez has been dealt with. You won't see him around here anymore. >> What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || I got rid of him. || What exactly is "funny" about that merchant you want me to check out? || I'll need to think about this. || I'll do it. || Got any spare powder and dynamite available? || What do you need done? || You only want me to deal with Chavez? || You've got trouble. The NCR are planning a raid on this place soon. || Goodbye. | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check heard 60 Eddie 00155EEB | FNV_VMS02 stage 20: talk 1 with Eddie
+check bye | FNV_VMS02 stage 20: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 20 == 1 | check until 10 GetStageDone FNV_VMS02 20 == 1 | FNV_VMS02 stage 20: the route
+unless GetStageDone FNV_VMS02 20 == 1 | run setstage FNV_VMS02 20
+check until 10 GetStageDone FNV_VMS02 20 == 1 | FNV_VMS02 stage 20
+check errors | FNV_VMS02 stage 20
+# stage 25 route talk: info 00158967
+# stage 25 else talk: info 00158966
+# stage 25 else kill: object script VMS02AmbusherScript
+unless GetStageDone FNV_VMS02 25 == 1 | check run player.setav TES4Speech 30 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check run setstage FNV_VMS02 20 | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check wait 2 | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check run {FalloutNV.esm:000D7F29}.enable | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check run player.moveto {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check wait 5 | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check look {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check talk 30 {FalloutNV.esm:000D7F29} Traveling Merchant | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check look {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check heard 60 Traveling Merchant 0015896F | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+check bye | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check until 10 GetGlobalValue TES4QVar_VMS02_bPlayerIsPowderGanger == 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bPlayerIsPowderGanger == 1 | check run setpqv FNV_VMS02 bPlayerIsPowderGanger 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bPlayerIsPowderGanger == 1 | check run set TES4QVar_VMS02_bPlayerIsPowderGanger to 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | check until 10 GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check run setpqv FNV_VMS02 bKnowAboutBounty 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | check run set TES4QVar_VMS02_bKnowAboutBounty to 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check run setstage FNV_VMS02 20 | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check wait 2 | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check run {FalloutNV.esm:000D7F29}.enable | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check run player.moveto {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check wait 5 | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check look {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check talk 30 {FalloutNV.esm:000D7F29} Traveling Merchant | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check look {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check steer 20 {FalloutNV.esm:000D7F29} Even if you managed to kill me, the Powder Gangers are already on to you. It's why I'm here. || So, there's no official bounty? Waste of time, if you ask me. Better walk away while you can. || You'd better leave while you can. The Powder Gangers won't fall for your trick. >> So what are you doing sticking around here? || This is Powder Ganger territory, and there's a toll. Pay up. || You think you can take on Powder Gangers by yourself? || {Intelligence 6+}Traveling a little light for a merchant, aren't you? No pack Brahmin? || A real merchant would be much more worried about Powder Gangers, you know. || You sure you're actually a merchant? || There's a bounty out on Powder Gangers? || Goodbye. || {Terrifying Presence}I'm sorry for what I'm about to do to you. Well, not really. || You won't live to collect that bounty. | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check heard 60 Traveling Merchant 00158967,00158966 | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+check bye | FNV_VMS02 stage 25: talk 2 with Traveling Merchant
+unless GetStageDone FNV_VMS02 25 == 1 | check run player.moveto {FalloutNV.esm:000D7F29} | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | check settle 5 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | check run {FalloutNV.esm:000D7F29}.kill | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | check until 10 GetStageDone FNV_VMS02 25 == 1 | FNV_VMS02 stage 25: the route
+unless GetStageDone FNV_VMS02 25 == 1 | run setstage FNV_VMS02 25
+check until 10 GetStageDone FNV_VMS02 25 == 1 | FNV_VMS02 stage 25
+check errors | FNV_VMS02 stage 25
+# stage 30 route talk: info 00155EE6
+unless GetStageDone FNV_VMS02 30 == 1 | unless GetStageDone FNV_VMS02 25 == 1 | check run setstage FNV_VMS02 25 | FNV_VMS02 stage 30: the route
+unless GetStageDone FNV_VMS02 30 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check wait 5 | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check steer 20 {FalloutNV.esm:000D7036} I got rid of him. >> What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || What exactly is "funny" about that merchant you want me to check out? || Chavez has been dealt with. You won't see him around here anymore. || I'll need to think about this. || I'll do it. || Got any spare powder and dynamite available? || What do you need done? || You only want me to deal with Chavez? || You've got trouble. The NCR are planning a raid on this place soon. || Goodbye. | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check heard 60 Eddie 00155EE6 | FNV_VMS02 stage 30: talk 1 with Eddie
+check bye | FNV_VMS02 stage 30: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 30 == 1 | check until 10 GetStageDone FNV_VMS02 30 == 1 | FNV_VMS02 stage 30: the route
+unless GetStageDone FNV_VMS02 30 == 1 | run setstage FNV_VMS02 30
+check until 10 GetStageDone FNV_VMS02 30 == 1 | FNV_VMS02 stage 30
+check errors | FNV_VMS02 stage 30
+# stage 35 route talk: info 000CDAF5
+# stage 35 else talk: info 000E3F99
+# stage 35 else talk: info 000E3F9C
+unless GetStageDone FNV_VMS02 35 == 1 | unless GetStage FNV_VMS02 >= 30 | check run setstage FNV_VMS02 30 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | unless GetGlobalValue TES4QVar_nVPrimmDeputyConv_BeagleCaptured >= 3 | check run setpqv FNV_nVPrimmDeputyConv BeagleCaptured 3 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | unless GetGlobalValue TES4QVar_nVPrimmDeputyConv_BeagleCaptured >= 3 | check run set TES4QVar_nVPrimmDeputyConv_BeagleCaptured to 3 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | unless player.GetItemCount 0000000F >= 50 | check run player.additem 0000000F 50 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | check run player.setav TES4Speech 30 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | check run player.setav TES4Barter 30 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | check run player.moveto {FalloutNV.esm:000E2882} | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check wait 5 | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check look {FalloutNV.esm:000E2882} | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check talk 30 {FalloutNV.esm:000E2882} Johnson Nash | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check look {FalloutNV.esm:000E2882} | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check steer 20 {FalloutNV.esm:000E2882} If the NCR won't deal with those prisoners, I'll have to risk doing it myself. || I only ask politely the first time, old man. Now tell me. || Um, tell me free or... I mean, can't you just tell me? Please? || I could see giving you 50 caps, maybe. || No way I'd pay more than 20 caps to know more. || No, but it's worth 50 caps. >> Do you know if the NCR is planning to attack the prison north of here? || I still want to know if the NCR is planning to attack the prison. || You say Powder Gangers kidnapped Primm's deputy? || I rescued Deputy Beagle. || I freed Deputy Beagle and killed the Powder Gangers. || I'll find Primm a new sheriff. || Do you have anything for sale? || How can I bring rule of law back to Primm? || Your deputy died in Bison Steve. || What can I do to help Primm? || How can I help bring rule of law back to Primm? || How can I bring back rule of law to Primm? || How's Primm these days? || Who are you? || I have some questions about Primm. || I'm a courier with the Mojave Express. || I lost a package I was supposed to deliver. || Where can I get information on the man that shot me? || What can you tell me about this job? <Show Delivery Order> || I want to ask you some more about the delivery I was supposed to make. || Why do you keep calling them Gangsters? I thought they were called Powder Gangers. || What about Primm Slim? Could he be sheriff? || I have some questions about your robot. || I have some questions about ED-E. || I don't have 100 caps on me. || Here's your 100 caps. || No thanks. || Do you know where I can find the courier office? || What happened to Primm? || What's the Bison Steve? || What's at Vikki and Vance? || I'd like to ask you about something else. || What was strange about it? || Some men stole my package. A man in a checkered suit and some thugs. Did they pass this way? || Where did it come from? || What is wrong with it? || Do you mind if I try to fix it? || Did you ever hear it say anything odd? || Any idea what I should do with it? || I have some more questions about Primm. || He canceled? || Cowboy robot? You mean the one over there? || Cowboy robot? You mean Primm Slim? || One of those men shot me. I need to know the best way to get to them. || Do you know who he was? Where he went? || Goodbye. | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check heard 60 Johnson Nash 000CDAF5,000E3F99,000E3F9C | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+check bye | FNV_VMS02 stage 35: talk 1 with Johnson Nash
+unless GetStageDone FNV_VMS02 35 == 1 | check until 10 GetStageDone FNV_VMS02 35 == 1 | FNV_VMS02 stage 35: the route
+unless GetStageDone FNV_VMS02 35 == 1 | run setstage FNV_VMS02 35
+check until 10 GetStageDone FNV_VMS02 35 == 1 | FNV_VMS02 stage 35
+check errors | FNV_VMS02 stage 35
+# stage 40 route talk: info 000E528F
+unless GetStageDone FNV_VMS02 40 == 1 | unless GetStage FNV_VMS02 >= 35 | check run setstage FNV_VMS02 35 | FNV_VMS02 stage 40: the route
+unless GetStageDone FNV_VMS02 40 == 1 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check wait 5 | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check talk 30 {FalloutNV.esm:00099CFE} Lieutenant Hayes | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check steer 20 {FalloutNV.esm:00099CFE} Classified or not, I want to help make the attack. >> I know the NCR is planning to attack the prison. || Does the NCR have any plans to attack the prison north of here? || I should be going. || Primm is in dire need of some real law. || I'd like to talk to you about protecting Primm. || I got extra troop support for Primm. || I want to talk about that NCR protecting Primm. || The attack on the prison was a success. || Tyrone has been selling chemical supplies to the Great Khans. Here - I got these from him. || <Lie> No, there wasn't anyone else. || What are you doing out here? || What's the New California Republic? || What do you need to take over protecting the town? || Who did you say I should talk to again? || Let me think about it. || Chomps Lewis, the foreman at Sloan, was also involved. || There was another man involved at Sloan, but he's dead. || What's the problem with your mission? || Tell me about the correctional facility. || Do you have any information on the convicts? || I have some other questions. || Can you tell me more about the NCR? || What's the Legion? || Why is the NCR interested in this desert? || Tell them to call off the attack on the prison, or they'll get wiped out. || I want to help your troops take the prison back. Believe me. || But I could help the troops attack the prison, you know? || I'll look for another solution. || Not yet, but I will soon. || Yes. Tell the troops to come protect Primm. || That's it for now. | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check heard 60 Lieutenant Hayes 000E528F | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+check bye | FNV_VMS02 stage 40: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 40 == 1 | check until 10 GetStageDone FNV_VMS02 40 == 1 | FNV_VMS02 stage 40: the route
+unless GetStageDone FNV_VMS02 40 == 1 | run setstage FNV_VMS02 40
+check until 10 GetStageDone FNV_VMS02 40 == 1 | FNV_VMS02 stage 40
+check errors | FNV_VMS02 stage 40
+# stage 50 route talk: info 000E5339
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetStage FNV_VMS02 >= 35 | check run setstage FNV_VMS02 35 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check wait 5 | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check talk 30 {FalloutNV.esm:00099CFE} Lieutenant Hayes | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check steer 20 {FalloutNV.esm:00099CFE} Classified or not, I want to help make the attack. >> I know the NCR is planning to attack the prison. || Does the NCR have any plans to attack the prison north of here? || I should be going. || Primm is in dire need of some real law. || I'd like to talk to you about protecting Primm. || I got extra troop support for Primm. || I want to talk about that NCR protecting Primm. || The attack on the prison was a success. || Tyrone has been selling chemical supplies to the Great Khans. Here - I got these from him. || <Lie> No, there wasn't anyone else. || What are you doing out here? || What's the New California Republic? || What do you need to take over protecting the town? || Who did you say I should talk to again? || Let me think about it. || Chomps Lewis, the foreman at Sloan, was also involved. || There was another man involved at Sloan, but he's dead. || What's the problem with your mission? || Tell me about the correctional facility. || Do you have any information on the convicts? || I have some other questions. || Can you tell me more about the NCR? || What's the Legion? || Why is the NCR interested in this desert? || Tell them to call off the attack on the prison, or they'll get wiped out. || I want to help your troops take the prison back. Believe me. || But I could help the troops attack the prison, you know? || I'll look for another solution. || Not yet, but I will soon. || Yes. Tell the troops to come protect Primm. || That's it for now. | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check heard 60 Lieutenant Hayes 000E528F | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+check bye | FNV_VMS02 stage 50: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformNCRCF_PrisonAttackStarted == 0 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_PrisonAttackStarted == 0 | check run setpqv FNV_VFreeformNCRCF PrisonAttackStarted 0 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_PrisonAttackStarted == 0 | check run set TES4QVar_VFreeformNCRCF_PrisonAttackStarted to 0 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check run setpqv FNV_VFreeformNCRCF AlliedWithNCR 1 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless GetGlobalValue TES4QVar_VFreeformNCRCF_AlliedWithNCR == 1 | check run set TES4QVar_VFreeformNCRCF_AlliedWithNCR to 1 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check wait 5 | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00099CFE} Lieutenant Hayes | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00099CFE} Classified or not, I want to help make the attack. >> I know the NCR is planning to attack the prison. || Does the NCR have any plans to attack the prison north of here? || I should be going. || Primm is in dire need of some real law. || I'd like to talk to you about protecting Primm. || I got extra troop support for Primm. || I want to talk about that NCR protecting Primm. || The attack on the prison was a success. || Tyrone has been selling chemical supplies to the Great Khans. Here - I got these from him. || <Lie> No, there wasn't anyone else. || What are you doing out here? || What's the New California Republic? || What do you need to take over protecting the town? || Who did you say I should talk to again? || Let me think about it. || Chomps Lewis, the foreman at Sloan, was also involved. || There was another man involved at Sloan, but he's dead. || What's the problem with your mission? || Tell me about the correctional facility. || Do you have any information on the convicts? || I have some other questions. || Can you tell me more about the NCR? || What's the Legion? || Why is the NCR interested in this desert? || Tell them to call off the attack on the prison, or they'll get wiped out. || I want to help your troops take the prison back. Believe me. || But I could help the troops attack the prison, you know? || I'll look for another solution. || Not yet, but I will soon. || Yes. Tell the troops to come protect Primm. || That's it for now. | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | unless {FalloutNV.esm:000E529A}.GetDisabled == 0 | check heard 60 Lieutenant Hayes 000E528F | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+check bye | FNV_VMS02 stage 50: talk 2 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 50 == 1 | check until 60 {FalloutNV.esm:000E529A}.GetDisabled == 0 | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check run player.moveto {FalloutNV.esm:000E529A} | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check wait 5 | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check look {FalloutNV.esm:000E529A} | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check talk 30 {FalloutNV.esm:000E529A} Sergeant Lee | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check look {FalloutNV.esm:000E529A} | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check heard 60 Sergeant Lee 000E5339 | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+check bye | FNV_VMS02 stage 50: talk 3 with Sergeant Lee
+unless GetStageDone FNV_VMS02 50 == 1 | check until 10 GetStageDone FNV_VMS02 50 == 1 | FNV_VMS02 stage 50: the route
+unless GetStageDone FNV_VMS02 50 == 1 | run setstage FNV_VMS02 50
+check until 10 GetStageDone FNV_VMS02 50 == 1 | FNV_VMS02 stage 50
+check errors | FNV_VMS02 stage 50
+# stage 100 route talk: info 0015FE1B
+unless GetStageDone FNV_VMS02 100 == 1 | unless GetStageDone FNV_VMS02 35 == 1 | check run setstage FNV_VMS02 35 | FNV_VMS02 stage 100: the route
+unless GetStageDone FNV_VMS02 100 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check wait 5 | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check steer 20 {FalloutNV.esm:000D7036} You've got trouble. The NCR are planning a raid on this place soon. >> What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || I got rid of him. || What exactly is "funny" about that merchant you want me to check out? || Chavez has been dealt with. You won't see him around here anymore. || I'll need to think about this. || I'll do it. || Got any spare powder and dynamite available? || What do you need done? || You only want me to deal with Chavez? || Goodbye. | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check heard 60 Eddie 0015FE1B | FNV_VMS02 stage 100: talk 1 with Eddie
+check bye | FNV_VMS02 stage 100: talk 1 with Eddie
+unless GetStageDone FNV_VMS02 100 == 1 | check until 10 GetStageDone FNV_VMS02 100 == 1 | FNV_VMS02 stage 100: the route
+unless GetStageDone FNV_VMS02 100 == 1 | run setstage FNV_VMS02 100
+check until 10 GetStageDone FNV_VMS02 100 == 1 | FNV_VMS02 stage 100
+check errors | FNV_VMS02 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00156F87
+unless GetQuestRunning FNV_VMS02 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check wait 5 | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check steer 20 {FalloutNV.esm:000D7036} I'll do it. >> What do you need done? || You only want me to deal with Chavez? || What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || I got rid of him. || What exactly is "funny" about that merchant you want me to check out? || Chavez has been dealt with. You won't see him around here anymore. || I'll need to think about this. || Got any spare powder and dynamite available? || You've got trouble. The NCR are planning a raid on this place soon. || Goodbye. | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check heard 60 Eddie 00156F87 | FNV_VMS02 start: talk 1 with Eddie
+check bye | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start: the route
+unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
+check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start
+check errors | FNV_VMS02 start
+run setstage FNV_VMS02 10
+run setstage FNV_VMS02 15
+run setstage FNV_VMS02 20
+run setstage FNV_VMS02 25
+run setstage FNV_VMS02 30
+run setstage FNV_VMS02 35
+run setstage FNV_VMS02 40
+run setstage FNV_VMS02 50
+check errors | FNV_VMS02 stages set again
+# stage 105 route kill: object script NCRCFEddieDeathScript
+# stage 105 else wait: quest script VMS02QuestScript
+unless GetStageDone FNV_VMS02 105 == 1 | unless GetStageDone FNV_VMS02 50 == 1 | check run setstage FNV_VMS02 50 | FNV_VMS02 stage 105: the route
+unless GetStageDone FNV_VMS02 105 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 stage 105: the route
+unless GetStageDone FNV_VMS02 105 == 1 | check settle 5 | FNV_VMS02 stage 105: the route
+unless GetStageDone FNV_VMS02 105 == 1 | check run {FalloutNV.esm:000D7036}.kill | FNV_VMS02 stage 105: the route
+unless GetStageDone FNV_VMS02 105 == 1 | check until 60 GetStageDone FNV_VMS02 105 == 1 | FNV_VMS02 stage 105: the route
+unless GetStageDone FNV_VMS02 105 == 1 | run setstage FNV_VMS02 105
+check until 10 GetStageDone FNV_VMS02 105 == 1 | FNV_VMS02 stage 105
+check errors | FNV_VMS02 stage 105
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00156F87
+unless GetQuestRunning FNV_VMS02 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check wait 5 | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check talk 30 {FalloutNV.esm:000D7036} Eddie | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check look {FalloutNV.esm:000D7036} | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check steer 20 {FalloutNV.esm:000D7036} I'll do it. >> What do you need done? || You only want me to deal with Chavez? || What do you know about Cooke? || Where is Cooke now? || What can you tell me about the prison? || How did the breakout happen? || How did you end up in this place? || What am I looking for in Primm? || I got rid of him. || What exactly is "funny" about that merchant you want me to check out? || Chavez has been dealt with. You won't see him around here anymore. || I'll need to think about this. || Got any spare powder and dynamite available? || You've got trouble. The NCR are planning a raid on this place soon. || Goodbye. | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check heard 60 Eddie 00156F87 | FNV_VMS02 start: talk 1 with Eddie
+check bye | FNV_VMS02 start: talk 1 with Eddie
+unless GetQuestRunning FNV_VMS02 == 1 | check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start: the route
+unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
+check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start
+check errors | FNV_VMS02 start
+run setstage FNV_VMS02 10
+run setstage FNV_VMS02 15
+run setstage FNV_VMS02 20
+run setstage FNV_VMS02 25
+run setstage FNV_VMS02 30
+run setstage FNV_VMS02 35
+run setstage FNV_VMS02 40
+run setstage FNV_VMS02 50
+check errors | FNV_VMS02 stages set again
+# stage 110 route kill: object script PrimmSergeantLeeScript
+# stage 110 else kill: object script NCRCFEddieDeathScript
+unless GetStageDone FNV_VMS02 110 == 1 | unless GetStage FNV_VMS02 >= 35 | check run setstage FNV_VMS02 35 | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check wait 5 | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check talk 30 {FalloutNV.esm:00099CFE} Lieutenant Hayes | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check steer 20 {FalloutNV.esm:00099CFE} Classified or not, I want to help make the attack. >> I know the NCR is planning to attack the prison. || Does the NCR have any plans to attack the prison north of here? || I should be going. || Primm is in dire need of some real law. || I'd like to talk to you about protecting Primm. || I got extra troop support for Primm. || I want to talk about that NCR protecting Primm. || The attack on the prison was a success. || Tyrone has been selling chemical supplies to the Great Khans. Here - I got these from him. || <Lie> No, there wasn't anyone else. || What are you doing out here? || What's the New California Republic? || What do you need to take over protecting the town? || Who did you say I should talk to again? || Let me think about it. || Chomps Lewis, the foreman at Sloan, was also involved. || There was another man involved at Sloan, but he's dead. || What's the problem with your mission? || Tell me about the correctional facility. || Do you have any information on the convicts? || I have some other questions. || Can you tell me more about the NCR? || What's the Legion? || Why is the NCR interested in this desert? || Tell them to call off the attack on the prison, or they'll get wiped out. || I want to help your troops take the prison back. Believe me. || But I could help the troops attack the prison, you know? || I'll look for another solution. || Not yet, but I will soon. || Yes. Tell the troops to come protect Primm. || That's it for now. | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check heard 60 Lieutenant Hayes 000E528F | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+check bye | FNV_VMS02 stage 110: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS02 110 == 1 | check run player.moveto {FalloutNV.esm:000E529A} | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check settle 5 | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check run {FalloutNV.esm:000E529A}.kill | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check run player.moveto {FalloutNV.esm:000D7036} | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check settle 5 | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check run {FalloutNV.esm:000D7036}.kill | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | check until 10 GetStageDone FNV_VMS02 110 == 1 | FNV_VMS02 stage 110: the route
+unless GetStageDone FNV_VMS02 110 == 1 | run setstage FNV_VMS02 110
+check until 10 GetStageDone FNV_VMS02 110 == 1 | FNV_VMS02 stage 110
+check errors | FNV_VMS02 stage 110
+end

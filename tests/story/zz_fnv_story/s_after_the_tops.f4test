@@ -1,0 +1,8 @@
+# The save the four endings' walk-throughs begin from (zz_fnv_house, zz_fnv_ncr, zz_fnv_legion, zz_fnv_yesman): Benny's
+# quest is over and none of the four has begun. It saves by itself, so a failure earlier in the run does not keep it.
+case after_the_tops
+settle 10
+ready 120
+check expect GetStageDone FNV_VMQTops 80 == 1 | control: Ring-a-Ding-Ding! is over
+run save f3nvtest_tops_male
+end

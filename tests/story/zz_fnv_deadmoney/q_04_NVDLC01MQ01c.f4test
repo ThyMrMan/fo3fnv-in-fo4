@@ -1,0 +1,34 @@
+# FNV_NVDLC01MQ01c (source NVDLC01MQ01c): 4 stages
+case NVDLC01MQ01c
+# stage 10 route wait: info 01013AF7
+unless GetStageDone FNV_NVDLC01MQ01c 10 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ01c 10 == 1 | FNV_NVDLC01MQ01c stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ01c 10 == 1 | run setstage FNV_NVDLC01MQ01c 10
+check until 10 GetStageDone FNV_NVDLC01MQ01c 10 == 1 | FNV_NVDLC01MQ01c stage 10
+check errors | FNV_NVDLC01MQ01c stage 10
+# stage 20 route trigger: object script NVDLC01ClinicElijahBark02TriggerSCRIPT
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check run coc FNV_NVDLC01ClinicMainFloor | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check wait 2 | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check ready 120 | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check run player.moveto {DeadMoney.esm:01010F60} | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check walk 30 {DeadMoney.esm:01010F60} | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ01c 20 == 1 | FNV_NVDLC01MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01c 20 == 1 | run setstage FNV_NVDLC01MQ01c 20
+check until 10 GetStageDone FNV_NVDLC01MQ01c 20 == 1 | FNV_NVDLC01MQ01c stage 20
+check errors | FNV_NVDLC01MQ01c stage 20
+# stage 40 route talk: info 010012DB
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check run player.moveto {DeadMoney.esm:01001307} | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check wait 5 | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check look {DeadMoney.esm:01001307} | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check talk 30 {DeadMoney.esm:01001307} Christine | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check look {DeadMoney.esm:01001307} | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check heard 60 Christine 010012DB | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+check bye | FNV_NVDLC01MQ01c stage 40: talk 1 with Christine
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ01c 40 == 1 | FNV_NVDLC01MQ01c stage 40: the route
+unless GetStageDone FNV_NVDLC01MQ01c 40 == 1 | run setstage FNV_NVDLC01MQ01c 40
+check until 10 GetStageDone FNV_NVDLC01MQ01c 40 == 1 | FNV_NVDLC01MQ01c stage 40
+check errors | FNV_NVDLC01MQ01c stage 40
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC01MQ01c 100 == 1 | run setstage FNV_NVDLC01MQ01c 100
+check until 10 GetStageDone FNV_NVDLC01MQ01c 100 == 1 | FNV_NVDLC01MQ01c stage 100
+check errors | FNV_NVDLC01MQ01c stage 100
+end

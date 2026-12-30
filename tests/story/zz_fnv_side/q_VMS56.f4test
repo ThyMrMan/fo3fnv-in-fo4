@@ -1,0 +1,185 @@
+# FNV_VMS56 (source VMS56): 7 stages
+case VMS56
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 10 route talk: info 0015E454
+# stage 10 else talk: info 0015E455
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check run player.moveto {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check wait 5 | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check talk 30 {FalloutNV.esm:000F5711} Lieutenant Gorobets | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check steer 20 {FalloutNV.esm:000F5711} Tell me about First Recon. || What's wrong with Betsy? >> Forget it. I don't like the odds. || Does the NCR usually offer bounties on people? || Never mind. || I convinced Corporal Betsy to get help from Doctor Usanagi. || I can talk to Betsy about getting medical help for her trauma, if you want. || What happened to Sterling? || I'd rather just bring your people with me. || Exactly. I'll be the bait. || What can you tell me about Driver Nephi? || How good is your squad? || Major Dhatri said I should talk to you about taking down Driver Nephi. || Do you think that will work? || I need your help to kill him. || I'm going to need your help. || Goodbye. || All right. I'll do it. | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check heard 60 Lieutenant Gorobets 00155124,0015E448 | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+check bye | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | FNV_VMS56 stage 10: the route
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check run setpqv FNV_VFreeformMcCarran3 bGorobetsRape 1 | FNV_VMS56 stage 10: the route
+unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check run set TES4QVar_VFreeformMcCarran3_bGorobetsRape to 1 | FNV_VMS56 stage 10: the route
+unless GetStageDone FNV_VMS56 10 == 1 | check run player.moveto {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check wait 5 | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check talk 30 {FalloutNV.esm:000F5711} Lieutenant Gorobets | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check steer 20 {FalloutNV.esm:000F5711} I can talk to Betsy about getting medical help for her trauma, if you want. >> Forget it. I don't like the odds. || Does the NCR usually offer bounties on people? || Tell me about First Recon. || Never mind. || I convinced Corporal Betsy to get help from Doctor Usanagi. || What happened to Sterling? || What's wrong with Betsy? || I'd rather just bring your people with me. || Exactly. I'll be the bait. || What can you tell me about Driver Nephi? || How good is your squad? || Major Dhatri said I should talk to you about taking down Driver Nephi. || Do you think that will work? || I need your help to kill him. || I'm going to need your help. || Goodbye. || All right. I'll do it. | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check heard 60 Lieutenant Gorobets 0015E454,0015E455 | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+check bye | FNV_VMS56 stage 10: talk 2 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 10 == 1 | check until 10 GetStageDone FNV_VMS56 10 == 1 | FNV_VMS56 stage 10: the route
+unless GetStageDone FNV_VMS56 10 == 1 | run setstage FNV_VMS56 10
+check until 10 GetStageDone FNV_VMS56 10 == 1 | FNV_VMS56 stage 10
+check errors | FNV_VMS56 stage 10
+# stage 20 route talk: info 0015E44C
+unless GetStageDone FNV_VMS56 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_10 == 1 | FNV_VMS56 stage 20: the route
+unless GetStageDone FNV_VMS56 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_10 == 1 | check run setobjectivedisplayed FNV_VMS56 10 1 | FNV_VMS56 stage 20: the route
+unless GetStageDone FNV_VMS56 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_10 == 1 | check run set TES4ObjShown_VMS56_10 to 1 | FNV_VMS56 stage 20: the route
+unless GetStageDone FNV_VMS56 20 == 1 | check run player.moveto {FalloutNV.esm:000F570F} | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check wait 5 | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check talk 30 {FalloutNV.esm:000F570F} Corporal Betsy | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check steer 20 {FalloutNV.esm:000F570F} You should get medical help for your trauma. >> I've killed so many people, I don't even think about it. || First I've heard about conscience in a while. || How about a date? I like tough women. || Actually, I didn't notice the attitude until just now. || So snipers work in pairs? || Who's your partner? || I didn't know that all snipers wear shades. || The big gun. || You were raped. That's not something you can just shrug off. || 10 of Spades blames himself. || Don't you want some payback? || That's a little forward, don't you think? || Yes. But never a woman. || {Cherchez-la-Femme}Only all the time. || You're a weak link. I know it, you know it, and First Recon knows it. Do something about it. || Just get the help. People are worried about you. || 10 of Spades says his stuttering got better because of Usanagi. || Mental trauma can slow you down or distract you, but it's treatable - just like any bullet wound. || Just get the help. You'll feel better, I promise. || Sorry, not interested. || Sterling said that if he'd let his pride get in the way, he wouldn't be in First Recon. || Bitter-Root admitted that Usanagi was able to help him with his problems. || What do you mean? || You're a sniper? || I heard you were raped by Cook-cook. || The rest of First Recon all agree that you should go see Doctor Usanagi. || Have you seen any serious combat here? || I thought you should know. Cook-cook is dead. || Goodbye. | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check heard 60 Corporal Betsy 0015E44C | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+check bye | FNV_VMS56 stage 20: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 20 == 1 | check until 10 GetStageDone FNV_VMS56 20 == 1 | FNV_VMS56 stage 20: the route
+unless GetStageDone FNV_VMS56 20 == 1 | run setstage FNV_VMS56 20
+check until 10 GetStageDone FNV_VMS56 20 == 1 | FNV_VMS56 stage 20
+check errors | FNV_VMS56 stage 20
+# stage 30 route talk: info 0015E458
+# stage 30 else talk: info 0015E449
+# stage 30 else talk: info 0015E44A
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check run player.moveto {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check wait 5 | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check look {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check talk 30 {FalloutNV.esm:000F5710} 10 of Spades | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check look {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check steer 20 {FalloutNV.esm:000F5710} I'm trying to convince Corporal Betsy to go see a doctor. Any ideas? >> Never mind. || What do you do around here? || When did you enlist in the military? || How long have you been a sharpshooter? || Ten of Spades. Where did you get that name? || You're right. I'm sorry. || I'm sure it doesn't. || She... helped? You sure about that? || Thanks for the tip. || Tell me what happened. || I heard about what happened to Corporal Betsy. || Why do you think you let Betsy down? || If you were unconscious, how could you have done anything? || Are you s-s-sure? || Are you all right? || Goodbye. || Whatever. Goodbye. || No cause for w-w-w-what? | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check heard 60 10 of Spades 0015E44A | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+check bye | FNV_VMS56 stage 30: talk 1 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS56_23 == 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check run setobjectivedisplayed FNV_VMS56 23 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_23 == 1 | check run set TES4ObjShown_VMS56_23 to 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_22 == 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_22 == 1 | check run setobjectivedisplayed FNV_VMS56 22 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_22 == 1 | check run set TES4ObjShown_VMS56_22 to 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_21 == 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_21 == 1 | check run setobjectivedisplayed FNV_VMS56 21 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_21 == 1 | check run set TES4ObjShown_VMS56_21 to 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | check run player.moveto {FalloutNV.esm:000F570D} | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check wait 5 | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F570D} | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check talk 30 {FalloutNV.esm:000F570D} Sergeant Bitter-Root | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F570D} | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check steer 20 {FalloutNV.esm:000F570D} I'm trying to get Corporal Betsy to go see a doctor. I heard you saw Usanagi yourself. >> Never mind. Forget I mentioned it. || I've heard enough. Let's talk about something else. || What do you know about the Great Khans? || How long have you been with the First Recon? || Your father is your commanding officer? Is that allowed? || Where can I find some work around here? || Not too friendly, are you? || Bitter-Root. You have an unusual name. || You're not telling me something. You couldn't have forgotten the whole massacre. || How did you survive the massacre? || So your name... it comes from Bitter Springs. || You don't really mean that, do you? || Losing your parents must have been hard for you. I'm sorry. || Tell me about happened to them at Bitter Springs. || What happened to your parents? || I didn't mean to offend. You don't have to tell me, if you'd rather not. || Goodbye. || I really don't know. Come on, Sergeant, you can tell me. | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check heard 60 Sergeant Bitter-Root 0015E458 | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+check bye | FNV_VMS56 stage 30: talk 2 with Sergeant Bitter-Root
+unless GetStageDone FNV_VMS56 30 == 1 | check run player.moveto {FalloutNV.esm:000F570E} | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check wait 5 | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F570E} | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check talk 30 {FalloutNV.esm:000F570E} Corporal Sterling | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F570E} | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check steer 20 {FalloutNV.esm:000F570E} Any ideas on how to convince Corporal Betsy to go see a doctor? >> How long have you been stationed here? || Thanks for the information. || Interesting rifle you have there. Lever-action, right? || How did you manage to escape Malpais? || You remember everyone who passes through here? || It's true. I've got a memorable face. || Have you seen anything suspicious around here? || Why did you leave the Rangers? || Have you always been with the First Recon? || Goodbye. | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check heard 60 Corporal Sterling 0015E449 | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+check bye | FNV_VMS56 stage 30: talk 3 with Corporal Sterling
+unless GetStageDone FNV_VMS56 30 == 1 | check run player.moveto {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check wait 5 | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check talk 30 {FalloutNV.esm:000F5710} 10 of Spades | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check look {FalloutNV.esm:000F5710} | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check steer 20 {FalloutNV.esm:000F5710} I'm trying to convince Corporal Betsy to go see a doctor. Any ideas? >> Never mind. || What do you do around here? || When did you enlist in the military? || How long have you been a sharpshooter? || Ten of Spades. Where did you get that name? || You're right. I'm sorry. || I'm sure it doesn't. || She... helped? You sure about that? || Thanks for the tip. || Tell me what happened. || I heard about what happened to Corporal Betsy. || Why do you think you let Betsy down? || If you were unconscious, how could you have done anything? || Are you s-s-sure? || Are you all right? || Goodbye. || Whatever. Goodbye. || No cause for w-w-w-what? | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check heard 60 10 of Spades 0015E44A | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+check bye | FNV_VMS56 stage 30: talk 4 with 10 of Spades
+unless GetStageDone FNV_VMS56 30 == 1 | check until 10 GetStageDone FNV_VMS56 30 == 1 | FNV_VMS56 stage 30: the route
+unless GetStageDone FNV_VMS56 30 == 1 | run setstage FNV_VMS56 30
+check until 10 GetStageDone FNV_VMS56 30 == 1 | FNV_VMS56 stage 30
+check errors | FNV_VMS56 stage 30
+# stage 40 route talk: info 0015E452
+# stage 40 else talk: info 0015E47A
+# stage 40 else talk: info 0015E47D
+unless GetStageDone FNV_VMS56 40 == 1 | check run player.setav TES4Speech 60 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | check run player.setav TES4Medicine 40 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check run player.moveto {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check wait 5 | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check talk 30 {FalloutNV.esm:000F570F} Corporal Betsy | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check steer 20 {FalloutNV.esm:000F570F} You should get medical help for your trauma. >> I've killed so many people, I don't even think about it. || First I've heard about conscience in a while. || How about a date? I like tough women. || Actually, I didn't notice the attitude until just now. || So snipers work in pairs? || Who's your partner? || I didn't know that all snipers wear shades. || The big gun. || You were raped. That's not something you can just shrug off. || 10 of Spades blames himself. || Don't you want some payback? || That's a little forward, don't you think? || Yes. But never a woman. || {Cherchez-la-Femme}Only all the time. || You're a weak link. I know it, you know it, and First Recon knows it. Do something about it. || Just get the help. People are worried about you. || 10 of Spades says his stuttering got better because of Usanagi. || Mental trauma can slow you down or distract you, but it's treatable - just like any bullet wound. || Just get the help. You'll feel better, I promise. || Sorry, not interested. || Sterling said that if he'd let his pride get in the way, he wouldn't be in First Recon. || Bitter-Root admitted that Usanagi was able to help him with his problems. || What do you mean? || You're a sniper? || I heard you were raped by Cook-cook. || The rest of First Recon all agree that you should go see Doctor Usanagi. || Have you seen any serious combat here? || I thought you should know. Cook-cook is dead. || Goodbye. | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check heard 60 Corporal Betsy 0015E44C | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+check bye | FNV_VMS56 stage 40: talk 1 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check run setpqv FNV_VMS56 nBetsyDefiant 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4QVar_VMS56_nBetsyDefiant == 1 | check run set TES4QVar_VMS56_nBetsyDefiant to 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_30 == 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_30 == 1 | check run setobjectivedisplayed FNV_VMS56 30 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_30 == 1 | check run set TES4ObjShown_VMS56_30 to 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | check run player.moveto {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check wait 5 | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check talk 30 {FalloutNV.esm:000F570F} Corporal Betsy | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check look {FalloutNV.esm:000F570F} | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check steer 20 {FalloutNV.esm:000F570F} You're a weak link. I know it, you know it, and First Recon knows it. Do something about it. || Just get the help. People are worried about you. || Mental trauma can slow you down or distract you, but it's treatable - just like any bullet wound. || Just get the help. You'll feel better, I promise. || 10 of Spades says his stuttering got better because of Usanagi. || Sterling said that if he'd let his pride get in the way, he wouldn't be in First Recon. || Bitter-Root admitted that Usanagi was able to help him with his problems. >> I've killed so many people, I don't even think about it. || First I've heard about conscience in a while. || How about a date? I like tough women. || Actually, I didn't notice the attitude until just now. || So snipers work in pairs? || Who's your partner? || I didn't know that all snipers wear shades. || The big gun. || You were raped. That's not something you can just shrug off. || 10 of Spades blames himself. || Don't you want some payback? || That's a little forward, don't you think? || Yes. But never a woman. || {Cherchez-la-Femme}Only all the time. || You should get medical help for your trauma. || Sorry, not interested. || The rest of First Recon all agree that you should go see Doctor Usanagi. || What do you mean? || You're a sniper? || I heard you were raped by Cook-cook. || Have you seen any serious combat here? || I thought you should know. Cook-cook is dead. || Goodbye. | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check heard 60 Corporal Betsy 0015E452,0015E47A,0015E47D | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+check bye | FNV_VMS56 stage 40: talk 2 with Corporal Betsy
+unless GetStageDone FNV_VMS56 40 == 1 | check until 10 GetStageDone FNV_VMS56 40 == 1 | FNV_VMS56 stage 40: the route
+unless GetStageDone FNV_VMS56 40 == 1 | run setstage FNV_VMS56 40
+check until 10 GetStageDone FNV_VMS56 40 == 1 | FNV_VMS56 stage 40
+check errors | FNV_VMS56 stage 40
+# stage 50 route talk: info 0015E45B
+unless GetStageDone FNV_VMS56 50 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_40 == 1 | FNV_VMS56 stage 50: the route
+unless GetStageDone FNV_VMS56 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_40 == 1 | check run setobjectivedisplayed FNV_VMS56 40 1 | FNV_VMS56 stage 50: the route
+unless GetStageDone FNV_VMS56 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_40 == 1 | check run set TES4ObjShown_VMS56_40 to 1 | FNV_VMS56 stage 50: the route
+unless GetStageDone FNV_VMS56 50 == 1 | check run player.moveto {FalloutNV.esm:000F5711} | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check wait 5 | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check talk 30 {FalloutNV.esm:000F5711} Lieutenant Gorobets | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check look {FalloutNV.esm:000F5711} | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check steer 20 {FalloutNV.esm:000F5711} I convinced Corporal Betsy to get help from Doctor Usanagi. >> Forget it. I don't like the odds. || Does the NCR usually offer bounties on people? || Tell me about First Recon. || Never mind. || I can talk to Betsy about getting medical help for her trauma, if you want. || What happened to Sterling? || What's wrong with Betsy? || I'd rather just bring your people with me. || Exactly. I'll be the bait. || What can you tell me about Driver Nephi? || How good is your squad? || Major Dhatri said I should talk to you about taking down Driver Nephi. || Do you think that will work? || I need your help to kill him. || I'm going to need your help. || Goodbye. || All right. I'll do it. | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check heard 60 Lieutenant Gorobets 0015E45B | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+check bye | FNV_VMS56 stage 50: talk 1 with Lieutenant Gorobets
+unless GetStageDone FNV_VMS56 50 == 1 | check until 10 GetStageDone FNV_VMS56 50 == 1 | FNV_VMS56 stage 50: the route
+unless GetStageDone FNV_VMS56 50 == 1 | run setstage FNV_VMS56 50
+check until 10 GetStageDone FNV_VMS56 50 == 1 | FNV_VMS56 stage 50
+check errors | FNV_VMS56 stage 50
+# stage 100 route talk: info 0015E462
+# stage 100 else talk: info 0015E463
+unless GetStageDone FNV_VMS56 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS56_50 == 1 | FNV_VMS56 stage 100: the route
+unless GetStageDone FNV_VMS56 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_50 == 1 | check run setobjectivedisplayed FNV_VMS56 50 1 | FNV_VMS56 stage 100: the route
+unless GetStageDone FNV_VMS56 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS56_50 == 1 | check run set TES4ObjShown_VMS56_50 to 1 | FNV_VMS56 stage 100: the route
+unless GetStageDone FNV_VMS56 100 == 1 | check run player.moveto {FalloutNV.esm:000ED4DD} | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check wait 5 | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check look {FalloutNV.esm:000ED4DD} | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check talk 30 {FalloutNV.esm:000ED4DD} Doctor Usanagi | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check look {FalloutNV.esm:000ED4DD} | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check steer 20 {FalloutNV.esm:000ED4DD} Corporal Betsy from First Recon will be coming to you for mental treatment. >> Never mind. || Enhance my agility. || I want to be more intelligent. || Increase my endurance. || Make me more perceptive. || I'd like to have greater strength. || What kind of implants do you have available? || Boost my charisma. || I want to buy an implant. || I don't have the caps right now. || That's all I wanted to know. Let's talk about something else. || Show me what you have for sale. || Do you sell anything here? || I don't have the caps. || Here's the caps. || Can you make me luckier? || I'm suffering from radiation poisoning. || I'm wounded. || Can you cure my addiction? || I'd like the regenerating ability. || I'm interested in the sub-dermal implant. || Here's 500 caps. || Do the Followers have a headquarters around here? || Are the Followers part of the NCR? || What do the Followers believe in? || Are you one of the Followers of the Apocalypse? || Tell me about the clinic. || Can I make a donation to the Followers? || Goodbye. | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check heard 60 Doctor Usanagi 0015E462,0015E463 | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+check bye | FNV_VMS56 stage 100: talk 1 with Doctor Usanagi
+unless GetStageDone FNV_VMS56 100 == 1 | check until 10 GetStageDone FNV_VMS56 100 == 1 | FNV_VMS56 stage 100: the route
+unless GetStageDone FNV_VMS56 100 == 1 | run setstage FNV_VMS56 100
+check until 10 GetStageDone FNV_VMS56 100 == 1 | FNV_VMS56 stage 100
+check errors | FNV_VMS56 stage 100
+# stage 110 excludes 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS56 10
+run setstage FNV_VMS56 20
+run setstage FNV_VMS56 30
+run setstage FNV_VMS56 40
+run setstage FNV_VMS56 50
+check errors | FNV_VMS56 stages set again
+# stage 110 route kill: object script SergeantBitterRootScript
+# stage 110 else kill: object script CorporalSterlingScript
+# stage 110 else kill: object script TenOfSpadesScript
+unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F570D} | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570D}.kill | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F570E} | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570E}.kill | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F5710} | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F5710}.kill | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check until 10 GetStageDone FNV_VMS56 110 == 1 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | run setstage FNV_VMS56 110
+check until 10 GetStageDone FNV_VMS56 110 == 1 | FNV_VMS56 stage 110
+check errors | FNV_VMS56 stage 110
+end

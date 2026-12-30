@@ -1,0 +1,27 @@
+# FNV_NVDLC03X13Setup (source NVDLC03X13Setup): 1 stages
+case NVDLC03X13Setup
+# start route activate: object script NVDLC03X13EntranceDoorSCRIPT
+# start else trigger: object script NVDLC03X13TriggerSCRIPT
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check run player.moveto {OldWorldBlues.esm:01009A29} | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check wait 5 | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check look {OldWorldBlues.esm:01009A29} | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check activate {OldWorldBlues.esm:01009A29} | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check run coc FNV_NVDLC03X13 | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check wait 2 | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check ready 120 | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check run player.moveto {OldWorldBlues.esm:0100ACF7} | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check walk 30 {OldWorldBlues.esm:0100ACF7} | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | check until 10 GetQuestRunning FNV_NVDLC03X13Setup == 1 | FNV_NVDLC03X13Setup start: the route
+unless GetQuestRunning FNV_NVDLC03X13Setup == 1 | run startquest FNV_NVDLC03X13Setup
+check until 10 GetQuestRunning FNV_NVDLC03X13Setup == 1 | FNV_NVDLC03X13Setup start
+check errors | FNV_NVDLC03X13Setup start
+# stage 100 route activate: object script NVDLC03X13CompSwitchSCRIPT
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | check run player.moveto {OldWorldBlues.esm:0101500F} | FNV_NVDLC03X13Setup stage 100: the route
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | check wait 5 | FNV_NVDLC03X13Setup stage 100: the route
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | check look {OldWorldBlues.esm:0101500F} | FNV_NVDLC03X13Setup stage 100: the route
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | check activate {OldWorldBlues.esm:0101500F} | FNV_NVDLC03X13Setup stage 100: the route
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | check until 10 GetStageDone FNV_NVDLC03X13Setup 100 == 1 | FNV_NVDLC03X13Setup stage 100: the route
+unless GetStageDone FNV_NVDLC03X13Setup 100 == 1 | run setstage FNV_NVDLC03X13Setup 100
+check until 10 GetStageDone FNV_NVDLC03X13Setup 100 == 1 | FNV_NVDLC03X13Setup stage 100
+check errors | FNV_NVDLC03X13Setup stage 100
+end

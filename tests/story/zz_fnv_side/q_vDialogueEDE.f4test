@@ -1,0 +1,82 @@
+# FNV_vDialogueEDE (source vDialogueEDE): 3 stages
+case vDialogueEDE
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vDialogueEDE == 1 | run startquest FNV_vDialogueEDE
+check until 10 GetQuestRunning FNV_vDialogueEDE == 1 | FNV_vDialogueEDE start
+check errors | FNV_vDialogueEDE start
+# stage 10 route talk: info 000841E7
+# stage 10 else talk: info 0014F567
+# stage 10 else talk: info 0013E6BA
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetStageDone FNV_VMS54 30 == 1 | check run setstage FNV_VMS54 30 | FNV_vDialogueEDE stage 10: the route
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check heard 60 Mr. House 001418C1 | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+check bye | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | FNV_vDialogueEDE stage 10: the route
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check run setpqv FNV_VDialogueMrHouse BoomerQuest 1 | FNV_vDialogueEDE stage 10: the route
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check run set TES4QVar_VDialogueMrHouse_BoomerQuest to 1 | FNV_vDialogueEDE stage 10: the route
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:00084207} | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00084207} | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:00084207} Old Lady Gibson | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00084207} | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check heard 60 Old Lady Gibson 000841E7 | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+check bye | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check heard 60 Mr. House 0014F567 | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+check bye | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:0013D832} | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:0013D832} | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:0013D832} Calamity | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:0013D832} | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check heard 60 Calamity 0013E6BA | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+check bye | FNV_vDialogueEDE stage 10: talk 4 with Calamity
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check until 10 GetStageDone FNV_vDialogueEDE 10 == 1 | FNV_vDialogueEDE stage 10: the route
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | run setstage FNV_vDialogueEDE 10
+check until 10 GetStageDone FNV_vDialogueEDE 10 == 1 | FNV_vDialogueEDE stage 10
+check errors | FNV_vDialogueEDE stage 10
+# stage 20 route wait: stage vDialogueEDE
+unless GetStageDone FNV_vDialogueEDE 20 == 1 | check until 10 GetStageDone FNV_vDialogueEDE 20 == 1 | FNV_vDialogueEDE stage 20: the route
+unless GetStageDone FNV_vDialogueEDE 20 == 1 | run setstage FNV_vDialogueEDE 20
+check until 10 GetStageDone FNV_vDialogueEDE 20 == 1 | FNV_vDialogueEDE stage 20
+check errors | FNV_vDialogueEDE stage 20
+# stage 100 route kill: object script EDEScript
+# stage 100 else wait: quest script vDialogueEDESCRIPT
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | unless GetStageDone FNV_VMS24 20 == 1 | check run setstage FNV_VMS24 20 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:0013E513} | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:0013E513}.kill | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | unless {FalloutNV.esm:00136A1F}.GetDisabled == 0 | check run {FalloutNV.esm:001411AF}.enable | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:00136A1F} | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check wait 5 | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check look {FalloutNV.esm:00136A1F} | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check talk 30 {FalloutNV.esm:00136A1F} Antony | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check look {FalloutNV.esm:00136A1F} | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check steer 20 {FalloutNV.esm:00136A1F} Nice dog. || I'm ready to fight Lupa now. >> Let's talk about something else. || Why do you want to know? || You thought wrong. || I need to think about this. || How did you end up joining the Legion? || Tell me about yourself. || What do you know about the Burned Man? || What can you tell me about Legate Lanius? || <Lie> He just started following me one day. I have no idea where he came from. || Rex? I picked him up in New Vegas. || Is that a yes? || You train these dogs? || Where does the Legion get its dogs? || I had some questions. || You won't mind if I kill them? || I'm here for Melody's bear. || Potentially losing four dogs is a very high price to pay for a toy. What about two? || Can't we make some kind of deal? || They have cyber-dogs in Denver? || I could use Lupa's brain to fix my cyber-dog. || I'm ready to fight Lupa. || Goodbye. || [Reputation] I've done a lot for the Legion. Just hand over the bear already. || The mongrels won't touch me. Animals like me. || Let's do this. || I'll be back when I'm ready. | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check heard 60 Antony 00136B54,0013E505 | FNV_vDialogueEDE stage 100: talk 1 with Antony
+check bye | FNV_vDialogueEDE stage 100: talk 1 with Antony
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732D0} | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D0}.kill | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732CF} | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732CF}.kill | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732D1} | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D1}.kill | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check until 60 GetStageDone FNV_vDialogueEDE 100 == 1 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | run setstage FNV_vDialogueEDE 100
+check until 10 GetStageDone FNV_vDialogueEDE 100 == 1 | FNV_vDialogueEDE stage 100
+check errors | FNV_vDialogueEDE stage 100
+end

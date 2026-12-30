@@ -1,0 +1,7 @@
+# FNV_VMQHouse8 (source VMQHouse8): 1 stages
+case VMQHouse8
+# stage 80 route gap: no route
+unless GetStageDone FNV_VMQHouse8 80 == 1 | run setstage FNV_VMQHouse8 80
+check until 10 GetStageDone FNV_VMQHouse8 80 == 1 | FNV_VMQHouse8 stage 80
+check errors | FNV_VMQHouse8 stage 80
+end

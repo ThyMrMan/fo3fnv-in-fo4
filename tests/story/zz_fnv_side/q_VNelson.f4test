@@ -1,0 +1,89 @@
+# FNV_VNelson (source VNelson): 4 stages
+case VNelson
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
+check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start
+check errors | FNV_VNelson start
+# stage 10 route talk: info 0014EF2A
+# stage 10 else talk: info 0014E756
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check wait 5 | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check talk 30 {FalloutNV.esm:001300F5} Ranger Milo | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check steer 20 {FalloutNV.esm:001300F5} What needs to be done? || Like I care what anyone says about me. Do you want help dealing with the Legion or not? || Are you interested in cracking jokes or getting something done? || I'd really like to help. And what's the worst that could happen, Nelson stays captured? || You may not know me, but I'm no friend of the Legion, and I'll lend a hand to get rid of them. >> The name's &PCName;. || You sure you don't want my help with the Legion? || Anything I can do to help? || What's the trouble with the Legion? || Do you have time for a few questions? || I'll be going then. || What happened here? || Are there any towns nearby? || Are you in charge here? || [Psycho] Funny you should mention Psycho. I actually have a few dozen doses on me... || Don't you have the authority to command the troopers to go into the camp? || Why take out the hostages? || I don't think I can help you. Sorry. || Why don't you try to rescue them? || I changed my mind about helping you with your Legion problem. I'm in. || Looks like I was able to get a few of the hostages out alive. || I put the captives out of their misery. || Nothing new to report on my end. || Never mind. See you around. || I won't do anything dishonorable, if that's what you mean. || I can... do bad things. || You're an idiot if you believe everything you hear. You want my help or what? || Come on. Let me help out. Trust me. || Understood. || You've got five seconds to get out of my sight before I shove that rifle where the sun don't shine. || I think it's time to knock you down a peg or two, ranger. || Because no one else is going to help you. || Sign me up. | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check heard 60 Ranger Milo 0014E75C | FNV_VNelson stage 10: talk 1 with Ranger Milo
+check bye | FNV_VNelson stage 10: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check until 10 GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | FNV_VNelson stage 10: the route
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check run setpqv FNV_VNelson MiloTalk 2 | FNV_VNelson stage 10: the route
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check run set TES4QVar_VNelson_MiloTalk to 2 | FNV_VNelson stage 10: the route
+unless GetStageDone FNV_VNelson 10 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check wait 5 | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check talk 30 {FalloutNV.esm:001300F5} Ranger Milo | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check steer 20 {FalloutNV.esm:001300F5} I changed my mind about helping you with your Legion problem. I'm in. || Sign me up. >> Do you have time for a few questions? || What needs to be done? || [Psycho] Funny you should mention Psycho. I actually have a few dozen doses on me... || Don't you have the authority to command the troopers to go into the camp? || Like I care what anyone says about me. Do you want help dealing with the Legion or not? || Are you interested in cracking jokes or getting something done? || I'd really like to help. And what's the worst that could happen, Nelson stays captured? || You may not know me, but I'm no friend of the Legion, and I'll lend a hand to get rid of them. || The name's &PCName;. || Why take out the hostages? || You sure you don't want my help with the Legion? || Anything I can do to help? || What's the trouble with the Legion? || I'll be going then. || What happened here? || Are there any towns nearby? || Are you in charge here? || I don't think I can help you. Sorry. || Why don't you try to rescue them? || Looks like I was able to get a few of the hostages out alive. || I put the captives out of their misery. || Nothing new to report on my end. || Never mind. See you around. || I won't do anything dishonorable, if that's what you mean. || I can... do bad things. || You're an idiot if you believe everything you hear. You want my help or what? || Come on. Let me help out. Trust me. || Understood. || You've got five seconds to get out of my sight before I shove that rifle where the sun don't shine. || I think it's time to knock you down a peg or two, ranger. || Because no one else is going to help you. | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check heard 60 Ranger Milo 0014EF2A,0014E756 | FNV_VNelson stage 10: talk 2 with Ranger Milo
+check bye | FNV_VNelson stage 10: talk 2 with Ranger Milo
+unless GetStageDone FNV_VNelson 10 == 1 | check until 10 GetStageDone FNV_VNelson 10 == 1 | FNV_VNelson stage 10: the route
+unless GetStageDone FNV_VNelson 10 == 1 | run setstage FNV_VNelson 10
+check until 10 GetStageDone FNV_VNelson 10 == 1 | FNV_VNelson stage 10
+check errors | FNV_VNelson stage 10
+# stage 15 route kill: object script VNelsonHostageRestrain2
+unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:00151A6D} | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00151A6D}.kill | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:00127434} | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00127434}.kill | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:0011F917} | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:0011F917}.kill | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check until 10 GetStageDone FNV_VNelson 15 == 1 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | run setstage FNV_VNelson 15
+check until 10 GetStageDone FNV_VNelson 15 == 1 | FNV_VNelson stage 15
+check errors | FNV_VNelson stage 15
+# stage 20 route kill: object script MiloScript
+# stage 20 else kill: object script MiloScript
+unless GetStageDone FNV_VNelson 20 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check settle 5 | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.kill | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check settle 5 | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.kill | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check until 10 GetStageDone FNV_VNelson 20 == 1 | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | run setstage FNV_VNelson 20
+check until 10 GetStageDone FNV_VNelson 20 == 1 | FNV_VNelson stage 20
+check errors | FNV_VNelson stage 20
+# stage 100 excludes 20: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
+check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start
+check errors | FNV_VNelson start
+run setstage FNV_VNelson 10
+run setstage FNV_VNelson 15
+check errors | FNV_VNelson stages set again
+# stage 100 route talk: info 0014EF2F
+# stage 100 else talk: info 0014EF27
+unless GetStageDone FNV_VNelson 100 == 1 | unmet expect GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | unless GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | check run setpqv FNV_VNelson HostagesKilled 3 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | unless GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | check run set TES4QVar_VNelson_HostagesKilled to 3 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check wait 5 | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check talk 30 {FalloutNV.esm:001300F5} Ranger Milo | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check steer 20 {FalloutNV.esm:001300F5} Looks like I was able to get a few of the hostages out alive. || I put the captives out of their misery. >> What's the trouble with the Legion? || What needs to be done? || The name's &PCName;. || Why don't you try to rescue them? || [Psycho] Funny you should mention Psycho. I actually have a few dozen doses on me... || Why take out the hostages? || Don't you have the authority to command the troopers to go into the camp? || Like I care what anyone says about me. Do you want help dealing with the Legion or not? || Are you interested in cracking jokes or getting something done? || I'd really like to help. And what's the worst that could happen, Nelson stays captured? || You may not know me, but I'm no friend of the Legion, and I'll lend a hand to get rid of them. || Anything I can do to help? || You sure you don't want my help with the Legion? || Do you have time for a few questions? || I'll be going then. || What happened here? || Are there any towns nearby? || Are you in charge here? || I don't think I can help you. Sorry. || I changed my mind about helping you with your Legion problem. I'm in. || Nothing new to report on my end. || Never mind. See you around. || I won't do anything dishonorable, if that's what you mean. || I can... do bad things. || You're an idiot if you believe everything you hear. You want my help or what? || Come on. Let me help out. Trust me. || Understood. || You've got five seconds to get out of my sight before I shove that rifle where the sun don't shine. || I think it's time to knock you down a peg or two, ranger. || Because no one else is going to help you. || Sign me up. | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check heard 60 Ranger Milo 0014EF2F,0014EF27 | FNV_VNelson stage 100: talk 1 with Ranger Milo
+check bye | FNV_VNelson stage 100: talk 1 with Ranger Milo
+unless GetStageDone FNV_VNelson 100 == 1 | check until 10 GetStageDone FNV_VNelson 100 == 1 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | run setstage FNV_VNelson 100
+check until 10 GetStageDone FNV_VNelson 100 == 1 | FNV_VNelson stage 100
+check errors | FNV_VNelson stage 100
+end

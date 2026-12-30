@@ -1,0 +1,31 @@
+# FNV_NVDLC02MQ04 (source NVDLC02MQ04): 2 stages
+case NVDLC02MQ04
+# start route wait: info 01010718
+unless GetQuestRunning FNV_NVDLC02MQ04 == 1 | unless GetStage FNV_NVDLC02MQ03d >= 20 | check run setstage FNV_NVDLC02MQ03d 20 | FNV_NVDLC02MQ04 start: the route
+unless GetQuestRunning FNV_NVDLC02MQ04 == 1 | check until 10 GetQuestRunning FNV_NVDLC02MQ04 == 1 | FNV_NVDLC02MQ04 start: the route
+unless GetQuestRunning FNV_NVDLC02MQ04 == 1 | run startquest FNV_NVDLC02MQ04
+check until 10 GetQuestRunning FNV_NVDLC02MQ04 == 1 | FNV_NVDLC02MQ04 start
+check errors | FNV_NVDLC02MQ04 start
+# stage 10 route wait: info 01010718
+unless GetStageDone FNV_NVDLC02MQ04 10 == 1 | unless GetStage FNV_NVDLC02MQ03d >= 20 | check run setstage FNV_NVDLC02MQ03d 20 | FNV_NVDLC02MQ04 stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ04 10 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ04 10 == 1 | FNV_NVDLC02MQ04 stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ04 10 == 1 | run setstage FNV_NVDLC02MQ04 10
+check until 10 GetStageDone FNV_NVDLC02MQ04 10 == 1 | FNV_NVDLC02MQ04 stage 10
+check errors | FNV_NVDLC02MQ04 stage 10
+# stage 100 route trigger: object script NVDLC02MQ04FinaleTriggerSCRIPT
+# stage 100 else wait: package NVDLC02JoshuaMQ04KillSUW
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check run cow FNV_NVDLC02ZionCanyon -7 -9 | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check wait 2 | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check ready 120 | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check run player.moveto {HonestHearts.esm:0100F2C7} | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check walk 30 {HonestHearts.esm:0100F2C7} | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | check until 60 GetStageDone FNV_NVDLC02MQ04 100 == 1 | FNV_NVDLC02MQ04 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ04 100 == 1 | run setstage FNV_NVDLC02MQ04 100
+check until 10 GetStageDone FNV_NVDLC02MQ04 100 == 1 | FNV_NVDLC02MQ04 stage 100
+check errors | FNV_NVDLC02MQ04 stage 100
+# complete route wait: stage NVDLC02MQ04
+unless GetQuestCompleted FNV_NVDLC02MQ04 == 1 | check until 10 GetQuestCompleted FNV_NVDLC02MQ04 == 1 | FNV_NVDLC02MQ04 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ04 == 1 | run completequest FNV_NVDLC02MQ04
+check until 10 GetQuestCompleted FNV_NVDLC02MQ04 == 1 | FNV_NVDLC02MQ04 complete
+check errors | FNV_NVDLC02MQ04 complete
+end

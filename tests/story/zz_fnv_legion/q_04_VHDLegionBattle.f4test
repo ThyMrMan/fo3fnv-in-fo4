@@ -1,0 +1,18 @@
+# FNV_VHDLegionBattle (source VHDLegionBattle): 2 stages
+case VHDLegionBattle
+# start route gap: no route
+unless GetQuestRunning FNV_VHDLegionBattle == 1 | run startquest FNV_VHDLegionBattle
+check until 10 GetQuestRunning FNV_VHDLegionBattle == 1 | FNV_VHDLegionBattle start
+check errors | FNV_VHDLegionBattle start
+# stage 10 route trigger: object script VHDLegionEnterLegatesTentScript
+unless GetStageDone FNV_VHDLegionBattle 10 == 1 | check run player.moveto {FalloutNV.esm:0014DA63} | FNV_VHDLegionBattle stage 10: the route
+unless GetStageDone FNV_VHDLegionBattle 10 == 1 | check walk 30 {FalloutNV.esm:0014DA63} | FNV_VHDLegionBattle stage 10: the route
+unless GetStageDone FNV_VHDLegionBattle 10 == 1 | check until 10 GetStageDone FNV_VHDLegionBattle 10 == 1 | FNV_VHDLegionBattle stage 10: the route
+unless GetStageDone FNV_VHDLegionBattle 10 == 1 | run setstage FNV_VHDLegionBattle 10
+check until 10 GetStageDone FNV_VHDLegionBattle 10 == 1 | FNV_VHDLegionBattle stage 10
+check errors | FNV_VHDLegionBattle stage 10
+# stage 100 route gap: no route
+unless GetStageDone FNV_VHDLegionBattle 100 == 1 | run setstage FNV_VHDLegionBattle 100
+check until 10 GetStageDone FNV_VHDLegionBattle 100 == 1 | FNV_VHDLegionBattle stage 100
+check errors | FNV_VHDLegionBattle stage 100
+end

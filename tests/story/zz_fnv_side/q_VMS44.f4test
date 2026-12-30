@@ -1,0 +1,112 @@
+# FNV_VMS44 (source VMS44): 7 stages
+case VMS44
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
+check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
+check errors | FNV_VMS44 start
+# stage 15 route talk: info 0014F138
+unless GetStageDone FNV_VMS44 15 == 1 | unmet expect GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | FNV_VMS44 stage 15: the route
+unless GetStageDone FNV_VMS44 15 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | check run setpqv FNV_VMS44 HasRadSuitLocation 1 | FNV_VMS44 stage 15: the route
+unless GetStageDone FNV_VMS44 15 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | check run set TES4QVar_VMS44_HasRadSuitLocation to 1 | FNV_VMS44 stage 15: the route
+unless GetStageDone FNV_VMS44 15 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check wait 5 | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check look {FalloutNV.esm:00134973} | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check talk 30 {FalloutNV.esm:00134973} Boxcars | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check look {FalloutNV.esm:00134973} | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check steer 20 {FalloutNV.esm:00134973} Do you know anything about some NCR supplies? >> What happened to this town? || I took care of that slave caravan. || What happened to the mayor? || I don't have any Med-X for you. || Five doses. || Three doses. || Two doses. || One dose. || It's not my problem. || I'll do what I can to save them. || Let's talk about something else. || What happened after everyone got lottery tickets? || Why are you still here? || I can spare some Med-X. || You said some of the people were enslaved? || Tell me about the lottery. || How'd your plan go wrong? || How did you survive? | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check heard 60 Boxcars 0014F138 | FNV_VMS44 stage 15: talk 1 with Boxcars
+check bye | FNV_VMS44 stage 15: talk 1 with Boxcars
+unless GetStageDone FNV_VMS44 15 == 1 | check until 10 GetStageDone FNV_VMS44 15 == 1 | FNV_VMS44 stage 15: the route
+unless GetStageDone FNV_VMS44 15 == 1 | run setstage FNV_VMS44 15
+check until 10 GetStageDone FNV_VMS44 15 == 1 | FNV_VMS44 stage 15
+check errors | FNV_VMS44 stage 15
+# stage 20 route wait: quest script VMS44QuestScript
+unless GetStageDone FNV_VMS44 20 == 1 | unless player.GetItemCount {FalloutNV.esm:00146618} >= 1 | check run player.additem {FalloutNV.esm:00146618} 1 | FNV_VMS44 stage 20: the route
+unless GetStageDone FNV_VMS44 20 == 1 | unless GetStage FNV_VMS44 >= 15 | check run setstage FNV_VMS44 15 | FNV_VMS44 stage 20: the route
+unless GetStageDone FNV_VMS44 20 == 1 | check until 60 GetStageDone FNV_VMS44 20 == 1 | FNV_VMS44 stage 20: the route
+unless GetStageDone FNV_VMS44 20 == 1 | run setstage FNV_VMS44 20
+check until 10 GetStageDone FNV_VMS44 20 == 1 | FNV_VMS44 stage 20
+check errors | FNV_VMS44 stage 20
+# stage 35 route wait: object script CampSearchlightLoganSearchPolice
+unless GetStageDone FNV_VMS44 35 == 1 | unless GetStage FNV_VMS44 >= 30 | check run setstage FNV_VMS44 30 | FNV_VMS44 stage 35: the route
+unless GetStageDone FNV_VMS44 35 == 1 | check until 60 GetStageDone FNV_VMS44 35 == 1 | FNV_VMS44 stage 35: the route
+unless GetStageDone FNV_VMS44 35 == 1 | run setstage FNV_VMS44 35
+check until 10 GetStageDone FNV_VMS44 35 == 1 | FNV_VMS44 stage 35
+check errors | FNV_VMS44 stage 35
+# stage 40 route talk: info 001482EC
+unless GetStageDone FNV_VMS44 40 == 1 | unless GetStage FNV_VMS44 >= 35 | check run setstage FNV_VMS44 35 | FNV_VMS44 stage 40: the route
+unless GetStageDone FNV_VMS44 40 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasLoot >= 10 | check run setpqv FNV_VMS44 HasLoot 10 | FNV_VMS44 stage 40: the route
+unless GetStageDone FNV_VMS44 40 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasLoot >= 10 | check run set TES4QVar_VMS44_HasLoot to 10 | FNV_VMS44 stage 40: the route
+unless GetStageDone FNV_VMS44 40 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check wait 5 | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check look {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check talk 30 {FalloutNV.esm:0013FE8A} Logan | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check look {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check steer 20 {FalloutNV.esm:0013FE8A} <Questions> >> Sorry, I didn't catch your name. || Nothing, I'm just passing through. || I'm hunting ghouls. || Maybe I can help? || Can you tell me anything about Camp Searchlight? || Can I ask you something else? || I'd better get a bigger share for this. || Can I ask you something before we go? || What are you looking for in the computer? || Who is your employer? || Where exactly are we going? || What do you hope to find? || Sorry, my mistake, I'm still in. || Nope, I'm getting out of here. || Goodbye. || Why the hostility? || I can do that. || Yeah, I'm ready. || Hang on, I gotta take care of something first. || Fine, I'll do it. || I'll think about it. || Okay. I'll be back. || I'll check it out. || Yep, I'm ready to go. | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check heard 60 Logan 001482EC | FNV_VMS44 stage 40: talk 1 with Logan
+check bye | FNV_VMS44 stage 40: talk 1 with Logan
+unless GetStageDone FNV_VMS44 40 == 1 | check until 10 GetStageDone FNV_VMS44 40 == 1 | FNV_VMS44 stage 40: the route
+unless GetStageDone FNV_VMS44 40 == 1 | run setstage FNV_VMS44 40
+check until 10 GetStageDone FNV_VMS44 40 == 1 | FNV_VMS44 stage 40
+check errors | FNV_VMS44 stage 40
+# stage 45 route wait: object script CampSearchlightLoganSearchFire
+unless GetStageDone FNV_VMS44 45 == 1 | unless GetStage FNV_VMS44 >= 40 | check run setstage FNV_VMS44 40 | FNV_VMS44 stage 45: the route
+unless GetStageDone FNV_VMS44 45 == 1 | check until 60 GetStageDone FNV_VMS44 45 == 1 | FNV_VMS44 stage 45: the route
+unless GetStageDone FNV_VMS44 45 == 1 | run setstage FNV_VMS44 45
+check until 10 GetStageDone FNV_VMS44 45 == 1 | FNV_VMS44 stage 45
+check errors | FNV_VMS44 stage 45
+# stage 55 excludes 35, 40, 45: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
+check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
+check errors | FNV_VMS44 start
+run setstage FNV_VMS44 15
+run setstage FNV_VMS44 20
+check errors | FNV_VMS44 stages set again
+# stage 55 route kill: object script LoganDeadScript
+# stage 55 else kill: object script LoganDeadScript
+# stage 55 else kill: object script LoganDeadScript
+unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check until 10 GetStageDone FNV_VMS44 55 == 1 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | run setstage FNV_VMS44 55
+check until 10 GetStageDone FNV_VMS44 55 == 1 | FNV_VMS44 stage 55
+check errors | FNV_VMS44 stage 55
+# stage 60 excludes 15, 20, 55: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
+check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
+check errors | FNV_VMS44 start
+# stage 60 route kill: object script boxcarscrippledSCRIPT
+# stage 60 else kill: object script LoganDeadScript
+# stage 60 else kill: object script LoganDeadScript
+unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:00134973}.kill | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check until 10 GetStageDone FNV_VMS44 60 == 1 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | run setstage FNV_VMS44 60
+check until 10 GetStageDone FNV_VMS44 60 == 1 | FNV_VMS44 stage 60
+check errors | FNV_VMS44 stage 60
+end

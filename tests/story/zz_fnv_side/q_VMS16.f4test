@@ -1,0 +1,219 @@
+# FNV_VMS16 (source VMS16): 8 stages
+case VMS16
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 5 route talk: info 00104C54
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check wait 5 | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 5 == 1 | check until 60 {FalloutNV.esm:00104C6D}.GetDisabled == 0 | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check run player.moveto {FalloutNV.esm:00104C6D} | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check wait 5 | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check look {FalloutNV.esm:00104C6D} | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check talk 30 {FalloutNV.esm:00104C6D} Trudy | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check look {FalloutNV.esm:00104C6D} | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check steer 20 {FalloutNV.esm:00104C6D} I overheard your argument. What was that all about? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || Show me what you have for sale. || Does Goodsprings get many visitors? || Thanks for the caps. || Want me to take a look at your broken radio? || Never mind. Let's talk about something else. || Do you know the robot that rescued me? || Never mind. I want to talk about something else. || So where were they headed? || Who was that man you were arguing with? || Near the saloon and store are good spots to stage an ambush - if I had the help. || I could probably take out the powder gang by surprise, if I had help. Probably. || You should help me take down the powder gang. Bullets, explosions, lots of fun. || Uh, we're a little outnumbered against the powder gang. Think you could help? || That's it? Are you implying that I've done shoddy work? || That's all? I think you could afford to pay me a little more. || So I help Ringo, and Goodsprings will like me more. What if I help the Powder Gangers? || What happens if I help Ringo? || Why do you think the NCR and the Legion both want the Dam? || What can you tell me about the Legion? || Tell me about the NCR. || Anything interesting going on in the rest of the wasteland? || I fixed your radio. || How long has he been in Goodsprings? || You don't like him? || What does he actually do around here? || What are you going to do? || Why not just kill Cobb and be done with it? || Where is Ringo now? || It's odd that Cobb wasn't able to find Ringo. The town's not that big. || Powder gangers? || Why is that? || Did my attackers say where they were going? || I'm trying to track down the people who attacked me. Know anything about them? || Goodbye. | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check heard 60 Trudy 00104C54 | FNV_VMS16 stage 5: talk 2 with Trudy
+check bye | FNV_VMS16 stage 5: talk 2 with Trudy
+unless GetStageDone FNV_VMS16 5 == 1 | check until 10 GetStageDone FNV_VMS16 5 == 1 | FNV_VMS16 stage 5: the route
+unless GetStageDone FNV_VMS16 5 == 1 | run setstage FNV_VMS16 5
+check until 10 GetStageDone FNV_VMS16 5 == 1 | FNV_VMS16 stage 5
+check errors | FNV_VMS16 stage 5
+# stage 10 route talk: info 00104E82
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:0010521E} | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check walk 30 {FalloutNV.esm:0010521E} | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check wait 5 | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check wait 5 | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check steer 20 {FalloutNV.esm:00104C7D} Did you know there's a man named Joe Cobb looking for you? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || What do you do around here? || Why are the Powder Gangers out to get you? || Maybe I can help. || I'll consider it. || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || A man named Joe Cobb was looking for you, but I killed him. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || So what's next for you? || Who's in charge here? || I don't have time for a game right now. || I'm not an enemy, if that's what you're asking. || I see. || Good luck with that. || What are you going to do about the Powder Gangers? || You need a hired gun. I'm available. || What are the rules of Caravan? || Where can I find more cards? || How many powder gangers are out there? || Sunny's with us. || You don't think I can handle myself in a fight? || I don't need payment. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Let's do this. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. || I'll ask around and see who I can round up. | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check heard 60 Ringo 00104DEF | FNV_VMS16 stage 10: talk 2 with Ringo
+check bye | FNV_VMS16 stage 10: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run setpqv FNV_VFreeformGoodsprings bKnowRingoHiding 1 | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run set TES4QVar_VFreeformGoodsprings_bKnowRingoHiding to 1 | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check wait 5 | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check steer 20 {FalloutNV.esm:00104C7D} I'll ask around and see who I can round up. >> You don't think I can handle myself in a fight? || Maybe I can help. || I don't need payment. || What are you going to do about the Powder Gangers? || You need a hired gun. I'm available. || How many powder gangers are out there? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || What do you do around here? || Why are the Powder Gangers out to get you? || Did you know there's a man named Joe Cobb looking for you? || I'll consider it. || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || A man named Joe Cobb was looking for you, but I killed him. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || So what's next for you? || Who's in charge here? || I don't have time for a game right now. || I'm not an enemy, if that's what you're asking. || I see. || Good luck with that. || What are the rules of Caravan? || Where can I find more cards? || Sunny's with us. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Let's do this. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check heard 60 Ringo 00104E82 | FNV_VMS16 stage 10: talk 3 with Ringo
+check bye | FNV_VMS16 stage 10: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 10 == 1 | check until 10 GetStageDone FNV_VMS16 10 == 1 | FNV_VMS16 stage 10: the route
+unless GetStageDone FNV_VMS16 10 == 1 | run setstage FNV_VMS16 10
+check until 10 GetStageDone FNV_VMS16 10 == 1 | FNV_VMS16 stage 10
+check errors | FNV_VMS16 stage 10
+# stage 50 route talk: info 00104E6C
+# stage 50 else talk: info 0010B966
+# stage 50 else talk: info 00104E74
+unless GetStageDone FNV_VMS16 50 == 1 | unless GetStageDone FNV_VMS16 10 == 1 | check run setstage FNV_VMS16 10 | FNV_VMS16 stage 50: the route
+unless GetStageDone FNV_VMS16 50 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check wait 5 | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check steer 20 {FalloutNV.esm:00104E85} Well, that was easy. || We might die horribly. Well, maybe not me. || Just like that? || I'm going to help Ringo take on the powder gangers. I might need your help. >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || How can I get Easy Pete's dynamite? || Any ideas on how to convince Trudy to join us? || That's all I wanted to know. Let's talk about something else. || What do you do around here? || I wish I could've done more to save him. || We all knew what we were getting into. || Yes, terrible shame. Did you find anything of value on the Powder Gangers? || I need to get to Primm. Can you suggest a route? || I wanted to ask you some questions. || All right. I'll go take a look at that safe when I have a chance. || Actually, I already cracked that safe. || Would Chet be willing to give us his supplies? || What kind of creatures are out there? || What other towns are nearby? || Let's talk about the areas around Goodsprings. || NCR? || What do you know about the other group? || What does the NCR keep you safe from? || What are the bobby pins for? || A magazine on locksmiths? || I'm a little short on caps. I don't suppose there's any work available? || [END TUTORIAL] I think I've learned enough. || How many are there? || Where's Trudy and the rest? || Let's go. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I know what I need to know. || Okay, I'm in. || Doc Mitchell said you could teach me to survive in the desert. || Goodbye. || Sure, I'll come with you. || I ran out of ammo. || Time for me to go. || I need to get going. || See you later. || I'll talk to you later. || <Log Off> | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check heard 60 Sunny Smiles 00104E6C,0010B966,00104E74 | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 50: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 50 == 1 | check until 10 GetStageDone FNV_VMS16 50 == 1 | FNV_VMS16 stage 50: the route
+unless GetStageDone FNV_VMS16 50 == 1 | run setstage FNV_VMS16 50
+check until 10 GetStageDone FNV_VMS16 50 == 1 | FNV_VMS16 stage 50
+check errors | FNV_VMS16 stage 50
+# stage 60 route talk: info 00104E72
+unless GetStageDone FNV_VMS16 60 == 1 | unless GetStageDone FNV_VMS16 10 == 1 | check run setstage FNV_VMS16 10 | FNV_VMS16 stage 60: the route
+unless GetStageDone FNV_VMS16 60 == 1 | unless GetStageDone FNV_VMS16 50 == 1 | check run setstage FNV_VMS16 50 | FNV_VMS16 stage 60: the route
+unless GetStageDone FNV_VMS16 60 == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check wait 5 | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check steer 20 {FalloutNV.esm:00104C7D} Sunny's with us. >> Who's in charge here? || So what's next for you? || I'm not an enemy, if that's what you're asking. || What are you going to do about the Powder Gangers? || Why are the Powder Gangers out to get you? || Did you know there's a man named Joe Cobb looking for you? || A man named Joe Cobb was looking for you, but I killed him. || What do you do around here? || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || What are the rules of Caravan? || Maybe I can help. || You need a hired gun. I'm available. || Good luck with that. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || I see. || Where can I find more cards? || I don't have time for a game right now. || You don't think I can handle myself in a fight? || I don't need payment. || I'll consider it. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Let's do this. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. || I'll ask around and see who I can round up. | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check heard 60 Ringo 00104E72 | FNV_VMS16 stage 60: talk 1 with Ringo
+check bye | FNV_VMS16 stage 60: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 60 == 1 | check until 10 GetStageDone FNV_VMS16 60 == 1 | FNV_VMS16 stage 60: the route
+unless GetStageDone FNV_VMS16 60 == 1 | run setstage FNV_VMS16 60
+check until 10 GetStageDone FNV_VMS16 60 == 1 | FNV_VMS16 stage 60
+check errors | FNV_VMS16 stage 60
+# stage 65 route talk: info 00105CC2
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetStageDone FNV_VMS16 10 == 1 | check run setstage FNV_VMS16 10 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetStageDone FNV_VMS16 50 == 1 | check run setstage FNV_VMS16 50 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetStageDone FNV_VMS16 60 == 1 | check run setstage FNV_VMS16 60 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check wait 5 | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check steer 20 {FalloutNV.esm:00104C7D} Sunny's with us. >> Who's in charge here? || So what's next for you? || I'm not an enemy, if that's what you're asking. || What are you going to do about the Powder Gangers? || Why are the Powder Gangers out to get you? || Did you know there's a man named Joe Cobb looking for you? || A man named Joe Cobb was looking for you, but I killed him. || What do you do around here? || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || What are the rules of Caravan? || Maybe I can help. || You need a hired gun. I'm available. || Good luck with that. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || I see. || Where can I find more cards? || I don't have time for a game right now. || You don't think I can handle myself in a fight? || I don't need payment. || I'll consider it. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Let's do this. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. || I'll ask around and see who I can round up. | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check heard 60 Ringo 00104E72 | FNV_VMS16 stage 65: talk 1 with Ringo
+check bye | FNV_VMS16 stage 65: talk 1 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check until 10 GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check run setpqv FNV_VMS16 bSunnyHelp 1 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | unless GetGlobalValue TES4QVar_VMS16_bSunnyHelp == 1 | check run set TES4QVar_VMS16_bSunnyHelp to 1 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check wait 5 | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check steer 20 {FalloutNV.esm:00104C7D} Let's do this. >> Sunny's with us. || Who's in charge here? || So what's next for you? || I'm not an enemy, if that's what you're asking. || What are you going to do about the Powder Gangers? || Why are the Powder Gangers out to get you? || Did you know there's a man named Joe Cobb looking for you? || A man named Joe Cobb was looking for you, but I killed him. || What do you do around here? || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || What are the rules of Caravan? || Maybe I can help. || You need a hired gun. I'm available. || Good luck with that. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || I see. || Where can I find more cards? || I don't have time for a game right now. || You don't think I can handle myself in a fight? || I don't need payment. || I'll consider it. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. || I'll ask around and see who I can round up. | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check heard 60 Ringo 00105CC2 | FNV_VMS16 stage 65: talk 2 with Ringo
+check bye | FNV_VMS16 stage 65: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 65 == 1 | check until 10 GetStageDone FNV_VMS16 65 == 1 | FNV_VMS16 stage 65: the route
+unless GetStageDone FNV_VMS16 65 == 1 | run setstage FNV_VMS16 65
+check until 10 GetStageDone FNV_VMS16 65 == 1 | FNV_VMS16 stage 65
+check errors | FNV_VMS16 stage 65
+# stage 70 route talk: info 00105D09
+unless GetStageDone FNV_VMS16 70 == 1 | unless GetStageDone FNV_VMS16 65 == 1 | check run setstage FNV_VMS16 65 | FNV_VMS16 stage 70: the route
+unless GetStageDone FNV_VMS16 70 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check wait 5 | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check steer 20 {FalloutNV.esm:00104E85} Let's go. >> Where's Trudy and the rest? || How many are there? || [END TUTORIAL] I think I've learned enough. || I wish I could've done more to save him. || We all knew what we were getting into. || Yes, terrible shame. Did you find anything of value on the Powder Gangers? || I'm going to help Ringo take on the powder gangers. I might need your help. || Any ideas on how to convince Trudy to join us? || Would Chet be willing to give us his supplies? || How can I get Easy Pete's dynamite? || I need to get to Primm. Can you suggest a route? || I'm a little short on caps. I don't suppose there's any work available? || What do you do around here? || Let's talk about the areas around Goodsprings. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I know what I need to know. || I wanted to ask you some questions. || Well, that was easy. || Just like that? || We might die horribly. Well, maybe not me. || A magazine on locksmiths? || What are the bobby pins for? || Actually, I already cracked that safe. || What other towns are nearby? || What kind of creatures are out there? || That's all I wanted to know. Let's talk about something else. || All right. I'll go take a look at that safe when I have a chance. || NCR? || What does the NCR keep you safe from? || What do you know about the other group? || Okay, I'm in. || Doc Mitchell said you could teach me to survive in the desert. || Goodbye. || Sure, I'll come with you. || I ran out of ammo. || Time for me to go. || I need to get going. || See you later. || I'll talk to you later. || <Log Off> | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check heard 60 Sunny Smiles 00105D09 | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 70: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 70 == 1 | check until 10 GetStageDone FNV_VMS16 70 == 1 | FNV_VMS16 stage 70: the route
+unless GetStageDone FNV_VMS16 70 == 1 | run setstage FNV_VMS16 70
+check until 10 GetStageDone FNV_VMS16 70 == 1 | FNV_VMS16 stage 70
+check errors | FNV_VMS16 stage 70
+# stage 100 route kill: object script GoodspringsPowderGangerScript
+# stage 100 else kill: object script GoodspringsJoeCobbScript
+# stage 100 else wait: quest script VMS16QuestScript
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check wait 5 | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104DF2} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104DF2}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C77} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C77}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C75} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C75}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C72} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C72}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C73} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C73}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C70} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C70}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C68}.kill | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check until 60 GetStageDone FNV_VMS16 100 == 1 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | run setstage FNV_VMS16 100
+check until 10 GetStageDone FNV_VMS16 100 == 1 | FNV_VMS16 stage 100
+check errors | FNV_VMS16 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS16 5
+run setstage FNV_VMS16 10
+run setstage FNV_VMS16 50
+run setstage FNV_VMS16 60
+run setstage FNV_VMS16 65
+run setstage FNV_VMS16 70
+check errors | FNV_VMS16 stages set again
+# stage 110 route talk: info 001093C6
+# stage 110 else talk: info 0013000C
+# stage 110 else talk: info 001093C3
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetStageDone FNV_VMS16 10 == 1 | check run setstage FNV_VMS16 10 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetStageDone FNV_VMS16b 10 == 1 | check run setstage FNV_VMS16b 10 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:0010521E} | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check walk 30 {FalloutNV.esm:0010521E} | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check wait 5 | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check talk 30 {FalloutNV.esm:00104E85} Sunny Smiles | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check steer 20 {FalloutNV.esm:00104E85} [END TUTORIAL] I think I know what I need to know. || [END TUTORIAL] I've had enough of geckos for one day. || [END TUTORIAL] I think I've learned enough. || [END TUTORIAL] No need. I think I've got it covered from here. || - | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check heard 60 Sunny Smiles 0015F8B6 | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+check bye | FNV_VMS16 stage 110: talk 1 with Sunny Smiles
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check wait 5 | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check steer 20 {FalloutNV.esm:00104C7D} Did you know there's a man named Joe Cobb looking for you? >> PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || What do you do around here? || Why are the Powder Gangers out to get you? || Maybe I can help. || I'll consider it. || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || A man named Joe Cobb was looking for you, but I killed him. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || So what's next for you? || Who's in charge here? || I don't have time for a game right now. || I'm not an enemy, if that's what you're asking. || I see. || Good luck with that. || What are you going to do about the Powder Gangers? || You need a hired gun. I'm available. || What are the rules of Caravan? || Where can I find more cards? || How many powder gangers are out there? || Sunny's with us. || You don't think I can handle myself in a fight? || I don't need payment. || Goodbye. || You're welcome. || Didn't I hear you say something earlier about not being able to pay me now? || Seems a little light for the work I did. || Let's do this. || Stay here for now. I'll see if there's anything else I can do first. || I haven't talked to her yet. || I've decided to kill you for Joe Cobb. || Let's play a hand of Caravan. || Let's play. || I'll ask around and see who I can round up. | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check heard 60 Ringo 00104DEF | FNV_VMS16 stage 110: talk 2 with Ringo
+check bye | FNV_VMS16 stage 110: talk 2 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run setpqv FNV_VFreeformGoodsprings bKnowRingoHiding 1 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VFreeformGoodsprings_bKnowRingoHiding == 1 | check run set TES4QVar_VFreeformGoodsprings_bKnowRingoHiding to 1 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | check run player.moveto {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check wait 5 | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check talk 30 {FalloutNV.esm:00104C7D} Ringo | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check look {FalloutNV.esm:00104C7D} | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check steer 20 {FalloutNV.esm:00104C7D} Maybe I can help. || - >> What are you going to do about the Powder Gangers? || How many powder gangers are out there? || PLAYER THROW GRENADE || PLAYER FIRE WEAPON || PLAYER LAY MINE || PLAYER IN IRON SITES || StartCombat || What do you do around here? || Why are the Powder Gangers out to get you? || Did you know there's a man named Joe Cobb looking for you? || I'll consider it. || Tell me more about the Crimson Caravan Company. || Can you tell me anything about Goodsprings? || A man named Joe Cobb was looking for you, but I killed him. || Staying because you want to or because you have to? This is a good hiding spot. || Is that the story you're going to stick with? || So what's next for you? || Who's in charge here? || I don't have time for a game right now. || I'm not an enemy, if that's what you're asking. || I see. || Good luck with that. || You need a hired gun. I'm available. || What are the rules of Caravan? || Where can I find more cards? | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check heard 60 Ringo 001093C6,0013000C,001093C3 | FNV_VMS16 stage 110: talk 3 with Ringo
+check bye | FNV_VMS16 stage 110: talk 3 with Ringo
+unless GetStageDone FNV_VMS16 110 == 1 | check until 10 GetStageDone FNV_VMS16 110 == 1 | FNV_VMS16 stage 110: the route
+unless GetStageDone FNV_VMS16 110 == 1 | run setstage FNV_VMS16 110
+check until 10 GetStageDone FNV_VMS16 110 == 1 | FNV_VMS16 stage 110
+check errors | FNV_VMS16 stage 110
+end

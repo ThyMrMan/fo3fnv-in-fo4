@@ -1,0 +1,140 @@
+# FNV_VMS19 (source VMS19): 7 stages
+case VMS19
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 10 route talk: info 00113630
+unless GetStageDone FNV_VMS19 10 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformFreeside_HeardKingRumor == 1 | FNV_VMS19 stage 10: the route
+unless GetStageDone FNV_VMS19 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformFreeside_HeardKingRumor == 1 | check run setpqv FNV_VFreeformFreeside HeardKingRumor 1 | FNV_VMS19 stage 10: the route
+unless GetStageDone FNV_VMS19 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformFreeside_HeardKingRumor == 1 | check run set TES4QVar_VFreeformFreeside_HeardKingRumor to 1 | FNV_VMS19 stage 10: the route
+unless GetStageDone FNV_VMS19 10 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check wait 5 | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check talk 30 {FalloutNV.esm:0010D8E0} The King | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check steer 20 {FalloutNV.esm:0010D8E0} Sure. >> Why can't your men look into this? || Why are you so interested in this? || Sure, I've got one waiting outside for me. || Yes. || Sure. What do I have to do? || Will it be dangerous? I like dangerous. || I'm looking for a way into the Strip. || I was hoping you might have some work for me. || 50 caps. || Nothing, I talked my way in. || It's not worth mentioning. || 500 caps. || Do you always charge people to come talk to you? || I need you to stop the violence against NCR citizens in Freeside. || I hate to tell you this, but Rex is dead. || You know, I really don't pay attention to him, so your guess is as good as mine. || He sure did. || I don't have to give him back just yet, do I? || Should I leave you two alone? || Orris is a fraud. He fakes attacks on his clients and then plays hero. || Orris shouldn't be a problem any longer. || Orris left town after I had a little talk with him. || About Rex here... || Tell me about the Kings. || What can you tell me about Freeside? || Where did you get the robot dog? || Julie Farkas said a man in Jacobstown can treat Rex. || About Rex... || I need you to stop the violence against NCR citizens. || About that favor you owe me... || This building is... interesting. What do you know about it? || What can you tell me about Pacer? || Who are the important people in Freeside? || I wanted to ask you some questions. || The NCR is distributing supplies in a building down by the old train station. || They were distributing supplies down by the old train station, but I dealt with them. || Can I ask you a few questions? || Is there something wrong with him? || He doesn't seem very happy. || Can I help somehow? || Let's talk about something else. || Can I join the Kings? || So why isn't every man in Freeside in your gang? || I'll pass. || I wanted to talk about something else. || Tell me more about him. || If this was a school, what was taught here? || Is that what you guys do, pretend to be this guy? || Tell me about Julie Farkas. || I'd like to hear about the Garret Twins. || Who are the Van Graffs? || What's the skinny on Mick and Ralph? || They refuse to serve Locals. || It seemed fairly innocent. || Can they do anything? || Is he going to be okay? || And that's where you got the name from. || They said someone was sent to discuss the issue with you. || Let's not act rashly here. || I think I already killed him... || I'm a little busy right now. || Not much. He seemed legit to me. || The Local men were attacked by soldiers. One of the men was identified by rank. || I'm still looking into the matter. || I still haven't found anything. || Not really. I guess I'll go find another way. || I have better things to do. || I'll head over right away. || I'll look into it when I can. || I have other things to do. || Absolutely. I'll see that he gets better. || I want to join the Kings. || Can you get me into the Strip? || I could really use some money... || I'd like to think about it. || All I'm asking is that you try. || The Kings will follow your leadership. || Well, if you can't do it... || What are you going to do? || They said the man was severely beaten and barely survived. | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check heard 60 The King 00113630 | FNV_VMS19 stage 10: talk 1 with The King
+check bye | FNV_VMS19 stage 10: talk 1 with The King
+unless GetStageDone FNV_VMS19 10 == 1 | check until 10 GetStageDone FNV_VMS19 10 == 1 | FNV_VMS19 stage 10: the route
+unless GetStageDone FNV_VMS19 10 == 1 | run setstage FNV_VMS19 10
+check until 10 GetStageDone FNV_VMS19 10 == 1 | FNV_VMS19 stage 10
+check errors | FNV_VMS19 stage 10
+# stage 30 route talk: info 00129343
+# stage 30 else talk: info 00129318
+# stage 30 else talk: info 001587FC
+unless GetStageDone FNV_VMS19 30 == 1 | unless GetStage FNV_VMS19 >= 10 | check run setstage FNV_VMS19 10 | FNV_VMS19 stage 30: the route
+unless GetStageDone FNV_VMS19 30 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check wait 5 | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check talk 30 {FalloutNV.esm:0010D8E0} The King | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check steer 20 {FalloutNV.esm:0010D8E0} I'll look into it when I can. || I'll head over right away. || I have other things to do. >> Orris is a fraud. He fakes attacks on his clients and then plays hero. || Orris shouldn't be a problem any longer. || Orris left town after I had a little talk with him. || I think I already killed him... || Yes. || Sure. What do I have to do? || Will it be dangerous? I like dangerous. || I'm looking for a way into the Strip. || I was hoping you might have some work for me. || 50 caps. || Nothing, I talked my way in. || It's not worth mentioning. || 500 caps. || Do you always charge people to come talk to you? || I need you to stop the violence against NCR citizens in Freeside. || I hate to tell you this, but Rex is dead. || You know, I really don't pay attention to him, so your guess is as good as mine. || He sure did. || I don't have to give him back just yet, do I? || Should I leave you two alone? || About Rex here... || Tell me about the Kings. || What can you tell me about Freeside? || Where did you get the robot dog? || Julie Farkas said a man in Jacobstown can treat Rex. || About Rex... || I need you to stop the violence against NCR citizens. || About that favor you owe me... || This building is... interesting. What do you know about it? || What can you tell me about Pacer? || Who are the important people in Freeside? || I wanted to ask you some questions. || The NCR is distributing supplies in a building down by the old train station. || They were distributing supplies down by the old train station, but I dealt with them. || Can I ask you a few questions? || Is there something wrong with him? || He doesn't seem very happy. || Can I help somehow? || Let's talk about something else. || Can I join the Kings? || So why isn't every man in Freeside in your gang? || I'll pass. || I wanted to talk about something else. || Tell me more about him. || If this was a school, what was taught here? || Is that what you guys do, pretend to be this guy? || Tell me about Julie Farkas. || I'd like to hear about the Garret Twins. || Who are the Van Graffs? || What's the skinny on Mick and Ralph? || They refuse to serve Locals. || It seemed fairly innocent. || Sure, I've got one waiting outside for me. || Can they do anything? || Is he going to be okay? || And that's where you got the name from. || They said someone was sent to discuss the issue with you. || Let's not act rashly here. || Why are you so interested in this? || Why can't your men look into this? || I'm a little busy right now. || Not much. He seemed legit to me. || The Local men were attacked by soldiers. One of the men was identified by rank. || I'm still looking into the matter. || I still haven't found anything. || Not really. I guess I'll go find another way. || I have better things to do. || Absolutely. I'll see that he gets better. || I want to join the Kings. || Can you get me into the Strip? || I could really use some money... || I'd like to think about it. || All I'm asking is that you try. || The Kings will follow your leadership. || Well, if you can't do it... || What are you going to do? || Sure. || They said the man was severely beaten and barely survived. | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check heard 60 The King 00129343,00129318,001587FC | FNV_VMS19 stage 30: talk 1 with The King
+check bye | FNV_VMS19 stage 30: talk 1 with The King
+unless GetStageDone FNV_VMS19 30 == 1 | check until 10 GetStageDone FNV_VMS19 30 == 1 | FNV_VMS19 stage 30: the route
+unless GetStageDone FNV_VMS19 30 == 1 | run setstage FNV_VMS19 30
+check until 10 GetStageDone FNV_VMS19 30 == 1 | FNV_VMS19 stage 30
+check errors | FNV_VMS19 stage 30
+# stage 40 route talk: info 00129321
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check run player.moveto {FalloutNV.esm:0011365D} | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check wait 5 | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check look {FalloutNV.esm:0011365D} | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check talk 30 {FalloutNV.esm:0011365D} Roy | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check look {FalloutNV.esm:0011365D} | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check steer 20 {FalloutNV.esm:0011365D} I have to get going. || - >> Do you remember anything about the people who attacked you? || What can you tell me about the attack? || The King asked me to look into your attack. || Your friend looks like he's in bad shape. | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check heard 60 Roy 0011361A,00113639 | FNV_VMS19 stage 40: talk 1 with Roy
+check bye | FNV_VMS19 stage 40: talk 1 with Roy
+unless GetStageDone FNV_VMS19 40 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS19_65 == 1 | FNV_VMS19 stage 40: the route
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check run setobjectivedisplayed FNV_VMS19 65 1 | FNV_VMS19 stage 40: the route
+unless GetStageDone FNV_VMS19 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_65 == 1 | check run set TES4ObjShown_VMS19_65 to 1 | FNV_VMS19 stage 40: the route
+unless GetStageDone FNV_VMS19 40 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check wait 5 | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check talk 30 {FalloutNV.esm:0010D8E0} The King | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check steer 20 {FalloutNV.esm:0010D8E0} The Local men were attacked by soldiers. One of the men was identified by rank. >> I'm looking for a way into the Strip. || I was hoping you might have some work for me. || Do you always charge people to come talk to you? || I need you to stop the violence against NCR citizens in Freeside. || I hate to tell you this, but Rex is dead. || You know, I really don't pay attention to him, so your guess is as good as mine. || He sure did. || I don't have to give him back just yet, do I? || Should I leave you two alone? || Orris is a fraud. He fakes attacks on his clients and then plays hero. || Orris shouldn't be a problem any longer. || Orris left town after I had a little talk with him. || About Rex here... || Tell me about the Kings. || What can you tell me about Freeside? || Where did you get the robot dog? || Julie Farkas said a man in Jacobstown can treat Rex. || About Rex... || I need you to stop the violence against NCR citizens. || About that favor you owe me... || This building is... interesting. What do you know about it? || What can you tell me about Pacer? || Who are the important people in Freeside? || I wanted to ask you some questions. || The NCR is distributing supplies in a building down by the old train station. || They were distributing supplies down by the old train station, but I dealt with them. || Can I ask you a few questions? || Sure. What do I have to do? || Will it be dangerous? I like dangerous. || 50 caps. || 500 caps. || Nothing, I talked my way in. || It's not worth mentioning. || Is there something wrong with him? || He doesn't seem very happy. || Can I help somehow? || Let's talk about something else. || Can I join the Kings? || So why isn't every man in Freeside in your gang? || I'll pass. || I wanted to talk about something else. || Tell me more about him. || If this was a school, what was taught here? || Is that what you guys do, pretend to be this guy? || Tell me about Julie Farkas. || I'd like to hear about the Garret Twins. || Who are the Van Graffs? || What's the skinny on Mick and Ralph? || They refuse to serve Locals. || It seemed fairly innocent. || Yes. || Sure, I've got one waiting outside for me. || Can they do anything? || Is he going to be okay? || And that's where you got the name from. || They said someone was sent to discuss the issue with you. || Let's not act rashly here. || I think I already killed him... || Why are you so interested in this? || Why can't your men look into this? || I'm a little busy right now. || Not much. He seemed legit to me. || I'm still looking into the matter. || I still haven't found anything. || Not really. I guess I'll go find another way. || I have better things to do. || I'll head over right away. || I'll look into it when I can. || I have other things to do. || Absolutely. I'll see that he gets better. || I want to join the Kings. || Can you get me into the Strip? || I could really use some money... || I'd like to think about it. || All I'm asking is that you try. || The Kings will follow your leadership. || Well, if you can't do it... || What are you going to do? || Sure. || They said the man was severely beaten and barely survived. | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check heard 60 The King 00129321 | FNV_VMS19 stage 40: talk 2 with The King
+check bye | FNV_VMS19 stage 40: talk 2 with The King
+unless GetStageDone FNV_VMS19 40 == 1 | check until 10 GetStageDone FNV_VMS19 40 == 1 | FNV_VMS19 stage 40: the route
+unless GetStageDone FNV_VMS19 40 == 1 | run setstage FNV_VMS19 40
+check until 10 GetStageDone FNV_VMS19 40 == 1 | FNV_VMS19 stage 40
+check errors | FNV_VMS19 stage 40
+# stage 50 route gap: no route
+unless GetStageDone FNV_VMS19 50 == 1 | run setstage FNV_VMS19 50
+check until 10 GetStageDone FNV_VMS19 50 == 1 | FNV_VMS19 stage 50
+check errors | FNV_VMS19 stage 50
+# stage 100 route talk: info 0015C49C
+# stage 100 else talk: info 0011759F
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check run coc FNV_FreesideSupplyDropHouse | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check wait 2 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check ready 120 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check run player.moveto {FalloutNV.esm:001194E0} | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check walk 30 {FalloutNV.esm:001194E0} | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS19_90 == 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check run setobjectivedisplayed FNV_VMS19 90 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_90 == 1 | check run set TES4ObjShown_VMS19_90 to 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS19_100 == 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_100 == 1 | check run setobjectivedisplayed FNV_VMS19 100 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_100 == 1 | check run set TES4ObjShown_VMS19_100 to 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check wait 5 | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check talk 30 {FalloutNV.esm:0010D8E0} The King | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check steer 20 {FalloutNV.esm:0010D8E0} They were distributing supplies down by the old train station, but I dealt with them. || - | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check heard 60 The King 0015C49C,0011759F | FNV_VMS19 stage 100: talk 1 with The King
+check bye | FNV_VMS19 stage 100: talk 1 with The King
+unless GetStageDone FNV_VMS19 100 == 1 | check until 10 GetStageDone FNV_VMS19 100 == 1 | FNV_VMS19 stage 100: the route
+unless GetStageDone FNV_VMS19 100 == 1 | run setstage FNV_VMS19 100
+check until 10 GetStageDone FNV_VMS19 100 == 1 | FNV_VMS19 stage 100
+check errors | FNV_VMS19 stage 100
+# stage 101 route talk: info 0012936F
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetStage FNV_VMS19 >= 50 | check run setstage FNV_VMS19 50 | FNV_VMS19 stage 101: the route
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check run player.moveto {FalloutNV.esm:0010D8E9} | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check wait 5 | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check look {FalloutNV.esm:0010D8E9} | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check talk 30 {FalloutNV.esm:0010D8E9} Elizabeth Kieran | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check look {FalloutNV.esm:0010D8E9} | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check steer 20 {FalloutNV.esm:0010D8E9} That wasn't him. He didn't even know an envoy was sent. >> The King wants to help with the relief effort. || Are you with the NCR military? || Do you serve food to Locals as well? || Why don't you serve Locals? || Julie Farkas told me to ask. She said it was important. || And the King refused? || What happened? || Let me guess, something bad happened to the envoy. || I thought I'd save everyone some time and just kill you. || Thanks for the food. || Yes, but I was afraid he wouldn't get served. || No, I was just curious. || I'm sorry, I didn't mean to pry. || Which are? | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check heard 60 Elizabeth Kieran 0012932E | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+check bye | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
+unless GetStageDone FNV_VMS19 101 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS19_101 == 1 | FNV_VMS19 stage 101: the route
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check run setobjectivedisplayed FNV_VMS19 101 1 | FNV_VMS19 stage 101: the route
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check run set TES4ObjShown_VMS19_101 to 1 | FNV_VMS19 stage 101: the route
+unless GetStageDone FNV_VMS19 101 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check wait 5 | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check talk 30 {FalloutNV.esm:0010D8E0} The King | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check look {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check heard 60 The King 0012936F | FNV_VMS19 stage 101: talk 2 with The King
+check bye | FNV_VMS19 stage 101: talk 2 with The King
+unless GetStageDone FNV_VMS19 101 == 1 | check until 10 GetStageDone FNV_VMS19 101 == 1 | FNV_VMS19 stage 101: the route
+unless GetStageDone FNV_VMS19 101 == 1 | run setstage FNV_VMS19 101
+check until 10 GetStageDone FNV_VMS19 101 == 1 | FNV_VMS19 stage 101
+check errors | FNV_VMS19 stage 101
+# stage 102 excludes 100, 101: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS19 10
+run setstage FNV_VMS19 30
+run setstage FNV_VMS19 40
+run setstage FNV_VMS19 50
+check errors | FNV_VMS19 stages set again
+# stage 102 route kill: object script VFSPacerScript
+# stage 102 else kill: object script VFSTheKingScript
+# stage 102 else kill: object script VFSLocalVictim02Script
+unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0010E0CE} | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010E0CE}.kill | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010D8E0}.kill | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0011365E} | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0011365E}.kill | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check until 10 GetStageDone FNV_VMS19 102 == 1 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | run setstage FNV_VMS19 102
+check until 10 GetStageDone FNV_VMS19 102 == 1 | FNV_VMS19 stage 102
+check errors | FNV_VMS19 stage 102
+end

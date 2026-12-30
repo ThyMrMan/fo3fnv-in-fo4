@@ -1,0 +1,98 @@
+# FNV_VMS06 (source VMS06): 6 stages
+case VMS06
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 10 route talk: info 000EEEC4
+unless GetStageDone FNV_VMS06 10 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check wait 5 | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check look {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check talk 30 {FalloutNV.esm:000E8F67} Thomas Hildern | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check look {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check steer 20 {FalloutNV.esm:000E8F67} All right. I'll do it. >> Save the sales pitch. Just tell me what you want me to do. || What do you need me to do? || Get to the point. || Scientific discovery is never so simple as that. || Tell me more. || This all sounds a little hard to believe. || <Lie> Yes, that's right. || Nothing is impossible. || Yes, I'd say so. || I'm listening. || No, this is the first I've heard about Vault 22. || Depends. How much are you paying? || Actually, I have an invoice for you from Alice McLafferty. || I'm not the first person you've sent to Vault 22... am I? || I have an invoice for you from Alice McLafferty. || I've brought the data from Vault 22. || The Vault 22 data is gone. Destroyed. || Yes, I have. What difference does it make? || <Lie> No, Williams didn't tell me anything. || I'm the one asking the questions, Dr. Hildern. || No problem. I can wait. || By the way... you never warned me about the dangers in that place. || By the way, that Vault was just as dangerous as Williams thought. || Make it fast. I want my caps. || Keely wiped the data. It's gone. || The plants in that vault were dangerous. We destroyed the data. || Believe whatever you want. It's the truth. || I'll think about it. || How many others have you sent to the Vault? || I prefer to know what I'm getting myself into. || Maybe I should cancel our deal. || I want double the caps. Or I spread the word that you're full of shit. || Then you broke our agreement. I want double the caps. || I agree, I've more than done my part. You owe me more caps. || Damn right. No thanks to you. || Anything else I should know? || Actually, I had some other questions. || It doesn't trouble you that you sent eight or ten people to their deaths? || What contract? You cut an under-the-table deal with me. || All right. Then I'll sell this data to some other interested party... || Well... consider it a down payment on future service. || No. "Civilized" people stack the deck in their own favor, don't they? || Fine. Just give me my reward. || Tell me more about the OSI. || What's your opinion of Williams? || What do you think of NCR's chances against the Legion? || Then it wouldn't matter if I mentioned our deal to the colonel? || ...and make sure you have some healthy competition. || You said you were the Director of OSI? || Do you control the Dam from here? || What other responsibilities does this office have? || Why terminate her contract? || You didn't always work for the OSI? || You're doing all these things yourself? || NCR has a food shortage? || Fantastic. || No, that was me. I fixed HELIOS One. || So who *did* train you? || And what do the Followers believe? || Doesn't sound like a good place for a person of ambition. || So... you wanted something more? || Goodbye. || Never mind. I'll be back later. || Then you don't want this invoice from Alice McLafferty? || I'll think about it, and maybe I'll be back. || Forget it. I don't have time for this. || This doesn't sound like my kind of job. || Glad to be of service. || I'd be careful with that data. You didn't see those plants in the Vault. | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check heard 60 Thomas Hildern 000EEEC4 | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+check bye | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 10 == 1 | check until 10 GetStageDone FNV_VMS06 10 == 1 | FNV_VMS06 stage 10: the route
+unless GetStageDone FNV_VMS06 10 == 1 | run setstage FNV_VMS06 10
+check until 10 GetStageDone FNV_VMS06 10 == 1 | FNV_VMS06 stage 10
+check errors | FNV_VMS06 stage 10
+# stage 30 route talk: info 000EFA4C
+# stage 30 else talk: info 000EFA4F
+# stage 30 else talk: info 000EFA53
+unless GetStageDone FNV_VMS06 30 == 1 | check run player.setav TES4Speech 50 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformVault22_HildernPissed == 0 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_HildernPissed == 0 | check run setpqv FNV_VFreeformVault22 HildernPissed 0 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_HildernPissed == 0 | check run set TES4QVar_VFreeformVault22_HildernPissed to 0 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformVault22_DataState == 1 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState == 1 | check run setpqv FNV_VFreeformVault22 DataState 1 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState == 1 | check run set TES4QVar_VFreeformVault22_DataState to 1 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check wait 5 | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check look {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check talk 30 {FalloutNV.esm:000E8F67} Thomas Hildern | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check look {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check steer 20 {FalloutNV.esm:000E8F67} ...and make sure you have some healthy competition. || Then it wouldn't matter if I mentioned our deal to the colonel? || I'd be careful with that data. You didn't see those plants in the Vault. || Glad to be of service. || Fine. Just give me my reward. >> All right. Then I'll sell this data to some other interested party... || What contract? You cut an under-the-table deal with me. || No problem. I can wait. || By the way... you never warned me about the dangers in that place. || By the way, that Vault was just as dangerous as Williams thought. || Make it fast. I want my caps. || I agree, I've more than done my part. You owe me more caps. || I've brought the data from Vault 22. || Actually, I had some other questions. || Anything else I should know? || All right. I'll do it. || What do you think of NCR's chances against the Legion? || What's your opinion of Williams? || I have an invoice for you from Alice McLafferty. || I'll think about it. || Save the sales pitch. Just tell me what you want me to do. || You said you were the Director of OSI? || Tell me more about the OSI. || No, that was me. I fixed HELIOS One. || Fantastic. || Do you control the Dam from here? || NCR has a food shortage? || You're doing all these things yourself? || So... you wanted something more? || Doesn't sound like a good place for a person of ambition. || And what do the Followers believe? || So who *did* train you? || You didn't always work for the OSI? || Why terminate her contract? || What other responsibilities does this office have? || What do you need me to do? || Get to the point. || Scientific discovery is never so simple as that. || Tell me more. || This all sounds a little hard to believe. || <Lie> Yes, that's right. || Nothing is impossible. || Yes, I'd say so. || I'm listening. || No, this is the first I've heard about Vault 22. || Depends. How much are you paying? || Actually, I have an invoice for you from Alice McLafferty. || I'm not the first person you've sent to Vault 22... am I? || The Vault 22 data is gone. Destroyed. || Yes, I have. What difference does it make? || <Lie> No, Williams didn't tell me anything. || I'm the one asking the questions, Dr. Hildern. || Keely wiped the data. It's gone. || The plants in that vault were dangerous. We destroyed the data. || Believe whatever you want. It's the truth. || How many others have you sent to the Vault? || I prefer to know what I'm getting myself into. || Maybe I should cancel our deal. || I want double the caps. Or I spread the word that you're full of shit. || Then you broke our agreement. I want double the caps. || Damn right. No thanks to you. || It doesn't trouble you that you sent eight or ten people to their deaths? || Well... consider it a down payment on future service. || No. "Civilized" people stack the deck in their own favor, don't they? || Goodbye. || Never mind. I'll be back later. || Then you don't want this invoice from Alice McLafferty? || I'll think about it, and maybe I'll be back. || Forget it. I don't have time for this. || This doesn't sound like my kind of job. | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check heard 60 Thomas Hildern 000EFA4C,000EFA4F,000EFA53 | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+check bye | FNV_VMS06 stage 30: talk 1 with Thomas Hildern
+unless GetStageDone FNV_VMS06 30 == 1 | check until 10 GetStageDone FNV_VMS06 30 == 1 | FNV_VMS06 stage 30: the route
+unless GetStageDone FNV_VMS06 30 == 1 | run setstage FNV_VMS06 30
+check until 10 GetStageDone FNV_VMS06 30 == 1 | FNV_VMS06 stage 30
+check errors | FNV_VMS06 stage 30
+# stage 31 route talk: info 000F3702
+# stage 31 else talk: info 000F36FB
+unless GetStageDone FNV_VMS06 31 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState >= 2 | check run setpqv FNV_VFreeformVault22 DataState 2 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState >= 2 | check run set TES4QVar_VFreeformVault22_DataState to 2 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | check run player.setav TES4Speech 50 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformVault22_KeelyState == 5 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_KeelyState == 5 | check run setpqv FNV_VFreeformVault22 KeelyState 5 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_KeelyState == 5 | check run set TES4QVar_VFreeformVault22_KeelyState to 5 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | check run player.moveto {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check wait 5 | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check look {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check talk 30 {FalloutNV.esm:000E8F65} Angela Williams | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check look {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check steer 20 {FalloutNV.esm:000E8F65} <Lie> Keely is safe. She's just finishing up some research in the vault. || - | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check heard 60 Angela Williams 000F3702,000F36FB | FNV_VMS06 stage 31: talk 1 with Angela Williams
+check bye | FNV_VMS06 stage 31: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 31 == 1 | check until 10 GetStageDone FNV_VMS06 31 == 1 | FNV_VMS06 stage 31: the route
+unless GetStageDone FNV_VMS06 31 == 1 | run setstage FNV_VMS06 31
+check until 10 GetStageDone FNV_VMS06 31 == 1 | FNV_VMS06 stage 31
+check errors | FNV_VMS06 stage 31
+# stage 32 route wait: info 000F3702
+unless GetStageDone FNV_VMS06 32 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState >= 1 | check run setpqv FNV_VFreeformVault22 DataState 1 | FNV_VMS06 stage 32: the route
+unless GetStageDone FNV_VMS06 32 == 1 | unless GetGlobalValue TES4QVar_VFreeformVault22_DataState >= 1 | check run set TES4QVar_VFreeformVault22_DataState to 1 | FNV_VMS06 stage 32: the route
+unless GetStageDone FNV_VMS06 32 == 1 | check until 10 GetStageDone FNV_VMS06 32 == 1 | FNV_VMS06 stage 32: the route
+unless GetStageDone FNV_VMS06 32 == 1 | run setstage FNV_VMS06 32
+check until 10 GetStageDone FNV_VMS06 32 == 1 | FNV_VMS06 stage 32
+check errors | FNV_VMS06 stage 32
+# stage 33 route kill: object script KeelyScript
+unless GetStageDone FNV_VMS06 33 == 1 | check run player.moveto {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check wait 5 | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check look {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check talk 30 {FalloutNV.esm:000E8F65} Angela Williams | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check look {FalloutNV.esm:000E8F65} | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check steer 20 {FalloutNV.esm:000E8F65} Not my problem. Keely is on her own. >> No. Hildern didn't mention anyone else. || It never came up. Doesn't bother me. || Maybe Hildern and I need to have another talk. || Yes. He asked me to get some data from Vault 22. || You're right. It's none of your business. || Why so interested? || What is this place? || Need help with anything? || I have some questions. || Keely's dead. || Are you a scientist? || Mercenaries? What for? || Can you tell me anything else about Keely? || What's your role here? || What do you think of Dr. Hildern? || Hildern mentioned the Followers of the Apocalypse... || I hear the food around here is pretty bad. || All right. I'll look for her. || I'll try, but no promises. || Exactly how old is Keely? || How do Keely and Hildern get along? || That's not much of an endorsement. What do you *really* think? || He seemed focused on results. Maybe not so much on people. || So Dr. Hildern takes credit for your work? || Goodbye. || <Lie> Keely is safe. She's just finishing up some research in the vault. || <Lie> Yes, Keely's fine. We escaped the Vault together. || Keely's dead. But I found her research notes. | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check heard 60 Angela Williams 000F1AFD | FNV_VMS06 stage 33: talk 1 with Angela Williams
+check bye | FNV_VMS06 stage 33: talk 1 with Angela Williams
+unless GetStageDone FNV_VMS06 33 == 1 | check run player.moveto {FalloutNV.esm:000E8F66} | FNV_VMS06 stage 33: the route
+unless GetStageDone FNV_VMS06 33 == 1 | check settle 5 | FNV_VMS06 stage 33: the route
+unless GetStageDone FNV_VMS06 33 == 1 | check run {FalloutNV.esm:000E8F66}.kill | FNV_VMS06 stage 33: the route
+unless GetStageDone FNV_VMS06 33 == 1 | check until 10 GetStageDone FNV_VMS06 33 == 1 | FNV_VMS06 stage 33: the route
+unless GetStageDone FNV_VMS06 33 == 1 | run setstage FNV_VMS06 33
+check until 10 GetStageDone FNV_VMS06 33 == 1 | FNV_VMS06 stage 33
+check errors | FNV_VMS06 stage 33
+# stage 200 excludes 30, 31, 32, 33: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS06 10
+check errors | FNV_VMS06 stages set again
+# stage 200 route kill: object script ThomasHildernScript
+unless GetStageDone FNV_VMS06 200 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 200: the route
+unless GetStageDone FNV_VMS06 200 == 1 | check settle 5 | FNV_VMS06 stage 200: the route
+unless GetStageDone FNV_VMS06 200 == 1 | check run {FalloutNV.esm:000E8F67}.kill | FNV_VMS06 stage 200: the route
+unless GetStageDone FNV_VMS06 200 == 1 | check until 10 GetStageDone FNV_VMS06 200 == 1 | FNV_VMS06 stage 200: the route
+unless GetStageDone FNV_VMS06 200 == 1 | run setstage FNV_VMS06 200
+check until 10 GetStageDone FNV_VMS06 200 == 1 | FNV_VMS06 stage 200
+check errors | FNV_VMS06 stage 200
+end

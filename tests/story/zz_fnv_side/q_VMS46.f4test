@@ -1,0 +1,67 @@
+# FNV_VMS46 (source VMS46): 2 stages
+case VMS46
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS46 == 1 | run startquest FNV_VMS46
+check until 10 GetQuestRunning FNV_VMS46 == 1 | FNV_VMS46 start
+check errors | FNV_VMS46 start
+# stage 60 route talk: info 001466A4
+unless GetStageDone FNV_VMS46 60 == 1 | unless player.GetItemCount {FalloutNV.esm:001466A9} >= 1 | check run player.additem {FalloutNV.esm:001466A9} 1 | FNV_VMS46 stage 60: the route
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check run player.moveto {FalloutNV.esm:000EF3AD} | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check wait 5 | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check look {FalloutNV.esm:000EF3AD} | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check talk 30 {FalloutNV.esm:000EF3AD} Motor-Runner | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check look {FalloutNV.esm:000EF3AD} | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check steer 20 {FalloutNV.esm:000EF3AD} I've got a package here from your friends Jack and Diane. >> Let's talk about something else. || I'll give you exclusive rights to my personal stash, for a slight markup. || I don't suppose you can pay a little better? || I'm just here looking around. || Can you tell me what happened to the residents here? || That is all I can spare. || What's going on in Westside? || I have some chems that I can sell. || I'm here to do some business with chems. || You want to buy some chems from my personal stash? || Why did you move the Fiends into this Vault? || I'll sell you a vial of Psycho for 22 caps. || I'll sell you a vial of Psycho for 20 caps. || I'll sell you a pack of Buffout for 22 caps. || I'll sell you a pack of Buffout for 20 caps. || I'll sell you a can of Jet for 22 caps. || I'll sell you a can of Jet for 20 caps. || I'll sell you all of my Buffout for 22 caps each. || I'll sell you all my Buffout for 20 caps each. || I'll sell you all of my Psycho for 22 caps each. || I'll sell you all my Psycho for 20 caps each. || I'll sell you all of my Jet for 22 caps each. || I'll sell you all of my Jet for 20 caps each. | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check heard 60 Motor-Runner 0014669F | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+check bye | FNV_VMS46 stage 60: talk 1 with Motor-Runner
+unless GetStageDone FNV_VMS46 60 == 1 | check until 10 GetGlobalValue TES4ObjDone_VMS46_20 == 1 | FNV_VMS46 stage 60: the route
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check run setobjectivecompleted FNV_VMS46 20 1 | FNV_VMS46 stage 60: the route
+unless GetStageDone FNV_VMS46 60 == 1 | unless GetGlobalValue TES4ObjDone_VMS46_20 == 1 | check run set TES4ObjDone_VMS46_20 to 1 | FNV_VMS46 stage 60: the route
+unless GetStageDone FNV_VMS46 60 == 1 | check run player.moveto {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check wait 5 | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check talk 30 {FalloutNV.esm:00140E6E} Diane | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check steer 20 {FalloutNV.esm:00140E6E} I finished the Vault 3 run. || I'm looking to make a few caps. Got any work for me? || I finished the Crimson Caravan run. || Any new jobs for me? || Now that Anders is back, how about that work? >> So, about the alliance with Caesar's Legion.... || I've been told you're someone I should talk to about stopping the Khans' alliance with Caesar. || No, and finding some would be too much work. Never mind. || Not yet, but I'll find some. || Piece of cake. || Sounds like more trouble than it's worth. I'll pass. || Have you started making meds yet? || You've got an impressive setup here - have you considered making more helpful chems? || Medical supplies are always scarce, and they don't kill the buyer as often. Think of the profits! || But you could turn a profit and help the people of the Mojave! || Okay, I'll do that. || Good to know. I had some other questions. || Let's talk about something else. || What do you think about Caesar? || <Lie> The Legion caught him and crucified him. He was dead when I found him. || Not yet, but I had more questions. || Caesar isn't going to let you run drugs as an ally any more than he supports it now. He hates chems. || Sure, what have you got? || What do you have for sale? || Who do you sell to? || So you're drug dealers? || What is it you do here? || Why are things so tough? || What alliance? || Tell me a little about the Great Khans. || I'm afraid he's dead. || I'll take the caps. || I'll take the recipe. || <Truth> I killed him. || I didn't know he worked for you. || It was fun. He made a noise like a deflating balloon. | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check heard 60 Diane 001466A4 | FNV_VMS46 stage 60: talk 2 with Diane
+check bye | FNV_VMS46 stage 60: talk 2 with Diane
+unless GetStageDone FNV_VMS46 60 == 1 | check until 10 GetStageDone FNV_VMS46 60 == 1 | FNV_VMS46 stage 60: the route
+unless GetStageDone FNV_VMS46 60 == 1 | run setstage FNV_VMS46 60
+check until 10 GetStageDone FNV_VMS46 60 == 1 | FNV_VMS46 stage 60
+check errors | FNV_VMS46 stage 60
+# stage 70 route talk: info 0014D394
+# stage 70 else talk: info 0014D391
+# stage 70 else kill: object script DonHostetlerScript
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check run player.moveto {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check wait 5 | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check talk 30 {FalloutNV.esm:00140E6E} Diane | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check steer 20 {FalloutNV.esm:00140E6E} Sure, just tell me who I'm looking for and where to start. >> I'm looking to make a few caps. Got any work for me? || I finished the Crimson Caravan run. || I finished the Vault 3 run. || Any new jobs for me? || Now that Anders is back, how about that work? || So, about the alliance with Caesar's Legion.... || I've been told you're someone I should talk to about stopping the Khans' alliance with Caesar. || No, and finding some would be too much work. Never mind. || Not yet, but I'll find some. || Piece of cake. || Sounds like more trouble than it's worth. I'll pass. || Have you started making meds yet? || You've got an impressive setup here - have you considered making more helpful chems? || Medical supplies are always scarce, and they don't kill the buyer as often. Think of the profits! || But you could turn a profit and help the people of the Mojave! || Okay, I'll do that. || Good to know. I had some other questions. || Let's talk about something else. || What do you think about Caesar? || <Lie> The Legion caught him and crucified him. He was dead when I found him. || Not yet, but I had more questions. || Caesar isn't going to let you run drugs as an ally any more than he supports it now. He hates chems. || Sure, what have you got? || What do you have for sale? || Who do you sell to? || So you're drug dealers? || What is it you do here? || Why are things so tough? || What alliance? || Tell me a little about the Great Khans. || I'm afraid he's dead. || I'll take the caps. || I'll take the recipe. || <Truth> I killed him. || I didn't know he worked for you. || It was fun. He made a noise like a deflating balloon. | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check heard 60 Diane 00146698 | FNV_VMS46 stage 70: talk 1 with Diane
+check bye | FNV_VMS46 stage 70: talk 1 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS46_10 == 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check run setobjectivedisplayed FNV_VMS46 10 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4ObjShown_VMS46_10 == 1 | check run set TES4ObjShown_VMS46_10 to 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | unmet expect GetGlobalValue TES4QVar_VMS46_PlayerKilledAnders == 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4QVar_VMS46_PlayerKilledAnders == 1 | check run setpqv FNV_VMS46 PlayerKilledAnders 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | unless GetGlobalValue TES4QVar_VMS46_PlayerKilledAnders == 1 | check run set TES4QVar_VMS46_PlayerKilledAnders to 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | check run player.moveto {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check wait 5 | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check talk 30 {FalloutNV.esm:00140E6E} Diane | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check look {FalloutNV.esm:00140E6E} | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check steer 20 {FalloutNV.esm:00140E6E} It was fun. He made a noise like a deflating balloon. || I didn't know he worked for you. >> <Truth> I killed him. || I'm afraid he's dead. || I'll take the caps. || I'll take the recipe. || Not yet, but I had more questions. || <Lie> The Legion caught him and crucified him. He was dead when I found him. | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check heard 60 Diane 0014D394,0014D391 | FNV_VMS46 stage 70: talk 2 with Diane
+check bye | FNV_VMS46 stage 70: talk 2 with Diane
+unless GetStageDone FNV_VMS46 70 == 1 | check run player.moveto {FalloutNV.esm:00133047} | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | check settle 5 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | check run {FalloutNV.esm:00133047}.kill | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | check until 10 GetStageDone FNV_VMS46 70 == 1 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | run setstage FNV_VMS46 70
+check until 10 GetStageDone FNV_VMS46 70 == 1 | FNV_VMS46 stage 70
+check errors | FNV_VMS46 stage 70
+end

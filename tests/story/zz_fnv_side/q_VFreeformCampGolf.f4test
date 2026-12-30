@@ -1,0 +1,161 @@
+# FNV_VFreeformCampGolf (source VFreeformCampGolf): 5 stages
+case VFreeformCampGolf
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VFreeformCampGolf == 1 | run startquest FNV_VFreeformCampGolf
+check until 10 GetQuestRunning FNV_VFreeformCampGolf == 1 | FNV_VFreeformCampGolf start
+check errors | FNV_VFreeformCampGolf start
+# stage 10 route talk: info 00105904
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check run player.moveto {FalloutNV.esm:0010B908} | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check look {FalloutNV.esm:0010B908} | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check talk 30 {FalloutNV.esm:0010B908} Sgt. McCredie | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check look {FalloutNV.esm:0010B908} | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check steer 20 {FalloutNV.esm:0010B908} Maybe I can help you whip them into shape. >> Sounds like you're a little disappointed in your troops. || Tough luck. If the Legion attacks, they're dead meat. | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check heard 60 Sgt. McCredie 00105904 | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+check bye | FNV_VFreeformCampGolf stage 10: talk 1 with Sgt. McCredie
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | check until 10 GetStageDone FNV_VFreeformCampGolf 10 == 1 | FNV_VFreeformCampGolf stage 10: the route
+unless GetStageDone FNV_VFreeformCampGolf 10 == 1 | run setstage FNV_VFreeformCampGolf 10
+check until 10 GetStageDone FNV_VFreeformCampGolf 10 == 1 | FNV_VFreeformCampGolf stage 10
+check errors | FNV_VFreeformCampGolf stage 10
+# stage 30 route talk: info 001482C5
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check run player.moveto {FalloutNV.esm:0010431B} | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check look {FalloutNV.esm:0010431B} | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check talk 30 {FalloutNV.esm:0010431B} Poindexter | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check look {FalloutNV.esm:0010431B} | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check steer 20 {FalloutNV.esm:0010431B} I'll do it. Work is overrated anyways. >> It occurs to me that I might cheat. || Going back to those squad improvements, I had an idea. || I think you'll find that the Misfits' records are now much improved. || Sgt. McCredie asked me to talk to you about getting your squad in shape. || Maybe I can help out. || He thinks you might respond better to someone who isn't an authority figure. | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check heard 60 Poindexter 001482C5 | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+check bye | FNV_VFreeformCampGolf stage 30: talk 1 with Poindexter
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | check until 10 GetStageDone FNV_VFreeformCampGolf 30 == 1 | FNV_VFreeformCampGolf stage 30: the route
+unless GetStageDone FNV_VFreeformCampGolf 30 == 1 | run setstage FNV_VFreeformCampGolf 30
+check until 10 GetStageDone FNV_VFreeformCampGolf 30 == 1 | FNV_VFreeformCampGolf stage 30
+check errors | FNV_VFreeformCampGolf stage 30
+# stage 40 route talk: info 00106A87
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_SmallGunsChecks >= 3 | check run setpqv FNV_VFreeformCampGolf SmallGunsChecks 3 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_SmallGunsChecks >= 3 | check run set TES4QVar_VFreeformCampGolf_SmallGunsChecks to 3 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check run player.moveto {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check wait 5 | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check talk 30 {FalloutNV.esm:0010431A} Mags | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check steer 20 {FalloutNV.esm:0010431A} Well, I think that went well, don't you? >> Exhale before you fire. Squeeze the trigger, don't jerk it. || You're never going to hit anything shooting in one direction. Fire wildly! || Take your time. Pick your shots and tell your squadmates who you're shooting at. || No, no, you're doing it all wrong! Shoot faster! *Faster!* || Take positions where you can cover each other. Stay focused. || Umm... I guess everybody should shoot the hell out of the target? || Okay, count to three, throw the grenade, and pull the pin. Wait, no.... || Okay, to start, pull the pin, let it cook off for a count of three, then throw. || I don't, sorry. || I'm afraid it's classified. || He was sabotaging the NCR's war efforts to force a retreat back to California. || Don't pitch it like a baseball, lob it. You want a good, solid arc. || Now, um... really whip them downrange. Like you're throwing a fastball! || Don't worry about accuracy - use the grenades to break up clusters of enemies. || No, no, no! You have to *hit* the target with the grenade or it won't go off! || I think that went well, don't you? | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check heard 60 Mags 001068BB | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+check bye | FNV_VFreeformCampGolf stage 40: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformCampGolf_GrenadeTest == 0 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_GrenadeTest == 0 | check run setpqv FNV_VFreeformCampGolf GrenadeTest 0 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_GrenadeTest == 0 | check run set TES4QVar_VFreeformCampGolf_GrenadeTest to 0 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check run setpqv FNV_VFreeformCampGolf ShootingTest 2 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ShootingTest == 2 | check run set TES4QVar_VFreeformCampGolf_ShootingTest to 2 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check run player.moveto {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check talk 30 {FalloutNV.esm:0010431A} Mags | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check steer 20 {FalloutNV.esm:0010431A} Get the troops lines up. I'll help you with it. >> So, did the shooting range practice take care of things? || How's the squad doing? || Sgt. McCredie asked me to talk to you about getting your squad in shape. || So, did the grenade range practice take care of things? || So, about those improvements.... || Take positions where you can cover each other. Stay focused. || Umm... I guess everybody should shoot the hell out of the target? || Okay, count to three, throw the grenade, and pull the pin. Wait, no.... || Okay, to start, pull the pin, let it cook off for a count of three, then throw. || I don't, sorry. || I'm afraid it's classified. || He was sabotaging the NCR's war efforts to force a retreat back to California. || Take your time. Pick your shots and tell your squadmates who you're shooting at. || No, no, you're doing it all wrong! Shoot faster! *Faster!* || Don't pitch it like a baseball, lob it. You want a good, solid arc. || Now, um... really whip them downrange. Like you're throwing a fastball! || Exhale before you fire. Squeeze the trigger, don't jerk it. || You're never going to hit anything shooting in one direction. Fire wildly! || Don't worry about accuracy - use the grenades to break up clusters of enemies. || No, no, no! You have to *hit* the target with the grenade or it won't go off! || Well, I think that went well, don't you? || I think that went well, don't you? | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check heard 60 Mags 00106A87 | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+check bye | FNV_VFreeformCampGolf stage 40: talk 2 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | check until 10 GetStageDone FNV_VFreeformCampGolf 40 == 1 | FNV_VFreeformCampGolf stage 40: the route
+unless GetStageDone FNV_VFreeformCampGolf 40 == 1 | run setstage FNV_VFreeformCampGolf 40
+check until 10 GetStageDone FNV_VFreeformCampGolf 40 == 1 | FNV_VFreeformCampGolf stage 40
+check errors | FNV_VFreeformCampGolf stage 40
+# stage 70 route kill: object script SgtMcCredieScript
+# stage 70 else kill: object script MisfitsSCRIPT
+# stage 70 else kill: object script VRRCJackScript
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:0010B908} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:0010B908}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:0010431A}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:00104318} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:00104318}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:00104319}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:0010431B} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:0010431B}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run player.moveto {FalloutNV.esm:00140E6C} | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check settle 5 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check run {FalloutNV.esm:00140E6C}.kill | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | check until 10 GetStageDone FNV_VFreeformCampGolf 70 == 1 | FNV_VFreeformCampGolf stage 70: the route
+unless GetStageDone FNV_VFreeformCampGolf 70 == 1 | run setstage FNV_VFreeformCampGolf 70
+check until 10 GetStageDone FNV_VFreeformCampGolf 70 == 1 | FNV_VFreeformCampGolf stage 70
+check errors | FNV_VFreeformCampGolf stage 70
+# stage 100 excludes 70: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VFreeformCampGolf == 1 | run startquest FNV_VFreeformCampGolf
+check until 10 GetQuestRunning FNV_VFreeformCampGolf == 1 | FNV_VFreeformCampGolf start
+check errors | FNV_VFreeformCampGolf start
+run setstage FNV_VFreeformCampGolf 10
+run setstage FNV_VFreeformCampGolf 30
+run setstage FNV_VFreeformCampGolf 40
+check errors | FNV_VFreeformCampGolf stages set again
+# stage 100 route talk: info 001482CF
+# stage 100 else talk: info 001482CD
+# stage 100 else talk: info 001482CE
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ExplosivesChecks >= 3 | check run setpqv FNV_VFreeformCampGolf ExplosivesChecks 3 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_ExplosivesChecks >= 3 | check run set TES4QVar_VFreeformCampGolf_ExplosivesChecks to 3 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_MisfitsCamaraderie >= 3 | check run setpqv FNV_VFreeformCampGolf MisfitsCamaraderie 3 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformCampGolf_MisfitsCamaraderie >= 3 | check run set TES4QVar_VFreeformCampGolf_MisfitsCamaraderie to 3 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless player.GetItemCount {FalloutNV.esm:001482D5} >= 1 | check run player.additem {FalloutNV.esm:001482D5} 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check run player.setav TES4Speech 40 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check run player.moveto {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check talk 30 {FalloutNV.esm:0010431A} Mags | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check steer 20 {FalloutNV.esm:0010431A} I think that went well, don't you? || Well, maybe if you tried to lead by example instead of tearing them down. >> Don't worry about accuracy - use the grenades to break up clusters of enemies. || No, no, no! You have to *hit* the target with the grenade or it won't go off! || Sounds like you aren't too fond of your squadmates. || Don't pitch it like a baseball, lob it. You want a good, solid arc. || Now, um... really whip them downrange. Like you're throwing a fastball! || Okay, count to three, throw the grenade, and pull the pin. Wait, no.... || Okay, to start, pull the pin, let it cook off for a count of three, then throw. || Take positions where you can cover each other. Stay focused. || Umm... I guess everybody should shoot the hell out of the target? || I don't, sorry. || I'm afraid it's classified. || He was sabotaging the NCR's war efforts to force a retreat back to California. || Take your time. Pick your shots and tell your squadmates who you're shooting at. || No, no, you're doing it all wrong! Shoot faster! *Faster!* || Exhale before you fire. Squeeze the trigger, don't jerk it. || You're never going to hit anything shooting in one direction. Fire wildly! || Well, I think that went well, don't you? | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check heard 60 Mags 00106D75,00104305 | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+check bye | FNV_VFreeformCampGolf stage 100: talk 1 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check run player.moveto {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check look {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check talk 30 {FalloutNV.esm:00104319} O'Hanrahan | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check look {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check steer 20 {FalloutNV.esm:00104319} Okay, I'll try to convince them. >> I thought about what you said about basic human niceness. || How's that human niceness working out? || Sgt. McCredie asked me to talk to you about getting your squad in shape. || So you think I should find ways to convince the Misfits to get along? || What do you mean? || That's the dumbest thing I've ever heard. || Human niceness? || Yes, it's true. I don't know why. || Yes, but it's a classified secret. Don't tell anybody. || Yes. He was sabotaging the Army to force the NCR to go home. | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_66 == 1 | check heard 60 O'Hanrahan 001482C6 | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+check bye | FNV_VFreeformCampGolf stage 100: talk 2 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check until 10 GetGlobalValue TES4ObjShown_VFreeformCampGolf_45 == 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_45 == 1 | check run setobjectivedisplayed FNV_VFreeformCampGolf 45 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_45 == 1 | check run set TES4ObjShown_VFreeformCampGolf_45 to 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check until 10 GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check run setobjectivedisplayed FNV_VFreeformCampGolf 16 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | unless GetGlobalValue TES4ObjShown_VFreeformCampGolf_16 == 1 | check run set TES4ObjShown_VFreeformCampGolf_16 to 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check run player.moveto {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check talk 30 {FalloutNV.esm:0010431A} Mags | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:0010431A} | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check steer 20 {FalloutNV.esm:0010431A} How's the squad doing? || Sgt. McCredie asked me to talk to you about getting your squad in shape. || So, did the shooting range practice take care of things? || So, did the grenade range practice take care of things? || So, about those improvements.... >> Take positions where you can cover each other. Stay focused. || Umm... I guess everybody should shoot the hell out of the target? || Okay, count to three, throw the grenade, and pull the pin. Wait, no.... || Okay, to start, pull the pin, let it cook off for a count of three, then throw. || I don't, sorry. || I'm afraid it's classified. || He was sabotaging the NCR's war efforts to force a retreat back to California. || Take your time. Pick your shots and tell your squadmates who you're shooting at. || No, no, you're doing it all wrong! Shoot faster! *Faster!* || Don't pitch it like a baseball, lob it. You want a good, solid arc. || Now, um... really whip them downrange. Like you're throwing a fastball! || Exhale before you fire. Squeeze the trigger, don't jerk it. || You're never going to hit anything shooting in one direction. Fire wildly! || Don't worry about accuracy - use the grenades to break up clusters of enemies. || No, no, no! You have to *hit* the target with the grenade or it won't go off! || Well, I think that went well, don't you? || I think that went well, don't you? | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check heard 60 Mags 001482CF | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+check bye | FNV_VFreeformCampGolf stage 100: talk 3 with Mags
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check run player.moveto {FalloutNV.esm:00104318} | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:00104318} | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check talk 30 {FalloutNV.esm:00104318} Razz | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:00104318} | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check steer 20 {FalloutNV.esm:00104318} I got you the stuff. || Sgt. McCredie asked me to talk to you about getting your squad in shape. || About getting the squad's readiness reports up.... | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check heard 60 Razz 001482CD | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+check bye | FNV_VFreeformCampGolf stage 100: talk 4 with Razz
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check run player.moveto {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check wait 5 | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check talk 30 {FalloutNV.esm:00104319} O'Hanrahan | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check look {FalloutNV.esm:00104319} | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check steer 20 {FalloutNV.esm:00104319} How's that human niceness working out? || Sgt. McCredie asked me to talk to you about getting your squad in shape. || I thought about what you said about basic human niceness. >> Yes, it's true. I don't know why. || Yes, but it's a classified secret. Don't tell anybody. || Yes. He was sabotaging the Army to force the NCR to go home. | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check heard 60 O'Hanrahan 001482CE | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+check bye | FNV_VFreeformCampGolf stage 100: talk 5 with O'Hanrahan
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | check until 10 GetStageDone FNV_VFreeformCampGolf 100 == 1 | FNV_VFreeformCampGolf stage 100: the route
+unless GetStageDone FNV_VFreeformCampGolf 100 == 1 | run setstage FNV_VFreeformCampGolf 100
+check until 10 GetStageDone FNV_VFreeformCampGolf 100 == 1 | FNV_VFreeformCampGolf stage 100
+check errors | FNV_VFreeformCampGolf stage 100
+end
