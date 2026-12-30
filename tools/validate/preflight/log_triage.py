@@ -32,8 +32,14 @@ _STALE = re.compile(r'Property (\w+) on script (\w+) .*cannot be initialized')
 #: A stack frame: `[owner (ID)].Script.Function()` or `<unknown self>.Script.Function()`, giving script and function.
 _FRAME = re.compile(r'(?:\]|<unknown self>)\.(\w+)\.(\w+)\(\)')
 
+#: The stack of a call the game refused before the function ran: it names no script.
+_EMPTY_STACK = '<empty stack>'
+
 #: An identifier in a runtime error message (an underscore, a digit, or an inner capital), masked to group causes.
 _NAME = re.compile(r'\b\w*(?:[_\d]|[a-z][A-Z])\w*\b')
+
+#: What a cause key and a finding say in place of the script an empty stack does not name.
+NO_SCRIPT = 'no script'
 
 #: Scripts every converted game ships, whose errors belong to each game.
 _SHARED = ('tes4polyfill', 'tes4_')
@@ -58,14 +64,18 @@ def session_lines(papyrus: Path) -> list:
 
 
 def classify(lines: list) -> list:
-    """[(cause key, script, detail)] for every error or warning line, stacks folded into their error."""
+    """[(cause key, script, detail)] for every error or warning line, stacks folded into their error; the script is ''
+    for an error with an empty stack.
+    See: docs/commentary/tools_preflight.md#log-triage
+    """
     out, pending = [], None
     for line in lines:
         if line.strip() == 'stack:':
             continue
         frame = _FRAME.search(line) if line.startswith('\t') else None
-        if pending and frame:
-            out.append((f'runtime|{pending}|{frame.group(1)}.{frame.group(2)}', frame.group(1), pending))
+        if pending and (frame or line.strip() == _EMPTY_STACK):
+            where = f'{frame.group(1)}.{frame.group(2)}' if frame else NO_SCRIPT
+            out.append((f'runtime|{pending}|{where}', frame.group(1) if frame else '', pending))
             pending = None
             continue
         pending = None
@@ -130,13 +140,13 @@ def papyrus_findings(game: str, prefix: str, current: list, predicted: set = fro
     grouped, folded = defaultdict(list), set()
     for key, script, detail in current:
         parts = key.split('|')
-        if not ours(script, prefix):
+        if script and not ours(script, prefix):
             continue
         if ((parts[0] == 'binding' and (parts[1].lower(), parts[2].lower()) in predicted)
                 or (parts[0] == 'bind-script' and (parts[1].lower(), ATTACH) in predicted)):
             folded.add('.'.join(parts[1:]))
             continue
-        grouped[key].append(f'{script}: {detail}')
+        grouped[key].append(f'{script or NO_SCRIPT}: {detail}')
     out = [f for f in (_predicted_finding(game, sorted(folded)),) if f]
     for key, rows in sorted(grouped.items()):
         kind = key.split('|', 1)[0]

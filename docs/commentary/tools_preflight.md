@@ -651,8 +651,24 @@ Each line is filed under a cause:
 | `binding` | `Property P on script S ... cannot be bound because [<nullptr form>] ...` | error, per script and property |
 | `bind-script` | `Unable to bind script S to X because their base types do not match` | error |
 | `missing-class` | `Cannot open store for class "S", missing file?` | error |
-| `runtime` | an `error:` line followed by its stack; identifiers masked, grouped with the top frame's `Script.Function` | error |
+| `runtime` | an `error:` line followed by its stack; identifiers masked, grouped with the top frame's `Script.Function`, or `no script` when the stack is empty | error |
 | `stale` | `Property P ... cannot be initialized because the script no longer contains that property` | review: the save holds it |
+
+**An empty stack (`<empty stack>`)** means the game refused a call before the
+function ran, as `Type mismatch for argument 1.` from `CallFunctionNoWait`. It
+names no script, so it is reported whatever scripts are asked for, here and in
+the story tests' `check errors`. That hides nothing and costs no false alarm:
+979 kept test logs hold none
+([#234](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/234)).
+
+Errors with no stack line at all are still left out. Those logs hold 15,778:
+- `Failed to find variable ... used in ...`: a save whose stopped function
+  names a variable the script has since lost;
+- `Unbound native function "checkExternalEventRegistered" called`, which
+  names no script and is in 939 of the logs, whatever ran;
+- `Native static function ... could find no matching static function`: an
+  `F3NV.dll` older than the scripts, at the start of 12 logs;
+- 7 `Received a latent return for stack ...`.
 
 A binding or attach error the static scripts audit already predicts folds into
 one review ("N binding errors the scripts audit already reports"). Only the

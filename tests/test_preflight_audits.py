@@ -483,16 +483,24 @@ PAPYRUS = [
     'error: Cannot call Enable() on a None object, aborting function call',
     'stack:',
     '\t[ (0F000001)].X_A.OnActivate() - "X_A.psc" Line 12',
+    'error: Type mismatch for argument 1.',
+    'stack:',
+    '\t<empty stack>',
+    'error: Cannot call Enable() on a None object, aborting function call',
+    'stack:',
+    '\t[ (05000001)].DLC01:OtherScript.OnInit() - "OtherScript.psc" Line 3',
     'error: Property Mine on script OtherMod attached to  (05000001) cannot be bound because  (05000002) is not the right'
     ' type',
 ]
 
 
 def test_papyrus_lines_group_by_cause_and_fold_predicted_bindings():
-    """Each shape is its own cause; another mod's line is dropped; a predicted binding folds into one review."""
+    """Each shape is its own cause; another mod's line is dropped, but not an error whose empty stack names no script;
+    a predicted binding folds into one review."""
     found = log_triage.papyrus_findings('G', 'X_', log_triage.classify(PAPYRUS), {('x_a', 'door')})
     keys = {(f.key, f.severity) for f in found}
     assert keys == {('logs|G|binding|predicted', 'review'), ('logs|G|binding|X_A|Gone', 'error'),
+                    ('logs|G|runtime|Type mismatch for argument #.|no script', 'error'),
                     ('logs|G|bind-script|X_B', 'error'), ('logs|G|missing-class|X_C', 'error'),
                     ('logs|G|stale|X_A|Old', 'review'),
                     ('logs|G|runtime|Cannot call Enable() on a None object, aborting function call|X_A.OnActivate',

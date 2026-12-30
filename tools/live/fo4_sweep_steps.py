@@ -11,7 +11,8 @@ case runner's trace stood, and groups each error by cause, script and
 function with the preflight's play-test reader (`log_triage.classify`).
 An error is charged to the first frame of its stack in a converted script,
 so a native call failing inside one of ours still counts; errors whose
-stack holds none of ours (vanilla and DLC scripts) are ignored.
+stack holds none of ours (vanilla and DLC scripts) are ignored, and one
+whose stack is empty always counts.
 
 See: docs/fork/fo4_test_layers_plan.md#l1
 """
@@ -104,12 +105,13 @@ class ErrorWindow:
         return [strip_stamp(line) for line in chunk[:complete].decode('utf-8', 'replace').splitlines()]
 
     def causes(self, prefixes: tuple) -> Counter:
-        """{cause: count} of the errors `prefixes` scripts raised since the last look, LATE_TICKs left out.
+        """{cause: count} of the errors `prefixes` scripts raised since the last look, and of those that name no
+        script (an empty stack), LATE_TICKs left out.
         See: docs/fork/fo4_test_layers_plan.md#late-ticks
         """
         lines = LATE_TICK.sub('', '\n'.join(self.lines())).split('\n')
         return Counter(key for key, script, _detail in classify(ours_first(lines, prefixes))
-                       if converted(script, prefixes))
+                       if not script or converted(script, prefixes))
 
 
 @dataclasses.dataclass
