@@ -24,7 +24,7 @@ from fo4_import.base.install import use_source
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
 from fo4_import.pipeline import build_inputs, eta, eta_inputs, player_body
 from fo4_import.pipeline.build_args import parser
-from fo4_import.pipeline.build_steps import convert_scripts, source_state, stamp_path, write_stamp
+from fo4_import.pipeline.build_steps import convert_scripts, remake_lights, source_state, stamp_path, write_stamp
 from fo4_import.pipeline.converters import placed_types
 from fo4_import.pipeline.export_index import (DELETED, export_file, export_masters, export_records, own_records,
                                               plugin_sources)
@@ -167,7 +167,7 @@ def arguments() -> argparse.Namespace:
 def main():
     """Build the plugin and assets once any other heavy job on the machine has finished, its stamp saying
     running, then finished or failed; the loose copies of its archives' files are back for the build and gone
-    after it (but with --keep-loose), as are its older script hotfixes (script_hotfix).
+    after it (but with --keep-loose); then settle_mods.
     See: docs/fork/fo4_pipeline.md#build-stamp
     See: docs/fork/fo4_pipeline.md#main-archive
     """
@@ -206,7 +206,13 @@ def main():
         raise
     stop_sampling()
     write_stamp(args.out, 'finished', started, {**extra, **fault_stamp(), **profile_stamp(counts)})
-    clear_built(args.out.parent.parent, args.out, started)
+    settle_mods(args.out, started)
+
+
+def settle_mods(plugin: Path, started: float) -> None:
+    """In the mods beside built `plugin`: clear_built and remake_lights."""
+    clear_built(plugin.parent.parent, plugin, started)
+    remake_lights(plugin.parent.parent, plugin)
 
 
 def resources_line() -> str:

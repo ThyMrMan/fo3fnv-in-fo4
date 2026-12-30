@@ -12,8 +12,9 @@ built only when <plugin>.files.txt names it, so a file an earlier build left the
 A loose build file that an archive at the top of the build folder holds (the meshes, materials and scripts in
 `<plugin> - Main.ba2`) is not copied, and the mod folder's copy is deleted on every run: loose wins over archived.
 The build's records (build_files.BOOKS: stamp, ledger, file list...) are copied, but its inputs record.
-A deploy also clears the script hotfixes (fo4_hotfix) of each plugin whose build began after them, and
-deletes the XDI-era dialogue hub plugin and links from the mods beside the mod folder.
+A deploy also clears the script hotfixes (fo4_hotfix) of each plugin whose build began after them, makes its
+installed Fixture Lights plugin again, and deletes the XDI-era dialogue hub plugin and links from the mods
+beside the mod folder.
 
 See: docs/reference/python_tools.md#fo4-deploy
 """
@@ -32,7 +33,7 @@ from fo4_import.base.build_files import BOOKS, all_moved_in
 from fo4_import import dialogue_menu as menu_links
 from fo4_import.pipeline import stale_files
 from fo4_import.pipeline.build_inputs import RECORD_SUFFIX, SUFFIX
-from fo4_import.pipeline.build_steps import STAMP_SUFFIX, stamp_path
+from fo4_import.pipeline.build_steps import STAMP_SUFFIX, remake_lights, stamp_path
 from fo4_import.pipeline.creation_kit import MO2
 from fo4_import.pipeline.script_hotfix import build_started, clear_built
 
@@ -223,7 +224,7 @@ def main(argv=None) -> int:
           f'{len(copy)} ({sum(build[k][1] for k in copy) / 1e6:.1f} MB)')
     if not args.dry_run:
         copy_files(args, build, mod, copy)
-        clear_built_hotfixes(args)
+        settle_deployed(args)
     remove_shadowing(args, mod, packed)
     retire_hub(args)
     report_stale(args, mod, plan(build, mod)[1])
@@ -245,13 +246,14 @@ def retire_hub(args: argparse.Namespace) -> None:
             path.unlink()
 
 
-def clear_built_hotfixes(args: argparse.Namespace) -> None:
-    """After a deploy, clear_built (the hotfix mods beside --mod) for each deployed plugin: --plugin, else every
-    stamped plugin of the build."""
+def settle_deployed(args: argparse.Namespace) -> None:
+    """After a deploy, clear_built and remake_lights (the mods beside --mod) for each deployed plugin: --plugin, else
+    every stamped plugin of the build."""
     stamps = [stamp_path(args.build / args.plugin)] if args.plugin else all_moved_in(args.build, '*' + STAMP_SUFFIX)
     for stamp in stamps:
         plugin = stamp.name[:-len(STAMP_SUFFIX)]
         clear_built(args.mod.parent, args.build / plugin, build_started(args.build / plugin))
+        remake_lights(args.mod.parent, args.mod / plugin)
 
 
 if __name__ == '__main__':

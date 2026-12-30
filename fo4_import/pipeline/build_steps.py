@@ -1,9 +1,10 @@
-"""The steps around a build: converting the FNV scripts it reads, and the stamp beside the plugin saying what the
-build holds and whether it finished.
+"""The steps around a build: converting the FNV scripts it reads, the stamp beside the plugin saying what the
+build holds and whether it finished, and its Fixture Lights plugin made again.
 
 See: docs/fork/fo4_pipeline.md#build-stamp
 """
 
+import glob
 import itertools
 import json
 import os
@@ -13,7 +14,7 @@ import time
 from pathlib import Path
 
 from core.build_resources import profile_cores
-from core.subprocess_flags import POPEN_FLAGS
+from core.subprocess_flags import POPEN_FLAGS, call_inherited
 from core.worker_budget import WORKERS_ENV_VAR
 from fo4_import.base.build_files import moved_in
 from fo4_import.pipeline.build_inputs import leave_out
@@ -29,6 +30,8 @@ HISTORY_SUFFIX = '.builds.jsonl'
 HISTORY_KEYS = ('started', 'ended', 'release', 'commit', 'changed files', 'command')
 #: The field of a stamp whose run did not finish (or timed nothing) keeping the last finished run's stages.
 LAST_STAGES = 'last stages'
+#: The Fixture Lights plugin's file name for a built plugin of stem {}.
+LIGHTS_PLUGIN = '{} - Fixture Lights.esl'
 
 
 def convert_scripts(export_dir: Path, scripts_dir: Path) -> None:
@@ -123,3 +126,16 @@ def write_stamp(plugin: Path, status: str, started: float, extra: dict) -> None:
         line = {key: body[key] for key in HISTORY_KEYS if key in body}
         with path.with_name(Path(plugin).name + HISTORY_SUFFIX).open('a', encoding='utf-8') as history:
             history.write(json.dumps(line) + '\n')
+
+
+def remake_lights(mods: Path, plugin: Path) -> None:
+    """Make built `plugin`'s Fixture Lights plugin again in each mod of folder `mods` that has one, from the export
+    its stamp names. One that fails is printed, never raised: the build is finished.
+    See: docs/fork/fo4_look.md#fixture-lights-again
+    """
+    for old in sorted(mods.glob(f'*/{glob.escape(LIGHTS_PLUGIN.format(plugin.stem))}')):
+        print(f'making {old.name} again from this build', flush=True)
+        argv = ['--export', *stamp_flag(plugin, '--export'), '--plugin', str(plugin), '--out', str(old.parent)]
+        if call_inherited([sys.executable, '-m', 'fo4_import.fixture_lights', *argv], cwd=ROOT):
+            print(f'{old.name}: NOT made again, the lines above say why; it still holds the cells of an earlier build '
+                  f'of {plugin.name}', flush=True)

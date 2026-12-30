@@ -38,7 +38,8 @@ In order, as the scratch chain ran them:
 1. **base**: `fo4_import.pipeline.run` builds FalloutNV.esm whole into its
    mod folder (the folder `fo4_app.json` names for `falloutnv`), with
    `F3NV_PROFILE_STAGES=worlds,item WEAP` (`--profile-stages ''` turns it
-   off).
+   off). It ends, as every plugin's build does, by making its installed
+   [Fixture Lights](fo4_look.md#fixture-lights-again) plugin again.
 2. **faces**: `fo4_import.spike.facegen` (our own FaceGen only).
 3. **helpers**: `FalloutHelpers.esl`.
 4. **dll**: F3NV.dll into `F4SE/Plugins`.

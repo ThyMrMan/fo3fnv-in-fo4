@@ -447,7 +447,15 @@ edits no other record and moves no FormID. Its own ids are hashed from the lamp'
 source FormID and kept in its ledger, so making it again keeps them.
 
 - **Load it right after its plugin, before the DLC and mods,** so their edits of
-  those cells win. Make it again after rebuilding that plugin.
+  those cells win.
+- <a id="fixture-lights-again"></a>**Each build of its plugin makes it again**
+  (`build_steps.remake_lights`, 5 to 15 s;
+  [#836](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/836)): it copies cells, and one left from an earlier
+  build hides what changed in them (3 of the 66 cells in FalloutNV's after one round). A finished build looks in
+  the mod folders beside its own for `<plugin> - Fixture Lights.esl` and runs the command above for each; so
+  does `fo4_deploy`. Without one there, nothing is made. If it fails, the build still counts as finished and
+  its log says `NOT made again`. The faces stage changes only NPCs, so it needs no other run after it. After a
+  change to the rule itself, run the command by hand.
 - A light is no part of a precombined mesh and no existing reference changes, so
   precombines or previs should stay valid. Ours are not built yet; the copied
   cells carry whatever the built plugin's cells say, so make this plugin after

@@ -2,7 +2,9 @@
 
 See: docs/fork/fo4_look.md#fixture-lights
 """
+import json
 import struct
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -13,6 +15,7 @@ from fo4_import.base.install import masters_of
 from fo4_import.base.source_ids import is_light
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.nif import lit_shapes
+from fo4_import.pipeline import build_steps
 from fo4_import.spike import fixture_rule
 from fo4_import.spike import records as R
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
@@ -152,6 +155,48 @@ def test_an_enlarged_lamp_keeps_its_light_within_reach(scale, below):
 def test_a_second_build_is_the_same_file(made):
     """Same FormIDs, same bytes."""
     assert made.again()[1] == made.first[1]
+
+
+def _installed(made, tmp_path, *mods):
+    """A mods folder with the built plugin, stamped, in its own mod, and `mods`: {mod: its lights plugin's bytes}."""
+    built = tmp_path / 'mods' / 'NV' / made.plugin.name
+    build_steps.stamp_path(built).parent.mkdir(parents=True)
+    built.write_bytes(made.plugin.read_bytes())
+    build_steps.stamp_path(built).write_text(json.dumps({'argv': ['--export', str(tmp_path / 'FalloutNV'), '--out', 'x']}))
+    for mod, plugin in mods:
+        (tmp_path / 'mods' / mod).mkdir()
+        (tmp_path / 'mods' / mod / plugin).write_bytes(b'old')
+    return built
+
+
+def _run_here(cmd: list, **_) -> int:
+    """The Fixture Lights command line `cmd` run in this process."""
+    assert cmd[1:3] == ['-m', 'fo4_import.fixture_lights']
+    was, sys.argv = sys.argv, cmd[2:]
+    try:
+        FL.main()
+    finally:
+        sys.argv = was
+    return 0
+
+
+def test_a_build_makes_its_installed_lights_again(made, tmp_path, monkeypatch):
+    """The game's own lights plugin, in whichever mod it is; not a DLC's, and none where there was none."""
+    monkeypatch.setattr(build_steps, 'call_inherited', _run_here)
+    name, other = 'FalloutNV - Fixture Lights.esl', 'DeadMoney - Fixture Lights.esl'
+    built = _installed(made, tmp_path, ('Lights', name), ('Lights DLC', other), ('Empty', 'Other.esl'))
+    build_steps.remake_lights(tmp_path / 'mods', built)
+    assert (tmp_path / 'mods' / 'Lights' / name).read_bytes() == made.first[1]
+    assert (tmp_path / 'mods' / 'Lights DLC' / other).read_bytes() == b'old'
+    assert [p.parent.name for p in (tmp_path / 'mods').rglob(name)] == ['Lights']
+
+
+def test_lights_that_cannot_be_made_again_are_named_and_the_build_stands(made, tmp_path, monkeypatch, capsys):
+    """A failing run raises nothing and says which plugin is left from an earlier build."""
+    monkeypatch.setattr(build_steps, 'call_inherited', lambda cmd, **_: 1)
+    built = _installed(made, tmp_path, ('Lights', 'FalloutNV - Fixture Lights.esl'))
+    build_steps.remake_lights(tmp_path / 'mods', built)
+    assert 'FalloutNV - Fixture Lights.esl: NOT made again' in capsys.readouterr().out
 
 
 def _shape(emissive: float, strength: float = 1.0) -> tuple:
