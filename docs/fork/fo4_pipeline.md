@@ -5458,7 +5458,8 @@ in 69 meshes (explosions, the glowing ones' burst, Mr. Handy and Mr. Gutsy
 jets, the ghoul body effects of Point Lookout and Dead Money, the Helios
 laser, Zeta shields, the gas traps); 47 have strength 0 at rest.
 - **Strength animation (#526, seen 2026-12-30 on the pulse mine, the flashbang
-  and the cryo grenade; the Zeta shield window not yet).** A `BSRefractionStrengthController`
+  and the cryo grenade; the Zeta shield window showed nothing, as [its play
+  began at its end](#play-starts-over)).** A `BSRefractionStrengthController`
   raises the strength while the effect plays. It is carried as vanilla's
   `BSLightingShaderPropertyFloatController` on variable 0 (dozens of vanilla
   meshes), FNV's keys unchanged: they peak at 0.03 to 0.4, the Helios
@@ -5570,6 +5571,36 @@ the texture's presence is what turns it on.
   Oblivion's case-folding would have made `SpecialIdle` into
   `Specialidle`. That changed 109 of the FNV scripts, and all of them
   compile.
+- <a id="play-starts-over"></a>**A play starts at the first frame (#839, not
+  built or played).** The converted call is `PlayGamebryoAnimation("Forward",
+  True)`. Without `abStartOver` a one-time sequence shows only its last frame:
+  - *The engines.* `PlayGroup` sets the sequence's stored offset to -FLT_MAX
+    after `Activate` on every play, in Fallout 3 (0x0079EE20) and in Fallout
+    4's own copy of the command (`Script::PlayGroupFunction`, 1.10.163
+    source). The Papyrus native is the same code without that line; only
+    `Activate` with `abStartOver` clears the offset (1.11.240, `+0x1735BB0`).
+    New Vegas's exe is encrypted on disk, so its copy was not read.
+  - *A later play* keeps the first one's offset, which is long past its end.
+  - *The first play* is hit when the sequence is the mesh's first and it has
+    no `Idle` or `SpecialIdle`: `TESObjectREFR::InitNonNPCAnimation` poses the
+    loading object with that first sequence, which leaves an offset of about 0
+    against the game's running time.
+  - *Seen:* Zeta's window shield (fades in and out in 1.4 s, ends invisible)
+    drew nothing; the death ray generator stood at full height some 2 s into
+    its 6.67 s opening. The enemy ship's 66 s flight was right: its mesh has an
+    `Idle`.
+  - *Reach,* as `PlayGroup` calls on objects in the source scripts, by what the
+    old call did: Fallout 3 and its DLC 1,087 (262 wrong on the first play, 399
+    from the second on, 258 repeating, 168 with no mesh found), New Vegas and
+    its DLC 864 (250, 310, 218, 86).
+  - A repeating sequence now also starts at its first frame. One that is
+    already running (`Idle`, which a play never stops) runs on: `Activate`
+    refuses it either way.
+  - Eleven plays sit in per-frame blocks with nothing that stops them coming
+    again. None gets worse: eight play poses of 0.03 to 0.07 s, two a
+    vertibird's still `Left` (its rotors turn by `Idle`), one waits for a button.
+  - Vanilla scripts leave `abStartOver` out (`DN158_YangtzeReactorScript`). How
+    their meshes get by was not looked into.
 - That build also turned emittance on for lit shapes with an animated
   emissive color but no glow map. It was dropped: FNV's lit shaders
   without a glow map have no emittance input (`SLS2000` takes no

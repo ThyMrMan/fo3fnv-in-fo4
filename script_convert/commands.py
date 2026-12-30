@@ -492,6 +492,7 @@ def play_group(ctx, call) -> str:
 
     See: docs/commentary/script_convert.md#playgroup-target
     See: docs/fork/fo4_pipeline.md#imposter-plays
+    See: docs/fork/fo4_pipeline.md#play-starts-over
     """
     anim = call.source(0, 'Idle').rstrip(',').strip('"').strip("'") or 'Idle'
     if call.ref:
@@ -509,7 +510,7 @@ def play_group(ctx, call) -> str:
         return '\n  '.join([f'{obj}.PlayAnimation("{anim.capitalize()}")', *release])
     record = played(ctx, call, obj, anim)
     before, after = (record, []) if is_imposter(ctx, call.ref) else ([], record)
-    inside = [f'{obj}.PlayGamebryoAnimation("{anim}")', *release, *after]
+    inside = [f'{obj}.PlayGamebryoAnimation("{anim}", True)', *release, *after]
     return '\n  '.join([*before, f'If {loaded_3d(obj)}', *(f'  {line}' for line in inside), 'EndIf'])
 
 

@@ -6515,10 +6515,13 @@ class TestFalloutQuestStageSubject:
         assert 'Game.GetPlayer()' not in conv_lines(converter, 'RemoveSpell WithdrawalJet', 'Quest')
 
     def test_playgroup_on_an_object_plays_its_nif_sequence_on_fallout4(self, converter, monkeypatch):
-        """FO4 keeps the NIF's sequences: PlayGamebryoAnimation by FNV's name (PlayAnimation left the saloon lit)."""
+        """FO4 keeps the NIF's sequences: PlayGamebryoAnimation by FNV's name (PlayAnimation left the saloon lit), from
+        its first frame as PlayGroup does.
+        See: docs/fork/fo4_pipeline.md#play-starts-over
+        """
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         out = conv_lines(converter, 'PlayGroup SpecialIdle 0', 'ObjectReference')
-        assert 'PlayGamebryoAnimation("SpecialIdle")' in out and 'PlayAnimation(' not in out
+        assert 'PlayGamebryoAnimation("SpecialIdle", True)' in out and 'PlayAnimation(' not in out
 
     def test_playgroup_on_a_variable_plays_the_objects_sequence_on_fallout4(self, converter, monkeypatch):
         """Only the running script knows what `rSelf` holds (Dead Money's emitters): an object unless known to be an
@@ -6526,7 +6529,7 @@ class TestFalloutQuestStageSubject:
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         converter.sc.var_types['rself'] = 'ObjectReference'
         out = conv_lines(converter, 'rSelf.PlayGroup Forward 1', 'ObjectReference')
-        assert 'rSelf.PlayGamebryoAnimation("Forward")' in out and 'moveStart' not in out
+        assert 'rSelf.PlayGamebryoAnimation("Forward", True)' in out and 'moveStart' not in out
 
     def test_playgroup_skips_an_unloaded_object_on_fallout4(self, converter, monkeypatch):
         """FNV ignores PlayGroup on an unloaded object; FO4 logs an error each time, so the call needs 3D; a
@@ -6535,7 +6538,7 @@ class TestFalloutQuestStageSubject:
         out = conv_lines(converter, 'PlayGroup Forward 0', 'ObjectReference').splitlines()
         guard = next((i for i, line in enumerate(out) if 'TES4Polyfill.Has3D(' in line), None)
         assert guard is not None, out
-        assert out[guard].strip().startswith('If ') and 'PlayGamebryoAnimation("Forward")' in out[guard + 1]
+        assert out[guard].strip().startswith('If ') and 'PlayGamebryoAnimation("Forward", True)' in out[guard + 1]
         assert [line.strip() for line in out[guard + 2:]].index("EndIf") == 0
 
     def test_fallout4_pipboy_flag_is_the_journal_not_the_pause_menu(self, converter, monkeypatch):
@@ -6571,7 +6574,7 @@ class TestFalloutQuestStageSubject:
         converter.xref.record_type['00000040'] = 'ACTI'
         converter._property_refs['linkedRef'] = 'ObjectReference'
         out = conv_lines(converter, 'linkedRef.PlayGroup Forward 0', 'ObjectReference')
-        assert 'linkedRef.PlayGamebryoAnimation("Forward")' in out and 'moveStart' not in out
+        assert 'linkedRef.PlayGamebryoAnimation("Forward", True)' in out and 'moveStart' not in out
 
     def test_radiation_rads_is_fallout4_rads(self, converter, monkeypatch):
         """On Fallout 4, RestoreAV RadiationRads heals FO4's Rads, as vanilla doctors do."""

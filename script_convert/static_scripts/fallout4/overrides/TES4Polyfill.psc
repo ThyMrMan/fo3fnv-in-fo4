@@ -1072,7 +1072,7 @@ Function ResumeAnim(ObjectReference akRef) Global
   See: docs/fork/fo4_pipeline.md#imposter-plays}
   String running = SourceState().AnimRunning(akRef, Utility.GetCurrentRealTime())
   If running != "" && Has3D(akRef)
-    akRef.PlayGamebryoAnimation(running)
+    akRef.PlayGamebryoAnimation(running, True)
   EndIf
 EndFunction
 

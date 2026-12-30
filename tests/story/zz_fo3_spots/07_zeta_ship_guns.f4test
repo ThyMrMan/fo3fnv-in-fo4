@@ -27,8 +27,8 @@ settle 20
 check until 10 GetQuestRunning FNV_DLC05BridgeLD == 1 | issue 341 control: the bridge quest runs
 run {Zeta.esm:00ABFC}.enable
 wait 3
-run {Zeta.esm:00ABFC}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
-run {Zeta.esm:00BCF6}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
+run {Zeta.esm:00ABFC}.cf "ObjectReference.PlayGamebryoAnimation" "forward" 1
+run {Zeta.esm:00BCF6}.cf "ObjectReference.PlayGamebryoAnimation" "forward" 1
 wait 70
 run setstage FNV_DLC05BridgeLD 52
 check until 10 GetStage FNV_DLC05BridgeLD == 52 | issue 341 control: the ship fight is on
