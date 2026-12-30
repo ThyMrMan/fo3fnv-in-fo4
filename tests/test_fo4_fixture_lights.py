@@ -141,6 +141,14 @@ def test_a_light_hangs_where_its_twins_do_and_follows_its_lamp(made):
     assert struct.unpack_from('<I', first_sub(follows[0][0].body, b'XESP'))[0] == 0x01000000 | PARENT
 
 
+@pytest.mark.parametrize('scale, below', [(0.5, 25.0), (1.0, 50.0), (2.0, 100.0), (5.0, 50.0)])
+def test_an_enlarged_lamp_keeps_its_light_within_reach(scale, below):
+    """The light moves with the lamp's size, but not out of its own reach (212)."""
+    ref = {'PosX': 0.0, 'PosY': 0.0, 'PosZ': 100.0, 'RotX': 0.0, 'RotY': 0.0, 'RotZ': 0.0, 'XSCL.Scale': scale}
+    lamp = fixture_rule.Lamp(ref, 'lamp.nif', ('', ''), (np.full(3, -10.0), np.full(3, 10.0)))
+    assert lamp.at(np.array([0.0, 0.0, -50.0]), 212.0) == pytest.approx((0.0, 0.0, 100.0 - below))
+
+
 def test_a_second_build_is_the_same_file(made):
     """Same FormIDs, same bytes."""
     assert made.again()[1] == made.first[1]

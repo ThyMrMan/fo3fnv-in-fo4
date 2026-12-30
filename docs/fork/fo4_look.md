@@ -426,6 +426,13 @@ Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
 - **The light** is the nearest lit twin's in the same cell, else the model's
   commonest steady one, at the twins' spot and median radius, at most 244 (the
   75th percentile at Fallout4.esm's lamps; the median is 163).
+- <a id="fixture-lights-enlarged"></a>**A lamp not at its own size** has its light
+  moved in or out with it, as the makers do for shrunken ones (316 lights of both
+  games fit that, 29 the lamp's own distance). For enlarged ones they do both (21
+  and 32, by model: the fungus stalks scale, Rivet City's lamps do not), and give
+  the light no more radius (1.02 to 1.05 times the usual). So an enlarged lamp's
+  light moves out only while it still reaches the lamp, else it stays at the
+  lamp's own distance.
 
 **Where.** FalloutNV: 147 inside, 41 outside, 60 cells. The largest groups are
 cave fungus stalks (57), the casino sign `nv_casding03_cleanb_on` (15) and office and metro
@@ -458,10 +465,10 @@ Chryslus building's barely shows. Nothing is too bright, and the frame rate
 stayed within 4.
 
 - **Vault 19 shows nothing:** its lamp gets the vault doors' red light, radius 32.
-- **The Hoover Dam power plant shows nothing:** `OffRmLightHanging01` stands there
-  at 2.28 times its size. The rule scales the light's distance from the lamp but
-  not its radius, so it is 293 units below and reaches 244. 4 of the 188 lights in
-  FalloutNV, none of the 192 in Fallout3. Not fixed.
+- **The Hoover Dam power plant showed nothing:** `OffRmLightHanging01` stands there
+  at 2.28 times its size, and its light hung 293 units below with a reach of 244.
+  It now hangs [129 below](#fixture-lights-enlarged); not seen since. That moves 4
+  of FalloutNV's lights and no other in either game or their DLC.
 
 ## <a id="grass"></a>Part A: grass
 
