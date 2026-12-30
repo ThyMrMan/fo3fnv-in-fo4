@@ -6,7 +6,7 @@
 # - GenericScript casts PlayerConcussed (Perception -4 while the head is crippled) when the player lacks it, so it cast
 #   it again on each pass. Now it casts it once, so the effect itself must follow the head: crippled, healed, crippled.
 # - The Prototype Medic Power Armor (07836E) injects Med-X (050F8F) in combat with a limb crippled, one dose at a time
-#   (240 s). It used up one each pass.
+#   (240 s). It used up one each pass, ten in 8 s (2026-12-29).
 case fo3_effect_tests
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -29,6 +29,7 @@ check until 20 player.GetAV Perception == 8 | issue 803 the head healed gives it
 run player.damageav PerceptionCondition 100
 check until 20 player.GetAV Perception == 4 | issue 803 crippled again it takes 4 again
 wait 15
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: issue 803 the head after it
 check expect player.GetAV Perception == 4 | issue 803 and no more than 4
 run player.restoreav PerceptionCondition 200
 check until 20 player.GetAV Perception == 8 | issue 803 the head healed again
@@ -72,7 +73,8 @@ run {Fallout3.esm:01FF18}.startcombat player
 check until 20 player.IsInCombat == 1 | issue 803 control: a fight
 run player.damageav PerceptionCondition 100
 check until 40 player.GetItemCount {Fallout3.esm:050F8F} == 9 | issue 803 control: the armor injects one Med-X
-wait 40
+run {Fallout3.esm:01FF18}.startcombat player
+wait 15
 check expect player.IsInCombat == 1 | issue 803 control: still a fight
 check expect player.GetItemCount {Fallout3.esm:050F8F} == 9 | issue 803 the armor waits while that one works
 run {Fallout3.esm:01FF18}.stopcombat

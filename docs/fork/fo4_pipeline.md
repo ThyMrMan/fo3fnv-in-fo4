@@ -1369,14 +1369,14 @@ fourth (2026-10-31):
   (`Items._built`, as [line-actors](#line-actors)), so Chesterbrook's
   `NPCFFDCChesterbrookBoSLIST` holds its paladin (6 lines).
 - <a id="spell-tests"></a>*A test of a spell on someone reads the spell we
-  made (2026-12-28, not built).* `condition_forms.condition_spells`. FO4 has
+  made (built 2026-12-29; Cass's whiskey contest passed on the laptop).* `condition_forms.condition_spells`. FO4 has
   `IsSpellTarget` too, but only consumables' ids were known, so a test of a
   spell left its line out. The spell is now found as a script property's is
   (`Scripts.spell_form`): a script effect's spell, a perk's ability or the
   addiction Fallout 4 has in its place. New Vegas has one such line,
   0015C795: a player with Endurance 9 whom Cass's whiskey left addicted
   outlasts her ("I feel great, actually. Another?").
-- <a id="pipboy-light"></a>*The Pip-Boy light (2026-12-28, not built).* FO3
+- <a id="pipboy-light"></a>*The Pip-Boy light (passed on the laptop 2026-12-29).* FO3
   and FNV light it with an ability, `PipBoyLight` (000147), which Old World
   Blues' stealth suit script and its 4 lines test, and Lonesome Road's
   000C432. Fallout 4's light is no spell: the player holds it (+0xC38, what
@@ -1770,8 +1770,8 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   conditions pass: accepted drift.
 - **Preflight.** A scene beginning on quest start is reachable, so
   `--audit dialogue` counts the answers as played without a change.
-- <a id="chat-follows"></a>**A chat says only lines that may follow (#689, not
-  yet built).** The games test an answer's Link From against the topic just
+- <a id="chat-follows"></a>**A chat says only lines that may follow (#689,
+  built 2026-12-29).** The games test an answer's Link From against the topic just
   said ([rule](../reference/fallout_dialogue_start.md#link-from)); the
   converter read none, so a Rivet City chat could close on a goodbye written
   for another talk. `Conversations._after` now leaves out of a chat's next
@@ -2979,8 +2979,8 @@ the first. `RemoveScriptPackage` takes it away.
   - `RemoveScriptPackage` is `Remove(actor)`.
   - The player's own script packages keep their seat handling.
 - <a id="script-package-done"></a>**One that finishes is over
-  ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672), not yet
-  built).** Both games drop a script package once it is done: the actor's own
+  ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672); passed on the
+  laptop in FNV 2026-12-29).** Both games drop a script package once it is done: the actor's own
   list is picked from again, and with nothing valid there the actor keeps the
   finished one. Here it stayed until a script replaced or removed it, so a
   Travel's actor stood at its destination for good. And both start one
@@ -5733,14 +5733,16 @@ spell's first effect) ask one of two things:
     find another effect's.
 
 Before, only the Stealth Boy's test asked for the effect. The addictions read
-the keyword `AddictionEffect`, which none of our own addictions carries: Turbo,
-Steady, Hydra, Rebound, tobacco, Nuka-Cola Quantum (both games) and ant nectar
-(both games) left `Addicted` at 0, so no doctor offered the cure. Med-X's read
+the keyword `AddictionEffect`, which was always true: 13 of Fallout4.esm's
+effects carry it, and our radiation sickness, an ability of every player's, is
+made of three of them (`HasMagicEffectWithKeyword` counts an effect whose
+conditions fail). So `Addicted` was 1 for everyone and the doctors offered
+the cure to a player with no addiction. Med-X's read
 `StackMedXDamageResist`, from when the player still took Fallout 4's own chems.
-Every other test was always false (read in the scripts, not seen in play):
+Every other test was always false:
 - Old World Blues' stealth suit injects Med-X while none is active, so it used
-  up all of it with a limb crippled, as Fallout 3's Prototype Medic Power Armor
-  did.
+  up all of it in a fight with a limb crippled, as Fallout 3's Prototype Medic
+  Power Armor did: ten in 8 s.
 - In Hardcore the stealth suit's and Lonesome Road's auto-inject stimpaks
   did not wait for the last one.
 - Implant Y-7 never paid for food.
@@ -5755,7 +5757,9 @@ stay unused for it. A mod's test of an effect that its masters' scripts never
 test finds a marker or an own copy only on the spells the mod itself carries;
 no other built mod has such a test.
 
-**In game:** `zz_fo3_spots/22_effect_tests`, `zz_nv_spots/21_effect_tests`.
+**In game:** `zz_fo3_spots/22_effect_tests`, `zz_nv_spots/21_effect_tests`. On
+the builds before the fix (2026-12-29) both failed as expected: Perception 1
+instead of 4 with the head crippled and `Addicted` 1 on a new player.
 
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,

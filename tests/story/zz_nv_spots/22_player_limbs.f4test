@@ -1,0 +1,30 @@
+# New Vegas's side of zz_fo3_rules/10_player_limbs (issue #99), in the Prospector Saloon: on 2026-12-29 nv_effect_tests
+# found Perception back at 8 there some 30 s after the head was crippled, which Fallout 3's player never does.
+# The `unmet` lines only write down each value.
+case nv_player_limbs
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check expect player.GetAV PerceptionCondition >= 99 | issue 99 control: the head starts whole
+run player.damageav PerceptionCondition 100
+wait 10
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 10 s after 100 damage
+wait 10
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 20 s after
+wait 10
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 30 s after
+unmet expect player.GetAV Perception < -9999 | diagnostic: Perception 30 s after
+wait 10
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 40 s after
+wait 20
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 60 s after
+unmet expect player.GetAV Perception < -9999 | diagnostic: Perception 60 s after
+wait 30
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: the head 90 s after
+check expect player.GetAV PerceptionCondition <= 0 | issue 99 a crippled head does not heal by itself
+run player.restoreav PerceptionCondition 200
+report
+end
