@@ -1723,10 +1723,12 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   these HELLOs carry it (Cass's DATA flags 3), yet the Target answers.
 - **The quest** (`FNV_Chat<HELLO FormID>`, not start-game enabled, FNV
   quest priority, ENAM ADIA). Two aliases filled from the event (ALFE
-  ADIA, ALFD All, Allow Reserved), as vanilla's: Speaker (0) on the
-  HELLO's condition groups that test no Target; Listener (1000) on its
+  ADIA, Allow Reserved), as `CabotHouseConvEdwardJack01`'s: Speaker (0) is
+  its first actor (ALFD `R1`), who starts the talk, on the HELLO's condition
+  groups that test no Target; Listener (1000) its second (`R2`), on the
   groups that test only the Target, made Subject tests, plus one OR-group
   of the answers' named speakers (GetIsID) when every answer names one.
+  [Why each has its own](#chat-refused).
   Neither alias takes the player (GetIsID 00000007 == 0). A group testing
   both actors stays on the line alone.
 - **The scene** is the chat scene StartConversation between NPCs already
@@ -1811,32 +1813,38 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
     node straight after the one it names, so the plugin loaded last is tried
     first, then the others, then the game: no node shares the event, and one
     that starts no quest passes it on.
-- <a id="chat-refused"></a>**Two thirds of the chats end as they begin
-  (#819, open).** Of 133 chats in 409 laptop logs, 80 began and said nothing,
-  32 got past the first line and 21 ended without beginning. Of the 80, 52
-  ended within 0.14 s, exactly one frame after they began where the frame rate
-  is known (0.016 s at 60 frames a second, 0.033 s at 30).
-  - Two NPCs raise the event only when each can chat to the other (0xCFF2D0,
-    asked both ways by 0xD2BD40). The quest's scene asks again for its
-    speaker as it is about to start (0x637D60). A no there asks for the
-    scene's end but does not stop it from starting (0x636F20), so it begins,
-    runs no phase and ends on the next frame. The quest then waits out its
-    day.
-  - The same chat plays in one run and is refused in another, so it is the
-    state of the two NPCs, not the records. What the game tests: both may
-    chat, neither fights, both packages allow chats, the player is in no
-    talk, the listener is not asleep, and the speaker is drawn, says no line,
-    is standing or sitting (not on the way), has a package that does not
-    interrupt, waits for no player, takes no command, is within 3,000 units
-    of the player and, indoors, on the listener's floor.
-  - It is not a wait between chats either. One runs at a time, but the 5 to
-    10 s set as one starts (`fRandomSceneAgainMinTime` and `MaxTime`) are
-    set back to 0 as it ends (0x6376D0), and a run's first chat is refused as
-    often (29 of 39) as the later ones (51 of 73). So a test that passed as
-    the chat was asked for fails soon after.
-  - Which test fails is not in the logs so far. `chats.cpp` in F3NV.dll only
-    watches: F3NV.log gets a line for each chat that starts or is refused,
-    with the tests it failed and how long before it was asked for.
+- <a id="chat-refused"></a>**A chat's two roles take one actor each (#819, not
+  built).** Of 133 chats in 409 laptop logs, 80 began and said nothing, 52 of
+  them over exactly one frame after they began. Both aliases asked for any
+  actor of the event (ALFD All), so an NPC passing both roles' tests could
+  fill both, and nobody can chat to themselves:
+  `chat 08E58FBD of 086D8485 to 086D8485 refused` in F3NV.log.
+  - One built NPC passes both roles' id, voice, race, sex and faction tests
+    in 342 of Fallout 3's 1,087 chats, 12 of New Vegas's 22 and 13 of Point
+    Lookout's 30. Those are 72 of the 74 logged chats that were over within
+    0.15 s without a word, and 28 of the 33 that played: the game fills them
+    either way.
+  - Vanilla asks for All only where no one can fit both, as two voice types.
+    58 of its Actor Dialogue quests name the actors, `R1` and `R2`, as ours
+    now do. The event holds the NPC who starts the talk, then the one talked
+    to (`SendDialogueEvent`), as New Vegas's HELLO has its speaker and its
+    Target.
+  - How a refusal looks: two NPCs raise the event only when each can chat to
+    the other (0xCFF2D0, asked both ways by 0xD2BD40). The quest's scene asks
+    again for its speaker as it is about to start (0x637D60). A no there asks
+    for the scene's end but does not stop it from starting (0x636F20), so it
+    begins, runs no phase and ends on the next frame. The quest then waits
+    out its day.
+  - What else the game tests there: both may chat, neither fights, both
+    packages allow chats, the player is in no talk, the listener is not
+    asleep, and the speaker is drawn, says no line, is standing or sitting
+    (not on the way), has a package that does not interrupt, waits for no
+    player, takes no command, is within 3,000 units of the player and,
+    indoors, on the listener's floor. `chats.cpp` in F3NV.dll only watches:
+    F3NV.log gets a line for each chat that starts or is refused, with the
+    tests it failed ("no test found, 0 apart" is one NPC in both roles).
+  - The 5 to 10 s set as a chat starts (`fRandomSceneAgainMinTime` and
+    `MaxTime`) hold nothing up: they are set back to 0 as it ends (0x6376D0).
 - **Preflight.** A scene beginning on quest start is reachable, so
   `--audit dialogue` counts the answers as played without a change.
 - <a id="chat-follows"></a>**A chat says only lines that may follow (#689,

@@ -4,11 +4,11 @@ FNV starts one when an NPC greets another with a HELLO line (Link From blank)
 offering Choices: the other NPC answers from those topics, even when the HELLO
 is a Goodbye line. Fallout 4's Story Manager runs such chats as ADIA event
 quests (297 in Fallout4.esm, e.g. ConvDiamondCityGenericNPC03). Each such HELLO
-line of the cell quests becomes one: its Speaker and Listener aliases fill
-from the event's actors (ALFD All) on the line's condition groups that test
-no Target, and those testing only the Target (as Subject tests) plus the
-answers' named speakers; its one scene (Chat) begins on quest start and stops
-the quest at its end. One Story Manager quest node after
+line of the cell quests becomes one: its Speaker alias takes the event's first
+actor, who starts the talk, on the line's condition groups that test no
+Target, and its Listener the second, on those testing only the Target (as
+Subject tests) plus the answers' named speakers; its one scene (Chat) begins on
+quest start and stops the quest at its end. One Story Manager quest node after
 Fallout4.esm's last Actor Dialogue child starts the first quest that can, each
 waiting a day before it runs again, as vanilla's conversations.
 
@@ -31,8 +31,8 @@ from fo4_import.spike.standings import last_child
 
 #: The own_formid site of a plugin's node beside its master's.
 SITE = 'FNV actor dialogue'
-#: The Story Manager's Actor Dialogue event.
-ADIA = b'ADIA'
+#: The Story Manager's Actor Dialogue event, and its members: the NPC who starts the talk and the one talked to.
+ADIA, STARTER, OTHER = b'ADIA', b'R1', b'R2'
 #: Fallout4.esm's Actor Dialogue event node, whose last child our quest node follows.
 EVENT_NODE = 0x021E65
 #: SCEN FNAM Begin on Quest Start and Stop Quest on End, as ConvDiamondCityGenericNPC03Scene's.
@@ -169,8 +169,8 @@ class ActorDialogue:
         stages = talks.whole(step)
         answers = [hub.lines[i] for dial in fids(rec, 'Choice') for _, i in hub.by_topic[dial]
                    if follows(hub.lines[i], HELLO)]
-        aliases = ((SPEAKER_ALIAS, pack_event_alias(SPEAKER_ALIAS, 'Speaker', ADIA, NOT_PLAYER + tests[0])),
-                   (LISTENER_ALIAS, pack_event_alias(LISTENER_ALIAS, 'Listener', ADIA, NOT_PLAYER + tests[1]
+        aliases = ((SPEAKER_ALIAS, pack_event_alias(SPEAKER_ALIAS, 'Speaker', ADIA, STARTER, NOT_PLAYER + tests[0])),
+                   (LISTENER_ALIAS, pack_event_alias(LISTENER_ALIAS, 'Listener', ADIA, OTHER, NOT_PLAYER + tests[1]
                                                      + talks.speakers(answers, R.RUN_SUBJECT))))
         record = pack_event_quest(fid, f'FNV_Chat{line}', ADIA, priority=self._priority(rec), aliases=aliases,
                                   stages=stages)
