@@ -1,0 +1,10 @@
+# FNV_VMSRSGlobalCommBreakdown (source VMSRSGlobalCommBreakdown): 0 stages
+case VMSRSGlobalCommBreakdown
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMSRSGlobalCommBreakdown == 1 | run startquest FNV_VMSRSGlobalCommBreakdown
+check until 10 GetQuestRunning FNV_VMSRSGlobalCommBreakdown == 1 | FNV_VMSRSGlobalCommBreakdown start
+check errors | FNV_VMSRSGlobalCommBreakdown start
+end

@@ -1,0 +1,26 @@
+# FNV_NVDLC04MQ03b (source NVDLC04MQ03b): 4 stages
+case NVDLC04MQ03b
+# stage 10 route wait: stage NVDLC04MQ03a
+unless GetStageDone FNV_NVDLC04MQ03b 10 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ03b 10 == 1 | FNV_NVDLC04MQ03b stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ03b 10 == 1 | run setstage FNV_NVDLC04MQ03b 10
+check until 10 GetStageDone FNV_NVDLC04MQ03b 10 == 1 | FNV_NVDLC04MQ03b stage 10
+check errors | FNV_NVDLC04MQ03b stage 10
+# stage 20 route wait: timer NVDLC04EDEFinaleQuestSCRIPT
+unless GetStageDone FNV_NVDLC04MQ03b 20 == 1 | check until 60 GetStageDone FNV_NVDLC04MQ03b 20 == 1 | FNV_NVDLC04MQ03b stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ03b 20 == 1 | run setstage FNV_NVDLC04MQ03b 20
+check until 10 GetStageDone FNV_NVDLC04MQ03b 20 == 1 | FNV_NVDLC04MQ03b stage 20
+check errors | FNV_NVDLC04MQ03b stage 20
+# stage 30 route activate: object script NVDLC04UlyssesTempleExitDoorSCRIPT
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | check run player.moveto {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ03b stage 30: the route
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | check wait 5 | FNV_NVDLC04MQ03b stage 30: the route
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | check look {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ03b stage 30: the route
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | check activate {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ03b stage 30: the route
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ03b 30 == 1 | FNV_NVDLC04MQ03b stage 30: the route
+unless GetStageDone FNV_NVDLC04MQ03b 30 == 1 | run setstage FNV_NVDLC04MQ03b 30
+check until 10 GetStageDone FNV_NVDLC04MQ03b 30 == 1 | FNV_NVDLC04MQ03b stage 30
+check errors | FNV_NVDLC04MQ03b stage 30
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC04MQ03b 100 == 1 | run setstage FNV_NVDLC04MQ03b 100
+check until 10 GetStageDone FNV_NVDLC04MQ03b 100 == 1 | FNV_NVDLC04MQ03b stage 100
+check errors | FNV_NVDLC04MQ03b stage 100
+end

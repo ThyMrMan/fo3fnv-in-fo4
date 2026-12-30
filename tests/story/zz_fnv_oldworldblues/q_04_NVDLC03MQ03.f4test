@@ -1,0 +1,36 @@
+# FNV_NVDLC03MQ03 (source NVDLC03MQ03): 6 stages
+case NVDLC03MQ03
+# stage 10 route wait: info 0101355E
+unless GetStageDone FNV_NVDLC03MQ03 10 == 1 | check until 10 GetStageDone FNV_NVDLC03MQ03 10 == 1 | FNV_NVDLC03MQ03 stage 10: the route
+unless GetStageDone FNV_NVDLC03MQ03 10 == 1 | run setstage FNV_NVDLC03MQ03 10
+check until 10 GetStageDone FNV_NVDLC03MQ03 10 == 1 | FNV_NVDLC03MQ03 stage 10
+check errors | FNV_NVDLC03MQ03 stage 10
+# stage 20 route trigger: object script NVDLC03X8TriggerSCRIPT
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check run coc FNV_NVDLC03X8Main | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check wait 2 | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check ready 120 | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check run player.moveto {OldWorldBlues.esm:01013201} | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check walk 30 {OldWorldBlues.esm:01013201} | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | check until 10 GetStageDone FNV_NVDLC03MQ03 20 == 1 | FNV_NVDLC03MQ03 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ03 20 == 1 | run setstage FNV_NVDLC03MQ03 20
+check until 10 GetStageDone FNV_NVDLC03MQ03 20 == 1 | FNV_NVDLC03MQ03 stage 20
+check errors | FNV_NVDLC03MQ03 stage 20
+# stage 30 route wait: timer NVDLC03MQ03SCRIPT
+unless GetStageDone FNV_NVDLC03MQ03 30 == 1 | check until 60 GetStageDone FNV_NVDLC03MQ03 30 == 1 | FNV_NVDLC03MQ03 stage 30: the route
+unless GetStageDone FNV_NVDLC03MQ03 30 == 1 | run setstage FNV_NVDLC03MQ03 30
+check until 10 GetStageDone FNV_NVDLC03MQ03 30 == 1 | FNV_NVDLC03MQ03 stage 30
+check errors | FNV_NVDLC03MQ03 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_NVDLC03MQ03 40 == 1 | run setstage FNV_NVDLC03MQ03 40
+check until 10 GetStageDone FNV_NVDLC03MQ03 40 == 1 | FNV_NVDLC03MQ03 stage 40
+check errors | FNV_NVDLC03MQ03 stage 40
+# stage 60 route gap: no route
+unless GetStageDone FNV_NVDLC03MQ03 60 == 1 | run setstage FNV_NVDLC03MQ03 60
+check until 10 GetStageDone FNV_NVDLC03MQ03 60 == 1 | FNV_NVDLC03MQ03 stage 60
+check errors | FNV_NVDLC03MQ03 stage 60
+# stage 100 route wait: timer NVDLC03MQ03SCRIPT
+unless GetStageDone FNV_NVDLC03MQ03 100 == 1 | check until 60 GetStageDone FNV_NVDLC03MQ03 100 == 1 | FNV_NVDLC03MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ03 100 == 1 | run setstage FNV_NVDLC03MQ03 100
+check until 10 GetStageDone FNV_NVDLC03MQ03 100 == 1 | FNV_NVDLC03MQ03 stage 100
+check errors | FNV_NVDLC03MQ03 stage 100
+end

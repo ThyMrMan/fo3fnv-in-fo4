@@ -1,0 +1,58 @@
+# FNV_NVDLC04MQ02 (source NVDLC04MQ02): 7 stages
+case NVDLC04MQ02
+# stage 5 route wait: stage NVDLC04MQ01c
+unless GetStageDone FNV_NVDLC04MQ02 5 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 5 == 1 | FNV_NVDLC04MQ02 stage 5: the route
+unless GetStageDone FNV_NVDLC04MQ02 5 == 1 | run setstage FNV_NVDLC04MQ02 5
+check until 10 GetStageDone FNV_NVDLC04MQ02 5 == 1 | FNV_NVDLC04MQ02 stage 5
+check errors | FNV_NVDLC04MQ02 stage 5
+# stage 10 route trigger: object script NVDLC04SunstoneTriggerREFSCRIPT
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check run coc FNV_NVDLC04DivideStartBldg | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check wait 2 | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check ready 120 | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check run player.moveto {LonesomeRoad.esm:0100C7F5} | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check walk 30 {LonesomeRoad.esm:0100C7F5} | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 10 == 1 | FNV_NVDLC04MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ02 10 == 1 | run setstage FNV_NVDLC04MQ02 10
+check until 10 GetStageDone FNV_NVDLC04MQ02 10 == 1 | FNV_NVDLC04MQ02 stage 10
+check errors | FNV_NVDLC04MQ02 stage 10
+# stage 20 route trigger: object script NVDLC04UlyssesTrigger3SCRIPT
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check run cow FNV_NVDLC04DivideWorld 5 0 | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check wait 2 | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check ready 120 | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check run player.moveto {LonesomeRoad.esm:010087E4} | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check walk 30 {LonesomeRoad.esm:010087E4} | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 20 == 1 | FNV_NVDLC04MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ02 20 == 1 | run setstage FNV_NVDLC04MQ02 20
+check until 10 GetStageDone FNV_NVDLC04MQ02 20 == 1 | FNV_NVDLC04MQ02 stage 20
+check errors | FNV_NVDLC04MQ02 stage 20
+# stage 30 route gap: no route
+unless GetStageDone FNV_NVDLC04MQ02 30 == 1 | run setstage FNV_NVDLC04MQ02 30
+check until 10 GetStageDone FNV_NVDLC04MQ02 30 == 1 | FNV_NVDLC04MQ02 stage 30
+check errors | FNV_NVDLC04MQ02 stage 30
+# stage 40 route trigger: object script NVDLC04MQ02aTriggerSCRIPT
+unless GetStageDone FNV_NVDLC04MQ02 40 == 1 | check run player.moveto {LonesomeRoad.esm:01003E29} | FNV_NVDLC04MQ02 stage 40: the route
+unless GetStageDone FNV_NVDLC04MQ02 40 == 1 | check walk 30 {LonesomeRoad.esm:01003E29} | FNV_NVDLC04MQ02 stage 40: the route
+unless GetStageDone FNV_NVDLC04MQ02 40 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 40 == 1 | FNV_NVDLC04MQ02 stage 40: the route
+unless GetStageDone FNV_NVDLC04MQ02 40 == 1 | run setstage FNV_NVDLC04MQ02 40
+check until 10 GetStageDone FNV_NVDLC04MQ02 40 == 1 | FNV_NVDLC04MQ02 stage 40
+check errors | FNV_NVDLC04MQ02 stage 40
+# stage 50 route activate: object script NVDLC04DivideDoor2SCRIPT
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | check run player.moveto {LonesomeRoad.esm:01003CA4} | FNV_NVDLC04MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | check wait 5 | FNV_NVDLC04MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | check look {LonesomeRoad.esm:01003CA4} | FNV_NVDLC04MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | check activate {LonesomeRoad.esm:01003CA4} | FNV_NVDLC04MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 50 == 1 | FNV_NVDLC04MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC04MQ02 50 == 1 | run setstage FNV_NVDLC04MQ02 50
+check until 10 GetStageDone FNV_NVDLC04MQ02 50 == 1 | FNV_NVDLC04MQ02 stage 50
+check errors | FNV_NVDLC04MQ02 stage 50
+# stage 100 route trigger: object script NVDLC04MaintenanceTriggerSCRIPT
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check run coc FNV_NVDLC04DivideTempleMaint | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check wait 2 | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check ready 120 | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check run player.moveto {LonesomeRoad.esm:0100C7F9} | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check walk 30 {LonesomeRoad.esm:0100C7F9} | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ02 100 == 1 | FNV_NVDLC04MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ02 100 == 1 | run setstage FNV_NVDLC04MQ02 100
+check until 10 GetStageDone FNV_NVDLC04MQ02 100 == 1 | FNV_NVDLC04MQ02 stage 100
+check errors | FNV_NVDLC04MQ02 stage 100
+end

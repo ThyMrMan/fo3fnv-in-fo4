@@ -1,0 +1,96 @@
+# FNV_VNellisInfestation (source VNellisInfestation): 3 stages
+case VNellisInfestation
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 0 route kill: object script NellisRaquelSCRIPT
+# stage 0 else wait: quest script VMS15Script
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | unless {FalloutNV.esm:000FF57C}.GetDisabled == 0 | check run {FalloutNV.esm:000FF57C}.enable | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run player.moveto {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check wait 5 | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check talk 30 {FalloutNV.esm:000FF57C} Boomer Guard | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check heard 60 Boomer Guard 000FF7F9 | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+check bye | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 0: the route
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check settle 5 | FNV_VNellisInfestation stage 0: the route
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run {FalloutNV.esm:000FF269}.kill | FNV_VNellisInfestation stage 0: the route
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check until 60 GetStageDone FNV_VNellisInfestation 0 == 1 | FNV_VNellisInfestation stage 0: the route
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | run setstage FNV_VNellisInfestation 0
+check until 10 GetStageDone FNV_VNellisInfestation 0 == 1 | FNV_VNellisInfestation stage 0
+check errors | FNV_VNellisInfestation stage 0
+# stage 20 excludes 0: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 20 route talk: info 001050ED
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless player.GetItemCount {FalloutNV.esm:0010417F} >= 1 | check run player.additem {FalloutNV.esm:0010417F} 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run player.moveto {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check wait 5 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check look {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check activate {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check run player.moveto {FalloutNV.esm:00101A47} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check wait 5 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check look {FalloutNV.esm:00101A47} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check activate {FalloutNV.esm:00101A47} Ant Mound | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check run player.moveto {FalloutNV.esm:00104190} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check wait 5 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check look {FalloutNV.esm:00104190} | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check activate {FalloutNV.esm:00104190} Sonic Emitter | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check until 10 GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run setobjectivecompleted FNV_VNellisInfestation 15 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run set TES4ObjDone_VNellisInfestation_15 to 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check until 10 GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check run setobjectivecompleted FNV_VNellisInfestation 20 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_20 == 1 | check run set TES4ObjDone_VNellisInfestation_20 to 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check wait 5 | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:000FF57C} Boomer Guard | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check heard 60 Boomer Guard 000FF7F9 | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+check bye | FNV_VNellisInfestation stage 20: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check until 60 {FalloutNV.esm:000FF269}.GetDisabled == 0 | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check wait 5 | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check look {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check talk 30 {FalloutNV.esm:000FF269} Raquel | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check look {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check steer 20 {FalloutNV.esm:000FF269} Yes, it's safe to go down there now. >> What's a Master-At-Arms? || Who is Mother Pearl? || I think I'll be leaving. || Mother Pearl said you have a "bug problem?" || <Lie> Yep, power on, ant's dead, all good. || Anything else I can help out with? || I have some missiles for you. || So the fact we're having this conversation means you failed, right? || Are you going to confiscate my weapons? || Will do. || I'm not sure if I'll be able to spare any, but I'll let you know. || I have 1 spare missile. || I have 5 spare missiles. || I have 10 spare missiles. || Let's talk about something else. || All right. Lead the way. || If I do, you'll be the first to know. || Goodbye. || All dead. || Still in progress. || Well, most of the ants are dead. || <Lie> I... Um... Tamed the ants, you don't have to worry about them anymore. || Nice talking to you. || I can handle a few ants. || I'll do it, even though you're just trying to get me killed. || Thanks, but there are easier ways to commit suicide. || Just doing my part to help out. || Wait. I may have missed an ant or two. || Sorry, I was mistaken. I don't have any extra missiles. | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check heard 60 Raquel 001050ED | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+check bye | FNV_VNellisInfestation stage 20: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | check until 10 GetStageDone FNV_VNellisInfestation 20 == 1 | FNV_VNellisInfestation stage 20: the route
+unless GetStageDone FNV_VNellisInfestation 20 == 1 | run setstage FNV_VNellisInfestation 20
+check until 10 GetStageDone FNV_VNellisInfestation 20 == 1 | FNV_VNellisInfestation stage 20
+check errors | FNV_VNellisInfestation stage 20
+# stage 22 route talk: info 001050EE
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check run player.setav TES4Speech 55 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run player.moveto {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check wait 5 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check look {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check activate {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check until 10 GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run setobjectivecompleted FNV_VNellisInfestation 15 1 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run set TES4ObjDone_VNellisInfestation_15 to 1 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check wait 5 | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:000FF57C} Boomer Guard | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check look {FalloutNV.esm:000FF57C} | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | unless {FalloutNV.esm:000FF269}.GetDisabled == 0 | check heard 60 Boomer Guard 000FF7F9 | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+check bye | FNV_VNellisInfestation stage 22: talk 1 with Boomer Guard
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check until 60 {FalloutNV.esm:000FF269}.GetDisabled == 0 | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check wait 5 | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check look {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check talk 30 {FalloutNV.esm:000FF269} Raquel | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check look {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check steer 20 {FalloutNV.esm:000FF269} Just doing my part to help out. >> <Lie> Yep, power on, ant's dead, all good. || <Lie> I... Um... Tamed the ants, you don't have to worry about them anymore. || What's a Master-At-Arms? || Who is Mother Pearl? || I think I'll be leaving. || Mother Pearl said you have a "bug problem?" || Anything else I can help out with? || I have some missiles for you. || So the fact we're having this conversation means you failed, right? || Are you going to confiscate my weapons? || Will do. || I'm not sure if I'll be able to spare any, but I'll let you know. || I have 1 spare missile. || I have 5 spare missiles. || I have 10 spare missiles. || Let's talk about something else. || All right. Lead the way. || If I do, you'll be the first to know. || Goodbye. || All dead. || Still in progress. || Yes, it's safe to go down there now. || Well, most of the ants are dead. || Nice talking to you. || I can handle a few ants. || I'll do it, even though you're just trying to get me killed. || Thanks, but there are easier ways to commit suicide. || Wait. I may have missed an ant or two. || Sorry, I was mistaken. I don't have any extra missiles. | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check heard 60 Raquel 001050EE | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+check bye | FNV_VNellisInfestation stage 22: talk 2 with Raquel
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | check until 10 GetStageDone FNV_VNellisInfestation 22 == 1 | FNV_VNellisInfestation stage 22: the route
+unless GetStageDone FNV_VNellisInfestation 22 == 1 | run setstage FNV_VNellisInfestation 22
+check until 10 GetStageDone FNV_VNellisInfestation 22 == 1 | FNV_VNellisInfestation stage 22
+check errors | FNV_VNellisInfestation stage 22
+end

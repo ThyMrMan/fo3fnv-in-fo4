@@ -1,0 +1,28 @@
+# FNV_NVDLC01MQ02 (source NVDLC01MQ02): 3 stages
+case NVDLC01MQ02
+# stage 10 route trigger: object script NVDLC01FountainTriggerScript
+unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | unless GetStageDone FNV_NVDLC01MQ02 5 == 1 | check run setstage FNV_NVDLC01MQ02 5 | FNV_NVDLC01MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | check run player.moveto {DeadMoney.esm:0100130D} | FNV_NVDLC01MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | check walk 30 {DeadMoney.esm:0100130D} | FNV_NVDLC01MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ02 10 == 1 | FNV_NVDLC01MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | run setstage FNV_NVDLC01MQ02 10
+check until 10 GetStageDone FNV_NVDLC01MQ02 10 == 1 | FNV_NVDLC01MQ02 stage 10
+check errors | FNV_NVDLC01MQ02 stage 10
+# stage 50 route talk: info 0101214E
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | check run setstage FNV_NVDLC01MQ02 10 | FNV_NVDLC01MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check run player.moveto {DeadMoney.esm:0100B6AE} | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check wait 5 | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check look {DeadMoney.esm:0100B6AE} | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check talk 30 {DeadMoney.esm:0100B6AE} | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check look {DeadMoney.esm:0100B6AE} | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check steer 20 {DeadMoney.esm:0100B6AE} I'm ready. Everyone - trigger the event. >> Christine? We're almost ready here. || Now, now... I'll let you out when the event's over. Maybe. | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+check bye | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ02 50 == 1 | FNV_NVDLC01MQ02 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | run setstage FNV_NVDLC01MQ02 50
+check until 10 GetStageDone FNV_NVDLC01MQ02 50 == 1 | FNV_NVDLC01MQ02 stage 50
+check errors | FNV_NVDLC01MQ02 stage 50
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC01MQ02 100 == 1 | run setstage FNV_NVDLC01MQ02 100
+check until 10 GetStageDone FNV_NVDLC01MQ02 100 == 1 | FNV_NVDLC01MQ02 stage 100
+check errors | FNV_NVDLC01MQ02 stage 100
+end

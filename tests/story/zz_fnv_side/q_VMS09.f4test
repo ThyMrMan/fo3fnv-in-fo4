@@ -1,0 +1,34 @@
+# FNV_VMS09 (source VMS09): 2 stages
+case VMS09
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 20 route talk: info 00105939
+unless GetStageDone FNV_VMS09 20 == 1 | check run player.moveto {FalloutNV.esm:00104893} | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check wait 5 | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check talk 30 {FalloutNV.esm:00104893} Festus | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check steer 20 {FalloutNV.esm:00104893} Star Info. | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check heard 60 Festus 00105939 | FNV_VMS09 stage 20: talk 1 with Festus
+check bye | FNV_VMS09 stage 20: talk 1 with Festus
+unless GetStageDone FNV_VMS09 20 == 1 | check until 10 GetStageDone FNV_VMS09 20 == 1 | FNV_VMS09 stage 20: the route
+unless GetStageDone FNV_VMS09 20 == 1 | run setstage FNV_VMS09 20
+check until 10 GetStageDone FNV_VMS09 20 == 1 | FNV_VMS09 stage 20
+check errors | FNV_VMS09 stage 20
+# stage 30 route talk: info 0010595A
+unless GetStageDone FNV_VMS09 30 == 1 | unless player.GetItemCount {FalloutNV.esm:00103B1C} >= 50 | check run player.additem {FalloutNV.esm:00103B1C} 50 | FNV_VMS09 stage 30: the route
+unless GetStageDone FNV_VMS09 30 == 1 | unless GetStage FNV_VMS09 >= 10 | check run setstage FNV_VMS09 10 | FNV_VMS09 stage 30: the route
+unless GetStageDone FNV_VMS09 30 == 1 | check run player.moveto {FalloutNV.esm:00104893} | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check wait 5 | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check talk 30 {FalloutNV.esm:00104893} Festus | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check steer 20 {FalloutNV.esm:00104893} <Deposit your Sunset Sarsaparilla Stars in the slot.> | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check heard 60 Festus 0010595A | FNV_VMS09 stage 30: talk 1 with Festus
+check bye | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check until 10 GetStageDone FNV_VMS09 30 == 1 | FNV_VMS09 stage 30: the route
+unless GetStageDone FNV_VMS09 30 == 1 | run setstage FNV_VMS09 30
+check until 10 GetStageDone FNV_VMS09 30 == 1 | FNV_VMS09 stage 30
+check errors | FNV_VMS09 stage 30
+end

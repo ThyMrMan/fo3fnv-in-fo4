@@ -1,0 +1,43 @@
+# FNV_NellisSunshineBoogie (source NellisSunshineBoogie): 2 stages
+case NellisSunshineBoogie
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 0 route kill: object script NellisLoyalScript
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_NellisSunshineBoogie stage 0: the route
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check settle 5 | FNV_NellisSunshineBoogie stage 0: the route
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check run {FalloutNV.esm:000FF26A}.kill | FNV_NellisSunshineBoogie stage 0: the route
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check until 10 GetStageDone FNV_NellisSunshineBoogie 0 == 1 | FNV_NellisSunshineBoogie stage 0: the route
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | run setstage FNV_NellisSunshineBoogie 0
+check until 10 GetStageDone FNV_NellisSunshineBoogie 0 == 1 | FNV_NellisSunshineBoogie stage 0
+check errors | FNV_NellisSunshineBoogie stage 0
+# stage 100 excludes 0: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 100 route talk: info 00107487
+# stage 100 else talk: info 0015ECC2
+# stage 100 else talk: info 0010A1BF
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman <= 9 | check run setpqv FNV_VFreeformNellis iHandyman 9 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman <= 9 | check run set TES4QVar_VFreeformNellis_iHandyman to 9 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman >= 6 | check run setpqv FNV_VFreeformNellis iHandyman 6 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman >= 6 | check run set TES4QVar_VFreeformNellis_iHandyman to 6 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformNellis_iArraysFixed == -5 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iArraysFixed == -5 | check run setpqv FNV_VFreeformNellis iArraysFixed -5 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iArraysFixed == -5 | check run set TES4QVar_VFreeformNellis_iArraysFixed to -5 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformNellis_iHandyman == 10 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman == 10 | check run setpqv FNV_VFreeformNellis iHandyman 10 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformNellis_iHandyman == 10 | check run set TES4QVar_VFreeformNellis_iHandyman to 10 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check wait 5 | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check look {FalloutNV.esm:000FF26A} | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check talk 30 {FalloutNV.esm:000FF26A} Loyal | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check look {FalloutNV.esm:000FF26A} | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check steer 20 {FalloutNV.esm:000FF26A} I fixed the arrays and improved their efficiency a bit too. || I repaired the solar arrays. || I repaired the solar arrays and increased their efficiency. >> Tell me again what I need to do. || Where is the bomber located? || Let's talk about something else. || Okay, I was just curious. || I'm genuinely interested in your people's history. What are the pods for? || Where should I look for spare parts? || Funny you should mention that, I have array parts right here. || I passed through a place called Helios One. Maybe I could find parts there. || You don't need anything blown up? || Can I get a code to use the VR pods in the mess hall? || I'm looking for ways to make myself useful. || Lady in the water? What's that? || That sounds really creepy, Loyal. || Raquel said you were working on some kind of weapon to fight the giant ants? || Your plan worked. The plane floated up. Seemed to be intact. || How do you expect to raise a bomber from the bottom of a lake? || That sounds impossible. || Oh. Does it have a dial or something? Turn it up to 11! || Maybe tilt the... megareceiver? To 73.5 kilonewtons...? || How exactly do you plan to get the plane back here? || If it's so simple, why haven't you done it? || All right. I'm game. || That's just about the stupidest idea I ever heard. || Are you planning to use diversionary tactics to draw their attention? || But won't that attract the attention of the NCR? || Maybe another time. Goodbye. || Any ideas how to get to the bottom of Lake Mead without drowning? || Goodbye. || Any signal over 22,000 hertz at 150 or more decibels should do the trick. || Think of it as a field test. A trial run. || I think I can handle a few ants without a sonic emitter. || Glad to have helped. || I'll be back. I've got work to do. | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check heard 60 Loyal 00107487,0015ECC2,0010A1BF | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+check bye | FNV_NellisSunshineBoogie stage 100: talk 1 with Loyal
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | check until 10 GetStageDone FNV_NellisSunshineBoogie 100 == 1 | FNV_NellisSunshineBoogie stage 100: the route
+unless GetStageDone FNV_NellisSunshineBoogie 100 == 1 | run setstage FNV_NellisSunshineBoogie 100
+check until 10 GetStageDone FNV_NellisSunshineBoogie 100 == 1 | FNV_NellisSunshineBoogie stage 100
+check errors | FNV_NellisSunshineBoogie stage 100
+end

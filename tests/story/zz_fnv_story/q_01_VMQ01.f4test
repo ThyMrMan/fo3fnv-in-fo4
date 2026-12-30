@@ -10,11 +10,11 @@ check until 10 GetStageDone FNV_VMQ01 10 == 1 | FNV_VMQ01 stage 10
 check errors | FNV_VMQ01 stage 10
 # stage 50 route talk: info 0015FB9E
 unless GetStageDone FNV_VMQ01 50 == 1 | check run player.moveto {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check wait 5 | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
-unless GetStageDone FNV_VMQ01 50 == 1 | check talk 30 {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check talk 30 {FalloutNV.esm:0009649B} Manny Vargas | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
-unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || The ghouls are no longer at REPCONN. || I'm looking for a man in a checkered coat. | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
-unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || You've had your needs neglected for far too long, haven't you? I can tell. || - | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check steer 20 {FalloutNV.esm:0009649B} VMQ01MannyVargasAnswer || Now about the man I'm looking for... || You've had your needs neglected for far too long, haven't you? I can tell. >> The ghouls are no longer at REPCONN. || I'm looking for a man in a checkered coat. || I have a score to settle. || <Lie> He's a good friend of mine. I'm trying to help him out. || Whatever he's doing, I want in on it. || None of your business. || I'm looking for answers. || He has something of mine. || Who are you? || Who's Boone? || Why are you on bad terms with Boone? || What did you and Boone's wife argue about? || Who would want to hurt Boone's wife? || Did you have anything to do with Boone's wife's disappearance? || So you were in a gang? Were they tough? || What do you protect your town from? || Let's talk about something else. || What did happen at Bitter Springs? || What was I supposed to do again? || Okay, I'll see what can be done about it. || I can't. I'm in a hurry. || That's all I needed to know. || Forget it. I'll find him on my own. || So why'd you leave? || What was your tour with the NCR like? || Why don't you deal with it? || What needs to be done? || Where is Boulder City? || Any idea why they went that way? || What do you need? || Sure. Maybe I can help ease your mind. | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check heard 60 Manny Vargas 0015FB9E | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 check bye | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
 unless GetStageDone FNV_VMQ01 50 == 1 | check until 10 GetStageDone FNV_VMQ01 50 == 1 | FNV_VMQ01 stage 50: the route
@@ -25,18 +25,15 @@ check errors | FNV_VMQ01 stage 50
 # stage 100 else trigger: object script VTopsBennyIntroTriggerSCRIPT
 # stage 100 else wait: quest script VMQ01QuestScript
 unless GetStageDone FNV_VMQ01 100 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check wait 5 | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
-unless GetStageDone FNV_VMQ01 100 == 1 | check talk 30 {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check talk 30 {FalloutNV.esm:0010C0BF} Jessup | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
-unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || Well, I'm not, and I believe you have something of mine. | FNV_VMQ01 stage 100: talk 1 with Jessup
-unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || - | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check steer 20 {FalloutNV.esm:0010C0BF} Where's the Platinum Chip? >> The NCR troopers have been paid to look the other way. || The troopers are all dead. You're free to go. || Well, I'm not, and I believe you have something of mine. || Never mind. Let's talk about something else. || I got better. || I'm a ghost, here to haunt you. Oooooh... || Free the hostages now, and I'll have the NCR escort you out of their territory. || If you let the hostages free now, maybe the NCR would just let you go. || Why don't you just shoot your way out of here? || Let's talk about settling things between you and the NCR. || Why did Benny betray you? || What do you know about the Platinum Chip? || What can you tell me about Benny? || I want some more answers. || I'm willing to hear other suggestions. || Any chance you're willing to surrender? || Not quite. When I kill you, however, the job will get done right. || Goodbye. | FNV_VMQ01 stage 100: talk 1 with Jessup
 unless GetStageDone FNV_VMQ01 100 == 1 | check heard 60 Jessup 00153A2D | FNV_VMQ01 stage 100: talk 1 with Jessup
 check bye | FNV_VMQ01 stage 100: talk 1 with Jessup
-unless GetStageDone FNV_VMQ01 100 == 1 | check run coc FNV_TOPSRestaurant | FNV_VMQ01 stage 100: the route
-unless GetStageDone FNV_VMQ01 100 == 1 | check wait 2 | FNV_VMQ01 stage 100: the route
-unless GetStageDone FNV_VMQ01 100 == 1 | check ready 120 | FNV_VMQ01 stage 100: the route
-unless GetStageDone FNV_VMQ01 100 == 1 | check run player.moveto {FalloutNV.esm:00166134} | FNV_VMQ01 stage 100: the route
-unless GetStageDone FNV_VMQ01 100 == 1 | check walk 30 {FalloutNV.esm:00166134} | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check run player.moveto {FalloutNV.esm:001190A7} | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check walk 30 {FalloutNV.esm:001190A7} | FNV_VMQ01 stage 100: the route
 unless GetStageDone FNV_VMQ01 100 == 1 | check until 60 GetStageDone FNV_VMQ01 100 == 1 | FNV_VMQ01 stage 100: the route
 unless GetStageDone FNV_VMQ01 100 == 1 | run setstage FNV_VMQ01 100
 check until 10 GetStageDone FNV_VMQ01 100 == 1 | FNV_VMQ01 stage 100

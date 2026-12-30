@@ -1,0 +1,116 @@
+# FNV_VMS22 (source VMS22): 10 stages
+case VMS22
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
+check until 10 GetQuestRunning FNV_VMS22 == 1 | FNV_VMS22 start
+check errors | FNV_VMS22 start
+# stage 10 route talk: info 0011614D
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check wait 5 | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check talk 30 {FalloutNV.esm:0011253F} Michael Angelo | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check steer 20 {FalloutNV.esm:0011253F} Mickey, photography is a risky business. This is going to cost you. A lot. >> What do you mean? || What landmarks did you want me to photograph? || I could escort you into the wasteland. It's not so bad. || Grow a pair and go out into the real world to find your inspiration! || I know this guy in Freeside, really good at trepanation. You'd be amazed how h-. || Several years of psychoanalysis, and a few thousand caps a month, will fix you. || Oh, that's, uh, I have it at the tip of my tongue... Agomorrahphobia! I'll help. || You exhibit clear symptoms of acute agoraphobia. I can help. || I have some ideas that may help with your agoraphobia problem. || Relax. I was just kidding. || So, is this fear of the outside world draining your inspiration? || You mentioned growing up in Vault 21. Can you tell me about that? || Artists are scarce. I bet you get paid handsomely. Cough up 300 caps. || Have you seen the cost of pliers, duct-tape and saws lately? 300 caps. || (Lie) So, uh, wasn't it clever how I tricked you? I'm... working for Mr. House! || (Lie) You really believed I wasn't working for Mr. House? Chump. || It sounds as if you don't like this place. What is wrong with it? || You lived in Vault 21? Tell me about that. || You seem to dread hearing about Mr. House's requests. What is the problem? || An artist - rare thing to see. What's your story? || I guess you're having trouble with Mr. House requests. What's the problem? || What's your story, Michael Angelo? || Do you know Doc Mitchell? || Why are you so jittery about Mr. House? || No, I'm not here for anything like that. Who are you? || Why don't you pack up and return to Vault 21? || Why do you have a problem with Mr. House's requests? || Tell me about you again. || Relax. I was just kidding. What's all this fretting about Mr. House? || (Lie) Of course I act on behalf of Mr. House. Why else would I be here? || (Lie) A messenger?... Why, yes! Of course, Mr. House and I go way, waaaay back. || Better cough up some caps or Mr. House finds about your sorry excuses. || Your failure would not amuse Mr. House. Unless I be persuaded otherwise. || Lets see... You've got that thingy... there. Power, uh, re-circulators here.... || Spare parts, assembly tools, generators. Mr. House won't buy your excuse. || I have some fresh pictures for you. || I need more film for the camera || Okay. Game's over. Now pay up or I'll break your bones one by one, little man! || Let's see. Walk half the world or rough you up right now... Mickey, you lose. || You're not making this easy. Screw it. Hand over the caps or drop dead. || I'm glad we have an understanding. Now, do you have any landmarks in mind? || Oh, so you've got lots of caps on you? Then I guess I can just beat them out of you. || I'll help you. Do you have any landmarks in mind? || You know, I'm tired of this. I think I'll just beat you senseless instead. || Goodbye. || I took all the pictures you wanted. There was something about a reward... || Ok, you've got a deal. I'll return with the pictures. || All right. I'll bring you more next time. Good bye || That's a very... inspired choice, Mickey. || Groveling brings out the worst in me. I'm going to enjoy this. || 300 caps it is. || All right. 150 caps will do. | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check heard 60 Michael Angelo 00113C52 | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+check bye | FNV_VMS22 stage 10: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMS22_MACamera == 1 | FNV_VMS22 stage 10: the route
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check run setpqv FNV_VMS22 MACamera 1 | FNV_VMS22 stage 10: the route
+unless GetStageDone FNV_VMS22 10 == 1 | unless GetGlobalValue TES4QVar_VMS22_MACamera == 1 | check run set TES4QVar_VMS22_MACamera to 1 | FNV_VMS22 stage 10: the route
+unless GetStageDone FNV_VMS22 10 == 1 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check wait 5 | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check talk 30 {FalloutNV.esm:0011253F} Michael Angelo | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check steer 20 {FalloutNV.esm:0011253F} Ok, you've got a deal. I'll return with the pictures. >> I'll help you. Do you have any landmarks in mind? || What landmarks did you want me to photograph? || I'm glad we have an understanding. Now, do you have any landmarks in mind? || What do you mean? || Mickey, photography is a risky business. This is going to cost you. A lot. || I could escort you into the wasteland. It's not so bad. || Grow a pair and go out into the real world to find your inspiration! || I know this guy in Freeside, really good at trepanation. You'd be amazed how h-. || Several years of psychoanalysis, and a few thousand caps a month, will fix you. || Oh, that's, uh, I have it at the tip of my tongue... Agomorrahphobia! I'll help. || You exhibit clear symptoms of acute agoraphobia. I can help. || I have some ideas that may help with your agoraphobia problem. || Relax. I was just kidding. || So, is this fear of the outside world draining your inspiration? || You mentioned growing up in Vault 21. Can you tell me about that? || Artists are scarce. I bet you get paid handsomely. Cough up 300 caps. || Have you seen the cost of pliers, duct-tape and saws lately? 300 caps. || (Lie) So, uh, wasn't it clever how I tricked you? I'm... working for Mr. House! || (Lie) You really believed I wasn't working for Mr. House? Chump. || It sounds as if you don't like this place. What is wrong with it? || You lived in Vault 21? Tell me about that. || You seem to dread hearing about Mr. House's requests. What is the problem? || An artist - rare thing to see. What's your story? || I guess you're having trouble with Mr. House requests. What's the problem? || What's your story, Michael Angelo? || Do you know Doc Mitchell? || Why are you so jittery about Mr. House? || No, I'm not here for anything like that. Who are you? || Why don't you pack up and return to Vault 21? || Why do you have a problem with Mr. House's requests? || Tell me about you again. || Relax. I was just kidding. What's all this fretting about Mr. House? || (Lie) Of course I act on behalf of Mr. House. Why else would I be here? || (Lie) A messenger?... Why, yes! Of course, Mr. House and I go way, waaaay back. || Better cough up some caps or Mr. House finds about your sorry excuses. || Your failure would not amuse Mr. House. Unless I be persuaded otherwise. || Lets see... You've got that thingy... there. Power, uh, re-circulators here.... || Spare parts, assembly tools, generators. Mr. House won't buy your excuse. || I have some fresh pictures for you. || I need more film for the camera || Okay. Game's over. Now pay up or I'll break your bones one by one, little man! || Let's see. Walk half the world or rough you up right now... Mickey, you lose. || You're not making this easy. Screw it. Hand over the caps or drop dead. || Oh, so you've got lots of caps on you? Then I guess I can just beat them out of you. || You know, I'm tired of this. I think I'll just beat you senseless instead. || Goodbye. || I took all the pictures you wanted. There was something about a reward... || All right. I'll bring you more next time. Good bye || That's a very... inspired choice, Mickey. || Groveling brings out the worst in me. I'm going to enjoy this. || 300 caps it is. || All right. 150 caps will do. | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check heard 60 Michael Angelo 0011614D | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+check bye | FNV_VMS22 stage 10: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 10 == 1 | check until 10 GetStageDone FNV_VMS22 10 == 1 | FNV_VMS22 stage 10: the route
+unless GetStageDone FNV_VMS22 10 == 1 | run setstage FNV_VMS22 10
+check until 10 GetStageDone FNV_VMS22 10 == 1 | FNV_VMS22 stage 10
+check errors | FNV_VMS22 stage 10
+# stage 20 route gap: no route
+unless GetStageDone FNV_VMS22 20 == 1 | run setstage FNV_VMS22 20
+check until 10 GetStageDone FNV_VMS22 20 == 1 | FNV_VMS22 stage 20
+check errors | FNV_VMS22 stage 20
+# stage 30 route gap: no route
+unless GetStageDone FNV_VMS22 30 == 1 | run setstage FNV_VMS22 30
+check until 10 GetStageDone FNV_VMS22 30 == 1 | FNV_VMS22 stage 30
+check errors | FNV_VMS22 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_VMS22 40 == 1 | run setstage FNV_VMS22 40
+check until 10 GetStageDone FNV_VMS22 40 == 1 | FNV_VMS22 stage 40
+check errors | FNV_VMS22 stage 40
+# stage 50 route gap: no route
+unless GetStageDone FNV_VMS22 50 == 1 | run setstage FNV_VMS22 50
+check until 10 GetStageDone FNV_VMS22 50 == 1 | FNV_VMS22 stage 50
+check errors | FNV_VMS22 stage 50
+# stage 60 route gap: no route
+unless GetStageDone FNV_VMS22 60 == 1 | run setstage FNV_VMS22 60
+check until 10 GetStageDone FNV_VMS22 60 == 1 | FNV_VMS22 stage 60
+check errors | FNV_VMS22 stage 60
+# stage 70 route talk: info 0011614A
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetStage FNV_VMS22 >= 10 | check run setstage FNV_VMS22 10 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards >= 1 | check run setpqv FNV_VMS22 MARewards 1 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards >= 1 | check run set TES4QVar_VMS22_MARewards to 1 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check wait 5 | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check talk 30 {FalloutNV.esm:0011253F} Michael Angelo | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check steer 20 {FalloutNV.esm:0011253F} I have some fresh pictures for you. >> No, I'm not here for anything like that. Who are you? || (Lie) A messenger?... Why, yes! Of course, Mr. House and I go way, waaaay back. || (Lie) Of course I act on behalf of Mr. House. Why else would I be here? || Why are you so jittery about Mr. House? || Why do you have a problem with Mr. House's requests? || Tell me about you again. || You mentioned growing up in Vault 21. Can you tell me about that? || What's your story, Michael Angelo? || I have some ideas that may help with your agoraphobia problem. || What landmarks did you want me to photograph? || I need more film for the camera || An artist - rare thing to see. What's your story? || You lived in Vault 21? Tell me about that. || You seem to dread hearing about Mr. House's requests. What is the problem? || Relax. I was just kidding. What's all this fretting about Mr. House? || Okay. Game's over. Now pay up or I'll break your bones one by one, little man! || Your failure would not amuse Mr. House. Unless I be persuaded otherwise. || Spare parts, assembly tools, generators. Mr. House won't buy your excuse. || Better cough up some caps or Mr. House finds about your sorry excuses. || Lets see... You've got that thingy... there. Power, uh, re-circulators here.... || I guess you're having trouble with Mr. House requests. What's the problem? || You exhibit clear symptoms of acute agoraphobia. I can help. || Oh, that's, uh, I have it at the tip of my tongue... Agomorrahphobia! I'll help. || It sounds as if you don't like this place. What is wrong with it? || Why don't you pack up and return to Vault 21? || Several years of psychoanalysis, and a few thousand caps a month, will fix you. || I know this guy in Freeside, really good at trepanation. You'd be amazed how h-. || Grow a pair and go out into the real world to find your inspiration! || I could escort you into the wasteland. It's not so bad. || Mickey, photography is a risky business. This is going to cost you. A lot. || Let's see. Walk half the world or rough you up right now... Mickey, you lose. || So, is this fear of the outside world draining your inspiration? || Do you know Doc Mitchell? || Have you seen the cost of pliers, duct-tape and saws lately? 300 caps. || Artists are scarce. I bet you get paid handsomely. Cough up 300 caps. || What do you mean? || You're not making this easy. Screw it. Hand over the caps or drop dead. || I'm glad we have an understanding. Now, do you have any landmarks in mind? || (Lie) You really believed I wasn't working for Mr. House? Chump. || (Lie) So, uh, wasn't it clever how I tricked you? I'm... working for Mr. House! || Oh, so you've got lots of caps on you? Then I guess I can just beat them out of you. || I'll help you. Do you have any landmarks in mind? || You know, I'm tired of this. I think I'll just beat you senseless instead. || Relax. I was just kidding. || Goodbye. || I took all the pictures you wanted. There was something about a reward... || Ok, you've got a deal. I'll return with the pictures. || All right. I'll bring you more next time. Good bye || That's a very... inspired choice, Mickey. || Groveling brings out the worst in me. I'm going to enjoy this. || 300 caps it is. || All right. 150 caps will do. | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check heard 60 Michael Angelo 00116149 | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+check bye | FNV_VMS22 stage 70: talk 1 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | unmet expect GetGlobalValue TES4QVar_VMS22_VMS22PicturesTaken == 5 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_VMS22PicturesTaken == 5 | check run setpqv FNV_VMS22 VMS22PicturesTaken 5 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_VMS22PicturesTaken == 5 | check run set TES4QVar_VMS22_VMS22PicturesTaken to 5 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | check until 10 GetGlobalValue TES4QVar_VMS22_MARewards == 0 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check run setpqv FNV_VMS22 MARewards 0 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | unless GetGlobalValue TES4QVar_VMS22_MARewards == 0 | check run set TES4QVar_VMS22_MARewards to 0 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check wait 5 | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check talk 30 {FalloutNV.esm:0011253F} Michael Angelo | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check look {FalloutNV.esm:0011253F} | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check steer 20 {FalloutNV.esm:0011253F} I took all the pictures you wanted. There was something about a reward... >> I have some fresh pictures for you. || No, I'm not here for anything like that. Who are you? || (Lie) A messenger?... Why, yes! Of course, Mr. House and I go way, waaaay back. || (Lie) Of course I act on behalf of Mr. House. Why else would I be here? || Why are you so jittery about Mr. House? || Why do you have a problem with Mr. House's requests? || Tell me about you again. || You mentioned growing up in Vault 21. Can you tell me about that? || What's your story, Michael Angelo? || I have some ideas that may help with your agoraphobia problem. || What landmarks did you want me to photograph? || I need more film for the camera || An artist - rare thing to see. What's your story? || You lived in Vault 21? Tell me about that. || You seem to dread hearing about Mr. House's requests. What is the problem? || Relax. I was just kidding. What's all this fretting about Mr. House? || Okay. Game's over. Now pay up or I'll break your bones one by one, little man! || Your failure would not amuse Mr. House. Unless I be persuaded otherwise. || Spare parts, assembly tools, generators. Mr. House won't buy your excuse. || Better cough up some caps or Mr. House finds about your sorry excuses. || Lets see... You've got that thingy... there. Power, uh, re-circulators here.... || I guess you're having trouble with Mr. House requests. What's the problem? || You exhibit clear symptoms of acute agoraphobia. I can help. || Oh, that's, uh, I have it at the tip of my tongue... Agomorrahphobia! I'll help. || It sounds as if you don't like this place. What is wrong with it? || Why don't you pack up and return to Vault 21? || Several years of psychoanalysis, and a few thousand caps a month, will fix you. || I know this guy in Freeside, really good at trepanation. You'd be amazed how h-. || Grow a pair and go out into the real world to find your inspiration! || I could escort you into the wasteland. It's not so bad. || Mickey, photography is a risky business. This is going to cost you. A lot. || Let's see. Walk half the world or rough you up right now... Mickey, you lose. || So, is this fear of the outside world draining your inspiration? || Do you know Doc Mitchell? || Have you seen the cost of pliers, duct-tape and saws lately? 300 caps. || Artists are scarce. I bet you get paid handsomely. Cough up 300 caps. || What do you mean? || You're not making this easy. Screw it. Hand over the caps or drop dead. || I'm glad we have an understanding. Now, do you have any landmarks in mind? || (Lie) You really believed I wasn't working for Mr. House? Chump. || (Lie) So, uh, wasn't it clever how I tricked you? I'm... working for Mr. House! || Oh, so you've got lots of caps on you? Then I guess I can just beat them out of you. || I'll help you. Do you have any landmarks in mind? || You know, I'm tired of this. I think I'll just beat you senseless instead. || Relax. I was just kidding. || Goodbye. || Ok, you've got a deal. I'll return with the pictures. || All right. I'll bring you more next time. Good bye || That's a very... inspired choice, Mickey. || Groveling brings out the worst in me. I'm going to enjoy this. || 300 caps it is. || All right. 150 caps will do. | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check heard 60 Michael Angelo 0011614A | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+check bye | FNV_VMS22 stage 70: talk 2 with Michael Angelo
+unless GetStageDone FNV_VMS22 70 == 1 | check until 10 GetStageDone FNV_VMS22 70 == 1 | FNV_VMS22 stage 70: the route
+unless GetStageDone FNV_VMS22 70 == 1 | run setstage FNV_VMS22 70
+check until 10 GetStageDone FNV_VMS22 70 == 1 | FNV_VMS22 stage 70
+check errors | FNV_VMS22 stage 70
+# stage 80 excludes 70: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
+check until 10 GetQuestRunning FNV_VMS22 == 1 | FNV_VMS22 start
+check errors | FNV_VMS22 start
+run setstage FNV_VMS22 10
+run setstage FNV_VMS22 20
+run setstage FNV_VMS22 30
+run setstage FNV_VMS22 40
+run setstage FNV_VMS22 50
+run setstage FNV_VMS22 60
+check errors | FNV_VMS22 stages set again
+# stage 80 route kill: object script VMS22MichaelAngeloScript
+unless GetStageDone FNV_VMS22 80 == 1 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 80: the route
+unless GetStageDone FNV_VMS22 80 == 1 | check settle 5 | FNV_VMS22 stage 80: the route
+unless GetStageDone FNV_VMS22 80 == 1 | check run {FalloutNV.esm:0011253F}.kill | FNV_VMS22 stage 80: the route
+unless GetStageDone FNV_VMS22 80 == 1 | check until 10 GetStageDone FNV_VMS22 80 == 1 | FNV_VMS22 stage 80: the route
+unless GetStageDone FNV_VMS22 80 == 1 | run setstage FNV_VMS22 80
+check until 10 GetStageDone FNV_VMS22 80 == 1 | FNV_VMS22 stage 80
+check errors | FNV_VMS22 stage 80
+# stage 90 route gap: no route
+unless GetStageDone FNV_VMS22 90 == 1 | run setstage FNV_VMS22 90
+check until 10 GetStageDone FNV_VMS22 90 == 1 | FNV_VMS22 stage 90
+check errors | FNV_VMS22 stage 90
+# stage 100 route wait: stage VMS22
+unless GetStageDone FNV_VMS22 100 == 1 | check until 10 GetStageDone FNV_VMS22 100 == 1 | FNV_VMS22 stage 100: the route
+unless GetStageDone FNV_VMS22 100 == 1 | run setstage FNV_VMS22 100
+check until 10 GetStageDone FNV_VMS22 100 == 1 | FNV_VMS22 stage 100
+check errors | FNV_VMS22 stage 100
+end

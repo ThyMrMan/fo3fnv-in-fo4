@@ -1,0 +1,223 @@
+# FNV_VMS01 (source VMS01): 10 stages
+case VMS01
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0008D081
+unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check ready 120 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check run {FalloutNV.esm:0008CD28}.moveto player | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 5 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check talk 30 {FalloutNV.esm:0008CD28} Cliff Briscoe | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check steer 20 {FalloutNV.esm:0008CD28} Tell me more about the souvenir rockets. | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check heard 60 Cliff Briscoe 0008D081 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+check bye | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start: the route
+unless GetQuestRunning FNV_VMS01 == 1 | run startquest FNV_VMS01
+check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start
+check errors | FNV_VMS01 start
+# stage 10 route talk: info 000B86AE
+# stage 10 else talk: info 00163102
+# stage 10 else talk: info 0015FBA2
+unless GetStageDone FNV_VMS01 10 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueNovac_bPlayerHelpingManny == 0 | FNV_VMS01 stage 10: the route
+unless GetStageDone FNV_VMS01 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueNovac_bPlayerHelpingManny == 0 | check run setpqv FNV_VDialogueNovac bPlayerHelpingManny 0 | FNV_VMS01 stage 10: the route
+unless GetStageDone FNV_VMS01 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueNovac_bPlayerHelpingManny == 0 | check run set TES4QVar_VDialogueNovac_bPlayerHelpingManny to 0 | FNV_VMS01 stage 10: the route
+unless GetStageDone FNV_VMS01 10 == 1 | check run player.moveto {FalloutNV.esm:0008CD24} | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check wait 5 | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0008CD24} | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check talk 30 {FalloutNV.esm:0008CD24} No-bark Noonan | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0008CD24} | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check steer 20 {FalloutNV.esm:0008CD24} Is anything interesting happening in the area? >> I don't mean any harm. || Who tried to make you talk? || You're going to talk whether you like it or not. || We can talk from this distance. || If you're going to be weird, I'm just going to leave. || You said you'd stab me with that dirty knife. || I have to go now. | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check heard 60 No-bark Noonan 000B86AE | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+check bye | FNV_VMS01 stage 10: talk 1 with No-bark Noonan
+unless GetStageDone FNV_VMS01 10 == 1 | check run player.moveto {FalloutNV.esm:0008D74C} | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check wait 5 | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0008D74C} | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check talk 30 {FalloutNV.esm:0008D74C} Jeannie May Crawford | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0008D74C} | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check steer 20 {FalloutNV.esm:0008D74C} What are they doing? >> Tell me more about REPCONN. | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check heard 60 Jeannie May Crawford 00163102 | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+check bye | FNV_VMS01 stage 10: talk 2 with Jeannie May Crawford
+unless GetStageDone FNV_VMS01 10 == 1 | check run player.moveto {FalloutNV.esm:0009649B} | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check wait 5 | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check talk 30 {FalloutNV.esm:0009649B} Manny Vargas | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check steer 20 {FalloutNV.esm:0009649B} Okay, I'll see what can be done about it. >> What needs to be done? || Why don't you deal with it? || What do you need? || Sure. Maybe I can help ease your mind. || I'm looking for a man in a checkered coat. || I have a score to settle. || That's all I needed to know. || <Lie> He's a good friend of mine. I'm trying to help him out. || Whatever he's doing, I want in on it. || None of your business. || I'm looking for answers. || He has something of mine. || VMQ01MannyVargasAnswer || Where is Boulder City? || Any idea why they went that way? || Who are you? || Who's Boone? || Why are you on bad terms with Boone? || What did you and Boone's wife argue about? || Who would want to hurt Boone's wife? || Did you have anything to do with Boone's wife's disappearance? || So you were in a gang? Were they tough? || What do you protect your town from? || Let's talk about something else. || What did happen at Bitter Springs? || What was I supposed to do again? || I can't. I'm in a hurry. || Forget it. I'll find him on my own. || Now about the man I'm looking for... || You've had your needs neglected for far too long, haven't you? I can tell. || So why'd you leave? || What was your tour with the NCR like? || The ghouls are no longer at REPCONN. | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check heard 60 Manny Vargas 0015FBA2 | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+check bye | FNV_VMS01 stage 10: talk 3 with Manny Vargas
+unless GetStageDone FNV_VMS01 10 == 1 | check until 10 GetStageDone FNV_VMS01 10 == 1 | FNV_VMS01 stage 10: the route
+unless GetStageDone FNV_VMS01 10 == 1 | run setstage FNV_VMS01 10
+check until 10 GetStageDone FNV_VMS01 10 == 1 | FNV_VMS01 stage 10
+check errors | FNV_VMS01 stage 10
+# stage 15 route trigger: object script REPCONEnterScript
+unless GetStageDone FNV_VMS01 15 == 1 | check run player.moveto {FalloutNV.esm:000CD052} | FNV_VMS01 stage 15: the route
+unless GetStageDone FNV_VMS01 15 == 1 | check walk 30 {FalloutNV.esm:000CD052} | FNV_VMS01 stage 15: the route
+unless GetStageDone FNV_VMS01 15 == 1 | check until 10 GetStageDone FNV_VMS01 15 == 1 | FNV_VMS01 stage 15: the route
+unless GetStageDone FNV_VMS01 15 == 1 | run setstage FNV_VMS01 15
+check until 10 GetStageDone FNV_VMS01 15 == 1 | FNV_VMS01 stage 15
+check errors | FNV_VMS01 stage 15
+# stage 20 route talk: info 000CD87F
+unless GetStageDone FNV_VMS01 20 == 1 | unless player.GetItemCount {FalloutNV.esm:0008E665} >= 5 | check run player.additem {FalloutNV.esm:0008E665} 5 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_PartsStatus == 1 | check run player.additem {FalloutNV.esm:00087AEA} 1 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_FuelStatus == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_FuelStatus == 1 | check wait 2 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_FuelStatus == 1 | check ready 120 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_FuelStatus == 1 | check run player.additem {FalloutNV.esm:0008E665} 1 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check run player.moveto {FalloutNV.esm:0007F8C0} | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check wait 5 | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check look {FalloutNV.esm:0007F8C0} | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check talk 30 {FalloutNV.esm:0007F8C0} Davison | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check look {FalloutNV.esm:0007F8C0} | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check steer 20 {FalloutNV.esm:0007F8C0} The Stealth Boys were sent here by mistake, then sent back. >> There is no stockpile of Stealth Boys in this building. || Sorry, but I've got some bad news for you. || I'll find the StealthBoy stockpile for you if your kin will leave this place. || I can find the stockpile of Stealth Boys for you. || Why can't you search the last room? || Tell me again why you can't search the room? || Maybe I can help. || What do you want me to do? || And who are you, exactly? || I came here on behalf of the ghouls upstairs. || I just wandered in here, okay? I don't want trouble. || I need to be going... || I need to go, but I'll come right back. || Who is "Antler"? || Is "Antler" the Brahmin skull over there? || You're taking orders from a hunk of bone! || I have some Stealth Boys. I could give them to you. || Are you all right? You sound... strange. || Sorry, no signs of the stockpile of Stealth Boys yet. || Right the first time, ugly. I've come to kill you. || Okay, looks like I'm going to have to kill you. | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 2 | check heard 60 Davison 0007EA93 | FNV_VMS01 stage 20: talk 1 with Davison
+check bye | FNV_VMS01 stage 20: talk 1 with Davison
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check run player.moveto {FalloutNV.esm:000834C0} | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check wait 5 | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check talk 30 {FalloutNV.esm:000834C0} Jason Bright | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check steer 20 {FalloutNV.esm:000834C0} The "demons" are gone. || I haven't dealt with the "demons" yet. || Let's talk about Chris. || What's the deal with the human who let me in? || So you're going to leave Chris behind? | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_ChrisBetrayal == 1 | check heard 60 Jason Bright 0008D1B3,0008D6D3 | FNV_VMS01 stage 20: talk 2 with Jason Bright
+check bye | FNV_VMS01 stage 20: talk 2 with Jason Bright
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check run player.moveto {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check wait 5 | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check look {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check talk 30 {FalloutNV.esm:000840C8} Chris Haversam | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check look {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check steer 20 {FalloutNV.esm:000840C8} I found the thrust control modules. || Honey, you're no monster. You're cute! Why, I could just about eat you up! || What do you do here? || Why don't they let you work down on the launch pad? || The radiation down there would kill you, Chris. Because you're human. || You left your Vault because you were going bald? || Jason told me himself. The Great Journey is for ghouls only. You're not going. || You wouldn't trust a ghoul, would you? || What about these rocket souvenirs? The stuff inside glows. || What about this rocket souvenir? The stuff inside glows. >> It was some sort of mechanical failure. || Who are you? || Where are you located? || Tell me again how to find you. || What's the deal with all the rockets down here? || Hey, you're not a ghoul! || Who is Jason? || That'd be murder, Chris. And you're no murderer. || It's not a matter of smarts. You'd never forgive yourself. || They'd take you if they could, Chris, but you'd die. || They're going to revere you as a Saint, Chris! || That's not true, Chris. You're all right. || I found an entire container of the igniting agent. || I've got some Sugar Bombs. || So the "Great Journey" will use those rockets? || What else do you need? || How can I help? || Actually, I'd like to help with something else. || Can you give me any tips for my current task? || Come to think of it, sabotage is a great idea. || I'll track down the igniting agent. || I'll track down the thrust control modules. || I still have questions. || I sabotaged the rockets. || Goodbye. || Got it. || Sure. || All right. || Okay. || Smoothskin? Your skin looks pretty smooth to me. || Where can I find Jason? || I guess I'll be going. || There's a little town called Novac down the road. || You're pathetic. No wonder they're leaving you behind. || Sorry. || That's everything, right? Let the "Great Journey" begin. || The rockets are set to go, right? || Can the launch wait a few minutes? || I need to be going. || Let me get back to you. || I'll stick with my current task. || Nevermind, I'll go looking for your components. | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check heard 60 Chris Haversam 0008D1AE,000CD879,000CE511,000CE50E,000CE510 | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+check bye | FNV_VMS01 stage 20: talk 3 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check until 10 GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check run setpqv FNV_VMS01 CurrentTask 0 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | unless GetGlobalValue TES4QVar_VMS01_CurrentTask == 0 | check run set TES4QVar_VMS01_CurrentTask to 0 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | check run player.moveto {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check wait 5 | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check look {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check talk 30 {FalloutNV.esm:000840C8} Chris Haversam | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check look {FalloutNV.esm:000840C8} | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check heard 60 Chris Haversam 000CD87F | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+check bye | FNV_VMS01 stage 20: talk 4 with Chris Haversam
+unless GetStageDone FNV_VMS01 20 == 1 | check until 10 GetStageDone FNV_VMS01 20 == 1 | FNV_VMS01 stage 20: the route
+unless GetStageDone FNV_VMS01 20 == 1 | run setstage FNV_VMS01 20
+check until 10 GetStageDone FNV_VMS01 20 == 1 | FNV_VMS01 stage 20
+check errors | FNV_VMS01 stage 20
+# stage 30 route talk: info 0008D1AA
+unless GetStageDone FNV_VMS01 30 == 1 | unmet expect GetGlobalValue TES4QVar_VMS01_NightkinQuest == 0 | FNV_VMS01 stage 30: the route
+unless GetStageDone FNV_VMS01 30 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 0 | check run setpqv FNV_VMS01 NightkinQuest 0 | FNV_VMS01 stage 30: the route
+unless GetStageDone FNV_VMS01 30 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 0 | check run set TES4QVar_VMS01_NightkinQuest to 0 | FNV_VMS01 stage 30: the route
+unless GetStageDone FNV_VMS01 30 == 1 | check run player.moveto {FalloutNV.esm:000834C0} | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check wait 5 | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check talk 30 {FalloutNV.esm:000834C0} Jason Bright | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check steer 20 {FalloutNV.esm:000834C0} I'll take care of the "demons" for you. || I've already killed your "demons." >> You say one of the demons "raved" at you? || Tell me more about these "demons." || About those "demons"... | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check heard 60 Jason Bright 0008D1AA | FNV_VMS01 stage 30: talk 1 with Jason Bright
+check bye | FNV_VMS01 stage 30: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 30 == 1 | check until 10 GetStageDone FNV_VMS01 30 == 1 | FNV_VMS01 stage 30: the route
+unless GetStageDone FNV_VMS01 30 == 1 | run setstage FNV_VMS01 30
+check until 10 GetStageDone FNV_VMS01 30 == 1 | FNV_VMS01 stage 30
+check errors | FNV_VMS01 stage 30
+# stage 40 route talk: info 00094BE3
+# stage 40 else talk: info 000CD862
+unless GetStageDone FNV_VMS01 40 == 1 | unmet expect GetGlobalValue TES4QVar_VMS01_NightkinQuest == 3 | FNV_VMS01 stage 40: the route
+unless GetStageDone FNV_VMS01 40 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 3 | check run setpqv FNV_VMS01 NightkinQuest 3 | FNV_VMS01 stage 40: the route
+unless GetStageDone FNV_VMS01 40 == 1 | unless GetGlobalValue TES4QVar_VMS01_NightkinQuest == 3 | check run set TES4QVar_VMS01_NightkinQuest to 3 | FNV_VMS01 stage 40: the route
+unless GetStageDone FNV_VMS01 40 == 1 | check run player.moveto {FalloutNV.esm:000834C0} | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check wait 5 | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check talk 30 {FalloutNV.esm:000834C0} Jason Bright | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check look {FalloutNV.esm:000834C0} | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check steer 20 {FalloutNV.esm:000834C0} Goodbye, Jason. || Time for me to go. || I need to get going. || See you later. || Goodbye. || I'll talk to you later. || Understood. || I'll be on my way. || <Log Off> || - >> Hello || HelloResponse || I've already killed your "demons." || I'll take care of the "demons" for you. || I'm here because feral ghouls have been wandering into Novac. || Tell me more about these "demons." || You say one of the demons "raved" at you? || About those "demons"... || Wow! You really pulled the wool over his eyes! || What's the deal with the human who let me in? || Let's talk about Chris. || So you're going to leave Chris behind? || I'm already helping Chris with the rockets. || I'll think about it. || What's the "Great Journey"? || How will you make the "Journey?" || Are you seriously going to make your "Great Journey" on those rockets? || Are these surface-to-surface rockets? Or will they launch you into orbit? || Those rockets will convey you and your flock straight into the ground! || Some folks in Novac want you dead, and will pay to have it done. || Well, it's none of my business. || You've been using Chris. It's despicable. || Who are you? || Your last name is "Bright?" That's funny. || What is this Far Beyond? | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check heard 60 Jason Bright 00094BE3,000CD862 | FNV_VMS01 stage 40: talk 1 with Jason Bright
+check bye | FNV_VMS01 stage 40: talk 1 with Jason Bright
+unless GetStageDone FNV_VMS01 40 == 1 | check until 10 GetStageDone FNV_VMS01 40 == 1 | FNV_VMS01 stage 40: the route
+unless GetStageDone FNV_VMS01 40 == 1 | run setstage FNV_VMS01 40
+check until 10 GetStageDone FNV_VMS01 40 == 1 | FNV_VMS01 stage 40
+check errors | FNV_VMS01 stage 40
+# stage 50 route gap: no route
+unless GetStageDone FNV_VMS01 50 == 1 | run setstage FNV_VMS01 50
+check until 10 GetStageDone FNV_VMS01 50 == 1 | FNV_VMS01 stage 50
+check errors | FNV_VMS01 stage 50
+# stage 90 excludes 50: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0008D081
+unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check ready 120 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check run {FalloutNV.esm:0008CD28}.moveto player | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 5 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check talk 30 {FalloutNV.esm:0008CD28} Cliff Briscoe | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check steer 20 {FalloutNV.esm:0008CD28} Tell me more about the souvenir rockets. | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check heard 60 Cliff Briscoe 0008D081 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+check bye | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start: the route
+unless GetQuestRunning FNV_VMS01 == 1 | run startquest FNV_VMS01
+check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start
+check errors | FNV_VMS01 start
+run setstage FNV_VMS01 10
+run setstage FNV_VMS01 15
+run setstage FNV_VMS01 20
+run setstage FNV_VMS01 30
+run setstage FNV_VMS01 40
+check errors | FNV_VMS01 stages set again
+# stage 90 route kill: object script ChrisHaversamScript
+unless GetStageDone FNV_VMS01 90 == 1 | check run player.moveto {FalloutNV.esm:000840C8} | FNV_VMS01 stage 90: the route
+unless GetStageDone FNV_VMS01 90 == 1 | check settle 5 | FNV_VMS01 stage 90: the route
+unless GetStageDone FNV_VMS01 90 == 1 | check run {FalloutNV.esm:000840C8}.kill | FNV_VMS01 stage 90: the route
+unless GetStageDone FNV_VMS01 90 == 1 | check until 10 GetStageDone FNV_VMS01 90 == 1 | FNV_VMS01 stage 90: the route
+unless GetStageDone FNV_VMS01 90 == 1 | run setstage FNV_VMS01 90
+check until 10 GetStageDone FNV_VMS01 90 == 1 | FNV_VMS01 stage 90
+check errors | FNV_VMS01 stage 90
+# stage 100 route gap: no route
+unless GetStageDone FNV_VMS01 100 == 1 | run setstage FNV_VMS01 100
+check until 10 GetStageDone FNV_VMS01 100 == 1 | FNV_VMS01 stage 100
+check errors | FNV_VMS01 stage 100
+# stage 101 route gap: no route
+unless GetStageDone FNV_VMS01 101 == 1 | run setstage FNV_VMS01 101
+check until 10 GetStageDone FNV_VMS01 101 == 1 | FNV_VMS01 stage 101
+check errors | FNV_VMS01 stage 101
+# stage 102 excludes 100, 101: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0008D081
+unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check ready 120 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check run {FalloutNV.esm:0008CD28}.moveto player | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check wait 5 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check talk 30 {FalloutNV.esm:0008CD28} Cliff Briscoe | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check look {FalloutNV.esm:0008CD28} | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check steer 20 {FalloutNV.esm:0008CD28} Tell me more about the souvenir rockets. | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check heard 60 Cliff Briscoe 0008D081 | FNV_VMS01 start: talk 1 with Cliff Briscoe
+check bye | FNV_VMS01 start: talk 1 with Cliff Briscoe
+unless GetQuestRunning FNV_VMS01 == 1 | check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start: the route
+unless GetQuestRunning FNV_VMS01 == 1 | run startquest FNV_VMS01
+check until 10 GetQuestRunning FNV_VMS01 == 1 | FNV_VMS01 start
+check errors | FNV_VMS01 start
+run setstage FNV_VMS01 10
+run setstage FNV_VMS01 15
+run setstage FNV_VMS01 20
+run setstage FNV_VMS01 30
+run setstage FNV_VMS01 40
+run setstage FNV_VMS01 50
+run setstage FNV_VMS01 90
+check errors | FNV_VMS01 stages set again
+# stage 102 route kill: object script GhoulJasonBrightSCRIPT
+unless GetStageDone FNV_VMS01 102 == 1 | check run player.moveto {FalloutNV.esm:000834C0} | FNV_VMS01 stage 102: the route
+unless GetStageDone FNV_VMS01 102 == 1 | check settle 5 | FNV_VMS01 stage 102: the route
+unless GetStageDone FNV_VMS01 102 == 1 | check run {FalloutNV.esm:000834C0}.kill | FNV_VMS01 stage 102: the route
+unless GetStageDone FNV_VMS01 102 == 1 | check until 10 GetStageDone FNV_VMS01 102 == 1 | FNV_VMS01 stage 102: the route
+unless GetStageDone FNV_VMS01 102 == 1 | run setstage FNV_VMS01 102
+check until 10 GetStageDone FNV_VMS01 102 == 1 | FNV_VMS01 stage 102
+check errors | FNV_VMS01 stage 102
+end

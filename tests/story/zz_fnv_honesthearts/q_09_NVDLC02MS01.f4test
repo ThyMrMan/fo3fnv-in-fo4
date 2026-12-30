@@ -1,0 +1,93 @@
+# FNV_NVDLC02MS01 (source NVDLC02MS01): 7 stages
+case NVDLC02MS01
+# start route gap: no route
+unless GetQuestRunning FNV_NVDLC02MS01 == 1 | run startquest FNV_NVDLC02MS01
+check until 10 GetQuestRunning FNV_NVDLC02MS01 == 1 | FNV_NVDLC02MS01 start
+check errors | FNV_NVDLC02MS01 start
+# stage 5 route talk: info 0100F859
+# stage 5 else talk: info 0100F8E3
+# stage 5 else talk: info 0100F8EE
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | unless GetStage FNV_NVDLC02MQ03 >= 10 | check run setstage FNV_NVDLC02MQ03 10 | FNV_NVDLC02MS01 stage 5: the route
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | unmet expect GetGlobalValue TES4QVar_NVDLC02FollowersQuest_bWakingCloudAvailable == 1 | FNV_NVDLC02MS01 stage 5: the route
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | unless GetGlobalValue TES4QVar_NVDLC02FollowersQuest_bWakingCloudAvailable == 1 | check run setpqv FNV_NVDLC02FollowersQuest bWakingCloudAvailable 1 | FNV_NVDLC02MS01 stage 5: the route
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | unless GetGlobalValue TES4QVar_NVDLC02FollowersQuest_bWakingCloudAvailable == 1 | check run set TES4QVar_NVDLC02FollowersQuest_bWakingCloudAvailable to 1 | FNV_NVDLC02MS01 stage 5: the route
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check run player.moveto {HonestHearts.esm:01009666} | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check wait 5 | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check look {HonestHearts.esm:01009666} | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check talk 30 {HonestHearts.esm:01009666} Waking Cloud | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check look {HonestHearts.esm:01009666} | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check steer 20 {HonestHearts.esm:01009666} I like your bear glove. Where can I get one? || Maybe later, if there's time. || Okay, I'll talk to him. >> Let's trade equipment. || Enough about tactics. || Your distance is good. Let's talk about something else. || That's it for your tactics. Let's talk about something else. || On second thought, stick with me for a little longer. || I see. That's fascinating. || Tell me more about your tribe. || I had other questions. || Let's talk about something else. || Any idea what he wants? || I could talk to him, maybe he'll open up more to me. || <Lie> Daniel isn't avoiding talking about your family. He's just preoccupied with all of this. || Tell me about the Ghost of She. || What do you know about Salt-Upon-Wounds? || Sounds good. Let's go. || Let's talk about your tactics. || Keep your distance. Try to flank them. || Stay close to me. || Let's talk about how close you're following me. || I want you to use ranged weapons. || Switch to a melee weapon. || I want you to change your combat style. || I want you not to attack enemies unless I've already engaged them. || I want you to attack enemies the moment you see them. || Go back to your people's camp. || That doesn't sound like what I've heard about the New Canaanites.... || Wait, you think the survivalist is... God? || Who or what is the Father in the Cave? || Do you have any family? || Safe? Where are they? || What's your deal? || What do you do when you're not delivering babies? || Midwife? I haven't seen any children around. || Have you known him long? || Holy books? || < Waking Cloud talks about the Survivalist's cave > || Give me some info on this Daniel. Who is he? || < Waking Cloud talks about the White Leg Camps > || < Waking Cloud talks about the sappers / traps > || < Waking Cloud talks about the Yao Guai > || About your husband... I'm afraid he was killed by White Legs during the evacuation. || Any advice on how to deal with the situation? || So the totems are sacred to them somehow? Good to know. || What should we do about it? || These traps must have come from somewhere - I bet the White Legs who placed them are still around. || What do you propose? || Big deal, I've killed worse. || What are you talking about? || I'm afraid so. Daniel kept it from you because he thought the grief would distract you. || How would we do that? || I agree. It was arrogant and cruel - not exactly the kind of thing a friend would do. || I prefer to travel alone, thanks. || That's all I wanted to know for now. || < Waking Cloud Taboo Bark > || < Waking Cloud Pine Creek Bark > || < Waking Cloud Eastern Virgin Bark > || < Waking Cloud Narrows Bark > || < Waking Cloud Three Marys Bark > || < Waking Cloud Ghost of She Bark > || < Waking Cloud Burial Mounds Bark > || < Waking Cloud Docks Bark > || < Waking Cloud Generic Barks > || Okay then, let's get down there and take care of business. || Let's take care of it then. || We'd better get to work then. || I don't have time for your religious superstitions. It's just a cave, that's all. || Holy wrath. Right. I'll keep an eye out for that. Bet it looks a lot like a bear trap. || The Father in the Caves was just a man who lived a long time ago. || I understand. I'll respect your beliefs, then, but we need to search the cave. || He was only doing what he thought was best for the tribe. It wasn't an easy choice for him. || You're right. Now, what are you going to do about it? | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check heard 60 Waking Cloud 0100F859,0100F8E3,0100F8EE | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+check bye | FNV_NVDLC02MS01 stage 5: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 5 == 1 | FNV_NVDLC02MS01 stage 5: the route
+unless GetStageDone FNV_NVDLC02MS01 5 == 1 | run setstage FNV_NVDLC02MS01 5
+check until 10 GetStageDone FNV_NVDLC02MS01 5 == 1 | FNV_NVDLC02MS01 stage 5
+check errors | FNV_NVDLC02MS01 stage 5
+# stage 10 route talk: info 0100F8BB
+# stage 10 else talk: info 010094AB
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check run player.moveto {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check wait 5 | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check talk 30 {HonestHearts.esm:010094C0} White Bird | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check steer 20 {HonestHearts.esm:010094C0} What? I don't know what "visions of truth" means. >> I have the sacred datura here. || All right, let's do this. || < DO NOT RECORD - PLACEHOLDER > || Wait a minute, what if I don't want to do any of that? || Not yet. I need a moment. || It's done. || Okay then. I guess I'll just... go then. || Crazy old man. I'm not doing anything for you. || Umm... tell me about this vision quest again? || Who or what is the Ghost of She? | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check heard 60 White Bird 0100F8BB,010094AB | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+check bye | FNV_NVDLC02MS01 stage 10: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 10 == 1 | FNV_NVDLC02MS01 stage 10: the route
+unless GetStageDone FNV_NVDLC02MS01 10 == 1 | run setstage FNV_NVDLC02MS01 10
+check until 10 GetStageDone FNV_NVDLC02MS01 10 == 1 | FNV_NVDLC02MS01 stage 10
+check errors | FNV_NVDLC02MS01 stage 10
+# stage 20 route wait: quest script NVDLC02MS01QuestScript
+unless GetStageDone FNV_NVDLC02MS01 20 == 1 | unless GetStage FNV_NVDLC02MS01 >= 10 | check run setstage FNV_NVDLC02MS01 10 | FNV_NVDLC02MS01 stage 20: the route
+unless GetStageDone FNV_NVDLC02MS01 20 == 1 | unless player.GetItemCount {HonestHearts.esm:010094BB} >= 3 | check run player.additem {HonestHearts.esm:010094BB} 3 | FNV_NVDLC02MS01 stage 20: the route
+unless GetStageDone FNV_NVDLC02MS01 20 == 1 | check until 60 GetStageDone FNV_NVDLC02MS01 20 == 1 | FNV_NVDLC02MS01 stage 20: the route
+unless GetStageDone FNV_NVDLC02MS01 20 == 1 | run setstage FNV_NVDLC02MS01 20
+check until 10 GetStageDone FNV_NVDLC02MS01 20 == 1 | FNV_NVDLC02MS01 stage 20
+check errors | FNV_NVDLC02MS01 stage 20
+# stage 30 route talk: info 010094A8
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check run player.moveto {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check wait 5 | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check talk 30 {HonestHearts.esm:010094C0} White Bird | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check steer 20 {HonestHearts.esm:010094C0} Not yet. I need a moment. >> I have the sacred datura here. || What? I don't know what "visions of truth" means. || All right, let's do this. || < DO NOT RECORD - PLACEHOLDER > || Wait a minute, what if I don't want to do any of that? || It's done. || Okay then. I guess I'll just... go then. || Crazy old man. I'm not doing anything for you. || Umm... tell me about this vision quest again? || Who or what is the Ghost of She? | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check heard 60 White Bird 010094A8 | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+check bye | FNV_NVDLC02MS01 stage 30: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 30 == 1 | FNV_NVDLC02MS01 stage 30: the route
+unless GetStageDone FNV_NVDLC02MS01 30 == 1 | run setstage FNV_NVDLC02MS01 30
+check until 10 GetStageDone FNV_NVDLC02MS01 30 == 1 | FNV_NVDLC02MS01 stage 30
+check errors | FNV_NVDLC02MS01 stage 30
+# stage 40 route talk: info 0100F6DC
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check run player.moveto {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check wait 5 | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check talk 30 {HonestHearts.esm:010094C0} White Bird | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check steer 20 {HonestHearts.esm:010094C0} Umm... tell me about this vision quest again? || All right, let's do this. >> < DO NOT RECORD - PLACEHOLDER > || I have the sacred datura here. || What? I don't know what "visions of truth" means. || Wait a minute, what if I don't want to do any of that? || Not yet. I need a moment. || It's done. || Okay then. I guess I'll just... go then. || Crazy old man. I'm not doing anything for you. || Who or what is the Ghost of She? | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check heard 60 White Bird 0100F6DC | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+check bye | FNV_NVDLC02MS01 stage 40: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 40 == 1 | FNV_NVDLC02MS01 stage 40: the route
+unless GetStageDone FNV_NVDLC02MS01 40 == 1 | run setstage FNV_NVDLC02MS01 40
+check until 10 GetStageDone FNV_NVDLC02MS01 40 == 1 | FNV_NVDLC02MS01 stage 40
+check errors | FNV_NVDLC02MS01 stage 40
+# stage 50 route take: object script NVDLC02GhostOfShePawSCRIPT
+unless GetStageDone FNV_NVDLC02MS01 50 == 1 | check run player.additem {HonestHearts.esm:0100994C} 1 | FNV_NVDLC02MS01 stage 50: the route
+unless GetStageDone FNV_NVDLC02MS01 50 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 50 == 1 | FNV_NVDLC02MS01 stage 50: the route
+unless GetStageDone FNV_NVDLC02MS01 50 == 1 | run setstage FNV_NVDLC02MS01 50
+check until 10 GetStageDone FNV_NVDLC02MS01 50 == 1 | FNV_NVDLC02MS01 stage 50
+check errors | FNV_NVDLC02MS01 stage 50
+# stage 100 route talk: info 010094AC
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | unless GetStage FNV_NVDLC02MS01 >= 50 | check run setstage FNV_NVDLC02MS01 50 | FNV_NVDLC02MS01 stage 100: the route
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check run player.moveto {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check wait 5 | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check talk 30 {HonestHearts.esm:010094C0} White Bird | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check look {HonestHearts.esm:010094C0} | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check steer 20 {HonestHearts.esm:010094C0} It's done. >> What? I don't know what "visions of truth" means. || I have the sacred datura here. || All right, let's do this. || < DO NOT RECORD - PLACEHOLDER > || Wait a minute, what if I don't want to do any of that? || Not yet. I need a moment. || Okay then. I guess I'll just... go then. || Crazy old man. I'm not doing anything for you. || Umm... tell me about this vision quest again? || Who or what is the Ghost of She? | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check heard 60 White Bird 010094AC | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+check bye | FNV_NVDLC02MS01 stage 100: talk 1 with White Bird
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | check until 10 GetStageDone FNV_NVDLC02MS01 100 == 1 | FNV_NVDLC02MS01 stage 100: the route
+unless GetStageDone FNV_NVDLC02MS01 100 == 1 | run setstage FNV_NVDLC02MS01 100
+check until 10 GetStageDone FNV_NVDLC02MS01 100 == 1 | FNV_NVDLC02MS01 stage 100
+check errors | FNV_NVDLC02MS01 stage 100
+end

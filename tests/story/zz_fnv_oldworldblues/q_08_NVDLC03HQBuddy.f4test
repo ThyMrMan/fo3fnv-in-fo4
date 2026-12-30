@@ -1,0 +1,42 @@
+# FNV_NVDLC03HQBuddy (source NVDLC03HQBuddy): 6 stages
+case NVDLC03HQBuddy
+# stage 1 route gap: no route
+unless GetStageDone FNV_NVDLC03HQBuddy 1 == 1 | run setstage FNV_NVDLC03HQBuddy 1
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 1 == 1 | FNV_NVDLC03HQBuddy stage 1
+check errors | FNV_NVDLC03HQBuddy stage 1
+# stage 10 route activate: object script NVDLC03SinkMainComputerSCRIPT
+# stage 10 else wait: quest script NVDLC03HQBuddyQuestSCRIPT
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | unless GetStage FNV_NVDLC03HQBuddy >= 1 | check run setstage FNV_NVDLC03HQBuddy 1 | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | check run player.moveto {OldWorldBlues.esm:0100E6F7} | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | check wait 5 | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | check look {OldWorldBlues.esm:0100E6F7} | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | check activate {OldWorldBlues.esm:0100E6F7} Sink Central Intelligence Unit | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | check until 60 GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | FNV_NVDLC03HQBuddy stage 10: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | run setstage FNV_NVDLC03HQBuddy 10
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 10 == 1 | FNV_NVDLC03HQBuddy stage 10
+check errors | FNV_NVDLC03HQBuddy stage 10
+# stage 20 route wait: quest script NVDLC03HQBuddyQuestSCRIPT
+unless GetStageDone FNV_NVDLC03HQBuddy 20 == 1 | unless GetStage FNV_NVDLC03HQBuddy >= 1 | check run setstage FNV_NVDLC03HQBuddy 1 | FNV_NVDLC03HQBuddy stage 20: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 20 == 1 | check until 60 GetStageDone FNV_NVDLC03HQBuddy 20 == 1 | FNV_NVDLC03HQBuddy stage 20: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 20 == 1 | run setstage FNV_NVDLC03HQBuddy 20
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 20 == 1 | FNV_NVDLC03HQBuddy stage 20
+check errors | FNV_NVDLC03HQBuddy stage 20
+# stage 30 route wait: quest script NVDLC03HQBuddyQuestSCRIPT
+unless GetStageDone FNV_NVDLC03HQBuddy 30 == 1 | unless GetStage FNV_NVDLC03HQBuddy >= 1 | check run setstage FNV_NVDLC03HQBuddy 1 | FNV_NVDLC03HQBuddy stage 30: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 30 == 1 | check until 60 GetStageDone FNV_NVDLC03HQBuddy 30 == 1 | FNV_NVDLC03HQBuddy stage 30: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 30 == 1 | run setstage FNV_NVDLC03HQBuddy 30
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 30 == 1 | FNV_NVDLC03HQBuddy stage 30
+check errors | FNV_NVDLC03HQBuddy stage 30
+# stage 40 route wait: quest script NVDLC03HQBuddyQuestSCRIPT
+unless GetStageDone FNV_NVDLC03HQBuddy 40 == 1 | unless GetStage FNV_NVDLC03HQBuddy >= 1 | check run setstage FNV_NVDLC03HQBuddy 1 | FNV_NVDLC03HQBuddy stage 40: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 40 == 1 | check until 60 GetStageDone FNV_NVDLC03HQBuddy 40 == 1 | FNV_NVDLC03HQBuddy stage 40: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 40 == 1 | run setstage FNV_NVDLC03HQBuddy 40
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 40 == 1 | FNV_NVDLC03HQBuddy stage 40
+check errors | FNV_NVDLC03HQBuddy stage 40
+# stage 100 route wait: quest script NVDLC03HQBuddyQuestSCRIPT
+unless GetStageDone FNV_NVDLC03HQBuddy 100 == 1 | unless GetStage FNV_NVDLC03HQBuddy >= 1 | check run setstage FNV_NVDLC03HQBuddy 1 | FNV_NVDLC03HQBuddy stage 100: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 100 == 1 | check until 60 GetStageDone FNV_NVDLC03HQBuddy 100 == 1 | FNV_NVDLC03HQBuddy stage 100: the route
+unless GetStageDone FNV_NVDLC03HQBuddy 100 == 1 | run setstage FNV_NVDLC03HQBuddy 100
+check until 10 GetStageDone FNV_NVDLC03HQBuddy 100 == 1 | FNV_NVDLC03HQBuddy stage 100
+check errors | FNV_NVDLC03HQBuddy stage 100
+end

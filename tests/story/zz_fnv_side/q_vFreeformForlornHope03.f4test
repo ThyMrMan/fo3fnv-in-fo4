@@ -1,0 +1,55 @@
+# FNV_vFreeformForlornHope03 (source vFreeformForlornHope03): 2 stages
+case vFreeformForlornHope03
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vFreeformForlornHope03 == 1 | run startquest FNV_vFreeformForlornHope03
+check until 10 GetQuestRunning FNV_vFreeformForlornHope03 == 1 | FNV_vFreeformForlornHope03 start
+check errors | FNV_vFreeformForlornHope03 start
+# stage 10 route talk: info 0012D4EA
+# stage 10 else talk: info 0012D4EE
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check run player.moveto {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check wait 5 | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check talk 30 {FalloutNV.esm:00127212} Private Sexton | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check steer 20 {FalloutNV.esm:00127212} Wow. Bringing up morale must be a difficult. || Hell yeah. Tell me about it. >> So there's no hope in Hope. || About that competition. || Have you actually tried that? || What is your assignment? || Let's talk about something else. || What makes you think that? || How's the morale doing? || Maybe another time. || Sign me up. || I still don't know. || Count me out. || I'll kill you for asking. || I couldn't care less. || Have you heard anything about Dr. Richards' missing medical supplies? || That is the stupidest joke I've heard. || Skip the puns. What is this idea you have? || I can't believe you just said that. || That's hilarious. You think of it on your own? || I don't know. It doesn't sound very good. || Are you complaining? || Here are some ears. || That's all I need. || I love fighting. I'm going back out there now. | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 2 | check heard 60 Private Sexton 001275BE,001275C1 | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+check bye | FNV_vFreeformForlornHope03 stage 10: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check until 10 GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 1 | FNV_vFreeformForlornHope03 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 1 | check run setpqv FNV_vFreeformForlornHope03 iSextonDialogueQuest 1 | FNV_vFreeformForlornHope03 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest == 1 | check run set TES4QVar_vFreeformForlornHope03_iSextonDialogueQuest to 1 | FNV_vFreeformForlornHope03 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check run player.moveto {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check wait 5 | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check talk 30 {FalloutNV.esm:00127212} Private Sexton | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check steer 20 {FalloutNV.esm:00127212} I still don't know. || Sign me up. >> That is the stupidest joke I've heard. || About that competition. || Skip the puns. What is this idea you have? || I can't believe you just said that. || That's hilarious. You think of it on your own? || Hell yeah. Tell me about it. || Are you complaining? || Let's talk about something else. || What makes you think that? || How's the morale doing? || Maybe another time. || Count me out. || I'll kill you for asking. || I couldn't care less. || Wow. Bringing up morale must be a difficult. || Have you actually tried that? || So there's no hope in Hope. || What is your assignment? || Have you heard anything about Dr. Richards' missing medical supplies? || I don't know. It doesn't sound very good. || Here are some ears. || That's all I need. || I love fighting. I'm going back out there now. | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check heard 60 Private Sexton 0012D4EA,0012D4EE | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+check bye | FNV_vFreeformForlornHope03 stage 10: talk 2 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | check until 10 GetStageDone FNV_vFreeformForlornHope03 10 == 1 | FNV_vFreeformForlornHope03 stage 10: the route
+unless GetStageDone FNV_vFreeformForlornHope03 10 == 1 | run setstage FNV_vFreeformForlornHope03 10
+check until 10 GetStageDone FNV_vFreeformForlornHope03 10 == 1 | FNV_vFreeformForlornHope03 stage 10
+check errors | FNV_vFreeformForlornHope03 stage 10
+# stage 100 route talk: info 00129162
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_LegionEarPreTotal >= 30 | check run setpqv FNV_vFreeformForlornHope03 LegionEarPreTotal 30 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_LegionEarPreTotal >= 30 | check run set TES4QVar_vFreeformForlornHope03_LegionEarPreTotal to 30 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetStage FNV_vFreeformForlornHope03 >= 10 | check run setstage FNV_vFreeformForlornHope03 10 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_CashMoney >= 1 | check run setpqv FNV_vFreeformForlornHope03 CashMoney 1 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_CashMoney >= 1 | check run set TES4QVar_vFreeformForlornHope03_CashMoney to 1 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_LegionEar1 >= 1 | check run setpqv FNV_vFreeformForlornHope03 LegionEar1 1 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformForlornHope03_LegionEar1 >= 1 | check run set TES4QVar_vFreeformForlornHope03_LegionEar1 to 1 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check run player.moveto {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check wait 5 | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check talk 30 {FalloutNV.esm:00127212} Private Sexton | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check look {FalloutNV.esm:00127212} | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check steer 20 {FalloutNV.esm:00127212} Here are some ears. >> Let's talk about something else. || What makes you think that? || How's the morale doing? || Maybe another time. || Sign me up. || I still don't know. || Count me out. || I'll kill you for asking. || I couldn't care less. || What is your assignment? || Have you heard anything about Dr. Richards' missing medical supplies? || That is the stupidest joke I've heard. || About that competition. || Skip the puns. What is this idea you have? || I can't believe you just said that. || That's hilarious. You think of it on your own? || Wow. Bringing up morale must be a difficult. || Have you actually tried that? || I don't know. It doesn't sound very good. || Hell yeah. Tell me about it. || Are you complaining? || So there's no hope in Hope. || That's all I need. || I love fighting. I'm going back out there now. | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check heard 60 Private Sexton 00129162 | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+check bye | FNV_vFreeformForlornHope03 stage 100: talk 1 with Private Sexton
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | check until 10 GetStageDone FNV_vFreeformForlornHope03 100 == 1 | FNV_vFreeformForlornHope03 stage 100: the route
+unless GetStageDone FNV_vFreeformForlornHope03 100 == 1 | run setstage FNV_vFreeformForlornHope03 100
+check until 10 GetStageDone FNV_vFreeformForlornHope03 100 == 1 | FNV_vFreeformForlornHope03 stage 100
+check errors | FNV_vFreeformForlornHope03 stage 100
+end

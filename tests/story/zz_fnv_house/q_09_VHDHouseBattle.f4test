@@ -1,0 +1,51 @@
+# FNV_VHDHouseBattle (source VHDHouseBattle): 7 stages
+case VHDHouseBattle
+# stage 10 route gap: no route
+unless GetStageDone FNV_VHDHouseBattle 10 == 1 | run setstage FNV_VHDHouseBattle 10
+check until 10 GetStageDone FNV_VHDHouseBattle 10 == 1 | FNV_VHDHouseBattle stage 10
+check errors | FNV_VHDHouseBattle stage 10
+# stage 20 route talk: info 001554D8
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check wait 5 | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check heard 60 Mr. House 001554D8 | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+check bye | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check until 10 GetStageDone FNV_VHDHouseBattle 20 == 1 | FNV_VHDHouseBattle stage 20: the route
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | run setstage FNV_VHDHouseBattle 20
+check until 10 GetStageDone FNV_VHDHouseBattle 20 == 1 | FNV_VHDHouseBattle stage 20
+check errors | FNV_VHDHouseBattle stage 20
+# stage 30 route gap: no route
+unless GetStageDone FNV_VHDHouseBattle 30 == 1 | run setstage FNV_VHDHouseBattle 30
+check until 10 GetStageDone FNV_VHDHouseBattle 30 == 1 | FNV_VHDHouseBattle stage 30
+check errors | FNV_VHDHouseBattle stage 30
+# stage 40 route trigger: object script VHDSecuritronVaultSCRIPT
+unless GetStageDone FNV_VHDHouseBattle 40 == 1 | check run player.moveto {FalloutNV.esm:00154238} | FNV_VHDHouseBattle stage 40: the route
+unless GetStageDone FNV_VHDHouseBattle 40 == 1 | check walk 30 {FalloutNV.esm:00154238} | FNV_VHDHouseBattle stage 40: the route
+unless GetStageDone FNV_VHDHouseBattle 40 == 1 | check until 10 GetStageDone FNV_VHDHouseBattle 40 == 1 | FNV_VHDHouseBattle stage 40: the route
+unless GetStageDone FNV_VHDHouseBattle 40 == 1 | run setstage FNV_VHDHouseBattle 40
+check until 10 GetStageDone FNV_VHDHouseBattle 40 == 1 | FNV_VHDHouseBattle stage 40
+check errors | FNV_VHDHouseBattle stage 40
+# stage 50 route trigger: object script VLegateEndFailsafeTrigger
+# stage 50 else wait: quest script vHDBattleControllerScript
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check run cow FNV_WastelandNV 25 4 | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check wait 2 | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check ready 120 | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check run player.moveto {FalloutNV.esm:0014F0DC} | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check walk 30 {FalloutNV.esm:0014F0DC} | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | check until 60 GetStageDone FNV_VHDHouseBattle 50 == 1 | FNV_VHDHouseBattle stage 50: the route
+unless GetStageDone FNV_VHDHouseBattle 50 == 1 | run setstage FNV_VHDHouseBattle 50
+check until 10 GetStageDone FNV_VHDHouseBattle 50 == 1 | FNV_VHDHouseBattle stage 50
+check errors | FNV_VHDHouseBattle stage 50
+# stage 90 route wait: timer VHDHouseBattleSCRIPT
+unless GetStageDone FNV_VHDHouseBattle 90 == 1 | unless GetStage FNV_VHDHouseBattle >= 50 | check run setstage FNV_VHDHouseBattle 50 | FNV_VHDHouseBattle stage 90: the route
+unless GetStageDone FNV_VHDHouseBattle 90 == 1 | check until 60 GetStageDone FNV_VHDHouseBattle 90 == 1 | FNV_VHDHouseBattle stage 90: the route
+unless GetStageDone FNV_VHDHouseBattle 90 == 1 | run setstage FNV_VHDHouseBattle 90
+check until 10 GetStageDone FNV_VHDHouseBattle 90 == 1 | FNV_VHDHouseBattle stage 90
+check errors | FNV_VHDHouseBattle stage 90
+# stage 100 route gap: no route
+unless GetStageDone FNV_VHDHouseBattle 100 == 1 | run setstage FNV_VHDHouseBattle 100
+check until 10 GetStageDone FNV_VHDHouseBattle 100 == 1 | FNV_VHDHouseBattle stage 100
+check errors | FNV_VHDHouseBattle stage 100
+end

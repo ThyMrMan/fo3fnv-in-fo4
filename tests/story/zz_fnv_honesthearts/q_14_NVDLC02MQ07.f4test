@@ -1,0 +1,27 @@
+# FNV_NVDLC02MQ07 (source NVDLC02MQ07): 2 stages
+case NVDLC02MQ07
+# stage 10 route gap: no route
+unless GetStageDone FNV_NVDLC02MQ07 10 == 1 | run setstage FNV_NVDLC02MQ07 10
+check until 10 GetStageDone FNV_NVDLC02MQ07 10 == 1 | FNV_NVDLC02MQ07 stage 10
+check errors | FNV_NVDLC02MQ07 stage 10
+# stage 100 route activate: object script NVDLC02MojaveDoorSCRIPT
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | unless player.GetItemCount {HonestHearts.esm:0100AE9F} >= 1 | check run player.additem {HonestHearts.esm:0100AE9F} 1 | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | check run player.moveto {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | check wait 5 | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | check look {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | check activate {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ07 100 == 1 | FNV_NVDLC02MQ07 stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ07 100 == 1 | run setstage FNV_NVDLC02MQ07 100
+check until 10 GetStageDone FNV_NVDLC02MQ07 100 == 1 | FNV_NVDLC02MQ07 stage 100
+check errors | FNV_NVDLC02MQ07 stage 100
+# complete route activate: object script NVDLC02MojaveDoorSCRIPT
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | unless player.GetItemCount {HonestHearts.esm:0100AE9F} >= 1 | check run player.additem {HonestHearts.esm:0100AE9F} 1 | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | check run player.moveto {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | check wait 5 | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | check look {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | check activate {HonestHearts.esm:0100A66E} | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | check until 10 GetQuestCompleted FNV_NVDLC02MQ07 == 1 | FNV_NVDLC02MQ07 complete: the route
+unless GetQuestCompleted FNV_NVDLC02MQ07 == 1 | run completequest FNV_NVDLC02MQ07
+check until 10 GetQuestCompleted FNV_NVDLC02MQ07 == 1 | FNV_NVDLC02MQ07 complete
+check errors | FNV_NVDLC02MQ07 complete
+end

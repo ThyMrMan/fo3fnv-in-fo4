@@ -966,6 +966,30 @@ character. The wide queue runs `nv_story` after `nv_goodsprings`, with
 `nv_goodsprings` just made. An older checkpoint fails as soon as the profile's
 plugins change (the runner names the plugins that differ).
 
+<a id="fnv-rest"></a>**The rest of New Vegas (generated 2026-12-30 from that day's
+build, not run yet).** Made as Fallout 3's are, [below](#fo3-rest), one folder per span,
+all in the FNV profile:
+
+| Folder | Plan | Quests | Stages | Start |
+|---|---|---|---|---|
+| `zz_fnv_story` | FalloutNV.esm | VMQ01, VMQTops, chained; then `s_after_the_tops` saves `f3nvtest_tops_male` | 14 | after `fnv_goodsprings/02_vcg04`, in the same game |
+| `zz_fnv_house` | FalloutNV.esm | VMQHouse1–8, VHDHouseBattle, chained | 18 | `f3nvtest_tops_male` |
+| `zz_fnv_ncr` | FalloutNV.esm | VMS23, VMS29, VMQ05, VMQ03a, vHDBattleController, chained | 28 | `f3nvtest_tops_male` |
+| `zz_fnv_legion` | FalloutNV.esm | VMQ02, VMS35, VMQ03b, VHDLegionBattle, chained | 22 | `f3nvtest_tops_male` |
+| `zz_fnv_yesman` | FalloutNV.esm | VMQYesMan01, 01a, 02, 03, Failsafe, VHDIndependentBattle, chained | 18 | `f3nvtest_tops_male` |
+| `zz_fnv_side` | FalloutNV.esm | 69 side quests, each on its own | 413 | each loads `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_deadmoney` | DeadMoney.esm | NVDLC01MQ00–MQ03c, chained | 55 | `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_honesthearts` | HonestHearts.esm | NVDLC02MQ00–MQ04, MS01–MS04, MQ07, chained | 51 | `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_hh_flight` | HonestHearts.esm | the other ending: NVDLC02MQ05, MQ05a, MQ05b, chained | 12 | `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_oldworldblues` | OldWorldBlues.esm | NVDLC03MQ00–MQ05 and the Think Tank's, chained | 61 | `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_lonesomeroad` | LonesomeRoad.esm | NVDLC04MQ00–MQ04, chained | 38 | `f3nvtest_vcg02_trudy_male` |
+
+- The endings run only after `zz_fnv_story` left its save.
+- Left out: side quests whose only routed stages fail them (VMS08, VMS18, VMS39, VMS49,
+  VMS53, VCG03); Vault 74 (`VT74`), which our build does not have; Honest Hearts' third
+  ending (`NVDLC02MQ06`, begun when its leaders are dead); and the background quests
+  (`VDoctors`, the `VEFR` rewards, the encounters).
+
 <a id="fo3-rest"></a>**The rest of Fallout 3: side quests and the five DLC
 (2026-12-11).** Past the opening, FO3 runs as generated route
 cases ([how they are made](fo4_test_layers_plan.md#l2-built)), one folder

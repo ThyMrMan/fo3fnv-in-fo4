@@ -1,0 +1,33 @@
+# FNV_VMS09a (source VMS09a): 2 stages
+case VMS09a
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 10 route talk: info 001089E4
+# stage 10 else talk: info 001089E3
+# stage 10 else talk: info 001089E5
+unless GetStageDone FNV_VMS09a 10 == 1 | unless player.GetItemCount {FalloutNV.esm:00103B1C} >= 50 | check run player.additem {FalloutNV.esm:00103B1C} 50 | FNV_VMS09a stage 10: the route
+unless GetStageDone FNV_VMS09a 10 == 1 | unless GetStage FNV_VMS09 >= 10 | check run setstage FNV_VMS09 10 | FNV_VMS09a stage 10: the route
+unless GetStageDone FNV_VMS09a 10 == 1 | check run player.moveto {FalloutNV.esm:00104893} | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check wait 5 | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check talk 30 {FalloutNV.esm:00104893} Festus | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check steer 20 {FalloutNV.esm:00104893} Is this some kind of joke? || Um, what? Is that it? || What the hell? Where's the real prize? >> <Deposit your Sunset Sarsaparilla Stars in the slot.> | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check heard 60 Festus 001089E4,001089E3,001089E5 | FNV_VMS09a stage 10: talk 1 with Festus
+check bye | FNV_VMS09a stage 10: talk 1 with Festus
+unless GetStageDone FNV_VMS09a 10 == 1 | check until 10 GetStageDone FNV_VMS09a 10 == 1 | FNV_VMS09a stage 10: the route
+unless GetStageDone FNV_VMS09a 10 == 1 | run setstage FNV_VMS09a 10
+check until 10 GetStageDone FNV_VMS09a 10 == 1 | FNV_VMS09a stage 10
+check errors | FNV_VMS09a stage 10
+# stage 100 route trigger: object script SSHQAllenMarksTriggerScript
+unless GetStageDone FNV_VMS09a 100 == 1 | check run coc FNV_SSHQ01 | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | check wait 2 | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | check ready 120 | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | check run player.moveto {FalloutNV.esm:00105989} | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | check walk 30 {FalloutNV.esm:00105989} | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | check until 10 GetStageDone FNV_VMS09a 100 == 1 | FNV_VMS09a stage 100: the route
+unless GetStageDone FNV_VMS09a 100 == 1 | run setstage FNV_VMS09a 100
+check until 10 GetStageDone FNV_VMS09a 100 == 1 | FNV_VMS09a stage 100
+check errors | FNV_VMS09a stage 100
+end

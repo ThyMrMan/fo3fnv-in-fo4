@@ -1,0 +1,57 @@
+# FNV_VMS55b (source VMS55b): 4 stages
+case VMS55b
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# stage 10 route talk: info 001638DB
+unless GetStageDone FNV_VMS55b 10 == 1 | unless GetStage FNV_VMS55 >= 100 | check run setstage FNV_VMS55 100 | FNV_VMS55b stage 10: the route
+unless GetStageDone FNV_VMS55b 10 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueHiddenValley_LockdownLifted == 1 | FNV_VMS55b stage 10: the route
+unless GetStageDone FNV_VMS55b 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueHiddenValley_LockdownLifted == 1 | check run setpqv FNV_VDialogueHiddenValley LockdownLifted 1 | FNV_VMS55b stage 10: the route
+unless GetStageDone FNV_VMS55b 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueHiddenValley_LockdownLifted == 1 | check run set TES4QVar_VDialogueHiddenValley_LockdownLifted to 1 | FNV_VMS55b stage 10: the route
+unless GetStageDone FNV_VMS55b 10 == 1 | check run player.moveto {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check wait 5 | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check look {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check talk 30 {FalloutNV.esm:000E2F87} Elder McNamara | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check look {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check steer 20 {FalloutNV.esm:000E2F87} Yes, what is the task? >> That depends on the task. || I want to join the Brotherhood. || Can I still join the Brotherhood? || May I have permission to trade with your armory? || I was hoping to speak to you about other matters. || The NCR is currently looking to destroy you. || Did you know Hardin is trying to find a way to become Elder? || Tell me about what happened at HELIOS. || What is with that crazy sandstorm on the surface? || Let's talk about something else. || How do you get supplies? || Tell me about the lockdown. || Yes, I did. Here are their reports. || Yes, here are their holotapes. || I was just exploring the area and noticed your patrol coming out of here. || It was a complete accident, I swear. || I found one of your patrols out in the waste. Your men are dead. || Actually, I'd rather just be going. If I could just have my belongings back... || No, what I told your man before was the truth. I don't like repeating myself. || The ranger won't be a problem. He's dead. || The ranger won't be a problem. He's gone. || {McNamara linked lines} || I installed the device up at Black Mountain, as instructed. || Go on. || I can take care of the Ranger. || Why haven't you killed the ranger already? || Not interested. I don't do murder-for-hire. || It was a calculated risk. Asking questions would have tipped him off. || I'm pretty sure I made things better. I mean, I killed him. || He told me himself that no one knew where he was. || I'm not sure. || I convinced him that staying here was more dangerous than moving on. || He was going to leave if he couldn't get his radio working. So I destroyed it. || I think I already found one of your patrols. Both Paladins were dead. || I already found a couple of your patrols. The paladins were all dead. || I already found all three patrols. They were all dead. || Surely you have people better suited to look for them than me. || I already know how to use power armor. || Don't I just put it on? || I did. Lorenzo's on it. || I'm still looking for them. || No, not yet. || Not all of them. || No, I've only found one of them so far. Both paladins were dead. || I've found two of the patrols. All of the paladins were dead. || No, I'm still working on it. || I have better things to do. || Just tell me what you want me to do. || I'll begin looking immediately. || On second thought, I'm not really interested in joining the Brotherhood at the moment. || Please do. | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check heard 60 Elder McNamara 001638DB | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+check bye | FNV_VMS55b stage 10: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 10 == 1 | check until 10 GetStageDone FNV_VMS55b 10 == 1 | FNV_VMS55b stage 10: the route
+unless GetStageDone FNV_VMS55b 10 == 1 | run setstage FNV_VMS55b 10
+check until 10 GetStageDone FNV_VMS55b 10 == 1 | FNV_VMS55b stage 10
+check errors | FNV_VMS55b stage 10
+# stage 20 route gap: no route
+unless GetStageDone FNV_VMS55b 20 == 1 | run setstage FNV_VMS55b 20
+check until 10 GetStageDone FNV_VMS55b 20 == 1 | FNV_VMS55b stage 20
+check errors | FNV_VMS55b stage 20
+# stage 100 route talk: info 001638D9
+unless GetStageDone FNV_VMS55b 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS55b_20 == 1 | FNV_VMS55b stage 100: the route
+unless GetStageDone FNV_VMS55b 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS55b_20 == 1 | check run setobjectivedisplayed FNV_VMS55b 20 1 | FNV_VMS55b stage 100: the route
+unless GetStageDone FNV_VMS55b 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS55b_20 == 1 | check run set TES4ObjShown_VMS55b_20 to 1 | FNV_VMS55b stage 100: the route
+unless GetStageDone FNV_VMS55b 100 == 1 | check run player.moveto {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check wait 5 | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check look {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check talk 30 {FalloutNV.esm:000E2F87} Elder McNamara | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check look {FalloutNV.esm:000E2F87} | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check steer 20 {FalloutNV.esm:000E2F87} I already know how to use power armor. >> Don't I just put it on? || I installed the device up at Black Mountain, as instructed. || May I have permission to trade with your armory? || I was hoping to speak to you about other matters. || The NCR is currently looking to destroy you. || Did you know Hardin is trying to find a way to become Elder? || Tell me about what happened at HELIOS. || What is with that crazy sandstorm on the surface? || Let's talk about something else. || How do you get supplies? || Tell me about the lockdown. || Yes, I did. Here are their reports. || Yes, here are their holotapes. || I was just exploring the area and noticed your patrol coming out of here. || It was a complete accident, I swear. || I found one of your patrols out in the waste. Your men are dead. || Actually, I'd rather just be going. If I could just have my belongings back... || No, what I told your man before was the truth. I don't like repeating myself. || The ranger won't be a problem. He's dead. || The ranger won't be a problem. He's gone. || {McNamara linked lines} || I want to join the Brotherhood. || Can I still join the Brotherhood? || Go on. || I can take care of the Ranger. || Why haven't you killed the ranger already? || Not interested. I don't do murder-for-hire. || It was a calculated risk. Asking questions would have tipped him off. || I'm pretty sure I made things better. I mean, I killed him. || He told me himself that no one knew where he was. || I'm not sure. || I convinced him that staying here was more dangerous than moving on. || He was going to leave if he couldn't get his radio working. So I destroyed it. || I think I already found one of your patrols. Both Paladins were dead. || I already found a couple of your patrols. The paladins were all dead. || I already found all three patrols. They were all dead. || Surely you have people better suited to look for them than me. || That depends on the task. || I did. Lorenzo's on it. || I'm still looking for them. || No, not yet. || Not all of them. || No, I've only found one of them so far. Both paladins were dead. || I've found two of the patrols. All of the paladins were dead. || No, I'm still working on it. || I have better things to do. || Just tell me what you want me to do. || I'll begin looking immediately. || Yes, what is the task? || On second thought, I'm not really interested in joining the Brotherhood at the moment. || Please do. | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check heard 60 Elder McNamara 001638D9 | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+check bye | FNV_VMS55b stage 100: talk 1 with Elder McNamara
+unless GetStageDone FNV_VMS55b 100 == 1 | check until 10 GetStageDone FNV_VMS55b 100 == 1 | FNV_VMS55b stage 100: the route
+unless GetStageDone FNV_VMS55b 100 == 1 | run setstage FNV_VMS55b 100
+check until 10 GetStageDone FNV_VMS55b 100 == 1 | FNV_VMS55b stage 100
+check errors | FNV_VMS55b stage 100
+# stage 200 excludes 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run setstage FNV_VMS55b 10
+run setstage FNV_VMS55b 20
+check errors | FNV_VMS55b stages set again
+# stage 200 route trigger: object script HVBunkerExplosionScript
+unless GetStageDone FNV_VMS55b 200 == 1 | check run player.moveto {FalloutNV.esm:00160091} | FNV_VMS55b stage 200: the route
+unless GetStageDone FNV_VMS55b 200 == 1 | check walk 30 {FalloutNV.esm:00160091} | FNV_VMS55b stage 200: the route
+unless GetStageDone FNV_VMS55b 200 == 1 | check until 10 GetStageDone FNV_VMS55b 200 == 1 | FNV_VMS55b stage 200: the route
+unless GetStageDone FNV_VMS55b 200 == 1 | run setstage FNV_VMS55b 200
+check until 10 GetStageDone FNV_VMS55b 200 == 1 | FNV_VMS55b stage 200
+check errors | FNV_VMS55b stage 200
+end

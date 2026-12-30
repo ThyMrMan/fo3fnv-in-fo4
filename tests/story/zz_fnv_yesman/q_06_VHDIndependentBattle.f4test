@@ -1,0 +1,77 @@
+# FNV_VHDIndependentBattle (source VHDIndependentBattle): 8 stages
+case VHDIndependentBattle
+# stage 10 route gap: no route
+unless GetStageDone FNV_VHDIndependentBattle 10 == 1 | run setstage FNV_VHDIndependentBattle 10
+check until 10 GetStageDone FNV_VHDIndependentBattle 10 == 1 | FNV_VHDIndependentBattle stage 10
+check errors | FNV_VHDIndependentBattle stage 10
+# stage 20 route talk: info 00179155
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check wait 5 | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check steer 20 {FalloutNV.esm:001164FA} Send power to the Fort. >> Is there anything else I should do before the battle? || I'm ready to go to the dam. || Why did Mr. House want Kimball kept alive? || {good NCR rep}I'm on good terms with the NCR. They'll let me help protect him. || {Terrible NCR rep}The NCR hates me. They won't let me within 1000 feet of Kimball. || I don't care what happens to Kimball. || What will the override module let you do? || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || I've already made arrangements with the Followers. I'm ready to fight at the dam. || Just tell me what to do. || Is this because I didn't upgrade that army of Securitrons under Caesar's Fort? || What are you talking about? || The dam is too valuable to destroy! || You want me to destroy Hoover Dam? || I want this dam out of operation. || I have a few things to take care of before the battle at Hoover Dam. || Okay, I'll get it done. || I'll be on my way. || All right, I'll go talk to the Followers. || What sort of options? || What do I do? | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check heard 60 Yes Man 00179155 | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+check bye | FNV_VHDIndependentBattle stage 20: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | check until 10 GetStageDone FNV_VHDIndependentBattle 20 == 1 | FNV_VHDIndependentBattle stage 20: the route
+unless GetStageDone FNV_VHDIndependentBattle 20 == 1 | run setstage FNV_VHDIndependentBattle 20
+check until 10 GetStageDone FNV_VHDIndependentBattle 20 == 1 | FNV_VHDIndependentBattle stage 20
+check errors | FNV_VHDIndependentBattle stage 20
+# stage 25 route talk: info 0015E496
+# stage 25 else talk: info 00179154
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check wait 5 | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check steer 20 {FalloutNV.esm:001164FA} I want this dam out of operation. || - | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check heard 60 Yes Man 0015E496,00179154 | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+check bye | FNV_VHDIndependentBattle stage 25: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | check until 10 GetStageDone FNV_VHDIndependentBattle 25 == 1 | FNV_VHDIndependentBattle stage 25: the route
+unless GetStageDone FNV_VHDIndependentBattle 25 == 1 | run setstage FNV_VHDIndependentBattle 25
+check until 10 GetStageDone FNV_VHDIndependentBattle 25 == 1 | FNV_VHDIndependentBattle stage 25
+check errors | FNV_VHDIndependentBattle stage 25
+# stage 30 route gap: no route
+unless GetStageDone FNV_VHDIndependentBattle 30 == 1 | run setstage FNV_VHDIndependentBattle 30
+check until 10 GetStageDone FNV_VHDIndependentBattle 30 == 1 | FNV_VHDIndependentBattle stage 30
+check errors | FNV_VHDIndependentBattle stage 30
+# stage 40 route trigger: object script VHDSecuritronVaultSCRIPT
+unless GetStageDone FNV_VHDIndependentBattle 40 == 1 | check run player.moveto {FalloutNV.esm:00154238} | FNV_VHDIndependentBattle stage 40: the route
+unless GetStageDone FNV_VHDIndependentBattle 40 == 1 | check walk 30 {FalloutNV.esm:00154238} | FNV_VHDIndependentBattle stage 40: the route
+unless GetStageDone FNV_VHDIndependentBattle 40 == 1 | check until 10 GetStageDone FNV_VHDIndependentBattle 40 == 1 | FNV_VHDIndependentBattle stage 40: the route
+unless GetStageDone FNV_VHDIndependentBattle 40 == 1 | run setstage FNV_VHDIndependentBattle 40
+check until 10 GetStageDone FNV_VHDIndependentBattle 40 == 1 | FNV_VHDIndependentBattle stage 40
+check errors | FNV_VHDIndependentBattle stage 40
+# stage 50 route trigger: object script VLegateEndFailsafeTrigger
+# stage 50 else wait: quest script vHDBattleControllerScript
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check run cow FNV_WastelandNV 25 4 | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check wait 2 | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check ready 120 | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check run player.moveto {FalloutNV.esm:0014F0DC} | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check walk 30 {FalloutNV.esm:0014F0DC} | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | check until 60 GetStageDone FNV_VHDIndependentBattle 50 == 1 | FNV_VHDIndependentBattle stage 50: the route
+unless GetStageDone FNV_VHDIndependentBattle 50 == 1 | run setstage FNV_VHDIndependentBattle 50
+check until 10 GetStageDone FNV_VHDIndependentBattle 50 == 1 | FNV_VHDIndependentBattle stage 50
+check errors | FNV_VHDIndependentBattle stage 50
+# stage 90 route wait: timer VHDIndependentBattleSCRIPT
+unless GetStageDone FNV_VHDIndependentBattle 90 == 1 | unless GetStage FNV_VHDIndependentBattle >= 50 | check run setstage FNV_VHDIndependentBattle 50 | FNV_VHDIndependentBattle stage 90: the route
+unless GetStageDone FNV_VHDIndependentBattle 90 == 1 | check until 60 GetStageDone FNV_VHDIndependentBattle 90 == 1 | FNV_VHDIndependentBattle stage 90: the route
+unless GetStageDone FNV_VHDIndependentBattle 90 == 1 | run setstage FNV_VHDIndependentBattle 90
+check until 10 GetStageDone FNV_VHDIndependentBattle 90 == 1 | FNV_VHDIndependentBattle stage 90
+check errors | FNV_VHDIndependentBattle stage 90
+# stage 100 route talk: info 00179745
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check until 10 GetGlobalValue TES4QVar_VHDIndependentBattle_iYesManEndState == 1 | FNV_VHDIndependentBattle stage 100: the route
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | unless GetGlobalValue TES4QVar_VHDIndependentBattle_iYesManEndState == 1 | check run setpqv FNV_VHDIndependentBattle iYesManEndState 1 | FNV_VHDIndependentBattle stage 100: the route
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | unless GetGlobalValue TES4QVar_VHDIndependentBattle_iYesManEndState == 1 | check run set TES4QVar_VHDIndependentBattle_iYesManEndState to 1 | FNV_VHDIndependentBattle stage 100: the route
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check wait 5 | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check heard 60 Yes Man 00179745 | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+check bye | FNV_VHDIndependentBattle stage 100: talk 1 with Yes Man
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | check until 10 GetStageDone FNV_VHDIndependentBattle 100 == 1 | FNV_VHDIndependentBattle stage 100: the route
+unless GetStageDone FNV_VHDIndependentBattle 100 == 1 | run setstage FNV_VHDIndependentBattle 100
+check until 10 GetStageDone FNV_VHDIndependentBattle 100 == 1 | FNV_VHDIndependentBattle stage 100
+check errors | FNV_VHDIndependentBattle stage 100
+end

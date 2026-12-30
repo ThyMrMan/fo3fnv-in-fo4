@@ -1,0 +1,207 @@
+# FNV_VMS50 (source VMS50): 5 stages
+case VMS50
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0015EECE
+# start else talk: info 00148A0D
+# start else kill: object script JacobstownMercenaryScript
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run coc FNV_JacobstownLodge | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check wait 2 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check ready 120 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run player.moveto {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check walk 30 {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run coc FNV_JacobstownLodge | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check wait 2 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check ready 120 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check walk 30 {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check wait 5 | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check talk 30 {FalloutNV.esm:0013AFDE} Marcus | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check steer 20 {FalloutNV.esm:0013AFDE} What do you want me to do? >> Why can't you just take them out? || You're sure these mercenaries work for the NCR? || How have they been harassing the town? || Doctor Henry wants Lily to continue wearing the prototype. What do you think? || You won't have any more trouble with those mercenaries. || I changed my mind - I'll help you with your mercenary problem. || I'm looking for Doctor Henry. || What's the story with Keene? || I had some questions about Jacobstown. || Why do some of the Super Mutants here dislike the NCR? || What's wrong with the Nightkin? || Neil told me about this town. || Are there any town rules I need to know about? || Why does Keene want to leave? || What happens if Keene leaves? || You're a mutant, too. Wouldn't the Nightkin listen to you? || Let's talk about something else. || What's the history of Jacobstown? || I'd like to know about you. || How does the town support itself? || What do you know about the Legion? || What makes the NCR too ambitious? || Anything else can you tell me about the NCR? || Do you have any dealings with New Vegas? || Super Mutant army? || You were a mayor? || Tell me more about the tribal. || I'll need 2500 caps to pay the mercenaries. || I'll need 2000 caps to pay off the mercenaries. || <Lie> I'll need 3000 caps to pay off the mercenaries. || Goodbye. || I'll see what I can do. || I'd rather not get involved. | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check heard 60 Marcus 00148A21 | FNV_VMS50 start: talk 1 with Marcus
+check bye | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run setpqv FNV_vDialogueJacobstown MarcusAskedForHelp 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run set TES4QVar_vDialogueJacobstown_MarcusAskedForHelp to 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | check run setpqv FNV_VMS50 MercsHostile 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | check run set TES4QVar_VMS50_MercsHostile to 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run setpqv FNV_vDialogueJacobstown MercenaryTrouble 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run set TES4QVar_vDialogueJacobstown_MercenaryTrouble to 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check wait 5 | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check talk 30 {FalloutNV.esm:0013AFDE} Marcus | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check steer 20 {FalloutNV.esm:0013AFDE} I changed my mind - I'll help you with your mercenary problem. || I'll see what I can do. >> Let's talk about something else. || Are there any town rules I need to know about? || What's wrong with the Nightkin? || Doctor Henry wants Lily to continue wearing the prototype. What do you think? || You won't have any more trouble with those mercenaries. || I'm looking for Doctor Henry. || Neil told me about this town. || What do you want me to do? || Why can't you just take them out? || You're sure these mercenaries work for the NCR? || How have they been harassing the town? || Tell me more about the tribal. || You were a mayor? || Super Mutant army? || I'd like to know about you. || What happens if Keene leaves? || Why does Keene want to leave? || You're a mutant, too. Wouldn't the Nightkin listen to you? || What's the story with Keene? || What's the history of Jacobstown? || How does the town support itself? || I had some questions about Jacobstown. || Why do some of the Super Mutants here dislike the NCR? || What do you know about the Legion? || What makes the NCR too ambitious? || Anything else can you tell me about the NCR? || Do you have any dealings with New Vegas? || I'll need 2500 caps to pay the mercenaries. || I'll need 2000 caps to pay off the mercenaries. || <Lie> I'll need 3000 caps to pay off the mercenaries. || Goodbye. || I'd rather not get involved. | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check heard 60 Marcus 0015EECE,00148A0D | FNV_VMS50 start: talk 2 with Marcus
+check bye | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2D} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2C} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2B} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2A} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | run startquest FNV_VMS50
+check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start
+check errors | FNV_VMS50 start
+# stage 10 route wait: info 0015EECE
+unless GetStageDone FNV_VMS50 10 == 1 | check until 10 GetStageDone FNV_VMS50 10 == 1 | FNV_VMS50 stage 10: the route
+unless GetStageDone FNV_VMS50 10 == 1 | run setstage FNV_VMS50 10
+check until 10 GetStageDone FNV_VMS50 10 == 1 | FNV_VMS50 stage 10
+check errors | FNV_VMS50 stage 10
+# stage 20 route talk: info 00148A1B
+unless GetStageDone FNV_VMS50 20 == 1 | unless GetStageDone FNV_VMS50 10 == 1 | check run setstage FNV_VMS50 10 | FNV_VMS50 stage 20: the route
+unless GetStageDone FNV_VMS50 20 == 1 | unless {FalloutNV.esm:00148A33}.GetDisabled == 0 | check run {FalloutNV.esm:00148A2E}.enable | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check wait 5 | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check talk 30 {FalloutNV.esm:00148A33} Norton | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check heard 60 Norton 00148A1B | FNV_VMS50 stage 20: talk 1 with Norton
+check bye | FNV_VMS50 stage 20: talk 1 with Norton
+unless GetStageDone FNV_VMS50 20 == 1 | check until 10 GetStageDone FNV_VMS50 20 == 1 | FNV_VMS50 stage 20: the route
+unless GetStageDone FNV_VMS50 20 == 1 | run setstage FNV_VMS50 20
+check until 10 GetStageDone FNV_VMS50 20 == 1 | FNV_VMS50 stage 20
+check errors | FNV_VMS50 stage 20
+# stage 40 route talk: info 00148A25
+# stage 40 else talk: info 00148A45
+# stage 40 else talk: info 00148A11
+unless GetStageDone FNV_VMS50 40 == 1 | unless player.GetItemCount 0000000F >= 2500 | check run player.additem 0000000F 2500 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | check run player.setav TES4Speech 65 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check unless {FalloutNV.esm:00148A33}.GetDisabled == 0 | check run {FalloutNV.esm:00148A2E}.enable | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check wait 5 | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check talk 30 {FalloutNV.esm:00148A33} Norton | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check steer 20 {FalloutNV.esm:00148A33} I hear you're mercenaries. Will caps make you go away? >> 2500 caps? I'm doing you a favor by paying you now. I doubt you were expected to survive this. || 2500 caps is too much. Can't we come to a deal on a lower price? || You should leave before I... get mad. || Go away or you'll have to deal with me, and you'll wish you were fighting Super Mutants instead. || Who are you doing this for? || What do you want with Jacobstown? || I'm a hero in the NCR, and I think you need to leave. Now. || Here's your money - 2500 caps. || Here's your money - 2000 caps, as we agreed. || Goodbye. | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check heard 60 Norton 00148A18 | FNV_VMS50 stage 40: talk 1 with Norton
+check bye | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check run setpqv FNV_VMS50 NortonBuyout 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check run set TES4QVar_VMS50_NortonBuyout to 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unmet expect GetGlobalValue TES4QVar_VMS50_NortonBarter == 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBarter == 1 | check run setpqv FNV_VMS50 NortonBarter 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBarter == 1 | check run set TES4QVar_VMS50_NortonBarter to 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | unless {FalloutNV.esm:00148A33}.GetDisabled == 0 | check run {FalloutNV.esm:00148A2E}.enable | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check wait 5 | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check talk 30 {FalloutNV.esm:00148A33} Norton | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check steer 20 {FalloutNV.esm:00148A33} Go away or you'll have to deal with me, and you'll wish you were fighting Super Mutants instead. || You should leave before I... get mad. || I'm a hero in the NCR, and I think you need to leave. Now. || Here's your money - 2000 caps, as we agreed. >> I hear you're mercenaries. Will caps make you go away? || 2500 caps? I'm doing you a favor by paying you now. I doubt you were expected to survive this. || 2500 caps is too much. Can't we come to a deal on a lower price? || Who are you doing this for? || What do you want with Jacobstown? || Here's your money - 2500 caps. || Goodbye. | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check heard 60 Norton 00148A25,00148A45,00148A11 | FNV_VMS50 stage 40: talk 2 with Norton
+check bye | FNV_VMS50 stage 40: talk 2 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | check until 10 GetStageDone FNV_VMS50 40 == 1 | FNV_VMS50 stage 40: the route
+unless GetStageDone FNV_VMS50 40 == 1 | run setstage FNV_VMS50 40
+check until 10 GetStageDone FNV_VMS50 40 == 1 | FNV_VMS50 stage 40
+check errors | FNV_VMS50 stage 40
+# stage 100 route talk: info 00148A1A
+# stage 100 else talk: info 00148A1F
+unless GetStageDone FNV_VMS50 100 == 1 | unless GetStageDone FNV_VMS50 40 == 1 | check run setstage FNV_VMS50 40 | FNV_VMS50 stage 100: the route
+unless GetStageDone FNV_VMS50 100 == 1 | unmet expect GetGlobalValue TES4QVar_VMS50_MercsKilled == 1 | FNV_VMS50 stage 100: the route
+unless GetStageDone FNV_VMS50 100 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsKilled == 1 | check run setpqv FNV_VMS50 MercsKilled 1 | FNV_VMS50 stage 100: the route
+unless GetStageDone FNV_VMS50 100 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsKilled == 1 | check run set TES4QVar_VMS50_MercsKilled to 1 | FNV_VMS50 stage 100: the route
+unless GetStageDone FNV_VMS50 100 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check wait 5 | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check talk 30 {FalloutNV.esm:0013AFDE} Marcus | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check steer 20 {FalloutNV.esm:0013AFDE} You won't have any more trouble with those mercenaries. || - >> Let's talk about something else. || Are there any town rules I need to know about? || What's wrong with the Nightkin? || Doctor Henry wants Lily to continue wearing the prototype. What do you think? || I'm looking for Doctor Henry. || Neil told me about this town. || I changed my mind - I'll help you with your mercenary problem. || Tell me more about the tribal. || You were a mayor? || Super Mutant army? || I'd like to know about you. || What happens if Keene leaves? || Why does Keene want to leave? || You're a mutant, too. Wouldn't the Nightkin listen to you? || What's the story with Keene? || What's the history of Jacobstown? || How does the town support itself? || I had some questions about Jacobstown. | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check heard 60 Marcus 00148A1A,00148A1F | FNV_VMS50 stage 100: talk 1 with Marcus
+check bye | FNV_VMS50 stage 100: talk 1 with Marcus
+unless GetStageDone FNV_VMS50 100 == 1 | check until 10 GetStageDone FNV_VMS50 100 == 1 | FNV_VMS50 stage 100: the route
+unless GetStageDone FNV_VMS50 100 == 1 | run setstage FNV_VMS50 100
+check until 10 GetStageDone FNV_VMS50 100 == 1 | FNV_VMS50 stage 100
+check errors | FNV_VMS50 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0015EECE
+# start else talk: info 00148A0D
+# start else kill: object script JacobstownMercenaryScript
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run coc FNV_JacobstownLodge | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check wait 2 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check ready 120 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run player.moveto {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check walk 30 {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run coc FNV_JacobstownLodge | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check wait 2 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check ready 120 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check walk 30 {FalloutNV.esm:00148A30} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check wait 5 | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check talk 30 {FalloutNV.esm:0013AFDE} Marcus | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check steer 20 {FalloutNV.esm:0013AFDE} What do you want me to do? >> Why can't you just take them out? || You're sure these mercenaries work for the NCR? || How have they been harassing the town? || Doctor Henry wants Lily to continue wearing the prototype. What do you think? || You won't have any more trouble with those mercenaries. || I changed my mind - I'll help you with your mercenary problem. || I'm looking for Doctor Henry. || What's the story with Keene? || I had some questions about Jacobstown. || Why do some of the Super Mutants here dislike the NCR? || What's wrong with the Nightkin? || Neil told me about this town. || Are there any town rules I need to know about? || Why does Keene want to leave? || What happens if Keene leaves? || You're a mutant, too. Wouldn't the Nightkin listen to you? || Let's talk about something else. || What's the history of Jacobstown? || I'd like to know about you. || How does the town support itself? || What do you know about the Legion? || What makes the NCR too ambitious? || Anything else can you tell me about the NCR? || Do you have any dealings with New Vegas? || Super Mutant army? || You were a mayor? || Tell me more about the tribal. || I'll need 2500 caps to pay the mercenaries. || I'll need 2000 caps to pay off the mercenaries. || <Lie> I'll need 3000 caps to pay off the mercenaries. || Goodbye. || I'll see what I can do. || I'd rather not get involved. | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check heard 60 Marcus 00148A21 | FNV_VMS50 start: talk 1 with Marcus
+check bye | FNV_VMS50 start: talk 1 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run setpqv FNV_vDialogueJacobstown MarcusAskedForHelp 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MarcusAskedForHelp == 1 | check run set TES4QVar_vDialogueJacobstown_MarcusAskedForHelp to 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | check run setpqv FNV_VMS50 MercsHostile 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_VMS50_MercsHostile == 0 | check run set TES4QVar_VMS50_MercsHostile to 0 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run setpqv FNV_vDialogueJacobstown MercenaryTrouble 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_MercenaryTrouble == 1 | check run set TES4QVar_vDialogueJacobstown_MercenaryTrouble to 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check wait 5 | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check talk 30 {FalloutNV.esm:0013AFDE} Marcus | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check look {FalloutNV.esm:0013AFDE} | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check steer 20 {FalloutNV.esm:0013AFDE} I changed my mind - I'll help you with your mercenary problem. || I'll see what I can do. >> Let's talk about something else. || Are there any town rules I need to know about? || What's wrong with the Nightkin? || Doctor Henry wants Lily to continue wearing the prototype. What do you think? || You won't have any more trouble with those mercenaries. || I'm looking for Doctor Henry. || Neil told me about this town. || What do you want me to do? || Why can't you just take them out? || You're sure these mercenaries work for the NCR? || How have they been harassing the town? || Tell me more about the tribal. || You were a mayor? || Super Mutant army? || I'd like to know about you. || What happens if Keene leaves? || Why does Keene want to leave? || You're a mutant, too. Wouldn't the Nightkin listen to you? || What's the story with Keene? || What's the history of Jacobstown? || How does the town support itself? || I had some questions about Jacobstown. || Why do some of the Super Mutants here dislike the NCR? || What do you know about the Legion? || What makes the NCR too ambitious? || Anything else can you tell me about the NCR? || Do you have any dealings with New Vegas? || I'll need 2500 caps to pay the mercenaries. || I'll need 2000 caps to pay off the mercenaries. || <Lie> I'll need 3000 caps to pay off the mercenaries. || Goodbye. || I'd rather not get involved. | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check heard 60 Marcus 0015EECE,00148A0D | FNV_VMS50 start: talk 2 with Marcus
+check bye | FNV_VMS50 start: talk 2 with Marcus
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2D} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2C} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2B} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2A} | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.kill | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | run startquest FNV_VMS50
+check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start
+check errors | FNV_VMS50 start
+run setstage FNV_VMS50 10
+run setstage FNV_VMS50 20
+run setstage FNV_VMS50 40
+check errors | FNV_VMS50 stages set again
+# stage 110 route kill: object script JacobstownMarcusScript
+# stage 110 else wait: quest script VMS50QuestScript
+unless GetStageDone FNV_VMS50 110 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 stage 110: the route
+unless GetStageDone FNV_VMS50 110 == 1 | check settle 5 | FNV_VMS50 stage 110: the route
+unless GetStageDone FNV_VMS50 110 == 1 | check run {FalloutNV.esm:0013AFDE}.kill | FNV_VMS50 stage 110: the route
+unless GetStageDone FNV_VMS50 110 == 1 | check until 60 GetStageDone FNV_VMS50 110 == 1 | FNV_VMS50 stage 110: the route
+unless GetStageDone FNV_VMS50 110 == 1 | run setstage FNV_VMS50 110
+check until 10 GetStageDone FNV_VMS50 110 == 1 | FNV_VMS50 stage 110
+check errors | FNV_VMS50 stage 110
+end

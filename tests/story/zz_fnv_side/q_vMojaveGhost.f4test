@@ -1,0 +1,108 @@
+# FNV_vMojaveGhost (source vMojaveGhost): 4 stages
+case vMojaveGhost
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vMojaveGhost == 1 | run startquest FNV_vMojaveGhost
+check until 10 GetQuestRunning FNV_vMojaveGhost == 1 | FNV_vMojaveGhost start
+check errors | FNV_vMojaveGhost start
+# stage 10 route talk: info 0015E5F7
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | unmet expect GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 0 | FNV_vMojaveGhost stage 10: the route
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 0 | check run setpqv FNV_vMojaveGhost bMetGhost 0 | FNV_vMojaveGhost stage 10: the route
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 0 | check run set TES4QVar_vMojaveGhost_bMetGhost to 0 | FNV_vMojaveGhost stage 10: the route
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check run player.moveto {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check wait 5 | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check talk 30 {FalloutNV.esm:00140DAC} Ranger Ghost | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check steer 20 {FalloutNV.esm:00140DAC} I'll do it. || If I pass through there, I'll check it out. >> Why don't you go check it out? || Depends on the work. || What was the job you mentioned before? || Not interested. || Hear any news from the West? || Anything you can tell me about the Outpost? || Haven't been to Nipton yet. || Town's been attacked, not sure by who. || What's the pay? || [NCR] If I can help, I'm here to assist. || Already been there, Nipton was attacked by the Legion. || Did you have friends there? || Didn't mean to be the bearer of bad news. || Never mind, I'll be going now. || If that's all you wanted, I'm done. | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check heard 60 Ranger Ghost 0015E5F7 | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+check bye | FNV_vMojaveGhost stage 10: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 10 == 1 | FNV_vMojaveGhost stage 10: the route
+unless GetStageDone FNV_vMojaveGhost 10 == 1 | run setstage FNV_vMojaveGhost 10
+check until 10 GetStageDone FNV_vMojaveGhost 10 == 1 | FNV_vMojaveGhost stage 10
+check errors | FNV_vMojaveGhost stage 10
+# stage 20 route talk: info 0015B7A4
+# stage 20 else talk: info 00131F74
+# stage 20 else kill: object script VulpesIncultaNiptonSCRIPT
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless GetStage FNV_vMojaveGhost >= 10 | check run setstage FNV_vMojaveGhost 10 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run cow FNV_WastelandNV -9 -23 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check wait 2 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check ready 120 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run player.moveto {FalloutNV.esm:0013BF66} | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check walk 30 {FalloutNV.esm:0013BF66} | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check wait 5 | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check look {FalloutNV.esm:00101CA0} | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00101CA0} Benny | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check look {FalloutNV.esm:00101CA0} | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:00101CA0} You cheating bastard. >> So where does this put the two of us? || The least you could do is answer some questions first. || When you shot me, you ran off so fast I never got your name. || Is it wrong to want a guy who'd shoot me in the head? || Girls like bad boys. And you've been downright awful. || I'm saying I dig you, despite it all. What do you say? || You stole my package. Let's see what I can do with yours. || The jig's up, Benny. Me and Yes Man had a talk. || Seems you need to work on your marksmanship. || I want the Platinum Chip and I want it now. || Give me one good reason not to kill you. || {BROKE INTO WEAPONS LOCKER}Give me one good reason not to kill you. || Mr. House wants the Platinum Chip. Hand it over. || Keep your pants on. I've got questions that need answers. || Hand over the Platinum Chip, maybe you live. || What'd you have in mind? || You'll answer my questions now, not later. || Call it luck and leave it at that. || A Securitron dug me up and a doc in Goodsprings did the rest. || It takes more than a couple bullets in the head to stop me. || You left quite a trail. <Show Benny his cigarette butt and lighter.> || You left these at my grave.<Show Benny his cigarette butts.> || Seems you dropped something in Boulder City. <Show Benny his lighter.> || The hows don't matter. || I'm persistent, that's all. || I'm wondering why I shouldn't just kill you. || Player says goodbye. || The Chip belongs to me. Hand it over. || How's the Chip work? || What does the Chip do? || Tell me about Mr. House. || Fill me in about the NCR. || Tell me about Caesar's Legion. || What makes the Chairmen so special? || What do you think of the Omertas? || What do you know about the White Glove Society? || What makes you think you can succeed? || And you're willing to commit murder to make this happen? || What's the deal with your secret workshop and "Yes Man" friend? || What are you offering? || All I am is a courier trying to fulfill my contract. || But... I'm not mad. Really, I'm not mad! || What is the Platinum Chip? || What angle are you playing? || Maybe that's why I broke into the weapons locker. || Why would I trust you? || Why don't you, you know... help me find where the suite is? || If you want me to play nice, it'll cost you. || Use Barter to get Benny to advance you a stack of casino chips. || I see your point. || The ruthlessness of others is no excuse. || My skull isn't thick to forgiveness! Um... || Your little ambush didn't go according to plan. || There's no need for violence. || You're a dead man. || I'm a courier, remember? Don't you want me to handle your package? || I dug myself out of that grave to plant you in yours, Benny. <Attack.> || Let's see what you've been hiding under that checked suit. <Have sex with Benny.> || You fell for this trap hook, line, and sinker. <Attack Benny.> || No deal. Time to die. || No deal. Time for you to die. <Attack Benny> || You're stinking up my suite, Benny. Scram. We'll talk later. || Goodbye. || It's a deal. || Like I'd trust you? No thanks. || Forget it, I forgive you. || Hand over the Chip or else. || Fine, but don't keep me waiting. || Two conditions - lose the bodyguards, and we both go to the suite now. || The suite's a nice touch, but someone's got to pay off my contract. || We talk here and now, or I tell everyone my story. || All I want is to see you dead. <Attack Benny.> || I dug myself out of that grave to put you in yours, Benny. || You're right, murder is the answer. Yours. <Attack Benny.> || I "dig your line." Let me live, you'll never see me again. || All right, I'll meet you in the Presidential Suite. | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | unless {FalloutNV.esm:00131F78}.GetDisabled == 0 | check heard 60 Benny 00147839 | FNV_vMojaveGhost stage 20: talk 1 with Benny
+check bye | FNV_vMojaveGhost stage 20: talk 1 with Benny
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check until 60 {FalloutNV.esm:00131F78}.GetDisabled == 0 | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run player.moveto {FalloutNV.esm:00131F78} | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check wait 5 | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check look {FalloutNV.esm:00131F78} | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check talk 30 {FalloutNV.esm:00131F78} Vulpes Inculta | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check look {FalloutNV.esm:00131F78} | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check heard 60 Vulpes Inculta 0015B7A4,00131F74 | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+check bye | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check settle 5 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run {FalloutNV.esm:0013BF5B}.kill | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 20 == 1 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | run setstage FNV_vMojaveGhost 20
+check until 10 GetStageDone FNV_vMojaveGhost 20 == 1 | FNV_vMojaveGhost stage 20
+check errors | FNV_vMojaveGhost stage 20
+# stage 66 route kill: object script vMORangerGhostSCRIPT
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | check run player.moveto {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 66: the route
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | check settle 5 | FNV_vMojaveGhost stage 66: the route
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | check run {FalloutNV.esm:00140DAC}.kill | FNV_vMojaveGhost stage 66: the route
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 66 == 1 | FNV_vMojaveGhost stage 66: the route
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | run setstage FNV_vMojaveGhost 66
+check until 10 GetStageDone FNV_vMojaveGhost 66 == 1 | FNV_vMojaveGhost stage 66
+check errors | FNV_vMojaveGhost stage 66
+# stage 100 excludes 10, 20, 66: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vMojaveGhost == 1 | run startquest FNV_vMojaveGhost
+check until 10 GetQuestRunning FNV_vMojaveGhost == 1 | FNV_vMojaveGhost start
+check errors | FNV_vMojaveGhost start
+# stage 100 route talk: info 0015E5F9
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check run player.moveto {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check wait 5 | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check talk 30 {FalloutNV.esm:00140DAC} Ranger Ghost | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check heard 60 Ranger Ghost 0015E608 | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+check bye | FNV_vMojaveGhost stage 100: talk 1 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check wait 5 | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check look {FalloutNV.esm:00134973} | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check talk 30 {FalloutNV.esm:00134973} Boxcars | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check look {FalloutNV.esm:00134973} | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check steer 20 {FalloutNV.esm:00134973} Why are you still here? >> What happened to this town? || I took care of that slave caravan. || What happened to the mayor? || I don't have any Med-X for you. || Five doses. || Three doses. || Two doses. || One dose. || It's not my problem. || I'll do what I can to save them. || Let's talk about something else. || Do you know anything about some NCR supplies? || What happened after everyone got lottery tickets? || I can spare some Med-X. || You said some of the people were enslaved? || Tell me about the lottery. || How'd your plan go wrong? || How did you survive? | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check heard 60 Boxcars 001349B2 | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+check bye | FNV_vMojaveGhost stage 100: talk 2 with Boxcars
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check until 10 GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check run setpqv FNV_vMojaveGhost bMetGhost 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_bMetGhost == 1 | check run set TES4QVar_vMojaveGhost_bMetGhost to 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check until 10 GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check run setpqv FNV_vMojaveGhost ghostint 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | unless GetGlobalValue TES4QVar_vMojaveGhost_ghostint == 1 | check run set TES4QVar_vMojaveGhost_ghostint to 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check run player.moveto {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check wait 5 | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check talk 30 {FalloutNV.esm:00140DAC} Ranger Ghost | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check look {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check steer 20 {FalloutNV.esm:00140DAC} If that's all you wanted, I'm done. || Didn't mean to be the bearer of bad news. || Did you have friends there? >> Already been there, Nipton was attacked by the Legion. || Depends on the work. || What was the job you mentioned before? || Hear any news from the West? || Anything you can tell me about the Outpost? || Haven't been to Nipton yet. || Town's been attacked, not sure by who. || Not interested. || I'll do it. || What's the pay? || [NCR] If I can help, I'm here to assist. || If I pass through there, I'll check it out. || Why don't you go check it out? || Never mind, I'll be going now. | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check heard 60 Ranger Ghost 0015E5F9 | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+check bye | FNV_vMojaveGhost stage 100: talk 3 with Ranger Ghost
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 100 == 1 | FNV_vMojaveGhost stage 100: the route
+unless GetStageDone FNV_vMojaveGhost 100 == 1 | run setstage FNV_vMojaveGhost 100
+check until 10 GetStageDone FNV_vMojaveGhost 100 == 1 | FNV_vMojaveGhost stage 100
+check errors | FNV_vMojaveGhost stage 100
+end

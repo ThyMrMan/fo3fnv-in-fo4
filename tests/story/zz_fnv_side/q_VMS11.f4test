@@ -1,0 +1,114 @@
+# FNV_VMS11 (source VMS11): 7 stages
+case VMS11
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS11 == 1 | run startquest FNV_VMS11
+check until 10 GetQuestRunning FNV_VMS11 == 1 | FNV_VMS11 start
+check errors | FNV_VMS11 start
+# stage 10 route talk: info 000F0AF0
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check run player.moveto {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check wait 5 | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check look {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check talk 30 {FalloutNV.esm:000F0678} Lt. Carrie Boyd | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check look {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check steer 20 {FalloutNV.esm:000F0678} Anyone else missing? >> Who's missing? || Have you noticed anything suspicious lately? || Do you need any help? || Who are you? || What else can you tell me about Anders? || Let's talk about something else. || I'll see what I can find out about Cpl. White for you. || I'm not interested in doing that right now. || I'll keep an eye out for your missing supplies. || I have proof that Sgt. Contreras is involved in criminal activity. || Never mind. || He was killed by a man named Anderson he caught stealing water from the NCR. || Would you be willing to give me the control tower access key so I can check it out? || He admitted to manufacturing and selling chems. || I hacked into his computer and found evidence that he's selling NCR guns. || No, nothing else. || He wants you to increase water flow to Freeside. Said it'd be lost otherwise. || I have an update on Corporal White. || You said there have been thefts? || Tell me about the break-ins. || Is that a big deal? || I object to the use of violence against prisoners of war. || So you want me to do what you can't. || A gang called the Scorpions murdered him. A man named Anderson witnessed it. || Why don't you just beat your prisoner senseless? || Have you tried calling him hurtful names? || What about a truth drug? || What do you think it means? | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check heard 60 Lt. Carrie Boyd 0015675A | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+check bye | FNV_VMS11 stage 10: talk 1 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | FNV_VMS11 stage 10: the route
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check run setpqv FNV_VMS11 bHeardAboutWhite 1 | FNV_VMS11 stage 10: the route
+unless GetStageDone FNV_VMS11 10 == 1 | unless GetGlobalValue TES4QVar_VMS11_bHeardAboutWhite == 1 | check run set TES4QVar_VMS11_bHeardAboutWhite to 1 | FNV_VMS11 stage 10: the route
+unless GetStageDone FNV_VMS11 10 == 1 | check run player.moveto {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check wait 5 | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check look {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check talk 30 {FalloutNV.esm:000F0678} Lt. Carrie Boyd | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check look {FalloutNV.esm:000F0678} | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check steer 20 {FalloutNV.esm:000F0678} I'll see what I can find out about Cpl. White for you. >> Anyone else missing? || Who's missing? || Have you noticed anything suspicious lately? || Do you need any help? || Who are you? || What else can you tell me about Anders? || Let's talk about something else. || I'm not interested in doing that right now. || I'll keep an eye out for your missing supplies. || I have proof that Sgt. Contreras is involved in criminal activity. || Never mind. || He was killed by a man named Anderson he caught stealing water from the NCR. || Would you be willing to give me the control tower access key so I can check it out? || He admitted to manufacturing and selling chems. || I hacked into his computer and found evidence that he's selling NCR guns. || No, nothing else. || He wants you to increase water flow to Freeside. Said it'd be lost otherwise. || I have an update on Corporal White. || You said there have been thefts? || Tell me about the break-ins. || Is that a big deal? || I object to the use of violence against prisoners of war. || So you want me to do what you can't. || A gang called the Scorpions murdered him. A man named Anderson witnessed it. || Why don't you just beat your prisoner senseless? || Have you tried calling him hurtful names? || What about a truth drug? || What do you think it means? | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check heard 60 Lt. Carrie Boyd 000F0AF0 | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+check bye | FNV_VMS11 stage 10: talk 2 with Lt. Carrie Boyd
+unless GetStageDone FNV_VMS11 10 == 1 | check until 10 GetStageDone FNV_VMS11 10 == 1 | FNV_VMS11 stage 10: the route
+unless GetStageDone FNV_VMS11 10 == 1 | run setstage FNV_VMS11 10
+check until 10 GetStageDone FNV_VMS11 10 == 1 | FNV_VMS11 stage 10
+check errors | FNV_VMS11 stage 10
+# stage 20 route talk: info 00136239
+# stage 20 else wait: quest script VMS11SCRIPT
+unless GetStageDone FNV_VMS11 20 == 1 | unless GetStageDone FNV_VMS11 10 == 1 | check run setstage FNV_VMS11 10 | FNV_VMS11 stage 20: the route
+unless GetStageDone FNV_VMS11 20 == 1 | unmet expect GetGlobalValue TES4QVar_vDialogueGomorrah_iDazzleAngry == 0 | FNV_VMS11 stage 20: the route
+unless GetStageDone FNV_VMS11 20 == 1 | unless GetGlobalValue TES4QVar_vDialogueGomorrah_iDazzleAngry == 0 | check run setpqv FNV_vDialogueGomorrah iDazzleAngry 0 | FNV_VMS11 stage 20: the route
+unless GetStageDone FNV_VMS11 20 == 1 | unless GetGlobalValue TES4QVar_vDialogueGomorrah_iDazzleAngry == 0 | check run set TES4QVar_vDialogueGomorrah_iDazzleAngry to 0 | FNV_VMS11 stage 20: the route
+unless GetStageDone FNV_VMS11 20 == 1 | check run player.moveto {FalloutNV.esm:000F43D7} | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check wait 5 | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check look {FalloutNV.esm:000F43D7} | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check talk 30 {FalloutNV.esm:000F43D7} Dazzle | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check look {FalloutNV.esm:000F43D7} | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check steer 20 {FalloutNV.esm:000F43D7} He's gone missing, and I'm trying to track him down. Any ideas? >> You ever spend time with a trooper named White? || I don't have a hundred caps on me. || Haha. You're dumber than me. || Uh... sorry. I don't count so good. || I'm a little short on caps. || Never mind. || Where are you from? || How much for a good time? || < Blink. > || A hundred caps? I think you're the one getting the deal here. || We girls have to stick together. Any chance you could give me a better deal? || Mess you up? Nah, it's probably fine. Trust me. || I wouldn't offer if it wasn't safe.  Do I look like someone who would hurt you? || I used, like, a whole bunch of this stuff and I'm still fine. || I know the right dose for a little thing like you. Medical training, you know. || How about we just split this Med-X and... relax for a while? || Goodbye. || Uhh... twenty, twenty five... yeah, I have enough. Here you go. || Let's party. Here's the hundred caps. || Fifty caps it is. Let's party. | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check heard 60 Dazzle 00136239 | FNV_VMS11 stage 20: talk 1 with Dazzle
+check bye | FNV_VMS11 stage 20: talk 1 with Dazzle
+unless GetStageDone FNV_VMS11 20 == 1 | check until 60 GetStageDone FNV_VMS11 20 == 1 | FNV_VMS11 stage 20: the route
+unless GetStageDone FNV_VMS11 20 == 1 | run setstage FNV_VMS11 20
+check until 10 GetStageDone FNV_VMS11 20 == 1 | FNV_VMS11 stage 20
+check errors | FNV_VMS11 stage 20
+# stage 30 route talk: info 00140406
+# stage 30 else wait: quest script VMS11SCRIPT
+unless GetStageDone FNV_VMS11 30 == 1 | unless GetStageDone FNV_VMS11 20 == 1 | check run setstage FNV_VMS11 20 | FNV_VMS11 stage 30: the route
+unless GetStageDone FNV_VMS11 30 == 1 | check run player.moveto {FalloutNV.esm:000F0A3F} | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check wait 5 | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check look {FalloutNV.esm:000F0A3F} | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check talk 30 {FalloutNV.esm:000F0A3F} Trent Bascom | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check look {FalloutNV.esm:000F0A3F} | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check steer 20 {FalloutNV.esm:000F0A3F} I'm looking for Corporal White. I was told that he'd spoken to you. >> Let's talk about something else. || What kind of crops do you grow? || What are NCR troopers doing here? || Why is this work a bum deal? || What's the Thaler Act? || You work these fields? || Water was being diverted to Westside, but I took care of the problem. || <Lie> The NCR admitted there's bad pipes somewhere, and took care of the problem. || Me? I have no idea what you're talking about. || What are you going to do now? || Can't you just grow less crops? || Goodbye. | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check heard 60 Trent Bascom 00140406 | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+check bye | FNV_VMS11 stage 30: talk 1 with Trent Bascom
+unless GetStageDone FNV_VMS11 30 == 1 | check until 60 GetStageDone FNV_VMS11 30 == 1 | FNV_VMS11 stage 30: the route
+unless GetStageDone FNV_VMS11 30 == 1 | run setstage FNV_VMS11 30
+check until 10 GetStageDone FNV_VMS11 30 == 1 | FNV_VMS11 stage 30
+check errors | FNV_VMS11 stage 30
+# stage 40 route talk: info 00140517
+# stage 40 else wait: quest script VMS11SCRIPT
+unless GetStageDone FNV_VMS11 40 == 1 | unless GetStageDone FNV_VMS11 30 == 1 | check run setstage FNV_VMS11 30 | FNV_VMS11 stage 40: the route
+unless GetStageDone FNV_VMS11 40 == 1 | check run player.moveto {FalloutNV.esm:000F05E4} | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check wait 5 | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check look {FalloutNV.esm:000F05E4} | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check talk 30 {FalloutNV.esm:000F05E4} Lieutenant Romanowski | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check look {FalloutNV.esm:000F05E4} | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check steer 20 {FalloutNV.esm:000F05E4} I'm looking for Corporal White. Trent told me you'd seen him. >> What can you tell me about these fields? || Why are these fields being guarded? || Let's talk about something else. || Trent Bascom says he's not getting his full allotment of water. || The fields should be getting their full supply of water again. || What do you know about the Followers of the Apocalypse? || Do you have something against White? || You haven't heard anything more from White? || Crops in Westside - the apparent water shortage here can't be a coincidence, then. || What can you tell me about the Followers of the Apocalypse? || Goodbye. | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check heard 60 Lieutenant Romanowski 00140517 | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+check bye | FNV_VMS11 stage 40: talk 1 with Lieutenant Romanowski
+unless GetStageDone FNV_VMS11 40 == 1 | check until 60 GetStageDone FNV_VMS11 40 == 1 | FNV_VMS11 stage 40: the route
+unless GetStageDone FNV_VMS11 40 == 1 | run setstage FNV_VMS11 40
+check until 10 GetStageDone FNV_VMS11 40 == 1 | FNV_VMS11 stage 40
+check errors | FNV_VMS11 stage 40
+# stage 50 route talk: info 00135EED
+unless GetStageDone FNV_VMS11 50 == 1 | unless GetStageDone FNV_VMS11 40 == 1 | check run setstage FNV_VMS11 40 | FNV_VMS11 stage 50: the route
+unless GetStageDone FNV_VMS11 50 == 1 | check run player.moveto {FalloutNV.esm:000F36EA} | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check wait 5 | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check look {FalloutNV.esm:000F36EA} | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check talk 30 {FalloutNV.esm:000F36EA} Anderson | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check look {FalloutNV.esm:000F36EA} | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check steer 20 {FalloutNV.esm:000F36EA} I heard Corporal White came here to investigate a water shortage. >> What do you do here? || Do you have a problem with the NCR? || Tell me about the co-op. || It was easy to figure out that the NCR water shortage points to you - save me some time, will you? || You should know I've been helpful to the Followers, so come clean about White if you know something. || Hector told me everything. || I'd rather not turn you in, but someone else might come looking for White. || If I don't turn you in, will you stop stealing NCR water? || You need to answer for your crime. || I could say that... if the price was right. || Say I keep Westside's secret - what's in it for me? || How about twenty percent? Twenty is better. || Goodbye. || Consider it done. You stay free and Westside keeps getting water. || You have a deal. || No, I'm not going to lie for you. || Westside's secret is easily worth more, but I'm willing to settle for twenty percent. || I'm keeping a very big secret. Twenty percent is fair. || Ten percent it is. | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check heard 60 Anderson 00135EED | FNV_VMS11 stage 50: talk 1 with Anderson
+check bye | FNV_VMS11 stage 50: talk 1 with Anderson
+unless GetStageDone FNV_VMS11 50 == 1 | check until 10 GetStageDone FNV_VMS11 50 == 1 | FNV_VMS11 stage 50: the route
+unless GetStageDone FNV_VMS11 50 == 1 | run setstage FNV_VMS11 50
+check until 10 GetStageDone FNV_VMS11 50 == 1 | FNV_VMS11 stage 50
+check errors | FNV_VMS11 stage 50
+# stage 90 route kill: object script AndersonScript
+# stage 90 else wait: quest script VMS11SCRIPT
+unless GetStageDone FNV_VMS11 90 == 1 | unless GetStageDone FNV_VMS11 10 == 1 | check run setstage FNV_VMS11 10 | FNV_VMS11 stage 90: the route
+unless GetStageDone FNV_VMS11 90 == 1 | check run player.moveto {FalloutNV.esm:000F36EA} | FNV_VMS11 stage 90: the route
+unless GetStageDone FNV_VMS11 90 == 1 | check settle 5 | FNV_VMS11 stage 90: the route
+unless GetStageDone FNV_VMS11 90 == 1 | check run {FalloutNV.esm:000F36EA}.kill | FNV_VMS11 stage 90: the route
+unless GetStageDone FNV_VMS11 90 == 1 | check until 60 GetStageDone FNV_VMS11 90 == 1 | FNV_VMS11 stage 90: the route
+unless GetStageDone FNV_VMS11 90 == 1 | run setstage FNV_VMS11 90
+check until 10 GetStageDone FNV_VMS11 90 == 1 | FNV_VMS11 stage 90
+check errors | FNV_VMS11 stage 90
+# stage 140 route kill: object script VFreeformMcCarranBoydSCRIPT
+unless GetStageDone FNV_VMS11 140 == 1 | check run player.moveto {FalloutNV.esm:000F0678} | FNV_VMS11 stage 140: the route
+unless GetStageDone FNV_VMS11 140 == 1 | check settle 5 | FNV_VMS11 stage 140: the route
+unless GetStageDone FNV_VMS11 140 == 1 | check run {FalloutNV.esm:000F0678}.kill | FNV_VMS11 stage 140: the route
+unless GetStageDone FNV_VMS11 140 == 1 | check until 10 GetStageDone FNV_VMS11 140 == 1 | FNV_VMS11 stage 140: the route
+unless GetStageDone FNV_VMS11 140 == 1 | run setstage FNV_VMS11 140
+check until 10 GetStageDone FNV_VMS11 140 == 1 | FNV_VMS11 stage 140
+check errors | FNV_VMS11 stage 140
+end

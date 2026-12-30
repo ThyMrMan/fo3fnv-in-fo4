@@ -1,0 +1,27 @@
+# FNV_NVDLC03MQ02 (source NVDLC03MQ02): 3 stages
+case NVDLC03MQ02
+# stage 10 route wait: info 0101355E
+unless GetStageDone FNV_NVDLC03MQ02 10 == 1 | check until 10 GetStageDone FNV_NVDLC03MQ02 10 == 1 | FNV_NVDLC03MQ02 stage 10: the route
+unless GetStageDone FNV_NVDLC03MQ02 10 == 1 | run setstage FNV_NVDLC03MQ02 10
+check until 10 GetStageDone FNV_NVDLC03MQ02 10 == 1 | FNV_NVDLC03MQ02 stage 10
+check errors | FNV_NVDLC03MQ02 stage 10
+# stage 20 route trigger: object script NVDLC03SatelliteStationTriggerSCRIPT
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check run coc FNV_NVDLC03SLSatelliteStationINT | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check wait 2 | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check ready 120 | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check run player.moveto {OldWorldBlues.esm:0101516D} | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check walk 30 {OldWorldBlues.esm:0101516D} | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | check until 10 GetStageDone FNV_NVDLC03MQ02 20 == 1 | FNV_NVDLC03MQ02 stage 20: the route
+unless GetStageDone FNV_NVDLC03MQ02 20 == 1 | run setstage FNV_NVDLC03MQ02 20
+check until 10 GetStageDone FNV_NVDLC03MQ02 20 == 1 | FNV_NVDLC03MQ02 stage 20
+check errors | FNV_NVDLC03MQ02 stage 20
+# stage 100 route activate: object script NVDLC03X2AntennaActivatorSCRIPT
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | check run player.moveto {OldWorldBlues.esm:0100CC1E} | FNV_NVDLC03MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | check wait 5 | FNV_NVDLC03MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | check look {OldWorldBlues.esm:0100CC1E} | FNV_NVDLC03MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | check activate {OldWorldBlues.esm:0100CC1E} X-2 Antenna | FNV_NVDLC03MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | check until 10 GetStageDone FNV_NVDLC03MQ02 100 == 1 | FNV_NVDLC03MQ02 stage 100: the route
+unless GetStageDone FNV_NVDLC03MQ02 100 == 1 | run setstage FNV_NVDLC03MQ02 100
+check until 10 GetStageDone FNV_NVDLC03MQ02 100 == 1 | FNV_NVDLC03MQ02 stage 100
+check errors | FNV_NVDLC03MQ02 stage 100
+end

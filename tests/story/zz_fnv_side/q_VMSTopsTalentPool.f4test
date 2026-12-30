@@ -1,0 +1,107 @@
+# FNV_VMSTopsTalentPool (source VMSTopsTalentPool): 6 stages
+case VMSTopsTalentPool
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMSTopsTalentPool == 1 | run startquest FNV_VMSTopsTalentPool
+check until 10 GetQuestRunning FNV_VMSTopsTalentPool == 1 | FNV_VMSTopsTalentPool start
+check errors | FNV_VMSTopsTalentPool start
+# stage 10 route talk: info 00116A2A
+# stage 10 else talk: info 00116A25
+# stage 10 else talk: info 00116A2F
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check run player.setav TES4Barter 50 | FNV_VMSTopsTalentPool stage 10: the route
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check wait 5 | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check talk 30 {FalloutNV.esm:00115F07} Swank | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check steer 20 {FalloutNV.esm:00115F07} Flattering, but I don't like being tied down. How about some real work? >> I'm looking to make a few extra caps. Got any jobs you need done? || Not yet. Soon. || Yeah, he's dead. || He bolted. But I'll find him. || Benny has reprogrammed a Securitron, he's trying to take over the Strip. || I haven't had a chance to look yet. || Not yet, I want to take care of a few things first. || Yeah, send him up to his room. I'll take care of him. || Yeah. Keep him distracted while I search his room. || I'm not sure yet, but I had some other questions first. || They took my guns at the security checkpoint. Can you set me up? || I thought maybe I'd talk to the man. See if we can work out a deal. | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check heard 60 Swank 00115EDD | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+check bye | FNV_VMSTopsTalentPool stage 10: talk 1 with Swank
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | FNV_VMSTopsTalentPool stage 10: the route
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check run setpqv FNV_VMSTopsTalentPool JobOffered 1 | FNV_VMSTopsTalentPool stage 10: the route
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_JobOffered == 1 | check run set TES4QVar_VMSTopsTalentPool_JobOffered to 1 | FNV_VMSTopsTalentPool stage 10: the route
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check run player.moveto {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check wait 5 | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check look {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check talk 30 {FalloutNV.esm:0016616E} Tommy Torini | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check look {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check steer 20 {FalloutNV.esm:0016616E} Make it 5% and you've got a deal. || No way, I won't do it for less than 50%! || I've reconsidered about the talent scouting. || Sure, I'll keep an eye out. >> Swank mentioned you might be looking for some new acts. Can I help? || Really? What kind of entertainment do you have? || Tell me about this theater. || Sounds great. || Okay, sorry, I didn't mean anything by it. || Let's talk about something else. || Yeah, I hear you. Any idea where he goes when he disappears like that? || So, Benny likes to take off, huh? Uhh, want to tell me where he goes? || Talent scouting isn't really my thing. I think I'll pass. || Have you seen Benny? || Billy's worth three times what you're paying him. || What other entertainment is there on the Strip? || What do you do here? || Let's talk about the acts I recruited. || Thanks. || Hang on, this comes out to 1,500 caps for Billy! He's worth three times that! || What do you think about Benny? || I want to talk to you about how much you're paying Billy Knight. | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check heard 60 Tommy Torini 00116A2A,00116A25,00116A2F | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+check bye | FNV_VMSTopsTalentPool stage 10: talk 2 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 10 == 1 | FNV_VMSTopsTalentPool stage 10: the route
+unless GetStageDone FNV_VMSTopsTalentPool 10 == 1 | run setstage FNV_VMSTopsTalentPool 10
+check until 10 GetStageDone FNV_VMSTopsTalentPool 10 == 1 | FNV_VMSTopsTalentPool stage 10
+check errors | FNV_VMSTopsTalentPool stage 10
+# stage 25 route talk: info 00120005
+# stage 25 else talk: info 00120006
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check run player.setav TES4Barter 25 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unmet expect GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyBargain == 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyBargain == 0 | check run setpqv FNV_VMSTopsTalentPool TommyBargain 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyBargain == 0 | check run set TES4QVar_VMSTopsTalentPool_TommyBargain to 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unmet expect GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyConvinceBilly == 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyConvinceBilly == 0 | check run setpqv FNV_VMSTopsTalentPool TommyConvinceBilly 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_TommyConvinceBilly == 0 | check run set TES4QVar_VMSTopsTalentPool_TommyConvinceBilly to 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unmet expect GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyRecruited == 2 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyRecruited == 2 | check run setpqv FNV_VMSTopsTalentPool BillyRecruited 2 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyRecruited == 2 | check run set TES4QVar_VMSTopsTalentPool_BillyRecruited to 2 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unmet expect GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyBarter == 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyBarter == 0 | check run setpqv FNV_VMSTopsTalentPool BillyBarter 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | unless GetGlobalValue TES4QVar_VMSTopsTalentPool_BillyBarter == 0 | check run set TES4QVar_VMSTopsTalentPool_BillyBarter to 0 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check run player.moveto {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check wait 5 | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check look {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check talk 30 {FalloutNV.esm:0016616E} Tommy Torini | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check look {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check steer 20 {FalloutNV.esm:0016616E} Billy's worth three times what you're paying him. >> I want to talk to you about how much you're paying Billy Knight. || Tell me about this theater. || Make it 5% and you've got a deal. || No way, I won't do it for less than 50%! || Sounds great. || I've reconsidered about the talent scouting. || Okay, sorry, I didn't mean anything by it. || Let's talk about something else. || Yeah, I hear you. Any idea where he goes when he disappears like that? || So, Benny likes to take off, huh? Uhh, want to tell me where he goes? || Talent scouting isn't really my thing. I think I'll pass. || Sure, I'll keep an eye out. || Have you seen Benny? || Swank mentioned you might be looking for some new acts. Can I help? || Let's talk about the acts I recruited. || What do you do here? || Really? What kind of entertainment do you have? || Thanks. || Hang on, this comes out to 1,500 caps for Billy! He's worth three times that! || What other entertainment is there on the Strip? || What do you think about Benny? | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check heard 60 Tommy Torini 00120005,00120006 | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+check bye | FNV_VMSTopsTalentPool stage 25: talk 1 with Tommy Torini
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 25 == 1 | FNV_VMSTopsTalentPool stage 25: the route
+unless GetStageDone FNV_VMSTopsTalentPool 25 == 1 | run setstage FNV_VMSTopsTalentPool 25
+check until 10 GetStageDone FNV_VMSTopsTalentPool 25 == 1 | FNV_VMSTopsTalentPool stage 25
+check errors | FNV_VMSTopsTalentPool stage 25
+# stage 35 route wait: info 00120005
+unless GetStageDone FNV_VMSTopsTalentPool 35 == 1 | check run player.setav TES4Barter 25 | FNV_VMSTopsTalentPool stage 35: the route
+unless GetStageDone FNV_VMSTopsTalentPool 35 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 35 == 1 | FNV_VMSTopsTalentPool stage 35: the route
+unless GetStageDone FNV_VMSTopsTalentPool 35 == 1 | run setstage FNV_VMSTopsTalentPool 35
+check until 10 GetStageDone FNV_VMSTopsTalentPool 35 == 1 | FNV_VMSTopsTalentPool stage 35
+check errors | FNV_VMSTopsTalentPool stage 35
+# stage 45 route wait: info 00120005
+unless GetStageDone FNV_VMSTopsTalentPool 45 == 1 | check run player.setav TES4Barter 25 | FNV_VMSTopsTalentPool stage 45: the route
+unless GetStageDone FNV_VMSTopsTalentPool 45 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 45 == 1 | FNV_VMSTopsTalentPool stage 45: the route
+unless GetStageDone FNV_VMSTopsTalentPool 45 == 1 | run setstage FNV_VMSTopsTalentPool 45
+check until 10 GetStageDone FNV_VMSTopsTalentPool 45 == 1 | FNV_VMSTopsTalentPool stage 45
+check errors | FNV_VMSTopsTalentPool stage 45
+# stage 60 route wait: info 00120005
+unless GetStageDone FNV_VMSTopsTalentPool 60 == 1 | check run player.setav TES4Barter 25 | FNV_VMSTopsTalentPool stage 60: the route
+unless GetStageDone FNV_VMSTopsTalentPool 60 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 60 == 1 | FNV_VMSTopsTalentPool stage 60: the route
+unless GetStageDone FNV_VMSTopsTalentPool 60 == 1 | run setstage FNV_VMSTopsTalentPool 60
+check until 10 GetStageDone FNV_VMSTopsTalentPool 60 == 1 | FNV_VMSTopsTalentPool stage 60
+check errors | FNV_VMSTopsTalentPool stage 60
+# stage 70 route talk: info 0012857D
+# stage 70 else talk: info 0012857E
+# stage 70 else kill: object script VMSTopsHadrianSCRIPT
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check run player.moveto {FalloutNV.esm:0013BAD7} | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check wait 5 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check look {FalloutNV.esm:0013BAD7} | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check activate {FalloutNV.esm:0013BAD7} | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check run setpqv FNV_VDialogueTops PlayerFrisked 0 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check run set TES4QVar_VDialogueTops_PlayerFrisked to 0 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run player.moveto {FalloutNV.esm:00128594} | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check wait 5 | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check look {FalloutNV.esm:00128594} | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check talk 30 {FalloutNV.esm:00128594} Chairman Greeter | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check look {FalloutNV.esm:00128594} | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check steer 20 {FalloutNV.esm:00128594} I've got a better idea. How about I kill you and take my guns in anyways? >> Five words: From. My. Cold. Dead. Hands. || Why do you need my guns? || Sure, here you go. || <Keep holdout weapons> Sure, here you go. || I'm not actually armed. | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check heard 60 Chairman Greeter 0012857D,0012857E | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+check bye | FNV_VMSTopsTalentPool stage 70: talk 1 with Chairman Greeter
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run player.moveto {FalloutNV.esm:0011F9C1} | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check settle 5 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run {FalloutNV.esm:0011F9C1}.kill | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 70 == 1 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | run setstage FNV_VMSTopsTalentPool 70
+check until 10 GetStageDone FNV_VMSTopsTalentPool 70 == 1 | FNV_VMSTopsTalentPool stage 70
+check errors | FNV_VMSTopsTalentPool stage 70
+end

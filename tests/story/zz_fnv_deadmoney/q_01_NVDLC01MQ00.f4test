@@ -1,0 +1,26 @@
+# FNV_NVDLC01MQ00 (source NVDLC01MQ00): 2 stages
+case NVDLC01MQ00
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_NVDLC01MQ00 == 1 | run startquest FNV_NVDLC01MQ00
+check until 10 GetQuestRunning FNV_NVDLC01MQ00 == 1 | FNV_NVDLC01MQ00 start
+check errors | FNV_NVDLC01MQ00 start
+# stage 10 route wait: timer NVDLC01MQ00Script
+unless GetStageDone FNV_NVDLC01MQ00 10 == 1 | check until 60 GetStageDone FNV_NVDLC01MQ00 10 == 1 | FNV_NVDLC01MQ00 stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ00 10 == 1 | run setstage FNV_NVDLC01MQ00 10
+check until 10 GetStageDone FNV_NVDLC01MQ00 10 == 1 | FNV_NVDLC01MQ00 stage 10
+check errors | FNV_NVDLC01MQ00 stage 10
+# stage 100 route trigger: object script NVDLC01VillaTravelTriggerScript
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | unless GetStageDone FNV_NVDLC01MQ00 10 == 1 | check run setstage FNV_NVDLC01MQ00 10 | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check run coc FNV_SLBoSBunkerINT | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check wait 2 | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check ready 120 | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check run player.moveto {DeadMoney.esm:0100C59D} | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check walk 30 {DeadMoney.esm:0100C59D} | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ00 100 == 1 | FNV_NVDLC01MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ00 100 == 1 | run setstage FNV_NVDLC01MQ00 100
+check until 10 GetStageDone FNV_NVDLC01MQ00 100 == 1 | FNV_NVDLC01MQ00 stage 100
+check errors | FNV_NVDLC01MQ00 stage 100
+end

@@ -1,0 +1,364 @@
+# FNV_VMS21a (source VMS21a): 19 stages
+case VMS21a
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+# stage 10 route talk: info 00120669
+# stage 10 else talk: info 00120678
+# stage 10 else talk: info 0012589C
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetStage FNV_VMS21a >= 5 | check run setstage FNV_VMS21a 5 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | check run player.setav TES4Speech 50 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check run coc FNV_2EOVault21 | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check wait 2 | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check ready 120 | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check run {FalloutNV.esm:0011F87A}.moveto player | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check wait 5 | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check steer 20 {FalloutNV.esm:0011F87A} I can keep a secret, Carlitos. About whom are you worried? || Anyone in Gomorrah you'd recommend for a good time? || Why don't you get her out of Gomorrah? || She didn't know if you were still alive. >> What did you say about working at Gomorrah? || Tell me about your past. || Any important "wiseguys" that I should know about? || You spent some time at Gomorrah, then. What was it like? || You worked in Gomorrah as a Croupier, uh? What was it like? || How high was that fall? || How did Cachino get you out of the way? || Tell me again about the girl at Gomorrah that worries you. || First, let me ask you some questions. || I'm here on Joana's behalf. || Sounds like you're in trouble. What's the deal? || Wait a minute. What's that name again? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I want to talk about Joana. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || Never mind, let's talk about Joana. || I couldn't convince her to attempt a escape. || Joana's happy to hear from you and wants to escape Gomorrah. || How do I get her out of Gomorrah? || Where in Freeside will you meet us? || I'll let her know. || I'll try, but not for free. || Okay, I'll let her know that you'll help. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || My help has a price. || 200 caps and we have a deal. || I can talk to Joana for you. || I could talk to Joana for you, but it'll cost you 200 caps. || On second thought - let's wait. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || Okay, I'm on it. || 200 caps will do. || All right. I'll talk to her. | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check heard 60 Carlitos 00120698,001206A1,00120685,001258A1 | FNV_VMS21a stage 10: talk 1 with Carlitos
+check bye | FNV_VMS21a stage 10: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana == 1 | check run setpqv FNV_VMS21a CarlitosStoryJoana 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana == 1 | check run set TES4QVar_VMS21a_CarlitosStoryJoana to 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_CarlitosStoryD == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryD == 1 | check run setpqv FNV_VMS21a CarlitosStoryD 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryD == 1 | check run set TES4QVar_VMS21a_CarlitosStoryD to 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana2 == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana2 == 1 | check run setpqv FNV_VMS21a CarlitosStoryJoana2 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_CarlitosStoryJoana2 == 1 | check run set TES4QVar_VMS21a_CarlitosStoryJoana2 to 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unmet expect GetGlobalValue TES4QVar_VMS21a_JoanaHiresYou == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaHiresYou == 1 | check run setpqv FNV_VMS21a JoanaHiresYou 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaHiresYou == 1 | check run set TES4QVar_VMS21a_JoanaHiresYou to 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | check until 10 GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check run setobjectivecompleted FNV_VMS21a 5 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_5 == 1 | check run set TES4ObjDone_VMS21a_5 to 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | check run coc FNV_2EOVault21 | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check wait 2 | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check ready 120 | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check run {FalloutNV.esm:0011F87A}.moveto player | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check wait 5 | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check steer 20 {FalloutNV.esm:0011F87A} All right. I'll talk to her. || Okay, I'll let her know that you'll help. >> On second thought - let's wait. || I could talk to Joana for you, but it'll cost you 200 caps. || I can talk to Joana for you. || First, let me ask you some questions. || How did Cachino get you out of the way? || Why don't you get her out of Gomorrah? || Tell me again about the girl at Gomorrah that worries you. || She didn't know if you were still alive. || I'm here on Joana's behalf. || I can keep a secret, Carlitos. About whom are you worried? || What did you say about working at Gomorrah? || Tell me about your past. || Any important "wiseguys" that I should know about? || You spent some time at Gomorrah, then. What was it like? || You worked in Gomorrah as a Croupier, uh? What was it like? || How high was that fall? || Anyone in Gomorrah you'd recommend for a good time? || Sounds like you're in trouble. What's the deal? || Wait a minute. What's that name again? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I want to talk about Joana. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || Never mind, let's talk about Joana. || I couldn't convince her to attempt a escape. || Joana's happy to hear from you and wants to escape Gomorrah. || How do I get her out of Gomorrah? || Where in Freeside will you meet us? || I'll let her know. || I'll try, but not for free. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || My help has a price. || 200 caps and we have a deal. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || Okay, I'm on it. || 200 caps will do. | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check heard 60 Carlitos 00120669,00120678,0012589C | FNV_VMS21a stage 10: talk 2 with Carlitos
+check bye | FNV_VMS21a stage 10: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 10 == 1 | check until 10 GetStageDone FNV_VMS21a 10 == 1 | FNV_VMS21a stage 10: the route
+unless GetStageDone FNV_VMS21a 10 == 1 | run setstage FNV_VMS21a 10
+check until 10 GetStageDone FNV_VMS21a 10 == 1 | FNV_VMS21a stage 10
+check errors | FNV_VMS21a stage 10
+# stage 40 route talk: info 00127193
+# stage 40 else talk: info 0012770D
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetStage FNV_VMS21a >= 10 | check run setstage FNV_VMS21a 10 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetStageDone FNV_VMS21a 30 == 1 | check run setstage FNV_VMS21a 30 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check wait 5 | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check steer 20 {FalloutNV.esm:0011F87A} Joana's happy to hear from you and wants to escape Gomorrah. >> I want to talk about Joana. || Never mind, let's talk about Joana. || Sounds like you're in trouble. What's the deal? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I'm here on Joana's behalf. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || She didn't know if you were still alive. || First, let me ask you some questions. || How high was that fall? || Tell me about your past. || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || I couldn't convince her to attempt a escape. || How do I get her out of Gomorrah? || Where in Freeside will you meet us? || Why don't you get her out of Gomorrah? || I'll let her know. || I'll try, but not for free. || Okay, I'll let her know that you'll help. || You worked in Gomorrah as a Croupier, uh? What was it like? || You spent some time at Gomorrah, then. What was it like? || What did you say about working at Gomorrah? || Any important "wiseguys" that I should know about? || Anyone in Gomorrah you'd recommend for a good time? || Tell me again about the girl at Gomorrah that worries you. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || My help has a price. || 200 caps and we have a deal. || I can keep a secret, Carlitos. About whom are you worried? || Wait a minute. What's that name again? || I can talk to Joana for you. || I could talk to Joana for you, but it'll cost you 200 caps. || How did Cachino get you out of the way? || On second thought - let's wait. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || Okay, I'm on it. || 200 caps will do. || All right. I'll talk to her. | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check heard 60 Carlitos 001243EA | FNV_VMS21a stage 40: talk 1 with Carlitos
+check bye | FNV_VMS21a stage 40: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check until 10 GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check run setobjectivecompleted FNV_VMS21a 30 1 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | unless GetGlobalValue TES4ObjDone_VMS21a_30 == 1 | check run set TES4ObjDone_VMS21a_30 to 1 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check wait 5 | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check steer 20 {FalloutNV.esm:0011F87A} Okay, I'm on it. || 200 caps will do. >> Joana's happy to hear from you and wants to escape Gomorrah. || Where in Freeside will you meet us? || How do I get her out of Gomorrah? || My help has a price. || I want to talk about Joana. || Never mind, let's talk about Joana. || Sounds like you're in trouble. What's the deal? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I'm here on Joana's behalf. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || She didn't know if you were still alive. || First, let me ask you some questions. || How high was that fall? || Tell me about your past. || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || I couldn't convince her to attempt a escape. || Why don't you get her out of Gomorrah? || I'll let her know. || I'll try, but not for free. || Okay, I'll let her know that you'll help. || You worked in Gomorrah as a Croupier, uh? What was it like? || You spent some time at Gomorrah, then. What was it like? || What did you say about working at Gomorrah? || Any important "wiseguys" that I should know about? || Anyone in Gomorrah you'd recommend for a good time? || Tell me again about the girl at Gomorrah that worries you. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || 200 caps and we have a deal. || I can keep a secret, Carlitos. About whom are you worried? || Wait a minute. What's that name again? || I can talk to Joana for you. || I could talk to Joana for you, but it'll cost you 200 caps. || How did Cachino get you out of the way? || On second thought - let's wait. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || All right. I'll talk to her. | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check heard 60 Carlitos 00127193,0012770D | FNV_VMS21a stage 40: talk 2 with Carlitos
+check bye | FNV_VMS21a stage 40: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 40 == 1 | check until 10 GetStageDone FNV_VMS21a 40 == 1 | FNV_VMS21a stage 40: the route
+unless GetStageDone FNV_VMS21a 40 == 1 | run setstage FNV_VMS21a 40
+check until 10 GetStageDone FNV_VMS21a 40 == 1 | FNV_VMS21a stage 40
+check errors | FNV_VMS21a stage 40
+# stage 50 route wait: info 00127193
+unless GetStageDone FNV_VMS21a 50 == 1 | unless GetStage FNV_VMS21a >= 10 | check run setstage FNV_VMS21a 10 | FNV_VMS21a stage 50: the route
+unless GetStageDone FNV_VMS21a 50 == 1 | check until 10 GetStageDone FNV_VMS21a 50 == 1 | FNV_VMS21a stage 50: the route
+unless GetStageDone FNV_VMS21a 50 == 1 | run setstage FNV_VMS21a 50
+check until 10 GetStageDone FNV_VMS21a 50 == 1 | FNV_VMS21a stage 50
+check errors | FNV_VMS21a stage 50
+# stage 60 route talk: info 00126F3D
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetStage FNV_VMS21a >= 40 | check run setstage FNV_VMS21a 40 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run cow FNV_GamorrahWorld 0 0 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check wait 2 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check ready 120 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run player.moveto {FalloutNV.esm:001297D2} | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check walk 30 {FalloutNV.esm:001297D2} | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unmet expect GetGlobalValue TES4QVar_VMS21a_JoanaFindsAboutCarlitos == 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaFindsAboutCarlitos == 1 | check run setpqv FNV_VMS21a JoanaFindsAboutCarlitos 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaFindsAboutCarlitos == 1 | check run set TES4QVar_VMS21a_JoanaFindsAboutCarlitos to 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run setpqv FNV_VMS21a JoanaInRoom 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run set TES4QVar_VMS21a_JoanaInRoom to 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | check run player.moveto {FalloutNV.esm:00112471} | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check wait 5 | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check talk 30 {FalloutNV.esm:00112471} Joana | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check steer 20 {FalloutNV.esm:00112471} He'll meet us in Freeside around midnight. I'll sneak you out in disguise. >> I have news from Carlitos. || I always have what it takes. || I... don't know, uh, what does it take? || I'm here for some fun. || <Placeholder for Joana's Question Node - JS> || Are you ready to get out? || I have questions about you. || I'd like to talk first. || The better question is what are *you* going to do with it. || I'll... I'm sure something good. || How does a 100 caps sound? || How does 75 caps sound? || I want to talk about Carlitos. || I'd like to know more about you. || I have questions about Gomorrah. || What can you tell me about the Omertas? || Actually, I'm short on caps right now. || Carlitos wants to get you out of here. || I want to talk about something else. || Contracted pupils, involuntary spasms... Med-X kills quickly, Joana. I can help. || You don't look good. Are you... ill or something? || What's your story? || What's the deal with Gomorrah? || Tell me about Gomorrah's clients. || What's the Omertas' role in Gomorrah? || Tell me about their leaders. || What's the deal with Cachino? || What's Carlitos' story? || Trust me, I'll keep you safe. || I... don't know, but we'll figure it out. || You'll never see them again, you have my word. || You'll just have to hope it all works out... I guess. || What's happened to you? || Do you like it here? || Cachino talked because Carlitos broke Omerta rules? || I know Carlitos. || I've talked to Carlitos, but not about you. || Sorry, I'm not interested in this right now. || So, you want me to talk to Carlitos? || Don't worry, I'll tell him that you are happy to hear from him. || Joana, you can trust me. Why are you avoiding my questions? || You keep avoiding my questions. Are you bothered by them? || What if Carlitos lives? || Anything... || <Placeholder for Joana's Goodbyes> || I'm ready. || Goodbye. || Let me make sure I'm ready. || About your problem, let's go to your room. || Let's do this. || Let's head out. || Nothing, I'll find him for you. || 200 caps would do, for now. || You know what I want, Joana. | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check heard 60 Joana 00126F3D | FNV_VMS21a stage 60: talk 1 with Joana
+check bye | FNV_VMS21a stage 60: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 60 == 1 | check until 10 GetStageDone FNV_VMS21a 60 == 1 | FNV_VMS21a stage 60: the route
+unless GetStageDone FNV_VMS21a 60 == 1 | run setstage FNV_VMS21a 60
+check until 10 GetStageDone FNV_VMS21a 60 == 1 | FNV_VMS21a stage 60
+check errors | FNV_VMS21a stage 60
+# stage 70 route talk: info 001258D0
+# stage 70 else talk: info 001258CE
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check wait 5 | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:0011F87A} Okay, I'm on it. >> Joana's happy to hear from you and wants to escape Gomorrah. || Where in Freeside will you meet us? || How do I get her out of Gomorrah? || I want to talk about Joana. || Never mind, let's talk about Joana. || Sounds like you're in trouble. What's the deal? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I'm here on Joana's behalf. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || She didn't know if you were still alive. || First, let me ask you some questions. || How high was that fall? || Tell me about your past. || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || I couldn't convince her to attempt a escape. || Why don't you get her out of Gomorrah? || I'll let her know. || I'll try, but not for free. || Okay, I'll let her know that you'll help. || You worked in Gomorrah as a Croupier, uh? What was it like? || You spent some time at Gomorrah, then. What was it like? || What did you say about working at Gomorrah? || Any important "wiseguys" that I should know about? || Anyone in Gomorrah you'd recommend for a good time? || Tell me again about the girl at Gomorrah that worries you. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || My help has a price. || 200 caps and we have a deal. || I can keep a secret, Carlitos. About whom are you worried? || Wait a minute. What's that name again? || I can talk to Joana for you. || I could talk to Joana for you, but it'll cost you 200 caps. || How did Cachino get you out of the way? || On second thought - let's wait. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || 200 caps will do. || All right. I'll talk to her. | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check heard 60 Carlitos 00127193 | FNV_VMS21a stage 70: talk 1 with Carlitos
+check bye | FNV_VMS21a stage 70: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check until 60 {FalloutNV.esm:001258D1}.GetDisabled == 0 | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check run player.moveto {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check wait 5 | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check look {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check talk 30 {FalloutNV.esm:001258D1} Big Beard | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check look {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check steer 20 {FalloutNV.esm:001258D1} Carlitos says he's ready to cash in his chips. || Does the name "Carlitos" ring a bell? >> Carlitos is ready to cash in his chips. || What's your trick? || What sort of debt do you owe Carlitos? || Never mind. || The "where" is Freeside, and "now" would be a good time. | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check heard 60 Big Beard 001258CD,001258CA | FNV_VMS21a stage 70: talk 2 with Big Beard
+check bye | FNV_VMS21a stage 70: talk 2 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_GunOnePlanHeard == 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOnePlanHeard == 1 | check run setpqv FNV_VMS21a GunOnePlanHeard 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOnePlanHeard == 1 | check run set TES4QVar_VMS21a_GunOnePlanHeard to 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check run setpqv FNV_VMS21a GunOneApproached 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | unless GetGlobalValue TES4QVar_VMS21a_GunOneApproached == 1 | check run set TES4QVar_VMS21a_GunOneApproached to 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check wait 5 | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:0011F87A} Okay, I'm on it. >> Joana's happy to hear from you and wants to escape Gomorrah. || Where in Freeside will you meet us? || How do I get her out of Gomorrah? || I want to talk about Joana. || Never mind, let's talk about Joana. || Sounds like you're in trouble. What's the deal? || Keep up the attitude soon you'll be on the ground, for good. || I want to ask you some questions. || As good a place as any - though here you are drinking yourself *under* ground. || I need one too. Here, next round's on me. || Don't talk to me like that or I'll... I'll... have to get tough with you. || Looks like you could use a friendly ear right now. What's up? || I'm here on Joana's behalf. || Let me ask you about New Vegas. || It's my pleasure. || Let's talk about my fee. || Tell me about The Strip. || What are the important players in town? || Any recommendations on where to go for some fun? || She didn't know if you were still alive. || First, let me ask you some questions. || How high was that fall? || Tell me about your past. || If Vault 21 is your "bottom of the barrel" then I'd say you could've done worse. || So you live in Vault 21? || I couldn't convince her to attempt a escape. || Why don't you get her out of Gomorrah? || I'll let her know. || I'll try, but not for free. || Okay, I'll let her know that you'll help. || You worked in Gomorrah as a Croupier, uh? What was it like? || You spent some time at Gomorrah, then. What was it like? || What did you say about working at Gomorrah? || Any important "wiseguys" that I should know about? || Anyone in Gomorrah you'd recommend for a good time? || Tell me again about the girl at Gomorrah that worries you. || What does Sarah do around here? || Why do you say that Vault 21 has come a long way? || My help has a price. || 200 caps and we have a deal. || I can keep a secret, Carlitos. About whom are you worried? || Wait a minute. What's that name again? || I can talk to Joana for you. || I could talk to Joana for you, but it'll cost you 200 caps. || How did Cachino get you out of the way? || On second thought - let's wait. || Goodbye. || Joana's dead. || No need. Helping you was enough. || I think 400 caps is a fair deal. || I'll be back when I convince her. || 200 caps will do. || All right. I'll talk to her. | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | unless {FalloutNV.esm:001258D1}.GetDisabled == 0 | check heard 60 Carlitos 00127193 | FNV_VMS21a stage 70: talk 3 with Carlitos
+check bye | FNV_VMS21a stage 70: talk 3 with Carlitos
+unless GetStageDone FNV_VMS21a 70 == 1 | check until 60 {FalloutNV.esm:001258D1}.GetDisabled == 0 | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check run player.moveto {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check wait 5 | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check look {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check talk 30 {FalloutNV.esm:001258D1} Big Beard | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check look {FalloutNV.esm:001258D1} | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check steer 20 {FalloutNV.esm:001258D1} The "where" is Freeside, and "now" would be a good time. || Carlitos is ready to cash in his chips. >> Carlitos says he's ready to cash in his chips. || What sort of debt do you owe Carlitos? || What's your trick? || Does the name "Carlitos" ring a bell? || Never mind. | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check heard 60 Big Beard 001258D0,001258CE | FNV_VMS21a stage 70: talk 4 with Big Beard
+check bye | FNV_VMS21a stage 70: talk 4 with Big Beard
+unless GetStageDone FNV_VMS21a 70 == 1 | check until 10 GetStageDone FNV_VMS21a 70 == 1 | FNV_VMS21a stage 70: the route
+unless GetStageDone FNV_VMS21a 70 == 1 | run setstage FNV_VMS21a 70
+check until 10 GetStageDone FNV_VMS21a 70 == 1 | FNV_VMS21a stage 70
+check errors | FNV_VMS21a stage 70
+# stage 90 route talk: info 0012745D
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check wait 5 | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check heard 60 Carlitos 0011F861 | FNV_VMS21a stage 90: talk 1 with Carlitos
+check bye | FNV_VMS21a stage 90: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | FNV_VMS21a stage 90: the route
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run setpqv FNV_VMS21a FSAmbushed 1 | FNV_VMS21a stage 90: the route
+unless GetStageDone FNV_VMS21a 90 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run set TES4QVar_VMS21a_FSAmbushed to 1 | FNV_VMS21a stage 90: the route
+unless GetStageDone FNV_VMS21a 90 == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check wait 5 | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check heard 60 Carlitos 0012745D | FNV_VMS21a stage 90: talk 2 with Carlitos
+check bye | FNV_VMS21a stage 90: talk 2 with Carlitos
+unless GetStageDone FNV_VMS21a 90 == 1 | check until 10 GetStageDone FNV_VMS21a 90 == 1 | FNV_VMS21a stage 90: the route
+unless GetStageDone FNV_VMS21a 90 == 1 | run setstage FNV_VMS21a 90
+check until 10 GetStageDone FNV_VMS21a 90 == 1 | FNV_VMS21a stage 90
+check errors | FNV_VMS21a stage 90
+# stage 100 route talk: info 00127A55
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetStageDone FNV_VMS21a 90 == 1 | check run setstage FNV_VMS21a 90 | FNV_VMS21a stage 100: the route
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check wait 5 | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check talk 30 {FalloutNV.esm:0011F87A} Carlitos | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check look {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check heard 60 Carlitos 0011F861 | FNV_VMS21a stage 100: talk 1 with Carlitos
+check bye | FNV_VMS21a stage 100: talk 1 with Carlitos
+unless GetStageDone FNV_VMS21a 100 == 1 | check until 10 GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | FNV_VMS21a stage 100: the route
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run setpqv FNV_VMS21a FSAmbushed 1 | FNV_VMS21a stage 100: the route
+unless GetStageDone FNV_VMS21a 100 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run set TES4QVar_VMS21a_FSAmbushed to 1 | FNV_VMS21a stage 100: the route
+unless GetStageDone FNV_VMS21a 100 == 1 | check run player.moveto {FalloutNV.esm:00112471} | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check wait 5 | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check talk 30 {FalloutNV.esm:00112471} Joana | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check heard 60 Joana 00127A55 | FNV_VMS21a stage 100: talk 2 with Joana
+check bye | FNV_VMS21a stage 100: talk 2 with Joana
+unless GetStageDone FNV_VMS21a 100 == 1 | check until 10 GetStageDone FNV_VMS21a 100 == 1 | FNV_VMS21a stage 100: the route
+unless GetStageDone FNV_VMS21a 100 == 1 | run setstage FNV_VMS21a 100
+check until 10 GetStageDone FNV_VMS21a 100 == 1 | FNV_VMS21a stage 100
+check errors | FNV_VMS21a stage 100
+# stage 105 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 105 == 1 | check until 10 GetStageDone FNV_VMS21a 105 == 1 | FNV_VMS21a stage 105: the route
+unless GetStageDone FNV_VMS21a 105 == 1 | run setstage FNV_VMS21a 105
+check until 10 GetStageDone FNV_VMS21a 105 == 1 | FNV_VMS21a stage 105
+check errors | FNV_VMS21a stage 105
+# stage 110 excludes 100, 105: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+run setstage FNV_VMS21a 10
+run setstage FNV_VMS21a 40
+run setstage FNV_VMS21a 50
+run setstage FNV_VMS21a 60
+run setstage FNV_VMS21a 70
+run setstage FNV_VMS21a 90
+check errors | FNV_VMS21a stages set again
+# stage 110 route kill: object script VMS21aJoanaSCRIPT
+unless GetStageDone FNV_VMS21a 110 == 1 | unless GetStage FNV_VMS21a >= 5 | check run setstage FNV_VMS21a 5 | FNV_VMS21a stage 110: the route
+unless GetStageDone FNV_VMS21a 110 == 1 | check run player.moveto {FalloutNV.esm:00112471} | FNV_VMS21a stage 110: the route
+unless GetStageDone FNV_VMS21a 110 == 1 | check settle 5 | FNV_VMS21a stage 110: the route
+unless GetStageDone FNV_VMS21a 110 == 1 | check run {FalloutNV.esm:00112471}.kill | FNV_VMS21a stage 110: the route
+unless GetStageDone FNV_VMS21a 110 == 1 | check until 10 GetStageDone FNV_VMS21a 110 == 1 | FNV_VMS21a stage 110: the route
+unless GetStageDone FNV_VMS21a 110 == 1 | run setstage FNV_VMS21a 110
+check until 10 GetStageDone FNV_VMS21a 110 == 1 | FNV_VMS21a stage 110
+check errors | FNV_VMS21a stage 110
+# stage 120 excludes 110: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+run setstage FNV_VMS21a 10
+run setstage FNV_VMS21a 40
+run setstage FNV_VMS21a 50
+run setstage FNV_VMS21a 60
+run setstage FNV_VMS21a 70
+run setstage FNV_VMS21a 90
+check errors | FNV_VMS21a stages set again
+# stage 120 route kill: object script VMS21aCarlitosSCRIPT
+unless GetStageDone FNV_VMS21a 120 == 1 | unless GetStage FNV_VMS21a >= 5 | check run setstage FNV_VMS21a 5 | FNV_VMS21a stage 120: the route
+unless GetStageDone FNV_VMS21a 120 == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 120: the route
+unless GetStageDone FNV_VMS21a 120 == 1 | check settle 5 | FNV_VMS21a stage 120: the route
+unless GetStageDone FNV_VMS21a 120 == 1 | check run {FalloutNV.esm:0011F87A}.kill | FNV_VMS21a stage 120: the route
+unless GetStageDone FNV_VMS21a 120 == 1 | check until 10 GetStageDone FNV_VMS21a 120 == 1 | FNV_VMS21a stage 120: the route
+unless GetStageDone FNV_VMS21a 120 == 1 | run setstage FNV_VMS21a 120
+check until 10 GetStageDone FNV_VMS21a 120 == 1 | FNV_VMS21a stage 120
+check errors | FNV_VMS21a stage 120
+# stage 125 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 125 == 1 | check until 10 GetStageDone FNV_VMS21a 125 == 1 | FNV_VMS21a stage 125: the route
+unless GetStageDone FNV_VMS21a 125 == 1 | run setstage FNV_VMS21a 125
+check until 10 GetStageDone FNV_VMS21a 125 == 1 | FNV_VMS21a stage 125
+check errors | FNV_VMS21a stage 125
+# stage 130 route wait: timer VMS21aSupportScript
+unless GetStageDone FNV_VMS21a 130 == 1 | check until 60 GetStageDone FNV_VMS21a 130 == 1 | FNV_VMS21a stage 130: the route
+unless GetStageDone FNV_VMS21a 130 == 1 | run setstage FNV_VMS21a 130
+check until 10 GetStageDone FNV_VMS21a 130 == 1 | FNV_VMS21a stage 130
+check errors | FNV_VMS21a stage 130
+# stage 140 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 140 == 1 | check until 10 GetStageDone FNV_VMS21a 140 == 1 | FNV_VMS21a stage 140: the route
+unless GetStageDone FNV_VMS21a 140 == 1 | run setstage FNV_VMS21a 140
+check until 10 GetStageDone FNV_VMS21a 140 == 1 | FNV_VMS21a stage 140
+check errors | FNV_VMS21a stage 140
+# stage 150 excludes 10, 40, 50, 60, 70, 90, 120, 125, 130, 140: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+# stage 150 route kill: object script VMS21aJoanaSCRIPT
+unless GetStageDone FNV_VMS21a 150 == 1 | check run player.moveto {FalloutNV.esm:00112471} | FNV_VMS21a stage 150: the route
+unless GetStageDone FNV_VMS21a 150 == 1 | check settle 5 | FNV_VMS21a stage 150: the route
+unless GetStageDone FNV_VMS21a 150 == 1 | check run {FalloutNV.esm:00112471}.kill | FNV_VMS21a stage 150: the route
+unless GetStageDone FNV_VMS21a 150 == 1 | check until 10 GetStageDone FNV_VMS21a 150 == 1 | FNV_VMS21a stage 150: the route
+unless GetStageDone FNV_VMS21a 150 == 1 | run setstage FNV_VMS21a 150
+check until 10 GetStageDone FNV_VMS21a 150 == 1 | FNV_VMS21a stage 150
+check errors | FNV_VMS21a stage 150
+# stage 160 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 160 == 1 | check until 10 GetStageDone FNV_VMS21a 160 == 1 | FNV_VMS21a stage 160: the route
+unless GetStageDone FNV_VMS21a 160 == 1 | run setstage FNV_VMS21a 160
+check until 10 GetStageDone FNV_VMS21a 160 == 1 | FNV_VMS21a stage 160
+check errors | FNV_VMS21a stage 160
+# stage 170 excludes 150, 160: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+# stage 170 route kill: object script VMS21aCarlitosSCRIPT
+unless GetStageDone FNV_VMS21a 170 == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21a stage 170: the route
+unless GetStageDone FNV_VMS21a 170 == 1 | check settle 5 | FNV_VMS21a stage 170: the route
+unless GetStageDone FNV_VMS21a 170 == 1 | check run {FalloutNV.esm:0011F87A}.kill | FNV_VMS21a stage 170: the route
+unless GetStageDone FNV_VMS21a 170 == 1 | check until 10 GetStageDone FNV_VMS21a 170 == 1 | FNV_VMS21a stage 170: the route
+unless GetStageDone FNV_VMS21a 170 == 1 | run setstage FNV_VMS21a 170
+check until 10 GetStageDone FNV_VMS21a 170 == 1 | FNV_VMS21a stage 170
+check errors | FNV_VMS21a stage 170
+# stage 180 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 180 == 1 | check until 10 GetStageDone FNV_VMS21a 180 == 1 | FNV_VMS21a stage 180: the route
+unless GetStageDone FNV_VMS21a 180 == 1 | run setstage FNV_VMS21a 180
+check until 10 GetStageDone FNV_VMS21a 180 == 1 | FNV_VMS21a stage 180
+check errors | FNV_VMS21a stage 180
+# stage 190 excludes 170, 180: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
+check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
+check errors | FNV_VMS21a start
+run setstage FNV_VMS21a 10
+run setstage FNV_VMS21a 40
+run setstage FNV_VMS21a 50
+run setstage FNV_VMS21a 60
+run setstage FNV_VMS21a 70
+run setstage FNV_VMS21a 90
+check errors | FNV_VMS21a stages set again
+# stage 190 route kill: object script VMS21aJoanaFriendScript
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetStage FNV_VMS21a >= 40 | check run setstage FNV_VMS21a 40 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetStageDone FNV_VMS21a 60 == 1 | check run setstage FNV_VMS21a 60 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run cow FNV_GamorrahWorld 0 0 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check wait 2 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check ready 120 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check run player.moveto {FalloutNV.esm:001297D2} | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | unless GetGlobalValue TES4QVar_VMS21a_JoanaInRoom == 1 | check walk 30 {FalloutNV.esm:001297D2} | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check run coc FNV_Gomorrah01 | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check wait 2 | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check ready 120 | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check run {FalloutNV.esm:00112471}.moveto player | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check wait 5 | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check talk 30 {FalloutNV.esm:00112471} Joana | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check look {FalloutNV.esm:00112471} | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check steer 20 {FalloutNV.esm:00112471} Let's do this. >> Are you ready to get out? || I always have what it takes. || I... don't know, uh, what does it take? || I'm here for some fun. || <Placeholder for Joana's Question Node - JS> || I have news from Carlitos. || I have questions about you. || I'd like to talk first. || The better question is what are *you* going to do with it. || I'll... I'm sure something good. || How does a 100 caps sound? || How does 75 caps sound? || I want to talk about Carlitos. || I'd like to know more about you. || I have questions about Gomorrah. || What can you tell me about the Omertas? || Actually, I'm short on caps right now. || Carlitos wants to get you out of here. || I want to talk about something else. || Contracted pupils, involuntary spasms... Med-X kills quickly, Joana. I can help. || You don't look good. Are you... ill or something? || What's your story? || What's the deal with Gomorrah? || Tell me about Gomorrah's clients. || What's the Omertas' role in Gomorrah? || Tell me about their leaders. || What's the deal with Cachino? || What's Carlitos' story? || Trust me, I'll keep you safe. || I... don't know, but we'll figure it out. || You'll never see them again, you have my word. || You'll just have to hope it all works out... I guess. || What's happened to you? || Do you like it here? || Cachino talked because Carlitos broke Omerta rules? || I know Carlitos. || I've talked to Carlitos, but not about you. || Sorry, I'm not interested in this right now. || So, you want me to talk to Carlitos? || Don't worry, I'll tell him that you are happy to hear from him. || Joana, you can trust me. Why are you avoiding my questions? || You keep avoiding my questions. Are you bothered by them? || What if Carlitos lives? || Anything... || <Placeholder for Joana's Goodbyes> || I'm ready. || Goodbye. || Let me make sure I'm ready. || About your problem, let's go to your room. || He'll meet us in Freeside around midnight. I'll sneak you out in disguise. || Let's head out. || Nothing, I'll find him for you. || 200 caps would do, for now. || You know what I want, Joana. | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check heard 60 Joana 00126F3A | FNV_VMS21a stage 190: talk 1 with Joana
+check bye | FNV_VMS21a stage 190: talk 1 with Joana
+unless GetStageDone FNV_VMS21a 190 == 1 | check run player.moveto {FalloutNV.esm:001271A5} | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check settle 5 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check run {FalloutNV.esm:001271A5}.kill | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check run player.moveto {FalloutNV.esm:001271A6} | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check settle 5 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check run {FalloutNV.esm:001271A6}.kill | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | check until 10 GetStageDone FNV_VMS21a 190 == 1 | FNV_VMS21a stage 190: the route
+unless GetStageDone FNV_VMS21a 190 == 1 | run setstage FNV_VMS21a 190
+check until 10 GetStageDone FNV_VMS21a 190 == 1 | FNV_VMS21a stage 190
+check errors | FNV_VMS21a stage 190
+# stage 200 route wait: stage VMS21a
+unless GetStageDone FNV_VMS21a 200 == 1 | check until 10 GetStageDone FNV_VMS21a 200 == 1 | FNV_VMS21a stage 200: the route
+unless GetStageDone FNV_VMS21a 200 == 1 | run setstage FNV_VMS21a 200
+check until 10 GetStageDone FNV_VMS21a 200 == 1 | FNV_VMS21a stage 200
+check errors | FNV_VMS21a stage 200
+end

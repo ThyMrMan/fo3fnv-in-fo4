@@ -1,0 +1,33 @@
+# FNV_NVDLC02MQ03a (source NVDLC02MQ03a): 3 stages
+case NVDLC02MQ03a
+# start route gap: no route
+unless GetQuestRunning FNV_NVDLC02MQ03a == 1 | run startquest FNV_NVDLC02MQ03a
+check until 10 GetQuestRunning FNV_NVDLC02MQ03a == 1 | FNV_NVDLC02MQ03a start
+check errors | FNV_NVDLC02MQ03a start
+# stage 10 route wait: info 010104A2
+unless GetStageDone FNV_NVDLC02MQ03a 10 == 1 | unless GetStage FNV_NVDLC02MQ02d >= 10 | check run setstage FNV_NVDLC02MQ02d 10 | FNV_NVDLC02MQ03a stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ03a 10 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ03a 10 == 1 | FNV_NVDLC02MQ03a stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ03a 10 == 1 | run setstage FNV_NVDLC02MQ03a 10
+check until 10 GetStageDone FNV_NVDLC02MQ03a 10 == 1 | FNV_NVDLC02MQ03a stage 10
+check errors | FNV_NVDLC02MQ03a stage 10
+# stage 20 route talk: info 0100E749
+# stage 20 else wait: quest script NVDLC02MQ03CodeHolderQuestSCRIPT
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | unless GetStage FNV_NVDLC02MQ03a >= 10 | check run setstage FNV_NVDLC02MQ03a 10 | FNV_NVDLC02MQ03a stage 20: the route
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check run player.moveto {HonestHearts.esm:01009666} | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check wait 5 | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check look {HonestHearts.esm:01009666} | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check talk 30 {HonestHearts.esm:01009666} Waking Cloud | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check look {HonestHearts.esm:01009666} | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check steer 20 {HonestHearts.esm:01009666} < Waking Cloud talks about the White Leg Camps > >> Sounds good. Let's go. || What's your deal? || Tell me about the Ghost of She. || I like your bear glove. Where can I get one? || Give me some info on this Daniel. Who is he? || Who or what is the Father in the Cave? || What do you know about Salt-Upon-Wounds? || Tell me more about your tribe. || Do you have any family? || < Waking Cloud talks about the sappers / traps > || < Waking Cloud talks about the Yao Guai > || < Waking Cloud talks about the Survivalist's cave > || Midwife? I haven't seen any children around. || What do you do when you're not delivering babies? || Let's talk about something else. || Holy books? || Have you known him long? || Wait, you think the survivalist is... God? || That doesn't sound like what I've heard about the New Canaanites.... || I see. That's fascinating. || Safe? Where are they? || About your husband... I'm afraid he was killed by White Legs during the evacuation. || I had other questions. || Any advice on how to deal with the situation? || So the totems are sacred to them somehow? Good to know. || What should we do about it? || These traps must have come from somewhere - I bet the White Legs who placed them are still around. || What do you propose? || Big deal, I've killed worse. || What are you talking about? || I could talk to him, maybe he'll open up more to me. || <Lie> Daniel isn't avoiding talking about your family. He's just preoccupied with all of this. || I'm afraid so. Daniel kept it from you because he thought the grief would distract you. || How would we do that? || I agree. It was arrogant and cruel - not exactly the kind of thing a friend would do. || I prefer to travel alone, thanks. || That's all I wanted to know for now. || < Waking Cloud Taboo Bark > || < Waking Cloud Pine Creek Bark > || < Waking Cloud Eastern Virgin Bark > || < Waking Cloud Narrows Bark > || < Waking Cloud Three Marys Bark > || < Waking Cloud Ghost of She Bark > || < Waking Cloud Burial Mounds Bark > || < Waking Cloud Docks Bark > || < Waking Cloud Generic Barks > || Any idea what he wants? || Okay, I'll talk to him. || Maybe later, if there's time. || Okay then, let's get down there and take care of business. || Let's take care of it then. || We'd better get to work then. || I don't have time for your religious superstitions. It's just a cave, that's all. || Holy wrath. Right. I'll keep an eye out for that. Bet it looks a lot like a bear trap. || The Father in the Caves was just a man who lived a long time ago. || I understand. I'll respect your beliefs, then, but we need to search the cave. || He was only doing what he thought was best for the tribe. It wasn't an easy choice for him. || You're right. Now, what are you going to do about it? | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check heard 60 Waking Cloud 0100E749 | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+check bye | FNV_NVDLC02MQ03a stage 20: talk 1 with Waking Cloud
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | check until 60 GetStageDone FNV_NVDLC02MQ03a 20 == 1 | FNV_NVDLC02MQ03a stage 20: the route
+unless GetStageDone FNV_NVDLC02MQ03a 20 == 1 | run setstage FNV_NVDLC02MQ03a 20
+check until 10 GetStageDone FNV_NVDLC02MQ03a 20 == 1 | FNV_NVDLC02MQ03a stage 20
+check errors | FNV_NVDLC02MQ03a stage 20
+# stage 100 route wait: quest script NVDLC02MQ03aSCRIPT
+unless GetStageDone FNV_NVDLC02MQ03a 100 == 1 | check until 60 GetStageDone FNV_NVDLC02MQ03a 100 == 1 | FNV_NVDLC02MQ03a stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ03a 100 == 1 | run setstage FNV_NVDLC02MQ03a 100
+check until 10 GetStageDone FNV_NVDLC02MQ03a 100 == 1 | FNV_NVDLC02MQ03a stage 100
+check errors | FNV_NVDLC02MQ03a stage 100
+end

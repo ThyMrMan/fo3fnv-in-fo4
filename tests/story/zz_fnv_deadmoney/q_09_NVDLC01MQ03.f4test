@@ -1,0 +1,43 @@
+# FNV_NVDLC01MQ03 (source NVDLC01MQ03): 5 stages
+case NVDLC01MQ03
+# stage 10 route gap: no route
+unless GetStageDone FNV_NVDLC01MQ03 10 == 1 | run setstage FNV_NVDLC01MQ03 10
+check until 10 GetStageDone FNV_NVDLC01MQ03 10 == 1 | FNV_NVDLC01MQ03 stage 10
+check errors | FNV_NVDLC01MQ03 stage 10
+# stage 30 route gap: no route
+unless GetStageDone FNV_NVDLC01MQ03 30 == 1 | run setstage FNV_NVDLC01MQ03 30
+check until 10 GetStageDone FNV_NVDLC01MQ03 30 == 1 | FNV_NVDLC01MQ03 stage 30
+check errors | FNV_NVDLC01MQ03 stage 30
+# stage 40 route talk: info 01011C66
+# stage 40 else talk: info 01011C90
+# stage 40 else talk: info 01011C91
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check run player.moveto {DeadMoney.esm:01001308} | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check wait 5 | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check look {DeadMoney.esm:01001308} | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check talk 30 {DeadMoney.esm:01001308} Father Elijah | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check look {DeadMoney.esm:01001308} | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check steer 20 {DeadMoney.esm:01001308} If you want me to wait, I'll cooperate. The Sierra Madre doesn't matter to me. || I'll clip the wires to this intercom, then the Pip-Boy. || Well... then you'd need some way of transmitting that, right? || There's noticeable lag of several seconds for the collar to go off - and a warning. || Um... are you sure of the frequency? || Between floors? I don't think so. || You... you don't have any way to transmit down here. || Greed implies you want more than you deserve. You've earned this. || No traps, just a trade, you and the vault, me and the exit. || The collar's done its work, or we wouldn't be at this point. || But... look, I want to cooperate, all right? Come down. || - >> I'm sick of talking to some image on a screen. If you're going to come down, do it. || Foresight, whatever it is, won't help you spot me. || I've gotten past everything the Sierra Madre's thrown at me. You're no different. || Yeah... well... I'll pick this lock, no matter how tough. || You know the Sierra Madre's a huge combination lock. Me? I've almost cracked it. || So there is a lock? Good. Wasn't sure until you said so. || You'd have to find me first. The Sierra Madre basement's bigger than you'd expect. || As long as you can find me, you mean. || If it has a lock... and it should... I can pick it. Somehow. || I already managed to unlock the elevator and get down here before you. Better hurry. || You're right, you have everything - except the vault. || You're right, it will be different - has been different. || Look, let me out, you get in the vault, we're both happy. || You followed the signal, too. You want what's down here, I want out. Let's deal. || Maybe too many safeguards, as you've discovered already. || Wait until I get my hands on the computers, we'll see. || All it takes is destroying a single terminal or holotape. || I'll trash the electronics, the vault wiring, maybe. || Forget the Vault. The elevator's only a single control box. || Sounds like I'm dead anyway, the way you're talking. || I... I'm pretty sure I can do some damage down here. Somehow. || We'll see how "protected" the Vault is when I detonate this collar. || I'm not interested in the vault, I only want to leave. || Unless you come down here, I'll destroy the vault, everything in it. || If that's what it takes to fix this, that's fine with me. || How did you get me here again? || I can't argue that. || If you secure that, that's all you want? || Properly? Are you kidding me? || I don't understand how an Old World casino helps you do any of that. || What do you want from the Sierra Madre? || I've never heard of the place you're talking about. || If they're Pre-War tech, where did you get them? || Where did you get the collars? || I don't believe you. || So the casino stripped me of my gear? || Do you know how to get out of here? || What happened to my gear? || If Dog put a collar on me, why didn't he say so? || So someone else with a collar placed one on me? Who? || How did you get me here? || So you answered madness with madness? || What are you talking about? || You're nothing more than a killer that aspires to mass murder. || How did you find out about the Sierra Madre? || I don't care about the Republic, they're yours to kill. || [NCR] If you want to kill NCR, that's fine with me. || You want to attack NCR? All of NCR? || You're Veronica's mentor. The Elder who lost HELIOS One. || What happened next? || What do you mean? || How did you access my Pip-Boy? || Still hiding behind images and screens, I see. || You've got a lot to answer for. || Then I'll find a way to unlock the secrets of this vault, take them for myself. || You've already waited too long for this moment, there's no need to wait any longer. || What can I say to convince you I just want to go? || You sure needed it to escape. | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check heard 60 Father Elijah 01011C66,01011C90,01011C91 | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+check bye | FNV_NVDLC01MQ03 stage 40: talk 1 with Father Elijah
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ03 40 == 1 | FNV_NVDLC01MQ03 stage 40: the route
+unless GetStageDone FNV_NVDLC01MQ03 40 == 1 | run setstage FNV_NVDLC01MQ03 40
+check until 10 GetStageDone FNV_NVDLC01MQ03 40 == 1 | FNV_NVDLC01MQ03 stage 40
+check errors | FNV_NVDLC01MQ03 stage 40
+# stage 50 route kill: object script NVDLC01ElijahScript
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check run player.moveto {DeadMoney.esm:01001308} | FNV_NVDLC01MQ03 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check settle 5 | FNV_NVDLC01MQ03 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check run {DeadMoney.esm:01001308}.kill | FNV_NVDLC01MQ03 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ03 50 == 1 | FNV_NVDLC01MQ03 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | run setstage FNV_NVDLC01MQ03 50
+check until 10 GetStageDone FNV_NVDLC01MQ03 50 == 1 | FNV_NVDLC01MQ03 stage 50
+check errors | FNV_NVDLC01MQ03 stage 50
+# stage 100 route activate: object script NVDLC01VaultElevatorScript
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | check run player.moveto {DeadMoney.esm:010029EF} | FNV_NVDLC01MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | check wait 5 | FNV_NVDLC01MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | check look {DeadMoney.esm:010029EF} | FNV_NVDLC01MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | check activate {DeadMoney.esm:010029EF} | FNV_NVDLC01MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ03 100 == 1 | FNV_NVDLC01MQ03 stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03 100 == 1 | run setstage FNV_NVDLC01MQ03 100
+check until 10 GetStageDone FNV_NVDLC01MQ03 100 == 1 | FNV_NVDLC01MQ03 stage 100
+check errors | FNV_NVDLC01MQ03 stage 100
+end

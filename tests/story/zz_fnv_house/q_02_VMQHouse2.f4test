@@ -1,0 +1,19 @@
+# FNV_VMQHouse2 (source VMQHouse2): 1 stages
+case VMQHouse2
+# stage 100 route talk: info 001418C0
+unless GetStageDone FNV_VMQHouse2 100 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 0 | FNV_VMQHouse2 stage 100: the route
+unless GetStageDone FNV_VMQHouse2 100 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 0 | check run setpqv FNV_VDialogueMrHouse BoomerQuest 0 | FNV_VMQHouse2 stage 100: the route
+unless GetStageDone FNV_VMQHouse2 100 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 0 | check run set TES4QVar_VDialogueMrHouse_BoomerQuest to 0 | FNV_VMQHouse2 stage 100: the route
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check wait 5 | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check steer 20 {FalloutNV.esm:00171B46} I'll be on my way, Mr. House. || You think your Securitrons can defeat Caesar's Legion *and* the NCR? || - | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check heard 60 Mr. House 001418C0 | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+check bye | FNV_VMQHouse2 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse2 100 == 1 | check until 10 GetStageDone FNV_VMQHouse2 100 == 1 | FNV_VMQHouse2 stage 100: the route
+unless GetStageDone FNV_VMQHouse2 100 == 1 | run setstage FNV_VMQHouse2 100
+check until 10 GetStageDone FNV_VMQHouse2 100 == 1 | FNV_VMQHouse2 stage 100
+check errors | FNV_VMQHouse2 stage 100
+end

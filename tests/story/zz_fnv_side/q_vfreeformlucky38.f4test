@@ -1,0 +1,124 @@
+# FNV_vfreeformlucky38 (source vfreeformlucky38): 5 stages
+case vfreeformlucky38
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0011D57D
+# start else talk: info 00129A32
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check run player.setav TES4Barter 40 | FNV_vfreeformlucky38 start: the route
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check wait 5 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check talk 30 {FalloutNV.esm:0011904F} Emily Ortal | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check steer 20 {FalloutNV.esm:0011904F} Dr. &PCName; diagnoses a terminally low discussion of caps in this conversation. >> And this is where I come in. || If you're about to ask me for help, stop. || Yes. || Why do you want to know? || So, are you... paying me for this? || Why wasn't the data useful? || How long have you been with the Followers? || What do you do around here? || Is there another way to get Mr. House's data? || Tell me again about Benny's Securitron. || How did you get enough money to enter The Strip? || I'm not interested. || Hey, I risked a lot to get you that data feed. || What's the big deal? || Did something... happen between you two? || Did Benny say why he had the Securitron? || What did he have you do? || You didn't think to tell anyone about this? || Let's talk about something else. || Don't be so hard on yourself. Life would be dull if it weren't for all the little mistakes. || Alcohol is the only way Benny could ever get any action from a smart girl like you. || Getting sucker punched by Benny happens to the best of us. || Not quite yet. || I've bugged the tower for you. || All right. I'll do it. || Not good enough. || All right. I'm on it. || I have to go. || Goodbye. || I don't want to abuse Mr. House's trust. || Because I don't give a shit about the Followers or anyone else in this dump. || Maybe you should chalk it up to being irresponsible and naive. | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check heard 60 Emily Ortal 00129872 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+check bye | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check until 10 GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | FNV_vfreeformlucky38 start: the route
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run setpqv FNV_vfreeformlucky38 bBarteredMedical 1 | FNV_vfreeformlucky38 start: the route
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run set TES4QVar_vfreeformlucky38_bBarteredMedical to 1 | FNV_vfreeformlucky38 start: the route
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check wait 5 | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check talk 30 {FalloutNV.esm:0011904F} Emily Ortal | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check steer 20 {FalloutNV.esm:0011904F} All right. I'm on it. || All right. I'll do it. >> And this is where I come in. || So, are you... paying me for this? || If you're about to ask me for help, stop. || Dr. &PCName; diagnoses a terminally low discussion of caps in this conversation. || Yes. || Why do you want to know? || Why wasn't the data useful? || How long have you been with the Followers? || What do you do around here? || Is there another way to get Mr. House's data? || Tell me again about Benny's Securitron. || How did you get enough money to enter The Strip? || I'm not interested. || Hey, I risked a lot to get you that data feed. || What's the big deal? || Did something... happen between you two? || Did Benny say why he had the Securitron? || What did he have you do? || You didn't think to tell anyone about this? || Let's talk about something else. || Don't be so hard on yourself. Life would be dull if it weren't for all the little mistakes. || Alcohol is the only way Benny could ever get any action from a smart girl like you. || Getting sucker punched by Benny happens to the best of us. || Not quite yet. || I've bugged the tower for you. || Not good enough. || I have to go. || Goodbye. || I don't want to abuse Mr. House's trust. || Because I don't give a shit about the Followers or anyone else in this dump. || Maybe you should chalk it up to being irresponsible and naive. | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check heard 60 Emily Ortal 0011D57D,00129A32 | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+check bye | FNV_vfreeformlucky38 start: talk 2 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check until 10 GetQuestRunning FNV_vfreeformlucky38 == 1 | FNV_vfreeformlucky38 start: the route
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | run startquest FNV_vfreeformlucky38
+check until 10 GetQuestRunning FNV_vfreeformlucky38 == 1 | FNV_vfreeformlucky38 start
+check errors | FNV_vfreeformlucky38 start
+# stage 10 route wait: info 0011D57D
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check run coc FNV_Lucky38CasinoFloor01 | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check wait 2 | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check ready 120 | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check run player.moveto {FalloutNV.esm:0016B094} | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check walk 30 {FalloutNV.esm:0016B094} | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | check until 10 GetStageDone FNV_vfreeformlucky38 10 == 1 | FNV_vfreeformlucky38 stage 10: the route
+unless GetStageDone FNV_vfreeformlucky38 10 == 1 | run setstage FNV_vfreeformlucky38 10
+check until 10 GetStageDone FNV_vfreeformlucky38 10 == 1 | FNV_vfreeformlucky38 stage 10
+check errors | FNV_vfreeformlucky38 stage 10
+# stage 20 route gap: no route
+unless GetStageDone FNV_vfreeformlucky38 20 == 1 | run setstage FNV_vfreeformlucky38 20
+check until 10 GetStageDone FNV_vfreeformlucky38 20 == 1 | FNV_vfreeformlucky38 stage 20
+check errors | FNV_vfreeformlucky38 stage 20
+# stage 25 route talk: info 00129A35
+# stage 25 else talk: info 0011D57E
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check run player.setav TES4Barter 40 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check wait 5 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check talk 30 {FalloutNV.esm:0011904F} Emily Ortal | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check steer 20 {FalloutNV.esm:0011904F} All right. I'm on it. || Dr. &PCName; diagnoses a terminally low discussion of caps in this conversation. >> And this is where I come in. || So, are you... paying me for this? || If you're about to ask me for help, stop. || Yes. || Why do you want to know? || Why wasn't the data useful? || How long have you been with the Followers? || What do you do around here? || Is there another way to get Mr. House's data? || Tell me again about Benny's Securitron. || How did you get enough money to enter The Strip? || I'm not interested. || Hey, I risked a lot to get you that data feed. || What's the big deal? || Did something... happen between you two? || Did Benny say why he had the Securitron? || What did he have you do? || You didn't think to tell anyone about this? || Let's talk about something else. || Don't be so hard on yourself. Life would be dull if it weren't for all the little mistakes. || Alcohol is the only way Benny could ever get any action from a smart girl like you. || Getting sucker punched by Benny happens to the best of us. || Not quite yet. || I've bugged the tower for you. || All right. I'll do it. || Not good enough. || I have to go. || Goodbye. || I don't want to abuse Mr. House's trust. || Because I don't give a shit about the Followers or anyone else in this dump. || Maybe you should chalk it up to being irresponsible and naive. | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check heard 60 Emily Ortal 0011D57D,00129872 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+check bye | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check until 10 GetGlobalValue TES4QVar_vfreeformlucky38_bGivenBug == 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bGivenBug == 1 | check run setpqv FNV_vfreeformlucky38 bGivenBug 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bGivenBug == 1 | check run set TES4QVar_vfreeformlucky38_bGivenBug to 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unmet expect GetGlobalValue TES4QVar_vfreeformlucky38_bBuggedTower == 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBuggedTower == 1 | check run setpqv FNV_vfreeformlucky38 bBuggedTower 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBuggedTower == 1 | check run set TES4QVar_vfreeformlucky38_bBuggedTower to 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check until 10 GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run setpqv FNV_vfreeformlucky38 bBarteredMedical 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run set TES4QVar_vfreeformlucky38_bBarteredMedical to 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check wait 5 | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check talk 30 {FalloutNV.esm:0011904F} Emily Ortal | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check steer 20 {FalloutNV.esm:0011904F} I've bugged the tower for you. >> Yes. || Why do you want to know? || Dr. &PCName; diagnoses a terminally low discussion of caps in this conversation. || So, are you... paying me for this? || Why wasn't the data useful? || How long have you been with the Followers? || What do you do around here? || Is there another way to get Mr. House's data? || Tell me again about Benny's Securitron. || And this is where I come in. || If you're about to ask me for help, stop. || How did you get enough money to enter The Strip? || I'm not interested. || Hey, I risked a lot to get you that data feed. || What's the big deal? || Did something... happen between you two? || Did Benny say why he had the Securitron? || What did he have you do? || You didn't think to tell anyone about this? || Let's talk about something else. || Don't be so hard on yourself. Life would be dull if it weren't for all the little mistakes. || Alcohol is the only way Benny could ever get any action from a smart girl like you. || Getting sucker punched by Benny happens to the best of us. || Not quite yet. || All right. I'll do it. || Not good enough. || All right. I'm on it. || I have to go. || Goodbye. || I don't want to abuse Mr. House's trust. || Because I don't give a shit about the Followers or anyone else in this dump. || Maybe you should chalk it up to being irresponsible and naive. | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check heard 60 Emily Ortal 00129A35,0011D57E | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+check bye | FNV_vfreeformlucky38 stage 25: talk 2 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check until 10 GetStageDone FNV_vfreeformlucky38 25 == 1 | FNV_vfreeformlucky38 stage 25: the route
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | run setstage FNV_vfreeformlucky38 25
+check until 10 GetStageDone FNV_vfreeformlucky38 25 == 1 | FNV_vfreeformlucky38 stage 25
+check errors | FNV_vfreeformlucky38 stage 25
+# stage 35 route talk: info 0015A60C
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check wait 5 | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check talk 30 {FalloutNV.esm:0011904F} Emily Ortal | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check steer 20 {FalloutNV.esm:0011904F} Goodbye. >> How long have you been with the Followers? || Why wasn't the data useful? || You didn't think to tell anyone about this? || Did something... happen between you two? || What did he have you do? || Did Benny say why he had the Securitron? || Hey, I risked a lot to get you that data feed. || Getting sucker punched by Benny happens to the best of us. || Alcohol is the only way Benny could ever get any action from a smart girl like you. || Don't be so hard on yourself. Life would be dull if it weren't for all the little mistakes. || Tell me again about Benny's Securitron. || What do you do around here? || Let's talk about something else. || Is there another way to get Mr. House's data? || Yes. || Why do you want to know? || Dr. &PCName; diagnoses a terminally low discussion of caps in this conversation. || So, are you... paying me for this? || And this is where I come in. || If you're about to ask me for help, stop. || How did you get enough money to enter The Strip? || I'm not interested. || What's the big deal? || Not quite yet. || I've bugged the tower for you. || All right. I'll do it. || Not good enough. || All right. I'm on it. || I have to go. || I don't want to abuse Mr. House's trust. || Because I don't give a shit about the Followers or anyone else in this dump. || Maybe you should chalk it up to being irresponsible and naive. | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check heard 60 Emily Ortal 0015A60C | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+check bye | FNV_vfreeformlucky38 stage 35: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | check until 10 GetStageDone FNV_vfreeformlucky38 35 == 1 | FNV_vfreeformlucky38 stage 35: the route
+unless GetStageDone FNV_vfreeformlucky38 35 == 1 | run setstage FNV_vfreeformlucky38 35
+check until 10 GetStageDone FNV_vfreeformlucky38 35 == 1 | FNV_vfreeformlucky38 stage 35
+check errors | FNV_vfreeformlucky38 stage 35
+# stage 110 route kill: object script EmilyOrtalSCRIPT
+# stage 110 else kill: object script NVCRMrHouseSCRIPT
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | unless GetStage FNV_vfreeformlucky38 >= 10 | check run setstage FNV_vfreeformlucky38 10 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run coc FNV_Lucky38CasinoFloor01 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check wait 2 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check ready 120 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {FalloutNV.esm:0016B094} | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check walk 30 {FalloutNV.esm:0016B094} | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check settle 5 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0011904F}.kill | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {FalloutNV.esm:0014B095} | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check settle 5 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0014B095}.kill | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check until 10 GetStageDone FNV_vfreeformlucky38 110 == 1 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | run setstage FNV_vfreeformlucky38 110
+check until 10 GetStageDone FNV_vfreeformlucky38 110 == 1 | FNV_vfreeformlucky38 stage 110
+check errors | FNV_vfreeformlucky38 stage 110
+end

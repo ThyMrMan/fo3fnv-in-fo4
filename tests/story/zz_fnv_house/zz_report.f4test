@@ -1,0 +1,4 @@
+# The stage sweep's verdict: fails listing every check that failed in the cases before it.
+case zz_report
+report
+end

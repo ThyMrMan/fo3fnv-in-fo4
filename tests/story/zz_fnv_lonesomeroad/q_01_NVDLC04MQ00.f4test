@@ -1,0 +1,24 @@
+# FNV_NVDLC04MQ00 (source NVDLC04MQ00): 2 stages
+case NVDLC04MQ00
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_NVDLC04MQ00 == 1 | run startquest FNV_NVDLC04MQ00
+check until 10 GetQuestRunning FNV_NVDLC04MQ00 == 1 | FNV_NVDLC04MQ00 start
+check errors | FNV_NVDLC04MQ00 start
+# stage 10 route wait: timer NVDLC04MQ00SCRIPT
+unless GetStageDone FNV_NVDLC04MQ00 10 == 1 | check until 60 GetStageDone FNV_NVDLC04MQ00 10 == 1 | FNV_NVDLC04MQ00 stage 10: the route
+unless GetStageDone FNV_NVDLC04MQ00 10 == 1 | run setstage FNV_NVDLC04MQ00 10
+check until 10 GetStageDone FNV_NVDLC04MQ00 10 == 1 | FNV_NVDLC04MQ00 stage 10
+check errors | FNV_NVDLC04MQ00 stage 10
+# stage 100 route activate: object script NVDLC04WreckageDoorSCRIPT
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | check run player.moveto {LonesomeRoad.esm:010039EB} | FNV_NVDLC04MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | check wait 5 | FNV_NVDLC04MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | check look {LonesomeRoad.esm:010039EB} | FNV_NVDLC04MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | check activate {LonesomeRoad.esm:010039EB} | FNV_NVDLC04MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ00 100 == 1 | FNV_NVDLC04MQ00 stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ00 100 == 1 | run setstage FNV_NVDLC04MQ00 100
+check until 10 GetStageDone FNV_NVDLC04MQ00 100 == 1 | FNV_NVDLC04MQ00 stage 100
+check errors | FNV_NVDLC04MQ00 stage 100
+end

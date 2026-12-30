@@ -1,0 +1,54 @@
+# FNV_VMS43 (source VMS43): 4 stages
+case VMS43
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS43 == 1 | run startquest FNV_VMS43
+check until 10 GetQuestRunning FNV_VMS43 == 1 | FNV_VMS43 start
+check errors | FNV_VMS43 start
+# stage 10 route talk: info 001438AF
+unless GetStageDone FNV_VMS43 10 == 1 | check run player.moveto {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check wait 5 | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check look {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check talk 30 {FalloutNV.esm:0013FEAB} First Sergeant Astor | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check look {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check steer 20 {FalloutNV.esm:0013FEAB} Sure I'll do it. >> What kind of favor? || Are there any other survivors? || If the area is filled with radiation, why are you still here? || I'm still working on it. || Can I ask you something else? || Sorry, I can't help you right now. || He isn't showing any signs of going feral. || Maybe Edwards can help you? || Nevermind, can I ask you something else? || What kind of creatures? || Why Novac? || I just killed everyone the old-fashioned way. || I released some barrels of radioactive waste. || Nothing new to report. || [Give Aurelius' old intel] I planted the bug and found some paperwork. || Maybe later. || I'll see what I can do. || I think I can handle that for you. || Can I ask you something else first? || I have a dog tag for you. || Is there somewhere else he can go? || But he isn't feral. || He is a ghoul in Camp Searchlight. || <Questions> || What's so dangerous about this place? || I killed everyone in the camp. || <Placeholder> || Is there anything else you need done? || Consider it done. || I already took care of the camp. || Is there anything you need done? || How did they get into the camp? || How did you survive? || What happened? || I have to think about this first. || [Give intel] I planted the bug in Cottonwood Cove's radio and found some intel. || Why do you want to kill them? || What's in it for me? || I'm gonna need more than that if you want my help. || Goodbye. || This is the last of the dog tags. || I'll go ask him about it. | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check heard 60 First Sergeant Astor 001438AF | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+check bye | FNV_VMS43 stage 10: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 10 == 1 | check until 10 GetStageDone FNV_VMS43 10 == 1 | FNV_VMS43 stage 10: the route
+unless GetStageDone FNV_VMS43 10 == 1 | run setstage FNV_VMS43 10
+check until 10 GetStageDone FNV_VMS43 10 == 1 | FNV_VMS43 stage 10
+check errors | FNV_VMS43 stage 10
+# stage 20 route wait: quest script VMS43QuestScript
+unless GetStageDone FNV_VMS43 20 == 1 | unless GetStage FNV_VMS43 >= 10 | check run setstage FNV_VMS43 10 | FNV_VMS43 stage 20: the route
+unless GetStageDone FNV_VMS43 20 == 1 | check until 60 GetStageDone FNV_VMS43 20 == 1 | FNV_VMS43 stage 20: the route
+unless GetStageDone FNV_VMS43 20 == 1 | run setstage FNV_VMS43 20
+check until 10 GetStageDone FNV_VMS43 20 == 1 | FNV_VMS43 stage 20
+check errors | FNV_VMS43 stage 20
+# stage 30 route talk: info 00143E6C
+unless GetStageDone FNV_VMS43 30 == 1 | unless GetStage FNV_VMS43 >= 20 | check run setstage FNV_VMS43 20 | FNV_VMS43 stage 30: the route
+unless GetStageDone FNV_VMS43 30 == 1 | unmet expect GetGlobalValue TES4QVar_VMS43_DogTagReturned == 9 | FNV_VMS43 stage 30: the route
+unless GetStageDone FNV_VMS43 30 == 1 | unless GetGlobalValue TES4QVar_VMS43_DogTagReturned == 9 | check run setpqv FNV_VMS43 DogTagReturned 9 | FNV_VMS43 stage 30: the route
+unless GetStageDone FNV_VMS43 30 == 1 | unless GetGlobalValue TES4QVar_VMS43_DogTagReturned == 9 | check run set TES4QVar_VMS43_DogTagReturned to 9 | FNV_VMS43 stage 30: the route
+unless GetStageDone FNV_VMS43 30 == 1 | check run player.moveto {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check wait 5 | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check look {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check talk 30 {FalloutNV.esm:0013FEAB} First Sergeant Astor | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check look {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check steer 20 {FalloutNV.esm:0013FEAB} This is the last of the dog tags. >> I'm still working on it. || Can I ask you something else? || Sorry, I can't help you right now. || He isn't showing any signs of going feral. || Maybe Edwards can help you? || Nevermind, can I ask you something else? || What kind of creatures? || Why Novac? || I just killed everyone the old-fashioned way. || I released some barrels of radioactive waste. || Nothing new to report. || [Give Aurelius' old intel] I planted the bug and found some paperwork. || Maybe later. || I'll see what I can do. || I think I can handle that for you. || Can I ask you something else first? || I have a dog tag for you. || If the area is filled with radiation, why are you still here? || Are there any other survivors? || Is there somewhere else he can go? || But he isn't feral. || He is a ghoul in Camp Searchlight. || <Questions> || What's so dangerous about this place? || I killed everyone in the camp. || <Placeholder> || Is there anything else you need done? || Consider it done. || I already took care of the camp. || Is there anything you need done? || What kind of favor? || How did they get into the camp? || How did you survive? || What happened? || I have to think about this first. || [Give intel] I planted the bug in Cottonwood Cove's radio and found some intel. || Why do you want to kill them? || What's in it for me? || I'm gonna need more than that if you want my help. || Goodbye. || Sure I'll do it. || I'll go ask him about it. | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check heard 60 First Sergeant Astor 00143E6C | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+check bye | FNV_VMS43 stage 30: talk 1 with First Sergeant Astor
+unless GetStageDone FNV_VMS43 30 == 1 | check until 10 GetStageDone FNV_VMS43 30 == 1 | FNV_VMS43 stage 30: the route
+unless GetStageDone FNV_VMS43 30 == 1 | run setstage FNV_VMS43 30
+check until 10 GetStageDone FNV_VMS43 30 == 1 | FNV_VMS43 stage 30
+check errors | FNV_VMS43 stage 30
+# stage 40 route kill: object script AstorDeadScript
+unless GetStageDone FNV_VMS43 40 == 1 | check run player.moveto {FalloutNV.esm:0013FEAB} | FNV_VMS43 stage 40: the route
+unless GetStageDone FNV_VMS43 40 == 1 | check settle 5 | FNV_VMS43 stage 40: the route
+unless GetStageDone FNV_VMS43 40 == 1 | check run {FalloutNV.esm:0013FEAB}.kill | FNV_VMS43 stage 40: the route
+unless GetStageDone FNV_VMS43 40 == 1 | check until 10 GetStageDone FNV_VMS43 40 == 1 | FNV_VMS43 stage 40: the route
+unless GetStageDone FNV_VMS43 40 == 1 | run setstage FNV_VMS43 40
+check until 10 GetStageDone FNV_VMS43 40 == 1 | FNV_VMS43 stage 40
+check errors | FNV_VMS43 stage 40
+end

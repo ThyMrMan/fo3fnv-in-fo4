@@ -1,0 +1,541 @@
+# FNV_VDialogueVegasNorth (source VDialogueVegasNorth): 20 stages
+case VDialogueVegasNorth
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
+check until 10 GetQuestRunning FNV_VDialogueVegasNorth == 1 | FNV_VDialogueVegasNorth start
+check errors | FNV_VDialogueVegasNorth start
+# stage 10 route talk: info 000F3B85
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check run player.setav TES4Barter 35 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check run player.setav TES4Speech 45 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check wait 5 | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check steer 20 {FalloutNV.esm:000F3DD0} I've dealt with those newcomers. || Not yet. I'll get on it. || I'm on it. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || If you've got the caps, I'll back any claim you want. >> What would you like me to do? || I'm a friend, trust me. || I respect your independence, and I'm good at taking care of troubles. || Need a hand with any trouble? || I've taken care of those troublemakers. || Goodbye. || I haven't sent them to the sewers, yet. | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check heard 60 Crandon 000F483D,000F3B85,000F52A2,000F52A9 | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 10: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check unless {FalloutNV.esm:000F3B8B}.GetDisabled == 0 | check run {FalloutNV.esm:000F3B8B}.enable | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check run player.moveto {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check talk 30 {FalloutNV.esm:000F3B8B} Squatter Bill | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check steer 20 {FalloutNV.esm:000F3B8B} I'm asking nicely. I only do that *once.* || I'm asking nicely. Maybe you should go before I get angry at you. | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check heard 60 Squatter Bill 000F3B74 | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+check bye | FNV_VDialogueVegasNorth stage 10: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 0 | check run setpqv FNV_VDialogueVegasNorth SquattersDealtWith 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 0 | check run set TES4QVar_VDialogueVegasNorth_SquattersDealtWith to 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run setpqv FNV_VDialogueVegasNorth CrandonStage 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run set TES4QVar_VDialogueVegasNorth_CrandonStage to 0 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check steer 20 {FalloutNV.esm:000F3DD0} I'm on it. >> What would you like me to do? || I've dealt with those newcomers. || I've taken care of those troublemakers. || Not yet. I'll get on it. || Goodbye. || I haven't sent them to the sewers, yet. | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check heard 60 Crandon 000F3B85 | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 10: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 10 == 1 | FNV_VDialogueVegasNorth stage 10: the route
+unless GetStageDone FNV_VDialogueVegasNorth 10 == 1 | run setstage FNV_VDialogueVegasNorth 10
+check until 10 GetStageDone FNV_VDialogueVegasNorth 10 == 1 | FNV_VDialogueVegasNorth stage 10
+check errors | FNV_VDialogueVegasNorth stage 10
+# stage 20 route talk: info 000F3B80
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check run player.setav TES4Barter 35 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check run player.setav TES4Speech 45 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check wait 5 | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check steer 20 {FalloutNV.esm:000F3DD0} I've dealt with those newcomers. || Not yet. I'll get on it. || I'm on it. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || If you've got the caps, I'll back any claim you want. >> What would you like me to do? || I'm a friend, trust me. || I respect your independence, and I'm good at taking care of troubles. || Need a hand with any trouble? || I've taken care of those troublemakers. || Goodbye. || I haven't sent them to the sewers, yet. | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check heard 60 Crandon 000F483D,000F3B85,000F52A2,000F52A9 | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 20: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check unless {FalloutNV.esm:000F3B8B}.GetDisabled == 0 | check run {FalloutNV.esm:000F3B8B}.enable | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check run player.moveto {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check talk 30 {FalloutNV.esm:000F3B8B} Squatter Bill | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check steer 20 {FalloutNV.esm:000F3B8B} I'm asking nicely. I only do that *once.* || I'm asking nicely. Maybe you should go before I get angry at you. | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check heard 60 Squatter Bill 000F3B74 | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+check bye | FNV_VDialogueVegasNorth stage 20: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run setpqv FNV_VDialogueVegasNorth CrandonStage 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run set TES4QVar_VDialogueVegasNorth_CrandonStage to 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 0 | check run setpqv FNV_VDialogueVegasNorth FiendsDealtWith 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 0 | check run set TES4QVar_VDialogueVegasNorth_FiendsDealtWith to 0 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check run setpqv FNV_VDialogueVegasNorth SquattersDealtWith 1 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check run set TES4QVar_VDialogueVegasNorth_SquattersDealtWith to 1 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check steer 20 {FalloutNV.esm:000F3DD0} I'll deal with them. >> Got any more work for me? || What would you like me to do? || What was that about salvage and traps? || What is there to do here? || If you've got the caps, I'll back any claim you want. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || I'm not interested in this, right now. || I respect your independence, and I'm good at taking care of troubles. || I'm a friend, trust me. || Doesn't the NCR keep order around here? || Tell me about North Vegas. || Tell me more about your role here. || I've got other things in mind, right now. || I'm on it. || I've dealt with those newcomers. || Not yet. I'll get on it. || I've taken care of those troublemakers. || I haven't sent them to the sewers, yet. || I'm not interested in this right now. || Need a hand with any trouble? || What kind of trouble? || Who are you? || Goodbye. | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check heard 60 Crandon 000F3B80 | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 20: talk 3 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 20 == 1 | FNV_VDialogueVegasNorth stage 20: the route
+unless GetStageDone FNV_VDialogueVegasNorth 20 == 1 | run setstage FNV_VDialogueVegasNorth 20
+check until 10 GetStageDone FNV_VDialogueVegasNorth 20 == 1 | FNV_VDialogueVegasNorth stage 20
+check errors | FNV_VDialogueVegasNorth stage 20
+# stage 25 route talk: info 0013E26E
+# stage 25 else talk: info 0013E26C
+# stage 25 else talk: info 0013E274
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless player.GetItemCount 0000000F >= 50 | check run player.additem 0000000F 50 | FNV_VDialogueVegasNorth stage 25: the route
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless player.GetItemCount 0000000F >= 100 | check run player.additem 0000000F 100 | FNV_VDialogueVegasNorth stage 25: the route
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check run player.setav TES4Barter 50 | FNV_VDialogueVegasNorth stage 25: the route
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check run player.setav TES4Speech 65 | FNV_VDialogueVegasNorth stage 25: the route
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check wait 5 | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:000F3DD0} I'll deal with them. >> Got any more work for me? || What would you like me to do? || What was that about salvage and traps? || What is there to do here? || If you've got the caps, I'll back any claim you want. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || I'm not interested in this, right now. || I respect your independence, and I'm good at taking care of troubles. || I'm a friend, trust me. || Doesn't the NCR keep order around here? || Tell me about North Vegas. || Tell me more about your role here. || I've got other things in mind, right now. || I'm on it. || I've dealt with those newcomers. || Not yet. I'll get on it. || I've taken care of those troublemakers. || I haven't sent them to the sewers, yet. || I'm not interested in this right now. || Need a hand with any trouble? || What kind of trouble? || Who are you? || Goodbye. | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check heard 60 Crandon 000F3B80 | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 25: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check until 60 {FalloutNV.esm:000F52B0}.GetDisabled == 0 | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check run player.moveto {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check look {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check talk 30 {FalloutNV.esm:000F52B0} Greasy Johnny | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check look {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check steer 20 {FalloutNV.esm:000F52B0} You can't really enjoy living here. Take 50 caps and get out of here. || How about if I pay you 100 caps to get out of here? || Locals are getting edgy. How long, you think, before you're gutted open by an angry mob? || These people won't put up with you forever. >> No need for violence. What'll it take for you to stop? || I hear you've been causing trouble. || [Attack] I'm going to enjoy seeing you bleed. || [Attack] I was hoping you'd be that stupid. | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check heard 60 Greasy Johnny 0013E26E,0013E26C,0013E274 | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+check bye | FNV_VDialogueVegasNorth stage 25: talk 2 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 25 == 1 | FNV_VDialogueVegasNorth stage 25: the route
+unless GetStageDone FNV_VDialogueVegasNorth 25 == 1 | run setstage FNV_VDialogueVegasNorth 25
+check until 10 GetStageDone FNV_VDialogueVegasNorth 25 == 1 | FNV_VDialogueVegasNorth stage 25
+check errors | FNV_VDialogueVegasNorth stage 25
+# stage 29 route kill: object script VOVCrandonScript
+unless GetStageDone FNV_VDialogueVegasNorth 29 == 1 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 29: the route
+unless GetStageDone FNV_VDialogueVegasNorth 29 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 29: the route
+unless GetStageDone FNV_VDialogueVegasNorth 29 == 1 | check run {FalloutNV.esm:000F3DD0}.kill | FNV_VDialogueVegasNorth stage 29: the route
+unless GetStageDone FNV_VDialogueVegasNorth 29 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 29 == 1 | FNV_VDialogueVegasNorth stage 29: the route
+unless GetStageDone FNV_VDialogueVegasNorth 29 == 1 | run setstage FNV_VDialogueVegasNorth 29
+check until 10 GetStageDone FNV_VDialogueVegasNorth 29 == 1 | FNV_VDialogueVegasNorth stage 29
+check errors | FNV_VDialogueVegasNorth stage 29
+# stage 30 excludes 29: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
+check until 10 GetQuestRunning FNV_VDialogueVegasNorth == 1 | FNV_VDialogueVegasNorth start
+check errors | FNV_VDialogueVegasNorth start
+run setstage FNV_VDialogueVegasNorth 10
+run setstage FNV_VDialogueVegasNorth 20
+run setstage FNV_VDialogueVegasNorth 25
+check errors | FNV_VDialogueVegasNorth stages set again
+# stage 30 route talk: info 000F3B84
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless player.GetItemCount 0000000F >= 50 | check run player.additem 0000000F 50 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check run player.setav TES4Barter 50 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check run player.setav TES4Speech 45 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check wait 5 | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check steer 20 {FalloutNV.esm:000F3DD0} I've dealt with those newcomers. || Not yet. I'll get on it. || I'm on it. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || If you've got the caps, I'll back any claim you want. || I'll deal with them. >> What would you like me to do? || I'm a friend, trust me. || I respect your independence, and I'm good at taking care of troubles. || Got any more work for me? || Need a hand with any trouble? || What was that about salvage and traps? || What is there to do here? || I'm not interested in this, right now. || Doesn't the NCR keep order around here? || Tell me about North Vegas. || Tell me more about your role here. || I've got other things in mind, right now. || I've taken care of those troublemakers. || I haven't sent them to the sewers, yet. || I'm not interested in this right now. || What kind of trouble? || Who are you? || Goodbye. | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless {FalloutNV.esm:000F52B0}.GetDisabled == 0 | check heard 60 Crandon 000F483D,000F3B85,000F52A2,000F52A9,000F3B80 | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 30: talk 1 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check unless {FalloutNV.esm:000F3B8B}.GetDisabled == 0 | check run {FalloutNV.esm:000F3B8B}.enable | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check run player.moveto {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check talk 30 {FalloutNV.esm:000F3B8B} Squatter Bill | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check look {FalloutNV.esm:000F3B8B} | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check steer 20 {FalloutNV.esm:000F3B8B} I'm asking nicely. I only do that *once.* || I'm asking nicely. Maybe you should go before I get angry at you. | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_SquattersDealtWith == 1 | check heard 60 Squatter Bill 000F3B74 | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+check bye | FNV_VDialogueVegasNorth stage 30: talk 2 with Squatter Bill
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check until 60 {FalloutNV.esm:000F52B0}.GetDisabled == 0 | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check run player.moveto {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check look {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check talk 30 {FalloutNV.esm:000F52B0} Greasy Johnny | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check look {FalloutNV.esm:000F52B0} | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check steer 20 {FalloutNV.esm:000F52B0} You can't really enjoy living here. Take 50 caps and get out of here. >> No need for violence. What'll it take for you to stop? || I hear you've been causing trouble. || These people won't put up with you forever. || Locals are getting edgy. How long, you think, before you're gutted open by an angry mob? || [Attack] I'm going to enjoy seeing you bleed. || [Attack] I was hoping you'd be that stupid. || How about if I pay you 100 caps to get out of here? | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check heard 60 Greasy Johnny 0013E26E | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+check bye | FNV_VDialogueVegasNorth stage 30: talk 3 with Greasy Johnny
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run setpqv FNV_VDialogueVegasNorth CrandonStage 0 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_CrandonStage == 0 | check run set TES4QVar_VDialogueVegasNorth_CrandonStage to 0 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check run setpqv FNV_VDialogueVegasNorth FiendsDealtWith 1 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_FiendsDealtWith == 1 | check run set TES4QVar_VDialogueVegasNorth_FiendsDealtWith to 1 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check run player.moveto {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check talk 30 {FalloutNV.esm:000F3DD0} Crandon | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check look {FalloutNV.esm:000F3DD0} | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check steer 20 {FalloutNV.esm:000F3DD0} Okay, I'll go see her. >> Anything else you'd like me to do? || What was that about salvage and traps? || What is there to do here? || If you've got the caps, I'll back any claim you want. || I've got the skills, the will and the firepower. All I expect is a decent reward for my work. || I'm not interested in this, right now. || I respect your independence, and I'm good at taking care of troubles. || I'm a friend, trust me. || Doesn't the NCR keep order around here? || Tell me about North Vegas. || Tell me more about your role here. || I've got other things in mind, right now. || I'm on it. || I've dealt with those newcomers. || Not yet. I'll get on it. || I've taken care of those troublemakers. || I haven't sent them to the sewers, yet. || I'm not interested in this right now. || Need a hand with any trouble? || What kind of trouble? || Who are you? || Got any more work for me? || What would you like me to do? || Goodbye. | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check heard 60 Crandon 000F3B84 | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+check bye | FNV_VDialogueVegasNorth stage 30: talk 4 with Crandon
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 30 == 1 | FNV_VDialogueVegasNorth stage 30: the route
+unless GetStageDone FNV_VDialogueVegasNorth 30 == 1 | run setstage FNV_VDialogueVegasNorth 30
+check until 10 GetStageDone FNV_VDialogueVegasNorth 30 == 1 | FNV_VDialogueVegasNorth stage 30
+check errors | FNV_VDialogueVegasNorth stage 30
+# stage 50 route talk: info 0013E467
+# stage 50 else trigger: object script VOVNVAndyNotHereTrigger
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 45 | check run setstage FNV_VDialogueVegasNorth 45 | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 45 == 1 | check run setstage FNV_VDialogueVegasNorth 45 | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check run player.moveto {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check talk 30 {FalloutNV.esm:0013E47C} Thug | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check steer 20 {FalloutNV.esm:0013E47C} I just want to talk to Alice or Andy. >> I'm looking for Alice Hostetler and Andy. || I'm looking for Andy or Alice so we could talk. || I don't like your tone. || Goodbye. || [Attack] I like where this is going. || [Lie] I just thought Andy should know about Mrs. Hostetler waiting outside for him, shotgun in hand. | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check heard 60 Thug 0013E467 | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+check bye | FNV_VDialogueVegasNorth stage 50: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check run coc FNV_OVNVTheGray | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check wait 2 | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check ready 120 | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check run player.moveto {FalloutNV.esm:0013E54A} | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check walk 30 {FalloutNV.esm:0013E54A} | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 50 == 1 | FNV_VDialogueVegasNorth stage 50: the route
+unless GetStageDone FNV_VDialogueVegasNorth 50 == 1 | run setstage FNV_VDialogueVegasNorth 50
+check until 10 GetStageDone FNV_VDialogueVegasNorth 50 == 1 | FNV_VDialogueVegasNorth stage 50
+check errors | FNV_VDialogueVegasNorth stage 50
+# stage 60 route gap: no route
+unless GetStageDone FNV_VDialogueVegasNorth 60 == 1 | run setstage FNV_VDialogueVegasNorth 60
+check until 10 GetStageDone FNV_VDialogueVegasNorth 60 == 1 | FNV_VDialogueVegasNorth stage 60
+check errors | FNV_VDialogueVegasNorth stage 60
+# stage 63 route talk: info 0013F178
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 45 | check run setstage FNV_VDialogueVegasNorth 45 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run player.setav TES4Speech 70 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check run player.moveto {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check talk 30 {FalloutNV.esm:0013E47C} Thug | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check steer 20 {FalloutNV.esm:0013E47C} [Lie] I just thought Andy should know about Mrs. Hostetler waiting outside for him, shotgun in hand. >> I just want to talk to Alice or Andy. || I'm looking for Alice Hostetler and Andy. || I'm looking for Andy or Alice so we could talk. || I don't like your tone. || Goodbye. || [Attack] I like where this is going. | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check heard 60 Thug 0013E460 | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+check bye | FNV_VDialogueVegasNorth stage 63: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check run setpqv FNV_VDialogueVegasNorth ThugDistracted 1 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check run set TES4QVar_VDialogueVegasNorth_ThugDistracted to 1 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check run {FalloutNV.esm:000F6372}.enable | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run player.moveto {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check look {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check talk 30 {FalloutNV.esm:000F6372} Andy Scabb | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check look {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check steer 20 {FalloutNV.esm:000F6372} A cut from the Hostetlers' money, and I might help you. >> You're manipulating her into betraying her family. || She deserves to know the truth. || Why would she be? || Yes, I did. I know about your plans for Alice. || Relax, I was just leaving. || <Lie> I've no idea what you're talking about. || Aren't you afraid I'll blow your plans? || <Attack> I'm here to kill you. || Goodbye. || <Attack> And it's the last you'll ever see. || Nothing, goodbye. | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check heard 60 Andy Scabb 0013F178 | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+check bye | FNV_VDialogueVegasNorth stage 63: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 63 == 1 | FNV_VDialogueVegasNorth stage 63: the route
+unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | run setstage FNV_VDialogueVegasNorth 63
+check until 10 GetStageDone FNV_VDialogueVegasNorth 63 == 1 | FNV_VDialogueVegasNorth stage 63
+check errors | FNV_VDialogueVegasNorth stage 63
+# stage 70 route talk: info 0013F84B
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 70: the route
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run {FalloutNV.esm:000F6373}.enable | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check talk 30 {FalloutNV.esm:000F6373} Alice Hostetler | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check steer 20 {FalloutNV.esm:000F6373} You should stay with your family - reconcile with them. >> Give me your gun, Alice. || Okay, go ahead. I'll wait for you. || Do you have the money? || So, where's the money? || I'm here to help you. Andy sent me. || I'm not here to hurt you. || What's going on here? || Now there really is no turning back. || I just want to talk, that's all. || Alice, Andy's just using you to get the money. || No, look at this note I found in his room. || What do you really want, Alice? || Why are you doing this? Just for the money? || They care for you, in their own way. || I... guess that's your choice. || I don't care about this. Sort it out yourselves. || <Attack> Time to put you down! || That was great! Good job, Alice. || Once I have my share, you can get out of here. || Grab the money and run far away. || I should've known you don't have what it takes. || You should get out of here and never come back. || Only you can answer that. | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check heard 60 Alice Hostetler 0013F84B | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+check bye | FNV_VDialogueVegasNorth stage 70: talk 1 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 70 == 1 | FNV_VDialogueVegasNorth stage 70: the route
+unless GetStageDone FNV_VDialogueVegasNorth 70 == 1 | run setstage FNV_VDialogueVegasNorth 70
+check until 10 GetStageDone FNV_VDialogueVegasNorth 70 == 1 | FNV_VDialogueVegasNorth stage 70
+check errors | FNV_VDialogueVegasNorth stage 70
+# stage 72 route talk: info 0013F84A
+# stage 72 else talk: info 0013F852
+# stage 72 else talk: info 0013F847
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 45 | check run setstage FNV_VDialogueVegasNorth 45 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check run player.setav TES4Speech 70 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check run player.moveto {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check talk 30 {FalloutNV.esm:0013E47C} Thug | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check look {FalloutNV.esm:0013E47C} | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check steer 20 {FalloutNV.esm:0013E47C} [Lie] I just thought Andy should know about Mrs. Hostetler waiting outside for him, shotgun in hand. >> I just want to talk to Alice or Andy. || I'm looking for Alice Hostetler and Andy. || I'm looking for Andy or Alice so we could talk. || I don't like your tone. || Goodbye. || [Attack] I like where this is going. | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_ThugDistracted == 1 | check heard 60 Thug 0013E460 | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+check bye | FNV_VDialogueVegasNorth stage 72: talk 1 with Thug
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check unless {FalloutNV.esm:000F6372}.GetDisabled == 0 | check run {FalloutNV.esm:000F6372}.enable | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check run player.moveto {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check look {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check talk 30 {FalloutNV.esm:000F6372} Andy Scabb | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check look {FalloutNV.esm:000F6372} | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check steer 20 {FalloutNV.esm:000F6372} A cut from the Hostetlers' money, and I might help you. >> You're manipulating her into betraying her family. || She deserves to know the truth. || Why would she be? || Yes, I did. I know about your plans for Alice. || Relax, I was just leaving. || <Lie> I've no idea what you're talking about. || Aren't you afraid I'll blow your plans? || <Attack> I'm here to kill you. || Goodbye. || <Attack> And it's the last you'll ever see. || Nothing, goodbye. | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check heard 60 Andy Scabb 0013F178 | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+check bye | FNV_VDialogueVegasNorth stage 72: talk 2 with Andy Scabb
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceKillsBecky == 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceKillsBecky == 1 | check run setpqv FNV_VDialogueVegasNorth AliceKillsBecky 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceKillsBecky == 1 | check run set TES4QVar_VDialogueVegasNorth_AliceKillsBecky to 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check run setpqv FNV_VDialogueVegasNorth PlayerWantsCut 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_PlayerWantsCut == 1 | check run set TES4QVar_VDialogueVegasNorth_PlayerWantsCut to 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run {FalloutNV.esm:000F6373}.enable | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check talk 30 {FalloutNV.esm:000F6373} Alice Hostetler | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check steer 20 {FalloutNV.esm:000F6373} You should get out of here and never come back. || Grab the money and run far away. || Once I have my share, you can get out of here. >> Give me your gun, Alice. || Now there really is no turning back. || Okay, go ahead. I'll wait for you. || Do you have the money? || So, where's the money? || I'm here to help you. Andy sent me. || I'm not here to hurt you. || What's going on here? || I just want to talk, that's all. || Alice, Andy's just using you to get the money. || No, look at this note I found in his room. || What do you really want, Alice? || Why are you doing this? Just for the money? || They care for you, in their own way. || I... guess that's your choice. || I don't care about this. Sort it out yourselves. || <Attack> Time to put you down! || That was great! Good job, Alice. || I should've known you don't have what it takes. || You should stay with your family - reconcile with them. || Only you can answer that. | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check heard 60 Alice Hostetler 0013F84A,0013F852,0013F847 | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+check bye | FNV_VDialogueVegasNorth stage 72: talk 3 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 72 == 1 | FNV_VDialogueVegasNorth stage 72: the route
+unless GetStageDone FNV_VDialogueVegasNorth 72 == 1 | run setstage FNV_VDialogueVegasNorth 72
+check until 10 GetStageDone FNV_VDialogueVegasNorth 72 == 1 | FNV_VDialogueVegasNorth stage 72
+check errors | FNV_VDialogueVegasNorth stage 72
+# stage 76 route kill: object script VOVNVAliceHostetlerScript
+# stage 76 else kill: object script VOVNVAliceHostetlerScript
+# stage 76 else kill: object script VOVNVMrsHostetlerScript
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 60 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run {FalloutNV.esm:000F6373}.kill | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run {FalloutNV.esm:000F6373}.kill | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check run {FalloutNV.esm:000F53AA}.kill | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 76 == 1 | FNV_VDialogueVegasNorth stage 76: the route
+unless GetStageDone FNV_VDialogueVegasNorth 76 == 1 | run setstage FNV_VDialogueVegasNorth 76
+check until 10 GetStageDone FNV_VDialogueVegasNorth 76 == 1 | FNV_VDialogueVegasNorth stage 76
+check errors | FNV_VDialogueVegasNorth stage 76
+# stage 78 route gap: no route
+unless GetStageDone FNV_VDialogueVegasNorth 78 == 1 | run setstage FNV_VDialogueVegasNorth 78
+check until 10 GetStageDone FNV_VDialogueVegasNorth 78 == 1 | FNV_VDialogueVegasNorth stage 78
+check errors | FNV_VDialogueVegasNorth stage 78
+# stage 80 route wait: stage VDialogueVegasNorth
+unless GetStageDone FNV_VDialogueVegasNorth 80 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 80 == 1 | FNV_VDialogueVegasNorth stage 80: the route
+unless GetStageDone FNV_VDialogueVegasNorth 80 == 1 | run setstage FNV_VDialogueVegasNorth 80
+check until 10 GetStageDone FNV_VDialogueVegasNorth 80 == 1 | FNV_VDialogueVegasNorth stage 80
+check errors | FNV_VDialogueVegasNorth stage 80
+# stage 82 route wait: stage VDialogueVegasNorth
+unless GetStageDone FNV_VDialogueVegasNorth 82 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 82 == 1 | FNV_VDialogueVegasNorth stage 82: the route
+unless GetStageDone FNV_VDialogueVegasNorth 82 == 1 | run setstage FNV_VDialogueVegasNorth 82
+check until 10 GetStageDone FNV_VDialogueVegasNorth 82 == 1 | FNV_VDialogueVegasNorth stage 82
+check errors | FNV_VDialogueVegasNorth stage 82
+# stage 85 excludes 76: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
+check until 10 GetQuestRunning FNV_VDialogueVegasNorth == 1 | FNV_VDialogueVegasNorth start
+check errors | FNV_VDialogueVegasNorth start
+run setstage FNV_VDialogueVegasNorth 10
+run setstage FNV_VDialogueVegasNorth 20
+run setstage FNV_VDialogueVegasNorth 25
+run setstage FNV_VDialogueVegasNorth 29
+run setstage FNV_VDialogueVegasNorth 30
+run setstage FNV_VDialogueVegasNorth 50
+run setstage FNV_VDialogueVegasNorth 60
+run setstage FNV_VDialogueVegasNorth 63
+run setstage FNV_VDialogueVegasNorth 70
+run setstage FNV_VDialogueVegasNorth 72
+run setstage FNV_VDialogueVegasNorth 78
+run setstage FNV_VDialogueVegasNorth 80
+run setstage FNV_VDialogueVegasNorth 82
+check errors | FNV_VDialogueVegasNorth stages set again
+# stage 85 route talk: info 0014EB70
+# stage 85 else talk: info 0014EB64
+# stage 85 else talk: info 0014EB71
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 30 | check run setstage FNV_VDialogueVegasNorth 30 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check steer 20 {FalloutNV.esm:000F53AA} Settle down. Crandon sent me. >> I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || Goodbye. || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check heard 60 Mrs. Hostetler 0013E293 | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 85: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run {FalloutNV.esm:000F6373}.enable | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check talk 30 {FalloutNV.esm:000F6373} Alice Hostetler | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check steer 20 {FalloutNV.esm:000F6373} You should get out of here and never come back. >> Give me your gun, Alice. || Okay, go ahead. I'll wait for you. || Do you have the money? || So, where's the money? || I'm here to help you. Andy sent me. || I'm not here to hurt you. || What's going on here? || Now there really is no turning back. || I just want to talk, that's all. || Alice, Andy's just using you to get the money. || No, look at this note I found in his room. || What do you really want, Alice? || Why are you doing this? Just for the money? || They care for you, in their own way. || I... guess that's your choice. || I don't care about this. Sort it out yourselves. || <Attack> Time to put you down! || That was great! Good job, Alice. || Once I have my share, you can get out of here. || Grab the money and run far away. || I should've known you don't have what it takes. || You should stay with your family - reconcile with them. || Only you can answer that. | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check heard 60 Alice Hostetler 0013F84A | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+check bye | FNV_VDialogueVegasNorth stage 85: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyAppeased 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyAppeased to 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyHiresPlayer 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer to 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run setpqv FNV_VDialogueVegasNorth AliceAway 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run set TES4QVar_VDialogueVegasNorth_AliceAway to 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check steer 20 {FalloutNV.esm:000F53AA} 500 caps sounds right. || For a job well done... 200 caps. || Actually, just keep it. >> Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || Settle down. Crandon sent me. || I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || Goodbye. || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check heard 60 Mrs. Hostetler 0014EB70,0014EB64,0014EB71 | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 85: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 85 == 1 | FNV_VDialogueVegasNorth stage 85: the route
+unless GetStageDone FNV_VDialogueVegasNorth 85 == 1 | run setstage FNV_VDialogueVegasNorth 85
+check until 10 GetStageDone FNV_VDialogueVegasNorth 85 == 1 | FNV_VDialogueVegasNorth stage 85
+check errors | FNV_VDialogueVegasNorth stage 85
+# stage 87 route talk: info 0014EB68
+# stage 87 else talk: info 0014EB6E
+# stage 87 else talk: info 0014EB6F
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 30 | check run setstage FNV_VDialogueVegasNorth 30 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check run player.setav TES4Barter 65 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check steer 20 {FalloutNV.esm:000F53AA} Settle down. Crandon sent me. >> I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || Goodbye. || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check heard 60 Mrs. Hostetler 0013E293 | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 87: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run {FalloutNV.esm:000F6373}.enable | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check talk 30 {FalloutNV.esm:000F6373} Alice Hostetler | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check steer 20 {FalloutNV.esm:000F6373} You should stay with your family - reconcile with them. >> Give me your gun, Alice. || Okay, go ahead. I'll wait for you. || Do you have the money? || So, where's the money? || I'm here to help you. Andy sent me. || I'm not here to hurt you. || What's going on here? || Now there really is no turning back. || I just want to talk, that's all. || Alice, Andy's just using you to get the money. || No, look at this note I found in his room. || What do you really want, Alice? || Why are you doing this? Just for the money? || They care for you, in their own way. || I... guess that's your choice. || I don't care about this. Sort it out yourselves. || <Attack> Time to put you down! || That was great! Good job, Alice. || Once I have my share, you can get out of here. || Grab the money and run far away. || I should've known you don't have what it takes. || You should get out of here and never come back. || Only you can answer that. | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check heard 60 Alice Hostetler 0013F84B | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+check bye | FNV_VDialogueVegasNorth stage 87: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyAppeased 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyAppeased to 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyHiresPlayer 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer to 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check run setpqv FNV_VDialogueVegasNorth AliceStaysHome 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceStaysHome == 1 | check run set TES4QVar_VDialogueVegasNorth_AliceStaysHome to 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check steer 20 {FalloutNV.esm:000F53AA} Goodbye. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. >> Settle down. Crandon sent me. || I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || I don't need it. Keep your money. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check heard 60 Mrs. Hostetler 0014EB68,0014EB6E,0014EB6F | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 87: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 87 == 1 | FNV_VDialogueVegasNorth stage 87: the route
+unless GetStageDone FNV_VDialogueVegasNorth 87 == 1 | run setstage FNV_VDialogueVegasNorth 87
+check until 10 GetStageDone FNV_VDialogueVegasNorth 87 == 1 | FNV_VDialogueVegasNorth stage 87
+check errors | FNV_VDialogueVegasNorth stage 87
+# stage 88 route talk: info 0014EB6B
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 30 | check run setstage FNV_VDialogueVegasNorth 30 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check steer 20 {FalloutNV.esm:000F53AA} Settle down. Crandon sent me. >> I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || Goodbye. || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check heard 60 Mrs. Hostetler 0013E293 | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 88: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyAppeased 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyAppeased to 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyHiresPlayer 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer to 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceDead == 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceDead == 1 | check run setpqv FNV_VDialogueVegasNorth AliceDead 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceDead == 1 | check run set TES4QVar_VDialogueVegasNorth_AliceDead to 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check heard 60 Mrs. Hostetler 0014EB6B | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 88: talk 2 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 88 == 1 | FNV_VDialogueVegasNorth stage 88: the route
+unless GetStageDone FNV_VDialogueVegasNorth 88 == 1 | run setstage FNV_VDialogueVegasNorth 88
+check until 10 GetStageDone FNV_VDialogueVegasNorth 88 == 1 | FNV_VDialogueVegasNorth stage 88
+check errors | FNV_VDialogueVegasNorth stage 88
+# stage 89 route talk: info 0014EB72
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetStage FNV_VDialogueVegasNorth >= 30 | check run setstage FNV_VDialogueVegasNorth 30 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetStageDone FNV_VDialogueVegasNorth 63 == 1 | check run setstage FNV_VDialogueVegasNorth 63 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check steer 20 {FalloutNV.esm:000F53AA} Settle down. Crandon sent me. >> I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || Goodbye. || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check heard 60 Mrs. Hostetler 0013E293 | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 89: talk 1 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run setstage FNV_VDialogueVegasNorth 60 | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check wait 2 | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check unless {FalloutNV.esm:000F6373}.GetDisabled == 0 | check run {FalloutNV.esm:000F6373}.enable | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check talk 30 {FalloutNV.esm:000F6373} Alice Hostetler | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check look {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check steer 20 {FalloutNV.esm:000F6373} You should get out of here and never come back. >> Give me your gun, Alice. || Okay, go ahead. I'll wait for you. || Do you have the money? || So, where's the money? || I'm here to help you. Andy sent me. || I'm not here to hurt you. || What's going on here? || Now there really is no turning back. || I just want to talk, that's all. || Alice, Andy's just using you to get the money. || No, look at this note I found in his room. || What do you really want, Alice? || Why are you doing this? Just for the money? || They care for you, in their own way. || I... guess that's your choice. || I don't care about this. Sort it out yourselves. || <Attack> Time to put you down! || That was great! Good job, Alice. || Once I have my share, you can get out of here. || Grab the money and run far away. || I should've known you don't have what it takes. || You should stay with your family - reconcile with them. || Only you can answer that. | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check heard 60 Alice Hostetler 0013F84A | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+check bye | FNV_VDialogueVegasNorth stage 89: talk 2 with Alice Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyAppeased 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyAppeased == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyAppeased to 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run setpqv FNV_VDialogueVegasNorth BeckyHiresPlayer 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer == 1 | check run set TES4QVar_VDialogueVegasNorth_BeckyHiresPlayer to 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run setpqv FNV_VDialogueVegasNorth AliceAway 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | unless GetGlobalValue TES4QVar_VDialogueVegasNorth_AliceAway == 1 | check run set TES4QVar_VDialogueVegasNorth_AliceAway to 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check wait 5 | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check talk 30 {FalloutNV.esm:000F53AA} Mrs. Hostetler | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check look {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check steer 20 {FalloutNV.esm:000F53AA} Goodbye. >> Settle down. Crandon sent me. || I mean you no harm. || I just want to ask you some questions. || Crandon said you had a problem. I take care of problems. || <Questions about Quest> || <Questions General> || Sooner or later she'd have left anyway. || You're alive thanks to me. I expect my reward. || I'll check them out for you. || Babysitting isn't my thing. || What do you need done about your daughter? || Where did you want me to look for Alice? || Tell me about this area of New Vegas. || Tell me again about East Vegas. || What's your take on the Legion and the NCR? || What did you say before about the Legion and the NCR? || I don't need it. Keep your money. || Having your daughter back should be worth more than 200 caps. || After all I've done, 200 caps won't do. || <Attack> I'll take the money from Crimson Caravan as well. || <Attack> Okay, bitch. You asked for it. || 500 caps sounds right. || Actually, just keep it. || For a job well done... 200 caps. | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check heard 60 Mrs. Hostetler 0014EB72 | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+check bye | FNV_VDialogueVegasNorth stage 89: talk 3 with Mrs. Hostetler
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 89 == 1 | FNV_VDialogueVegasNorth stage 89: the route
+unless GetStageDone FNV_VDialogueVegasNorth 89 == 1 | run setstage FNV_VDialogueVegasNorth 89
+check until 10 GetStageDone FNV_VDialogueVegasNorth 89 == 1 | FNV_VDialogueVegasNorth stage 89
+check errors | FNV_VDialogueVegasNorth stage 89
+# stage 100 route wait: stage VDialogueVegasNorth
+unless GetStageDone FNV_VDialogueVegasNorth 100 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 100 == 1 | FNV_VDialogueVegasNorth stage 100: the route
+unless GetStageDone FNV_VDialogueVegasNorth 100 == 1 | run setstage FNV_VDialogueVegasNorth 100
+check until 10 GetStageDone FNV_VDialogueVegasNorth 100 == 1 | FNV_VDialogueVegasNorth stage 100
+check errors | FNV_VDialogueVegasNorth stage 100
+# stage 110 route kill: object script JulesScript
+# stage 110 else kill: object script VOVNVAliceHostetlerScript
+# stage 110 else kill: object script VOVNVMrsHostetlerScript
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run player.moveto {FalloutNV.esm:0013E30A} | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run {FalloutNV.esm:0013E30A}.kill | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run player.moveto {FalloutNV.esm:000F6373} | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run {FalloutNV.esm:000F6373}.kill | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run player.moveto {FalloutNV.esm:000F53AA} | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check settle 5 | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check run {FalloutNV.esm:000F53AA}.kill | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | check until 10 GetStageDone FNV_VDialogueVegasNorth 110 == 1 | FNV_VDialogueVegasNorth stage 110: the route
+unless GetStageDone FNV_VDialogueVegasNorth 110 == 1 | run setstage FNV_VDialogueVegasNorth 110
+check until 10 GetStageDone FNV_VDialogueVegasNorth 110 == 1 | FNV_VDialogueVegasNorth stage 110
+check errors | FNV_VDialogueVegasNorth stage 110
+end

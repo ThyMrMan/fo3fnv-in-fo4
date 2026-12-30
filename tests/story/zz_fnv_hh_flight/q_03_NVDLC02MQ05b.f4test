@@ -1,0 +1,43 @@
+# FNV_NVDLC02MQ05b (source NVDLC02MQ05b): 3 stages
+case NVDLC02MQ05b
+# stage 10 route wait: stage NVDLC02MQ05
+unless GetStageDone FNV_NVDLC02MQ05b 10 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ05b 10 == 1 | FNV_NVDLC02MQ05b stage 10: the route
+unless GetStageDone FNV_NVDLC02MQ05b 10 == 1 | run setstage FNV_NVDLC02MQ05b 10
+check until 10 GetStageDone FNV_NVDLC02MQ05b 10 == 1 | FNV_NVDLC02MQ05b stage 10
+check errors | FNV_NVDLC02MQ05b stage 10
+# stage 20 route talk: info 01010B2C
+# stage 20 else talk: info 01010B45
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check run setstage FNV_NVDLC02MQ05b 10 | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check wait 2 | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check run {HonestHearts.esm:0100B4DA}.enable | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check run player.moveto {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check wait 5 | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check look {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check talk 30 {HonestHearts.esm:0100B4DA} Dancing Flame | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check look {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check steer 20 {HonestHearts.esm:0100B4DA} Sure, whatever. We go smash White Legs. || No, I smash White Legs alone. You stay here so you not get dead. >> Just get out of here, you're no match for hardened White Leg warriors. || Just wait here a few minutes. Don't do anything crazy. | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check heard 60 Dancing Flame 01010B2C,01010B45 | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+check bye | FNV_NVDLC02MQ05b stage 20: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | check until 10 GetStageDone FNV_NVDLC02MQ05b 20 == 1 | FNV_NVDLC02MQ05b stage 20: the route
+unless GetStageDone FNV_NVDLC02MQ05b 20 == 1 | run setstage FNV_NVDLC02MQ05b 20
+check until 10 GetStageDone FNV_NVDLC02MQ05b 20 == 1 | FNV_NVDLC02MQ05b stage 20
+check errors | FNV_NVDLC02MQ05b stage 20
+# stage 100 route talk: info 01010B37
+# stage 100 else wait: quest script NVDLC02MQ05bSCRIPT
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check run player.setav TES4Speech 75 | FNV_NVDLC02MQ05b stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check run setstage FNV_NVDLC02MQ05b 10 | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check wait 2 | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | unless {HonestHearts.esm:0100B4DA}.GetDisabled == 0 | check run {HonestHearts.esm:0100B4DA}.enable | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check run player.moveto {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check wait 5 | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check look {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check talk 30 {HonestHearts.esm:0100B4DA} Dancing Flame | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check look {HonestHearts.esm:0100B4DA} | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check steer 20 {HonestHearts.esm:0100B4DA} Just get out of here, you're no match for hardened White Leg warriors. >> No, I smash White Legs alone. You stay here so you not get dead. || Sure, whatever. We go smash White Legs. || Just wait here a few minutes. Don't do anything crazy. | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check heard 60 Dancing Flame 01010B37 | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+check bye | FNV_NVDLC02MQ05b stage 100: talk 1 with Dancing Flame
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | check until 60 GetStageDone FNV_NVDLC02MQ05b 100 == 1 | FNV_NVDLC02MQ05b stage 100: the route
+unless GetStageDone FNV_NVDLC02MQ05b 100 == 1 | run setstage FNV_NVDLC02MQ05b 100
+check until 10 GetStageDone FNV_NVDLC02MQ05b 100 == 1 | FNV_NVDLC02MQ05b stage 100
+check errors | FNV_NVDLC02MQ05b stage 100
+end

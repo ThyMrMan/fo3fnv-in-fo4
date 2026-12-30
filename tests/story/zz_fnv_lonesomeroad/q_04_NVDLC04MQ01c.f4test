@@ -1,0 +1,39 @@
+# FNV_NVDLC04MQ01c (source NVDLC04MQ01c): 3 stages
+case NVDLC04MQ01c
+# stage 15 route trigger: object script NVDLC04HighRoadEntrySCRIPT
+# stage 15 else activate: object script NVDLC04RoadTunnelDoor02SCRIPT
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check run cow FNV_NVDLC04Road02World -1 0 | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check wait 2 | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check ready 120 | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check run player.moveto {LonesomeRoad.esm:010086BF} | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check walk 30 {LonesomeRoad.esm:010086BF} | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check run player.moveto {LonesomeRoad.esm:0100466B} | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check wait 5 | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check look {LonesomeRoad.esm:0100466B} | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check activate {LonesomeRoad.esm:0100466B} | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ01c 15 == 1 | FNV_NVDLC04MQ01c stage 15: the route
+unless GetStageDone FNV_NVDLC04MQ01c 15 == 1 | run setstage FNV_NVDLC04MQ01c 15
+check until 10 GetStageDone FNV_NVDLC04MQ01c 15 == 1 | FNV_NVDLC04MQ01c stage 15
+check errors | FNV_NVDLC04MQ01c stage 15
+# stage 20 route trigger: object script NVDLC04MQ01cTriggerSCRIPT
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check run cow FNV_NVDLC04Road02World 6 1 | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check wait 2 | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check ready 120 | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check run player.moveto {LonesomeRoad.esm:01008691} | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check walk 30 {LonesomeRoad.esm:01008691} | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ01c 20 == 1 | FNV_NVDLC04MQ01c stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ01c 20 == 1 | run setstage FNV_NVDLC04MQ01c 20
+check until 10 GetStageDone FNV_NVDLC04MQ01c 20 == 1 | FNV_NVDLC04MQ01c stage 20
+check errors | FNV_NVDLC04MQ01c stage 20
+# stage 100 route trigger: object script NVDLC04SunstoneTriggerREFSCRIPT
+# stage 100 else wait: timer NVDLC04MissileLaunchQuestSCRIPT
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check run coc FNV_NVDLC04DivideStartBldg | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check wait 2 | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check ready 120 | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check run player.moveto {LonesomeRoad.esm:0100C7F5} | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check walk 30 {LonesomeRoad.esm:0100C7F5} | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | check until 60 GetStageDone FNV_NVDLC04MQ01c 100 == 1 | FNV_NVDLC04MQ01c stage 100: the route
+unless GetStageDone FNV_NVDLC04MQ01c 100 == 1 | run setstage FNV_NVDLC04MQ01c 100
+check until 10 GetStageDone FNV_NVDLC04MQ01c 100 == 1 | FNV_NVDLC04MQ01c stage 100
+check errors | FNV_NVDLC04MQ01c stage 100
+end

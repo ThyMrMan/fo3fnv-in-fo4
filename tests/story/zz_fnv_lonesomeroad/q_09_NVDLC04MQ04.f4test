@@ -1,0 +1,25 @@
+# FNV_NVDLC04MQ04 (source NVDLC04MQ04): 3 stages
+case NVDLC04MQ04
+# stage 10 route gap: no route
+unless GetStageDone FNV_NVDLC04MQ04 10 == 1 | run setstage FNV_NVDLC04MQ04 10
+check until 10 GetStageDone FNV_NVDLC04MQ04 10 == 1 | FNV_NVDLC04MQ04 stage 10
+check errors | FNV_NVDLC04MQ04 stage 10
+# stage 20 route activate: object script NVDLC04UlyssesTempleExitDoorSCRIPT
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | check run player.moveto {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ04 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | check wait 5 | FNV_NVDLC04MQ04 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | check look {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ04 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | check activate {LonesomeRoad.esm:01003D1B} | FNV_NVDLC04MQ04 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | check until 10 GetStageDone FNV_NVDLC04MQ04 20 == 1 | FNV_NVDLC04MQ04 stage 20: the route
+unless GetStageDone FNV_NVDLC04MQ04 20 == 1 | run setstage FNV_NVDLC04MQ04 20
+check until 10 GetStageDone FNV_NVDLC04MQ04 20 == 1 | FNV_NVDLC04MQ04 stage 20
+check errors | FNV_NVDLC04MQ04 stage 20
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC04MQ04 100 == 1 | run setstage FNV_NVDLC04MQ04 100
+check until 10 GetStageDone FNV_NVDLC04MQ04 100 == 1 | FNV_NVDLC04MQ04 stage 100
+check errors | FNV_NVDLC04MQ04 stage 100
+# complete route wait: stage NVDLC04MQ04
+unless GetQuestCompleted FNV_NVDLC04MQ04 == 1 | check until 10 GetQuestCompleted FNV_NVDLC04MQ04 == 1 | FNV_NVDLC04MQ04 complete: the route
+unless GetQuestCompleted FNV_NVDLC04MQ04 == 1 | run completequest FNV_NVDLC04MQ04
+check until 10 GetQuestCompleted FNV_NVDLC04MQ04 == 1 | FNV_NVDLC04MQ04 complete
+check errors | FNV_NVDLC04MQ04 complete
+end

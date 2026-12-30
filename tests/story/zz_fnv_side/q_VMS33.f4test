@@ -1,0 +1,175 @@
+# FNV_VMS33 (source VMS33): 7 stages
+case VMS33
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00129003
+unless GetQuestRunning FNV_VMS33 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run setpqv FNV_VFreeformTheFort VulpesMentionedQuest 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run set TES4QVar_VFreeformTheFort_VulpesMentionedQuest to 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | check run player.moveto {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check wait 5 | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check talk 30 {FalloutNV.esm:00122B9A} Vulpes Inculta | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check steer 20 {FalloutNV.esm:00122B9A} I'll check up on her for you. >> Why can't you take care of this yourself? || What's in it for me? || Was there something you needed me to do? || I'll consider it. || I was able to convince the Omerta thugs that crossing the Legion was unwise. || Martina's safe, and the Omerta thugs sent after her are dead. || Martina's dead. || What can you tell me about the Legate? || Tell me about the Burned Man. || Martina said she sold her information to Captain Curtis in the NCR. || Goodbye. | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check heard 60 Vulpes Inculta 00129003 | FNV_VMS33 start: talk 1 with Vulpes Inculta
+check bye | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check until 10 GetQuestRunning FNV_VMS33 == 1 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | run startquest FNV_VMS33
+check until 10 GetQuestRunning FNV_VMS33 == 1 | FNV_VMS33 start
+check errors | FNV_VMS33 start
+# stage 10 route wait: info 00129003
+unless GetStageDone FNV_VMS33 10 == 1 | check until 10 GetStageDone FNV_VMS33 10 == 1 | FNV_VMS33 stage 10: the route
+unless GetStageDone FNV_VMS33 10 == 1 | run setstage FNV_VMS33 10
+check until 10 GetStageDone FNV_VMS33 10 == 1 | FNV_VMS33 stage 10
+check errors | FNV_VMS33 stage 10
+# stage 20 route talk: info 00128F44
+unless GetStageDone FNV_VMS33 20 == 1 | unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check run player.moveto {FalloutNV.esm:00128F56} | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check wait 5 | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check talk 30 {FalloutNV.esm:00128F56} Omerta Thug | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check steer 20 {FalloutNV.esm:00128F56} <Attack> >> What's going on here? || Kill her and Caesar's Legion will get you. || The Legion is watching out for this woman. Go ahead, cross them. I dare you. || {RACKET complete}You don't know me? Your boss does - we're very good friends. You should leave. || Do whatever you want. I just want to loot the room. | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check heard 60 Omerta Thug 00128F44 | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+check bye | FNV_VMS33 stage 20: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 20 == 1 | check until 10 GetStageDone FNV_VMS33 20 == 1 | FNV_VMS33 stage 20: the route
+unless GetStageDone FNV_VMS33 20 == 1 | run setstage FNV_VMS33 20
+check until 10 GetStageDone FNV_VMS33 20 == 1 | FNV_VMS33 stage 20
+check errors | FNV_VMS33 stage 20
+# stage 30 route talk: info 0015BC82
+# stage 30 else wait: quest script VMS33QuestScript
+unless GetStageDone FNV_VMS33 30 == 1 | unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check run player.moveto {FalloutNV.esm:00128F56} | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check wait 5 | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check talk 30 {FalloutNV.esm:00128F56} Omerta Thug | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check steer 20 {FalloutNV.esm:00128F56} {RACKET complete}You don't know me? Your boss does - we're very good friends. You should leave. >> Kill her and Caesar's Legion will get you. || What's going on here? || The Legion is watching out for this woman. Go ahead, cross them. I dare you. || Do whatever you want. I just want to loot the room. || <Attack> | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check heard 60 Omerta Thug 0015BC82 | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+check bye | FNV_VMS33 stage 30: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 30 == 1 | check until 60 GetStageDone FNV_VMS33 30 == 1 | FNV_VMS33 stage 30: the route
+unless GetStageDone FNV_VMS33 30 == 1 | run setstage FNV_VMS33 30
+check until 10 GetStageDone FNV_VMS33 30 == 1 | FNV_VMS33 stage 30
+check errors | FNV_VMS33 stage 30
+# stage 40 route wait: quest script VMS33QuestScript
+unless GetStageDone FNV_VMS33 40 == 1 | check until 60 GetStageDone FNV_VMS33 40 == 1 | FNV_VMS33 stage 40: the route
+unless GetStageDone FNV_VMS33 40 == 1 | run setstage FNV_VMS33 40
+check until 10 GetStageDone FNV_VMS33 40 == 1 | FNV_VMS33 stage 40
+check errors | FNV_VMS33 stage 40
+# stage 50 route talk: info 00128F4E
+unless GetStageDone FNV_VMS33 50 == 1 | check run player.setav TES4Speech 50 | FNV_VMS33 stage 50: the route
+unless GetStageDone FNV_VMS33 50 == 1 | unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check run player.moveto {FalloutNV.esm:00128F56} | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check wait 5 | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check talk 30 {FalloutNV.esm:00128F56} Omerta Thug | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check steer 20 {FalloutNV.esm:00128F56} The Legion is watching out for this woman. Go ahead, cross them. I dare you. || Kill her and Caesar's Legion will get you. >> What's going on here? || {RACKET complete}You don't know me? Your boss does - we're very good friends. You should leave. || Do whatever you want. I just want to loot the room. || <Attack> | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check heard 60 Omerta Thug 00128F4E | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+check bye | FNV_VMS33 stage 50: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 50 == 1 | check until 10 GetStageDone FNV_VMS33 50 == 1 | FNV_VMS33 stage 50: the route
+unless GetStageDone FNV_VMS33 50 == 1 | run setstage FNV_VMS33 50
+check until 10 GetStageDone FNV_VMS33 50 == 1 | FNV_VMS33 stage 50
+check errors | FNV_VMS33 stage 50
+# stage 100 route talk: info 00129001
+# stage 100 else talk: info 0012909A
+# stage 100 else talk: info 00129002
+unless GetStageDone FNV_VMS33 100 == 1 | check run player.setav TES4Speech 50 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check run player.moveto {FalloutNV.esm:00128F56} | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check wait 5 | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check talk 30 {FalloutNV.esm:00128F56} Omerta Thug | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check steer 20 {FalloutNV.esm:00128F56} The Legion is watching out for this woman. Go ahead, cross them. I dare you. || Kill her and Caesar's Legion will get you. >> What's going on here? || {RACKET complete}You don't know me? Your boss does - we're very good friends. You should leave. || Do whatever you want. I just want to loot the room. || <Attack> | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check heard 60 Omerta Thug 00128F4E | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+check bye | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS33_30 == 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS33_30 == 1 | check run setobjectivedisplayed FNV_VMS33 30 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS33_30 == 1 | check run set TES4ObjShown_VMS33_30 to 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | check until 10 GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check run setpqv FNV_VMS33 SpeechSuccess 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check run set TES4QVar_VMS33_SpeechSuccess to 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS33_40 == 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS33_40 == 1 | check run setobjectivedisplayed FNV_VMS33 40 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS33_40 == 1 | check run set TES4ObjShown_VMS33_40 to 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | check run player.moveto {FalloutNV.esm:00122B9A} | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check wait 5 | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check talk 30 {FalloutNV.esm:00122B9A} Vulpes Inculta | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check steer 20 {FalloutNV.esm:00122B9A} I was able to convince the Omerta thugs that crossing the Legion was unwise. || Martina's dead. || Martina's safe, and the Omerta thugs sent after her are dead. >> Was there something you needed me to do? || I'll consider it. || What can you tell me about the Legate? || Tell me about the Burned Man. || Martina said she sold her information to Captain Curtis in the NCR. || Why can't you take care of this yourself? || What's in it for me? || Goodbye. || I'll check up on her for you. | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check heard 60 Vulpes Inculta 00129001,0012909A,00129002 | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+check bye | FNV_VMS33 stage 100: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_VMS33 100 == 1 | check until 10 GetStageDone FNV_VMS33 100 == 1 | FNV_VMS33 stage 100: the route
+unless GetStageDone FNV_VMS33 100 == 1 | run setstage FNV_VMS33 100
+check until 10 GetStageDone FNV_VMS33 100 == 1 | FNV_VMS33 stage 100
+check errors | FNV_VMS33 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00129003
+unless GetQuestRunning FNV_VMS33 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run setpqv FNV_VFreeformTheFort VulpesMentionedQuest 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run set TES4QVar_VFreeformTheFort_VulpesMentionedQuest to 0 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | check run player.moveto {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check wait 5 | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check talk 30 {FalloutNV.esm:00122B9A} Vulpes Inculta | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check look {FalloutNV.esm:00122B9A} | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check steer 20 {FalloutNV.esm:00122B9A} I'll check up on her for you. >> Why can't you take care of this yourself? || What's in it for me? || Was there something you needed me to do? || I'll consider it. || I was able to convince the Omerta thugs that crossing the Legion was unwise. || Martina's safe, and the Omerta thugs sent after her are dead. || Martina's dead. || What can you tell me about the Legate? || Tell me about the Burned Man. || Martina said she sold her information to Captain Curtis in the NCR. || Goodbye. | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check heard 60 Vulpes Inculta 00129003 | FNV_VMS33 start: talk 1 with Vulpes Inculta
+check bye | FNV_VMS33 start: talk 1 with Vulpes Inculta
+unless GetQuestRunning FNV_VMS33 == 1 | check until 10 GetQuestRunning FNV_VMS33 == 1 | FNV_VMS33 start: the route
+unless GetQuestRunning FNV_VMS33 == 1 | run startquest FNV_VMS33
+check until 10 GetQuestRunning FNV_VMS33 == 1 | FNV_VMS33 start
+check errors | FNV_VMS33 start
+run setstage FNV_VMS33 10
+run setstage FNV_VMS33 20
+run setstage FNV_VMS33 30
+run setstage FNV_VMS33 40
+run setstage FNV_VMS33 50
+check errors | FNV_VMS33 stages set again
+# stage 110 route kill: object script VulpesIncultaNiptonSCRIPT
+# stage 110 else kill: object script VulpesIncultaStripSCRIPT
+# stage 110 else kill: object script VulpesIncultaSCRIPT
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4QVar_VMQTops_SwankPersuade >= 3 | check run setpqv FNV_VMQTops SwankPersuade 3 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4QVar_VMQTops_SwankPersuade >= 3 | check run set TES4QVar_VMQTops_SwankPersuade to 3 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run cow FNV_WastelandNV -9 -23 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check wait 2 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check ready 120 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:0013BF66} | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check walk 30 {FalloutNV.esm:0013BF66} | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check wait 5 | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check talk 30 {FalloutNV.esm:00115F07} Swank | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check steer 20 {FalloutNV.esm:00115F07} Yeah, send him up to his room. I'll take care of him. >> Not yet. Soon. || Yeah, he's dead. || He bolted. But I'll find him. || Benny has reprogrammed a Securitron, he's trying to take over the Strip. || I haven't had a chance to look yet. || Not yet, I want to take care of a few things first. || Yeah. Keep him distracted while I search his room. || I'm not sure yet, but I had some other questions first. || They took my guns at the security checkpoint. Can you set me up? || I thought maybe I'd talk to the man. See if we can work out a deal. | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check heard 60 Swank 001161BA | FNV_VMS33 stage 110: talk 1 with Swank
+check bye | FNV_VMS33 stage 110: talk 1 with Swank
+unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check wait 5 | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check talk 30 {FalloutNV.esm:00101CA0} Benny | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check steer 20 {FalloutNV.esm:00101CA0} There's no need for violence. || All right, I'll meet you in the Presidential Suite. || You cheating bastard. >> Why would I trust you? || Hand over the Platinum Chip, maybe you live. || So where does this put the two of us? || The least you could do is answer some questions first. || When you shot me, you ran off so fast I never got your name. || Is it wrong to want a guy who'd shoot me in the head? || Girls like bad boys. And you've been downright awful. || I'm saying I dig you, despite it all. What do you say? || You stole my package. Let's see what I can do with yours. || The jig's up, Benny. Me and Yes Man had a talk. || Seems you need to work on your marksmanship. || I want the Platinum Chip and I want it now. || Give me one good reason not to kill you. || {BROKE INTO WEAPONS LOCKER}Give me one good reason not to kill you. || Mr. House wants the Platinum Chip. Hand it over. || Keep your pants on. I've got questions that need answers. || What'd you have in mind? || You'll answer my questions now, not later. || Call it luck and leave it at that. || A Securitron dug me up and a doc in Goodsprings did the rest. || It takes more than a couple bullets in the head to stop me. || You left quite a trail. <Show Benny his cigarette butt and lighter.> || You left these at my grave.<Show Benny his cigarette butts.> || Seems you dropped something in Boulder City. <Show Benny his lighter.> || The hows don't matter. || I'm persistent, that's all. || I'm wondering why I shouldn't just kill you. || Player says goodbye. || The Chip belongs to me. Hand it over. || How's the Chip work? || What does the Chip do? || Tell me about Mr. House. || Fill me in about the NCR. || Tell me about Caesar's Legion. || What makes the Chairmen so special? || What do you think of the Omertas? || What do you know about the White Glove Society? || What makes you think you can succeed? || And you're willing to commit murder to make this happen? || What's the deal with your secret workshop and "Yes Man" friend? || What are you offering? || All I am is a courier trying to fulfill my contract. || But... I'm not mad. Really, I'm not mad! || What is the Platinum Chip? || What angle are you playing? || Maybe that's why I broke into the weapons locker. || Why don't you, you know... help me find where the suite is? || If you want me to play nice, it'll cost you. || Use Barter to get Benny to advance you a stack of casino chips. || I see your point. || The ruthlessness of others is no excuse. || My skull isn't thick to forgiveness! Um... || Your little ambush didn't go according to plan. || You're a dead man. || I'm a courier, remember? Don't you want me to handle your package? || I dug myself out of that grave to plant you in yours, Benny. <Attack.> || Let's see what you've been hiding under that checked suit. <Have sex with Benny.> || You fell for this trap hook, line, and sinker. <Attack Benny.> || No deal. Time to die. || No deal. Time for you to die. <Attack Benny> || You're stinking up my suite, Benny. Scram. We'll talk later. || Goodbye. || It's a deal. || Like I'd trust you? No thanks. || Forget it, I forgive you. || Hand over the Chip or else. || Fine, but don't keep me waiting. || Two conditions - lose the bodyguards, and we both go to the suite now. || The suite's a nice touch, but someone's got to pay off my contract. || We talk here and now, or I tell everyone my story. || All I want is to see you dead. <Attack Benny.> || I dug myself out of that grave to put you in yours, Benny. || You're right, murder is the answer. Yours. <Attack Benny.> || I "dig your line." Let me live, you'll never see me again. | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check heard 60 Benny 00147816,00147834,00147839 | FNV_VMS33 stage 110: talk 2 with Benny
+check bye | FNV_VMS33 stage 110: talk 2 with Benny
+unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:0013BF5B}.kill | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:00131F78} | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00131F78}.kill | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:00122B9A} | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00122B9A}.kill | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check until 10 GetStageDone FNV_VMS33 110 == 1 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | run setstage FNV_VMS33 110
+check until 10 GetStageDone FNV_VMS33 110 == 1 | FNV_VMS33 stage 110
+check errors | FNV_VMS33 stage 110
+end

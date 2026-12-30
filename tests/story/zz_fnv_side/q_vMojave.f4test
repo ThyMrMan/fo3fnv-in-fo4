@@ -1,0 +1,55 @@
+# FNV_vMojave (source vMojave): 4 stages
+case vMojave
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_vMojave == 1 | run startquest FNV_vMojave
+check until 10 GetQuestRunning FNV_vMojave == 1 | FNV_vMojave start
+check errors | FNV_vMojave start
+# stage 25 route talk: info 0014447A
+unless GetStageDone FNV_vMojave 25 == 1 | unmet expect GetGlobalValue TES4QVar_vMojave_jacksonint == 0 | FNV_vMojave stage 25: the route
+unless GetStageDone FNV_vMojave 25 == 1 | unless GetGlobalValue TES4QVar_vMojave_jacksonint == 0 | check run setpqv FNV_vMojave jacksonint 0 | FNV_vMojave stage 25: the route
+unless GetStageDone FNV_vMojave 25 == 1 | unless GetGlobalValue TES4QVar_vMojave_jacksonint == 0 | check run set TES4QVar_vMojave_jacksonint to 0 | FNV_vMojave stage 25: the route
+unless GetStageDone FNV_vMojave 25 == 1 | check run player.moveto {FalloutNV.esm:00140DAD} | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check wait 5 | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check look {FalloutNV.esm:00140DAD} | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check talk 30 {FalloutNV.esm:00140DAD} Ranger Jackson | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check look {FalloutNV.esm:00140DAD} | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check steer 20 {FalloutNV.esm:00140DAD} Sounds like a deal. >> Any way I can help? || [NCR] I'm here to assist. || You sound frustrated. || Is NCR sending more troops? || You sure seem like you have enough soldiers. || No thanks. || I have evidence of a caravan conspiracy. || Can you get it to the right people? || You have our word. || Sure... no problem. || If you can promise it gets where it needs to go. || Never mind. I'll be going now. || You mentioned a reward before? || Not yet. || I'll be going now. || You're welcome. | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check heard 60 Ranger Jackson 0014447A | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+check bye | FNV_vMojave stage 25: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 25 == 1 | check until 10 GetStageDone FNV_vMojave 25 == 1 | FNV_vMojave stage 25: the route
+unless GetStageDone FNV_vMojave 25 == 1 | run setstage FNV_vMojave 25
+check until 10 GetStageDone FNV_vMojave 25 == 1 | FNV_vMojave stage 25
+check errors | FNV_vMojave stage 25
+# stage 35 route wait: quest script vMojaveSCRIPT
+unless GetStageDone FNV_vMojave 35 == 1 | unless GetStage FNV_vMojave >= 25 | check run setstage FNV_vMojave 25 | FNV_vMojave stage 35: the route
+unless GetStageDone FNV_vMojave 35 == 1 | check until 60 GetStageDone FNV_vMojave 35 == 1 | FNV_vMojave stage 35: the route
+unless GetStageDone FNV_vMojave 35 == 1 | run setstage FNV_vMojave 35
+check until 10 GetStageDone FNV_vMojave 35 == 1 | FNV_vMojave stage 35
+check errors | FNV_vMojave stage 35
+# stage 40 route talk: info 0014447D
+unless GetStageDone FNV_vMojave 40 == 1 | unmet expect GetGlobalValue TES4QVar_vMojave_jacksonint == 1 | FNV_vMojave stage 40: the route
+unless GetStageDone FNV_vMojave 40 == 1 | unless GetGlobalValue TES4QVar_vMojave_jacksonint == 1 | check run setpqv FNV_vMojave jacksonint 1 | FNV_vMojave stage 40: the route
+unless GetStageDone FNV_vMojave 40 == 1 | unless GetGlobalValue TES4QVar_vMojave_jacksonint == 1 | check run set TES4QVar_vMojave_jacksonint to 1 | FNV_vMojave stage 40: the route
+unless GetStageDone FNV_vMojave 40 == 1 | check run player.moveto {FalloutNV.esm:00140DAD} | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check wait 5 | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check look {FalloutNV.esm:00140DAD} | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check talk 30 {FalloutNV.esm:00140DAD} Ranger Jackson | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check look {FalloutNV.esm:00140DAD} | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check heard 60 Ranger Jackson 0014447D | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+check bye | FNV_vMojave stage 40: talk 1 with Ranger Jackson
+unless GetStageDone FNV_vMojave 40 == 1 | check until 10 GetStageDone FNV_vMojave 40 == 1 | FNV_vMojave stage 40: the route
+unless GetStageDone FNV_vMojave 40 == 1 | run setstage FNV_vMojave 40
+check until 10 GetStageDone FNV_vMojave 40 == 1 | FNV_vMojave stage 40
+check errors | FNV_vMojave stage 40
+# stage 66 route kill: object script vMORangerJacksonSCRIPT
+unless GetStageDone FNV_vMojave 66 == 1 | check run player.moveto {FalloutNV.esm:00140DAD} | FNV_vMojave stage 66: the route
+unless GetStageDone FNV_vMojave 66 == 1 | check settle 5 | FNV_vMojave stage 66: the route
+unless GetStageDone FNV_vMojave 66 == 1 | check run {FalloutNV.esm:00140DAD}.kill | FNV_vMojave stage 66: the route
+unless GetStageDone FNV_vMojave 66 == 1 | check until 10 GetStageDone FNV_vMojave 66 == 1 | FNV_vMojave stage 66: the route
+unless GetStageDone FNV_vMojave 66 == 1 | run setstage FNV_vMojave 66
+check until 10 GetStageDone FNV_vMojave 66 == 1 | FNV_vMojave stage 66
+check errors | FNV_vMojave stage 66
+end

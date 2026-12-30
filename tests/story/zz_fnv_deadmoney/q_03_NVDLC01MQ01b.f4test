@@ -1,0 +1,24 @@
+# FNV_NVDLC01MQ01b (source NVDLC01MQ01b): 3 stages
+case NVDLC01MQ01b
+# stage 10 route wait: info 01013AF7
+unless GetStageDone FNV_NVDLC01MQ01b 10 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ01b 10 == 1 | FNV_NVDLC01MQ01b stage 10: the route
+unless GetStageDone FNV_NVDLC01MQ01b 10 == 1 | run setstage FNV_NVDLC01MQ01b 10
+check until 10 GetStageDone FNV_NVDLC01MQ01b 10 == 1 | FNV_NVDLC01MQ01b stage 10
+check errors | FNV_NVDLC01MQ01b stage 10
+# stage 20 route talk: info 010012D5
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check run player.moveto {DeadMoney.esm:01001309} | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check wait 5 | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check look {DeadMoney.esm:01001309} | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check talk 30 {DeadMoney.esm:01001309} Dean Domino | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check look {DeadMoney.esm:01001309} | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check heard 60 Dean Domino 010012D5 | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+check bye | FNV_NVDLC01MQ01b stage 20: talk 1 with Dean Domino
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ01b 20 == 1 | FNV_NVDLC01MQ01b stage 20: the route
+unless GetStageDone FNV_NVDLC01MQ01b 20 == 1 | run setstage FNV_NVDLC01MQ01b 20
+check until 10 GetStageDone FNV_NVDLC01MQ01b 20 == 1 | FNV_NVDLC01MQ01b stage 20
+check errors | FNV_NVDLC01MQ01b stage 20
+# stage 100 route gap: no route
+unless GetStageDone FNV_NVDLC01MQ01b 100 == 1 | run setstage FNV_NVDLC01MQ01b 100
+check until 10 GetStageDone FNV_NVDLC01MQ01b 100 == 1 | FNV_NVDLC01MQ01b stage 100
+check errors | FNV_NVDLC01MQ01b stage 100
+end

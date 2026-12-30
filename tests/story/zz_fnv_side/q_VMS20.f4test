@@ -1,0 +1,182 @@
+# FNV_VMS20 (source VMS20): 4 stages
+case VMS20
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00117B20
+# start else talk: info 00117B21
+# start else talk: info 00116FE3
+unless GetQuestRunning FNV_VMS20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run setpqv FNV_VMS20 Negotiator 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run set TES4QVar_VMS20_Negotiator to 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Recon == 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run setpqv FNV_VMS20 Recon 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run set TES4QVar_VMS20_Recon to 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | check run player.moveto {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check wait 5 | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check talk 30 {FalloutNV.esm:0010C6DE} Lieutenant Monroe | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check steer 20 {FalloutNV.esm:0010C6DE} I could sneak in there and try to get your people out. || I understand. >> These Great Khans might have something of mine - a Platinum Chip. || What are you going to do about the hostages? || What's going on with the Great Khans? || I may be able to negotiate a deal with the Great Khans. || Let's talk about something else. || Here's the caps. || I'll be back with the caps. || Done. Here's the caps. || Never mind. Forget I said anything. || What happened to Boulder City? || The President is coming to Hoover Dam? || Where can I find McCarran? || Is there anything you can tell me about the Great Khans? || What can you tell me about Hoover Dam? || Can I ask you some questions? || About that bribe... || 400 caps is a less suspicious amount. You have enough trouble here as it is. || Way too much. Bring that price down and I'll consider it. || Look at it this way - nobody dies. || How much money would it take for you to look the other way while the Great Khans left? || The Great Khans let the hostages go in exchange for their own freedom. || Like you said, things went bad. || <Lie> I didn't have a choice - they started shooting first. || That was me, "negotiating." || Goodbye. || I'm unable to work out a deal. The Great Khans are all yours. || I'm still working on it. || Go for it. The Great Khans have nowhere to run. || If you have any integrity, then you'll honor the deal. || You're the officer here. Make the call. || Forget what I said. Kill them all. | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check heard 60 Lieutenant Monroe 00117B20,00117B21,00116FE3 | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+check bye | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check until 10 GetQuestRunning FNV_VMS20 == 1 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | run startquest FNV_VMS20
+check until 10 GetQuestRunning FNV_VMS20 == 1 | FNV_VMS20 start
+check errors | FNV_VMS20 start
+# stage 10 route talk: info 00116FE3
+unless GetStageDone FNV_VMS20 10 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run setpqv FNV_VMS20 Negotiator 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run set TES4QVar_VMS20_Negotiator to 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Recon == 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run setpqv FNV_VMS20 Recon 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run set TES4QVar_VMS20_Recon to 0 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | check run player.moveto {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check wait 5 | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check talk 30 {FalloutNV.esm:0010C6DE} Lieutenant Monroe | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check steer 20 {FalloutNV.esm:0010C6DE} I understand. >> I may be able to negotiate a deal with the Great Khans. || These Great Khans might have something of mine - a Platinum Chip. || What are you going to do about the hostages? || What's going on with the Great Khans? || Let's talk about something else. || Here's the caps. || I'll be back with the caps. || Done. Here's the caps. || Never mind. Forget I said anything. || What happened to Boulder City? || The President is coming to Hoover Dam? || Where can I find McCarran? || Is there anything you can tell me about the Great Khans? || What can you tell me about Hoover Dam? || Can I ask you some questions? || About that bribe... || 400 caps is a less suspicious amount. You have enough trouble here as it is. || Way too much. Bring that price down and I'll consider it. || Look at it this way - nobody dies. || How much money would it take for you to look the other way while the Great Khans left? || The Great Khans let the hostages go in exchange for their own freedom. || Like you said, things went bad. || <Lie> I didn't have a choice - they started shooting first. || That was me, "negotiating." || I could sneak in there and try to get your people out. || Goodbye. || I'm unable to work out a deal. The Great Khans are all yours. || I'm still working on it. || Go for it. The Great Khans have nowhere to run. || If you have any integrity, then you'll honor the deal. || You're the officer here. Make the call. || Forget what I said. Kill them all. | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check heard 60 Lieutenant Monroe 00116FE3 | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+check bye | FNV_VMS20 stage 10: talk 1 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 10 == 1 | check until 10 GetStageDone FNV_VMS20 10 == 1 | FNV_VMS20 stage 10: the route
+unless GetStageDone FNV_VMS20 10 == 1 | run setstage FNV_VMS20 10
+check until 10 GetStageDone FNV_VMS20 10 == 1 | FNV_VMS20 stage 10
+check errors | FNV_VMS20 stage 10
+# stage 20 route wait: info 00117B20
+unless GetStageDone FNV_VMS20 20 == 1 | check until 10 GetStageDone FNV_VMS20 20 == 1 | FNV_VMS20 stage 20: the route
+unless GetStageDone FNV_VMS20 20 == 1 | run setstage FNV_VMS20 20
+check until 10 GetStageDone FNV_VMS20 20 == 1 | FNV_VMS20 stage 20
+check errors | FNV_VMS20 stage 20
+# stage 100 route talk: info 0010D9E2
+# stage 100 else talk: info 001131E2
+# stage 100 else talk: info 001131DE
+unless GetStageDone FNV_VMS20 100 == 1 | unless player.GetItemCount 0000000F >= 400 | check run player.additem 0000000F 400 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check run player.setav TES4Barter 45 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check run player.setav TES4Speech 45 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check wait 5 | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check talk 30 {FalloutNV.esm:0010C0BF} Jessup | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check steer 20 {FalloutNV.esm:0010C0BF} Where's the Platinum Chip? || Free the hostages now, and I'll have the NCR escort you out of their territory. || If you let the hostages free now, maybe the NCR would just let you go. || - >> The NCR troopers have been paid to look the other way. || The troopers are all dead. You're free to go. || Well, I'm not, and I believe you have something of mine. || Never mind. Let's talk about something else. || I got better. || I'm a ghost, here to haunt you. Oooooh... || Why don't you just shoot your way out of here? || Let's talk about settling things between you and the NCR. || I'm willing to hear other suggestions. || Any chance you're willing to surrender? || Why did Benny betray you? || What do you know about the Platinum Chip? || What can you tell me about Benny? || I want some more answers. | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check heard 60 Jessup 00153A2D,00110A8A,00153C2B | FNV_VMS20 stage 100: talk 1 with Jessup
+check bye | FNV_VMS20 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check run player.moveto {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check wait 5 | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check talk 30 {FalloutNV.esm:0010C6DE} Lieutenant Monroe | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check steer 20 {FalloutNV.esm:0010C6DE} Look at it this way - nobody dies. || 400 caps is a less suspicious amount. You have enough trouble here as it is. || Way too much. Bring that price down and I'll consider it. || Here's the caps. >> How much money would it take for you to look the other way while the Great Khans left? || About that bribe... || What's going on with the Great Khans? || Can I ask you some questions? || The Great Khans let the hostages go in exchange for their own freedom. || Like you said, things went bad. || <Lie> I didn't have a choice - they started shooting first. || That was me, "negotiating." || These Great Khans might have something of mine - a Platinum Chip. || I may be able to negotiate a deal with the Great Khans. || I could sneak in there and try to get your people out. || What are you going to do about the hostages? || What can you tell me about Hoover Dam? || What happened to Boulder City? || Where can I find McCarran? || Is there anything you can tell me about the Great Khans? || The President is coming to Hoover Dam? || Let's talk about something else. || Never mind. Forget I said anything. || Done. Here's the caps. || I'll be back with the caps. || Goodbye. || I'm unable to work out a deal. The Great Khans are all yours. || I'm still working on it. || Go for it. The Great Khans have nowhere to run. || If you have any integrity, then you'll honor the deal. || You're the officer here. Make the call. || Forget what I said. Kill them all. || I understand. | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check heard 60 Lieutenant Monroe 00153C20,00153C25,00153C28 | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+check bye | FNV_VMS20 stage 100: talk 2 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check until 10 GetGlobalValue TES4QVar_VFreeformBoulderCity_bKnowBennyBetrayed == 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformBoulderCity_bKnowBennyBetrayed == 1 | check run setpqv FNV_VFreeformBoulderCity bKnowBennyBetrayed 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VFreeformBoulderCity_bKnowBennyBetrayed == 1 | check run set TES4QVar_VFreeformBoulderCity_bKnowBennyBetrayed to 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check until 10 GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check run setpqv FNV_VMS20 bBribePaid 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4QVar_VMS20_bBribePaid == 1 | check run set TES4QVar_VMS20_bBribePaid to 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMS20_15 == 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS20_15 == 1 | check run setobjectivedisplayed FNV_VMS20 15 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS20_15 == 1 | check run set TES4ObjShown_VMS20_15 to 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check until 10 GetGlobalValue TES4ObjDone_VMS20_15 == 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check run setobjectivecompleted FNV_VMS20 15 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | unless GetGlobalValue TES4ObjDone_VMS20_15 == 1 | check run set TES4ObjDone_VMS20_15 to 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check wait 5 | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check talk 30 {FalloutNV.esm:0010C0BF} Jessup | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check steer 20 {FalloutNV.esm:0010C0BF} The NCR troopers have been paid to look the other way. >> The troopers are all dead. You're free to go. || Well, I'm not, and I believe you have something of mine. || Never mind. Let's talk about something else. || Where's the Platinum Chip? || I got better. || I'm a ghost, here to haunt you. Oooooh... || Free the hostages now, and I'll have the NCR escort you out of their territory. || If you let the hostages free now, maybe the NCR would just let you go. || Why don't you just shoot your way out of here? || Let's talk about settling things between you and the NCR. || Why did Benny betray you? || What do you know about the Platinum Chip? || What can you tell me about Benny? || I want some more answers. || I'm willing to hear other suggestions. || Any chance you're willing to surrender? || Not quite. When I kill you, however, the job will get done right. || Goodbye. | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check heard 60 Jessup 0010D9E2 | FNV_VMS20 stage 100: talk 3 with Jessup
+check bye | FNV_VMS20 stage 100: talk 3 with Jessup
+unless GetStageDone FNV_VMS20 100 == 1 | check run player.moveto {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check wait 5 | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check talk 30 {FalloutNV.esm:0010C6DE} Lieutenant Monroe | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check steer 20 {FalloutNV.esm:0010C6DE} You're the officer here. Make the call. || Go for it. The Great Khans have nowhere to run. >> The Great Khans let the hostages go in exchange for their own freedom. || What's going on with the Great Khans? || Can I ask you some questions? || How much money would it take for you to look the other way while the Great Khans left? || About that bribe... || Like you said, things went bad. || <Lie> I didn't have a choice - they started shooting first. || That was me, "negotiating." || These Great Khans might have something of mine - a Platinum Chip. || I may be able to negotiate a deal with the Great Khans. || I could sneak in there and try to get your people out. || What are you going to do about the hostages? || What can you tell me about Hoover Dam? || What happened to Boulder City? || Where can I find McCarran? || Is there anything you can tell me about the Great Khans? || The President is coming to Hoover Dam? || Let's talk about something else. || Look at it this way - nobody dies. || Never mind. Forget I said anything. || 400 caps is a less suspicious amount. You have enough trouble here as it is. || Way too much. Bring that price down and I'll consider it. || Done. Here's the caps. || I'll be back with the caps. || Here's the caps. || Goodbye. || I'm unable to work out a deal. The Great Khans are all yours. || I'm still working on it. || If you have any integrity, then you'll honor the deal. || Forget what I said. Kill them all. || I understand. | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check heard 60 Lieutenant Monroe 001131E2,001131DE | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+check bye | FNV_VMS20 stage 100: talk 4 with Lieutenant Monroe
+unless GetStageDone FNV_VMS20 100 == 1 | check until 10 GetStageDone FNV_VMS20 100 == 1 | FNV_VMS20 stage 100: the route
+unless GetStageDone FNV_VMS20 100 == 1 | run setstage FNV_VMS20 100
+check until 10 GetStageDone FNV_VMS20 100 == 1 | FNV_VMS20 stage 100
+check errors | FNV_VMS20 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00117B20
+# start else talk: info 00117B21
+# start else talk: info 00116FE3
+unless GetQuestRunning FNV_VMS20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run setpqv FNV_VMS20 Negotiator 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Negotiator == 0 | check run set TES4QVar_VMS20_Negotiator to 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS20_Recon == 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run setpqv FNV_VMS20 Recon 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | unless GetGlobalValue TES4QVar_VMS20_Recon == 0 | check run set TES4QVar_VMS20_Recon to 0 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | check run player.moveto {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check wait 5 | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check talk 30 {FalloutNV.esm:0010C6DE} Lieutenant Monroe | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check look {FalloutNV.esm:0010C6DE} | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check steer 20 {FalloutNV.esm:0010C6DE} I could sneak in there and try to get your people out. || I understand. >> These Great Khans might have something of mine - a Platinum Chip. || What are you going to do about the hostages? || What's going on with the Great Khans? || I may be able to negotiate a deal with the Great Khans. || Let's talk about something else. || Here's the caps. || I'll be back with the caps. || Done. Here's the caps. || Never mind. Forget I said anything. || What happened to Boulder City? || The President is coming to Hoover Dam? || Where can I find McCarran? || Is there anything you can tell me about the Great Khans? || What can you tell me about Hoover Dam? || Can I ask you some questions? || About that bribe... || 400 caps is a less suspicious amount. You have enough trouble here as it is. || Way too much. Bring that price down and I'll consider it. || Look at it this way - nobody dies. || How much money would it take for you to look the other way while the Great Khans left? || The Great Khans let the hostages go in exchange for their own freedom. || Like you said, things went bad. || <Lie> I didn't have a choice - they started shooting first. || That was me, "negotiating." || Goodbye. || I'm unable to work out a deal. The Great Khans are all yours. || I'm still working on it. || Go for it. The Great Khans have nowhere to run. || If you have any integrity, then you'll honor the deal. || You're the officer here. Make the call. || Forget what I said. Kill them all. | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check heard 60 Lieutenant Monroe 00117B20,00117B21,00116FE3 | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+check bye | FNV_VMS20 start: talk 1 with Lieutenant Monroe
+unless GetQuestRunning FNV_VMS20 == 1 | check until 10 GetQuestRunning FNV_VMS20 == 1 | FNV_VMS20 start: the route
+unless GetQuestRunning FNV_VMS20 == 1 | run startquest FNV_VMS20
+check until 10 GetQuestRunning FNV_VMS20 == 1 | FNV_VMS20 start
+check errors | FNV_VMS20 start
+run setstage FNV_VMS20 10
+run setstage FNV_VMS20 20
+check errors | FNV_VMS20 stages set again
+# stage 110 route kill: object script BCTrooperHostageScript
+# stage 110 else kill: object script BCJessupScript
+# stage 110 else kill: object script BCJessupScript
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010FA82} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010FA82}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010EB29} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010EB29}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:001131E6} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E4} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E2} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146D1B} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146CDF} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:001131E6} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E4} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E2} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146D1B} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146CDF} | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.kill | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check until 10 GetStageDone FNV_VMS20 110 == 1 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | run setstage FNV_VMS20 110
+check until 10 GetStageDone FNV_VMS20 110 == 1 | FNV_VMS20 stage 110
+check errors | FNV_VMS20 stage 110
+end

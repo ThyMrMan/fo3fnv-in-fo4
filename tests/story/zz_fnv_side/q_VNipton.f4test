@@ -1,0 +1,60 @@
+# FNV_VNipton (source VNipton): 4 stages
+case VNipton
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
+check until 10 GetQuestRunning FNV_VNipton == 1 | FNV_VNipton start
+check errors | FNV_VNipton start
+# stage 25 route talk: info 0013ABFC
+unless GetStageDone FNV_VNipton 25 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check wait 5 | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check look {FalloutNV.esm:00134973} | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check talk 30 {FalloutNV.esm:00134973} Boxcars | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check look {FalloutNV.esm:00134973} | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check steer 20 {FalloutNV.esm:00134973} I'll do what I can to save them. >> You said some of the people were enslaved? || What happened after everyone got lottery tickets? || How'd your plan go wrong? || Tell me about the lottery. || How did you survive? || What happened to this town? || I took care of that slave caravan. || What happened to the mayor? || I don't have any Med-X for you. || Five doses. || Three doses. || Two doses. || One dose. || It's not my problem. || Let's talk about something else. || Do you know anything about some NCR supplies? || Why are you still here? || I can spare some Med-X. | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check heard 60 Boxcars 0013ABFC | FNV_VNipton stage 25: talk 1 with Boxcars
+check bye | FNV_VNipton stage 25: talk 1 with Boxcars
+unless GetStageDone FNV_VNipton 25 == 1 | check until 10 GetStageDone FNV_VNipton 25 == 1 | FNV_VNipton stage 25: the route
+unless GetStageDone FNV_VNipton 25 == 1 | run setstage FNV_VNipton 25
+check until 10 GetStageDone FNV_VNipton 25 == 1 | FNV_VNipton stage 25
+check errors | FNV_VNipton stage 25
+# stage 30 route wait: quest script vNiptonSCRIPT
+unless GetStageDone FNV_VNipton 30 == 1 | unless GetStage FNV_VNipton >= 25 | check run setstage FNV_VNipton 25 | FNV_VNipton stage 30: the route
+unless GetStageDone FNV_VNipton 30 == 1 | check until 60 GetStageDone FNV_VNipton 30 == 1 | FNV_VNipton stage 30: the route
+unless GetStageDone FNV_VNipton 30 == 1 | run setstage FNV_VNipton 30
+check until 10 GetStageDone FNV_VNipton 30 == 1 | FNV_VNipton stage 30
+check errors | FNV_VNipton stage 30
+# stage 35 route kill: object script NiptonSurvivorDeathScript02
+# stage 35 else kill: object script NiptonSurvivorDeathScript
+unless GetStageDone FNV_VNipton 35 == 1 | check run player.moveto {FalloutNV.esm:00164755} | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check settle 5 | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:00164755}.kill | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check run player.moveto {FalloutNV.esm:001349B9} | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check settle 5 | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:001349B9}.kill | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check until 10 GetStageDone FNV_VNipton 35 == 1 | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | run setstage FNV_VNipton 35
+check until 10 GetStageDone FNV_VNipton 35 == 1 | FNV_VNipton stage 35
+check errors | FNV_VNipton stage 35
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
+check until 10 GetQuestRunning FNV_VNipton == 1 | FNV_VNipton start
+check errors | FNV_VNipton start
+run setstage FNV_VNipton 25
+run setstage FNV_VNipton 30
+check errors | FNV_VNipton stages set again
+# stage 70 route kill: object script boxcarscrippledSCRIPT
+unless GetStageDone FNV_VNipton 70 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VNipton stage 70: the route
+unless GetStageDone FNV_VNipton 70 == 1 | check settle 5 | FNV_VNipton stage 70: the route
+unless GetStageDone FNV_VNipton 70 == 1 | check run {FalloutNV.esm:00134973}.kill | FNV_VNipton stage 70: the route
+unless GetStageDone FNV_VNipton 70 == 1 | check until 10 GetStageDone FNV_VNipton 70 == 1 | FNV_VNipton stage 70: the route
+unless GetStageDone FNV_VNipton 70 == 1 | run setstage FNV_VNipton 70
+check until 10 GetStageDone FNV_VNipton 70 == 1 | FNV_VNipton stage 70
+check errors | FNV_VNipton stage 70
+end

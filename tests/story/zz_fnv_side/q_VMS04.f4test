@@ -1,0 +1,163 @@
+# FNV_VMS04 (source VMS04): 7 stages
+case VMS04
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00140D92
+unless GetQuestRunning FNV_VMS04 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check wait 5 | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check talk 30 {FalloutNV.esm:000E5E51} Melissa | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check steer 20 {FalloutNV.esm:000E5E51} No angle. I just want to help. || <Lie> Just trying to get on the good side of the Great Khans. || Well, I am expecting to be paid, of course. || A favor for a favor. >> I'll help you with your problem. || Seems like an odd place to pick up a delivery. || What kind of delivery are you expecting? || What are you doing up here? || Is this delivery legal? || I'm looking for some Great Khans who stole something from me in Goodsprings. || I got the chems for you. || Got it. Let's talk about something else. || Anything else I should know? || Are these chemicals dangerous? || Tell me about the Great Khans. || Regis says I should talk to you about speaking against the Great Khans' alliance with Caesar. || Your supplier was exposed. There won't be any more chemical supplies. || What happened between the Great Khans and the NCR? || How did you end up joining the Great Khans? || Where can I find the rest of the Great Khans? || Did he also tell you women aren't permitted to serve in the Legion? || If the Great Khans join the Legion, you'll be sold as a slave. An officer's wife, if you're lucky. || Goodbye. || Simple. I turned him in. || He was sloppy and trusted the wrong person. || <Lie> Beats me. | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check heard 60 Melissa 00140D92 | FNV_VMS04 start: talk 1 with Melissa
+check bye | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start: the route
+unless GetQuestRunning FNV_VMS04 == 1 | run startquest FNV_VMS04
+check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start
+check errors | FNV_VMS04 start
+# stage 10 route wait: info 00140D92
+unless GetStageDone FNV_VMS04 10 == 1 | check until 10 GetStageDone FNV_VMS04 10 == 1 | FNV_VMS04 stage 10: the route
+unless GetStageDone FNV_VMS04 10 == 1 | run setstage FNV_VMS04 10
+check until 10 GetStageDone FNV_VMS04 10 == 1 | FNV_VMS04 stage 10
+check errors | FNV_VMS04 stage 10
+# stage 20 route activate: object script QJSuitCaseScript
+unless GetStageDone FNV_VMS04 20 == 1 | unless GetStageDone FNV_VMS04 10 == 1 | check run setstage FNV_VMS04 10 | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | check run player.moveto {FalloutNV.esm:000E7C16} | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | check wait 5 | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | check look {FalloutNV.esm:000E7C16} | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | check activate {FalloutNV.esm:000E7C16} Suitcase | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | check until 10 GetStageDone FNV_VMS04 20 == 1 | FNV_VMS04 stage 20: the route
+unless GetStageDone FNV_VMS04 20 == 1 | run setstage FNV_VMS04 20
+check until 10 GetStageDone FNV_VMS04 20 == 1 | FNV_VMS04 stage 20
+check errors | FNV_VMS04 stage 20
+# stage 30 route talk: info 00140D7F
+# stage 30 else wait: quest script VMS04QuestScript
+unless GetStageDone FNV_VMS04 30 == 1 | unless GetStageDone FNV_VMS04 20 == 1 | check run setstage FNV_VMS04 20 | FNV_VMS04 stage 30: the route
+unless GetStageDone FNV_VMS04 30 == 1 | check run player.moveto {FalloutNV.esm:000E5A68} | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check wait 5 | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check look {FalloutNV.esm:000E5A68} | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check talk 30 {FalloutNV.esm:000E5A68} Chomps Lewis | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check look {FalloutNV.esm:000E5A68} | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check steer 20 {FalloutNV.esm:000E5A68} I'm looking for a suitcase filled with chemical supplies for a... friend. Know anything? >> I killed the Deathclaw Alpha Male. || I killed the Mother Deathclaw. || I fixed Snuffles' leg. || I repaired your generator. || I noticed you have a tame molerat. || Let's talk about something else. || What can you tell me about New Vegas? || What is this place? || You don't get paid in caps? || What's a dragline? || What does the NCR need with the cement? || I could take care of your Deathclaw problem. || Have you had problems with Deathclaws before? || Tell me about the Powder Gangers. || Where'd the Deathclaws come from? || You don't care that you're helping the Great Khans? || Has Tyrone cheated you before? || How do you know Melissa? || I killed the Deathclaw Mother and the Deathclaw Alpha Male. || Goodbye. || All right. I'll go pay a visit to Tyrone. | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check heard 60 Chomps Lewis 00140D7F | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+check bye | FNV_VMS04 stage 30: talk 1 with Chomps Lewis
+unless GetStageDone FNV_VMS04 30 == 1 | check until 60 GetStageDone FNV_VMS04 30 == 1 | FNV_VMS04 stage 30: the route
+unless GetStageDone FNV_VMS04 30 == 1 | run setstage FNV_VMS04 30
+check until 10 GetStageDone FNV_VMS04 30 == 1 | FNV_VMS04 stage 30
+check errors | FNV_VMS04 stage 30
+# stage 40 route talk: info 00140D9B
+# stage 40 else talk: info 00140D8F
+# stage 40 else talk: info 00140D89
+unless GetStageDone FNV_VMS04 40 == 1 | unless GetStageDone FNV_VMS04 30 == 1 | check run setstage FNV_VMS04 30 | FNV_VMS04 stage 40: the route
+unless GetStageDone FNV_VMS04 40 == 1 | unless player.GetItemCount 0000000F >= 300 | check run player.additem 0000000F 300 | FNV_VMS04 stage 40: the route
+unless GetStageDone FNV_VMS04 40 == 1 | check run player.setav TES4Barter 35 | FNV_VMS04 stage 40: the route
+unless GetStageDone FNV_VMS04 40 == 1 | check run player.setav TES4Speech 40 | FNV_VMS04 stage 40: the route
+unless GetStageDone FNV_VMS04 40 == 1 | unless {FalloutNV.esm:000E7C1C}.GetDisabled == 0 | check run setstage FNV_VMS04 30 | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | unless {FalloutNV.esm:000E7C1C}.GetDisabled == 0 | check wait 2 | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | unless {FalloutNV.esm:000E7C1C}.GetDisabled == 0 | check run {FalloutNV.esm:000E7C1C}.enable | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check run player.moveto {FalloutNV.esm:000E7C1C} | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check wait 5 | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check look {FalloutNV.esm:000E7C1C} | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check talk 30 {FalloutNV.esm:000E7C1C} Tyrone | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check look {FalloutNV.esm:000E7C1C} | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check steer 20 {FalloutNV.esm:000E7C1C} Here's 300 caps. Hand over those supplies. || Is 300 caps worth being known as a deal-breaker? Seems like bad business to me. || It's not a fair trade, and you know it. || I say the word and someone else will start making deliveries to Nevada, not you. || Come on. Give me a break, just this once. >> About those chemical supplies... || You were already paid in advance. || A friend in Sloan told me to come to you about some chemical supplies. || How do you like being part of the NCR military? || Never mind. Let's talk about something else. || What do you do here? || Goodbye. || How about you and I come to another arrangement. It'll be worth it - trust me. || I'm sorry, but all these muscles make it hard to hear sometimes. What was that about risk? | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check heard 60 Tyrone 00140D9B,00140D8F,00140D89 | FNV_VMS04 stage 40: talk 1 with Tyrone
+check bye | FNV_VMS04 stage 40: talk 1 with Tyrone
+unless GetStageDone FNV_VMS04 40 == 1 | check until 10 GetStageDone FNV_VMS04 40 == 1 | FNV_VMS04 stage 40: the route
+unless GetStageDone FNV_VMS04 40 == 1 | run setstage FNV_VMS04 40
+check until 10 GetStageDone FNV_VMS04 40 == 1 | FNV_VMS04 stage 40
+check errors | FNV_VMS04 stage 40
+# stage 45 route talk: info 00142A13
+unless GetStageDone FNV_VMS04 45 == 1 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check wait 5 | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check talk 30 {FalloutNV.esm:00099CFE} Lieutenant Hayes | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check look {FalloutNV.esm:00099CFE} | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check steer 20 {FalloutNV.esm:00099CFE} Tyrone has been selling chemical supplies to the Great Khans. Here - I got these from him. >> I should be going. || Primm is in dire need of some real law. || I'd like to talk to you about protecting Primm. || I got extra troop support for Primm. || I want to talk about that NCR protecting Primm. || The attack on the prison was a success. || <Lie> No, there wasn't anyone else. || What are you doing out here? || What's the New California Republic? || What do you need to take over protecting the town? || Who did you say I should talk to again? || Let me think about it. || Chomps Lewis, the foreman at Sloan, was also involved. || There was another man involved at Sloan, but he's dead. || What's the problem with your mission? || Tell me about the correctional facility. || Do you have any information on the convicts? || I have some other questions. || Can you tell me more about the NCR? || What's the Legion? || Why is the NCR interested in this desert? || Classified or not, I want to help make the attack. || Tell them to call off the attack on the prison, or they'll get wiped out. || I want to help your troops take the prison back. Believe me. || But I could help the troops attack the prison, you know? || I'll look for another solution. || Not yet, but I will soon. || Yes. Tell the troops to come protect Primm. || That's it for now. | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check heard 60 Lieutenant Hayes 00142A13 | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+check bye | FNV_VMS04 stage 45: talk 1 with Lieutenant Hayes
+unless GetStageDone FNV_VMS04 45 == 1 | check until 10 GetStageDone FNV_VMS04 45 == 1 | FNV_VMS04 stage 45: the route
+unless GetStageDone FNV_VMS04 45 == 1 | run setstage FNV_VMS04 45
+check until 10 GetStageDone FNV_VMS04 45 == 1 | FNV_VMS04 stage 45
+check errors | FNV_VMS04 stage 45
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00140D92
+unless GetQuestRunning FNV_VMS04 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check wait 5 | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check talk 30 {FalloutNV.esm:000E5E51} Melissa | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check steer 20 {FalloutNV.esm:000E5E51} No angle. I just want to help. || <Lie> Just trying to get on the good side of the Great Khans. || Well, I am expecting to be paid, of course. || A favor for a favor. >> I'll help you with your problem. || Seems like an odd place to pick up a delivery. || What kind of delivery are you expecting? || What are you doing up here? || Is this delivery legal? || I'm looking for some Great Khans who stole something from me in Goodsprings. || I got the chems for you. || Got it. Let's talk about something else. || Anything else I should know? || Are these chemicals dangerous? || Tell me about the Great Khans. || Regis says I should talk to you about speaking against the Great Khans' alliance with Caesar. || Your supplier was exposed. There won't be any more chemical supplies. || What happened between the Great Khans and the NCR? || How did you end up joining the Great Khans? || Where can I find the rest of the Great Khans? || Did he also tell you women aren't permitted to serve in the Legion? || If the Great Khans join the Legion, you'll be sold as a slave. An officer's wife, if you're lucky. || Goodbye. || Simple. I turned him in. || He was sloppy and trusted the wrong person. || <Lie> Beats me. | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check heard 60 Melissa 00140D92 | FNV_VMS04 start: talk 1 with Melissa
+check bye | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start: the route
+unless GetQuestRunning FNV_VMS04 == 1 | run startquest FNV_VMS04
+check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start
+check errors | FNV_VMS04 start
+run setstage FNV_VMS04 10
+run setstage FNV_VMS04 20
+run setstage FNV_VMS04 30
+run setstage FNV_VMS04 40
+check errors | FNV_VMS04 stages set again
+# stage 100 route talk: info 00140D77
+unless GetStageDone FNV_VMS04 100 == 1 | unmet expect GetGlobalValue TES4QVar_vFreeformSloan_MelissaFriendly == 0 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformSloan_MelissaFriendly == 0 | check run setpqv FNV_vFreeformSloan MelissaFriendly 0 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | unless GetGlobalValue TES4QVar_vFreeformSloan_MelissaFriendly == 0 | check run set TES4QVar_vFreeformSloan_MelissaFriendly to 0 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS04_40 == 1 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS04_40 == 1 | check run setobjectivedisplayed FNV_VMS04 40 1 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | unless GetGlobalValue TES4ObjShown_VMS04_40 == 1 | check run set TES4ObjShown_VMS04_40 to 1 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check wait 5 | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check talk 30 {FalloutNV.esm:000E5E51} Melissa | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check steer 20 {FalloutNV.esm:000E5E51} I got the chems for you. >> I'm looking for some Great Khans who stole something from me in Goodsprings. || What are you doing up here? || Tell me about the Great Khans. || Regis says I should talk to you about speaking against the Great Khans' alliance with Caesar. || Your supplier was exposed. There won't be any more chemical supplies. || I'll help you with your problem. || What kind of delivery are you expecting? || Is this delivery legal? || Seems like an odd place to pick up a delivery. || What happened between the Great Khans and the NCR? || How did you end up joining the Great Khans? || Where can I find the rest of the Great Khans? || Did he also tell you women aren't permitted to serve in the Legion? || No angle. I just want to help. || A favor for a favor. || Well, I am expecting to be paid, of course. || <Lie> Just trying to get on the good side of the Great Khans. || If the Great Khans join the Legion, you'll be sold as a slave. An officer's wife, if you're lucky. || Are these chemicals dangerous? || Anything else I should know? || Got it. Let's talk about something else. || Goodbye. || Simple. I turned him in. || He was sloppy and trusted the wrong person. || <Lie> Beats me. | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check heard 60 Melissa 00140D77 | FNV_VMS04 stage 100: talk 1 with Melissa
+check bye | FNV_VMS04 stage 100: talk 1 with Melissa
+unless GetStageDone FNV_VMS04 100 == 1 | check until 10 GetStageDone FNV_VMS04 100 == 1 | FNV_VMS04 stage 100: the route
+unless GetStageDone FNV_VMS04 100 == 1 | run setstage FNV_VMS04 100
+check until 10 GetStageDone FNV_VMS04 100 == 1 | FNV_VMS04 stage 100
+check errors | FNV_VMS04 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 00140D92
+unless GetQuestRunning FNV_VMS04 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check wait 5 | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check talk 30 {FalloutNV.esm:000E5E51} Melissa | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check look {FalloutNV.esm:000E5E51} | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check steer 20 {FalloutNV.esm:000E5E51} No angle. I just want to help. || <Lie> Just trying to get on the good side of the Great Khans. || Well, I am expecting to be paid, of course. || A favor for a favor. >> I'll help you with your problem. || Seems like an odd place to pick up a delivery. || What kind of delivery are you expecting? || What are you doing up here? || Is this delivery legal? || I'm looking for some Great Khans who stole something from me in Goodsprings. || I got the chems for you. || Got it. Let's talk about something else. || Anything else I should know? || Are these chemicals dangerous? || Tell me about the Great Khans. || Regis says I should talk to you about speaking against the Great Khans' alliance with Caesar. || Your supplier was exposed. There won't be any more chemical supplies. || What happened between the Great Khans and the NCR? || How did you end up joining the Great Khans? || Where can I find the rest of the Great Khans? || Did he also tell you women aren't permitted to serve in the Legion? || If the Great Khans join the Legion, you'll be sold as a slave. An officer's wife, if you're lucky. || Goodbye. || Simple. I turned him in. || He was sloppy and trusted the wrong person. || <Lie> Beats me. | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check heard 60 Melissa 00140D92 | FNV_VMS04 start: talk 1 with Melissa
+check bye | FNV_VMS04 start: talk 1 with Melissa
+unless GetQuestRunning FNV_VMS04 == 1 | check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start: the route
+unless GetQuestRunning FNV_VMS04 == 1 | run startquest FNV_VMS04
+check until 10 GetQuestRunning FNV_VMS04 == 1 | FNV_VMS04 start
+check errors | FNV_VMS04 start
+run setstage FNV_VMS04 10
+run setstage FNV_VMS04 20
+run setstage FNV_VMS04 30
+run setstage FNV_VMS04 40
+check errors | FNV_VMS04 stages set again
+# stage 110 route kill: object script PrimmCorporalHayesSCRIPT
+# stage 110 else kill: object script QJMelissaScript
+# stage 110 else kill: object script QJMelissaScript
+unless GetStageDone FNV_VMS04 110 == 1 | check run player.moveto {FalloutNV.esm:00099CFE} | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check settle 5 | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check run {FalloutNV.esm:00099CFE}.kill | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check settle 5 | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check run {FalloutNV.esm:000E5E51}.kill | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check run player.moveto {FalloutNV.esm:000E5E51} | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check settle 5 | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check run {FalloutNV.esm:000E5E51}.kill | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | check until 10 GetStageDone FNV_VMS04 110 == 1 | FNV_VMS04 stage 110: the route
+unless GetStageDone FNV_VMS04 110 == 1 | run setstage FNV_VMS04 110
+check until 10 GetStageDone FNV_VMS04 110 == 1 | FNV_VMS04 stage 110
+check errors | FNV_VMS04 stage 110
+end

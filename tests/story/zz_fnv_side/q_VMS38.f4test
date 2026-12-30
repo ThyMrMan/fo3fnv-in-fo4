@@ -1,0 +1,95 @@
+# FNV_VMS38 (source VMS38): 8 stages
+case VMS38
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS38 == 1 | run startquest FNV_VMS38
+check until 10 GetQuestRunning FNV_VMS38 == 1 | FNV_VMS38 start
+check errors | FNV_VMS38 start
+# stage 20 route activate: object script VMS38MantisEggsPickScript
+# stage 20 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 20 == 1 | unless GetStage FNV_VMS38 >= 10 | check run setstage FNV_VMS38 10 | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | unless player.GetItemCount {FalloutNV.esm:0015E5C0} >= 12 | check run player.additem {FalloutNV.esm:0015E5C0} 12 | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | check run player.moveto {FalloutNV.esm:00134950} | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | check wait 5 | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | check look {FalloutNV.esm:00134950} | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | check activate {FalloutNV.esm:00134950} Giant Mantis Eggs | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | check until 60 GetStageDone FNV_VMS38 20 == 1 | FNV_VMS38 stage 20: the route
+unless GetStageDone FNV_VMS38 20 == 1 | run setstage FNV_VMS38 20
+check until 10 GetStageDone FNV_VMS38 20 == 1 | FNV_VMS38 stage 20
+check errors | FNV_VMS38 stage 20
+# stage 40 route activate: object script VMS38ScorpionEggsPickScript
+# stage 40 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 40 == 1 | unless GetStage FNV_VMS38 >= 30 | check run setstage FNV_VMS38 30 | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | unless player.GetItemCount {FalloutNV.esm:0015E5C2} >= 12 | check run player.additem {FalloutNV.esm:0015E5C2} 12 | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | check run player.moveto {FalloutNV.esm:001378EC} | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | check wait 5 | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | check look {FalloutNV.esm:001378EC} | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | check activate {FalloutNV.esm:001378EC} Radscorpion Eggs | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | check until 60 GetStageDone FNV_VMS38 40 == 1 | FNV_VMS38 stage 40: the route
+unless GetStageDone FNV_VMS38 40 == 1 | run setstage FNV_VMS38 40
+check until 10 GetStageDone FNV_VMS38 40 == 1 | FNV_VMS38 stage 40
+check errors | FNV_VMS38 stage 40
+# stage 60 route activate: object script VMS38FireGeckoEggsPickScript
+# stage 60 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 60 == 1 | unless GetStage FNV_VMS38 >= 50 | check run setstage FNV_VMS38 50 | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | unless player.GetItemCount {FalloutNV.esm:0015E5BE} >= 12 | check run player.additem {FalloutNV.esm:0015E5BE} 12 | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | check run player.moveto {FalloutNV.esm:001378ED} | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | check wait 5 | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | check look {FalloutNV.esm:001378ED} | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | check activate {FalloutNV.esm:001378ED} Fire Gecko Eggs | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | check until 60 GetStageDone FNV_VMS38 60 == 1 | FNV_VMS38 stage 60: the route
+unless GetStageDone FNV_VMS38 60 == 1 | run setstage FNV_VMS38 60
+check until 10 GetStageDone FNV_VMS38 60 == 1 | FNV_VMS38 stage 60
+check errors | FNV_VMS38 stage 60
+# stage 80 route activate: object script VMS38NightStalkerEggsPickScript
+# stage 80 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 80 == 1 | unless GetStage FNV_VMS38 >= 70 | check run setstage FNV_VMS38 70 | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | unless player.GetItemCount {FalloutNV.esm:0015E5C1} >= 12 | check run player.additem {FalloutNV.esm:0015E5C1} 12 | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | check run player.moveto {FalloutNV.esm:001378EB} | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | check wait 5 | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | check look {FalloutNV.esm:001378EB} | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | check activate {FalloutNV.esm:001378EB} Night Stalker Eggs | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | check until 60 GetStageDone FNV_VMS38 80 == 1 | FNV_VMS38 stage 80: the route
+unless GetStageDone FNV_VMS38 80 == 1 | run setstage FNV_VMS38 80
+check until 10 GetStageDone FNV_VMS38 80 == 1 | FNV_VMS38 stage 80
+check errors | FNV_VMS38 stage 80
+# stage 100 route activate: object script VMS38CazadorEggsPickScript
+# stage 100 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 100 == 1 | unless GetStage FNV_VMS38 >= 90 | check run setstage FNV_VMS38 90 | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | unless player.GetItemCount {FalloutNV.esm:0015E5CD} >= 12 | check run player.additem {FalloutNV.esm:0015E5CD} 12 | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | check run player.moveto {FalloutNV.esm:001378EE} | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | check wait 5 | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | check look {FalloutNV.esm:001378EE} | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | check activate {FalloutNV.esm:001378EE} Cazador Eggs | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | check until 60 GetStageDone FNV_VMS38 100 == 1 | FNV_VMS38 stage 100: the route
+unless GetStageDone FNV_VMS38 100 == 1 | run setstage FNV_VMS38 100
+check until 10 GetStageDone FNV_VMS38 100 == 1 | FNV_VMS38 stage 100
+check errors | FNV_VMS38 stage 100
+# stage 120 route activate: object script VMS38DeathclawEggsPickScript
+# stage 120 else wait: quest script VMS38SupportScript
+unless GetStageDone FNV_VMS38 120 == 1 | unless GetStage FNV_VMS38 >= 110 | check run setstage FNV_VMS38 110 | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | unless player.GetItemCount {FalloutNV.esm:000E6627} >= 12 | check run player.additem {FalloutNV.esm:000E6627} 12 | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | check run player.moveto {FalloutNV.esm:0017770F} | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | check wait 5 | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | check look {FalloutNV.esm:0017770F} | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | check activate {FalloutNV.esm:0017770F} Deathclaw Eggs | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | check until 60 GetStageDone FNV_VMS38 120 == 1 | FNV_VMS38 stage 120: the route
+unless GetStageDone FNV_VMS38 120 == 1 | run setstage FNV_VMS38 120
+check until 10 GetStageDone FNV_VMS38 120 == 1 | FNV_VMS38 stage 120
+check errors | FNV_VMS38 stage 120
+# stage 140 route kill: object script VMS38RedLucyScript
+unless GetStageDone FNV_VMS38 140 == 1 | check run player.moveto {FalloutNV.esm:00134830} | FNV_VMS38 stage 140: the route
+unless GetStageDone FNV_VMS38 140 == 1 | check settle 5 | FNV_VMS38 stage 140: the route
+unless GetStageDone FNV_VMS38 140 == 1 | check run {FalloutNV.esm:00134830}.kill | FNV_VMS38 stage 140: the route
+unless GetStageDone FNV_VMS38 140 == 1 | check until 10 GetStageDone FNV_VMS38 140 == 1 | FNV_VMS38 stage 140: the route
+unless GetStageDone FNV_VMS38 140 == 1 | run setstage FNV_VMS38 140
+check until 10 GetStageDone FNV_VMS38 140 == 1 | FNV_VMS38 stage 140
+check errors | FNV_VMS38 stage 140
+# stage 150 route wait: stage VMS38
+unless GetStageDone FNV_VMS38 150 == 1 | check until 10 GetStageDone FNV_VMS38 150 == 1 | FNV_VMS38 stage 150: the route
+unless GetStageDone FNV_VMS38 150 == 1 | run setstage FNV_VMS38 150
+check until 10 GetStageDone FNV_VMS38 150 == 1 | FNV_VMS38 stage 150
+check errors | FNV_VMS38 stage 150
+end

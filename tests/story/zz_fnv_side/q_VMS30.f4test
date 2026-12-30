@@ -1,0 +1,326 @@
+# FNV_VMS30 (source VMS30): 19 stages
+case VMS30
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
+check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
+check errors | FNV_VMS30 start
+# stage 10 route talk: info 00122019
+unless GetStageDone FNV_VMS30 10 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check wait 5 | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I could do that for you. >> What do you need help with? || I don't have time for this. || Do you have the troops to retake Nelson? || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you want me to do now? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've finished helping Dr. Richards. || I've helped Quartermaster Mayes get some supplies. || I'm ready. Let's do it! || I'll need some time to prepare. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check heard 60 Major Polatli 00122019 | FNV_VMS30 stage 10: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 10: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 10 == 1 | check until 10 GetStageDone FNV_VMS30 10 == 1 | FNV_VMS30 stage 10: the route
+unless GetStageDone FNV_VMS30 10 == 1 | run setstage FNV_VMS30 10
+check until 10 GetStageDone FNV_VMS30 10 == 1 | FNV_VMS30 stage 10
+check errors | FNV_VMS30 stage 10
+# stage 40 route talk: info 0012536C
+# stage 40 else talk: info 00125368
+# stage 40 else talk: info 00125365
+unless GetStageDone FNV_VMS30 40 == 1 | unless GetStage FNV_VMS30 >= 10 | check run setstage FNV_VMS30 10 | FNV_VMS30 stage 40: the route
+unless GetStageDone FNV_VMS30 40 == 1 | check run player.moveto {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check wait 5 | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check talk 30 {FalloutNV.esm:00120DD8} Quartermaster Mayes | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check steer 20 {FalloutNV.esm:00120DD8} How can I help with your supply problems? || Quit complaining, it's not that bad here. || The situation looks pretty bad here. >> Major Polatli sent me to help you out. || I found some NCR dogtags. || Uh, no thanks, maybe later. || Tell me about yourself. || How're things around the camp? || Do you know anything about Dr. Richards' missing medical supplies? || I'd like to ask about something else. || I'd like to trade. || Whatever it is, I think you need it more than I do. || Thanks, I appreciate it. || Yeah, let's play again. || I'm all done playing for now. || I'm always willing to give a helping hand. || About that thing you wanted... || A little morbid, isn't it? || This sounds pretty dangerous. || Any idea on where I should start looking? || I wanted to ask about your missing men. || I found the supplies you were looking for. || Speaking of supplies... I found some nearby, are they yours? || [PRESS DEMO] I'll look for your men and supplies. Send me to HELIOS One. || Goodbye. || Seems easy enough. | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check heard 60 Quartermaster Mayes 0012536C,00125368,00125365 | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+check bye | FNV_VMS30 stage 40: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 40 == 1 | check until 10 GetStageDone FNV_VMS30 40 == 1 | FNV_VMS30 stage 40: the route
+unless GetStageDone FNV_VMS30 40 == 1 | run setstage FNV_VMS30 40
+check until 10 GetStageDone FNV_VMS30 40 == 1 | FNV_VMS30 stage 40
+check errors | FNV_VMS30 stage 40
+# stage 50 route take: object script VMS30SupplyContainerTRGScript
+unless GetStageDone FNV_VMS30 50 == 1 | unless GetStage FNV_VMS30 >= 40 | check run setstage FNV_VMS30 40 | FNV_VMS30 stage 50: the route
+unless GetStageDone FNV_VMS30 50 == 1 | check run player.additem {FalloutNV.esm:00122005} 1 | FNV_VMS30 stage 50: the route
+unless GetStageDone FNV_VMS30 50 == 1 | check until 10 GetStageDone FNV_VMS30 50 == 1 | FNV_VMS30 stage 50: the route
+unless GetStageDone FNV_VMS30 50 == 1 | run setstage FNV_VMS30 50
+check until 10 GetStageDone FNV_VMS30 50 == 1 | FNV_VMS30 stage 50
+check errors | FNV_VMS30 stage 50
+# stage 60 route talk: info 00125390
+# stage 60 else talk: info 00122015
+unless GetStageDone FNV_VMS30 60 == 1 | unless GetStage FNV_VMS30 >= 50 | check run setstage FNV_VMS30 50 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | unless GetGlobalValue TES4QVar_VMS30_iForlornHopeSupplies == 1 | check run player.additem {FalloutNV.esm:00122005} 1 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | check until 10 GetGlobalValue TES4QVar_VMS30_iForlornHopeSupplies == 1 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | unless GetGlobalValue TES4QVar_VMS30_iForlornHopeSupplies == 1 | check run setpqv FNV_VMS30 iForlornHopeSupplies 1 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | unless GetGlobalValue TES4QVar_VMS30_iForlornHopeSupplies == 1 | check run set TES4QVar_VMS30_iForlornHopeSupplies to 1 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | check run player.moveto {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check wait 5 | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check talk 30 {FalloutNV.esm:00120DD8} Quartermaster Mayes | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check look {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check steer 20 {FalloutNV.esm:00120DD8} I found the supplies you were looking for. || Speaking of supplies... I found some nearby, are they yours? >> I found some NCR dogtags. || Uh, no thanks, maybe later. || Tell me about yourself. || How're things around the camp? || Do you know anything about Dr. Richards' missing medical supplies? || I'd like to ask about something else. || I'd like to trade. || Whatever it is, I think you need it more than I do. || Thanks, I appreciate it. || Yeah, let's play again. || I'm all done playing for now. || Major Polatli sent me to help you out. || I'm always willing to give a helping hand. || About that thing you wanted... || A little morbid, isn't it? || This sounds pretty dangerous. || Any idea on where I should start looking? || How can I help with your supply problems? || Quit complaining, it's not that bad here. || The situation looks pretty bad here. || I wanted to ask about your missing men. || [PRESS DEMO] I'll look for your men and supplies. Send me to HELIOS One. || Goodbye. || Seems easy enough. | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check heard 60 Quartermaster Mayes 00125390,00122015 | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+check bye | FNV_VMS30 stage 60: talk 1 with Quartermaster Mayes
+unless GetStageDone FNV_VMS30 60 == 1 | check until 10 GetStageDone FNV_VMS30 60 == 1 | FNV_VMS30 stage 60: the route
+unless GetStageDone FNV_VMS30 60 == 1 | run setstage FNV_VMS30 60
+check until 10 GetStageDone FNV_VMS30 60 == 1 | FNV_VMS30 stage 60
+check errors | FNV_VMS30 stage 60
+# stage 80 route talk: info 00122B61
+unless GetStageDone FNV_VMS30 80 == 1 | unless GetStage FNV_VMS30 >= 60 | check run setstage FNV_VMS30 60 | FNV_VMS30 stage 80: the route
+unless GetStageDone FNV_VMS30 80 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check wait 5 | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I've helped Quartermaster Mayes get some supplies. >> I don't have time for this. || Do you have the troops to retake Nelson? || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || What do you want me to do now? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've finished helping Dr. Richards. || I'm ready. Let's do it! || I'll need some time to prepare. || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check heard 60 Major Polatli 00122B61 | FNV_VMS30 stage 80: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 80: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 80 == 1 | check until 10 GetStageDone FNV_VMS30 80 == 1 | FNV_VMS30 stage 80: the route
+unless GetStageDone FNV_VMS30 80 == 1 | run setstage FNV_VMS30 80
+check until 10 GetStageDone FNV_VMS30 80 == 1 | FNV_VMS30 stage 80
+check errors | FNV_VMS30 stage 80
+# stage 100 route talk: info 00122B5F
+# stage 100 else talk: info 00122B67
+unless GetStageDone FNV_VMS30 100 == 1 | unless GetStage FNV_VMS30 >= 80 | check run setstage FNV_VMS30 80 | FNV_VMS30 stage 100: the route
+unless GetStageDone FNV_VMS30 100 == 1 | check run player.setav TES4Medicine 20 | FNV_VMS30 stage 100: the route
+unless GetStageDone FNV_VMS30 100 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check wait 5 | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check steer 20 {FalloutNV.esm:00120DD9} <Lie> You betcha! || Yes. I have some medical experience. >> Major Polatli said you might need some help. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || I've studied lots of medicology. || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check heard 60 Dr. Richards 00122B5F,00122B67 | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 100: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 100 == 1 | check until 10 GetStageDone FNV_VMS30 100 == 1 | FNV_VMS30 stage 100: the route
+unless GetStageDone FNV_VMS30 100 == 1 | run setstage FNV_VMS30 100
+check until 10 GetStageDone FNV_VMS30 100 == 1 | FNV_VMS30 stage 100
+check errors | FNV_VMS30 stage 100
+# stage 105 excludes 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
+check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
+check errors | FNV_VMS30 start
+run setstage FNV_VMS30 10
+run setstage FNV_VMS30 40
+run setstage FNV_VMS30 50
+run setstage FNV_VMS30 60
+run setstage FNV_VMS30 80
+check errors | FNV_VMS30 stages set again
+# stage 105 route talk: info 00122B5D
+# stage 105 else talk: info 0012535E
+unless GetStageDone FNV_VMS30 105 == 1 | unless GetStage FNV_VMS30 >= 80 | check run setstage FNV_VMS30 80 | FNV_VMS30 stage 105: the route
+unless GetStageDone FNV_VMS30 105 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check wait 5 | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check steer 20 {FalloutNV.esm:00120DD9} No, not really. || I've studied lots of medicology. >> Major Polatli said you might need some help. || I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || <Lie> You betcha! || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check heard 60 Dr. Richards 00122B5D,0012535E | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 105: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 105 == 1 | check until 10 GetStageDone FNV_VMS30 105 == 1 | FNV_VMS30 stage 105: the route
+unless GetStageDone FNV_VMS30 105 == 1 | run setstage FNV_VMS30 105
+check until 10 GetStageDone FNV_VMS30 105 == 1 | FNV_VMS30 stage 105
+check errors | FNV_VMS30 stage 105
+# stage 110 route talk: info 0012539A
+unless GetStageDone FNV_VMS30 110 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check wait 5 | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check steer 20 {FalloutNV.esm:00120DD9} CFHRichardsPatientKilled >> Major Polatli said you might need some help. || Things look pretty rough in here. || I wanted to talk to you about your missing medical supplies. || How're things around camp? || I have some questions for you. || I need medical treatment. || It looks like you have a decent facility here. || You seem to be handling it well. || This place looks more like a chop shop. || What exactly is missing? || Where do you keep your supplies? || When did you notice them missing? || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I want to talk about something else. || Tell me about yourself. || What do you know about Hoover Dam? || What's your take on the NCR? || Let's talk about something else. || I have wounds that need mending. || I need help with an addiction. || Can you heal my radiation? || I need medical supplies. || Actually, I changed my mind. || What makes you think someone is stealing your supplies? || Perhaps you've misplaced them? || Maybe you're just careless. || It wasn't me. || What are the symptoms of Hydra use? || People using Hydra have their skin turn purple, right? || Tell me about the first battle. || Must have been rough. || Let's go back to my previous questions. || Sorry, I don't have 50 caps. || No, thanks. || Sorry, I don't have 75 caps. || Sorry, I don't have 100 caps. || I can't afford treatment. I don't have 50 caps. || I don't have 100 caps. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. || Okay, fix me. Here's 50 caps. || Okay, fix me. Here's 75 caps. || Okay, fix me. Here's 100 caps. || Yes, cure me. Here's 50 caps. || Here's your 100 caps. Do it. | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check heard 60 Dr. Richards 0012539A | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 110: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 110 == 1 | check until 10 GetStageDone FNV_VMS30 110 == 1 | FNV_VMS30 stage 110: the route
+unless GetStageDone FNV_VMS30 110 == 1 | run setstage FNV_VMS30 110
+check until 10 GetStageDone FNV_VMS30 110 == 1 | FNV_VMS30 stage 110
+check errors | FNV_VMS30 stage 110
+# stage 112 route talk: info 00125398
+unless GetStageDone FNV_VMS30 112 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check wait 5 | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check steer 20 {FalloutNV.esm:00120DD9} CFHRichardsPatientHarmed >> Major Polatli said you might need some help. || Things look pretty rough in here. || I wanted to talk to you about your missing medical supplies. || How're things around camp? || I have some questions for you. || I need medical treatment. || It looks like you have a decent facility here. || You seem to be handling it well. || This place looks more like a chop shop. || What exactly is missing? || Where do you keep your supplies? || When did you notice them missing? || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I want to talk about something else. || Tell me about yourself. || What do you know about Hoover Dam? || What's your take on the NCR? || Let's talk about something else. || I have wounds that need mending. || I need help with an addiction. || Can you heal my radiation? || I need medical supplies. || Actually, I changed my mind. || What makes you think someone is stealing your supplies? || Perhaps you've misplaced them? || Maybe you're just careless. || It wasn't me. || What are the symptoms of Hydra use? || People using Hydra have their skin turn purple, right? || Tell me about the first battle. || Must have been rough. || Let's go back to my previous questions. || Sorry, I don't have 50 caps. || No, thanks. || Sorry, I don't have 75 caps. || Sorry, I don't have 100 caps. || I can't afford treatment. I don't have 50 caps. || I don't have 100 caps. || I finished looking over your patients. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. || Okay, fix me. Here's 50 caps. || Okay, fix me. Here's 75 caps. || Okay, fix me. Here's 100 caps. || Yes, cure me. Here's 50 caps. || Here's your 100 caps. Do it. | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check heard 60 Dr. Richards 00125398 | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 112: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 112 == 1 | check until 10 GetStageDone FNV_VMS30 112 == 1 | FNV_VMS30 stage 112: the route
+unless GetStageDone FNV_VMS30 112 == 1 | run setstage FNV_VMS30 112
+check until 10 GetStageDone FNV_VMS30 112 == 1 | FNV_VMS30 stage 112
+check errors | FNV_VMS30 stage 112
+# stage 115 excludes 105, 110, 112: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
+check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
+check errors | FNV_VMS30 start
+run setstage FNV_VMS30 10
+run setstage FNV_VMS30 40
+run setstage FNV_VMS30 50
+run setstage FNV_VMS30 60
+run setstage FNV_VMS30 80
+run setstage FNV_VMS30 100
+check errors | FNV_VMS30 stages set again
+# stage 115 route talk: info 0015DB40
+# stage 115 else talk: info 00125360
+unless GetStageDone FNV_VMS30 115 == 1 | unless GetStage FNV_VMS30 >= 100 | check run setstage FNV_VMS30 100 | FNV_VMS30 stage 115: the route
+unless GetStageDone FNV_VMS30 115 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedic >= 1 | check run setpqv FNV_VMS30 iBattlefieldMedic 1 | FNV_VMS30 stage 115: the route
+unless GetStageDone FNV_VMS30 115 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedic >= 1 | check run set TES4QVar_VMS30_iBattlefieldMedic to 1 | FNV_VMS30 stage 115: the route
+unless GetStageDone FNV_VMS30 115 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check wait 5 | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check steer 20 {FalloutNV.esm:00120DD9} I did what I could for your patients. >> I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I finished looking over your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check heard 60 Dr. Richards 0015DB40,00125360 | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 115: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 115 == 1 | check until 10 GetStageDone FNV_VMS30 115 == 1 | FNV_VMS30 stage 115: the route
+unless GetStageDone FNV_VMS30 115 == 1 | run setstage FNV_VMS30 115
+check until 10 GetStageDone FNV_VMS30 115 == 1 | FNV_VMS30 stage 115
+check errors | FNV_VMS30 stage 115
+# stage 120 route talk: info 00122B64
+unless GetStageDone FNV_VMS30 120 == 1 | unmet expect GetGlobalValue TES4QVar_VMS30_iBattlefieldMedic == 3 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedic == 3 | check run setpqv FNV_VMS30 iBattlefieldMedic 3 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedic == 3 | check run set TES4QVar_VMS30_iBattlefieldMedic to 3 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | unmet expect GetGlobalValue TES4QVar_VMS30_iBattlefieldMedicWorsened == 0 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedicWorsened == 0 | check run setpqv FNV_VMS30 iBattlefieldMedicWorsened 0 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | unless GetGlobalValue TES4QVar_VMS30_iBattlefieldMedicWorsened == 0 | check run set TES4QVar_VMS30_iBattlefieldMedicWorsened to 0 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check wait 5 | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check talk 30 {FalloutNV.esm:00120DD9} Dr. Richards | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check look {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check steer 20 {FalloutNV.esm:00120DD9} I finished looking over your patients. >> I want to talk about something else. || How're things around camp? || Actually, I changed my mind. || No, thanks. || Sorry, I don't have 50 caps. || Okay, fix me. Here's 50 caps. || I can't afford treatment. I don't have 50 caps. || Yes, cure me. Here's 50 caps. || I don't have 100 caps. || Here's your 100 caps. Do it. || I need medical supplies. || I have wounds that need mending. || Let's talk about something else. || What's your take on the NCR? || Tell me about yourself. || Sorry, I don't have 75 caps. || Okay, fix me. Here's 75 caps. || Sorry, I don't have 100 caps. || Okay, fix me. Here's 100 caps. || I wanted to talk to you about your missing medical supplies. || When did you notice them missing? || Where do you keep your supplies? || What exactly is missing? || People using Hydra have their skin turn purple, right? || What are the symptoms of Hydra use? || I need medical treatment. || I need help with an addiction. || Can you heal my radiation? || I have some questions for you. || Let's go back to my previous questions. || It wasn't me. || Maybe you're just careless. || Perhaps you've misplaced them? || What makes you think someone is stealing your supplies? || Must have been rough. || Tell me about the first battle. || What do you know about Hoover Dam? || This place looks more like a chop shop. || You seem to be handling it well. || It looks like you have a decent facility here. || Things look pretty rough in here. || Major Polatli said you might need some help. || Yes. Private Stone was stealing them. || I found this syringe on Private Stone. || I did what I could for your patients. || I'm not qualified to examine your patients. || CFHRichardsPatientHarmed || CFHRichardsPatientKilled || Yes. I have some medical experience. || I've studied lots of medicology. || <Lie> You betcha! || No, not really. || I can look into this for you. || I can't help you right now. || <Lie> I wasn't able to find out anything. || No, not yet. || Thanks. || I don't need any compensation. | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check heard 60 Dr. Richards 00122B64 | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+check bye | FNV_VMS30 stage 120: talk 1 with Dr. Richards
+unless GetStageDone FNV_VMS30 120 == 1 | check until 10 GetStageDone FNV_VMS30 120 == 1 | FNV_VMS30 stage 120: the route
+unless GetStageDone FNV_VMS30 120 == 1 | run setstage FNV_VMS30 120
+check until 10 GetStageDone FNV_VMS30 120 == 1 | FNV_VMS30 stage 120
+check errors | FNV_VMS30 stage 120
+# stage 140 excludes 115, 120: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
+check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
+check errors | FNV_VMS30 start
+run setstage FNV_VMS30 10
+run setstage FNV_VMS30 40
+run setstage FNV_VMS30 50
+run setstage FNV_VMS30 60
+run setstage FNV_VMS30 80
+run setstage FNV_VMS30 100
+run setstage FNV_VMS30 105
+run setstage FNV_VMS30 110
+check errors | FNV_VMS30 stages set again
+# stage 140 route talk: info 00122B69
+# stage 140 else talk: info 00122B6A
+# stage 140 else talk: info 00122B6B
+unless GetStageDone FNV_VMS30 140 == 1 | unless GetStage FNV_VMS30 >= 110 | check run setstage FNV_VMS30 110 | FNV_VMS30 stage 140: the route
+unless GetStageDone FNV_VMS30 140 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check wait 5 | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I've finished helping Dr. Richards. >> I don't have time for this. || Do you have the troops to retake Nelson? || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || What do you want me to do now? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've helped Quartermaster Mayes get some supplies. || I'm ready. Let's do it! || I'll need some time to prepare. || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check heard 60 Major Polatli 00122B69,00122B6A,00122B6B | FNV_VMS30 stage 140: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 140: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 140 == 1 | check until 10 GetStageDone FNV_VMS30 140 == 1 | FNV_VMS30 stage 140: the route
+unless GetStageDone FNV_VMS30 140 == 1 | run setstage FNV_VMS30 140
+check until 10 GetStageDone FNV_VMS30 140 == 1 | FNV_VMS30 stage 140
+check errors | FNV_VMS30 stage 140
+# stage 145 route talk: info 00122B66
+unless GetStageDone FNV_VMS30 145 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check wait 5 | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I'll need some time to prepare. >> What do you want me to do now? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || Do you have the troops to retake Nelson? || I've finished helping Dr. Richards. || I don't have time for this. || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've helped Quartermaster Mayes get some supplies. || I'm ready. Let's do it! || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check heard 60 Major Polatli 00122B66 | FNV_VMS30 stage 145: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 145: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 145 == 1 | check until 10 GetStageDone FNV_VMS30 145 == 1 | FNV_VMS30 stage 145: the route
+unless GetStageDone FNV_VMS30 145 == 1 | run setstage FNV_VMS30 145
+check until 10 GetStageDone FNV_VMS30 145 == 1 | FNV_VMS30 stage 145
+check errors | FNV_VMS30 stage 145
+# stage 150 route talk: info 00122B60
+unless GetStageDone FNV_VMS30 150 == 1 | unless GetStage FNV_VMS30 >= 145 | check run setstage FNV_VMS30 145 | FNV_VMS30 stage 150: the route
+unless GetStageDone FNV_VMS30 150 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check wait 5 | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I'm ready. Let's do it! >> What do you want me to do now? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || Do you have the troops to retake Nelson? || I've finished helping Dr. Richards. || I don't have time for this. || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've helped Quartermaster Mayes get some supplies. || I'll need some time to prepare. || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check heard 60 Major Polatli 00122B60 | FNV_VMS30 stage 150: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 150: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 150 == 1 | check until 10 GetStageDone FNV_VMS30 150 == 1 | FNV_VMS30 stage 150: the route
+unless GetStageDone FNV_VMS30 150 == 1 | run setstage FNV_VMS30 150
+check until 10 GetStageDone FNV_VMS30 150 == 1 | FNV_VMS30 stage 150
+check errors | FNV_VMS30 stage 150
+# stage 155 route talk: info 00125C19
+# stage 155 else talk: info 00125C16
+unless GetStageDone FNV_VMS30 155 == 1 | unless GetStage FNV_VMS30 >= 150 | check run setstage FNV_VMS30 150 | FNV_VMS30 stage 155: the route
+unless GetStageDone FNV_VMS30 155 == 1 | unless {FalloutNV.esm:00125C1A}.GetDisabled == 0 | check run {FalloutNV.esm:00125C1A}.enable | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check run player.moveto {FalloutNV.esm:00125C1A} | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check wait 5 | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check look {FalloutNV.esm:00125C1A} | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check talk 30 {FalloutNV.esm:00125C1A} Sergeant Cooper | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check look {FalloutNV.esm:00125C1A} | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check steer 20 {FalloutNV.esm:00125C1A} We should attack from the ridge on the east. || Let's attack from the north. >> Let's do this. || I'm not ready yet. | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check heard 60 Sergeant Cooper 00125C19,00125C16 | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+check bye | FNV_VMS30 stage 155: talk 1 with Sergeant Cooper
+unless GetStageDone FNV_VMS30 155 == 1 | check until 10 GetStageDone FNV_VMS30 155 == 1 | FNV_VMS30 stage 155: the route
+unless GetStageDone FNV_VMS30 155 == 1 | run setstage FNV_VMS30 155
+check until 10 GetStageDone FNV_VMS30 155 == 1 | FNV_VMS30 stage 155
+check errors | FNV_VMS30 stage 155
+# stage 160 route talk: info 00125395
+unless GetStageDone FNV_VMS30 160 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check wait 5 | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check steer 20 {FalloutNV.esm:00120DD7} What do you want me to do now? || I've finished helping Dr. Richards. >> I don't have time for this. || Do you have the troops to retake Nelson? || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || I want to talk about the attack on Nelson. || Is there any intel on the Legion forces at Nelson? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've helped Quartermaster Mayes get some supplies. || I'm ready. Let's do it! || I'll need some time to prepare. || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check heard 60 Major Polatli 00125395 | FNV_VMS30 stage 160: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 160: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 160 == 1 | check until 10 GetStageDone FNV_VMS30 160 == 1 | FNV_VMS30 stage 160: the route
+unless GetStageDone FNV_VMS30 160 == 1 | run setstage FNV_VMS30 160
+check until 10 GetStageDone FNV_VMS30 160 == 1 | FNV_VMS30 stage 160
+check errors | FNV_VMS30 stage 160
+# stage 170 route wait: quest script VMS30Script
+unless GetStageDone FNV_VMS30 170 == 1 | check until 60 GetStageDone FNV_VMS30 170 == 1 | FNV_VMS30 stage 170: the route
+unless GetStageDone FNV_VMS30 170 == 1 | run setstage FNV_VMS30 170
+check until 10 GetStageDone FNV_VMS30 170 == 1 | FNV_VMS30 stage 170
+check errors | FNV_VMS30 stage 170
+# stage 200 route talk: info 001258D3
+unless GetStageDone FNV_VMS30 200 == 1 | check run player.moveto {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check wait 5 | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check talk 30 {FalloutNV.esm:00120DD7} Major Polatli | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check look {FalloutNV.esm:00120DD7} | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check steer 20 {FalloutNV.esm:00120DD7} I want to talk about the attack on Nelson. >> I don't have time for this. || Do you have the troops to retake Nelson? || Let's talk about something else. || Captain Gilles at Bitter Springs needs reinforcements. Can you spare any? || What do you need help with? || What do you want me to do now? || Is there any intel on the Legion forces at Nelson? || What's your take on the NCR's position here? || How do things look around the camp? || I have some questions about the NCR. || I've finished helping Dr. Richards. || I've helped Quartermaster Mayes get some supplies. || I'm ready. Let's do it! || I'll need some time to prepare. || I could do that for you. || Thanks, I appreciate it. || That's not necessary. | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check heard 60 Major Polatli 001258D3 | FNV_VMS30 stage 200: talk 1 with Major Polatli
+check bye | FNV_VMS30 stage 200: talk 1 with Major Polatli
+unless GetStageDone FNV_VMS30 200 == 1 | check until 10 GetStageDone FNV_VMS30 200 == 1 | FNV_VMS30 stage 200: the route
+unless GetStageDone FNV_VMS30 200 == 1 | run setstage FNV_VMS30 200
+check until 10 GetStageDone FNV_VMS30 200 == 1 | FNV_VMS30 stage 200
+check errors | FNV_VMS30 stage 200
+# stage 210 route kill: object script VCFHSergeantCooperScript
+# stage 210 else kill: object script VCFHAlexRichardsScript
+# stage 210 else kill: object script VCFHCarlMayesScript
+unless GetStageDone FNV_VMS30 210 == 1 | check run player.moveto {FalloutNV.esm:001298AF} | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check walk 30 {FalloutNV.esm:001298AF} | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run player.moveto {FalloutNV.esm:00125C1A} | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check settle 5 | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run {FalloutNV.esm:00125C1A}.kill | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check settle 5 | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run {FalloutNV.esm:00120DD9}.kill | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run player.moveto {FalloutNV.esm:00120DD8} | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check settle 5 | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check run {FalloutNV.esm:00120DD8}.kill | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | check until 10 GetStageDone FNV_VMS30 210 == 1 | FNV_VMS30 stage 210: the route
+unless GetStageDone FNV_VMS30 210 == 1 | run setstage FNV_VMS30 210
+check until 10 GetStageDone FNV_VMS30 210 == 1 | FNV_VMS30 stage 210
+check errors | FNV_VMS30 stage 210
+end

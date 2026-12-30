@@ -1,0 +1,229 @@
+# FNV_VMS52 (source VMS52): 9 stages
+case VMS52
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0014F37C
+unless GetQuestRunning FNV_VMS52 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check wait 5 | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check steer 20 {FalloutNV.esm:00120DDA} I'll help. Tell me what I need to do. >> What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || I can't do this right now. || The Rangers' versions of the reports they sent to Camp Golf don't match what you received. || I don't have time to do this right now. || I'll investigate and let you know what I find out about those odd reports. || Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. || What do you do here? || What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check heard 60 Tech Sergeant Reyes 0014F37C | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check until 10 GetQuestRunning FNV_VMS52 == 1 | FNV_VMS52 start: the route
+unless GetQuestRunning FNV_VMS52 == 1 | run startquest FNV_VMS52
+check until 10 GetQuestRunning FNV_VMS52 == 1 | FNV_VMS52 start
+check errors | FNV_VMS52 start
+# stage 10 route wait: info 0014F37C
+unless GetStageDone FNV_VMS52 10 == 1 | check until 10 GetStageDone FNV_VMS52 10 == 1 | FNV_VMS52 stage 10: the route
+unless GetStageDone FNV_VMS52 10 == 1 | run setstage FNV_VMS52 10
+check until 10 GetStageDone FNV_VMS52 10 == 1 | FNV_VMS52 stage 10
+check errors | FNV_VMS52 stage 10
+# stage 20 route talk: info 00116544
+# stage 20 else talk: info 0014F37E
+# stage 20 else talk: info 00116BAF
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4QVar_VMS52_nNumStationsUpgraded >= 6 | check run setpqv FNV_VMS52 nNumStationsUpgraded 6 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4QVar_VMS52_nNumStationsUpgraded >= 6 | check run set TES4QVar_VMS52_nNumStationsUpgraded to 6 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_11 == 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_11 == 1 | check run setobjectivedisplayed FNV_VMS52 11 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_11 == 1 | check run set TES4ObjShown_VMS52_11 to 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_12 == 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_12 == 1 | check run setobjectivedisplayed FNV_VMS52 12 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_12 == 1 | check run set TES4ObjShown_VMS52_12 to 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | check run player.moveto {FalloutNV.esm:0010F701} | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check wait 5 | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0010F701} | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check talk 30 {FalloutNV.esm:0010F701} Comm Officer Castillo | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0010F701} | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check steer 20 {FalloutNV.esm:0010F701} Sergeant Reyes at Camp Forlorn Hope sent me with a security update for your radio. >> Anything going on around here? || Tell me about the Rangers. || What is this place? || Goodbye. | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check heard 60 Comm Officer Castillo 00116544,0014F37E | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+check bye | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
+unless GetStageDone FNV_VMS52 20 == 1 | check run player.moveto {FalloutNV.esm:0015362B} | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check wait 5 | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0015362B} | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check talk 30 {FalloutNV.esm:0015362B} Comm Officer Tilden | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0015362B} | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check steer 20 {FalloutNV.esm:0015362B} Sergeant Reyes sent me here. I've got a security update for your radio. >> What do you do out here? || Let's talk about something else. || Since you have extra, could I have some of that ammo? || How are your water supplies right now? || Why don't you use your radio to fix your supply situation? || What was that about the surplus ammo? || Goodbye. | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check heard 60 Comm Officer Tilden 00116BAF | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+check bye | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check until 10 GetStageDone FNV_VMS52 20 == 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | run setstage FNV_VMS52 20
+check until 10 GetStageDone FNV_VMS52 20 == 1 | FNV_VMS52 stage 20
+check errors | FNV_VMS52 stage 20
+# stage 30 route talk: info 0014F368
+# stage 30 else talk: info 0014F38C
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetStageDone FNV_VMS52 20 == 1 | check run setstage FNV_VMS52 20 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check run coc FNV_RSCharlieInterior | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check wait 2 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check ready 120 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check run player.moveto {FalloutNV.esm:0011326F} | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check walk 30 {FalloutNV.esm:0011326F} | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | check until 10 GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check run setpqv FNV_VMS52 bSawRSCharlieDestroyed 1 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | unless GetGlobalValue TES4QVar_VMS52_bSawRSCharlieDestroyed == 1 | check run set TES4QVar_VMS52_bSawRSCharlieDestroyed to 1 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check wait 5 | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check steer 20 {FalloutNV.esm:00120DDA} Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. >> I can't do this right now. || The Rangers' versions of the reports they sent to Camp Golf don't match what you received. || I don't have time to do this right now. || I'll investigate and let you know what I find out about those odd reports. || I'll help. Tell me what I need to do. || What do you do here? || What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check heard 60 Tech Sergeant Reyes 0014F368,0014F38C | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 stage 30: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 30 == 1 | check until 10 GetStageDone FNV_VMS52 30 == 1 | FNV_VMS52 stage 30: the route
+unless GetStageDone FNV_VMS52 30 == 1 | run setstage FNV_VMS52 30
+check until 10 GetStageDone FNV_VMS52 30 == 1 | FNV_VMS52 stage 30
+check errors | FNV_VMS52 stage 30
+# stage 40 route talk: info 0014F371
+unless GetStageDone FNV_VMS52 40 == 1 | unless GetStageDone FNV_VMS52 30 == 1 | check run setstage FNV_VMS52 30 | FNV_VMS52 stage 40: the route
+unless GetStageDone FNV_VMS52 40 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check wait 5 | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check steer 20 {FalloutNV.esm:00120DDA} I'll investigate and let you know what I find out about those odd reports. >> What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || I can't do this right now. || The Rangers' versions of the reports they sent to Camp Golf don't match what you received. || I don't have time to do this right now. || Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. || I'll help. Tell me what I need to do. || What do you do here? || What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check heard 60 Tech Sergeant Reyes 0014F371 | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 stage 40: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 40 == 1 | check until 10 GetStageDone FNV_VMS52 40 == 1 | FNV_VMS52 stage 40: the route
+unless GetStageDone FNV_VMS52 40 == 1 | run setstage FNV_VMS52 40
+check until 10 GetStageDone FNV_VMS52 40 == 1 | FNV_VMS52 stage 40
+check errors | FNV_VMS52 stage 40
+# stage 50 route talk: info 0012B95F
+# stage 50 else talk: info 0014F377
+# stage 50 else talk: info 001525FE
+unless GetStageDone FNV_VMS52 50 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_42 == 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_42 == 1 | check run setobjectivedisplayed FNV_VMS52 42 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_42 == 1 | check run set TES4ObjShown_VMS52_42 to 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_41 == 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_41 == 1 | check run setobjectivedisplayed FNV_VMS52 41 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_41 == 1 | check run set TES4ObjShown_VMS52_41 to 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_43 == 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_43 == 1 | check run setobjectivedisplayed FNV_VMS52 43 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_43 == 1 | check run set TES4ObjShown_VMS52_43 to 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | check run player.moveto {FalloutNV.esm:0011EBDC} | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check wait 5 | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0011EBDC} | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check talk 30 {FalloutNV.esm:0011EBDC} Ranger Pason | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0011EBDC} | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check steer 20 {FalloutNV.esm:0011EBDC} You filed a report which said Legion Super Mutants wiped out an NCR patrol. >> What are you doing out here? || I'd like to know more about the NCR Rangers. || Goodbye. | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check heard 60 Ranger Pason 0012B95F | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+check bye | FNV_VMS52 stage 50: talk 1 with Ranger Pason
+unless GetStageDone FNV_VMS52 50 == 1 | check run player.moveto {FalloutNV.esm:0011BAF0} | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check wait 5 | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0011BAF0} | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check talk 30 {FalloutNV.esm:0011BAF0} Ranger Lineholm | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0011BAF0} | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check steer 20 {FalloutNV.esm:0011BAF0} Let's talk about something else. >> Maybe you're lying to keep morale up. || Reyes' information says otherwise. || Sgt. Reyes sent me - she's curious about the high casualties at this station. || How could Reyes have been wrong? || What do you do here? || Any interesting places around here? || So, you're a Ranger? || Goodbye. | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check heard 60 Ranger Lineholm 0014F377 | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+check bye | FNV_VMS52 stage 50: talk 2 with Ranger Lineholm
+unless GetStageDone FNV_VMS52 50 == 1 | check run player.moveto {FalloutNV.esm:0015362C} | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check wait 5 | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0015362C} | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check talk 30 {FalloutNV.esm:0015362C} Ranger Kudlow | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check look {FalloutNV.esm:0015362C} | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check steer 20 {FalloutNV.esm:0015362C} I need to confirm your report about Great Khans with trained Deathclaws. >> What are you doing out here? || Lenk told me her story. || What do you know about the Great Khans? || Goodbye. | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check heard 60 Ranger Kudlow 001525FE | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+check bye | FNV_VMS52 stage 50: talk 3 with Ranger Kudlow
+unless GetStageDone FNV_VMS52 50 == 1 | check until 10 GetStageDone FNV_VMS52 50 == 1 | FNV_VMS52 stage 50: the route
+unless GetStageDone FNV_VMS52 50 == 1 | run setstage FNV_VMS52 50
+check until 10 GetStageDone FNV_VMS52 50 == 1 | FNV_VMS52 stage 50
+check errors | FNV_VMS52 stage 50
+# stage 60 route talk: info 0014F380
+unless GetStageDone FNV_VMS52 60 == 1 | unless GetStageDone FNV_VMS52 50 == 1 | check run setstage FNV_VMS52 50 | FNV_VMS52 stage 60: the route
+unless GetStageDone FNV_VMS52 60 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check wait 5 | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check steer 20 {FalloutNV.esm:00120DDA} The Rangers' versions of the reports they sent to Camp Golf don't match what you received. >> I can't do this right now. || I don't have time to do this right now. || I'll investigate and let you know what I find out about those odd reports. || Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. || I'll help. Tell me what I need to do. || What do you do here? || What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check heard 60 Tech Sergeant Reyes 0014F380 | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 stage 60: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 60 == 1 | check until 10 GetStageDone FNV_VMS52 60 == 1 | FNV_VMS52 stage 60: the route
+unless GetStageDone FNV_VMS52 60 == 1 | run setstage FNV_VMS52 60
+check until 10 GetStageDone FNV_VMS52 60 == 1 | FNV_VMS52 stage 60
+check errors | FNV_VMS52 stage 60
+# stage 70 route talk: info 00156F69
+unless GetStageDone FNV_VMS52 70 == 1 | unless GetStageDone FNV_VMS52 60 == 1 | check run setstage FNV_VMS52 60 | FNV_VMS52 stage 70: the route
+unless GetStageDone FNV_VMS52 70 == 1 | unmet expect GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 0 | FNV_VMS52 stage 70: the route
+unless GetStageDone FNV_VMS52 70 == 1 | unless GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 0 | check run setpqv FNV_VCampGolfHanlon bHanlonInOffice 0 | FNV_VMS52 stage 70: the route
+unless GetStageDone FNV_VMS52 70 == 1 | unless GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 0 | check run set TES4QVar_VCampGolfHanlon_bHanlonInOffice to 0 | FNV_VMS52 stage 70: the route
+unless GetStageDone FNV_VMS52 70 == 1 | check run player.moveto {FalloutNV.esm:00106D79} | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check wait 5 | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check look {FalloutNV.esm:00106D79} | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check talk 30 {FalloutNV.esm:00106D79} Chief Hanlon | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check look {FalloutNV.esm:00106D79} | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check steer 20 {FalloutNV.esm:00106D79} I know you're the one who's been manipulating intelligence data. >> Let's talk about something else. || [Continue] || So what happened at Hoover Dam and Boulder City? || Come on. You must have lots of stories. || There must be something good the rangers have done that you're proud of. || What are you actually doing? || Okay, what are you supposed to be doing? || Why are the rangers here? || What do the rangers do? || How long have you been in the rangers? || Have any good stories to tell? || Who are the praetorians? || Tell me about centurions. || What makes the veterans so tough? || Was Graham a good commander? || How bad was Graham? || Why do they call Lanius the Monster of the East? || What happened at Searchlight? || Tell me about Nelson. || Tell me about the heavy troopers. || What do the new rangers mean for NCR? || Is Moore in charge of all the NCR troopers out here? || Colonel Moore's "way"? || Tell me about General Oliver. || What about the troopers? || What's going on in Baja? || Why are funds tied up at the Boneyard? || So that was the end of Graham? || Are the Blackfoots part of the Legion? || What happened to Graham after Hoover Dam? || How did a Follower wind up becoming Caesar? || Where did he go? || Fires? || Why don't the ranger stations send the intel directly to the troopers? || How do you coordinate the intel? || Can you give me any advice? || Do you know anything about the problems? || I'm investigating some intel problems for Technical Sergeant Reyes. || Do you ever stop talking? || Tell me about the rangers. || What's the Legion been up to? || How is NCR doing? || What do you know about Caesar? || Tell me about yourself. || But you're inventing your own intelligence reports. I've seen the logs and talked to the rangers. || Why did you do it? || Aren't you fighting for the people of New Vegas? || How does spreading false intel help anything? || What do you think I should do about this? || You're dead. || But what does that accomplish? || What will you do if I don't turn you in? || What about you and the rangers? || That's crazy. || Caesar's dead. What more do you need? || Goodbye. || Too bad. I'm turning you in. || You've convinced me. Your secret is safe. || Doesn't matter. Your time's up, Hanlon. || Caesar's dead. The Legion can't hold itself together for five years, much less ten. | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check heard 60 Chief Hanlon 00156F69 | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+check bye | FNV_VMS52 stage 70: talk 1 with Chief Hanlon
+unless GetStageDone FNV_VMS52 70 == 1 | check until 10 GetStageDone FNV_VMS52 70 == 1 | FNV_VMS52 stage 70: the route
+unless GetStageDone FNV_VMS52 70 == 1 | run setstage FNV_VMS52 70
+check until 10 GetStageDone FNV_VMS52 70 == 1 | FNV_VMS52 stage 70
+check errors | FNV_VMS52 stage 70
+# stage 100 route talk: info 0014F381
+# stage 100 else talk: info 00156F55
+# stage 100 else talk: info 00156F4A
+unless GetStageDone FNV_VMS52 100 == 1 | unless GetStageDone FNV_VMS52 50 == 1 | check run setstage FNV_VMS52 50 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | unless GetStageDone FNV_VMS52 60 == 1 | check run setstage FNV_VMS52 60 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | check until 10 GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 1 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | unless GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 1 | check run setpqv FNV_VCampGolfHanlon bHanlonInOffice 1 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | unless GetGlobalValue TES4QVar_VCampGolfHanlon_bHanlonInOffice == 1 | check run set TES4QVar_VCampGolfHanlon_bHanlonInOffice to 1 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check wait 5 | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check steer 20 {FalloutNV.esm:00120DDA} The Rangers' versions of the reports they sent to Camp Golf don't match what you received. >> I can't do this right now. || I don't have time to do this right now. || I'll investigate and let you know what I find out about those odd reports. || Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. || I'll help. Tell me what I need to do. || What do you do here? || What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check heard 60 Tech Sergeant Reyes 0014F381 | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 stage 100: talk 1 with Tech Sergeant Reyes
+unless GetStageDone FNV_VMS52 100 == 1 | check run player.moveto {FalloutNV.esm:00106D79} | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check wait 5 | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check look {FalloutNV.esm:00106D79} | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check talk 30 {FalloutNV.esm:00106D79} Chief Hanlon | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check look {FalloutNV.esm:00106D79} | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check steer 20 {FalloutNV.esm:00106D79} You've convinced me. Your secret is safe. || Caesar's dead. The Legion can't hold itself together for five years, much less ten. >> Caesar's dead. What more do you need? || That's crazy. || What about you and the rangers? || What will you do if I don't turn you in? || You're dead. || What do you think I should do about this? || But what does that accomplish? || Aren't you fighting for the people of New Vegas? || Why did you do it? || But you're inventing your own intelligence reports. I've seen the logs and talked to the rangers. || How does spreading false intel help anything? || I'm investigating some intel problems for Technical Sergeant Reyes. || Tell me about yourself. || What do you know about Caesar? || How is NCR doing? || What's the Legion been up to? || Tell me about the rangers. || Do you know anything about the problems? || Can you give me any advice? || How do you coordinate the intel? || Let's talk about something else. || Why don't the ranger stations send the intel directly to the troopers? || Fires? || Where did he go? || Why are funds tied up at the Boneyard? || What's going on in Baja? || What about the troopers? || Tell me about General Oliver. || Colonel Moore's "way"? || Is Moore in charge of all the NCR troopers out here? || What do the new rangers mean for NCR? || Tell me about the heavy troopers. || Tell me about Nelson. || What happened at Searchlight? || Why do they call Lanius the Monster of the East? || How bad was Graham? || Was Graham a good commander? || What makes the veterans so tough? || Tell me about centurions. || Who are the praetorians? || Have any good stories to tell? || How long have you been in the rangers? || What do the rangers do? || Why are the rangers here? || How did a Follower wind up becoming Caesar? || What happened to Graham after Hoover Dam? || Are the Blackfoots part of the Legion? || [Continue] || There must be something good the rangers have done that you're proud of. || Come on. You must have lots of stories. || So what happened at Hoover Dam and Boulder City? || Okay, what are you supposed to be doing? || What are you actually doing? || So that was the end of Graham? || I know you're the one who's been manipulating intelligence data. || Goodbye. || Too bad. I'm turning you in. || Doesn't matter. Your time's up, Hanlon. | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check heard 60 Chief Hanlon 00156F55,00156F4A | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+check bye | FNV_VMS52 stage 100: talk 2 with Chief Hanlon
+unless GetStageDone FNV_VMS52 100 == 1 | check until 10 GetStageDone FNV_VMS52 100 == 1 | FNV_VMS52 stage 100: the route
+unless GetStageDone FNV_VMS52 100 == 1 | run setstage FNV_VMS52 100
+check until 10 GetStageDone FNV_VMS52 100 == 1 | FNV_VMS52 stage 100
+check errors | FNV_VMS52 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 0014F37C
+unless GetQuestRunning FNV_VMS52 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check wait 5 | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check talk 30 {FalloutNV.esm:00120DDA} Tech Sergeant Reyes | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check look {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check steer 20 {FalloutNV.esm:00120DDA} I'll help. Tell me what I need to do. >> What do you need help with? || You think someone is listening in on your broadcasts? || You'd think the NCR would be very concerned about this sort of thing. || What makes you think you can trust me with security codes? || I can't do this right now. || The Rangers' versions of the reports they sent to Camp Golf don't match what you received. || I don't have time to do this right now. || I'll investigate and let you know what I find out about those odd reports. || Every station except Charlie has been given the new security codes. Charlie was wiped out. || All of the Ranger stations have been given the new security codes. || What do you do here? || What else did you need me to do? || Have you heard anything unusual about any of the other Ranger stations? || It's complicated. Hanlon caused the misinformation, but I convinced him to stop. || Goodbye. || Hanlon was the one sending out the false reports. He killed himself rather than turning himself in. || <Lie> Yes, everything's resolved - Hanlon and I found a Legion spy at Camp Golf. || Keep it to yourself, but Hanlon is the one behind the misinformation. He's got a plan. || Forget about it. It's over. || He wanted to scare the NCR into retreating from this region - all to save lives. || That's not important. It's over. | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check heard 60 Tech Sergeant Reyes 0014F37C | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+check bye | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
+unless GetQuestRunning FNV_VMS52 == 1 | check until 10 GetQuestRunning FNV_VMS52 == 1 | FNV_VMS52 start: the route
+unless GetQuestRunning FNV_VMS52 == 1 | run startquest FNV_VMS52
+check until 10 GetQuestRunning FNV_VMS52 == 1 | FNV_VMS52 start
+check errors | FNV_VMS52 start
+run setstage FNV_VMS52 10
+run setstage FNV_VMS52 20
+run setstage FNV_VMS52 30
+run setstage FNV_VMS52 40
+run setstage FNV_VMS52 50
+run setstage FNV_VMS52 60
+run setstage FNV_VMS52 70
+check errors | FNV_VMS52 stages set again
+# stage 110 route kill: object script ChiefHanlonScript
+# stage 110 else kill: object script CHFSergeantReyesScript
+unless GetStageDone FNV_VMS52 110 == 1 | unless GetStageDone FNV_VMS52 60 == 1 | check run setstage FNV_VMS52 60 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run player.moveto {FalloutNV.esm:00106D79} | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check settle 5 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00106D79}.kill | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check settle 5 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00120DDA}.kill | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check until 10 GetStageDone FNV_VMS52 110 == 1 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | run setstage FNV_VMS52 110
+check until 10 GetStageDone FNV_VMS52 110 == 1 | FNV_VMS52 stage 110
+check errors | FNV_VMS52 stage 110
+end

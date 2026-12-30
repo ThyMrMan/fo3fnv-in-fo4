@@ -1,0 +1,94 @@
+# FNV_VMS32 (source VMS32): 6 stages
+case VMS32
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 001267A6
+unless GetQuestRunning FNV_VMS32 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check wait 5 | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check talk 30 {FalloutNV.esm:0011FC9E} Lucius | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check steer 20 {FalloutNV.esm:0011FC9E} I'll see what I can do. >> What do you need artillery for? || Where did you get the gun, anyway? || Is there anything that you need me to do? || I don't have any more questions. Let's talk about something else. || Your howitzer is operational. || I don't have the time right now. || Are you the Legion's second-in-command? || Is there anything you can tell me about the Legate? || If Caesar dies, who takes over the Legion? || Tell me about the Burned Man. || Can you teach me the Praetorian unarmed technique? || I've noticed that you don't carry a gun. || You need me more than I need you - don't forget that. || Let's move on, then. || Apology accepted. || On second thought, hold off. || I have what's needed to do the surgery. || I have questions about something else. || I had some general questions for you. || How did the NCR defeat the Legion at Hoover Dam before? || What do you think about the NCR? || I've noticed Legionaries prefer using machetes as weapons. || There are a lot of tents here. || The cranial bleeding was too much for a man of his age. A younger man would have lived. || There was, uh, internal bleeding and lesions and other problems. || Caesar would be dead if I didn't try to help him. How dare you blame me for trying to save his life! || Hey, it totally wasn't my fault that he died. He was old. || {Liked+}After everything I've done for the Legion, this one failure condemns me? || I've brought a doctor, Arcade Gannon, who can take care of Caesar. He's outside. || You don't hate the Legion for what it did to your tribe? || What happened to the rest of your tribe? || How did you end up joining the Legion? || I did all I could to save him. || <Lie> I did all I could to save him. || Let's finish this, then. || What? You think this is my fault? || About Hoover Dam... || President Kimball is dead. || President Kimball survived the assassination attempt. || President Kimball survived. His visit to the Hoover Dam was cancelled. || Goodbye. || No trick, and I'm only trying to help. || I'll keep that in mind. || Out of my way, Lucius. || I've brought something to fix the Auto-Doc. || A man who can cure Caesar, Arcade Gannon, waits outside. He's all yours. || No, I haven't. || I'm still working on that, actually. || He's all yours. | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check heard 60 Lucius 001267A6 | FNV_VMS32 start: talk 1 with Lucius
+check bye | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check until 10 GetQuestRunning FNV_VMS32 == 1 | FNV_VMS32 start: the route
+unless GetQuestRunning FNV_VMS32 == 1 | run startquest FNV_VMS32
+check until 10 GetQuestRunning FNV_VMS32 == 1 | FNV_VMS32 start
+check errors | FNV_VMS32 start
+# stage 10 route wait: info 001267A6
+unless GetStageDone FNV_VMS32 10 == 1 | check until 10 GetStageDone FNV_VMS32 10 == 1 | FNV_VMS32 stage 10: the route
+unless GetStageDone FNV_VMS32 10 == 1 | run setstage FNV_VMS32 10
+check until 10 GetStageDone FNV_VMS32 10 == 1 | FNV_VMS32 stage 10
+check errors | FNV_VMS32 stage 10
+# stage 15 route talk: info 00138D88
+unless GetStageDone FNV_VMS32 15 == 1 | unless GetStageDone FNV_VMS32 10 == 1 | check run setstage FNV_VMS32 10 | FNV_VMS32 stage 15: the route
+unless GetStageDone FNV_VMS32 15 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check wait 5 | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check talk 30 {FalloutNV.esm:000FF26B} Pearl | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check look {FalloutNV.esm:000FF26B} | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check steer 20 {FalloutNV.esm:000FF26B} I'm looking for a howitzer firing mechanism. >> I'm still trying to figure out who to help and how. || You tell me. What do people have to say about me? || Well, I think. I've done everything I can to help out. || I've spoken to Loyal. The B-29 is on the way. || The ballast worked. The B-29 is at the surface, ready to go. || There may be a battle in the near future at the Hoover Dam, can you offer any assistance? || Are you and your people still ready to help in the upcoming battle at Hoover Dam? || It would mean a lot to Jack if she could come to Nellis. || She's a great gal, you'll love her. || Come on, Pearl, think of the joy it would bring Jack. He's in love. || I assure you, Janet would not be a threat to the tribe. || She couldn't hurt a fly. Let her into Nellis. || Never mind. Let's talk about something else. || She works for the Crimson Caravan. || Just some kookie dame looking for love. || I'd like to talk about allowing Janet to visit Jack. || Jack is interested in a girl. || How might I be of assistance? || You didn't exactly roll out a red carpet! || You mean you were expecting me? Like a prophecy or something? || How can we trust each other if you're going to be keeping secrets? || I don't like being kept in dark, grandma. Clue me in. || Sorry, not interested. I'll be leaving. || Goodbye. || Where do I start? | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check heard 60 Pearl 00138D88 | FNV_VMS32 stage 15: talk 1 with Pearl
+check bye | FNV_VMS32 stage 15: talk 1 with Pearl
+unless GetStageDone FNV_VMS32 15 == 1 | check until 10 GetStageDone FNV_VMS32 15 == 1 | FNV_VMS32 stage 15: the route
+unless GetStageDone FNV_VMS32 15 == 1 | run setstage FNV_VMS32 15
+check until 10 GetStageDone FNV_VMS32 15 == 1 | FNV_VMS32 stage 15
+check errors | FNV_VMS32 stage 15
+# stage 20 route take: object script HowitzerFiringMechanismScript
+# stage 20 else wait: quest script VMS32QuestScript
+unless GetStageDone FNV_VMS32 20 == 1 | unless player.GetItemCount {FalloutNV.esm:00125C30} >= 1 | check run player.additem {FalloutNV.esm:00125C30} 1 | FNV_VMS32 stage 20: the route
+unless GetStageDone FNV_VMS32 20 == 1 | check run player.additem {FalloutNV.esm:00125C30} 1 | FNV_VMS32 stage 20: the route
+unless GetStageDone FNV_VMS32 20 == 1 | check until 60 GetStageDone FNV_VMS32 20 == 1 | FNV_VMS32 stage 20: the route
+unless GetStageDone FNV_VMS32 20 == 1 | run setstage FNV_VMS32 20
+check until 10 GetStageDone FNV_VMS32 20 == 1 | FNV_VMS32 stage 20
+check errors | FNV_VMS32 stage 20
+# stage 30 route gap: no route
+unless GetStageDone FNV_VMS32 30 == 1 | run setstage FNV_VMS32 30
+check until 10 GetStageDone FNV_VMS32 30 == 1 | FNV_VMS32 stage 30
+check errors | FNV_VMS32 stage 30
+# stage 100 route talk: info 001268BC
+unless GetStageDone FNV_VMS32 100 == 1 | unless GetStageDone FNV_VMS32 30 == 1 | check run setstage FNV_VMS32 30 | FNV_VMS32 stage 100: the route
+unless GetStageDone FNV_VMS32 100 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check wait 5 | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check talk 30 {FalloutNV.esm:0011FC9E} Lucius | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check steer 20 {FalloutNV.esm:0011FC9E} Your howitzer is operational. >> I don't have any more questions. Let's talk about something else. || I'll see what I can do. || I don't have the time right now. || Are you the Legion's second-in-command? || Is there anything you can tell me about the Legate? || If Caesar dies, who takes over the Legion? || Tell me about the Burned Man. || Can you teach me the Praetorian unarmed technique? || I've noticed that you don't carry a gun. || You need me more than I need you - don't forget that. || Let's move on, then. || Apology accepted. || On second thought, hold off. || I have what's needed to do the surgery. || I have questions about something else. || I had some general questions for you. || How did the NCR defeat the Legion at Hoover Dam before? || What do you think about the NCR? || I've noticed Legionaries prefer using machetes as weapons. || There are a lot of tents here. || What do you need artillery for? || Where did you get the gun, anyway? || Is there anything that you need me to do? || The cranial bleeding was too much for a man of his age. A younger man would have lived. || There was, uh, internal bleeding and lesions and other problems. || Caesar would be dead if I didn't try to help him. How dare you blame me for trying to save his life! || Hey, it totally wasn't my fault that he died. He was old. || {Liked+}After everything I've done for the Legion, this one failure condemns me? || I've brought a doctor, Arcade Gannon, who can take care of Caesar. He's outside. || You don't hate the Legion for what it did to your tribe? || What happened to the rest of your tribe? || How did you end up joining the Legion? || I did all I could to save him. || <Lie> I did all I could to save him. || Let's finish this, then. || What? You think this is my fault? || About Hoover Dam... || President Kimball is dead. || President Kimball survived the assassination attempt. || President Kimball survived. His visit to the Hoover Dam was cancelled. || Goodbye. || No trick, and I'm only trying to help. || I'll keep that in mind. || Out of my way, Lucius. || I've brought something to fix the Auto-Doc. || A man who can cure Caesar, Arcade Gannon, waits outside. He's all yours. || No, I haven't. || I'm still working on that, actually. || He's all yours. | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check heard 60 Lucius 001268BC | FNV_VMS32 stage 100: talk 1 with Lucius
+check bye | FNV_VMS32 stage 100: talk 1 with Lucius
+unless GetStageDone FNV_VMS32 100 == 1 | check until 10 GetStageDone FNV_VMS32 100 == 1 | FNV_VMS32 stage 100: the route
+unless GetStageDone FNV_VMS32 100 == 1 | run setstage FNV_VMS32 100
+check until 10 GetStageDone FNV_VMS32 100 == 1 | FNV_VMS32 stage 100
+check errors | FNV_VMS32 stage 100
+# stage 110 excludes 100: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route talk: info 001267A6
+unless GetQuestRunning FNV_VMS32 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check wait 5 | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check talk 30 {FalloutNV.esm:0011FC9E} Lucius | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check look {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check steer 20 {FalloutNV.esm:0011FC9E} I'll see what I can do. >> What do you need artillery for? || Where did you get the gun, anyway? || Is there anything that you need me to do? || I don't have any more questions. Let's talk about something else. || Your howitzer is operational. || I don't have the time right now. || Are you the Legion's second-in-command? || Is there anything you can tell me about the Legate? || If Caesar dies, who takes over the Legion? || Tell me about the Burned Man. || Can you teach me the Praetorian unarmed technique? || I've noticed that you don't carry a gun. || You need me more than I need you - don't forget that. || Let's move on, then. || Apology accepted. || On second thought, hold off. || I have what's needed to do the surgery. || I have questions about something else. || I had some general questions for you. || How did the NCR defeat the Legion at Hoover Dam before? || What do you think about the NCR? || I've noticed Legionaries prefer using machetes as weapons. || There are a lot of tents here. || The cranial bleeding was too much for a man of his age. A younger man would have lived. || There was, uh, internal bleeding and lesions and other problems. || Caesar would be dead if I didn't try to help him. How dare you blame me for trying to save his life! || Hey, it totally wasn't my fault that he died. He was old. || {Liked+}After everything I've done for the Legion, this one failure condemns me? || I've brought a doctor, Arcade Gannon, who can take care of Caesar. He's outside. || You don't hate the Legion for what it did to your tribe? || What happened to the rest of your tribe? || How did you end up joining the Legion? || I did all I could to save him. || <Lie> I did all I could to save him. || Let's finish this, then. || What? You think this is my fault? || About Hoover Dam... || President Kimball is dead. || President Kimball survived the assassination attempt. || President Kimball survived. His visit to the Hoover Dam was cancelled. || Goodbye. || No trick, and I'm only trying to help. || I'll keep that in mind. || Out of my way, Lucius. || I've brought something to fix the Auto-Doc. || A man who can cure Caesar, Arcade Gannon, waits outside. He's all yours. || No, I haven't. || I'm still working on that, actually. || He's all yours. | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check heard 60 Lucius 001267A6 | FNV_VMS32 start: talk 1 with Lucius
+check bye | FNV_VMS32 start: talk 1 with Lucius
+unless GetQuestRunning FNV_VMS32 == 1 | check until 10 GetQuestRunning FNV_VMS32 == 1 | FNV_VMS32 start: the route
+unless GetQuestRunning FNV_VMS32 == 1 | run startquest FNV_VMS32
+check until 10 GetQuestRunning FNV_VMS32 == 1 | FNV_VMS32 start
+check errors | FNV_VMS32 start
+run setstage FNV_VMS32 10
+run setstage FNV_VMS32 15
+run setstage FNV_VMS32 20
+run setstage FNV_VMS32 30
+check errors | FNV_VMS32 stages set again
+# stage 110 route kill: object script FortLuciusScript
+unless GetStageDone FNV_VMS32 110 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 stage 110: the route
+unless GetStageDone FNV_VMS32 110 == 1 | check settle 5 | FNV_VMS32 stage 110: the route
+unless GetStageDone FNV_VMS32 110 == 1 | check run {FalloutNV.esm:0011FC9E}.kill | FNV_VMS32 stage 110: the route
+unless GetStageDone FNV_VMS32 110 == 1 | check until 10 GetStageDone FNV_VMS32 110 == 1 | FNV_VMS32 stage 110: the route
+unless GetStageDone FNV_VMS32 110 == 1 | run setstage FNV_VMS32 110
+check until 10 GetStageDone FNV_VMS32 110 == 1 | FNV_VMS32 stage 110
+check errors | FNV_VMS32 stage 110
+end

@@ -1,0 +1,157 @@
+# FNV_VMS42 (source VMS42): 4 stages
+case VMS42
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
+check until 10 GetQuestRunning FNV_VMS42 == 1 | FNV_VMS42 start
+check errors | FNV_VMS42 start
+# stage 20 route talk: info 00146DF4
+# stage 20 else talk: info 00146E1B
+unless GetStageDone FNV_VMS42 20 == 1 | check run player.setav TES4Speech 40 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | check run setpqv FNV_VMS42 microclineArmedCave 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | check run set TES4QVar_VMS42_microclineArmedCave to 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | check run setpqv FNV_VMS42 lemGoDestroySulfur 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | check run set TES4QVar_VMS42_lemGoDestroySulfur to 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | check run setpqv FNV_VMS42 lemSulfurDestroyed 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | check run set TES4QVar_VMS42_lemSulfurDestroyed to 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemSurrenders == 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSurrenders == 0 | check run setpqv FNV_VMS42 lemSurrenders 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSurrenders == 0 | check run set TES4QVar_VMS42_lemSurrenders to 0 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check wait 5 | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check talk 30 {FalloutNV.esm:0013EC01} Philip Lem | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check steer 20 {FalloutNV.esm:0013EC01} Sure, I'll go talk to them. || Have you considered joining the Great Khans? >> Why do you want to surrender? || Yes. || The Khans will accept you as long as you pass the initiation rite. || <GENERAL QUESTIONS> || You're doing the right thing. || What's going on here? || Tell me about Cooke. || Who are you? || I'll do it. || Why can't you do it? || Why would you want to do that? || Who is Samuel Cooke? || What did you do? || How did you get out? || Who's Cooke? || Tell me about the prison break. | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check heard 60 Philip Lem 00146DF4,00146E1B | FNV_VMS42 stage 20: talk 1 with Philip Lem
+check bye | FNV_VMS42 stage 20: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 20 == 1 | check until 10 GetStageDone FNV_VMS42 20 == 1 | FNV_VMS42 stage 20: the route
+unless GetStageDone FNV_VMS42 20 == 1 | run setstage FNV_VMS42 20
+check until 10 GetStageDone FNV_VMS42 20 == 1 | FNV_VMS42 stage 20
+check errors | FNV_VMS42 stage 20
+# stage 30 route kill: object script VMS42QuestFailScript
+# stage 30 else kill: object script VMS42QuestFailScript
+# stage 30 else kill: object script VMS42QuestFailScript
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check until 10 GetStageDone FNV_VMS42 30 == 1 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | run setstage FNV_VMS42 30
+check until 10 GetStageDone FNV_VMS42 30 == 1 | FNV_VMS42 stage 30
+check errors | FNV_VMS42 stage 30
+# stage 40 excludes 30: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
+check until 10 GetQuestRunning FNV_VMS42 == 1 | FNV_VMS42 start
+check errors | FNV_VMS42 start
+run setstage FNV_VMS42 20
+check errors | FNV_VMS42 stages set again
+# stage 40 route talk: info 00146E0D
+# stage 40 else talk: info 00146E02
+unless GetStageDone FNV_VMS42 40 == 1 | check run player.setav TES4Speech 40 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check wait 5 | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check talk 30 {FalloutNV.esm:0013EC01} Philip Lem | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check steer 20 {FalloutNV.esm:0013EC01} Sure, I'll go talk to them. >> Have you considered joining the Great Khans? || Why do you want to surrender? || Yes. || The Khans will accept you as long as you pass the initiation rite. || <GENERAL QUESTIONS> || You're doing the right thing. || What's going on here? || Tell me about Cooke. || Who are you? || I'll do it. || Why can't you do it? || Why would you want to do that? || Who is Samuel Cooke? || What did you do? || How did you get out? || Who's Cooke? || Tell me about the prison break. | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check heard 60 Philip Lem 00146DF4 | FNV_VMS42 stage 40: talk 1 with Philip Lem
+check bye | FNV_VMS42 stage 40: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check run player.moveto {FalloutNV.esm:00140E54} | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check wait 5 | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check look {FalloutNV.esm:00140E54} | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check talk 30 {FalloutNV.esm:00140E54} Papa Khan | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check look {FalloutNV.esm:00140E54} | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check steer 20 {FalloutNV.esm:00140E54} The Powder Gangers have access to large quantities of explosives, which they'd be willing to share. >> I've come with an offer of alliance from the Powder Gangers at Vault 19. || Who are you? || This is a ledger from Caesar's camp, showing what Karl really has planned for the Great Khans. || You should look at this. It's Karl's journal, and it's very revealing of his true opinions. || Caesar is only using you, he doesn't actually care about the Great Khans. || Any idea where I might look to find such inspiration from the past? || On second thought, let's talk about something else. || I don't want that kind of responsibility. || This is a great honor. I don't know what to say. || Because the NCR is the best hope for long-term stability in the region, not Caesar. || Do you really think Caesar is going to restore your tribe to glory? You'll be made slaves. || I've come to ask the Great Khans to break their alliance with Caesar's Legion. || Who cares about glory? Better to live without glory than die pointlessly, if you ask me. || You don't need to look outward, mighty Khan. Your tribe is proud and strong - claim your own glory! || Can you tell me about your people? || That's horrible! || That doesn't sound like something the NCR would order. || What happened at Bitter Springs? || How did the Three Families defeat you? || Maybe you could give me the short version. || Now that we've got that out of the way, I don't suppose you'd consider joining the NCR instead? || That sounds wise. I wish you the best. || Hey, as long as you aren't fighting for Caesar, I don't care what you do. || All right, all right, don't get touchy. Just stick around for a while. I might change your mind. | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check heard 60 Papa Khan 0014B0D0 | FNV_VMS42 stage 40: talk 2 with Papa Khan
+check bye | FNV_VMS42 stage 40: talk 2 with Papa Khan
+unless GetStageDone FNV_VMS42 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check run setpqv FNV_VMS42 lemGoTalkToGreatKhans 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoTalkToGreatKhans == 1 | check run set TES4QVar_VMS42_lemGoTalkToGreatKhans to 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | check run setpqv FNV_VMS42 lemQuestComplete 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | check run set TES4QVar_VMS42_lemQuestComplete to 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS42_lemTalkedToGreatKhans == 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemTalkedToGreatKhans == 1 | check run setpqv FNV_VMS42 lemTalkedToGreatKhans 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemTalkedToGreatKhans == 1 | check run set TES4QVar_VMS42_lemTalkedToGreatKhans to 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_cookeGoTalkToGreatKhans == 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeGoTalkToGreatKhans == 1 | check run setpqv FNV_VMS42 cookeGoTalkToGreatKhans 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeGoTalkToGreatKhans == 1 | check run set TES4QVar_VMS42_cookeGoTalkToGreatKhans to 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_cookeQuestComplete == 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeQuestComplete == 0 | check run setpqv FNV_VMS42 cookeQuestComplete 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeQuestComplete == 0 | check run set TES4QVar_VMS42_cookeQuestComplete to 0 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check run setpqv FNV_VMS42 cookeTalkedToGreatKhans 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | unless GetGlobalValue TES4QVar_VMS42_cookeTalkedToGreatKhans == 1 | check run set TES4QVar_VMS42_cookeTalkedToGreatKhans to 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check wait 5 | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check talk 30 {FalloutNV.esm:0013EC01} Philip Lem | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check steer 20 {FalloutNV.esm:0013EC01} The Khans will accept you as long as you pass the initiation rite. >> Yes. || <GENERAL QUESTIONS> || Have you considered joining the Great Khans? || You're doing the right thing. || Why do you want to surrender? || What's going on here? || Tell me about Cooke. || Who are you? || I'll do it. || Why can't you do it? || Why would you want to do that? || Sure, I'll go talk to them. || Who is Samuel Cooke? || What did you do? || How did you get out? || Who's Cooke? || Tell me about the prison break. | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check heard 60 Philip Lem 00146E0D | FNV_VMS42 stage 40: talk 3 with Philip Lem
+check bye | FNV_VMS42 stage 40: talk 3 with Philip Lem
+unless GetStageDone FNV_VMS42 40 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check wait 5 | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check look {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check talk 30 {FalloutNV.esm:0013EC00} Samuel Cooke | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check look {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check steer 20 {FalloutNV.esm:0013EC00} Yes. You can join then, but he says you would all still have to pass the initiation rite. >> Yes. || <GENERAL QUESTIONS> || What's going on here? || Tell me about Lem. || Who are you? || Tell me about NCR. || Do you know anything about this vault? || Tell me about the area outside the vault. || Why can't you do it? || What do you want the sulfur for? || Why do you want to join the Great Khans? || Who's Lem? || Why did you kill Lem? || How did you end up in prison? || Tell me about the prison break. || Tell me about the Fiends. || Tell me about Quarry Junction. || Tell me about the super mutants. || Tell me about McCarran. || Tell me about the Great Khans. || So, what brought you to this place? || I took care of those geckos. || I'll do it. | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check heard 60 Samuel Cooke 00146E02 | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+check bye | FNV_VMS42 stage 40: talk 4 with Samuel Cooke
+unless GetStageDone FNV_VMS42 40 == 1 | check until 10 GetStageDone FNV_VMS42 40 == 1 | FNV_VMS42 stage 40: the route
+unless GetStageDone FNV_VMS42 40 == 1 | run setstage FNV_VMS42 40
+check until 10 GetStageDone FNV_VMS42 40 == 1 | FNV_VMS42 stage 40
+check errors | FNV_VMS42 stage 40
+# stage 50 route talk: info 00146E18
+unless GetStageDone FNV_VMS42 50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | check run setpqv FNV_VMS42 microclineArmedCave 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_microclineArmedCave == 1 | check run set TES4QVar_VMS42_microclineArmedCave to 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | check run setpqv FNV_VMS42 lemGoDestroySulfur 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemGoDestroySulfur == 1 | check run set TES4QVar_VMS42_lemGoDestroySulfur to 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | check run setpqv FNV_VMS42 lemSulfurDestroyed 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemSulfurDestroyed == 0 | check run set TES4QVar_VMS42_lemSulfurDestroyed to 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemConvincedToJoinGreatKhans == 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemConvincedToJoinGreatKhans == 0 | check run setpqv FNV_VMS42 lemConvincedToJoinGreatKhans 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemConvincedToJoinGreatKhans == 0 | check run set TES4QVar_VMS42_lemConvincedToJoinGreatKhans to 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unmet expect GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | check run setpqv FNV_VMS42 lemQuestComplete 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | unless GetGlobalValue TES4QVar_VMS42_lemQuestComplete == 0 | check run set TES4QVar_VMS42_lemQuestComplete to 0 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check wait 5 | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check talk 30 {FalloutNV.esm:0013EC01} Philip Lem | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check look {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check steer 20 {FalloutNV.esm:0013EC01} You're doing the right thing. >> Yes. || The Khans will accept you as long as you pass the initiation rite. || <GENERAL QUESTIONS> || Have you considered joining the Great Khans? || Why do you want to surrender? || What's going on here? || Tell me about Cooke. || Who are you? || I'll do it. || Why can't you do it? || Why would you want to do that? || Sure, I'll go talk to them. || Who is Samuel Cooke? || What did you do? || How did you get out? || Who's Cooke? || Tell me about the prison break. | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check heard 60 Philip Lem 00146E18 | FNV_VMS42 stage 50: talk 1 with Philip Lem
+check bye | FNV_VMS42 stage 50: talk 1 with Philip Lem
+unless GetStageDone FNV_VMS42 50 == 1 | check until 10 GetStageDone FNV_VMS42 50 == 1 | FNV_VMS42 stage 50: the route
+unless GetStageDone FNV_VMS42 50 == 1 | run setstage FNV_VMS42 50
+check until 10 GetStageDone FNV_VMS42 50 == 1 | FNV_VMS42 stage 50
+check errors | FNV_VMS42 stage 50
+end

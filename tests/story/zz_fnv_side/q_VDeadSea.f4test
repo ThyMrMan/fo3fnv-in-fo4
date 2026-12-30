@@ -1,0 +1,73 @@
+# FNV_VDeadSea (source VDeadSea): 4 stages
+case VDeadSea
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
+check until 10 GetQuestRunning FNV_VDeadSea == 1 | FNV_VDeadSea start
+check errors | FNV_VDeadSea start
+# stage 10 route talk: info 00127E3A
+# stage 10 else talk: info 00127E3B
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check run player.moveto {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check wait 5 | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check talk 30 {FalloutNV.esm:00131E7B} Dead Sea | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check steer 20 {FalloutNV.esm:00131E7B} How can I help break the stalemate? >> What's the situation here? || I was in the area, that's all. || I've slaughtered the enemy at Camp Forlorn Hope. || Who are you? || Why haven't you attacked the enemy? || You're demoralizing the enemy by leaving them alone? || What are you going to do about it? || Let's see who's pathetic. || I'll be on my way. || I'm going to kill everyone at Camp Forlorn Hope. || Goodbye. || Nothing new to report, actually. || I'll carry your blade with honor. || Why would I want a piece of shit machete? || You earned your blade. Keep it. || Sounds like fun. I'll be right back. || No offense intended. Carry on. | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check heard 60 Dead Sea 00127E40 | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+check bye | FNV_VDeadSea stage 10: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check until 10 GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | FNV_VDeadSea stage 10: the route
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check run setpqv FNV_VDeadSea SituationKnown 2 | FNV_VDeadSea stage 10: the route
+unless GetStageDone FNV_VDeadSea 10 == 1 | unless GetGlobalValue TES4QVar_VDeadSea_SituationKnown == 2 | check run set TES4QVar_VDeadSea_SituationKnown to 2 | FNV_VDeadSea stage 10: the route
+unless GetStageDone FNV_VDeadSea 10 == 1 | check run player.moveto {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check wait 5 | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check talk 30 {FalloutNV.esm:00131E7B} Dead Sea | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check steer 20 {FalloutNV.esm:00131E7B} I'm going to kill everyone at Camp Forlorn Hope. || Sounds like fun. I'll be right back. >> How can I help break the stalemate? || What's the situation here? || I was in the area, that's all. || I've slaughtered the enemy at Camp Forlorn Hope. || Who are you? || Why haven't you attacked the enemy? || You're demoralizing the enemy by leaving them alone? || What are you going to do about it? || Let's see who's pathetic. || I'll be on my way. || Goodbye. || Nothing new to report, actually. || I'll carry your blade with honor. || Why would I want a piece of shit machete? || You earned your blade. Keep it. || No offense intended. Carry on. | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check heard 60 Dead Sea 00127E3A,00127E3B | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+check bye | FNV_VDeadSea stage 10: talk 2 with Dead Sea
+unless GetStageDone FNV_VDeadSea 10 == 1 | check until 10 GetStageDone FNV_VDeadSea 10 == 1 | FNV_VDeadSea stage 10: the route
+unless GetStageDone FNV_VDeadSea 10 == 1 | run setstage FNV_VDeadSea 10
+check until 10 GetStageDone FNV_VDeadSea 10 == 1 | FNV_VDeadSea stage 10
+check errors | FNV_VDeadSea stage 10
+# stage 20 route wait: quest script vDeadSeaScript
+unless GetStageDone FNV_VDeadSea 20 == 1 | check until 60 GetStageDone FNV_VDeadSea 20 == 1 | FNV_VDeadSea stage 20: the route
+unless GetStageDone FNV_VDeadSea 20 == 1 | run setstage FNV_VDeadSea 20
+check until 10 GetStageDone FNV_VDeadSea 20 == 1 | FNV_VDeadSea stage 20
+check errors | FNV_VDeadSea stage 20
+# stage 66 route kill: object script LegionaryDeadSeaDialogueSCRIPT
+unless GetStageDone FNV_VDeadSea 66 == 1 | unless GetStage FNV_VDeadSea >= 10 | check run setstage FNV_VDeadSea 10 | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | check run player.moveto {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | check settle 5 | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | check run {FalloutNV.esm:00131E7B}.kill | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | check until 10 GetStageDone FNV_VDeadSea 66 == 1 | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | run setstage FNV_VDeadSea 66
+check until 10 GetStageDone FNV_VDeadSea 66 == 1 | FNV_VDeadSea stage 66
+check errors | FNV_VDeadSea stage 66
+# stage 100 excludes 66: from the start save again
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
+check until 10 GetQuestRunning FNV_VDeadSea == 1 | FNV_VDeadSea start
+check errors | FNV_VDeadSea start
+run setstage FNV_VDeadSea 10
+run setstage FNV_VDeadSea 20
+check errors | FNV_VDeadSea stages set again
+# stage 100 route talk: info 00127E38
+unless GetStageDone FNV_VDeadSea 100 == 1 | check run player.moveto {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check wait 5 | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check talk 30 {FalloutNV.esm:00131E7B} Dead Sea | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check look {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check steer 20 {FalloutNV.esm:00131E7B} I've slaughtered the enemy at Camp Forlorn Hope. >> What's the situation here? || I was in the area, that's all. || Who are you? || Why haven't you attacked the enemy? || How can I help break the stalemate? || You're demoralizing the enemy by leaving them alone? || What are you going to do about it? || Let's see who's pathetic. || I'll be on my way. || I'm going to kill everyone at Camp Forlorn Hope. || Goodbye. || Nothing new to report, actually. || I'll carry your blade with honor. || Why would I want a piece of shit machete? || You earned your blade. Keep it. || Sounds like fun. I'll be right back. || No offense intended. Carry on. | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check heard 60 Dead Sea 00127E38 | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+check bye | FNV_VDeadSea stage 100: talk 1 with Dead Sea
+unless GetStageDone FNV_VDeadSea 100 == 1 | check until 10 GetStageDone FNV_VDeadSea 100 == 1 | FNV_VDeadSea stage 100: the route
+unless GetStageDone FNV_VDeadSea 100 == 1 | run setstage FNV_VDeadSea 100
+check until 10 GetStageDone FNV_VDeadSea 100 == 1 | FNV_VDeadSea stage 100
+check errors | FNV_VDeadSea stage 100
+end
