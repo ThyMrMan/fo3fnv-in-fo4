@@ -762,6 +762,18 @@ def settle(game: Game, rest: str) -> None:
         time.sleep(1)
 
 
+def wait(game: Game, rest: str) -> None:
+    """`wait <seconds>`: lets the game run that long. A notice box pauses it, so a wait over BOX_SECONDS takes each up
+    (Boxes); a shorter one leaves a box to the next step.
+    See: docs/fork/fo4_story_tests.md#level-up-pause
+    """
+    boxes, end = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), time.time() + float(rest)
+    while float(rest) > BOX_SECONDS and time.time() < end - 1:
+        boxes.poll()
+        time.sleep(1)
+    time.sleep(max(0.0, end - time.time()))
+
+
 def alone(game: Game, rest: str) -> None:
     """`until`, leaving each talk that opens meanwhile (a force greet), at most one Tab every PRESS_WAIT seconds:
     an open talk holds every quest script's poll as a menu held GameMode.
@@ -825,7 +837,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
     rest = rest if verb in WRAPPERS else game.refs.fill(rest)
     step_boxes = Boxes(bridge, front, after=STEP_BOX_SECONDS)
     steps = {'run': lambda: console(game, rest), 'detection': lambda: switch(bridge, 'tdetect', rest),
-             'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
+             'wait': lambda: wait(game, rest), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
              'trespass': lambda: trespass(bridge, rest), 'replies': lambda: replies(bridge, rest),

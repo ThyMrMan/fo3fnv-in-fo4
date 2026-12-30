@@ -126,6 +126,17 @@ def test_an_until_does_not_count_the_time_a_box_was_up(monkeypatch, up, polls):
     assert len(looks) == polls
 
 
+@pytest.mark.parametrize('seconds, polls', [('10', 0), ('30', 29)])
+def test_a_long_wait_takes_up_notice_boxes(monkeypatch, seconds, polls):
+    """Over 10 s it polls each second for a box that would pause the game; else the box is the next step's."""
+    now, looks = [100.0], []
+    monkeypatch.setattr(C.time, 'time', lambda: now[0])
+    monkeypatch.setattr(C.time, 'sleep', lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(C.Boxes, 'poll', lambda self: looks.append(1))
+    C.wait(SimpleNamespace(bridge=None, front=None), seconds)
+    assert (len(looks), now[0]) == (polls, 100.0 + float(seconds))
+
+
 @pytest.mark.parametrize('printed, value', [('GetStage >> 30.00', 30.0), ('Lucas Simms is in combat', 1.0),
                                             ('Lucas Simms is not in combat', 0.0)])
 def test_a_query_reads_a_value_or_the_combat_sentence(monkeypatch, printed, value):

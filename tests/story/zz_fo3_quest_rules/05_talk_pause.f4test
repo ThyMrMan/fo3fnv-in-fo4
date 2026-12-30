@@ -157,4 +157,5 @@ check menu 1 DialogueMenu | D47 talk 12 control: the talk is still open 12 s lat
 check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 talk 12: the quest script has not run through 12 s of talk
 check bye | D47 talk 12 control: the talk closes
 check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 talk 12 control: it runs once the talk is over
+report
 end
