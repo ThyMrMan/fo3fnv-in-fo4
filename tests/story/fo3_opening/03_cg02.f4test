@@ -120,8 +120,8 @@ end
 
 case cg02_radroach
 until 60 GetStageDone FNV_CG02 60 == 1                # 55 enables the radroach and Dad speaks: "Kill the radroach" (60)
-check walk 60 {Fallout3.esm:0306CD} 150               # it waits (Aggression 0, as in FO3); the path stops 280 units off
-check shoot 8 {Fallout3.esm:0306CD}                   # CG02RadroachREF; set aside with the targets: no BB hit it
+check walk 60 {Fallout3.esm:0306CD} 300               # it waits (Aggression 0, as in FO3); the path stops 200 to 280 units off
+check shoot dead {Fallout3.esm:0306CD}                # CG02RadroachREF, 5 Health: the third BB killed it on 2026-12-29
 unless {Fallout3.esm:0306CD}.GetDead == 1 | run {Fallout3.esm:0306CD}.kill player
 until 30 GetStageDone FNV_CG02 70 == 1
 end

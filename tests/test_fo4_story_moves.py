@@ -481,6 +481,20 @@ def test_shoot_fails_after_its_most_shots_without_a_hit(no_console, monkeypatch)
     assert walks == ["0B000002 %d" % near for near in (M.CLOSEST_SHOT,) * 3]
 
 
+def test_shoot_dead_stops_when_the_target_dies(no_console, monkeypatch):
+    """`dead`: three hits of a target that dies at the third take three clicks; one that never dies fails the step."""
+    world, clicks, dies = World({"0B000002": (100.0, 0.0)}), [], [3]
+    monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.game_input, "mouse_button", lambda button, down: None)
+    monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(M, "_target_state", lambda bridge, target: (None, len(clicks) >= dies[0]))
+    M.shoot(world, "dead 0B000002", lambda: None, lambda ref: len(clicks))
+    assert len(clicks) == 3
+    dies[0] = 10 ** 6
+    with pytest.raises(M.CaseFailed):
+        M.shoot(world, "dead 0B000002 from 300", lambda: None, lambda ref: len(clicks))
+
+
 def test_shoot_at_a_spot_aims_there_every_time():
     """`from` and `at` may both trail, in either order; without them neither is set."""
     assert M.stand_off('2 0B000002 at 0.3,0.79,0.9'.split()) == (['2', '0B000002'], None, (0.3, 0.79, 0.9))
