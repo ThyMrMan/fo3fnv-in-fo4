@@ -272,6 +272,22 @@ def test_load_waits_for_the_load_and_starts_the_window_after_it(tmp_path, monkey
     S.errors(game, '0')
 
 
+def test_load_leaves_the_level_up_menu_the_save_opens(tmp_path, monkeypatch):
+    """The menu a save with points to spend opens after its load pauses the game: `load` leaves it, with Back.
+    See: docs/fork/fo4_story_tests.md#level-up-pause
+    """
+    monkeypatch.setattr(S, 'LOAD_SETTLE_SECONDS', 0.2)
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    game, _ = game_with_log(tmp_path)
+    game.bridge = Loader()
+    menus, asked = [['CRUI_LevelUp']], []
+    game.bridge.status = lambda: {'menus': menus[0], 'cell': 'New', 'loads': 1}
+    game.bridge.request = lambda cmd, text='': (asked.append((cmd, text)), menus.__setitem__(0, []))
+    monkeypatch.setattr(S, 'queue_load', lambda bridge, save: None)
+    S.load(game, 'f3nvtest_start', lambda bridge, rest: None)
+    assert asked == [('invoke', 'CRUI_LevelUp ProcessUserEvent Cancel 0')]
+
+
 def test_errors_the_save_raises_on_its_own_after_a_load_are_background(tmp_path, monkeypatch):
     """A cause seen in the settle after `load` (another quest's timer) is left out of later windows; a new one is not."""
     monkeypatch.setattr(S.time, 'sleep', lambda s: None)

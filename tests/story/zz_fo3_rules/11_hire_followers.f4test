@@ -13,11 +13,6 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-# The save opens our level-up menu a few seconds after it loads (zz_mods_fo3/02_unofficial_patch says why Cancel).
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
 run set TES4Karma to 0
 # Trouble on the Homefront has ended with both leaders dead (stage 200): Butch is out of the vault and can be hired.
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -64,10 +59,6 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
 # The player owns the contract and Charon has just shot Ahzrukhal: what his scene leaves behind is set by hand.
 run setstage FNV_FollowersHireCharon 100
 run {Fallout3.esm:02B8E2}.kill
@@ -103,10 +94,6 @@ run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 661 control: no level-up menu holds the scripts
 # Eulogy sells her only to an evil player.
 run set TES4Karma to -500
 run player.additem 0000000F 1500
@@ -153,10 +140,6 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 742 control: no level-up menu holds the scripts
 run player.moveto {Fallout3.esm:01E75B} 0 -100 0
 wait 5
 check ready 240 | issue 742 control: the bar loads

@@ -33,10 +33,6 @@ run setpqv FNV_MS18Radio TES4_Delay 0.1
 run player.moveto {Fallout3.esm:025090}
 wait 5
 ready 120
-unmet menu 20 CRUI_LevelUp | diagnostic: D47 the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: D47 the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | D47 control: no level-up menu takes the E
 check expect {Fallout3.esm:08A3BC}.GetDisabled == 0 | D47 control: the transmitter is enabled
 run setpqv FNV_MS18Radio Shutdown 1
 check until 20 {Fallout3.esm:08A3BC}.GetDisabled == 1 | D47 control: outside a talk the script disables it

@@ -751,13 +751,14 @@ def paced_until(game: Game, rest: str) -> None:
 
 
 def settle(game: Game, rest: str) -> None:
-    """`settle <seconds>`: lets the world's notice boxes come and go that long, taking each up (Boxes), then waits
-    out one still open (at most BOX_SECONDS more): the DLC notices a load starts would cover the next talk. Each
-    `activate` settles 0 s first: an E under a box answers the box, not the object.
+    """`settle <seconds>`: lets the world's notice boxes come and go that long, taking each up (Boxes) and leaving our
+    level-up menu, then waits out one still open (at most BOX_SECONDS more): the DLC notices a load starts would
+    cover the next talk. Each `activate` settles 0 s first: an E under a box answers the box, not the object.
     See: docs/fork/fo4_test_layers_plan.md#world-events
     """
     boxes, end = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), time.time() + float(rest)
     while time.time() < end + BOX_SECONDS and (boxes.poll() or time.time() < end):
+        talk.leave_level_up(game.bridge)
         time.sleep(1)
 
 

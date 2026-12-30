@@ -35,6 +35,8 @@ ANSWERS = 3
 BOX = 'MessageBoxMenu'
 #: Our level-up menu, which opens on a level gained once no conversation is open, and holds the player still.
 LEVEL_UP = 'CRUI_LevelUp'
+#: Seconds the level-up menu gets before each Back: one just opened ignores it.
+LEVEL_UP_WAIT = 2
 #: Half-second checks that the NPC `talk` activated is the one talking before taking it as someone else.
 SPEAKER_CHECKS = 4
 #: Seconds `choose` waits for its row press to hide the list before pressing again.
@@ -128,18 +130,22 @@ def row_of(listed: list, words: str) -> int:
 
 
 def leave_level_up(bridge: Bridge) -> None:
-    """Leaves our level-up menu when it is up (Back: its points kept for later), as a player does before talking on;
-    fails when it stays open.
+    """Leaves our level-up menu when it is up (Back every LEVEL_UP_WAIT seconds: its points kept for later), as a
+    player does before talking on; fails when it stays open LEAVE_SECONDS. Does nothing while the game loads.
     See: docs/fork/fo4_story_tests.md#level-up-in-route
     """
-    if LEVEL_UP not in bridge.status()['menus']:
-        return
-    print('    leaving the level-up menu', flush=True)
-    bridge.request('invoke', text='%s ProcessUserEvent Cancel 0' % LEVEL_UP)
+    deadline = time.time() + LEAVE_SECONDS
     try:
-        wait_status(bridge, lambda s: LEVEL_UP not in s['menus'], LEAVE_SECONDS)
+        while LEVEL_UP in bridge.status()['menus']:
+            if time.time() > deadline:
+                raise CaseFailed('the level-up menu stayed open')
+            print('    leaving the level-up menu', flush=True)
+            time.sleep(LEVEL_UP_WAIT)
+            bridge.request('invoke', text='%s ProcessUserEvent Cancel 0' % LEVEL_UP)
+            time.sleep(0.5)
     except BridgeError as err:
-        raise CaseFailed('the level-up menu stayed open: %s' % err) from err
+        if err.code not in ('E_NOMENU', 'E_LOADING'):
+            raise
 
 
 def accept_boxes(bridge: Bridge, front) -> None:

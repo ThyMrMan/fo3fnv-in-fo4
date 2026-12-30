@@ -25,6 +25,7 @@ from pathlib import Path
 
 from tools.live import fo4_test_instance as T
 from tools.live.fo4_story_moves import CaseFailed
+from tools.live.fo4_story_talk import leave_level_up
 from tools.live.game_bridge import BridgeError
 from tools.validate.fo4_mod_audit import attached_vmad, ba2_scripts
 from tools.validate.preflight.log_triage import classify, strip_stamp
@@ -244,7 +245,8 @@ def load(game, rest: str, ready) -> None:
     """Loads sandbox save `<save> [seconds]` mid-run as the Load menu does, waits until the save has loaded (the
     test DLL's `loads` count rises: a load in the same cell can show no loading menu between polls) and play
     resumes (`ready`, up to seconds), then keeps the causes of LOAD_SETTLE_SECONDS more as the background, which
-    `errors` leaves out, and starts the error window afresh.
+    `errors` leaves out, and starts the error window afresh. Our level-up menu, which a save with points to spend
+    opens by then, is left: it pauses the game.
     See: docs/fork/fo4_test_layers_plan.md#s3
     """
     save, _, seconds = rest.partition(' ')
@@ -255,7 +257,10 @@ def load(game, rest: str, ready) -> None:
         ready(game.bridge, seconds.strip())
     except BridgeError as err:
         raise CaseFailed('load %s: %s' % (save, err)) from err
-    time.sleep(LOAD_SETTLE_SECONDS)
+    end = time.time() + LOAD_SETTLE_SECONDS
+    while time.time() < end:
+        leave_level_up(game.bridge)
+        time.sleep(1)
     state = sweep_of(game)
     state.background = frozenset(state.errors.causes(CONVERTED))
 

@@ -12,11 +12,6 @@ settle 30
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-# The save opens our level-up menu a few seconds after it loads, and every script waits while it is open.
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 686 control: no level-up menu holds the scripts
 run coc FNV_NtnlArchives03
 ready 120
 wait 5
@@ -35,11 +30,6 @@ settle 30
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-# The save opens our level-up menu a few seconds after it loads, and every script waits while it is open.
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 686 control: no level-up menu holds the scripts
 run player.additem {Fallout3.esm:07836E} 1
 wait 2
 run player.equipitem {Fallout3.esm:07836E}
