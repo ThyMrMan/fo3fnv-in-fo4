@@ -222,6 +222,11 @@ bool HookPerkList();
 // when not.
 bool HookMineXP();
 
+// ---- A crippled head's Perception (head.cpp; docs/reference/fallout_injury.md#head-perception) ----
+
+// Keep FO4 from taking all of an actor's Perception as the head is crippled; false when its code is not found.
+bool HookHead();
+
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 
 // Let a child F3NV_Combat.KeepFighting marked skip FO4's child flee, through g_branchTrampoline (set up).
