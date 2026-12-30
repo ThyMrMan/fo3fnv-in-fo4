@@ -7,6 +7,7 @@ the master's under the same key, and the master's scene plays it: the mod's line
 See: docs/fork/fo4_plugin_layout.md#mod-edits
 """
 
+import collections
 import functools
 import struct
 
@@ -40,6 +41,11 @@ class MasterTalk:
     def quest(self, scene: int) -> int:
         """The quest of masters' `scene`."""
         return self.scenes[1][scene]
+
+    @functools.cached_property
+    def played(self) -> collections.Counter:
+        """{scene: how many topics it plays}: a random chat's phases."""
+        return collections.Counter(scene for scene, _, _ in self.scenes[0].values())
 
     @functools.cached_property
     def scenes(self) -> tuple:

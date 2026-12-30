@@ -20,6 +20,7 @@ from fo4_import.spike.held_keys import Holds
 from fo4_import.spike.line_edits import NEVER, LineEdits, living
 from fo4_import.spike.master_forms import master_forms
 from fo4_import.spike.master_talk import scene_topics
+from fo4_import.spike.say_once import STAGE_DONE
 from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.say_topics import Said, moved_lines, raws
 from fo4_import.spike.skill_tags import KNAM, Tag
@@ -294,9 +295,10 @@ def test_a_condition_naming_what_only_the_master_holds_keeps_the_masters_form(tm
 
 
 def test_a_scene_tells_which_topic_each_phase_plays():
-    """Two phases, an NPC's line then the player's menu, of one quest."""
+    """Two phases, an NPC's line then the player's menu, of one quest; a phase's start conditions change nothing."""
     actions = [R.pack_dialogue_action(1, 0, 0x901, 0), R.pack_player_dialogue(2, 0, (0x902, 0, 0, 0), (0x903, 0, 0, 0), 1)]
-    body = R.pack_scen(0x900, 'S', 0xA00, 0, actions, 0, phases=('Walk', 'Menu'))[24:]
+    body = R.pack_scen(0x900, 'S', 0xA00, 0, actions, 0, phases=('Walk', 'Menu'),
+                       starts={'Menu': R.pack_ctda(0, 1.0, STAGE_DONE, 0xA00, 1)})[24:]
     assert scene_topics(body) == ([(0x901, 'Walk', 0), (0x902, 'Menu', 1)], 0xA00)
 
 

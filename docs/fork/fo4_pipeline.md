@@ -1733,15 +1733,41 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   gets (`Conversations`, `TES4Chat_`): the HELLO said by the Speaker, then
   the answers by the Listener, its Target tests on the Listener alias. It
   begins on quest start and stops the quest at its end (FNAM 0x03, as
-  `ConvDiamondCityGenericNPC03Scene`'s 0x17). Where some lines of a chat
-  step end it and the rest lead on to one step, the scene runs on into
-  that step and the ending lines end it (INFO End Running Scene), rather
-  than handing the rest to a second scene by TSCE: the first scene's end
-  would stop the quest and cut the second. Vanilla's only multi-scene ADIA
-  quest (`DogReactionDistaste`) agrees: its handing-off scene does not stop
-  the quest (FNAM 0x5), only the scenes it starts do (0x6). Seen on the
-  Kings' `KingsUpTo` (HELLO 00163C76): three answers end the chat, two
-  ask on into a reply.
+  `ConvDiamondCityGenericNPC03Scene`'s 0x17).
+- <a id="chat-stages"></a>**The whole chat is one scene (#795, not built).**
+  `actor_dialogue.Chat`. A chat used to be split into several scenes, as
+  [any conversation is](#scene-joins), and the first one's end stopped the
+  quest: the next scene was cut as it began. Of 380 logged runs, 21 second
+  scenes began, 18 started their first step and none finished it. 1,060 of
+  Fallout 3's 1,087 chats were split and 7 of New Vegas's 22.
+  - Each step is a phase, placed after every step whose lines lead to it. A
+    line leading on sets a stage of the chat's quest as it begins (INFO
+    TIQS), numbered as the next step's phase, and that phase starts only
+    once the stage is done (`GetStageDone`). The engine skips a phase whose
+    start conditions fail (`BGSScene::RunScene`), so a step nobody led to,
+    or whose question got no answer, is passed over and the scene still
+    runs to its end and stops the quest. A line that ends the chat ends the
+    scene (INFO End Running Scene), and so does one leading back to an
+    earlier step (15 of the 3,017 ways on in Fallout 3's chats).
+  - It is Fallout 4's own way: 504 of its phase start conditions read a stage
+    done, and `CabotHouseConvEmogeneWilhelmina03`, an Actor Dialogue quest,
+    has lines picked at random set stages 10, 20 and 30 as they begin, for
+    the later lines to test. Neither the lines nor the quest need a script
+    for it (10 such lines in Fallout4.esm). A quest that starts again has its
+    stages cleared.
+  - The other way, a first scene that does not stop the quest and hands over
+    by TSCE (vanilla's `DogReactionDistaste`: FNAM 0x5, then 0x6), leaves the
+    quest running for good when a step has no line to say or the chat is
+    interrupted.
+  - Every chat built with stand-ins on the exports: the same lines, topics
+    and ids, in one scene each. Only the extra scenes go: 2,756 of Fallout
+    3's 3,843 and 7 of New Vegas's 29. The longest chat has 17 phases.
+  - **A plugin's lines in a master's chat** set the stages the master's scene
+    waits for (`MasterTalk.place`: the phase's number), and its override of
+    the quest keeps the master's stages. The master's scene is left as it
+    is, so a step it has no phase for is left out and counted (`actor
+    dialogue steps left out`): 10, all in the Unofficial Fallout 3 Patch.
+  - `tools.validate.fo4_trace` counts how far the random chats of a run got.
 - <a id="actor-dialogue-own-lines"></a>**A DLC's or mod's chat says the
   plugin's own lines alone.** Its Listener is filled only by someone who has
   one of them. A step no master plays says the masters' lines too in a player
@@ -1795,9 +1821,6 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
 - **Open.** Only HELLO lines with Choices become chats; a HELLO line that
   tests its Target as another NPC but offers no Choices (the Strip's 28
   `vDialogueTheStrip` remarks to a faction member) stays in a Hello topic.
-  A chat whose lines lead on to two different steps still needs a second
-  scene, which the first scene's end would stop: the build counts these
-  (`actor dialogue in several scenes`, 0 expected on FalloutNV.esm).
 
 <a id="say-once"></a>**Say Once across copies (built 2026-10-15; markers moved to their own quest 2026-10-19).**
 In FNV, Say Once belongs to the NPC's line. Once it's said, the topic
@@ -8207,6 +8230,9 @@ Papyrus log into a timeline.
   - a line begun twice within 30 s;
   - a counter that skips or goes back.
 
+  It also counts the [random chats](#chat-stages) that began, that got
+  through their first line and that went on past it.
+
 ## <a id="build-stamp"></a>Who builds, and the build stamp (2026-10-31)
 
 Parallel sessions share one checkout, one build folder (`temp/profile_data`),
@@ -12890,7 +12916,7 @@ first and took it as a later phase. Their steps' topics and lines kept
 their ids. Now a step that more than one FNV line leads to, counted over the
 whole export by FormID (`conversation.joined_steps`), and the topic list
 always start a scene of their own (`Conversations._starts_own`), whatever
-else joins the build. On the 2026-11-02 09:20 build there are 875 such
+else joins the build. A [random chat](#chat-stages) alone stays one scene. On the 2026-11-02 09:20 build there are 875 such
 steps, and the change splits 172 of them out of 154 scenes (12 get back
 the SCEN id an earlier build gave them) plus one topic-list menu. The
 scenes they leave keep their ids; the lines ending there start the new

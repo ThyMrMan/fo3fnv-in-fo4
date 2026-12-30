@@ -312,9 +312,9 @@ class Conversations:
         """The placed steps holding `step`: a chat's or talk's own, else the build's."""
         return self.own if step[0] == 'chat' or step in self.labels else self.hub.placed
 
-    def scene(self, step: tuple, fid: int = 0, flags: int = 0) -> tuple:
+    def scene(self, step: tuple, fid: int = 0) -> tuple:
         """(scene, phase name, phase index) where `step` plays: ('line', FNV lines) said first passing, or
-        ('menu', FNV topics); a new scene gets FNAM `flags` too.
+        ('menu', FNV topics).
 
         A scene starts at `step` and runs on, a phase per step, while every line of a step leads to the
         same next step not yet placed and not _starts_own; a menu ends it. A loop back to the step repeats it;
@@ -324,7 +324,7 @@ class Conversations:
         """
         shared = self._placed(step) is self.hub.placed
         if shared and self.hub.home not in (None, self):
-            return self.hub.home.scene(step, flags=flags)
+            return self.hub.home.scene(step)
         if step in self._placed(step) or self._theirs(step):
             return self._placed(step)[step]
         fid, first = fid or self._owned('SCEN', step), step
@@ -344,8 +344,7 @@ class Conversations:
         self.building = outer
         listener = LISTENER_ALIAS if first[0] == 'chat' else None
         self.scenes.append(R.pack_scen(fid, edid, self.fid, SPEAKER_ALIAS, actions, 0, tuple(phases),
-                                       (R.SCENE_NO_EXIT if locked else 0) | flags, listener, scene_vmad(len(phases)),
-                                       ends))
+                                       R.SCENE_NO_EXIT if locked else 0, listener, scene_vmad(len(phases)), ends))
         return self._placed(first)[first]
 
     def _starts_own(self, step: tuple) -> bool:
@@ -507,8 +506,8 @@ class Conversations:
 
     def _joined(self, step: tuple):
         """The step all of `step`'s lines lead to: None if they end, MIXED if they differ; a chat's lines that end
-        it (End Scene) leave the others' step, so a quest stopped at its scene's end keeps its next lines.
-        See: docs/fork/fo4_pipeline.md#actor-dialogue
+        it (End Scene) leave the others' step.
+        See: docs/fork/fo4_pipeline.md#scene-loops
         """
         nexts = {self._next(r, _chat_alias(step)) for r in self._members(step, self._whole(step))}
         if step[0] == 'chat' and len(nexts) > 1:
@@ -687,14 +686,19 @@ class Conversations:
         said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt,
                 'helpers': helpers}
         nxt = self._next(rec, alias, menu)
-        if nxt is not None and nxt == runs_on:
-            return self.say.info(rec, self.form_map, **said)
+        on = self._runs_on(nxt, runs_on)
+        if on is not None:
+            return self.say.info(rec, self.form_map, **on, **said)
         if nxt is None or (not prompt and self._back(nxt)):
             return self.say.info(rec, self.form_map, flags=R.INFO_END_SCENE, **said)
         scene = self.scene(nxt)
         moves = alias is None and (prompt or self.hub.scene_quests.get(scene[0]) != self.fid)
         return self.say.info(rec, self.form_map, scene, flags=R.INFO_START_ON_END,
                              forced=SPEAKER_ALIAS if moves else None, **said)
+
+    def _runs_on(self, step: 'tuple | None', runs_on: 'tuple | None') -> 'dict | None':
+        """What a line leading to `step` is given when its scene runs on, else None."""
+        return {} if step is not None and step == runs_on else None
 
     def _back(self, step: tuple) -> bool:
         """Whether non-menu `step` is already a phase of the scene being built.

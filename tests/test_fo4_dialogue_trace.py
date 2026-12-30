@@ -10,6 +10,7 @@ from fo4_import.spike.dialogue_trace import CHOICE_SCRIPT, SCENE_SCRIPT, TRACED_
 from record_convert.base.plugin_reader import subrecords
 from script_convert import trace_points
 from script_convert.target import FALLOUT4, TARGET_ENV
+from tools.validate import fo4_trace
 
 
 def _wstring(data: bytes, pos: int) -> tuple:
@@ -53,6 +54,18 @@ def test_the_scene_carries_its_vmad_after_its_editor_id():
     """FO4 SCEN order: EDID, VMAD, FNAM."""
     scene = R.pack_scen(0x800, 'S', 0x801, 0, [], 0, ('A', 'B'), vmad=scene_vmad(2))
     assert [tag for tag, _ in subrecords(scene[24:])][:3] == [b'EDID', b'VMAD', b'FNAM']
+
+
+def test_the_reader_counts_how_far_the_random_chats_got(tmp_path):
+    """Three chats: one ends at once, one says its first line, one is answered; another scene does not count."""
+    steps = [('Chat00004142_Scene0', 'Begin'), ('Chat00004142_Scene0', 'End')]
+    steps += [('Chat0004E607_Scene0', when) for when in ('begin', 'phase 1 start', 'phase 1 done', 'End')]
+    steps += [('Chat0001EC99_Scene0', when) for when in ('Begin', 'phase 1 done', 'phase 2 start', 'phase 2 done', 'End')]
+    steps += [('Shared_Scene3000', when) for when in ('Begin', 'phase 1 done', 'phase 2 done', 'End')]
+    log = tmp_path / 'Papyrus.0.log'
+    log.write_text(''.join(f'[x] TES4TRACE|{i}.5|scenestep|[F3NV_TraceScene <FNV_{name} (08D7B237)>]|{when}\n'
+                           for i, (name, when) in enumerate(steps)), encoding='utf-8')
+    assert fo4_trace.chats(fo4_trace.read(log)) == {'began': 3, 'said': 2, 'answered': 1}
 
 
 def test_a_goodbye_line_ends_marked(monkeypatch):

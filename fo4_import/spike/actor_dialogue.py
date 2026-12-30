@@ -7,8 +7,8 @@ quests (297 in Fallout4.esm, e.g. ConvDiamondCityGenericNPC03). Each such HELLO
 line of the cell quests becomes one: its Speaker and Listener aliases fill
 from the event's actors (ALFD All) on the line's condition groups that test
 no Target, and those testing only the Target (as Subject tests) plus the
-answers' named speakers; its chat scene (conversation.Conversations) begins on
-quest start and stops the quest at its end. One Story Manager quest node after
+answers' named speakers; its one scene (Chat) begins on quest start and stops
+the quest at its end. One Story Manager quest node after
 Fallout4.esm's last Actor Dialogue child starts the first quest that can, each
 waiting a day before it runs again, as vanilla's conversations.
 
@@ -22,7 +22,9 @@ from fo4_import.base.writer import pack_quest
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, IS_ID, PLAYER_BASE, Conversations, Hub, or_groups
+from fo4_import.spike.dialogue_trace import scene_vmad
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
+from fo4_import.spike.say_once import STAGE_DONE
 from fo4_import.spike.say_topics import ENGINE_TOPICS, HELLO, conditions_of, fids, follows, with_conditions
 from fo4_import.spike.standings import last_child
 
@@ -70,6 +72,47 @@ def sides(rec: dict) -> tuple:
     return speaker, listener
 
 
+class Chat(Conversations):
+    """A random chat, all of it in the one scene its quest stops with: a phase per step, begun when a line said before
+    it set the phase's stage (the phase's number), else skipped by the engine.
+    See: docs/fork/fo4_pipeline.md#chat-stages
+    """
+
+    def whole(self, first: tuple) -> range:
+        """Build the scene of the chat `first` opens; its quest's stages. A master's chat keeps its scene, and is given
+        the plugin's lines of the steps it plays."""
+        steps, theirs, edid = self._order(first, set()), self._master_place(first), f'FNV_{self.quest["EditorID"]}_Scene0'
+        fid = theirs[0] if theirs else self._owned('SCEN', first)
+        places = [self._master_place(step) if theirs else (fid, f'Phase{i}', i) for i, step in enumerate(steps)]
+        self.own.update({step: place for step, place in zip(steps, places) if place})
+        actions = [self._action(step, (at + 1, at), edid, tuple(s for s, place in self.own.items() if place[2] > at))
+                   for step, (_, _, at) in self.own.items()]
+        if theirs:
+            self.say.builder.counts["actor dialogue steps left out (not in the master's scene)"] += places.count(None)
+            return range(1, self.hub.masters.played[fid])
+        starts = {name: R.pack_ctda(0, 1.0, STAGE_DONE, self.fid, at) for _, name, at in places if at}
+        self.scenes.append(R.pack_scen(fid, edid, self.fid, SPEAKER_ALIAS, actions, 0, tuple(place[1] for place in places),
+                                       QUEST_SCENE, LISTENER_ALIAS, scene_vmad(len(places)), starts=starts))
+        return range(1, len(places))
+
+    def _order(self, step: tuple, seen: set) -> list:
+        """`step` and the steps it leads to not in `seen`, each after every step leading to it, a way back aside."""
+        seen.add(step)
+        later = []
+        for nxt in dict.fromkeys([self._next(rec, step[1]) for rec in self._members(step)]):
+            if nxt is not None and nxt not in seen:
+                later = self._order(nxt, seen) + later
+        return [step, *later]
+
+    def _runs_on(self, step: 'tuple | None', runs_on: tuple) -> 'dict | None':
+        """The stage a line leading to `step` sets; None: not in later steps `runs_on`."""
+        return {'stage': self.own[step][2]} if step in runs_on else None
+
+    def _back(self, step: tuple) -> bool:
+        """Every step the scene does not run on to ends it."""
+        return True
+
+
 class ActorDialogue:
     """The ADIA quests of the cell quests' NPC-to-NPC HELLO lines, written through a cell builder."""
 
@@ -109,18 +152,18 @@ class ActorDialogue:
             return 0
         hub = dataclasses.replace(self.shared, lines={**self.shared.lines, line: rec}, outside={}, outside_topics={})
         fid = self.builder.new_id(f'QUST ADIA {line}')
-        talks = Conversations(self.say, {'FormID': f'ADIA {line}', 'EditorID': f'Chat{line}'}, fid, self.form_map, hub)
+        talks = Chat(self.say, {'FormID': f'ADIA {line}', 'EditorID': f'Chat{line}'}, fid, self.form_map, hub)
         step = ('chat', SPEAKER_ALIAS, ('line', (line,)))
         talks.labels[step] = 'actor dialogue'
-        talks.scene(step, flags=QUEST_SCENE)
+        stages = talks.whole(step)
         answers = [hub.lines[i] for dial in fids(rec, 'Choice') for _, i in hub.by_topic[dial]
                    if follows(hub.lines[i], HELLO)]
         aliases = ((SPEAKER_ALIAS, pack_event_alias(SPEAKER_ALIAS, 'Speaker', ADIA, NOT_PLAYER + tests[0])),
                    (LISTENER_ALIAS, pack_event_alias(LISTENER_ALIAS, 'Listener', ADIA, NOT_PLAYER + tests[1]
                                                      + talks.speakers(answers, R.RUN_SUBJECT))))
-        record = pack_event_quest(fid, f'FNV_Chat{line}', ADIA, priority=self._priority(rec), aliases=aliases)
+        record = pack_event_quest(fid, f'FNV_Chat{line}', ADIA, priority=self._priority(rec), aliases=aliases,
+                                  stages=stages)
         self.builder.writer.add_record('QUST', pack_quest(record, fid, [], talks.topics, talks.scenes))
         counts['actor dialogue quests'] += 1
-        counts['actor dialogue in several scenes'] += len(talks.scenes) > 1
         counts['SCEN'] += len(talks.scenes)
         return fid

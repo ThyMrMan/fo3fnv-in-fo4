@@ -34,21 +34,28 @@ def pack_avif(fid: int, edid: str, name: str, desc: str = '', default: float = 0
     return pack_fo4_record('AVIF', fid, 0, subs)
 
 
+def pack_stages(stages) -> bytes:
+    """A quest's `stages` [(index, log flags)] in order, each holding one log entry."""
+    return b''.join(pack_subrecord('INDX', struct.pack('<HBB', index, 0, 0)) + pack_subrecord('QSDT', bytes([flags]))
+                    for index, flags in sorted(stages))
+
+
 def pack_script_quest(fid: int, edid: str, vmad: bytes, stages: tuple = ()) -> bytes:
     """A start-game-enabled quest carrying scripts, with `stages` each holding one log entry for its fragment."""
     subs = pack_string_subrecord('EDID', edid) + pack_subrecord('VMAD', vmad)
     subs += pack_subrecord('DNAM', struct.pack('<HBxfB3x', 0x0011, 0, 0.0, 0)) + pack_subrecord('NEXT', b'')
-    for stage in sorted(stages):
-        subs += pack_subrecord('INDX', struct.pack('<HBB', stage, 0, 0)) + pack_subrecord('QSDT', b'\x00')
+    subs += pack_stages((stage, 0) for stage in stages)
     return pack_fo4_record('QUST', fid, 0, subs + pack_subrecord('ANAM', struct.pack('<I', 0)))
 
 
 def pack_event_quest(fid: int, edid: str, event: bytes, vmad: bytes = b'', priority: int = 0,
-                     aliases: tuple = ()) -> bytes:
-    """A quest the Story Manager starts on `event` (ENAM), as CA_PossibleMurder; `aliases` [(id, packed alias)]."""
+                     aliases: tuple = (), stages=()) -> bytes:
+    """A quest the Story Manager starts on `event` (ENAM), as CA_PossibleMurder; `aliases` [(id, packed alias)];
+    empty `stages` [index]."""
     subs = pack_string_subrecord('EDID', edid) + (pack_subrecord('VMAD', vmad) if vmad else b'')
     subs += pack_subrecord('DNAM', struct.pack('<HBxfB3x', 0, priority, 0.0, 0)) + pack_subrecord('ENAM', event)
-    subs += pack_subrecord('NEXT', b'') + pack_subrecord('ANAM', struct.pack('<I', max((a for a, _ in aliases), default=-1) + 1))
+    subs += pack_subrecord('NEXT', b'') + pack_stages((stage, 0) for stage in stages)
+    subs += pack_subrecord('ANAM', struct.pack('<I', max((a for a, _ in aliases), default=-1) + 1))
     return pack_fo4_record('QUST', fid, 0, subs + b''.join(packed for _, packed in aliases))
 
 

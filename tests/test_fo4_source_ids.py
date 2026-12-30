@@ -275,7 +275,8 @@ def test_a_game_actor_the_dlc_overrides_is_held_at_the_id_the_games_ledger_gave_
     (export / 'ACRE.txt').write_text('---RECORD_BEGIN---\nSignature=ACRE\nFormID=0003E492\nRecordFlags=1024\n'
                                      'NAME=0003A6FB\n---RECORD_END---\n', encoding='utf-8')
     builder = SimpleNamespace(built=['FalloutNV.esm'], ids=SourceIds(['FalloutNV.esm'], FO4_MASTERS, dlc.own_index),
-                              writer=dlc, bases={}, counts=collections.Counter(), edits=Edits(export))
+                              writer=dlc, bases={}, counts=collections.Counter(), edits=Edits(export),
+                              sounds=SimpleNamespace(make_replaced=lambda: None))
     held_content(builder, export)
     assert builder.held == {0x03 << 24 | actor & 0xFFFFFF, None}
 
