@@ -1,0 +1,25 @@
+# Issue #818: a DLC's own random chats. Point Lookout's tribals greet one another in the cathedral (DLC04Generic's HELLO
+# lines 01010C1E and on, 26 of them); before, its one Story Manager node replaced the game's and no chat of either
+# played. Jackson (0100A867), Croatoa (0100A865), Woodrose (0100A863), Jimson (0100927E) and two tribals (0100F3D0,
+# 01010906) are placed there. A person tries a chat every 30 .. 60 s at 25 %, so six people make about two a minute.
+# Issue #819: whether the chat says its lines or is refused at once stands in F3NV.log ("chat ... starts").
+case fo3_dlc_chat
+load f3nvtest_cg04_exit_male
+settle 20
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {PointLookout.esm:0100A863} 0 200 0
+wait 5
+ready 120
+settle 10
+check expect {PointLookout.esm:0100A867}.GetInSameCell player == 1 | issue 818 control: Jackson is in the cathedral
+check talking 240 {PointLookout.esm:0100A867} {PointLookout.esm:0100A865} {PointLookout.esm:0100A863} {PointLookout.esm:0100927E} {PointLookout.esm:0100F3D0} {PointLookout.esm:01010906} > 0 | issue 818 control: the tribals speak
+check logged 120 <FNV_Chat010 | issue 818 one of Point Lookout's own chats begins
+end
