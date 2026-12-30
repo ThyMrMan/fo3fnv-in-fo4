@@ -36,7 +36,7 @@ from core.process_job import create_pool_job
 from core.subprocess_flags import call_inherited, utf8_output
 from fo4_import.base import caprica, papyrus, release, source
 from fo4_import.base.install import file_masters
-from fo4_import.base.ledger import Ledger, ledger_path
+from fo4_import.base.ledger import MACHINE_DIR, Ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
 from fo4_import.pipeline import (build_args, creation_kit, eta, eta_inputs, master_files, mod_dirs, player_body,
@@ -144,13 +144,20 @@ def file_stat(path: str) -> 'os.stat_result | None':
         return None
 
 
+def _no_input(path: str) -> bool:
+    """Whether a listed file decides nothing: source registry, ledger copy.
+    See: docs/fork/fo4_pipeline.md#machine-ledger-shared
+    """
+    return Path(path).name == REGISTRY_NAME or os.path.dirname(path) == os.path.normcase(MACHINE_DIR)
+
+
 def _files(rec: dict) -> 'str | None':
-    """The first input file, folder, program or native extension no longer as the build saw it; the export's source
-    registry and a program that decides nothing are never one (older records list both).
+    """The first input file, folder, program or native extension no longer as the build saw it; one _no_input names
+    and a program that decides nothing (older records list it) never are.
     See: docs/fork/fo4_mod_builds.md#mo2-answers
     """
     for path, kept in rec['files'].items():
-        if Path(path).name != REGISTRY_NAME and not same_file(path, kept):
+        if not _no_input(path) and not same_file(path, kept):
             return f'file {path}'
     for path, kept in rec['dirs'].items():
         if listing(Path(path)) != kept:

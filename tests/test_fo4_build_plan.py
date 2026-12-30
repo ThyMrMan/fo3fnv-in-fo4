@@ -388,6 +388,23 @@ def test_the_source_registry_stands_for_its_lookups(recording):
     assert verdict == BP.BUILD and reason.startswith(SRC.ASKED)
 
 
+def test_two_plugins_of_one_name_leave_each_other_current(tmp_path, monkeypatch):
+    """New Vegas's Goodies.esp and Fallout 3's Goodies.esm save one machine ledger copy: the second build rewriting
+    it leaves the first current; another file that changed still makes it build."""
+    monkeypatch.setattr(BP, 'MACHINE_DIR', tmp_path / 'Ledgers')
+    copy, other = tmp_path / 'Ledgers' / 'Goodies.formids.tsv', tmp_path / 'other.txt'
+    copy.parent.mkdir()
+    for path in (copy, other):
+        path.write_bytes(b'one')
+    rec = {'files': {BI.norm(p): BI.stamp(p) for p in (copy, other)}, 'dirs': {}, 'programs': {}}
+    copy.write_bytes(b'both games')
+    BP.file_stat.cache_clear()
+    assert BP._files(rec) is None
+    other.write_bytes(b'changed')
+    BP.file_stat.cache_clear()
+    assert BP._files(rec) == f'file {BI.norm(other)}'
+
+
 def test_a_child_build_writes_to_the_parents_output_under_pythonw(tmp_path):
     """A pythonw parent whose output is a pipe: a child it starts through call_inherited reaches the pipe."""
     pythonw = Path(sys.executable).with_name('pythonw.exe')

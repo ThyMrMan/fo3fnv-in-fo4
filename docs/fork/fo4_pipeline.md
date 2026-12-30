@@ -8409,6 +8409,15 @@ ledger, and every key whose id was a collision rehash (or kept from a
   site), then saves the result to both places. Because every build first
   takes what the copy holds, the copy grows with each build and is never
   older than the folder's ledger.
+- <a id="machine-ledger-shared"></a>**Two plugins of one name share a copy.**
+  New Vegas's `Goodies.esp` and Fallout 3's `Goodies.esm` both save
+  `Goodies.formids.tsv` there, so each takes the other's keys and rewrites the
+  file. The keys do no harm: of 6,913 in both ledgers none has two values, and
+  a key a plugin never asks for makes no record. But the copy was a recorded
+  input, so the round of 2026-12-29 ended with `Goodies.esp` stale again and
+  stopped before the land bakes, and building it once more would only have
+  made the other stale. `build_plan` no longer counts the copy: it only gives
+  back what a lost folder ledger held, and a lost folder has no record either.
 - **Plugin type.** A light plugin's copy (it holds `FNV 1:1` ids) is not
   taken by a full build, and a full plugin's copy is not taken by a light
   build. A confirmed type switch drops the ids after adoption, as before.
