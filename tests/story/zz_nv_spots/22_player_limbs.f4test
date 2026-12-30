@@ -1,5 +1,5 @@
 # New Vegas's side of zz_fo3_rules/10_player_limbs (issue #99), in the Prospector Saloon: on 2026-12-29 nv_effect_tests
-# found Perception back at 8 there some 30 s after the head was crippled, which Fallout 3's player never does.
+# found Perception back at 8 there some 30 s after the head was crippled: Fallout 4 mends limbs by itself (#810).
 # The `unmet` lines only write down each value.
 case nv_player_limbs
 load f3nvtest_vcg02_trudy_male
