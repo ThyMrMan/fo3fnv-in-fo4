@@ -21,6 +21,7 @@ conversation scene that never started or was dropped as a duplicate; one line be
 same speaker within 30 s; a counter that skips or goes back; an actor
 falling more than 100 units in the 5 s after it loads; the VM's
 suspended-stacks warning (calls jammed behind one busy script object).
+Then how far the random NPC chats got.
 
 See: docs/fork/fo4_pipeline.md#trace
 """
@@ -32,6 +33,8 @@ import re
 import sys
 from pathlib import Path
 
+#: A random chat's scene (spike.actor_dialogue.Chat) in a scenestep line, and a phase it got through.
+CHAT, PHASE_DONE = re.compile(r'<FNV_Chat[0-9A-F]{8}_Scene0 '), re.compile(r'phase (\d+) done', re.IGNORECASE)
 _LINE = re.compile(r'TES4TRACE\|([-\d.]+)\|(\w+)\|(.*)$')
 #: The Papyrus VM's warning that calls are piling up behind a busy script object.
 _JAM = 'Count of suspended stacks is over our warning threshold'
@@ -132,6 +135,20 @@ def load_flags(events: list) -> list:
     return out
 
 
+def chats(events: list) -> collections.Counter:
+    """How many random chats `began`, got through their first line (`said`) and went on past it (`answered`).
+    See: docs/fork/fo4_pipeline.md#chat-stages
+    """
+    out = collections.Counter()
+    for _, kind, f in events:
+        if kind == 'scenestep' and len(f) >= 2 and CHAT.search(f[0]):
+            done = PHASE_DONE.fullmatch(f[1])
+            out['began'] += f[1].lower() == 'begin'
+            out['said'] += done is not None and done[1] == '1'
+            out['answered'] += done is not None and done[1] == '2'
+    return out
+
+
 def _num(text: str) -> float:
     """A trace field as a number; 0 when it is not one."""
     try:
@@ -182,6 +199,9 @@ def main() -> int:
     if not args.quiet:
         timeline(shown, start)
     print(f'\n{len(events)} trace lines, {len(shown)} shown;', dict(collections.Counter(e[1] for e in events)))
+    met = chats(shown)
+    if met:
+        print(f'random chats: {met["began"]} began, {met["said"]} said their first line, {met["answered"]} went on past it')
     flags = sorted(stage_flags(shown) + say_flags(shown) + value_flags(shown) + load_flags(shown)
                    + [(t, f[0]) for t, kind, f in events if kind == 'jam'])
     for first, last, text, count in collapsed(flags):

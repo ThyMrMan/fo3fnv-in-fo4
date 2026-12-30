@@ -9,6 +9,7 @@ See: docs/fork/fo4_spikes.md#spike-1
 import re
 import struct
 
+from fo4_import.base.support_records import pack_stages
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.face.sculpt import with_face_morphs
 from record_convert.base.plugin_reader import subrecords
@@ -229,10 +230,10 @@ def near_player(alias: int, reach: float) -> bytes:
 
 def pack_scen(fid: int, edid: str, quest: int, alias: int, actions: list, keyword: int,
               phases: tuple = ('Menu',), flags: int = 0, listener: 'int | None' = None, vmad: bytes = b'',
-              ends: 'dict | None' = None) -> bytes:
+              ends: 'dict | None' = None, starts: 'dict | None' = None) -> bytes:
     """A scene of named `phases` in order with actor `alias` and `actions` (indices 1..n), tagged with `keyword`
-    (0: none), FNAM SCENE_FLAGS plus `flags`; with a `listener` too, an NPC-only scene (NPC_SCENE_FLAGS), the
-    listener Optional unless an action is its; `vmad` its fragments; `ends` {phase: completion conditions}.
+    (0: none), FNAM SCENE_FLAGS plus `flags`; with a `listener` too, an NPC-only scene, it Optional unless an action
+    is its; `vmad` its fragments; `ends`, `starts` {phase: completion, start conditions}.
 
     A one-phase player scene also completes once the alias is farther than DIALOGUE_DISTANCE from the player.
     See: docs/fork/fo4_pipeline.md#npc-chat-distance
@@ -245,8 +246,8 @@ def pack_scen(fid: int, edid: str, quest: int, alias: int, actions: list, keywor
     subs = _zstr('EDID', edid) + (pack_subrecord('VMAD', vmad) if vmad else b'')
     subs += pack_u32('FNAM', (SCENE_FLAGS if listener is None else NPC_SCENE_FLAGS) | flags)
     for phase in phases:
-        subs += pack_subrecord('HNAM', b'') + _zstr('NAM0', phase) + pack_subrecord('NEXT', b'')
-        subs += (ends or {}).get(phase, walked_off)
+        subs += pack_subrecord('HNAM', b'') + _zstr('NAM0', phase) + (starts or {}).get(phase, b'')
+        subs += pack_subrecord('NEXT', b'') + (ends or {}).get(phase, walked_off)
         subs += pack_subrecord('NEXT', b'') + pack_u32('WNAM', 350) + pack_subrecord('HNAM', b'')
     for actor, optional in ((alias, 0),) if listener is None else ((alias, 0), (listener, 0 if acts else ACTOR_OPTIONAL)):
         subs += _s32('ALID', actor) + pack_u32('LNAM', 4 | optional) + pack_u32('DNAM', 10)
@@ -266,9 +267,7 @@ def pack_qust(fid: int, edid: str, name: str, priority: int, stages: list,
     """
     subs = _zstr('EDID', edid) + (pack_subrecord('VMAD', vmad) if vmad else b'') + _zstr('FULL', name)
     subs += pack_subrecord('DNAM', struct.pack('<HBxfB3x', 0x0011, priority, 0.0, 0))
-    subs += pack_subrecord('NEXT', b'')
-    for stage in sorted(stages):
-        subs += pack_subrecord('INDX', struct.pack('<HBB', stage, 0, 0)) + pack_subrecord('QSDT', b'\x00')
+    subs += pack_subrecord('NEXT', b'') + pack_stages((stage, 0) for stage in stages)
     return pack_fo4_record('QUST', fid, 0, subs + pack_u32('ANAM', 1) + _alias(0, alias_name, alias_ref,
                                                                                 spells=spells))
 
@@ -393,9 +392,7 @@ def pack_fnv_quest(fid: int, edid: str, name: str, priority: int, vmad: bytes, s
     flags = (0x0011 if start else 0) | (REPEATED_STAGES if repeats else 0)
     subs = _zstr('EDID', edid) + pack_subrecord('VMAD', vmad) + _zstr('FULL', name)
     subs += pack_subrecord('DNAM', struct.pack('<HBxfB3x', flags, priority, 0.0, 0))
-    subs += pack_subrecord('NEXT', b'')
-    for index, log_flags in sorted(stages):
-        subs += pack_subrecord('INDX', struct.pack('<HBB', index, 0, 0)) + pack_subrecord('QSDT', bytes([log_flags]))
+    subs += pack_subrecord('NEXT', b'') + pack_stages(stages)
     for index, text, targets in objectives:
         subs += pack_subrecord('QOBJ', struct.pack('<H', index)) + pack_u32('FNAM', 0) + _zstr('NNAM', text)
         subs += b''.join(pack_subrecord('QSTA', struct.pack('<iII', alias, flags, 0)) + ctdas

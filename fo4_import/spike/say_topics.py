@@ -426,13 +426,14 @@ class SayTopics:
 
     def info(self, rec: dict, form_map: dict, scene: tuple = (0, ''), flags: int = 0, extra: bytes = b'',
              target: 'int | None' = None, speaker: int = 0, owner: int = 0, place: str = '', helpers: tuple = (),
-             prompt: str = '', forced: 'int | None' = None, linked: 'int | None' = None, lead: bytes = b'') -> bytes:
+             prompt: str = '', forced: 'int | None' = None, linked: 'int | None' = None, lead: bytes = b'',
+             stage: int = R.NO_STAGE) -> bytes:
         """One FNV line as an FO4 INFO of quest `owner`; b'' when a condition cannot convert.
 
         `scene` (scene, phase) it starts, its speaker forced into alias `forced`; `flags` beside its own;
-        `helpers` more scripts on its first part; `lead` / `extra` CTDAs open / end its conditions; Target tests on alias
-        `target` (else keyword `linked`'s linked reference); `speaker` its NPC; `place` names this copy;
-        `prompt` its menu prompt. A split line's later parts have no conditions or Say Once.
+        `helpers` more scripts on its first part; `lead` / `extra` CTDAs open / end its conditions; Target tests on
+        alias `target` (else keyword `linked`'s reference); `speaker` its NPC; `place` this copy's;
+        `prompt` its menu prompt; `stage` set as it begins. A split line's later parts have no conditions.
         """
         said = self.converted(rec, form_map, bool(owner), target=target, linked=linked)
         if said is None:
@@ -445,7 +446,7 @@ class SayTopics:
         self.builder.counts['INFO'] += 1
         return R.pack_info(fid, flags | said.flags, said.lines, lead + said.conditions + extra + said.tail, scene=scene[0],
                            phase=scene[1], phase_index=scene[2] if len(scene) > 2 else 0,
-                           stages=(R.NO_STAGE, R.NO_STAGE), notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=said.idles,
+                           stages=(stage, R.NO_STAGE), notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=said.idles,
                            speaker=speaker, prompt=prompt, forced_alias=forced)
 
     def converted(self, rec: dict, form_map: dict, marked: bool, **where) -> 'Said | None':

@@ -10,7 +10,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, hub
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
-from fo4_import.spike.say_once import SayOnce
+from fo4_import.spike.say_once import STAGE_DONE, SayOnce
 from fo4_import.spike.say_topics import fids
 from record_convert.base.plugin_reader import subrecords, walk
 
@@ -51,23 +51,52 @@ def _aliases(body: bytes) -> dict:
     return out
 
 
-def _build(lines: list, outside: list = ()) -> tuple:
+def _begun(infos: list) -> dict:
+    """{FNV line: the stage it sets as it begins, 'ends' when it ends the scene} of INFOs `infos`."""
+    out = {}
+    for _, body in infos:
+        subs = dict(subrecords(body))
+        ends = struct.unpack_from('<H', subs[b'ENAM'])[0] & R.INFO_END_SCENE
+        out[subs[b'NAM2'].rstrip(b'\0').decode()] = 'ends' if ends else struct.unpack('<HH', subs[b'TIQS'])[0]
+    return out
+
+
+def _phases(scene: bytes) -> list:
+    """Per phase of SCEN body `scene`: the quest and stage its start conditions ask for (() for none)."""
+    out, starting = [], False
+    for tag, data in subrecords(scene):
+        if tag == b'NAM0' and starting:
+            out.append(())
+        elif tag == b'CTDA' and starting:
+            assert struct.unpack_from('<B3xfH', data) == (0, 1.0, STAGE_DONE)
+            out[-1] += struct.unpack_from('<II', data, 12)
+        starting = tag == b'HNAM' or starting and tag not in (b'NEXT', b'ALID')
+    return out
+
+
+def _stages(quest: bytes) -> list:
+    """The stage numbers of QUST body `quest`."""
+    return [struct.unpack_from('<H', data)[0] for tag, data in subrecords(quest) if tag == b'INDX']
+
+
+def _build(lines: list, outside: list = (), masters=None) -> tuple:
     """(records by signature [(FormID, body)], counts) ActorDialogue writes for Hub `lines` (quests K, C), its
-    masters' lines `outside`, no step of which a master plays."""
+    masters' lines `outside`; `masters` plays their steps (none when None)."""
     ids, written, counts = {}, [], Counter()
     builder = SimpleNamespace(counts=counts, new_id=lambda line, key=None: ids.setdefault(key or line, 0x0A001000 + len(ids)))
     builder.writer = SimpleNamespace(add_record=lambda sig, blob: written.append(blob))
     vanilla = b''.join(pack_story_node(fid, 'V', A.EVENT_NODE, prev, (1,)) for fid, prev in ((0x51, 0), (0x52, 0x51)))
     builder.fo4 = b'TES4' + bytes(20) + vanilla
 
-    def info(rec, form_map, scene=(0, ''), flags=0, **said):
+    def info(rec, form_map, flags=0, stage=R.NO_STAGE, **said):
         """A stand-in for SayTopics.info: one response, the line's FormID in its notes."""
         return R.pack_info(builder.new_id(f'INFO {rec["FormID"]} {said.get("place")}'), flags, ('x',),
-                           notes=rec['FormID'])
+                           stages=(stage, R.NO_STAGE), notes=rec['FormID'])
     quests = [{'FormID': 'K', 'EditorID': 'Kings', 'DATA.Priority': '40'}, {'FormID': 'C', 'EditorID': 'Cass'}]
     say = SimpleNamespace(challenges={}, infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
                           script_vars={}, once=SayOnce(), builder=builder, info=info)
     shared = hub(say, quests, {'Kings': 0x0A000100, 'Cass': 0x0A000200}, set())
+    shared.masters = masters
     if outside:
         shared.masters = SimpleNamespace(place=lambda key: None, topic=lambda key: None)
         shared.outside.update({r['FormID']: r for r in outside})
@@ -123,7 +152,7 @@ def test_a_hello_chat_builds_an_adia_quest_its_scene_and_a_story_node_after_vani
     as the answer's speaker, neither the player), a scene beginning on quest start and stopping it with the HELLO
     then Cass's answer, and one quest node after the event's last child starting one quest a day."""
     out, counts = _build([_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)])])
-    assert counts['actor dialogue quests'] == 1 and counts['actor dialogue in several scenes'] == 0
+    assert counts['actor dialogue quests'] == 1
     (quest, body), = out['QUST']
     subs = dict(subrecords(body))
     assert subs[b'ENAM'] == A.ADIA and subs[b'DNAM'][2] == 40 and struct.unpack('<I', subs[b'ANAM'])[0] == 1001
@@ -153,13 +182,45 @@ def test_answers_ending_the_chat_or_leading_on_keep_one_scene():
     reply = '00163C6C'
     lines = [_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)]),
              _line('A2', SASS, 'C', [_test('GetIsID', CASS)], [reply], **AFTER_HELLO), _line('R1', reply, 'K')]
-    out, counts = _build(lines)
-    assert counts['actor dialogue in several scenes'] == 0
+    out, _ = _build(lines)
+    (quest, body), = out['QUST']
     (_, scene), = out['SCEN']
-    assert sum(t == b'HNAM' for t, _ in subrecords(scene)) == 3 * 2
-    ends = {dict(subrecords(b))[b'NAM2'].rstrip(b'\0'): struct.unpack_from('<H', dict(subrecords(b))[b'ENAM'])[0]
-            & R.INFO_END_SCENE for _, b in out['INFO']}
-    assert ends[b'A1'] and not ends[b'A2']
+    assert _phases(scene) == [(), (quest, 1), (quest, 2)] and _stages(body) == [1, 2]
+    assert _begun(out['INFO']) == {'00156407': 1, 'A1': 'ends', 'A2': 2, 'R1': 'ends'}
+
+
+def test_answers_leading_to_different_replies_keep_one_scene():
+    """Two answers ask for different replies, one of them asked for by the other's reply too: each reply is a phase of
+    the one scene, after every line leading to it, begun by the line that asked; a way back to an earlier step ends."""
+    ask, reply, last = '00163C6A', '00163C6C', '00163C6D'
+    cass, after = [_test('GetIsID', CASS)], lambda topic: {'LinkFromCount': '1', 'LinkFrom[0]': topic}
+    lines = [_cass_hello(), _line('A1', SASS, 'C', cass, [last], **AFTER_HELLO),
+             _line('A2', SASS, 'C', cass, [reply], **AFTER_HELLO), _line('R1', reply, 'K', choices=[ask], **after(SASS)),
+             _line('Q1', ask, 'C', cass, [last], **after(reply)), _line('Q2', ask, 'C', cass, [reply], **after(reply)),
+             _line('L1', last, 'K')]
+    out, _ = _build(lines)
+    (quest, body), = out['QUST']
+    (_, scene), = out['SCEN']
+    begun = _begun(out['INFO'])
+    assert _phases(scene) == [()] + [(quest, i) for i in range(1, 5)] and _stages(body) == [1, 2, 3, 4]
+    assert begun == {'00156407': 1, 'A2': 2, 'R1': 3, 'Q1': 4, 'A1': 4, 'Q2': 'ends', 'L1': 'ends'}
+
+
+def test_a_mods_line_in_a_games_chat_sets_the_stage_the_games_scene_waits_for():
+    """The game plays the answers in its third phase and the reply in its fifth: the mod adds its lines to those topics
+    and no scene, its quest keeps the game's stages, and a line to a step the game's scene lacks ends the chat."""
+    reply, other = '00163C6C', '00163C6D'
+    cass = [_test('GetIsID', CASS)]
+    lines = [_cass_hello(), _line('A1', SASS, 'C', cass, [reply], **AFTER_HELLO),
+             _line('A2', SASS, 'C', cass, [other], **AFTER_HELLO), _line('R1', reply, 'K'), _line('O1', other, 'K')]
+    at = {'actor dialogue': 0, SASS: 2, reply: 4}
+    masters = SimpleNamespace(topic=lambda key: None, played={0x900: 6}, place=lambda key: next(
+        ((0x900, f'Phase{i}', i) for name, i in at.items() if name in key), None))
+    out, counts = _build(lines, masters=masters)
+    (_, body), = out['QUST']
+    assert 'SCEN' not in out and _stages(body) == [1, 2, 3, 4, 5]
+    assert _begun(out['INFO']) == {'00156407': 2, 'A1': 4, 'A2': 'ends', 'R1': 'ends'}
+    assert counts["actor dialogue steps left out (not in the master's scene)"] == 1
 
 
 def test_the_listener_is_someone_with_an_answer_that_may_follow_the_hello():
