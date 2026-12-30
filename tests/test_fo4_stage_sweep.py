@@ -210,6 +210,17 @@ def test_errors_charge_our_frames_and_ignore_vanilla(tmp_path, monkeypatch):
     S.errors(game, '0')
 
 
+def test_an_error_with_an_empty_stack_always_counts(tmp_path, monkeypatch):
+    """A call the game refused before it ran names no script, so a check of any scripts fails on it."""
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    game, log = game_with_log(tmp_path)
+    refused = '[12/30/2026 - 09:00:00AM] error: Type mismatch for argument 1.\nstack:\n\t<empty stack>\n'
+    log.write_text(refused * 3, encoding='utf-8')
+    with pytest.raises(C.CaseFailed, match=r'3x runtime\|Type mismatch for argument #\.\|no script'):
+        S.errors(game, '0 FALLOUTNV_SomeScript')
+    S.errors(game, '0')
+
+
 def test_a_property_a_mods_script_no_longer_has_is_no_error(tmp_path, monkeypatch):
     """Goodies' copy of a New Vegas quest script lacks a property the game's record still fills."""
     monkeypatch.setattr(S.time, 'sleep', lambda s: None)

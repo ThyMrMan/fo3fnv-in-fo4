@@ -1905,6 +1905,15 @@ decides.
   know which records will change, so each dependent shows `after`.
   Measured on the MO2 mods folder: Fallout3.esm brings its 5 DLC,
   FalloutNV.esm its 9.
+- <a id="wrong-path"></a>**A path that names nothing built is refused
+  ([#270](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/270)).** Looking
+  for a plugin's records moves those an older build left beside it into the
+  records folder (`build_files.moved_in`). Given a path inside that folder
+  (`F3NV_Build.mohidden/X.esm`), it took the current records for old ones and
+  moved them a folder deeper, and the next question found no build. The plan
+  and the script hotfix now stop on a path with no plugin (the plan: and no
+  build stamp) before they look. `moved_in` itself is unchanged: every build
+  ran it, so an edit there would make every built plugin stale.
 - <a id="new-mods"></a>**New mods in a round (`--new`, issue #348, 2026-12-27,
   no real round yet).** A mod that has only an export joins with
 

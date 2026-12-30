@@ -11,10 +11,12 @@ Papyrus: the talk opening, the script packages, reputation, quest scripts. Those
 ## <a id="how-it-works"></a>How it works
 
 ```bash
-py -3.14 -m tools.release.fo4_hotfix                      # the base game
-py -3.14 -m tools.release.fo4_hotfix --plugin temp/profile_data_dm/DeadMoney.esm
+py -3.14 -m tools.release.fo4_hotfix                      # New Vegas, in its MO2 mod folder
+py -3.14 -m tools.release.fo4_hotfix --plugin "<MO2 mods>/F3NV - Fallout New Vegas Dead Money/DeadMoney.esm"
 py -3.14 -m tools.release.fo4_hotfix --dry-run            # list what would ship
 ```
+
+`--plugin` takes the built plugin, wherever it was built.
 
 1. The plugin's build stamp names its export, data, script and master folders.
 2. The FNV scripts are converted as the build converts them (`build_steps.convert_scripts`), helpers and their
@@ -24,7 +26,7 @@ py -3.14 -m tools.release.fo4_hotfix --dry-run            # list what would ship
 3. Each converted script is compared with its copy in the script stage, the sources the plugin's last build
    compiled (`script.stage_dir`). A script that differs ships. So does a helper the stage lacks (a new
    `F3NV_` script a changed one uses). A converted FNV script the build never compiled does not: no record runs it.
-4. They compile in a scratch folder. The new sources come first on the import path, then FO4's and F4SE's
+4. They compile in a [scratch folder](#scratch-folder). The new sources come first on the import path, then FO4's and F4SE's
    headers, the masters' converted scripts, then the stage for everything unchanged.
 5. The `.pex` files go to `Scripts\` in the plugin's [hotfix mod](#where), replacing that plugin's earlier hotfix.
    `F3NV_Hotfix.json` there lists each plugin's files and when they shipped.
@@ -36,6 +38,14 @@ only the newest.
 
 A hotfix takes the machine's build lock, so it waits for a running build instead of converting into the same
 folder. It refuses while Fallout 4 runs.
+
+## <a id="scratch-folder"></a>The scratch folder is on the project's drive
+
+A plugin that replaces its master's scripts (Broken Steel, YUP, YUPDate) compiles with that master's scripts linked
+into the scratch folder. Links only work within one drive: from another, thousands of scripts were copied and each copy
+was slow to open the first time. So the folder is made in the project's `temp/`, not in the system's temporary folder.
+103 Broken Steel scripts over Fallout3.esm's 14,460 took 61 to 101 s with it on the other drive, 5 s on this one
+([#436](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/436)).
 
 ## <a id="where"></a>Which mod a hotfix goes into
 

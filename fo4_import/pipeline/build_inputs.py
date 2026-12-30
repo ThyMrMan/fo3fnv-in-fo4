@@ -28,6 +28,8 @@ from asset_convert import paths as data_paths
 #: The folder each process of a recorded build writes its record into (set for worker processes).
 ENV = 'F3NV_BUILD_INPUTS'
 SUFFIX, FORMAT = '.inputs.json', 1
+#: The file in an export folder saying what the export was made from (export_record): no build reads it.
+EXPORT_RECORD = '_EXPORT.json'
 #: The folder each process of a plugin's build writes its record into (start(), record_dir()).
 RECORD_SUFFIX = '.record'
 #: Files up to this size are also kept by SHA-1, so a rewrite with the same bytes is not a change.
@@ -213,9 +215,9 @@ def _known(plugin: Path) -> dict:
 
 
 def listing(path: Path) -> 'str | None':
-    """A SHA-1 of folder `path`'s sorted entry names; None when it is not a folder."""
+    """A SHA-1 of folder `path`'s sorted entry names, EXPORT_RECORD left out; None when it is not a folder."""
     try:
-        return hashlib.sha1('\0'.join(sorted(os.listdir(path))).encode()).hexdigest()
+        return hashlib.sha1('\0'.join(sorted(set(os.listdir(path)) - {EXPORT_RECORD})).encode()).hexdigest()
     except OSError:
         return None
 

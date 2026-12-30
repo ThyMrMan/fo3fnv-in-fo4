@@ -26,6 +26,33 @@ beside it. Every run exports again; nothing skips it. An export waits for any
 other heavy job on the machine
 ([queue](../commentary/performance.md#one-heavy-job-at-a-time)).
 
+### <a id="export-record"></a>What an export was made from
+
+**Code:** `fo4_import/pipeline/export_record.py`
+
+An export of records ends with `_EXPORT.json` in the plugin's export folder:
+
+- each plugin file it read, its own and its masters', by size, time and SHA-1 (over 64 MB by size and time alone);
+- the identity of every function of the exporter ([code identity](../fork/fo4_plugin_layout.md#code-identity)), so an
+  edited docstring is no change. `core/` is left out: it only decides how many processes run.
+
+When one of those has changed since, the export is out of date:
+
+- **The build plan says so,** in a line after its list, or before `--run` builds anything:
+  `NewVegasBounties.esp: its export is out of date (NewVegasBounties.esp changed since); export it before its next
+  build`. It changes no verdict and stops nothing: a new export with the same text needs no build, and one that differs
+  only in a field the converter never reads would cost a build for nothing, so it waits for the next one.
+- **The app ticks the export stage again** for that game or mod.
+
+An export from before 2026-12-30 has no record, so nothing is said about it until it is exported again. That day the 43
+exports behind the built plugins were made again in a scratch folder and compared (1 to 2 s for a DLC or mod, 6 s for a
+game): 30 were the same and 13 differed, all in `ARMO.txt` alone, made before the exporter read an armor's flags right
+([slotless armor](../fork/fo4_replacements.md#slotless-armor)). For ten of them only `BMDT.GeneralFlags` differed, which
+the converter does not read.
+
+A source plugin that is gone says nothing either. The build plan leaves the file out when it compares an export
+folder's file names (`build_inputs.listing`), so writing it makes no built plugin stale.
+
 ### Asset-only mods are pseudo-plugins — they still take `-f`
 
 A mod with no ESP/ESM (texture/mesh replacer, resource pack) is a legitimate

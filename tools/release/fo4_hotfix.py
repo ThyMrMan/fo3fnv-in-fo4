@@ -2,7 +2,7 @@
 mods' archives and files once it sits last in MO2's order. The game and its DLC share one, each converted mod has its
 own beside it, on in the profiles the mod is on in.
 
-    py -3.14 -m tools.release.fo4_hotfix [--plugin temp/profile_data/FalloutNV.esm] [--mods DIR] [--dry-run]
+    py -3.14 -m tools.release.fo4_hotfix [--plugin <mod folder>/X.esm] [--mods DIR] [--dry-run]
 
 Converts the plugin's FNV scripts as its build does (its stamp names the folders), compares each with the copy its
 last build compiled (the script stage), and compiles those that differ, and helper scripts that build never had,
@@ -39,8 +39,10 @@ from tools.release.fo4_deploy import MOD, ROOT, game_running
 from tools.release.hotfix_profiles import profile_faults
 from tools.script.compile_papyrus import compile_fallout4
 
-#: The base game's build, the default plugin.
-BASE = ROOT / 'temp' / 'profile_data' / 'FalloutNV.esm'
+#: The default plugin: New Vegas, as built in its MO2 mod.
+BASE = MOD / 'FalloutNV.esm'
+#: Where the scratch folder goes: on the project's drive, so a master's scripts are linked, not copied.
+SCRATCH = ROOT / 'temp'
 #: The build options a hotfix reads from the stamp's command.
 OPTIONS = ('--export', '--data', '--scripts', '--plugin-dirs')
 #: Value types whose property a record fills only when it is Const (else a converted script's variable).
@@ -111,8 +113,11 @@ def needs_build(sources: list, stage: Path) -> list:
 
 def compile_changed(sources: list, imports: str) -> tuple:
     """({script: compiled .pex}, {script: errors}, the scratch folder) of `sources` compiled against `imports`;
-    the caller copies the .pex, then removes the folder."""
-    work = Path(tempfile.mkdtemp(prefix='fo4_hotfix_'))
+    the caller copies the .pex, then removes the folder.
+    See: docs/fork/fo4_hotfix.md#scratch-folder
+    """
+    SCRATCH.mkdir(exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix='fo4_hotfix_', dir=SCRATCH))
     src, out = work / 'src', work / 'out'
     src.mkdir()
     out.mkdir()
@@ -128,7 +133,7 @@ def compile_changed(sources: list, imports: str) -> tuple:
 def parse(argv) -> argparse.Namespace:
     """The command line."""
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--plugin', type=Path, default=BASE, help='the built plugin (default the base game build)')
+    parser.add_argument('--plugin', type=Path, default=BASE, help='the built plugin (default New Vegas in its mod)')
     parser.add_argument('--mods', type=Path, default=MOD.parent, help="the folder of MO2 mods (default MO2's)")
     parser.add_argument('--dry-run', action='store_true', help='convert and list the changed scripts; ship nothing')
     return parser.parse_args(argv)
@@ -162,6 +167,8 @@ def report_versions(args: argparse.Namespace, names: list, lost: dict) -> None:
 def main(argv=None) -> int:
     """Convert, compare, compile and install the plugin's changed scripts; 1 when one fails to compile."""
     args = parse(argv)
+    if not args.plugin.is_file():
+        sys.exit(f'no plugin {args.plugin}; name the built one with --plugin')
     if not stamp_path(args.plugin).is_file():
         sys.exit(f'{args.plugin} has no build stamp; build it once first')
     if not args.dry_run and game_running():

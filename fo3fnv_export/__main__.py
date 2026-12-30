@@ -25,6 +25,7 @@ from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo3fnv_export import mods
 from fo3fnv_export.export import export_plugin
+from fo4_import.pipeline import export_record
 from output_layout import record_dir
 from source_paths import is_asset_only, resolve_plugin_path
 
@@ -72,13 +73,16 @@ def master_files(name: str, source: str, data_dir: str) -> dict:
 
 
 def export_records(name: str, source: str, data_dir: str) -> bool:
-    """Dump every record of `name`'s binary `source` to its export folder; False when there is no binary."""
+    """Dump every record of `name`'s binary `source` to its export folder, with what it was made from (export_record);
+    False when there is no binary."""
     if not source:
         print(f'[{name}] ERROR: not found in any Data folder; name its folder with --data-dir')
         return False
     print(f'[{name}] Exporting {source}')
-    export_plugin(source, str(record_dir(str(data_paths.EXPORT), name)),
-                  master_files(name, source, data_dir))
+    folder, masters = record_dir(str(data_paths.EXPORT), name), master_files(name, source, data_dir)
+    export_record.forget(folder)
+    export_plugin(source, str(folder), masters)
+    export_record.write(folder, [source, *masters.values()])
     return True
 
 
