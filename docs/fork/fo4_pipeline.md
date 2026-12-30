@@ -8145,6 +8145,19 @@ the sneak to the well package otherwise`.
 - `TES4Polyfill.ResetAI` calls it. The reset also ends a talk with the player
   (0xc745d0), and 114 of FNV's calls are in a goodbye line, so during such a
   talk it evaluates plainly and resets once the talk is over.
+- **A package that resets its own actor as it begins (#729, not played).** With
+  the Viva New Vegas list, Dennis Crocker and Liza O'Malley at the Strip embassy
+  started their seat packages some 1,250 times each in 3 minutes, and never
+  without the list: YUP gives both an OnBegin of `resetai`.
+  - *FO3/FNV.* A reset a script asks for only sets a mark on the actor, and the
+    evaluation that acts on it clears the mark at its end (FO3 0x7d8cd0). The
+    begin script runs inside that evaluation, so the mark it sets is wiped: one
+    restart, not a chain of them. FO4's routine is the same (0xc695d0), but a
+    Papyrus fragment runs after it, so each start asked for the next.
+  - *Ours.* In a package's OnBegin, ResetAI on the actor itself is written as
+    `TES4Polyfill.EvaluatePackage`, which keeps the package it is on. Three
+    packages of both games, all DLC and the built mods do it: YUP's two and
+    `Lucky38SecuritronToLinkedRef`.
 - Calls: FNV 382, DeadMoney 92, OldWorldBlues 88, HonestHearts 55, LonesomeRoad
   29, BrokenSteel 12, FO3 10, Anchorage 4, PointLookout 4, Zeta 1, ThePitt 0.
 

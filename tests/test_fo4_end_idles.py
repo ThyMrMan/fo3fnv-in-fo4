@@ -48,3 +48,13 @@ def test_the_fragment_waits_for_the_clip_times_its_loops(idle, loops, seconds):
     body = package_psc(rec, CrossRefGraph(), hooks).split('Fragment_0(Actor akActor)', 1)[1].split('EndFunction')[0]
     line = f'TES4Polyfill.EndIdleOver(akActor, Self, {seconds})'
     assert body.strip().endswith(line) if seconds else 'EndIdleOver' not in body
+
+
+@pytest.mark.parametrize('section, call', [('OnBegin', 'EvaluatePackage'), ('OnEnd', 'ResetAI'), ('OnChange', 'ResetAI')])
+def test_a_package_does_not_restart_itself_as_it_begins(monkeypatch, section, call):
+    """YUP's VMS23CrockerSit runs `resetai` as it begins: a reset there would run it again for ever.
+    See: docs/fork/fo4_pipeline.md#reset-ai
+    """
+    monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+    psc = package_psc({'FormID': '00117E79', f'{section}.Script': 'resetai'}, CrossRefGraph())
+    assert f'TES4Polyfill.{call}((akSpeakerRef as Actor))' in psc
