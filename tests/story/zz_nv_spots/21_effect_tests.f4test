@@ -20,6 +20,7 @@ check until 20 player.GetAV Perception == 8 | issue 803 the head healed gives it
 run player.damageav PerceptionCondition 100
 check until 20 player.GetAV Perception == 4 | issue 803 crippled again it takes 4 again
 wait 15
+unmet expect player.GetAV PerceptionCondition < -9999 | diagnostic: issue 803 the head after it
 check expect player.GetAV Perception == 4 | issue 803 and no more than 4
 run player.restoreav PerceptionCondition 200
 check until 20 player.GetAV Perception == 8 | issue 803 the head healed again
@@ -50,24 +51,34 @@ check until 20 GetGlobalValue TES4QVar_Generic_Addicted == 1 | issue 803 the doc
 report
 end
 
-# Old World Blues' Stealth Suit Mk II injects Med-X (050F8F) with a limb crippled while none is active. It never saw
-# the one it had given, so it used up all of them.
+# Old World Blues' Stealth Suit Mk II injects Med-X (050F8F) in combat with a limb crippled while none is active. It
+# never saw the one it had given, so it used up all of them. VPitFiend01REF (136B22) fights the player in QASmoke.
 case nv_stealth_suit_medx
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
 run stopquest {FalloutNV.esm:11649E}
 unless player.GetAV Health >= 50000 | run player.modav health 100000
-detection off
+run coc QASmoke
+wait 2
+ready 120
 run player.additem {FalloutNV.esm:050F8F} 10
 run player.additem {OldWorldBlues.esm:0100C12F} 1
 run player.equipitem {OldWorldBlues.esm:0100C12F}
 check until 10 player.GetEquipped {OldWorldBlues.esm:0100C12F} == 1 | issue 803 control: the stealth suit is on
 wait 10
 check expect player.GetItemCount {FalloutNV.esm:050F8F} == 10 | issue 803 control: ten Med-X, no limb crippled
+run {FalloutNV.esm:136B22}.enable
+run {FalloutNV.esm:136B22}.forceav speedmult 0
+run {FalloutNV.esm:136B22}.moveto player 0 300 0
+run {FalloutNV.esm:136B22}.setav health 5000
+run {FalloutNV.esm:136B22}.startcombat player
+check until 20 player.IsInCombat == 1 | issue 803 control: a fight
 run player.damageav PerceptionCondition 100
 check until 40 player.GetItemCount {FalloutNV.esm:050F8F} == 9 | issue 803 control: the suit injects one Med-X
-wait 40
+run {FalloutNV.esm:136B22}.startcombat player
+wait 15
+check expect player.IsInCombat == 1 | issue 803 control: still a fight
 check expect player.GetItemCount {FalloutNV.esm:050F8F} == 9 | issue 803 the suit waits while that one works
 report
 end
