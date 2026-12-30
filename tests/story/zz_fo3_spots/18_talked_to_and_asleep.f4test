@@ -13,10 +13,6 @@ run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 587 control: no level-up menu holds the scripts
 run coc FNV_DukovsPlace01
 wait 2
 check ready 240 | issue 587 control: Dukov's Place loads
@@ -45,10 +41,6 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-unmet menu 20 CRUI_LevelUp | diagnostic: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | issue 587 control: no level-up menu holds the scripts
 run coc FNV_RCUpperDeckMid
 wait 2
 check ready 240 | issue 587 control: Rivet City's upper deck loads

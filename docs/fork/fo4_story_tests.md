@@ -408,9 +408,23 @@ Jessup's talk and opened 13 s later, just as the route sweep began VMQ02 with
 "talk to Benny". Nothing closed it: `talk` pressed E for 30 s under it and
 failed, and it was still open in the run's last snapshot. So `accept_boxes`
 first leaves the menu with Back (`leave_level_up`: `ProcessUserEvent Cancel`,
-which keeps the points unspent), as a player does before talking on. Only
-`talk` and `bye` do this, never a wait: the opening's `tags` and `traits` steps
-wait for that same menu.
+which keeps the points unspent), as a player does before talking on. `talk`,
+`bye`, `load` and `settle` do this, never a plain wait: the opening's `tags` and
+`traits` steps wait for that same menu.
+
+<a id="level-up-pause"></a>**That menu pauses the game, and a `wait` counts on
+(2026-12-29).** `f3nvtest_cg04_exit_male`, the save most Fallout 3 cases load,
+has a level to spend, so the menu opens about 3 s after the load. Until
+something closed it (the first `coc`, a talk) the game's clock stood still while
+the case's `wait`s ran out. Read in the running game: the actors' clock
+(`Fallout4.exe` 0x3302074) stayed at 3.351 s for good. So a check that
+something does *not* happen passed whatever the game does: `fo3_player_limbs`
+(#99) "showed" a crippled limb that stays crippled, where Fallout 4 mends it
+([limbs stay](../reference/fallout_injury.md#limbs-stay)), and action points
+never came back. `load` now leaves the menu in the 6 s it waits after a load,
+and `settle` whenever it opens; 13 cases lost their own copy of that. A
+Fallout 3 case that waited right after its load and passed before 2026-12-29
+proves nothing about time.
 
 <a id="face-while-greeted"></a>**Manny Vargas walks off from his own talk
 (open, 2026-12-10).** VMQ01 stage 50's talk with Manny failed in all six NV

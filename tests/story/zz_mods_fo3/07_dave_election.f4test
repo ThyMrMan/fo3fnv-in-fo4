@@ -18,11 +18,6 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-# The save opens our level-up menu a few seconds after it loads (02_unofficial_patch says why it is left by Cancel).
-unmet menu 20 CRUI_LevelUp | diagnostic: Dave election: the level-up menu this save opens on load (none opened)
-wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: Dave election: the level-up menu left by Cancel (none open)
-check closed 30 CRUI_LevelUp | Dave election control: no level-up menu holds the scripts
 run set timescale to 0
 run set gamehour to 12
 check until 10 GetQuestRunning FNV_DialogueRepublicDave == 1 | Dave election control: the republic's talk quest runs
