@@ -71,9 +71,12 @@ class Lamp:
         """`point` in the lamp's space, unscaled."""
         return self.turn.T @ (point - self.pos) / self.scale
 
-    def at(self, spot: np.ndarray) -> np.ndarray:
-        """`spot` of the lamp's space in the world."""
-        return self.pos + self.turn @ (spot * self.scale)
+    def at(self, spot: np.ndarray, reach: float) -> np.ndarray:
+        """`spot` in the world, moved out with an enlarged lamp only within `reach`.
+        See: docs/fork/fo4_look.md#fixture-lights-enlarged
+        """
+        away = spot * self.scale
+        return self.pos + self.turn @ (away if np.linalg.norm(away) < reach else spot * min(self.scale, 1.0))
 
     def gap(self, local: np.ndarray) -> float:
         """Distance from `local` to the lit box, in world units."""
@@ -217,7 +220,7 @@ class FixtureLights:
         lamps = [lamp for model in self.givers for lamp in self.lamps[model] if wanted(lamp.ref)]
         for lamp in sorted(lamps, key=lambda lamp: lamp.ref['FormID']):
             giver, lights = self.givers[lamp.model], self.spaces[lamp.space]
-            spot = lamp.at(giver.spot)
+            spot = lamp.at(giver.spot, giver.radius)
             reaching = lights.reaching(spot)
             state = 'has a light beside it' if any(lamp.gap(at) <= BESIDE for at in self.beside(lamp).values()) else \
                 'stands in another light' if reaching.size and reaching.max() >= LIT else \
