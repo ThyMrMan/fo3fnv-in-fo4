@@ -27,6 +27,7 @@ bye 10
 check closed 40 DialogueMenu | issue 587 control: the talk is over
 wait 60
 check closed 5 DialogueMenu | issue 587 he does not start the talk again
+report
 end
 
 case fo3_clinic_patient_asleep

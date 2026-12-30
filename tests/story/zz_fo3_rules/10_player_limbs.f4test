@@ -1,8 +1,14 @@
 # Issue #99: a crippled limb of the player's stays crippled, as in FO3, until something heals it. MS03's "This really
 # hurts, you know" tests a limb at exactly 0, so what Fallout 4 leaves a limb at after more damage than it had matters.
-# The `unmet` lines only write down each value.
+# The `unmet` lines only write down each value. The DLC quests stop because their notices pause the game: on 2026-12-28 our
+# level-up menu, and on 2026-12-29 such a notice, held it still for all 91 s, and the case passed though the limb mends.
 case fo3_player_limbs
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 settle 15
 ready 120
 detection off
