@@ -100,7 +100,7 @@ def test_a_play_on_a_region_imposter_is_recorded_before_its_3d_is_asked_for(grap
     See: docs/fork/fo4_pipeline.md#imposter-plays
     """
     monkeypatch.setitem(S.SHARED, 'imposters', frozenset({'00000007'}))
-    asked, play = 'If TES4Polyfill.Has3D({0})', '{0}.PlayGamebryoAnimation("Backward")'
+    asked, play = 'If TES4Polyfill.Has3D({0})', '{0}.PlayGamebryoAnimation("Backward", True)'
     assert _played(graph, 'BoxRef') == ['TES4Polyfill.AnimPlayed(BoxRef, "Backward", 0.0000)', asked.format('BoxRef'),
                                         play.format('BoxRef')]
     assert _played(graph, 'SomeRef') == [asked.format('SomeRef'), play.format('SomeRef')]

@@ -1,5 +1,7 @@
 # Shock waves bend what is behind them (#526): three explosions and the Zeta bridge shield at a tenth of the speed.
 # Judged by eye against the "before" picture. Converted explosions have ids of their own (FNV_<EditorID>).
+# The shield is played as the scripts play it since #839, from its first frame; before, it showed only its last, which
+# is invisible.
 case shock_waves_fo3
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -117,7 +119,7 @@ run tm
 wait 1
 shot zeta_shield_before
 run sgtm 0.1
-run {Zeta.esm:00BCFA}.cf "ObjectReference.PlayGamebryoAnimation" "forward"
+run {Zeta.esm:00BCFA}.cf "ObjectReference.PlayGamebryoAnimation" "forward" 1
 shot zeta_shield_1
 wait 0.2
 shot zeta_shield_2

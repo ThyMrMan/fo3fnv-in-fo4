@@ -2,7 +2,8 @@
 # Source, Zeta.esm: DLC05DeathRayGeneratorActTRIG (01005C7F) opens generator 1 (01005C7D) with mySelf.PlayGroup Forward
 # and lights the window pillar (01007D1F) with myPillar.PlayGroup Left, once DLC05DeathRayREF's (010048FA) chargeStage
 # is 1. It adds 1 to chargeReady when its opening has played to its end. The pictures show whether both moved: the
-# checks can't see a mesh.
+# checks can't see a mesh. The opening takes 6.67 s: the opening picture, some 2 s in, shows the generator part-way
+# up (#839; before, it stood at full height at once).
 case zeta_death_ray_generator
 load f3nvtest_cg04_exit_male
 settle 20

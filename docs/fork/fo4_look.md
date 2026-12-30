@@ -473,10 +473,13 @@ Chryslus building's barely shows. Nothing is too bright, and the frame rate
 stayed within 4.
 
 - **Vault 19 shows nothing:** its lamp gets the vault doors' red light, radius 32.
-- **The Hoover Dam power plant showed nothing:** `OffRmLightHanging01` stands there
-  at 2.28 times its size, and its light hung 293 units below with a reach of 244.
-  It now hangs [129 below](#fixture-lights-enlarged); not seen since. That moves 4
-  of FalloutNV's lights and no other in either game or their DLC.
+- **The Hoover Dam power plant is faint:** `OffRmLightHanging01` stands there at
+  2.28 times its size. Its light hung 293 units below with a reach of 244 and
+  showed nothing; [129 below](#fixture-lights-enlarged) it lights the lamp's own
+  grille (3.3% of the picture by 3 or more of 255) and no wall of the tall hall.
+  The warm haze there is the makers' own (three glows and a light beam), the same
+  with our light off. The change moved 4 of FalloutNV's lights and no other in
+  either game or their DLC.
 
 ## <a id="grass"></a>Part A: grass
 
