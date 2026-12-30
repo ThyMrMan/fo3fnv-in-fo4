@@ -131,6 +131,15 @@ def test_a_static_collection_is_found_as_its_first_part(tmp_path):
     assert M.local_id(tmp_path / 'AutumnLeaves.esp', ledger, 0x0100A7FB) == 0xA7FB
 
 
+def test_a_lamp_names_the_light_added_to_it(tmp_path):
+    """In a Fixture Lights plugin, whose ledger keys each light by its lamp; a DLC's lamp without its 01 too."""
+    ledger = Ledger(None)
+    ledger.put(ID, 'FNV fixture light', '0014BD39', 0x918)
+    ledger.put(ID, 'FNV fixture light', '01002B4C', 0x5FB)
+    plugin = tmp_path / 'FalloutNV - Fixture Lights.esl'
+    assert [M.local_id(plugin, ledger, oid) for oid in (0x14BD39, 0x2B4C)] == [0x918, 0x5FB]
+
+
 def test_a_guns_mod_slot_names_its_object_mod(tmp_path):
     """`{plugin:gun/slot}` is the object mod made of that slot, kept in the ledger; a slot with none fails the step."""
     (tmp_path / 'Guns.esm').write_bytes(b'TES4' + bytes(20))

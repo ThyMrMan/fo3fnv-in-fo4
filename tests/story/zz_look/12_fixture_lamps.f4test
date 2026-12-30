@@ -2,6 +2,8 @@
 # add-on (F3NV FNV or FO3 - Fixture Lights), made from a finished build and made again after each one. So this case
 # is for two runs, without and with it. Each lamp is taken from two sides; one of them may be behind a wall.
 # Run with --size 1920x1080 and judge by eye. A Fallout 3 case and a New Vegas one: run the one of the loaded game.
+# Hoover Dam is taken both ways in one run, the added light switched off for the last two pictures: the makers hung
+# three glows and a light beam under that lamp, so a picture with the light on alone says nothing.
 
 case fixture_lamps_fnv
 load f3nvtest_vcg02_trudy_male
@@ -74,6 +76,17 @@ run player.setangle x -13
 run player.setangle z 180
 wait 3
 shot nv_lamp_hoover_dam_b
+run {FalloutNV - Fixture Lights.esl:14BD39}.disable
+wait 3
+shot nv_lamp_hoover_dam_b_off
+run player.setpos x 6354
+run player.setpos y 3130
+run player.setpos z 12259
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot nv_lamp_hoover_dam_a_off
+run {FalloutNV - Fixture Lights.esl:14BD39}.enable
 run tm
 run tcl
 run fov
