@@ -17,6 +17,7 @@ See: docs/fork/fo4_pipeline.md#actor-dialogue
 
 import dataclasses
 
+from fo4_import.base.source import plugin_stem
 from fo4_import.base.support_records import NUM_QUESTS_TO_RUN, pack_event_alias, pack_event_quest, pack_story_node
 from fo4_import.base.writer import pack_quest
 from fo4_import.spike import conditions as C
@@ -28,6 +29,8 @@ from fo4_import.spike.say_once import STAGE_DONE
 from fo4_import.spike.say_topics import ENGINE_TOPICS, HELLO, conditions_of, fids, follows, with_conditions
 from fo4_import.spike.standings import last_child
 
+#: The own_formid site of a plugin's node beside its master's.
+SITE = 'FNV actor dialogue'
 #: The Story Manager's Actor Dialogue event.
 ADIA = b'ADIA'
 #: Fallout4.esm's Actor Dialogue event node, whose last child our quest node follows.
@@ -123,13 +126,21 @@ class ActorDialogue:
     def write(self) -> None:
         """Write a quest per chat line, highest FNV quest priority first, and the quest node trying them in order."""
         lines = sorted(chat_lines(self.shared).items(), key=lambda kv: -self._priority(kv[1]))
-        quests = tuple(fid for fid in (self._quest(line, rec) for line, rec in lines) if fid)
-        if not quests:
-            return
-        node = self.builder.new_id('SMQN actor dialogue')
-        self.builder.writer.add_record('SMQN', pack_story_node(
-            node, 'FNV_ActorDialogueNode', EVENT_NODE, last_child(self.builder.fo4, EVENT_NODE), quests,
-            NUM_QUESTS_TO_RUN, RESET))
+        made = [self._quest(line, rec) for line, rec in lines]
+        quests = tuple(fid for fid in made if fid >> 24 == self.builder.writer.own_index)
+        if quests:
+            self._node(quests)
+
+    def _node(self, quests: tuple) -> None:
+        """Write the quest node of the plugin's own chat `quests`: the game's, or one beside its master's.
+        See: docs/fork/fo4_pipeline.md#actor-dialogue-node
+        """
+        builder, edid = self.builder, 'FNV_ActorDialogueNode'
+        node = builder.new_id('SMQN actor dialogue')
+        if node >> 24 != builder.writer.own_index:
+            node, edid = builder.writer.own_formid(SITE, 'plugin node'), f'{edid}_{plugin_stem(builder.export_dir)}'
+        builder.writer.add_record('SMQN', pack_story_node(
+            node, edid, EVENT_NODE, last_child(builder.fo4, EVENT_NODE), quests, NUM_QUESTS_TO_RUN, RESET))
 
     def _priority(self, rec: dict) -> int:
         """The FNV priority of line `rec`'s quest."""

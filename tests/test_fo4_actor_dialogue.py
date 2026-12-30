@@ -79,12 +79,14 @@ def _stages(quest: bytes) -> list:
     return [struct.unpack_from('<H', data)[0] for tag, data in subrecords(quest) if tag == b'INDX']
 
 
-def _build(lines: list, outside: list = (), masters=None) -> tuple:
+def _build(lines: list, outside: list = (), masters=None, theirs: dict = {}) -> tuple:
     """(records by signature [(FormID, body)], counts) ActorDialogue writes for Hub `lines` (quests K, C), its
-    masters' lines `outside`; `masters` plays their steps (none when None)."""
-    ids, written, counts = {}, [], Counter()
+    masters' lines `outside`; `masters` plays their steps (none when None) and made the records `theirs` {key: id}."""
+    ids, written, counts = dict(theirs), [], Counter()
     builder = SimpleNamespace(counts=counts, new_id=lambda line, key=None: ids.setdefault(key or line, 0x0A001000 + len(ids)))
-    builder.writer = SimpleNamespace(add_record=lambda sig, blob: written.append(blob))
+    builder.writer = SimpleNamespace(add_record=lambda sig, blob: written.append(blob), own_index=0x0A,
+                                     own_formid=lambda site, key: builder.new_id(f'{site} {key}'))
+    builder.export_dir = 'export/ThePitt.esm'
     vanilla = b''.join(pack_story_node(fid, 'V', A.EVENT_NODE, prev, (1,)) for fid, prev in ((0x51, 0), (0x52, 0x51)))
     builder.fo4 = b'TES4' + bytes(20) + vanilla
 
@@ -174,6 +176,37 @@ def test_a_hello_chat_builds_an_adia_quest_its_scene_and_a_story_node_after_vani
     assert struct.unpack('<5I', b''.join(node_subs[t] for t in (b'PNAM', b'SNAM', b'DNAM', b'MNAM', b'NNAM'))) == (
         A.EVENT_NODE, 0x52, NUM_QUESTS_TO_RUN, 1, quest)
     assert struct.unpack('<f', node_subs[b'RNAM'])[0] == A.RESET
+
+
+def _node_of(out: dict) -> tuple:
+    """(FormID, EditorID, [parent, previous, flags, quests to run], [quests]) of the one story node of `out`."""
+    (fid, body), = out['SMQN']
+    subs = subrecords(body)
+    found = dict(subs)
+    return (fid, found[b'EDID'].rstrip(b'\0').decode(), [struct.unpack('<I', found[t])[0] for t in (
+        b'PNAM', b'SNAM', b'DNAM', b'MNAM')], [struct.unpack('<I', d)[0] for t, d in subs if t == b'NNAM'])
+
+
+def test_a_plugins_own_chats_get_a_node_beside_its_masters():
+    """The game holds the node and one of the two chats: a DLC or mod overrides that chat, and lists the other in a
+    node of its own at the same place, named for the plugin."""
+    lines = [_cass_hello(), {**_cass_hello(), 'FormID': '01000A01'}, _line('A1', SASS, 'C', [_test('GetIsID', CASS)])]
+    game, chat = 0x01024D00, 0x01024D01
+    alone, _ = _build(lines)
+    out, _ = _build(lines, theirs={'SMQN actor dialogue': game, 'QUST ADIA 00156407': chat})
+    own = next(fid for fid, _ in out['QUST'] if fid != chat)
+    fid, edid, place, quests = _node_of(out)
+    assert len(out['QUST']) == 2 and quests == [own] and own >> 24 == fid >> 24 == 0x0A
+    assert edid == 'FNV_ActorDialogueNode_ThePitt'
+    assert place == _node_of(alone)[2] == [A.EVENT_NODE, 0x52, NUM_QUESTS_TO_RUN, 1]
+    assert _node_of(alone)[1] == 'FNV_ActorDialogueNode' and len(_node_of(alone)[3]) == 2
+
+
+def test_a_plugin_editing_only_its_masters_chats_writes_no_node():
+    """The game's node already lists them."""
+    lines = [_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)])]
+    out, _ = _build(lines, theirs={'SMQN actor dialogue': 0x01024D00, 'QUST ADIA 00156407': 0x01024D01})
+    assert len(out['QUST']) == 1 and 'SMQN' not in out
 
 
 def test_answers_ending_the_chat_or_leading_on_keep_one_scene():

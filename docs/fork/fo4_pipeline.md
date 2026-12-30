@@ -1794,6 +1794,23 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   Each quest waits a day before it runs again (raw RNAM 576, as
   `DmndGenericNPCConversations`), where FNV repeats a HELLO whenever its
   conditions pass: accepted drift.
+- <a id="actor-dialogue-node"></a>**A DLC's or mod's chats have a node of
+  their own (#818, not built).** The node is a generated record, so a DLC got
+  the game's, with its chats added; that is no edit the DLC holds, so
+  [`drop_unchanged`](fo4_plugin_layout.md#dlc-dialogue) took it out and
+  nothing listed the chats. None of the 173 in the nine built plugins with
+  chats could start (Anchorage 16, The Pitt 24, Broken Steel 19, Point
+  Lookout 30, Zeta 9, NVWillow 44, Vault 691 23, the Unofficial Fallout 3
+  Patch 5, Bounties II 3; the games' own 1,109 were all listed).
+  - A plugin whose master holds the node writes `FNV_ActorDialogueNode_<plugin>`
+    with its own chats alone, at the same place. A chat it edits stays in its
+    master's node, and a plugin with only such chats writes none.
+  - Several nodes naming the same previous one is what Fallout 4's DLC do:
+    Far Harbor's `DLC03Conversations` and the Vault-Tec workshop's
+    `DLC06VaultWorkshopConversations` both follow 0005BCAA. The game puts a
+    node straight after the one it names, so the plugin loaded last is tried
+    first, then the others, then the game: no node shares the event, and one
+    that starts no quest passes it on.
 - **Preflight.** A scene beginning on quest start is reachable, so
   `--audit dialogue` counts the answers as played without a change.
 - <a id="chat-follows"></a>**A chat says only lines that may follow (#689,
