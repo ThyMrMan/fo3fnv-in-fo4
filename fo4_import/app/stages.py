@@ -26,6 +26,7 @@ from fo4_import.classic_look import plugin_name
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 from fo4_import.pipeline import build_plan, eta, eta_inputs, player_body, texture_packs
 from fo4_import.pipeline.build_steps import stamp_path
+from fo4_import.pipeline.export_record import outdated
 from fo4_import.pipeline.lod_bake import LOD_PLUGIN
 from fo4_import.spike.facegen import faces_stale, faces_stamp, stale_in
 from tools.validate.fo4_install_check import PLUGINS, RUNTIME_DLL
@@ -109,7 +110,9 @@ def found(settings: dict, source: str, stage: str) -> 'Found | None':
     if stage == 'import':
         return Found('imported', True) if chosen.mod and source_registry.get(S.export_root(settings), chosen.plugin) else None
     if stage == 'export':
-        return Found(f'export from {_when(exported)}', True) if exported else None
+        old = outdated(header.parent)
+        return Found(f'export from {_when(exported)}{f", out of date: {old} changed" if old else ""}',
+                     not old) if exported else None
     if stage in ('build', 'faces'):
         return _built(plugin_path(settings, source), stage, full_build(settings, source))
     if stage == 'lod':

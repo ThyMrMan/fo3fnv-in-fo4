@@ -294,6 +294,9 @@ slot, matched no rule and was never made. Read from the plugins:
   or Spine2) alone, as `DamWarFaceMask` and `DamWarLegionHelm` are
   (`headgear.head_only`), so it is fitted to FO4's head. The other seven checked
   also use arm, spine or leg bones and are drawn on the body.
+- Fallout 3, Broken Steel and Dead Money were still built from exports made before the fix (found 2026-12-30), so
+  `ArmorTeslaPowerFX` and `nvdlc01starletSkelDress` sit undrawn in slot 55 there until those three are exported and
+  built again ([#828](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/828)).
 - The Hoover Dam battle's soldiers wear both: FNV's NPC records name the mask 149
   times and the helm 26. Builds before this have them bareheaded.
 

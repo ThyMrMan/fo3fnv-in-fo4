@@ -35,6 +35,7 @@ from core import build_resources
 from core.process_job import create_pool_job
 from core.subprocess_flags import call_inherited, utf8_output
 from fo4_import.base import caprica, papyrus, release, source
+from fo4_import.base.build_files import BOOKS
 from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import MACHINE_DIR, Ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
@@ -42,9 +43,10 @@ from fo4_import.base.master_overrides import read_built
 from fo4_import.pipeline import (build_args, creation_kit, eta, eta_inputs, master_files, mod_dirs, player_body,
                                   replay_manifest)
 from fo4_import.pipeline.build_inputs import decides, inputs_path, listing, stamp
-from fo4_import.pipeline.build_steps import finished_stages, stamp_flag, stamp_path
+from fo4_import.pipeline.build_steps import STAMP_SUFFIX, finished_stages, stamp_flag, stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.export_record import outdated
 from fo4_import.pipeline.first_build import first_builds
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.side_by_side import Job, Slots
@@ -416,6 +418,27 @@ def _first(plugin: Path, problem: str, waiting: list, left: list) -> tuple:
 def lines(rows: list) -> list:
     """plan()'s `rows` as printed."""
     return [f'{plugin.name}: {found}{f" ({reason})" if reason else ""}' for plugin, found, reason in rows]
+
+
+def old_exports(plugins: list, new: dict, root: 'str | None' = None) -> list:
+    """A line for each of `plugins` whose export (that of its first build in `new`, else its last build's, in export
+    folder `root` when given) was made from something changed since.
+    See: docs/reference/pipeline.md#export-record
+    """
+    out = []
+    for plugin in plugins:
+        folder = str(new[plugin].export) if plugin in new else next(iter(stamp_flag(plugin, '--export')), '')
+        why = outdated(ROOT / (in_root(root, folder) if root else folder)) if folder else ''
+        if why:
+            out.append(f'{plugin.name}: its export is out of date ({why} changed since); export it before its next build')
+    return out
+
+
+def unbuilt(plugin: Path) -> bool:
+    """Whether path `plugin` has neither a file nor a build stamp.
+    See: docs/fork/fo4_plugin_layout.md#wrong-path
+    """
+    return not plugin.is_file() and not (plugin.parent / BOOKS / (plugin.name + STAMP_SUFFIX)).is_file()
 
 
 def _exists(path: str) -> bool:
@@ -975,6 +998,9 @@ def main():
     args = ap.parse_args()
     if not args.plugins and (args.verify or not args.new):
         ap.error('name a built plugin' + ('' if args.verify else ', or a mod with --new'))
+    wrong = [str(plugin) for plugin in args.plugins if unbuilt(plugin)]
+    if wrong:
+        ap.error(f'no built plugin at {", ".join(wrong)}')
     if args.resources:
         os.environ[build_resources.ENV_VAR] = args.resources
     if args.verify:
@@ -986,9 +1012,10 @@ def main():
         ap.error(str(unknown))
     plugins, new = with_new(args.plugins, found, args.only)
     if args.run:
+        print(''.join(f'{line}\n' for line in old_exports(plugins, new, args.export_root)), end='', flush=True)
         create_pool_job()
         sys.exit(run(plugins, roots, args.side_by_side, new))
-    print('\n'.join(lines(plan(plugins, new))))
+    print('\n'.join([*lines(plan(plugins, new)), *old_exports(plugins, new, args.export_root)]))
 
 
 if __name__ == '__main__':
