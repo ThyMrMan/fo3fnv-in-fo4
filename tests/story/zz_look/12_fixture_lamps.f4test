@@ -60,16 +60,16 @@ run coc FNV_HooverDamIntPowerPlant01
 wait 2
 ready 120
 settle 3
-run player.setpos x 6353
-run player.setpos y 3137
-run player.setpos z 12095
+run player.setpos x 6354
+run player.setpos y 3130
+run player.setpos z 12259
 run player.setangle x -13
 run player.setangle z 0
 wait 3
 shot nv_lamp_hoover_dam_a
-run player.setpos x 6353
-run player.setpos y 3657
-run player.setpos z 12095
+run player.setpos x 6354
+run player.setpos y 3650
+run player.setpos z 12259
 run player.setangle x -13
 run player.setangle z 180
 wait 3
