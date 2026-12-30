@@ -26,7 +26,7 @@ def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:
                               leveling=SimpleNamespace(properties=lambda: ({'LevelCap': 0x01000903}, {})))
     monkeypatch.setattr(new_game, 'start_special', lambda export_dir: [5.0] * 7)
     monkeypatch.setattr(new_game, 'PlayerRules', lambda *args: SimpleNamespace(write=lambda: None))
-    monkeypatch.setattr(new_game, 'attack_speed_base', lambda builder: 0x01000902)
+    monkeypatch.setattr(new_game, 'player_abilities', lambda builder: {'LimbsStay': 0x01000902})
     monkeypatch.setattr(new_game, 'intro_movie', lambda export_dir: movie)
     new_game.build(builder, Path('export') / plugin, quests)
     (sig, rec), = written
@@ -46,6 +46,7 @@ def test_the_new_game_quest_has_a_hand_start_stage(monkeypatch):
     assert b'AnimArchetypePlayer' in vmad and struct.pack('<I', new_game.ANIM_PLAYER) in vmad
     assert b'SleepBonus' in vmad and struct.pack('<I', new_game.SLEEP_BONUS) in vmad
     assert all(name in vmad for name in (b'Hardcore', b'Health', b'Limbs')) and struct.pack('<I', 0x01000904) in vmad
+    assert b'LimbsStay' in vmad and struct.pack('<I', 0x01000902) in vmad
     assert b'IntroMovie' not in vmad
     assert b'SourceTimeScale' in vmad and struct.pack('<f', 30.0) in vmad
     assert b'OpeningEnd' in vmad and struct.pack('<I', 0x01001234) in vmad and b'OpeningEndQuest' not in vmad

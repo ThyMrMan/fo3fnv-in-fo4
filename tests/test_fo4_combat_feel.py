@@ -196,6 +196,19 @@ def test_the_ability_closes_the_base_health_and_run_speed_gaps():
     assert values[F.HEALTH] == 20.0 and round(values[F.SPEED_MULT], 1) == -17.4
 
 
+def test_the_players_limbs_get_survivals_no_mending_effect():
+    """FNV_LimbsStay is HC_ReduceLimbConditionHealRateMultEffect at 100, no conditions; FNV_AttackSpeed is 1.
+    See: docs/reference/fallout_injury.md#limbs-stay
+    """
+    made = []
+    builder = SimpleNamespace(perks=SimpleNamespace(raising=lambda name: 0x1234, vanilla={F.SPELL_TEMPLATE: (1, {b'ETYP': bytes(4), b'SPIT': bytes(36)})}),
+                              writer=SimpleNamespace(derive_formid=lambda site, key: {F.SPEED_ABILITY: 1, F.LIMB_ABILITY: 2}[key],
+                                                     add_record=lambda sig, rec: made.append(list(subrecords(rec[24:])))))
+    assert F.player_abilities(builder) == {'AttackSpeed': 1, 'LimbsStay': 2}
+    effects = [[data for tag, data in subs if tag in (b'EFID', b'EFIT', b'CTDA')] for subs in made]
+    assert effects == [[struct.pack('<I', form), struct.pack('<fII', size, 0, 0)] for form, size in ((0x1234, 1.0), (0x845, 100.0))]
+
+
 def test_prps_reads_one_actor_value():
     """The float paired with the actor value; 0 when absent."""
     subs = {b'PRPS': struct.pack('<IfIf', 0x2D4, 40.0, 0x2DA, 100.0)}

@@ -123,6 +123,8 @@ SITES = {'GMST': 'FNV combat setting', 'SPEL': 'FNV player rules'}
 ABILITY = 'FNV_PlayerRules'
 #: The player's base attack speed ability: FO4 reads WeaponSpeedMult as the whole multiplier (fo4_perks.md#attack-speed).
 SPEED_ABILITY, SPEED_AV = 'FNV_AttackSpeed', 'WeaponSpeedMult'
+#: The ability ending the player's limb mending over time, on Survival's HC_ReduceLimbConditionHealRateMultEffect.
+LIMB_ABILITY, LIMB_EFFECT = 'FNV_LimbsStay', 0x845
 #: Fallout4.esm sneaking MOVTs scaled to fMoveSneakMult x their standing MOVT (first 8 SPED floats: 4 dirs x walk/run).
 SNEAK_MOVTS = (('NPC_Sneaking', 'Player_Default_MT'), ('PowerArmor_Sneaking', 'PowerArmor_NPC_Default_MT'))
 SNEAK_SETTING, SPED_SPEEDS = 'fMoveSneakMult', 8
@@ -210,12 +212,17 @@ def write_sneak_movts(builder, fnv: dict) -> list:
     return made
 
 
-def attack_speed_base(builder) -> int:
-    """Write the ability giving the player WeaponSpeedMult 1, which the perks' attack speed adds to; its FormID."""
-    fid = builder.writer.derive_formid(SITES['SPEL'], SPEED_ABILITY)
-    pair = effect_pair(builder.perks.raising(SPEED_AV), 1.0, 0, 0)
-    builder.writer.add_record('SPEL', pack_spell(fid, SPEED_ABILITY, '', builder.perks.vanilla[SPELL_TEMPLATE][1], pair))
-    return fid
+def player_abilities(builder) -> dict:
+    """{F3NV_NewGame property: FormID} of two abilities written here: AttackSpeed, the WeaponSpeedMult 1 the perks'
+    attack speed adds to, and LimbsStay, which keeps a crippled limb crippled.
+    See: docs/reference/fallout_injury.md#limbs-stay
+    """
+    out, template = {}, builder.perks.vanilla[SPELL_TEMPLATE][1]
+    for prop, edid, effect, magnitude in (('AttackSpeed', SPEED_ABILITY, builder.perks.raising(SPEED_AV), 1.0),
+                                          ('LimbsStay', LIMB_ABILITY, LIMB_EFFECT, 100.0)):
+        out[prop] = builder.writer.derive_formid(SITES['SPEL'], edid)
+        builder.writer.add_record('SPEL', pack_spell(out[prop], edid, '', template, effect_pair(effect, magnitude, 0, 0)))
+    return out
 
 
 class Breath:

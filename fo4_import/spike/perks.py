@@ -343,7 +343,7 @@ class Perks:
         """An FNV entry point on one of the actor's stats (STAT_ENTRIES) as an ability: constant effects on its FO4
         actor values (weapon_stats.split; Add Value as is, Multiply Value m as (m - 1) x its units), under the owner
         conditions and `off`; None, counted, when a tab or condition cannot convert. A `companion`'s attack speed
-        brings its base 1 (attack_speed_base is the player's).
+        brings its base 1 (player_abilities has the player's).
         See: docs/fork/fo4_perks.md#stat-abilities
         """
         ep, function = int(rec[f'{key}.EntryPoint']), int(rec[f'{key}.Function'])

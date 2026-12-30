@@ -23,7 +23,7 @@ from fo4_import.pipeline.export_index import export_records, own_records
 from fo4_import.spike import records as R
 from fo4_import.spike.attach import GLOBAL_SITE
 from fo4_import.spike.character import SPECIAL
-from fo4_import.spike.combat_feel import PlayerRules, attack_speed_base
+from fo4_import.spike.combat_feel import PlayerRules, player_abilities
 from fo4_import.spike.hardcore import time_scale
 from fo4_import.spike.setting_edits import changed
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
@@ -69,7 +69,7 @@ def build(builder, export_dir: Path, quests: dict) -> None:
     props.update({'OpeningEndQuest': quests[end_quest]} if end_quest in quests else {})
     rules = PlayerRules(builder, export_dir, builder.combat.settings).write()
     props.update({'PlayerRules': rules} if rules else {})
-    props['AttackSpeed'] = attack_speed_base(builder)
+    props.update(player_abilities(builder))
     cap_forms, cap_values = builder.leveling.properties()
     props.update(cap_forms)
     movie = intro_movie(export_dir)
