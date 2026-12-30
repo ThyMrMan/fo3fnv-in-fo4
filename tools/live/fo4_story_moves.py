@@ -58,6 +58,8 @@ SIDESTEP_SECONDS = 0.8
 SHOT_GAP = 3.0
 #: `shoot`: the farthest it shoots from (a bottle is about a degree wide at 900), and the shots it allows a hit.
 SHOOT_FROM, MOST_SHOTS, CLOSEST_SHOT = 300, 6, 96
+#: The hits `dead` allows a target before it must have died.
+HITS_TO_DEATH = 8
 #: Seconds right mouse is held before firing (aiming) and after clicking (0.533 s charge-up clips).
 SIGHTS_SECONDS, SIGHTS_HOLD_AFTER = 0.8, 0.7
 #: A number from a console query reply (`GetActorValue: Health >> 15.00`, `GetDead >> 1.00`).
@@ -467,14 +469,14 @@ def swung() -> None:
 
 
 def shoot(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
-    """`[hits] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`: down the sights.
+    """`[hits|dead] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`: down the sights.
     See: docs/fork/fo4_story_tests.md#goodsprings
     """
     attack(bridge, rest, (front, hits_on, boxes), (SHOOT_FROM, CLOSEST_SHOT, sighted_shot))
 
 
 def swing(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
-    """`[hits] <ref> [weapon]`: attack, swung, from SWING_FROM.
+    """`[hits|dead] <ref> [weapon]`: attack, swung, from SWING_FROM.
     See: docs/fork/fo4_story_tests.md#cases
     """
     attack(bridge, rest, (front, hits_on, boxes), (SWING_FROM, SWING_FROM, swung))
@@ -520,19 +522,26 @@ def _target_state(bridge: Bridge, target: str) -> tuple:
     return _console_num(bridge, '%s.GetAV Health' % target), bool(dead and dead >= 1.0)
 
 
+def _wanted(words: list) -> tuple:
+    """(`words` without a leading count or `dead`, the hits, whether until death)."""
+    if words[0] == 'dead':
+        return words[1:], HITS_TO_DEATH, True
+    return (words[1:], int(words[0]), False) if len(words[0]) < 8 and words[0].isdigit() else (words, 1, False)
+
+
 def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
-    """`[hits] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`, `hooks` = (front, hits_on, boxes), `how` = (first
+    """`[hits|dead] <ref> [weapon] [from <units>] [at <x>,<y>,<z>]`, `hooks` = (front, hits_on, boxes), `how` = (first
     reach, closest reach, one attack): the player walks within reach of the ref (or, blocked, stays), then readies, aims
-    and attacks SHOT_GAP s apart until `hits` connect (counted by traced OnHit lines, target Health drops, or death
-    for actors without an OnHit script), stepping nearer after misses; fails after MOST_SHOTS per hit."""
+    and attacks SHOT_GAP s apart until `hits` connect (traced OnHit lines, or target Health drops and death) or, for
+    `dead`, the target dies, stepping nearer after misses; fails after MOST_SHOTS per hit."""
     (front, hits_on, boxes), (near, closest, strike) = hooks, how
     words, held, spot = stand_off(rest.split())
     near, closest = (held, held) if held else (near, closest)
-    hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
+    words, hits, to_death = _wanted(words)
     target, start, free, landed = words[0], hits_on(words[0]), True, 0
     prev_hp, prev_dead = _target_state(bridge, target)
     for shot in range(hits * MOST_SHOTS):
-        if max(hits_on(target) - start, landed) >= hits:
+        if prev_dead if to_death else max(hits_on(target) - start, landed) >= hits:
             return
         walked = free and gap(where(bridge), where(bridge, target)) > near
         if walked:
@@ -548,5 +557,5 @@ def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
             landed += 1
         prev_hp, prev_dead = hp, dead
     got = max(hits_on(target) - start, landed)
-    if got < hits:
+    if not prev_dead if to_death else got < hits:
         raise CaseFailed('%d of %d hits on %s in %d attacks' % (got, hits, target, hits * MOST_SHOTS))
