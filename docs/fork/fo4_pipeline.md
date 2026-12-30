@@ -2980,7 +2980,7 @@ the first. `RemoveScriptPackage` takes it away.
   - The player's own script packages keep their seat handling.
 - <a id="script-package-done"></a>**One that finishes is over
   ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672); passed on the
-  laptop in FNV 2026-12-29).** Both games drop a script package once it is done: the actor's own
+  laptop in both games 2026-12-29).** Both games drop a script package once it is done: the actor's own
   list is picked from again, and with nothing valid there the actor keeps the
   finished one. Here it stayed until a script replaced or removed it, so a
   Travel's actor stood at its destination for good. And both start one
@@ -7773,10 +7773,10 @@ convex shape, the round disc at the top corner of the figure: y 29 to 56,
 z 42 to 68, in an object of y -2 to 55, z -50 to 67. Our mesh has the same.
 `shoot` aimed at the middle of the bounds across (y 26) and at five heights,
 so every shot passed 3 units or more beside the disc. The case now aims at the
-disc (`at 0.3,0.79,0.9`).
+disc (`at 0.3,0.79,0.9`), and passes: two hits on each in 5, 6 and 10 shots
+from 317, 349 and 417 units.
 
-The radroach after them (stage 55) dies from the same gun (8 shots, probe of
-2026-11-18), though the later runs' shots mostly missed it too.
+The radroach after them (stage 55) dies from the same gun, on the third hit.
 
 ## <a id="goodbye-ends-talk"></a>A Goodbye line ends the talk (2026-11-12, after play; not yet played)
 

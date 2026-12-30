@@ -87,6 +87,8 @@ Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
 Spell Property AttackSpeed Auto Const
 {WeaponSpeedMult 1, the base the perks' attack speed adds to: the engine takes the value as the whole multiplier, and 0 as 1.}
+Spell Property LimbsStay Auto Const
+{ConditionRateMult -100: a crippled limb of the player's does not mend by itself. See docs/reference/fallout_injury.md#limbs-stay}
 ActorValue Property CarryWeight Auto Const
 {Nudged when the ability is added, so the engine takes up the new SpeedMult.}
 GlobalVariable Property MaxCharacterLevel Auto Const
@@ -307,6 +309,9 @@ Function GivePerks(Actor akPlayer)
   EndIf
   If AttackSpeed && !akPlayer.HasSpell(AttackSpeed)
     akPlayer.AddSpell(AttackSpeed, False)
+  EndIf
+  If LimbsStay && !akPlayer.HasSpell(LimbsStay)
+    akPlayer.AddSpell(LimbsStay, False)
   EndIf
   If PlayerRules && !akPlayer.HasSpell(PlayerRules)
     akPlayer.AddSpell(PlayerRules, False)
