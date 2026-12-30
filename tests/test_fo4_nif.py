@@ -25,6 +25,7 @@ from fo4_import.nif import blocks as K
 from fo4_import.nif import collision as CL
 from fo4_import.nif import gun as G
 from fo4_import.nif import headgear as H
+from fo4_import.nif import hknp_write as HW
 from fo4_import.nif import outfit as O
 from fo4_import.nif.particle_blocks import PARTICLE_BLOCKS
 from fo4_import.nif import retarget as RT
@@ -697,6 +698,22 @@ def test_a_mesh_emitter_points_at_a_hidden_emitter_shape_and_the_modifiers_stay_
     triangles, corners = shape['counts']
     position = nif.blocks[shape['extra'][0]]
     assert position[0] == 'BSPositionData' and corners == 3 * triangles and len(position[1]['values']) == 7 * corners
+
+
+CORPSE_TRAP = Path('export/Fallout3.esm/meshes/traps/brahmincorpsetrap1.nif')
+
+
+@pytest.mark.skipif(not CORPSE_TRAP.exists(), reason='needs the Fallout3.esm export')
+def test_an_animated_chain_keeps_each_part_on_its_own_link():
+    """The corpse's sequence moves the first link only; every link still carries its own part and body, and the corpse
+    is held (keyframed), not fixed."""
+    nif = C.convert(str(CORPSE_TRAP), 'export/Fallout3.esm').nif
+    names = {nif.strings[b['name']]: b for k, b in nif.blocks if k == 'NiNode'}
+    for link in ('Link01', 'Link02', 'Link06', 'Meathook01', 'Trap'):
+        parts = [nif.strings[nif.blocks[c][1]['name']] for c in names[link]['children'] if nif.blocks[c][0] == 'BSTriShape']
+        assert parts == [f'{link}:0'] and names[link]['collision'] != K.NONE
+    body = nif.blocks[struct.unpack_from('<i', nif.blocks[names['Trap']['collision']][1], 6)[0]][1]
+    assert body[HW.MOTION] == CL.KEYFRAMED
 
 
 SNOW_GLOBE = Path('export/FalloutNV.esm/meshes/clutter/snowglobes/snowglobes_goodsprings.nif')

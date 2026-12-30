@@ -342,6 +342,9 @@ Function SayWhenFree(ObjectReference akSpeaker, Topic akTopic, ObjectReference a
   FNV's Say began its line, begin result included, before returning; FO4's returns at once and queues every Say asked for until the line begins. So the speaker is claimed (SayLine's Variable07/08) until LineBegan marks the line begun (Variable09, 2 s at most) and its begin result has had a moment to run: a second ask meanwhile (a trigger's OnTrigger loop polling what that result settles) is the same ask and is dropped, where it would play the topic's next line.
   The call is counted while it runs (F3NV_State.SayAsked) for SaysSettled, when the speaker can play a line (CanSayNow).
   akVoice: the placed actor or actor base a thing says the line as, abInHead: heard at the player. Such a line from an actor who is not loaded (a suit's voice in a holding cell) is said by a marker at the player, as FO4 only lets a loaded actor speak. See docs/fork/fo4_pipeline.md#said-as}
+  If !akSpeaker
+    Return
+  EndIf
   If akVoice && akSpeaker as Actor && !akSpeaker.Is3DLoaded()
     akVoice = akSpeaker
     akSpeaker = Game.GetPlayer().PlaceAtMe(Game.GetForm(0x3B))

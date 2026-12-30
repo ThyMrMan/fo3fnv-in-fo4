@@ -488,11 +488,13 @@ def add_topic(ctx, call) -> str:
 def play_group(ctx, call) -> str:
     """PlayGroup by what its target is: an actor's behavior graph takes an event (also an unknown target: inert on
     an object), an object plays its mesh's own sequence. On Fallout 4 an unknown target counts as an object, only one
-    with 3D plays, and a region imposter's play is recorded first, for the gate that shows it.
+    with 3D plays, a region imposter's play is recorded first, for the gate that shows it, and `Unequip` lets the
+    object's bodies fall.
 
     See: docs/commentary/script_convert.md#playgroup-target
     See: docs/fork/fo4_pipeline.md#imposter-plays
     See: docs/fork/fo4_pipeline.md#play-starts-over
+    See: docs/fork/fo4_pipeline.md#unequip-lets-go
     """
     anim = call.source(0, 'Idle').rstrip(',').strip('"').strip("'") or 'Idle'
     if call.ref:
@@ -505,39 +507,13 @@ def play_group(ctx, call) -> str:
         event = ANIM_GROUP_EVENTS.get(anim.lower(), anim)
         return anim_event_call(ctx._resolve_objref_ref(call.ref, call.extends), event)
     obj = ctx._resolve_objref_ref(call.ref, call.extends) if call.ref else ctx._implicit_self(call.extends)
-    release = [f'TES4Polyfill.ReleaseBreakaway({obj})'] if _needs_havok_release(ctx, call) else []
     if not is_fallout4():
-        return '\n  '.join([f'{obj}.PlayAnimation("{anim.capitalize()}")', *release])
+        return f'{obj}.PlayAnimation("{anim.capitalize()}")'
     record = played(ctx, call, obj, anim)
     before, after = (record, []) if is_imposter(ctx, call.ref) else ([], record)
+    release = [f'TES4Polyfill.ReleaseBreakaway({obj})'] if anim.lower() == 'unequip' else []
     inside = [f'{obj}.PlayGamebryoAnimation("{anim}", True)', *release, *after]
     return '\n  '.join([*before, f'If {loaded_3d(obj)}', *(f'  {line}' for line in inside), 'EndIf'])
-
-
-def _needs_havok_release(ctx, call) -> bool:
-    """Is this target a prop Havok holds rigid until the clip ends?
-
-    Oblivion holds two families rigid until a script fires: break-apart props
-    (mwallplankbreakaway01's planks) and whole constrained trap islands
-    (ctrapswingmacelong01, ctrigtripwire01).  Both are keyframed bodies with
-    real mass and Unyielding = 1 -- the clip only creaks the piece off its
-    mounting and HAVOK does the visible part once it ends.  CTrapLogs01SCRIPT
-    says so in its own header: "On activation havok will turn on and logs will
-    roll".  Skyrim keyframed bodies never yield to gravity, so without a
-    release the planks hang half-broken and the tripwire never snaps.
-
-    Which objects get it is decided by the MESH, not by the animation group:
-    'forward' is 491 of Oblivion's 850 playgroup calls and is overwhelmingly
-    gates and portcullises that must follow their clip exactly, yet it is also
-    the tripwire's break group.  The group name cannot separate them; the mesh
-    can.  The release stays inert on anything not held, because every other
-    animated object converts to a mass-0 keyframed body.
-    """
-    if not ctx.xref:
-        return False
-    if call.ref:
-        return ctx.xref.needs_havok_release(call.ref)
-    return ctx.xref.script_owner_needs_havok_release(ctx.sc.edid)
 
 
 # ---------------------------------------------------------------------------

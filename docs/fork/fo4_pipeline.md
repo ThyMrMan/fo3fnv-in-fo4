@@ -5601,6 +5601,32 @@ the texture's presence is what turns it on.
     vertibird's still `Left` (its rotors turn by `Idle`), one waits for a button.
   - Vanilla scripts leave `abStartOver` out (`DN158_YangtzeReactorScript`). How
     their meshes get by was not looked into.
+- <a id="unequip-lets-go"></a>**`Unequip` lets a held object go (#684,
+  played on the test laptop 2026-12-30).** Fallout 3 and New Vegas hang a trap in place until a script plays
+  its `Unequip`; the clip only starts it off (0.03 s, the chandelier's 0.17 s)
+  and the physics does the rest.
+  - *Which.* Every mesh with weight whose only sequence is `Unequip` is one:
+    the two brahmin corpses, the engine block, the two I-beams, the log, the
+    sidewalk grate, Tranquility Lane's chandelier and the Museum of
+    Technology's P-51 (9 of the 6,520 models Fallout 3's objects use). The bear
+    trap also has an `Unequip`, which no script plays. Three scripts play it in
+    both games and all DLC: `TrapMaceSCRIPT`, `TrapSidewalkGrateSCRIPT` and
+    `MQ04ChandelierTriggerScript`.
+  - *Two ways to hold.* The grate and the chandelier are keyframed bodies with
+    weight. The swinging traps are free bodies on chains, hung pulled up and
+    asleep, and their `Unequip` moves no node, so our mesh has no sequence and
+    the log says so once per trap.
+  - *Ours.* `TES4Polyfill.ReleaseBreakaway` after the play: a 0.2 s wait,
+    `SetMotionType` dynamic, then `ApplyHavokImpulse(0, 0, 1, 5)`, as vanilla's
+    `DefaultDisableHavokOnLoad.ReleaseToHavok`. `SetMotionType` alone opens the
+    grate and leaves a swinging trap asleep.
+  - *Played.* The engine block and both games' I-beam drop and swing; standing
+    on their trigger costs 40 health, the script's own `fTrapDamage`. The grate
+    opens, and the chandelier falls and kills Mabel. The first brahmin corpse
+    needed [its mesh](#joints-animated) as well.
+  - *Before.* The call depended on `mesh_bounds_cache.json`, a file only the old
+    Skyrim converter wrote: New Vegas's `TrapMaceSCRIPT` had it, Fallout 3's
+    three scripts did not.
 - That build also turned emittance on for lit shapes with an animated
   emissive color but no glow map. It was dropped: FNV's lit shaders
   without a glow map have no emittance input (`SLS2000` takes no
@@ -6071,6 +6097,16 @@ were converted and the joints between them dropped.
   right leg, and the left leg and Skull01 as root nodes.
 - Elric's output now has `hkpLimitedHingeConstraintData` and
   `hkpRagdollConstraintData`, as vanilla's skeleton does.
+- <a id="joints-animated"></a>**An animated jointed mesh keeps its bodied nodes
+  too (#684).** It kept only the nodes a sequence moves, so
+  Fallout 3's `traps\brahmincorpsetrap1.nif`, whose `Unequip` moves the first
+  chain link alone, had its seven other bodies on empty nodes and every visible
+  part on that link. Its corpse, a keyframed body of weight 95, was also written
+  as fixed, which no script can free. Of the 304 jointed meshes in both games
+  and 81 in the DLC, 11 are animated and three lost a bodied node: this one, the
+  museum's P-51 (`vehicles\mustang.nif`, 23 of 25) and the sidewalk grate's
+  hinge, a fixed body. Played on the test laptop as loose meshes (2026-12-30):
+  the corpse swings and hits for 40, the P-51 hangs as before, the grate opens.
 - <a id="skin-bones-kept"></a>**A skinned jointed mesh keeps its skin's
   bones too** (2026-11-19). The first whole FO3 build stopped on FO3's
   `clutter\skeleton\westfathercorpse.nif` and `westmothercorpse.nif`: a
@@ -8123,6 +8159,21 @@ the sneak to the well package otherwise`.
 - `TES4Polyfill.ResetAI` calls it. The reset also ends a talk with the player
   (0xc745d0), and 114 of FNV's calls are in a goodbye line, so during such a
   talk it evaluates plainly and resets once the talk is over.
+- **A package that resets its own actor as it begins (#729, played on the test
+  laptop 2026-12-30).** With
+  the Viva New Vegas list, Dennis Crocker and Liza O'Malley at the Strip embassy
+  started their seat packages some 1,250 times each in 3 minutes, and never
+  without the list: YUP gives both an OnBegin of `resetai`.
+  - *FO3/FNV.* A reset a script asks for only sets a mark on the actor, and the
+    evaluation that acts on it clears the mark at its end (FO3 0x7d8cd0). The
+    begin script runs inside that evaluation, so the mark it sets is wiped: one
+    restart, not a chain of them. FO4's routine is the same (0xc695d0), but a
+    Papyrus fragment runs after it, so each start asked for the next.
+  - *Ours.* In a package's OnBegin, ResetAI on the actor itself is written as
+    `TES4Polyfill.EvaluatePackage`, which keeps the package it is on. Three
+    packages of both games, all DLC and the built mods do it: YUP's two and
+    `Lucky38SecuritronToLinkedRef`. Crocker and Liza now start their seats once
+    each in the same 3 minutes.
 - Calls: FNV 382, DeadMoney 92, OldWorldBlues 88, HonestHearts 55, LonesomeRoad
   29, BrokenSteel 12, FO3 10, Anchorage 4, PointLookout 4, Zeta 1, ThePitt 0.
 

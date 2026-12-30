@@ -44,6 +44,19 @@ def _chat(rec: dict, section: str, conv, xref) -> list:
     return lines
 
 
+def _body(conv, source: str, section: str) -> list:
+    """`source`'s converted lines. An FO4 OnBegin that resets its own actor only evaluates it: a reset would start
+    this package over, and with it these lines, for ever.
+
+    See: docs/fork/fo4_pipeline.md#reset-ai
+    """
+    lines = conv.convert_fragment(source, 'TopicInfo')
+    if section != 'OnBegin' or not is_fallout4():
+        return lines
+    own = '((akSpeakerRef as Actor))'
+    return [line.replace(f'TES4Polyfill.ResetAI{own}', f'TES4Polyfill.EvaluatePackage{own}') for line in lines]
+
+
 def _convert_package(rec: dict, xref, hooks: dict) -> tuple:
     """(converter, fragment function lines) for one package's sections; `hooks` {section: [(script, function)]}.
 
@@ -64,7 +77,7 @@ def _convert_package(rec: dict, xref, hooks: dict) -> tuple:
         bodies += [f'Function Fragment_{i}(Actor akActor)', *guard[:-1], '  ObjectReference akSpeakerRef = akActor']
         chat = _chat(rec, section, conv, xref)
         opening, closing = ([], chat) if section == 'OnBegin' else (chat, [])
-        bodies += opening + conv.convert_fragment(source, 'TopicInfo') + fragment_calls(hooks.get(section, ()), 'akActor')
+        bodies += opening + _body(conv, source, section) + fragment_calls(hooks.get(section, ()), 'akActor')
         bodies += closing + _walk_up(rec, section, conv, sections) + guard[-1:]
         props, done = given_end(rec, section)
         conv.sc.property_refs.update(props)

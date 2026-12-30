@@ -37,7 +37,7 @@ from script_convert.call_types import helper_type
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.converter import ScriptConverter
 from script_convert.context_setup import (
-    build_xref, chain_records, chargen_menu_plan, deploy_static_scripts, load_bounds_cache,
+    build_xref, chain_records, chargen_menu_plan, deploy_static_scripts,
     load_records, master_readers, prepare_output_dir, quest_edids_by_fid, script_records,
     service_menu_topics, topic_unlock_globals)
 from script_convert.ownership import owner_key, read_owned, write_owned
@@ -170,8 +170,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
                         stage_reveals, say_durations=None,
                         quest_script_vars=None,
                         quest_edid_by_fid=None, topic_unlock_globals=None,
-                        message_menus=None, mesh_bounds_cache=None,
-                        chargen_menus=None, say_topics=None,
+                        message_menus=None, chargen_menus=None, say_topics=None,
                         music_cues=None, namespace=None,
                         quest_delays=None, quest_objectives=None,
                         conversation_chains=None, force_greet_slots=None,
@@ -190,12 +189,6 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
     """
     if namespace:
         set_namespace(namespace)
-    # Windows spawns workers, so module-level caches loaded in the parent do
-    # NOT carry over — each worker reloads the mesh-bounds cache or every
-    # needs_havok_release() lookup answers 0 and no trap gets its release.
-    if mesh_bounds_cache:
-        from record_convert.base.mesh_bounds import load_mesh_bounds
-        load_mesh_bounds(mesh_bounds_cache, quiet=True)
     _WORKER_CTX.update(xref=xref, output_dir=output_dir,
                        info_reveals=info_reveals,
                        service_topics=service_topics,
@@ -290,7 +283,6 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     """
     owner = owner_key(export_dir)
     shared = prepare_output_dir(output_dir, owner)
-    bounds_cache = load_bounds_cache(export_dir)
     _WRITTEN.extend(deploy_static_scripts(export_dir, output_dir, shared))
     xref = build_xref(export_dir)
     by_type, chain = _script_work(export_dir, xref)
@@ -325,7 +317,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
                 unlock_plan['stage_reveals'], say_durations,
                 quest_script_vars, quest_edids_by_fid(by_type),
                 topic_unlock_globals(by_type, unlock_plan), message_menus,
-                bounds_cache, chargen_menu_plan(export_dir), say_topics,
+                chargen_menu_plan(export_dir), say_topics,
                 _load_music_cues(output_dir), current_namespace(),
                 quest_script_delays(chain),
                 quest_objective_indices(by_type),

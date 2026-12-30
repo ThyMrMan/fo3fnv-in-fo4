@@ -6304,15 +6304,6 @@ in `scripts/source`) empties but cannot be removed: Windows refuses the final
 aborting the stage, because the guarantee is about files, and every file in it
 is already gone. Any other failure still raises.
 
-### <a id="bounds-cache-schema"></a>The mesh-bounds cache must be current
-
-A cache from before the HELD bit existed loads fine and answers 0 for every
-mesh, so the release silently vanishes from every converted script. The
-scripts stage cannot rebuild it (`--scripts-only` runs with no mesh scan), so
-it warns instead of emitting quietly wrong scripts: breakaway/trap havok
-releases are not emitted and planks and traps hang instead of falling until
-the import or meshes step rebuilds the cache.
-
 ### <a id="static-scripts-ownership"></a>Static scripts belong to the masterless plugin
 
 TES4Polyfill and the shared service-menu fragments are plugin-independent:

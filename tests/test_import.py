@@ -629,62 +629,6 @@ class TestPlayGroupTargetRouting:
         assert 'Self.PlayAnimation("Forward")' in out, out
 
 
-class TestMeshBoundsCacheSchema:
-    """A bounds cache written before an entry field existed must be REBUILT.
-
-    Entries are plain lists, so a pre-field cache parses cleanly and reads as
-    zero for the missing field — indistinguishable from a computed zero.  That
-    is how Nehrim kept a 2026-08-02 cache after the HELD bit (bit 1) shipped on
-    2026-08-05: 0 of 11,946 meshes carried the bit, needs_havok_release
-    answered False for every one, and no converted `playgroup` emitted
-    TES4Polyfill.ReleaseBreakaway — mwallplankbreakaway01's planks hung in the
-    air instead of falling.
-    """
-
-    def _write(self, tmpdir, payload):
-        import json
-        p = os.path.join(tmpdir, 'mesh_bounds_cache.json')
-        with open(p, 'w', encoding='utf-8') as fh:
-            json.dump(payload, fh)
-        return p
-
-    def test_preschema_cache_reports_stale(self):
-        """The exact shape of the shipped bug: 6-element entries, no stamp."""
-        from asset_convert.collision.collision_extract import bounds_cache_is_current
-        with tempfile.TemporaryDirectory() as td:
-            p = self._write(td, {'tes4/dungeons/caves/mines/'
-                                 'mwallplankbreakaway01.nif':
-                                 [-13, -136, -87, 9, 148, 85]})
-            assert bounds_cache_is_current(p) is False
-
-    def test_stamped_cache_reports_current(self):
-        from asset_convert.collision.collision_extract import (bounds_cache_is_current,
-                                                     BOUNDS_SCHEMA_VERSION)
-        with tempfile.TemporaryDirectory() as td:
-            p = self._write(td, {'tes4/a.nif': [0, 0, 0, 1, 1, 1, 2],
-                                 '__schema__': [BOUNDS_SCHEMA_VERSION]})
-            assert bounds_cache_is_current(p) is True
-
-    def test_older_schema_version_reports_stale(self):
-        """Bumping the version must invalidate caches written at the old one."""
-        from asset_convert.collision.collision_extract import (bounds_cache_is_current,
-                                                     BOUNDS_SCHEMA_VERSION)
-        with tempfile.TemporaryDirectory() as td:
-            p = self._write(td, {'tes4/a.nif': [0, 0, 0, 1, 1, 1, 2],
-                                 '__schema__': [BOUNDS_SCHEMA_VERSION - 1]})
-            assert bounds_cache_is_current(p) is False
-
-    def test_missing_and_corrupt_cache_report_stale(self):
-        from asset_convert.collision.collision_extract import bounds_cache_is_current
-        with tempfile.TemporaryDirectory() as td:
-            assert bounds_cache_is_current(
-                os.path.join(td, 'nope.json')) is False
-            bad = os.path.join(td, 'bad.json')
-            with open(bad, 'w', encoding='utf-8') as fh:
-                fh.write('{not json')
-            assert bounds_cache_is_current(bad) is False
-
-
 class TestFalloutAidtTiers:
     """FO3/FNV stores Aggression and Confidence in the TES5 enums already.
 

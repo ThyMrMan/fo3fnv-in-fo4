@@ -17,10 +17,8 @@ from script_convert.udf_fallout4 import parameter_types
 from script_convert.command_rows import (
     ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
 )
-from record_convert.base.mesh_bounds import get_mesh_physics_flags
 from record_convert.base.text_reader import parse_export_file, unescape_value
 from record_convert.record_types.world_falloutnv import FALLOUT_ONLY_SIGS
-from asset_convert.game_paths import current_namespace
 from core.plugin_masters import chain_index_maps, master_chain, master_dir
 from core.shared_names import parted_names
 from core.worker_budget import worker_count
@@ -398,14 +396,6 @@ def _scan_range(args: tuple) -> dict:
         finally:
             mm.close()
     return out
-
-
-def _model_is_held(model: str) -> bool:
-    """Does the converted NIF of this AUTHORED model path hold a keyframed body (physics bit 1)?"""
-    if not model:
-        return False
-    key = model.replace('\\\\', '/').replace('\\', '/').lower().lstrip('/')
-    return bool(get_mesh_physics_flags(current_namespace() + '/' + key) & 2)
 
 
 #: A function that runs before an activation: `SetEventHandlerAlt "ShowOff:OnPreActivate" <function>`.
@@ -951,47 +941,6 @@ class CrossRefGraph:
         if base_fid:
             return self.record_type.get(base_fid, '')
         return self.record_type.get(fid, '')
-
-    def needs_havok_release(self, name: str) -> bool:
-        """True if *name*'s mesh ships bodies HELD until a script releases them.
-
-        The converted NIF carries KEYFRAMED bodies that kept a non-zero mass —
-        `physics_flags_from_data` bit 1 — which `_convert_collision` writes for
-        breakaway pieces and constrained trap islands only.  Those are exactly
-        the objects whose `playgroup` must be followed by
-        SetMotionType(Motion_Dynamic); every other animated object converts to
-        a mass-0 keyframed body that cannot fall no matter what the script does.
-
-        Resolves through a placed reference to its base record, like
-        get_base_signature, so `CTrapLogs01Ref.playgroup` works.
-        """
-        fid = self.edid_to_formid.get(name.lower(), '')
-        if not fid:
-            return False
-        return _model_is_held(
-            self.record_model.get(self.record_base.get(fid, '') or fid, ''))
-
-    def script_owner_needs_havok_release(self, script_edid: str) -> bool:
-        """needs_havok_release for a BARE (self) `playgroup`.
-
-        A bare call runs on whatever record the script is attached to, so walk
-        SCRI back to the owners.  True if ANY owner's mesh is held — a script
-        shared between a held trap and something else still has to release the
-        trap, and the release is inert on anything that is not held.
-        """
-        want = (script_edid or '').lower()
-        if not want:
-            return False
-        script_fid = ''
-        for fid, edid in self.script_formid_to_edid.items():
-            if edid.lower() == want:
-                script_fid = fid
-                break
-        if not script_fid:
-            return False
-        return any(_model_is_held(self.record_model.get(rec_fid, ''))
-                   for rec_fid, scri in self.record_scri.items()
-                   if scri == script_fid)
 
     def unnamed_ref(self, text: str) -> str:
         """The FormID of the placed reference with no EditorID that raw FormID `text` ("15F316") names; ''.

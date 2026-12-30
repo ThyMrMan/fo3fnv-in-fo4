@@ -10,18 +10,15 @@ See: docs/commentary/script_convert.md#script-output-dir
 import os
 import shutil
 
-from asset_convert.collision.collision_extract import bounds_cache_is_current
 from core.plugin_masters import masters_from_export_header
 from fo4_import import cleanroom
 from fo4_import.base.bink import source_movies
-from output_layout import assets_for
 from script_convert.constants import GAME_TOPICS
 from script_convert.cross_ref import CrossRefGraph, export_dirs_with_masters
 from script_convert.message_menus import build_chargen_menus
 from script_convert.ownership import read_owned, sibling_owned
 from script_convert.target import is_fallout4
 from script_convert.helpers_fallout4 import fallout4_helper, is_unused
-from record_convert.base.mesh_bounds import load_mesh_bounds
 from record_convert.base.text_reader import parse_export_file
 from record_convert.dialogue.converter import service_menu_kind
 from record_convert.packages.scripts_falloutnv import find_talks
@@ -70,24 +67,6 @@ def _remove_quietly(path: str) -> None:
         os.remove(path)
     except OSError:
         pass
-
-
-def load_bounds_cache(export_dir: str) -> str:
-    """Load the mesh-bounds cache and return its path, warning when stale.
-
-    See: docs/commentary/script_convert.md#bounds-cache-schema
-    """
-    cache = str(assets_for(export_dir) / 'mesh_bounds_cache.json')
-    if not bounds_cache_is_current(cache):
-        print("  WARNING: mesh bounds cache is missing or predates the current "
-              "schema.\n"
-              "           Breakaway/trap havok releases will NOT be emitted "
-              "(planks and traps\n"
-              "           will hang instead of falling).  Run the import or "
-              "meshes step to\n"
-              f"           rebuild it: {cache}")
-    load_mesh_bounds(cache, quiet=True)
-    return cache
 
 
 def _static_scripts() -> dict:
