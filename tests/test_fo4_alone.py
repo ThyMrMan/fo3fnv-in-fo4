@@ -58,13 +58,13 @@ def test_start_sends_each_profile_once_then_the_jobs(tmp_path, monkeypatch):
 
 
 def test_the_queue_there_starts_in_its_own_task(tmp_path, monkeypatch):
-    """`local-queue` saves the machine's settings at HERE and runs the jobs file in the queue's own task."""
+    """`local-queue` saves the machine's settings at HERE and runs the jobs file in its own task, with full rights."""
     started = []
     monkeypatch.setattr(L, 'CONFIG', tmp_path / 'fo4_laptop.json')
-    monkeypatch.setattr(L, 'launch', lambda folder, commands, task: started.append((folder, commands, task)))
+    monkeypatch.setattr(L, 'launch', lambda *args: started.append(args))
     monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(FROM_HERE)))
     assert L.local_queue('night') == 0
     assert L.load_config() == ITSELF
-    folder, (command,), task = started[0]
-    assert (folder, task) == (L.REPO / L.ALONE, L.ALONE_TASK)
+    folder, (command,), *task = started[0]
+    assert folder == L.REPO / L.ALONE and task == [L.ALONE_TASK, 'HIGHEST']
     assert 'tools.live.fo4_test_queue' in command and 'jobs.json --out' in command

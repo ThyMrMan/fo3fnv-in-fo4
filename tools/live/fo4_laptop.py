@@ -467,14 +467,15 @@ def end_stalled() -> int:
     return STALLED
 
 
-def launch(folder: Path, commands: list, task: str = TASK) -> None:
-    """Starts `commands` in the logged-on desktop session through scheduled `task`, its files in `folder`."""
+def launch(folder: Path, commands: list, task: str = TASK, rights: str = 'LIMITED') -> None:
+    """Starts `commands` in the logged-on desktop session through scheduled `task`, its files in `folder`; `rights`
+    HIGHEST are an ssh session's, which it takes to remake a task that session made."""
     folder.mkdir(parents=True, exist_ok=True)
     for stale in (folder / 'run.log', folder / 'run.done'):
         stale.unlink(missing_ok=True)
     script = task_script(folder, commands)
     subprocess.run(['schtasks', '/create', '/f', '/tn', task, '/sc', 'once', '/st', '00:00', '/it',
-                    '/tr', '"%s"' % script], check=True, capture_output=True)
+                    '/rl', rights, '/tr', '"%s"' % script], check=True, capture_output=True)
     subprocess.run(['schtasks', '/run', '/tn', task], check=True, capture_output=True)
 
 
@@ -506,7 +507,8 @@ def local_queue(name: str) -> int:
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text(json.dumps({**json.load(sys.stdin), 'host': HERE}, indent=2), encoding='utf-8')
     out = REPO / QUEUES / name
-    launch(REPO / ALONE, [module('tools.live.fo4_test_queue', [str(out / 'jobs.json'), '--out', str(out)])], ALONE_TASK)
+    queue = module('tools.live.fo4_test_queue', [str(out / 'jobs.json'), '--out', str(out)])
+    launch(REPO / ALONE, [queue], ALONE_TASK, 'HIGHEST')
     print(json.dumps('started %s' % name))
     return 0
 

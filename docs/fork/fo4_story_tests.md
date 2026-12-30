@@ -752,7 +752,9 @@ python -m tools.live.fo4_alone end
 
 - `start` checks the jobs, sends the checkout and every profile's mods once,
   then the jobs, and starts `fo4_test_queue` there in a scheduled task of its
-  own (`F3NVQueue`, log in `temp/queue_alone/run.log`). The machine's own
+  own (`F3NVQueue`, log in `temp/queue_alone/run.log`). That task has full
+  rights, as an ssh session has: with ordinary ones, remaking the game's task
+  is "Access is denied". The game itself runs as before. The machine's own
   settings file then has the host `.` (`fo4_laptop.HERE`): each command runs
   there without ssh, and nothing is sent between jobs.
 - Only jobs of cases can run so. A sweep reads the export and a recording's
