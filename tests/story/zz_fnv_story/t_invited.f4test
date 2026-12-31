@@ -1,0 +1,12 @@
+# The save the other endings' walk-throughs begin from (zz_fnv_house, zz_fnv_ncr, zz_fnv_yesman): Vulpes has given his
+# invitation and no talk is open.
+case invited
+until 60 {FalloutNV.esm:00131F78}.GetDisabled == 0
+unless {FalloutNV.esm:00131F78}.IsInDialogueWithPlayer == 1 | run player.moveto {FalloutNV.esm:00131F78}
+talk 60 {FalloutNV.esm:00131F78} Vulpes Inculta
+choose 60 Tell Caesar I accept his invitation.
+heard 60 Vulpes Inculta 00131F76
+bye
+settle 5
+run save f3nvtest_invited_male
+end

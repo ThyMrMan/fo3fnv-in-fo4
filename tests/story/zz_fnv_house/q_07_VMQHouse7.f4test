@@ -1,11 +1,11 @@
 # FNV_VMQHouse7 (source VMQHouse7): 1 stages
 case VMQHouse7
 # stage 100 route talk: info 00155114
-unless GetStageDone FNV_VMQHouse7 100 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse7 100 == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse7 100 == 1 | check wait 5 | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse7 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse7 100 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse7 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse7 100 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse7 100 == 1 | check talk 30 {FalloutNV.esm:001264C5} Mr. House | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse7 100 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse7 100 == 1 | check heard 60 Mr. House 00155114 | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
 check bye | FNV_VMQHouse7 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse7 100 == 1 | check until 10 GetStageDone FNV_VMQHouse7 100 == 1 | FNV_VMQHouse7 stage 100: the route

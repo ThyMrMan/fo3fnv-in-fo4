@@ -86,6 +86,22 @@ def test_the_source_knows_who_enables_a_disabled_ref(tmp_path):
     assert [(s.kind, s.owner) for s in source.enablers({0x104C6D})] == [('stage', 'MQ01|30')]
 
 
+def test_the_source_counts_the_quest_markers_on_a_reference(tmp_path):
+    """Each objective's target counts once for the reference it names."""
+    (tmp_path / 'QUST.txt').write_text(
+        '---RECORD_BEGIN---\nSignature=QUST\nFormID=00000090\nEditorID=Q\nObjectiveCount=2\nObjective[0].Index=10\n'
+        'Objective[0].TargetCount=2\nObjective[0].Target[0].FormID=001264C5\nObjective[0].Target[0].Flags=0\n'
+        'Objective[0].Target[1].FormID=0014B0EA\nObjective[1].Index=20\nObjective[1].TargetCount=1\n'
+        'Objective[1].Target[0].FormID=001264C5\n---RECORD_END---\n', encoding='utf-8')
+    assert SourceGame(str(tmp_path)).marked == {0x1264C5: 2, 0x14B0EA: 1}
+
+
+def test_a_plan_of_some_quests_holds_those_as_the_whole_plan_does(plan, tmp_path):
+    """`only` leaves the others out and changes nothing else."""
+    built = P.built_stages(tmp_path / 'Game.esm.built')
+    assert P.build_plan(tmp_path / 'Game.esm', built, ['mq02'])['quests'] == plan['quests'][1:]
+
+
 def test_the_plan_names_each_stage_setter_and_what_was_built(plan):
     """Stages come in order with their setters (another stage's result script, the quest script's timer); the
     built quest, its stages and the missing quest are marked."""

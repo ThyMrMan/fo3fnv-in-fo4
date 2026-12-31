@@ -278,7 +278,7 @@ class Routes:
             return {}
         bases = required_speakers(info.conditions) or []
         prompts, needs, path = self.way(info, set(bases)) or (None, [], [])
-        refs = [r for b in bases for r in self.source.placed.get(b, ())]
+        refs = self.speakers(bases)
         first = [b for b in bases if self.source.placed.get(b)][:1]
         names = [name for name in map(self.source.display_names.get, first or bases) if name]
         off, cell = [self.source.switch(r) for r in refs], self.cell(path)
@@ -286,6 +286,14 @@ class Routes:
                 'prompts': prompts, 'needs': needs, 'path': hexes([i.fid for i in path], None),
                 'near': [] if prompts is None else self.near(info, set(bases)), 'intros': self.intros(set(bases))} | (
                     {'enable': hexes(off[:1])[0]} if refs and all(off) else {}) | ({'cell': cell} if cell else {})
+
+    def speakers(self, bases: list) -> list:
+        """The placed references of `bases` a talk goes to: those quest markers point at, most marked first, else all.
+        See: docs/fork/fo4_test_layers_plan.md#marked-speakers
+        """
+        refs = [r for b in bases for r in self.source.placed.get(b, ())]
+        marked = self.source.marked
+        return sorted((r for r in refs if marked[r]), key=lambda r: -marked[r]) or refs
 
     def cell(self, path: list) -> str:
         """FO4 EditorID of the first cell `path`'s lines want (line_cell), else ''.

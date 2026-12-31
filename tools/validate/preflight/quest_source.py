@@ -10,7 +10,7 @@ See: docs/commentary/tools_preflight.md#source-setters
 import os
 import re
 import struct
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
@@ -96,6 +96,8 @@ _FID_VALUE = re.compile(rb'^[^=\r\n]+=([0-9A-Fa-f]{8})\r?$', re.M)
 _SCRIPTED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$((?:(?!---RECORD_END).)*?^SCRI=([0-9A-Fa-f]{8})\r?$'
                        rb'(?:(?!---RECORD_END).)*)', re.M | re.S)
 _FULL = re.compile(rb'^FULL=([^\r\n]+)', re.M)
+#: A quest objective's marker: the export key naming the reference it points at.
+_MARKER = re.compile(r'Objective\[\d+\]\.Target\[\d+\]\.FormID$')
 
 
 def referenced_fids(export_dir: str) -> set:
@@ -389,6 +391,8 @@ class SourceGame:
         self.places, self.space_ids, self.parents = {}, {}, {}
         self.stages, self.stage_flags = {}, defaultdict(int)
         self.quest_conditions = {}
+        #: {placed reference: how many quest objectives' markers point at it}.
+        self.marked = Counter()
         #: {(stage setter owner `Quest|stage`, log index as str): (result text, [decoded log conditions])}.
         self.stage_logs = {}
         self.fallout = False
@@ -523,13 +527,15 @@ class SourceGame:
 
     def _read_quest(self, rec: dict) -> None:
         """Record one quest's stage list, its conditions (which gate all its lines), each stage's log flags (OR'd:
-        COMPLETE_QUEST, FAIL_QUEST), the setters in every stage result script and the stages it stops (stops)."""
+        COMPLETE_QUEST, FAIL_QUEST), the setters in every stage result script, the stages it stops (stops) and the
+        references its objectives' markers point at (marked)."""
         edid = get_str(rec, 'EditorID')
         if rec.get('SCRI'):
             self.quest_scri[edid.lower()] = int(rec['SCRI'], 16)
         self.quest_conditions[int(rec['FormID'], 16)] = tuple(
             bytes.fromhex(rec[f'Condition[{i}].Raw']) for i in range(get_int(rec, 'ConditionCount'))
             if rec.get(f'Condition[{i}].Raw'))
+        self.marked.update(int(value, 16) for key, value in rec.items() if _MARKER.match(key))
         for i in range(get_int(rec, 'StageCount')):
             stage = get_int(rec, f'Stage[{i}].Index')
             self.stages.setdefault(edid.lower(), []).append(stage)

@@ -11,11 +11,11 @@ check errors | FNV_vDialogueEDE start
 # stage 10 else talk: info 0014F567
 # stage 10 else talk: info 0013E6BA
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetStageDone FNV_VMS54 30 == 1 | check run setstage FNV_VMS54 30 | FNV_vDialogueEDE stage 10: the route
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check talk 30 {FalloutNV.esm:001264C5} Mr. House | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check look {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | check heard 60 Mr. House 001418C1 | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
 check bye | FNV_vDialogueEDE stage 10: talk 1 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueMrHouse_BoomerQuest == 1 | FNV_vDialogueEDE stage 10: the route
@@ -28,11 +28,11 @@ unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:0008
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00084207} | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check heard 60 Old Lady Gibson 000841E7 | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
 check bye | FNV_vDialogueEDE stage 10: talk 2 with Old Lady Gibson
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check wait 5 | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
-unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:00171B46} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check talk 30 {FalloutNV.esm:001264C5} Mr. House | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
+unless GetStageDone FNV_vDialogueEDE 10 == 1 | check look {FalloutNV.esm:001264C5} | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check heard 60 Mr. House 0014F567 | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
 check bye | FNV_vDialogueEDE stage 10: talk 3 with Mr. House
 unless GetStageDone FNV_vDialogueEDE 10 == 1 | check run player.moveto {FalloutNV.esm:0013D832} | FNV_vDialogueEDE stage 10: talk 4 with Calamity

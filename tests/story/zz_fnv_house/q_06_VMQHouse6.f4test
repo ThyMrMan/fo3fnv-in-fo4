@@ -4,11 +4,11 @@ case VMQHouse6
 unless GetStageDone FNV_VMQHouse6 100 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueMrHouse_DamQuest == 0 | FNV_VMQHouse6 stage 100: the route
 unless GetStageDone FNV_VMQHouse6 100 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_DamQuest == 0 | check run setpqv FNV_VDialogueMrHouse DamQuest 0 | FNV_VMQHouse6 stage 100: the route
 unless GetStageDone FNV_VMQHouse6 100 == 1 | unless GetGlobalValue TES4QVar_VDialogueMrHouse_DamQuest == 0 | check run set TES4QVar_VDialogueMrHouse_DamQuest to 0 | FNV_VMQHouse6 stage 100: the route
-unless GetStageDone FNV_VMQHouse6 100 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse6 100 == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse6 100 == 1 | check wait 5 | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse6 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse6 100 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
-unless GetStageDone FNV_VMQHouse6 100 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse6 100 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse6 100 == 1 | check talk 30 {FalloutNV.esm:001264C5} Mr. House | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
+unless GetStageDone FNV_VMQHouse6 100 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse6 100 == 1 | check heard 60 Mr. House 00125EB9 | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
 check bye | FNV_VMQHouse6 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse6 100 == 1 | check until 10 GetStageDone FNV_VMQHouse6 100 == 1 | FNV_VMQHouse6 stage 100: the route

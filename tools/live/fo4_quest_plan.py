@@ -1,6 +1,6 @@
 """Write quest_plan.json: per source quest, its Fallout 4 EditorID, its stages in order and how the source sets each.
 
-    py -3.14 -m tools.live.fo4_quest_plan --game FalloutNV.esm [--plugin <built FalloutNV.esm>] [--out FILE]
+    py -3.14 -m tools.live.fo4_quest_plan --game FalloutNV.esm [--plugin <built FalloutNV.esm>] [--out FILE] [--quest NAME...]
 
 The setters come from the preflight's source model (`quest_source.SourceGame`),
 and whether the source reaches a stage from its quest progression graph. Each
@@ -239,19 +239,20 @@ def quest_entry(edid: str, stages: list, sites: dict, reached: set, built, descr
                         'setters': [describe(s) for s in sites.get(n, ())]} for n in sorted(set(stages))]}
 
 
-def build_plan(export_dir: Path, built: 'dict | None') -> dict:
-    """The plan of every source quest in `export_dir` with stages or a start; `built` is built_stages() or None."""
+def build_plan(export_dir: Path, built: 'dict | None', only=()) -> dict:
+    """The plan of every source quest in `export_dir` with stages or a start, or of the `only` ones (EditorIDs);
+    `built` is built_stages() or None."""
     source = SourceGame(str(export_dir))
     reached, live = source_reached(source)
     texts, routes, lengths = script_texts(export_dir), Routes(source, export_dir), timer_lengths(source)
     needs, gates = Needs(source, texts, Path(export_dir).name), Gates(source, texts, export_dir, routes)
-    by_quest = {}
+    by_quest, wanted = {}, {name.lower() for name in only}
     for site in [*source.setters, *source.completers]:
         by_quest.setdefault(site.quest.lower(), {}).setdefault(site.stage, []).append(site)
     quests = []
     for lower, edid in sorted(source.quests.items()):
         stages, sites = source.stages.get(lower, []), by_quest.get(lower, {})
-        if not (stages or START in sites or lower in source.start_enabled):
+        if wanted and lower not in wanted or not (stages or START in sites or lower in source.start_enabled):
             continue
         entry = quest_entry(edid, stages, sites, reached, built,
                             partial(setter, source=source, texts=texts, live=live, routes=routes, lengths=lengths,
@@ -280,6 +281,7 @@ def parse_args(argv=None):
     ap.add_argument('--export', type=Path, default=Path('export'))
     ap.add_argument('--plugin', type=Path, help='the built Fallout 4 plugin, to mark what was built')
     ap.add_argument('--out', type=Path, help='default temp/stage_sweep/<game>/quest_plan.json')
+    ap.add_argument('--quest', nargs='+', default=[], help='plan only these source quests (EditorIDs)')
     return ap.parse_args(argv)
 
 
@@ -291,7 +293,7 @@ def main(argv=None) -> int:
     if args.plugin is None:
         print('no --plugin: built is unknown; every quest is assumed built as %s<EditorID>' % RECORD_PREFIX)
     built = built_stages(args.plugin) if args.plugin else None
-    plan = build_plan(args.export / args.game, built)
+    plan = build_plan(args.export / args.game, built, args.quest)
     out = args.out or OUT_ROOT / args.game / 'quest_plan.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(plan, indent=1), encoding='utf-8')
