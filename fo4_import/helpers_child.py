@@ -10,16 +10,12 @@ See: docs/fork/fo4_fo3_child_player.md#built
 
 import struct
 
+from fo4_import.base.armor_addon import addon_races, with_addon
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import child_race_test as T
 from fo4_import.spike.child_race_test import CHILD_RACE, COMPRESSED, HUMAN_RACE, PIPBOY, PIPBOY_AA, RACE
 from record_convert.base.plugin_reader import subrecords, walk
 from script_convert.constants import FALLOUT4_HELPER_CHILD_PIPBOY, FALLOUT4_HELPER_CHILD_RACE
-
-
-def addon_races(subs: list) -> set:
-    """The races an ARMA draws on: its race (RNAM) and additional races (MODL FormIDs)."""
-    return {struct.unpack('<I', d)[0] for t, d in subs if t in (b'RNAM', b'MODL') and len(d) == 4}
 
 
 def child_addons(fo4: bytes, child: int, race: int) -> list:
@@ -46,5 +42,5 @@ def child_records(fo4: bytes, own_id) -> list:
     sig, fid, flags, subs = src[PIPBOY]
     return [('RACE', pack_fo4_record('RACE', race, child[2], T.pack(made))),
             ('ARMA', pack_fo4_record('ARMA', addon, src['PipboyAA'][2], T.pack(pip_aa))),
-            (sig, pack_fo4_record(sig, fid, flags, T.pack(T.renamed(T.pipboy(subs, addon), PIPBOY)))),
+            (sig, pack_fo4_record(sig, fid, flags, T.pack(T.renamed(with_addon(subs, addon), PIPBOY)))),
             *child_addons(fo4, child[1], race)]

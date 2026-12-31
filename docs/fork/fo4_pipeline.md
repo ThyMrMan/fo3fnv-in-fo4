@@ -3052,13 +3052,38 @@ spike's stand-in actors with every FNV NPC placed in the built cells.
   Junior Officer and Scout → `Clothes_InstituteChildUniform`, Athlete →
   `ClothesKids01`, Blast Off Pajamas → `ClothesKids04`, the ballcap →
   `ClothesKids01Hat`; Fallout 3's kid outfits likewise (the Vault 101
-  child's jumpsuit → `Armor_Vault81_UnderwearChild`). A child wears only the pieces whose copy's template
-  addons name HumanChildRace (`Equipment.draws_on`); the rest are carried.
-  When none of those clothes the body (upper body), the template child's
-  own outfit stays (striped shirt and jeans, or the dress). Measured on the
-  export: 37 FalloutNV.esm bases take a child body (22 male, 15 female; 12
-  wear converted kid outfits) and LonesomeRoad's `NVDLC04Kid`; 61 in
-  Fallout3.esm.
+  child's jumpsuit → `Armor_Vault81_UnderwearChild`).
+
+  FNV and FO3 armor names no race: a child wears any piece, scaled down
+  with the child. FO4 shows an armor only through an addon naming the
+  wearer's race, and refuses to equip it otherwise (`armor cannot be
+  equipped by the passed in actor's race`, the slave collar on FO3's Bryan
+  Wilks, #884). So every armor written on its own FNV meshes gets a second
+  addon on HumanChildRace and GhoulChildRace (`armor_addon.child_addon`,
+  keyed `<FNV id> child`) beside the adults', both at index 0, as vanilla's
+  26 dog bandanas have one for dogs and one for people. Its mesh, for both
+  sexes, is
+
+  - for headgear, one fitted to the child's head (`headgear.CHILD`:
+    `childmalehead.nif` on FNV's `headchild.nif`). A child's skull is
+    larger in the head bone's space, by 12% in FO4 and 18% in FNV. FO4's
+    has no HEAD bone; `Head_skin` sits at the same place;
+  - for neck, hand and body pieces, the men's. The child race is on the
+    adults' skeleton, and its body has the adults' size in that space.
+
+  An outfit whose men's mesh shows skin between the waist and the chest
+  (`ground_model.bares_torso`: 15 of FNV's 140, 6 of FO3's 61, the Great Khans' and
+  raiders' among them) gets none, so a child never wears one.
+
+  An NPC child wears what draws on it (`Equipment.draws_on`), a leveled
+  list when everything in it does; the rest is carried. When none of it
+  clothes the body, the template child's own outfit stays (striped shirt
+  and jeans, or the dress). Measured on the export: 37 FalloutNV.esm bases
+  take a child body, of which 25 gained a piece (the Forecaster's
+  headpiece, the Fort children's recruit armor, the Boomer and refugee
+  children's clothes), and 61 in Fallout3.esm, of which 16 did (the slave
+  collars of Paradise Falls, Mayor MacCready's helmet, the birthday's party
+  hats). The Pip-Boy they own has no worn model, as on adults.
 - **The face.** A human takes FNV's face fitted to FO4's sculpt
   regions, tints and head parts, as Doc's was. Each fit is cached
   (work_cache), since the tint fit takes about 8 s. The bases the fits use

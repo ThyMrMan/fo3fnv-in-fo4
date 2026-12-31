@@ -43,10 +43,14 @@ from fo4_import.nif.elric import without_havok, without_shapes
 from fo4_import.nif.skin_tight import Skin, over_skin
 from fo4_import.pipeline.export_index import asset_root
 
+#: A child of either sex, a third wearer beside the sexes. See: docs/fork/fo4_pipeline.md#child-bodies
+CHILD = 'child'
 #: Per sex: FO4's base head (in Fallout 4 - Meshes.ba2) and FNV's human head (under the export's meshes).
 FO4_HEADS = {'male': 'meshes\\actors\\character\\characterassets\\basemalehead.nif',
-             'female': 'meshes\\actors\\character\\characterassets\\basefemalehead.nif'}
-FNV_HEADS = {'male': 'characters\\head\\headhuman.nif', 'female': 'characters\\head\\headfemale.nif'}
+             'female': 'meshes\\actors\\character\\characterassets\\basefemalehead.nif',
+             CHILD: 'meshes\\actors\\character\\characterassets\\childmalehead.nif'}
+FNV_HEADS = {'male': 'characters\\head\\headhuman.nif', 'female': 'characters\\head\\headfemale.nif',
+             CHILD: 'characters\\head\\headchild.nif'}
 #: Per sex: FO4's head rear, the back and top of the skull its base head leaves out.
 FO4_REARS = {sex: f'meshes\\actors\\character\\characterassets\\faceparts\\{sex}headrear.nif' for sex in FO4_HEADS}
 #: FNV head vertices whose shifts a headgear vertex averages (inverse distance), and smoothing passes over them.
@@ -56,7 +60,7 @@ HAIR_SLOT, HAIR_LINE, BRIM_SECTOR = 30, 4.55, 15.0
 #: The most a hat is tipped back (radians) and the bisection steps that find the angle.
 MAX_TIP, TIP_STEPS = np.radians(20.0), 40
 BONE = 'HEAD'
-#: FO4's bones that turn as HEAD does: headgear is weighted to these alone.
+#: FO4's bones that turn as HEAD does, a head's own first: headgear is weighted to these alone (a child's has no HEAD).
 SKULL_BONES = (BONE, 'Head_skin')
 #: FNV's head bone, which skinned headgear and the race head mesh are skinned to.
 FNV_BONE = b'Bip01 Head'
@@ -196,14 +200,15 @@ class HeadFit:
 
     def weights(self, points: np.ndarray, neck: bool) -> np.ndarray:
         """The weights on `bones` of FO4's head skin nearest each of `points`; not `neck`: those off SKULL_BONES on
-        BONE instead.
+        the first of them it has instead.
         See: docs/fork/fo4_facegen_plan.md#hair-weights
         """
         _, tris, samples = self.fo4_mesh
         rows = interpolate(self.rows, tris, samples, self.skins[1].tree.query(points)[1])
         if not neck:
             off = [i for i, name in enumerate(self.bones) if name not in SKULL_BONES]
-            rows[:, list(self.bones).index(BONE)] += rows[:, off].sum(1)
+            skull = next(name for name in SKULL_BONES if name in self.bones)
+            rows[:, list(self.bones).index(skull)] += rows[:, off].sum(1)
             rows[:, off] = 0.0
         return rows
 
@@ -234,7 +239,7 @@ def _clearance(points: np.ndarray, samples: np.ndarray) -> np.ndarray:
 
 def head_fit(export_dir: Path, sex: str, archives: Archives = None, model: str = None) -> HeadFit:
     """The fit of FO4's base head of `sex` onto FNV's mean head (of head mesh `model`, else FNV_HEADS'), with FO4's
-    HEAD node."""
+    head node."""
     archives = archives or game_archives()
     nif = nif_file.read(archives.read(FO4_HEADS[sex]))
     face = next(b for kind, b in nif.blocks if kind == 'BSSubIndexTriShape')
@@ -252,7 +257,8 @@ def head_fit(export_dir: Path, sex: str, archives: Archives = None, model: str =
     _, near = cKDTree(anchors).query(anchors, k=NEIGHBOURS)
     for _ in range(SMOOTH_PASSES):
         offsets = offsets[near].mean(1)
-    node = next(b for kind, b in nif.blocks if kind == 'NiNode' and nif.strings[b['name']] == BONE)
+    nodes = {nif.strings[b['name']]: b for kind, b in nif.blocks if kind == 'NiNode'}
+    node = next(nodes[name] for name in SKULL_BONES if name in nodes)
     return HeadFit(s, r, t, node['rotation'], anchors, offsets, fnv_surface[0], samples, mesh,
                    (fnv.mean, fnv.triangles, fnv_surface), *skin_rig([nif, rear_nif]))
 

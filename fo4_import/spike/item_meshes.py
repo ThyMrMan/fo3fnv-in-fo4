@@ -209,6 +209,20 @@ class ItemMeshes:
             return None
         return neck, models
 
+    def for_child(self, rec: dict) -> bool:
+        """Whether a child wears FNV armor `rec` on its own meshes: headgear, an accessory, or an outfit that leaves
+        no torso bare.
+        See: docs/fork/fo4_pipeline.md#child-bodies
+        """
+        if self.headgear(rec):
+            return True
+        neck, models = self.outfit(rec) or (None, {})
+        if neck or not models:
+            return bool(neck)
+        path = self.path(models[SEXES[0]])
+        return not cached('bares_torso', ground_model.__name__, (path.read_bytes(),),
+                          lambda: ground_model.bares_torso(path))
+
     def worn_body(self, static: bytes, fnv_path: Path, sex: str, first: bool, own_hands: bool = False,
                   read: bool = True) -> 'bytes | None':
         """outfit.worn() of converted `static` (of FNV `fnv_path`) on `sex`'s body; `read` False: only kept."""
@@ -242,7 +256,7 @@ class ItemMeshes:
         """What armor `rec` wears, then what it lies on the ground as (none when it keeps its template's models)."""
         head = self.headgear(rec)
         body = None if head else self.outfit(rec)
-        for sex, model in (head[2] if head else {}).items():
+        for sex, model in {**head[2], headgear.CHILD: head[2][SEXES[0]]}.items() if head else ():
             self.worn_head(model, sex, head[0], read=False)
         for sex, model in (body[1] if body else {}).items():
             self._worn(model, sex, headgear.whole_person(biped_flags(rec)))

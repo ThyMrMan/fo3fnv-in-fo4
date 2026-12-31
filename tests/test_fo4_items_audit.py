@@ -285,21 +285,23 @@ def test_worn_headgear_gets_a_file_per_slots_apart_from_its_static(tmp_path):
 
 
 def test_headgear_puts_fnvs_worn_alternate_textures_on_its_addon():
-    """The male model's swap goes after MOD2 (MO2S), none for a female model without alternates."""
+    """The male model's swap goes after MOD2 (MO2S), none for a female model without alternates; the child addon
+    shows the male model fitted to a child, in that swap, for both sexes."""
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire_armor=lambda fnv, fid, subs, fields: subs)
-    taken = {}
+    taken = []
     eq.builder = SimpleNamespace(counts=collections.Counter())
     eq.meshes = SimpleNamespace(headgear=lambda rec: ((30, 46), False, dict.fromkeys(E.SEXES, 'hat.nif')))
     eq._worn = lambda model, sex, slots: f'{model}_{sex}'
     eq._worn_swaps = lambda fnv, rec, models: [0x0300AAAA, None]
-    eq._addon = lambda fnv, rec, template, bod2, models, swaps: taken.update(models=models, swaps=swaps) or 7
+    eq._addon = lambda fnv, rec, template, bod2, models, swaps, child=False: taken.append((models, swaps)) or 7 + child
     eq._world = lambda fnv, rec, addon: {b'MODL': struct.pack('<I', addon)}
     out = eq._headgear(1, {'BMDT.BipedFlags': '1024', 'Male.BipedModel.MODL': 'hat.nif'},
                        {b'MODL': struct.pack('<I', 9)})
-    assert taken == {'models': {b'MOD2': 'hat.nif_male', b'MOD3': 'hat.nif_female'}, 'swaps': {b'MO2S': 0x0300AAAA}}
-    assert out[b'BOD2'] == E._bod2((30, 46)) and out[b'MODL'] == struct.pack('<I', 7)
+    assert taken == [({b'MOD2': 'hat.nif_male', b'MOD3': 'hat.nif_female'}, {b'MO2S': 0x0300AAAA}),
+                     (dict.fromkeys((b'MOD2', b'MOD3'), 'hat.nif_child'), dict.fromkeys((b'MO2S', b'MO3S'), 0x0300AAAA))]
+    assert out[b'BOD2'] == E._bod2((30, 46)) and out[b'MODL'] == struct.pack('<I', 7) and out[E.CHILD_ADDON] == 8
 
 
 @pytest.mark.parametrize('made', [('', None), ('fnv\\hat_ground.nif', (-1, -1, 0, 1, 1, 2))])

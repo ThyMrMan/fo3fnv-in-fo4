@@ -39,6 +39,7 @@ from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords, with
 from fo4_import.spike.ammo_mods import AmmoMods
 from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition, ammo_use
 from fo4_import.base import strings
+from fo4_import.base.armor_addon import CHILD_RACES, addon_races, child_addon, with_addon
 from fo4_import.base.install import source_walk
 from fo4_import.base.source_fault import SourceFault, count, without_fault
 from fo4_import.base.writer import pack_fo4_record
@@ -120,8 +121,8 @@ OWN_GUN_DROPPED = (b'EITM',)
 NPC_AMMO = b'LNAM'
 #: Armor addon subrecords copied from the template's: race, priorities, additional races.
 ADDON_KEPT = (b'RNAM', b'DNAM')
-#: Armor addon subrecords naming a race it draws on: the race, each additional race.
-ADDON_RACES = (b'RNAM', b'MODL')
+#: _own_models()'s key of an armor's child addon, and that addon's derive_formid key.
+CHILD_ADDON, CHILD_KEY = 'child addon', '{:08X} child'
 #: FNV biped bits of the hands (shown in first person too).
 HANDS = 0x8 | 0x10
 #: FO4 armor addon model subrecords: third person male, female; first person male, female.
@@ -357,14 +358,15 @@ class Equipment:
         return entry if entry and entry.base and entry.mode != 'item' and entry.edid in self.vanilla else None
 
     def draws_on(self, rec: dict, race: int) -> bool:
-        """Whether FNV armor `rec`'s FO4 copy has an addon for FO4 `race`: its template's addon races (RNAM, MODL),
-        which every copy keeps; False for no copy (none, or an `item` stand-in).
+        """Whether FNV armor `rec`'s FO4 copy has an addon for FO4 `race`: its template's addon races, which every
+        copy keeps, or a child's own on FNV's meshes; False for no copy (none, or an `item` stand-in).
         See: docs/fork/fo4_pipeline.md#child-bodies
         """
         entry = self._entry(rec)
         addons = [struct.unpack('<I', b)[0] for s, b in self.vanilla[entry.edid] if s == b'MODL'] if entry else []
-        return any(sig in ADDON_RACES and struct.unpack('<I', body)[0] == race
-                   for addon in addons for sig, body in self.addons.get(addon, ()))
+        if entry and entry.mode == 'fnv' and race in CHILD_RACES:
+            return bool(without_fault(self.meshes.for_child, rec))
+        return any(race in addon_races(self.addons.get(addon, ())) for addon in addons)
 
     def _template(self, rec: dict) -> 'dict | None':
         """{sig: body} of the Fallout4.esm record FNV `rec` is written on, or None."""
@@ -716,6 +718,7 @@ class Equipment:
         own = self._own_models(fnv, rec, template) if self._entry(rec).mode == 'fnv' else None
         subs.update(own or {})
         copy = self._enchant(fnv, rec, self._copy(rec, subs, None if own is None else [], _dropped(own, subs)))
+        copy = with_addon(copy, own[CHILD_ADDON]) if own and own.get(CHILD_ADDON) else copy
         slots = self.builder.type_keywords.slots(int(rec.get('BMDT.BipedFlags', 0)))
         slots += [self.builder.type_keywords.keyword(fields['class'])] if fields.get('class') else []
         return self._write('ARMO', fnv, with_keywords(copy, slots, ARMO_KEYWORDS_AFTER))
@@ -789,7 +792,8 @@ class Equipment:
 
     def _headgear(self, fnv: int, rec: dict, template: dict) -> 'dict | None':
         """{sig: body} putting FNV headgear `rec` (or face jewelry alone) on its own meshes (with its alternate
-        textures) and armor addon; None when it is not headgear drawn on the head (ItemMeshes.headgear)."""
+        textures) and armor addons (a child's fitted to its head); None when it is not headgear drawn on the head
+        (ItemMeshes.headgear)."""
         found = self.meshes.headgear(rec)
         if found is None:
             return None
@@ -797,8 +801,10 @@ class Equipment:
         self.builder.counts.update(['hat above the hair (hair top kept)'] if above else [])
         paths = {sig: self._worn(models[sex], sex, slots) for sig, sex in zip(THIRD_PERSON, SEXES)}
         swaps = {SWAP_OF[sig]: swap for sig, swap in zip(THIRD_PERSON, self._worn_swaps(fnv, rec, models)) if swap}
-        addon = self._addon(fnv, rec, struct.unpack('<I', template[b'MODL'])[0], _bod2(slots), paths, swaps)
-        return {b'BOD2': _bod2(slots), **self._world(fnv, rec, addon)}
+        vanilla, bod2 = struct.unpack('<I', template[b'MODL'])[0], _bod2(slots)
+        addon = self._addon(fnv, rec, vanilla, bod2, paths, swaps)
+        child = self._child_addon(fnv, rec, vanilla, bod2, self._worn(models[SEXES[0]], headgear.CHILD, slots), swaps)
+        return {b'BOD2': bod2, CHILD_ADDON: child, **self._world(fnv, rec, addon)}
 
     def _worn_swaps(self, fnv: int, rec: dict, models: dict) -> list:
         """Per sex, _swap() of the alternates of `rec` on its model in `models`."""
@@ -859,7 +865,7 @@ class Equipment:
 
     def _outfit(self, fnv: int, rec: dict, template: dict) -> 'dict | None':
         """{sig: body} putting FNV outfit `rec` (upper body, or accessories only; skinned) on its own meshes moved
-        onto FO4's body and its own armor addon, with the template's slots and headgear.outfit_slots() (an
+        onto FO4's body and its own armor addons, with the template's slots and headgear.outfit_slots() (an
         accessory: neck_slots(), third person only unless on the hands); None when it is not one (nif.outfit).
         See: docs/fork/fo4_pipeline.md#neck-items
         """
@@ -877,7 +883,8 @@ class Equipment:
         vanilla = struct.unpack('<I', template[b'MODL'])[0]
         more = headgear.outfit_slots(flags)
         bod2 = _bod2(neck) if neck else _with_slots(dict(self.addons[vanilla])[b'BOD2'], more)
-        world = self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))
+        child = self.meshes.for_child(rec) and self._child_addon(fnv, rec, vanilla, bod2, models[THIRD_PERSON[0]], swaps)
+        world = {CHILD_ADDON: child, **self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))}
         if neck:
             return {b'BOD2': bod2, **world}
         return {b'BOD2': _with_slots(template[b'BOD2'], more), **world} if more else world
@@ -916,18 +923,27 @@ class Equipment:
         self.worn_paths[model, sex, own_hands] = tuple(out)
         return self.worn_paths[model, sex, own_hands]
 
-    def _addon(self, fnv: int, rec: dict, template: int, bod2: bytes, models: dict, swaps: dict = None) -> int:
+    def _child_addon(self, fnv: int, rec: dict, template: int, bod2: bytes, model: str, swaps: dict) -> int:
+        """The addon showing FNV `rec` on a child of either sex: male mesh `model` with the male one of `swaps`.
+        See: docs/fork/fo4_pipeline.md#child-bodies
+        """
+        male = swaps.get(SWAP_OF[THIRD_PERSON[0]])
+        return self._addon(fnv, rec, template, bod2, dict.fromkeys(THIRD_PERSON, model),
+                           {SWAP_OF[sig]: male for sig in THIRD_PERSON if male}, child=True)
+
+    def _addon(self, fnv: int, rec: dict, template: int, bod2: bytes, models: dict, swaps: dict = None,
+               child: bool = False) -> int:
         """An armor addon for FNV `rec` on `models` {MOD2..MOD5: path} and their material `swaps`
-        {MO2S..MO5S: MSWP}, with `bod2` and the template addon's races."""
-        vanilla = self.addons[template]
-        subs = [(b'EDID', f'FNV_AA_{rec["EditorID"]}\0'.encode()), (b'BOD2', bod2)]
+        {MO2S..MO5S: MSWP}, with `bod2` and the template addon's races (`child`: a second one, on CHILD_RACES)."""
+        vanilla = child_addon(self.addons[template]) if child else self.addons[template]
+        subs = [(b'EDID', f'FNV_AA_{"Child_" * child}{rec["EditorID"]}\0'.encode()), (b'BOD2', bod2)]
         subs += [(sig, body) for sig, body in vanilla if sig in ADDON_KEPT]
         for sig in (s for s in THIRD_PERSON + FIRST_PERSON if s in models):
             subs.append((sig, (models[sig] + '\0').encode()))
             if SWAP_OF[sig] in (swaps or {}):
                 subs.append((SWAP_OF[sig], struct.pack('<I', swaps[SWAP_OF[sig]])))
         subs += [(sig, body) for sig, body in vanilla if sig == b'MODL']
-        return self._write('ARMA', fnv, subs)
+        return self._write('ARMA', fnv, subs, CHILD_KEY.format(fnv) if child else None)
 
     def test_items(self, rounds: int) -> list:
         """[(FO4 FormID, count)]: every weapon and armor the table names, made now, and `rounds` of each gun's ammo."""
@@ -950,9 +966,10 @@ class Equipment:
                           if len(fnam) >= FNAM_OVERRIDE + 4 else {})
         return subs
 
-    def _write(self, sig: str, fnv: int, subs: list) -> int:
-        """Add a `sig` record of `subs` on its hashed FormID, Non-Playable as its FNV item (playability); the FormID."""
-        fid, fields = self.builder.writer.derive_formid(SITES[sig], fnv), self.fnv.get(fnv, {})
+    def _write(self, sig: str, fnv: int, subs: list, key: 'str | None' = None) -> int:
+        """Add a `sig` record of `subs` on its FormID hashed from `key` (else `fnv`), Non-Playable as its FNV item
+        (playability); the FormID."""
+        fid, fields = self.builder.writer.derive_formid(SITES[sig], key or fnv), self.fnv.get(fnv, {})
         if sig == 'WEAP':
             subs = self._wired(fnv, fid, subs)
         elif sig == 'ARMO':

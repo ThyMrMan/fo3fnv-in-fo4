@@ -15,6 +15,7 @@ import struct
 import zlib
 from pathlib import Path
 
+from fo4_import.base.armor_addon import with_addon
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
@@ -97,13 +98,6 @@ def armor(subs: list, edid: str, addons: dict) -> list:
     return renamed([(t, swap(d) if t == b'MODL' else d) for t, d in subs], edid)
 
 
-def pipboy(subs: list, ours: int) -> list:
-    """The vanilla Pip-Boy's subrecords with addon `ours` listed after its own."""
-    at = max(i for i, (tag, _) in enumerate(subs) if tag == b'MODL') + 1
-    index = next(d for t, d in subs if t == b'INDX')
-    return subs[:at] + [(b'INDX', index), (b'MODL', struct.pack('<I', ours))] + subs[at:]
-
-
 def fallout4_records(fo4: bytes) -> dict:
     """{EditorID: (signature, FormID, flags, [(tag, data)])} of the Fallout4.esm records the plugin copies."""
     want, out = set(COPIES) | {CHILD_RACE, HUMAN_RACE, PIPBOY}, {}
@@ -131,7 +125,7 @@ def records(fo4: bytes) -> list:
     out = [(src[t][0], pack_fo4_record(src[t][0], own(e), src[t][2], pack(made[e])))
            for t, e in [(CHILD_RACE, RACE), (CHILD_RACE, TINTED)] + list(COPIES.items())]
     sig, fid, flags, subs = src[PIPBOY]
-    return out + [(sig, pack_fo4_record(sig, fid, flags, pack(renamed(pipboy(subs, own(PIPBOY_AA)), PIPBOY))))]
+    return out + [(sig, pack_fo4_record(sig, fid, flags, pack(renamed(with_addon(subs, own(PIPBOY_AA)), PIPBOY))))]
 
 
 def pack(subs: list) -> bytes:

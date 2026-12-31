@@ -5,11 +5,15 @@ See: docs/fork/fo4_pipeline.md#child-bodies
 
 import collections
 import struct
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from fo4_import.base import armor_addon
 from fo4_import.base.install import FALLOUT4_ESM
+from fo4_import.nif import ground_model
+from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike import npcs as N
 from fo4_import.spike import replacements
 from fo4_import.spike.equipment import Equipment
@@ -55,11 +59,14 @@ def test_the_child_bodies_are_on_human_child_race():
 
 
 def _equipment() -> Equipment:
-    """An Equipment over a kid outfit (on a child addon) and an adult shirt (on a human addon)."""
+    """An Equipment over a kid outfit (on a child addon) and an adult shirt and vest on FNV's meshes (their template
+    on a human addon), the vest baring the torso."""
     eq = Equipment.__new__(Equipment)
     eq.table = replacements.Table.of({
         'KidRags': replacements.Replacement('Fallout4.esm', 'ClothesKids02', 'stats'),
-        'Shirt': replacements.Replacement('Fallout4.esm', 'ClothesShirt', 'fnv')})
+        'Shirt': replacements.Replacement('Fallout4.esm', 'ClothesShirt', 'fnv'),
+        'Vest': replacements.Replacement('Fallout4.esm', 'ClothesShirt', 'fnv')})
+    eq.meshes = SimpleNamespace(for_child=lambda rec: rec['EditorID'] == 'Shirt')
     eq.vanilla = {'ClothesKids02': [(b'INDX', bytes(2)), (b'MODL', struct.pack('<I', 0xA1))],
                   'ClothesShirt': [(b'INDX', bytes(2)), (b'MODL', struct.pack('<I', 0xA2))]}
     eq.addons = {0xA1: [(b'RNAM', struct.pack('<I', CHILD_RACE))],
@@ -68,24 +75,48 @@ def _equipment() -> Equipment:
 
 
 def test_draws_on_reads_the_templates_addon_races():
-    """A kid outfit's copy draws on HumanChildRace; an adult shirt's, on HumanRace and its additional race only."""
+    """A kid outfit's copy draws on HumanChildRace; an adult piece's on its template's races, and on a child when it
+    gets a child addon (ItemMeshes.for_child)."""
     eq = _equipment()
     assert eq.draws_on({'EditorID': 'KidRags', 'Signature': 'ARMO'}, CHILD_RACE)
-    assert not eq.draws_on({'EditorID': 'Shirt', 'Signature': 'ARMO'}, CHILD_RACE)
+    assert eq.draws_on({'EditorID': 'Shirt', 'Signature': 'ARMO'}, CHILD_RACE)
+    assert not eq.draws_on({'EditorID': 'Vest', 'Signature': 'ARMO'}, CHILD_RACE)
     assert eq.draws_on({'EditorID': 'Shirt', 'Signature': 'ARMO'}, 0x1234)
     assert not eq.draws_on({'EditorID': 'Unlisted', 'Signature': 'ARMO'}, CHILD_RACE)
 
 
-def test_a_child_wears_only_child_clothes_else_its_bodys_outfit():
-    """Of a kid outfit and a Pip-Boy the child wears the outfit; with only an adult shirt it wears nothing of its
-    own, so its body's outfit stays."""
+def test_a_child_wears_what_draws_on_it_else_its_bodys_outfit():
+    """Of a kid outfit and a Pip-Boy the child wears the outfit, and a list of clothes that all draw on it; with only
+    a vest, or a list holding one, it wears nothing of its own, so its body's outfit stays."""
     npcs = N.Npcs.__new__(N.Npcs)
     rec = lambda edid: ('ARMO', {'EditorID': edid, 'Signature': 'ARMO', 'BMDT.BipedFlags': '4'})
-    records = {1: rec('KidRags'), 2: rec('Shirt'), 3: ('ARMO', {'EditorID': 'PipBoy', 'BMDT.BipedFlags': '64'})}
-    npcs.builder = SimpleNamespace(items=SimpleNamespace(records=records), equipment=_equipment(),
-                                   counts=collections.Counter())
+    records = {1: rec('KidRags'), 2: rec('Vest'), 3: ('ARMO', {'EditorID': 'PipBoy', 'BMDT.BipedFlags': '64'}),
+               4: rec('Shirt')}
+    leaves = {5: [1, 4], 6: [1, 2]}
+    npcs.builder = SimpleNamespace(items=SimpleNamespace(records=records, leaves=lambda i: leaves.get(i, [i])),
+                                   equipment=_equipment(), counts=collections.Counter())
     assert npcs._child_worn({1, 3}, CHILD_RACE) == {1}
-    assert npcs._child_worn({2, 3}, CHILD_RACE) == set()
+    assert npcs._child_worn({5, 3}, CHILD_RACE) == {5}
+    assert npcs._child_worn({2, 3}, CHILD_RACE) == npcs._child_worn({6}, CHILD_RACE) == set()
+
+
+def test_a_child_addon_names_the_child_races_alone_and_follows_the_adults():
+    """The adult addon's races go, its other subrecords stay; the armor lists it second in the same index."""
+    adult = [(b'BOD2', b'b'), (b'RNAM', struct.pack('<I', HUMAN_RACE)), (b'DNAM', b'd'), (b'MODL', bytes(4))]
+    child = armor_addon.child_addon(adult)
+    assert armor_addon.addon_races(child) == set(armor_addon.CHILD_RACES)
+    assert [tag for tag, _ in child] == [tag for tag, _ in adult]
+    armor = [(b'INDX', b'\2\0'), (b'MODL', struct.pack('<I', 5)), (b'DATA', b'')]
+    assert armor_addon.with_addon(armor, 6) == [*armor[:2], (b'INDX', b'\2\0'), (b'MODL', struct.pack('<I', 6)), armor[2]]
+
+
+@pytest.mark.parametrize('model, bare', [('greatkhans/greatkhan_v4.nif', True), ('legion/legionrecruit.nif', False)])
+def test_an_outfit_bares_the_torso_when_its_skin_shows_there(model, bare):
+    """The Great Khans' vest does, the Legion recruits' tunic does not."""
+    path = export_file(Path('export') / 'FalloutNV.esm', 'meshes', f'armor/{model}')
+    if not path.is_file():
+        pytest.skip('no FNV export')
+    assert ground_model.bares_torso(path) == bare
 
 
 def test_with_inventory_keeps_the_bodys_outfit_when_asked():
