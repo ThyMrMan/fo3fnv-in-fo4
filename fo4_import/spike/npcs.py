@@ -35,6 +35,7 @@ from fo4_import.pipeline.stage_timer import counted
 from fo4_import.spike.face_fits import FIT_SITES, basis_hash, fit_key, fitted, keep, kept, take
 from fo4_import.spike import records as R
 from fo4_import.spike.classes import Classes
+from fo4_import.spike.level_skills import level_skills
 from fo4_import.spike.packages import listed
 from fo4_import.spike.entry_condition import condition_of
 from fo4_import.spike.factions import crime_faction
@@ -52,7 +53,7 @@ from fo4_import.spike.void_actors import VOID_FOLDER, VoidActors
 from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, BASE_DATA_FLAGS, HEALTH, NO_KNOCKDOWNS,
                                          NO_KNOCKDOWNS_KEYWORD, NPC_FLAGS, PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE,
                                          UNIQUE, StatTables, added_health, fist_damage, hit_proof, race_unarmed,
-                                         starts_dead, with_actor_data)
+                                         starts_dead, with_actor_data, with_spells)
 from fo4_import.spike.ragdoll_pose import Poses, ragdolls
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -60,6 +61,8 @@ from record_convert.record_types.actors_falloutnv import npc_health
 
 #: Body subrecords a converted NPC leaves out: factions, crime faction, short name (subtitles), scripts (Jones').
 BODY_TIES = frozenset({b'SNAM', b'CRIF', b'SHRT', b'VMAD', b'LTPT', b'LTPC'})
+#: FNV ACBS template flag Use Actor Effect List.
+USE_SPELLS = 0x8
 #: FNV ACBS template flags: traits (race, face, sex, voice), factions, AI packages, inventory, script.
 USE_TRAITS, USE_FACTIONS, USE_PACKAGES, USE_INVENTORY, USE_SCRIPT = 0x1, 0x4, 0x20, 0x100, 0x200
 #: Fallout4.esm's DefaultStayAtEditorLocation: an NPC FNV gives no package stands where it is placed.
@@ -422,7 +425,8 @@ class Npcs:
         self.voids, self.poses, self.own_heads = VoidActors(builder), None, OwnHeads(builder, export_dir)
         self.attack_races = AttackRaces(builder)
         lines = [line for quest in getattr(getattr(builder, 'say', None), 'infos', {}).values() for line in quest]
-        names = {int(r['FormID'], 16): r['EditorID'] for r in export_records(export_dir, 'CLAS') if r.get('EditorID')}
+        self.fnv_classes = {int(r['FormID'], 16): r for r in export_records(export_dir, 'CLAS') if r.get('EditorID')}
+        names = {fnv: r['EditorID'] for fnv, r in self.fnv_classes.items()}
         self.classes = Classes(builder, lines, names, HUMAN_CLASS, creatures.stat_tables.health)
 
     def source(self, fnv: int, flag: int) -> 'dict | None':
@@ -456,7 +460,7 @@ class Npcs:
                      self._inventory(fnv, struct.unpack('<I', child)[0] if child else 0),
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
-                     self._skills(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
+                     self._skills(fnv), self._spells(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
                      keywords_edit(self._own_words(fnv)),
                      self._listed_template(fnv), self.attack_races.edit)))
         self.builder.counts['NPC_'] += 1
@@ -516,7 +520,7 @@ class Npcs:
         body = None if fnv in self.records else self.creatures.stand_in(fnv)
         armed, guns = (False, None) if fnv in self.records else self.creatures.own_guns(npc)
         parts = (self._factions(fnv), self._packages(fnv), self._inventory(fnv),
-                 self._actor_data(fnv), self._skills(fnv)) if fnv in self.records else (
+                 self._actor_data(fnv), self._skills(fnv), self._spells(fnv)) if fnv in self.records else (
                      None if body else without_keywords, self.creatures.actor_data(npc, npc, npc),
                      self._packages(fnv), *self.creatures.own_parts(npc, templated=True), guns,
                      self.creatures.inventory(npc, body or self.bodies[body_kind(False, False)],
@@ -543,19 +547,21 @@ class Npcs:
         return template_source(records, rec, USE_TRAITS)
 
     def _template_flags(self, rec: dict) -> int:
-        """FO4 template flags of template actor `rec`: FNV's ten, Traits too for a creature whose model comes from
-        its template (its race and skin do in FO4); with AI Packages, the Def Pack List that follows them
-        (Fallbacks); with Traits, also Attack Data and Keywords, except a creature whose traits come from a creature
-        (Creatures.own_parts) and an actor with a furniture pose of its own (FurniturePoses.actor_words) keep theirs.
+        """FO4 template flags of template actor `rec`: FNV's ten, less Spells for a person whose own skills follow
+        the level (_spells); Traits for a creature with its template's model; with AI Packages, the Def Pack List
+        (Fallbacks); with Traits, Attack Data and Keywords, but not for a creature whose traits come from a creature
+        (Creatures.own_parts) or an actor with a pose of its own (FurniturePoses.actor_words).
         See: docs/fork/fo4_creature_audit.md#template-slots
         See: docs/fork/fo4_pipeline.md#actor-poses
         """
         flags = int(rec.get('ACBS.TemplateFlags', 0)) & TEMPLATE_PARTS
-        creature = int(rec['FormID'], 16) in self.creatures.records
+        fnv = int(rec['FormID'], 16)
+        creature = fnv in self.creatures.records
         flags |= (USE_TRAITS if creature and flags & USE_MODEL else 0) | def_packs(flags)
+        leveled = None if creature or flags & (USE_SPELLS | USE_STATS) != USE_SPELLS else self._leveled(fnv)
+        flags &= ~(USE_SPELLS if leveled and leveled.ability else 0)
         if not flags & USE_TRAITS:
             return flags
-        fnv = int(rec['FormID'], 16)
         own = creature and not self._traits(rec)[1] or self._pose_words(fnv) or self._no_knockdowns(fnv)
         return flags | USE_ATTACKS | (0 if own else USE_KEYWORDS)
 
@@ -717,16 +723,32 @@ class Npcs:
                         with_health(stats, settings, self.creatures.stat_tables))
 
     def _skills(self, fnv: int):
-        """FNV NPC `fnv`'s (or stats template's) skills, Charisma and fists edit; None from a list."""
+        """FNV NPC `fnv`'s (or stats template's) skills, its lowest level's when they follow it (_leveled), Charisma
+        and fists edit; None from a list."""
         stats = self.source(fnv, USE_STATS)
         if not stats:
             return None
-        fid = int(stats['FormID'], 16)
-        unarmed = fnv_skill(fid, 'Unarmed')
+        fid, leveled = int(stats['FormID'], 16), self._leveled(fnv)
+        lowest = leveled.lowest if leveled else {}
+        unarmed = lowest.get('Unarmed', fnv_skill(fid, 'Unarmed'))
         fists = None if unarmed is None else with_fists(unarmed, self.builder.combat_styles.settings,
                                                         self.creatures.stat_tables)
         helpers = self.builder.scripts.helper_index
-        return composed(with_skills(fid, helpers), with_charisma(stats, helpers), fists)
+        return composed(with_skills(fid, helpers, lowest), with_charisma(stats, helpers), fists)
+
+    def _leveled(self, fnv: int):
+        """The level_skills of FNV NPC `fnv` (its templates' stats and class)."""
+        stats, cls = self.source(fnv, USE_STATS), (self.source(fnv, USE_TRAITS) or self.records[fnv]).get('CNAM.Class', '0')
+        rec = self.fnv_classes.get(int(cls, 16))
+        return level_skills(self.builder, stats, rec, self.builder.combat_styles.settings) if stats and rec else None
+
+    def _spells(self, fnv: int):
+        """An edit adding FNV NPC `fnv`'s (or its template's) abilities and the one of its _leveled skills; None
+        without any."""
+        leveled = self._leveled(fnv)
+        spells = self.builder.perks.actor_abilities(self.source(fnv, USE_SPELLS) or {})
+        spells += [leveled.ability] if leveled and leveled.ability else []
+        return with_spells(spells) if spells else None
 
     def _factions(self, fnv: int):
         """factions_edit of FNV NPC `fnv`'s (or template's) factions and its vendor one."""

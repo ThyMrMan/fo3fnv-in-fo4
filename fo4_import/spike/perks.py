@@ -269,6 +269,14 @@ class Perks:
         self.pending.add(fnv)
         return self.builder.fnv_id(fnv)
 
+    def actor_abilities(self, rec: dict) -> list:
+        """ability() of each ability in FNV actor `rec`'s effect list; the engine casts no other kind from it.
+        See: docs/fork/fo4_perks.md#actor-abilities
+        """
+        listed = (int(rec[f'Spell[{i}]'], 16) for i in range(int(rec.get('SpellCount', 0) or 0)))
+        kept = [fnv for fnv in listed if int((self.spells.get(fnv) or {}).get('SPIT.Type', 0) or 0) == ABILITY_TYPE]
+        return [fid for fid in map(self.ability, kept) if fid]
+
     def named_ability(self, edid: str) -> 'int | None':
         """ability() of FNV ability `edid` (any case); None for another spell."""
         spell = self.abilities.get(edid.lower())

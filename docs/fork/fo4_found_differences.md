@@ -2092,7 +2092,8 @@ templated) and FO3 10 of 10): PC Level Mult NPCs keep Auto-calc on a class
 without a Health weight (FO4 adds 5 a level, as FNV; [NPC
 health](fo4_pipeline.md#npc-health)), creatures carry a per-level Fortify
 Health ability under GetLevel ([creature
-stats](fo4_pipeline.md#creature-stats)); skills open
+stats](fo4_pipeline.md#creature-stats)). Skills by level fixed in code
+2026-12-31, not built ([skills](fo4_pipeline.md#level-skills))
 
 **Mechanism and levers:** Lever: skills by level (`npc_skills` level-term
 ability)

@@ -93,6 +93,20 @@ def fist_damage(unarmed: float, settings: dict) -> float:
     return settings['fUnarmedDamageMult'] * derived + settings['fDamageSkillMult'] * unarmed / 100
 
 
+def with_spells(spells: list):
+    """An NPC edit adding `spells` to its spell list (SPCT, SPLO), which FO4 keeps right after RNAM."""
+    def edit(subs: bytes) -> bytes:
+        """The subrecords with the spells added."""
+        found = list(subrecords(subs))
+        have = [struct.unpack('<I', d)[0] for t, d in found if t == b'SPLO']
+        ids = have + [s for s in spells if s not in have]
+        block = pack_subrecord('SPCT', struct.pack('<I', len(ids))) + b''.join(
+            pack_subrecord('SPLO', struct.pack('<I', s)) for s in ids)
+        return b''.join(pack_subrecord(t.decode(), d) + (block if t == b'RNAM' else b'')
+                        for t, d in found if t not in (b'SPCT', b'SPLO'))
+    return edit
+
+
 @functools.cache
 def hit_proof_scripts(export_dir: Path) -> frozenset:
     """FormIDs of FNV scripts whose OnHit block resets health.

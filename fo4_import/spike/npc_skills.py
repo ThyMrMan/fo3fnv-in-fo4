@@ -60,11 +60,11 @@ def merged_prps(subs: bytes, values: dict) -> bytes:
     return out if at else out + prps
 
 
-def with_skills(fnv: int, helper_index: int):
-    """A record edit giving an NPC FNV NPC `fnv`'s skills as actor values (PRPS); None when it has none."""
-    skills = npc_skills().get(fnv)
-    pairs = {actor_value_form(fnv_av_name(FIRST_SKILL + i), helper_index): float(v)
-             for i, v in enumerate(skills or ())}
+def with_skills(fnv: int, helper_index: int, leveled: dict):
+    """A record edit giving an NPC FNV NPC `fnv`'s skills as actor values (PRPS), those of `leveled` {name: value} in
+    their place; None when it has none."""
+    skills = {fnv_av_name(FIRST_SKILL + i): v for i, v in enumerate(npc_skills().get(fnv) or ())}
+    pairs = {actor_value_form(name, helper_index): float(v) for name, v in {**skills, **leveled}.items()}
     pairs.pop(None, None)
     return (lambda subs: merged_prps(subs, pairs)) if pairs else None
 

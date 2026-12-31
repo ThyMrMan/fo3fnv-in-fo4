@@ -54,9 +54,10 @@ description, minimum level, playable and hidden flags, and its requirements
   restores, `GhoulRadHeal`; FO4's `abRestoreHealth`); until 2026-10-27
   those became permanent raises. Script effects (Calm Heart, the
   regeneration implant) are left out.
-- **Actors' abilities** (FNV creatures' actor effect lists, from the
-  template with Use Actor Effect List 0x8) convert the same way
-  (`Perks.ability`): the NPC's spell list (`SPCT`, `SPLO` after `RNAM`)
+- <a id="actor-abilities"></a>**Actors' abilities** (FNV creatures' and,
+  since 2026-12-31, people's actor effect lists, from the template with Use
+  Actor Effect List 0x8) convert the same way (`Perks.actor_abilities`): the
+  NPC's spell list (`SPCT`, `SPLO` after `RNAM`)
   gets the ability's FNV FormID at once, and the record is written with
   the perks, when its conditions' form map exists. FalloutNV.esm's
   creatures carry 38 spells, all abilities: resistances (Rad, Poison and
@@ -69,6 +70,15 @@ description, minimum level, playable and hidden flags, and its requirements
   (`conditions.AS_VALUE`), so the ghouls' `GhoulRadHeal` (heal while
   irradiated, burning the rads off) keeps its two effects; it was written
   empty before.
+  **People's** lists were not read before
+  ([#881](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/881), not built or
+  played): 170 of FalloutNV's 3,816 people have abilities (Toughness 102,
+  Finesse 61, a veteran ranger's +30 damage resistance 50, the ghouls'
+  healing 13) and 78 of Fallout3's 1,647 (the ghouls 67, doctors' Medicine
+  8). The engine casts only spells of type Ability from the list (`CastSpellOnCaster`,
+  0x815600), so the rest stay out: `Ruthless` (19 legionaries),
+  `ParalyzingPalm`, and `LegionExplorerAura` and `SporeCarrierRegen`, which
+  the game's own scripts cast.
 - <a id="script-abilities"></a>**Abilities a script adds** (a Spell
   property naming an FNV ability, `Perks.named_ability`, after
   `script_effects` for script-effect spells) convert the same way. FNV's

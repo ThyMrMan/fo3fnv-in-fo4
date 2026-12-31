@@ -23,7 +23,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.level_up import (LEGACY_SCRIPT, SCRIPT as LEVEL_UP_SCRIPT, TABLE_SCRIPT, av_records, skill_table,
                                        table_properties)
 from fo4_import.spike.pipboy_tabs import tab_quest
-from fo4_import.pipeline.export_index import export_records, root_export, source_game
+from fo4_import.pipeline.export_index import export_records, source_game
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_HELPER_QUESTS
 
 RULES_SCRIPT = 'F3NV_CharacterRules'
@@ -69,13 +69,16 @@ def _list(builder, edid: str, forms: list) -> int:
     return fid
 
 
+def rules_game(export_dir: Path) -> str:
+    """The GOVERNING and RATES key of the game `export_dir` converts."""
+    return 'Fallout3.esm' if source_game(export_dir) == 'fo3' else 'FalloutNV.esm'
+
+
 def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: int) -> None:
     """Write the character-rule records into `builder`'s plugin `plugin` (the rules quest also carries our level-up
     state, level_up), the Pip-Boy's SKILLS tab and, for the game plugin only, the level-up options' MCM page (a DLC's
     perks reach the game's list by its form list merge, its own tables by _table)."""
-    game = root_export(export_dir).name
-    if game not in GOVERNING:
-        game = 'Fallout3.esm' if source_game(export_dir) == 'fallout3' else 'FalloutNV.esm'
+    game = rules_game(export_dir)
     governing = GOVERNING[game]
     skills = sorted({s for group in governing for s in group}, key=lambda s: C.FNV_AV_NAMES.index(
         next(n for n in C.FNV_AV_NAMES if n.replace(' ', '') == s)))

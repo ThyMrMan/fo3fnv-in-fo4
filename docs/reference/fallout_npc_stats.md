@@ -45,7 +45,7 @@ and SPECIAL flat (`creatures.STATS`).
 |---|---|
 | **PC Level Mult NPC health fixed at level 1** (`npc_health` sets level 1): short by at least (Calc Min − 1) × 5 | 268 FNV, 197 FO3 NPC records (all also auto-calc); listed as "not exact" in fo4_pipeline |
 | **PC Level Mult creature health not × level**: e.g. a nightkin sniper 10 × max(14, player level) ≥ 140 in FNV, 10 in ours | 45 of 1,578 FNV, 10 of 533 FO3 creatures; undocumented |
-| PC Level Mult NPC skills stay the CK's stored DNAM | same 268 + 197 |
+| PC Level Mult NPC skills stayed the CK's stored DNAM; [fixed 2026-12-31](../fork/fo4_pipeline.md#level-skills) | same 268 + 197 |
 | Auto-calc NPCs whose stored END differs from their class (paladins 6 vs 8, ~10 health) ◇ | 150 FNV, 0 FO3 |
 | Only Charisma of SPECIAL reaches FO4 | anything reading NPC SPECIAL sees FO4's |
 
@@ -58,4 +58,5 @@ and SPECIAL flat (`creatures.STATS`).
 2. **Levelled NPCs are short of health**: 268 FNV / 197 FO3 records at level
    1's number (paladin 160 vs 230+). Lever: at least use Calc Min as the
    level in `npc_health` for PC Level Mult NPCs.
-3. Their skills stay the CK's numbers, not the player-level recompute.
+3. Their skills stayed the CK's numbers; since 2026-12-31 the tag skills
+   [follow the level](../fork/fo4_pipeline.md#level-skills).
