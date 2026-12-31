@@ -232,7 +232,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | AddTopic | 4 | 4 | Fallout 4 topics are not gated by being added |
 | EnableNavMesh | 4 | 4 | Fallout 4 navmesh has no disabled state to clear |
 | IsInCriticalStage | 4 | 4 | No read of the engine's crit stage; Pacer's two lines stay unsaid |
-| PlaceAtReticle | 3 | 4 | No reticle raycast; the Euclid's C-Finder pointer would need a DLL |
+| PlaceAtReticle | 3 | Done | `F3NV.dll` finds the spot ([crosshair](nvse_script_language.md#crosshair)) |
 | SetAllVisible, SetAllReachable, SetSceneIsComplex | 3, 2, 2 | 4 | Console and PS3 scene helpers |
 | SetNoAvoidance, SetMinimalUse | 3, 1 | 4 | No Papyrus counterpart; the AI's own choice |
 | SetPCSleepHours, WakeUpPC | 3, 3 | 4 | No Papyrus sleep control |

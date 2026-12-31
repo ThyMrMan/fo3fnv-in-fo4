@@ -32,6 +32,7 @@ from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS, SHOW_NUMBERS
 from script_convert.emit.commands import emit_row
 from script_convert.message_menus import authored_site
+from script_convert.resolve_name import record_formid, record_property
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
                                    SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, arm_update, av_property,
                                    fallout4_av_name, is_fallout4)
@@ -509,6 +510,22 @@ def player_package(ctx, call):
     return f'{CONTROLS_PROPERTY}.HoldPlayer({prop})'
 
 
+def add_script_package(ctx, call):
+    """FO3/FNV `<actor>.AddScriptPackage <package>` on Fallout 4: the player's is player_package's; one using a
+    potion the actor carries (a Stealth Boy) is TES4Polyfill.UseCarried of it. Declines any other.
+    See: docs/fork/fo4_pipeline.md#script-package-item
+    """
+    held = player_package(ctx, call)
+    if held or not is_fallout4() or not len(call):
+        return held
+    item = ctx.xref.pack_item.get(record_formid(ctx, call.source(0).strip('"'))[0], '')
+    if ctx.xref.record_type.get(item) != 'ALCH':
+        return None
+    row = Cmd(f'TES4Polyfill.UseCarried({{ref}}, {record_property(ctx, ctx.xref.formid_to_edid[item])})', ACTOR,
+              flags='actor_only', max_args=0)
+    return emit_row(ctx, row, call.ref, call.raw_name, '', call.extends)
+
+
 def use_weapon(ctx, call):
     """FNV `<actor>.UseWeapon <weapon> <stand at> <target> <shots> [crouch] [hold] [always hit] [no damage]` on
     Fallout 4: TES4Polyfill.UseWeapon gives the actor the package the importer builds from the call
@@ -678,7 +695,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'isplayertagskill': tag_skill,
                     'setplayertagskill': tag_skill,
                     'useweapon': use_weapon,
-                    'addscriptpackage': player_package,
+                    'addscriptpackage': add_script_package,
                     'removescriptpackage': player_package,
                     'getopenstate': get_open_state,
                     'setopenstate': set_open_state,

@@ -132,7 +132,7 @@ def finished(order: Order) -> Done:
         return Done(order, *kept[3])
     try:
         head = facegen_own.cached_files(src, order.owner, order.form_id,
-                                        facegen_own.drawn_kinds(face and not face.own))
+                                        facegen_own.drawn_kinds(face and not face.own), brows=face is None)
     except Exception as e:
         return Done(order, error=f'{type(e).__name__}: {e}')
     return Done(order, *whole(order, head, inputs, (npc.owner, order.owner, order.form_id)), why)

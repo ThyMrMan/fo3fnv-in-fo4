@@ -513,6 +513,44 @@ the original says nothing either: `RCMotion`, `RCVote1`, `RCVote2`,
 `vDialogueMrHouseRoomBreach`, and Dead Money's `NVDLC01ElijahAct1Intro`,
 `NVDLC01ElijahAct2Intro`, `NVDLC01ElijahBarkDetonateCollar`.
 
+<a id="shared-said"></a>**A topic several quests share
+([#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683), built
+2026-12-31, not yet played).** An FNV topic holds the lines of every quest that
+has some, and a script's `Say` plays the first that passes, the highest quest
+priority first, skipping a stopped quest. FO4's topic belongs to one quest, so
+the build makes one per quest, and a script's property named the last of them:
+a `Say` played that quest's lines or nothing. Yes Man's death said none of his
+own `Assault` lines (22 quests have some), Fallout 3's doctors had either
+Church's or the others', a bear trap's victim one quest's cries, and the
+Legion's sniffers no "Imposter!".
+- `sayers.Sayers` finds who says a topic: a named reference's base, the bases
+  carrying the script (`Self`), the actors listing the package (`akSpeakerRef`),
+  the player. Any other speaker is known only in play. A script nobody carries,
+  or a package nobody lists or a script adds, never says anything.
+- `sayers.shared_lines` keeps the lines one of those bases, or an actor
+  templated on it, could say (`QuestScope.says`: voice, race, class, faction,
+  GetIsID); every line when a speaker is known only in play.
+- Left with one quest's lines, the script gets that quest's own topic. Else
+  they are copied into one Custom topic, `FNV_<topic>_Said`, in the Greetings
+  quest, as `Say GREETING`'s are ([said-greeting](#said-greeting)). Each copy,
+  a greeting's too, also tests that its own quest runs.
+- `QuestScope` read a leveled actor list inside another as empty: 230 of New
+  Vegas's 5,394 actors and 267 of Fallout 3's 2,180 had no voice or faction to
+  test. It follows them now.
+
+| Plugin | Shared topics scripts say | Lines the scripts reach now |
+|---|---|---|
+| FalloutNV | 11 | 236 (`Hit` 156, `HELLO` 51) |
+| Fallout3 | 6 | 489 (`Hit` 208, `IdleChatter` 177, `Attack` 48) |
+| Broken Steel | 3 | 229 (`Hit` 211) |
+| Zeta, Honest Hearts | 1 each | 246, 193 (`Hit`) |
+| Dead Money | 2 | 167 (`Hit` 160) |
+| The Pitt | 1 | 36 (`HELLO`) |
+| Old World Blues | 2 | 18 |
+| Point Lookout | 2 | 4 (the Brain's) |
+| Lonesome Road | 1 | 1 |
+| Anchorage | 0 | 0 |
+
 <a id="say-target"></a>**A scripted line's Target (2026-11-16, not yet played).**
 FO3/FNV's `SayTo <target> <topic>` let a line test the one it is said to
 (Run On Target): Fallout 3's birth has Dad's "It's a girl!" / "It's a boy!"
@@ -1704,6 +1742,11 @@ whoever holds them. Every chat of a quest used to share that one pair.
   ledger (`Fallout3.formids.tsv`) keeps every baseline FormID, with 0
   records lost; only 28 scene and topic EditorIDs renumber
   (`FNV_CG04_Scene1_0` → `Scene8_0`).
+- A chat on any other topic says every quest's lines of it (2026-12-31, not
+  yet played). One topic of the 11 plugins is such: the Strip's fountain
+  girl's `VDialogueTheStreetSS1Fem01Wooo` (12 lines, 3 quests), whose "Wooo"
+  tests her faction, not her id, and sat out of the scene Hoover Dam's quest
+  builds.
   To compare two builds for drift, give both the same ledger. A fresh
   ledger hashes each keyed record's creation-order key (`new_id`'s
   `legacy`), so two scratch builds with different ledger histories showed
@@ -3089,6 +3132,15 @@ the first. `RemoveScriptPackage` takes it away.
     package's alias and re-evaluates.
   - `RemoveScriptPackage` is `Remove(actor)`.
   - The player's own script packages keep their seat handling.
+- <a id="script-package-item"></a>**One that uses a carried item
+  ([#864](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/864), not built).** A
+  Use Item At aimed at a base object instead of a reference uses it from the
+  actor's inventory. Both games and their DLC have three on a potion, all
+  Lonesome Road's Stealth Boy: the marked men (one or two each), the Legion
+  explorers (one), Ulysses at half health (two). No Fallout 4 package was made
+  from them, so none of these people ever cloaked. The call converts to
+  `TES4Polyfill.UseCarried`, which has the actor use up one it still holds
+  (`EquipItem`). The six aimed at furniture stay packages.
 - <a id="script-package-done"></a>**One that finishes is over
   ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672); passed on the
   laptop in both games 2026-12-29).** Both games drop a script package once it is done: the actor's own
@@ -5885,6 +5937,13 @@ spell's first effect) ask one of two things:
 - **An effect that runs a script** (its associated item is one,
   `CrossRefGraph.runs_script`): its `TES4FX_<effect>` family keyword, which
   every copy of a script effect carries.
+  - Four run a script and still become Fallout 4's own effects, which carry no
+    such keyword: `PsychoMagicEffect`, `NukaColaAddCap`,
+    `SunsetSarsparillaAddCap` and `RestoreAllLimbs`
+    (`constants.FALLOUT4_OWN_EFFECTS`,
+    [#831](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/831)). They are
+    asked for as any other effect is. Those are all four in the two games and
+    their DLC; only our own probe tests one.
 - **Any other effect**: the Fallout 4 effect it becomes, a
   `TES4Effect_<effect>` property (`consumable_effects.Effects.named`).
   - `RestoreHealth` is `RestoreHealthFood`, `ChemIncDmgResistPsycho` (Med-X)
@@ -5993,7 +6052,11 @@ same way, on the mesh and on the record.
   DSTA, DMDC, DMDS) are optional and left out; DMDT is dropped. The export
   has no DEST, so the block is read from the source plugin. FNV has it on
   21 MSTT, 34 ACTI and 12 CONT records, and each converted one carries
-  it into its FO4 MSTT, ACTI or CONT; an activator that
+  it into its FO4 MSTT, ACTI or CONT ([projectiles](#shot-projectiles) too).
+  FNV's flags byte holds leftover memory (0x7B, 0xC6, 0xCD); only its one flag,
+  V.A.T.S. Targetable, is kept, since Fallout 4's next bit lets a large
+  creature destroy the object (set by chance on 5 of those records, and on 8
+  in Fallout 3). An activator that
   would have become a static (it only loops its mesh) becomes an MSTT
   with its destruction.
 - A stage's model (`CarHulk03`) is converted like any mesh. Its
@@ -7679,7 +7742,7 @@ and the only such caller found in both games and their DLC. FO3 plays nothing at
 12 speakers in 5 FO3 scripts) had no topic, so the `Greeting` property
 stayed empty and FO4 raised "cannot speak a None topic info". The build
 now copies the GREETING lines whose `GetIsID == 1` names a speaker such a
-`Say` names (`say_topics.said_greetings`) into one Custom topic,
+`Say` names (`sayers.said_greetings`) into one Custom topic,
 `FNV_GREETING_Said`, in the generated Greetings quest, and fills
 `GREETING` with it. It copies only those lines, not the whole topic (the
 earlier objection: [said topics](#said-topics)). A generic greeting
@@ -7693,7 +7756,7 @@ GREETING lines names them (907 stay possible once their base, voice and
 factions are settled), so their property stays empty and they stay
 silent where New Vegas plays a generic greeting.
 - **In a package's script** (#513) the speaker is every actor listing the
-  package (`package_greeters`): The Pitt's John-John, 4 lines over his
+  package (`Sayers`): The Pitt's John-John, 4 lines over his
   brother's body, and North Vegas's Mrs. Hostetler.
 - **In a mod's own script** the speaker's lines may be the game's. They are
   copied too, in the game's order: Goodies for Fallout 3 has a script of
@@ -9243,6 +9306,24 @@ New Vegas Archimedes I, Old World Blues the laser stinger, Lonesome Road the
 Arc Welder and ED-E's arc. A stand-in that names a blast without the flag
 (plasma, flamers, spit) keeps it as it is.
 
+The other way round, a projectile that names no explosion on a stand-in that
+explodes kept the stand-in's: the pitching machine's baseballs, Fallout 3's
+trap boulder and the Pitt's ingots went off as Fallout 4's baseball grenade.
+The copy now has neither the flag nor the explosion (not built, #683).
+
+<a id="shot-projectiles"></a>**A projectile that is shot (not built,
+[#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)).** Both games
+let a grenade or mine blow up when hit, through [destruction
+data](#damage-stages) on the projectile (Fallout4.esm: 25 of 139, health 5 as
+FNV's). The copy kept the stand-in's block, so a shot frag mine did Fallout
+4's damage, not FNV's. It now carries the source's block, or none when the
+source has none. By plugin, replaced / added / dropped: New Vegas 22 / 3 / 1,
+Fallout 3 11 / 1 / 1, Dead Money 3 / 1 / 0, Honest Hearts 1 / 2 / 0, Old World
+Blues 1 / 2 / 0, Lonesome Road 2 / 0 / 0, Gun Runners' Arsenal 7 / 0 / 2,
+Point Lookout 5 / 0 / 1, Zeta 5 / 1 / 1, Broken Steel 1 / 0 / 0, The Pitt
+0 / 0 / 1, Anchorage 2 / 0 / 1. The added ones are mostly thrown knives, spears
+and axes: in FNV too, one stuck in a body explodes when shot.
+
 <a id="explosion-falloff"></a>**Explosion falloff and flags (not built).**
 FO4 deals full damage inside an explosion's inner radius and falls off to
 the outer; FNV has one radius and falls off from the center. The copy kept
@@ -9801,6 +9882,15 @@ enough: no weapon's DNAM names the charges' projectile (0014C65C), so they
 were still left out. `Mines` now falls back to the projectile's own Default
 Weapon (PROJ DATA), here `WeapNVC4PlasticExplosive` (001221C1); a weapon's
 DNAM still wins where one names the projectile.
+
+**No converted weapon (not built,
+[#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)).** Two
+projectiles that scripts place were still left out: Private Crenshaw's grenade
+(`VMS08GrenadeFragProjectile`, no weapon at all) and Point Lookout's methane
+bubble (`DLC04MuckProjectile`, its launcher is not converted; 18 script errors
+in one test run). They now fly the copy of their kind's stand-in, as a gun's
+projectile does ([projectile copies](#projectile-copies)). The bubble names no
+explosion; its [destruction data](#shot-projectiles) sets off the gas.
 
 ## <a id="weapon-mods"></a>Weapon mods (built 2026-10-22, not yet played)
 

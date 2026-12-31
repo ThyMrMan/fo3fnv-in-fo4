@@ -2247,21 +2247,22 @@ class TestIsSpellTarget:
 class TestHasMagicEffect:
     """Every copy of an MGEF carries its family keyword; the script tests that."""
 
-    @pytest.mark.parametrize('item, test, prop, kind', [
-        ('0006824E', 'HasMagicEffect', 'TES4Effect_psychomagiceffect', 'MagicEffect'),
-        ('00044B10', 'HasMagicEffectWithKeyword', 'TES4FX_psychomagiceffect', 'Keyword')])
-    def test_fallout4_tests_the_effect_itself_unless_it_runs_a_script(self, converter, monkeypatch, item, test, prop,
-                                                                      kind):
-        """An effect whose associated item is no script (Psycho's is a perk) becomes one of Fallout 4's, which carries
-        no family keyword.
+    @pytest.mark.parametrize('effect, item, test, prop, kind', [
+        ('Tremble', '0006824E', 'HasMagicEffect', 'TES4Effect_tremble', 'MagicEffect'),
+        ('PsychoMagicEffect', '00044B10', 'HasMagicEffect', 'TES4Effect_psychomagiceffect', 'MagicEffect'),
+        ('Tremble', '00044B10', 'HasMagicEffectWithKeyword', 'TES4FX_tremble', 'Keyword')])
+    def test_fallout4_tests_the_effect_itself_unless_its_script_converts(self, converter, monkeypatch, effect, item,
+                                                                         test, prop, kind):
+        """An effect whose associated item is no script, or that becomes one of Fallout 4's though it runs one
+        (Psycho's), carries no family keyword.
         See: docs/fork/fo4_pipeline.md#script-effect-tests
         """
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         xref = converter.xref
-        xref.edid_to_formid['psychomagiceffect'], xref.record_type['00012346'] = '00012346', 'MGEF'
+        xref.edid_to_formid[effect.lower()], xref.record_type['00012346'] = '00012346', 'MGEF'
         xref.script_formid_to_edid['00044B10'] = 'FlamerScript'
-        index_record_details(vars(xref), 'MGEF', '00012346', 'PsychoMagicEffect', {'DATA.AssocItem': item})
-        result = conv_line(converter, 'if player.HasMagicEffect PsychoMagicEffect == 0', 'ObjectReference')
+        index_record_details(vars(xref), 'MGEF', '00012346', effect, {'DATA.AssocItem': item})
+        result = conv_line(converter, f'if player.HasMagicEffect {effect} == 0', 'ObjectReference')
         assert f'!({prop} && Game.GetPlayer().{test}({prop}))' in result
         assert converter.get_property_refs()[prop] == kind
 
@@ -6626,6 +6627,20 @@ class TestFallout4PlayerPackage:
         added = conv_lines(converter, 'DocREF.addscriptpackage DocSitPackage', 'Quest')
         assert 'TES4ScriptPackages.Add(DocREF, DocSitPackage)' in added
         assert 'TES4ScriptPackages.Remove(DocREF)' in conv_lines(converter, 'DocREF.removescriptpackage', 'Quest')
+
+    def test_a_package_using_a_carried_potion_uses_it(self, converter, monkeypatch):
+        """Ulysses' Stealth Boy; a Use Item At a seat stays a package.
+        See: docs/fork/fo4_pipeline.md#script-package-item
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        xref = converter.xref
+        xref.edid_to_formid.update({'usestealthboy': '0100A001', 'usechair': '0100A002'})
+        xref.pack_item = {'0100A001': '00043E94', '0100A002': '00043E95'}
+        xref.record_type.update({'0100A001': 'PACK', '0100A002': 'PACK', '00043E94': 'ALCH', '00043E95': 'FURN'})
+        xref.formid_to_edid['00043E94'], xref.edid_to_formid['stealthboy'] = 'StealthBoy', '00043E94'
+        assert conv_lines(converter, 'AddScriptPackage UseStealthBoy', 'Actor') == 'TES4Polyfill.UseCarried(Self, StealthBoy)'
+        assert converter.get_property_refs()['StealthBoy'] == 'Potion'
+        assert 'TES4ScriptPackages.Add' in conv_lines(converter, 'DocREF.AddScriptPackage UseChair', 'Quest')
 
     def test_a_line_chains_its_talk_and_other_scripts_wait_for_none(self, converter, monkeypatch):
         """A line's StartConversation opens its talk though the speaker still talks (Simon's goodbye starts his next);

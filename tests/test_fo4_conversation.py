@@ -8,6 +8,8 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+import pytest
+
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import say_once as SO
@@ -53,7 +55,8 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
                               scripts=SimpleNamespace(speech_chance=lambda name: name), writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
-                          silent=[], ways_on=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS)
+                          silent=[], ways_on=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS,
+                          engine=SAY.ENGINE_TOPICS)
 
     def info(rec, form_map, scene=(0, ''), flags=0, forced=None, prompt='', place='', **_unused):
         """The line as a packed INFO."""
@@ -467,20 +470,22 @@ def test_each_npc_chat_is_built_in_a_quest_of_its_own():
     assert (talk.hub.scene_quests[0x0A000F01], talk.hub.scene_quests[0x0A000F02]) == (dad, amata)
 
 
-def test_a_chat_says_another_quests_line_naming_one_of_its_speakers():
+@pytest.mark.parametrize('dial, name, kept', [(SAY.HELLO, 'HELLO', ('L1', 'L2')), ('D1', 'Wooo', ('L1', 'L2', 'L3'))])
+def test_a_chat_says_another_quests_line_naming_one_of_its_speakers(dial, name, kept):
     """A chat built in the quest holding its topic's line also says another quest's line of it whose GetIsID names
-    an actor running such a chat (Brock's HELLO); one for someone else does not join, nor does a quest with none.
+    an actor running such a chat (Brock's HELLO); one for someone else joins only on a topic of the chat's own (the
+    fountain girl's), and a quest with none builds nothing.
     See: docs/fork/fo4_pipeline.md#chat-quests
     """
-    say = _say([_said('L1', 'D1', '')], {'D1': {'EditorID': 'HELLO'}})
-    say.infos['Q2'] = [{**_said('L2', 'D1', '', [_test('GetIsID', 0x7E700)]), 'QSTI.Quest': 'Q2'},
-                       {**_said('L3', 'D1', '', [_test('GetIsID', 0x7E777)]), 'QSTI.Quest': 'Q2'}]
+    say = _say([_said('L1', dial, '')], {dial: {'EditorID': name}})
+    say.infos['Q2'] = [{**_said('L2', dial, '', [_test('GetIsID', 0x7E700)]), 'QSTI.Quest': 'Q2'},
+                       {**_said('L3', dial, '', [_test('GetIsID', 0x7E777)]), 'QSTI.Quest': 'Q2'}]
     say.builder.packages = SimpleNamespace(chat_speakers=lambda topic: {0x7E700} if topic == 'hello' else set())
     quests = [{'FormID': 'Q1', 'EditorID': 'One'}, {'FormID': 'Q2', 'EditorID': 'Two'}]
     shared = hub(say, quests, {'One': 1, 'Two': 2}, set())
     one, two = (Conversations(say, q, fid, FORMS, shared) for q, fid in zip(quests, (1, 2)))
-    assert one.talk('TES4Chat_HELLO', 0x0A000F01) and not two.talk('TES4Chat_Other', 0x0A000F02)
-    assert [step[2] for step in one.labels] == [('line', ('L1', 'L2'))]
+    assert one.talk(f'TES4Chat_{name}', 0x0A000F01) and not two.talk('TES4Chat_Other', 0x0A000F02)
+    assert [step[2] for step in one.labels] == [('line', kept)]
 
 
 def test_a_chat_of_the_plugins_own_quest_leaves_the_masters_lines_out():

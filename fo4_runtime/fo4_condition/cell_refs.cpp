@@ -204,6 +204,15 @@ bool EachLoadedCell(const std::function<bool(TESObjectCELL *)> &visit) {
     return false;
 }
 
+bool InLoadedCell(const NiPoint3 &at) {
+    return EachLoadedCell([&](TESObjectCELL *cell) {
+        if (cell->flags & TESObjectCELL::kFlag_IsInterior) return true;
+        float x = 0.0f, y = 0.0f;
+        CellCorner(cell, &x, &y);
+        return CellIndex(x) == CellIndex(at.x) && CellIndex(y) == CellIndex(at.y);
+    });
+}
+
 void RegisterCellRefs(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction7<StaticFunctionTag, VMArray<TESObjectREFR *>, SInt32, SInt32,
                                              TESObjectCELL *, float, float, TESForm *, TESObjectREFR *>(

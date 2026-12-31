@@ -1663,6 +1663,29 @@ Function RemoveMe(ObjectReference akItem, ObjectReference akTarget = None) Globa
 EndFunction
 
 ; fallout4: new
+Function UseCarried(Actor akActor, Form akItem) Global
+  {A FO3/FNV Use Item At package aimed at a potion the actor carries: one is used up; without any, nothing happens (EquipItem would give one). See docs/fork/fo4_pipeline.md#script-package-item}
+  If akActor && akItem && akActor.GetItemCount(akItem) > 0
+    akActor.EquipItem(akItem)
+  EndIf
+EndFunction
+
+; fallout4: new
+Int Function PlaceAtReticle(Form akBase, Float afMax) Global
+  {FO3/FNV PlaceAtReticle: puts one akBase, facing as the player does, where a shot along the crosshair would end within afMax units (50,000 at most); 1, or 0 when no loaded cell holds that spot. See docs/fork/nvse_script_language.md#crosshair}
+  Float[] at = F3NV_Extender.AimPoint(Math.Min(afMax, 50000.0))
+  If !akBase || at.Length < 3
+    Return 0
+  EndIf
+  ObjectReference player = Game.GetPlayer()
+  ObjectReference made = player.PlaceAtMe(akBase, 1, False, True)
+  made.SetPosition(at[0], at[1], at[2])
+  made.SetAngle(0.0, 0.0, player.GetAngleZ())
+  made.Enable()
+  Return 1
+EndFunction
+
+; fallout4: new
 Function RecoverFatigue(Actor akActor, ActorValue akFatigue) Global
   {A knocked-out actor's Fatigue returning 1 a second until it is above 0, then the actor wakes; while its base is 0 or below (a script's SetAV) it stays down until a script restores or sets it.}
   While akActor && !akActor.IsDead() && akActor.IsUnconscious() && akActor.GetValue(akFatigue) <= 0.0 && akActor.GetBaseValue(akFatigue) > 0.0

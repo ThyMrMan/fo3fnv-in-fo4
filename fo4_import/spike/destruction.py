@@ -19,8 +19,10 @@ from fo4_import.spike.explosion_routes import ExplosionRoutes, effect_kinds
 from record_convert.base.plugin_reader import first_sub, subrecords, walk, zstr
 from record_convert.base.writer import pack_subrecord
 
-#: FNV base types that carry destruction data and convert to an FO4 type that keeps it (MSTT, ACTI, CONT).
-TYPES = (b'MSTT', b'ACTI', b'CONT')
+#: FNV base types that carry destruction data and convert to an FO4 type that keeps it.
+TYPES = (b'MSTT', b'ACTI', b'CONT', b'PROJ')
+#: DEST: health and stage count, then the flags byte and two unused; FNV's one flag, V.A.T.S. Targetable.
+HEADER_FLAGS, TARGETABLE = 5, 0x1
 #: Subrecords of the destruction block, in order; the ones FO4 shares with FNV are written.
 DEST_TAGS = frozenset((b'DEST', b'DSTD', b'DMDL', b'DMDT', b'DSTF'))
 WRITTEN = (b'DEST', b'DSTD', b'DMDL', b'DSTF')
@@ -70,7 +72,9 @@ class Destruction:
         """FNV base `fnv`'s destruction data as FO4 subrecords (WRITTEN); b'' without any."""
         out = b''
         for tag, data in self.blocks.get(fnv, ()):
-            if tag == b'DSTD':
+            if tag == b'DEST':
+                data = data[:HEADER_FLAGS] + bytes((data[HEADER_FLAGS] & TARGETABLE, 0, 0))
+            elif tag == b'DSTD':
                 data = self._stage(data)
             elif tag == b'DMDL':
                 data = self._model(data.rstrip(b'\0').decode('cp1252'))
