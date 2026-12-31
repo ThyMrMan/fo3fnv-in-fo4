@@ -533,7 +533,15 @@ def test_lines_whose_needs_only_the_console_sets_are_tried_last():
                    route=dict(TALK['route'], needs=[{'need': 'variable Q GarzaSit 100', 'by': [garza]}]))
               for n in (1, 2, 3)]
     plain = dict(TALK, info='00000009', live=True)
-    assert S.candidates(quest({}), killed + [plain], set()) == [('talk', plain)] + [('talk', s) for s in killed[:2]]
+    assert S.candidates(quest({}), killed + [plain], set()) == [('talk', plain)] + [('talk', s) for s in killed]
+
+
+def test_all_the_answers_to_one_choice_are_one_try():
+    """Walter says one of five to "I have 10 to sell.": each is heard, and other ways still count to TRIES."""
+    answers = [dict(TALK, info='0000001%d' % n, live=True) for n in range(5)]
+    others = [dict(TALK, info='0000002%d' % n, live=True, route=dict(TALK['route'], prompts=['Way %d' % n]))
+              for n in range(S.TRIES)]
+    assert S.candidates(quest({}), answers + others, set()) == [('talk', s) for s in answers + others[:S.TRIES - 1]]
 
 
 def test_a_line_that_attacks_the_player_is_no_way_while_another_is():

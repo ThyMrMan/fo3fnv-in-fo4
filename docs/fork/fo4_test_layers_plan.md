@@ -748,7 +748,9 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   - Each stage's `ends`: `fail` or `complete` when one of its log entries
     has the Fail Quest or Complete Quest flag (QSDT flags 2 and 1).
 - **The cases** (`fo4_stage_sweep --routes`, `fo4_route_steps`). Per stage,
-  the live setters' routes, tried in turn (at most 3):
+  the live setters' routes, tried in turn (at most 3; the answers a
+  speaker has to one choice are one, all of them accepted, since FNV says
+  one at random: Walter has five to each amount of scrap metal):
   1. waited for, alone: an earlier stage of the run, the quest's timer, or
      a line the run already played;
   2. the lines, as **one conversation per speaker**: `moveto` the speaker,
