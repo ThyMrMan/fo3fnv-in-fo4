@@ -1,0 +1,27 @@
+# Issue #898: a perk whose ability runs a script did nothing. The Monocyte Breeder implant (ImplantRegenPerk) heals 1 Health
+# every 10 s, Old World Blues' Skilled trait (NVDLC03TraitSkilled) gives 5 to every skill. Bloody Mess raises the actor
+# value the engine reads when it tears a body apart, which vanilla's perk quest sets to 1.
+case nv_perk_abilities
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav healrate 0
+run player.setav healratemult 0
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 100
+run player.setav TES4Barter 40
+wait 10
+check expect player.GetAV Health <= 901 | #898 control: no healing without the implant
+check expect player.GetAV TES4Barter == 40 | #898 control: Barter 40
+check expect player.GetAV BloodyMess == 0 | #898 control: no Bloody Mess
+run player.addperk {FalloutNV.esm:14CCE1}
+wait 40
+check expect player.GetAV Health >= 903 | #898 the Monocyte Breeder heals (4 in 40 s)
+check expect player.GetAV Health <= 907 | #898 and no faster than New Vegas does
+run player.addperk {OldWorldBlues.esm:012B86}
+check until 10 player.GetAV TES4Barter == 45 | #898 Skilled gives 5 Barter
+run player.addperk {FalloutNV.esm:094EBA}
+check until 10 player.GetAV BloodyMess == 1 | #898 Bloody Mess sets the engine's value
+check errors | #898 perk abilities
+end

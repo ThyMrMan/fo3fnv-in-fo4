@@ -67,7 +67,7 @@ from fo4_import.spike.attack_spells import ENIT_ARMOR, ENIT_WEAPON, AttackSpells
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.combat_feel import fo4_setting
 from fo4_import.spike.derived_stats import body_armor_keyword
-from fo4_import.spike.script_effects import CONSTANT, DELIVERY
+from fo4_import.spike.script_effects import DELIVERY
 from script_convert.weapon_hits import EFFECT
 from fo4_import.spike.weapon_mods import WeaponMods
 from fo4_import.spike.replacements import Replacement, Rules
@@ -751,7 +751,7 @@ class Equipment:
     def _enchant(self, fnv: int, rec: dict, subs: list) -> list:
         """Armor copy `subs` with FNV ARMO `rec`'s own object effect (EITM) in place of the template's, which is
         always dropped: an enchantment raising FNV_DR by its DR plus its FNV enchantment's effects FO4 has
-        (_worn_effect) and FO3's slowdown by its weight (WeightSpeed), written by write_enchantments; no
+        (perks.constant_effect) and FO3's slowdown by its weight (WeightSpeed), written by write_enchantments; no
         EITM with none of them.
         See: docs/fork/fo4_pipeline.md#damage-threshold
         """
@@ -773,13 +773,6 @@ class Equipment:
         at = next((i for i, (sig, _) in enumerate(subs) if sig not in BEFORE_EITM), len(subs))
         return subs[:at] + [(b'EITM', struct.pack('<I', ench))] + subs[at:]
 
-    def _worn_effect(self, spell: dict, key: str) -> 'int | None':
-        """The FO4 constant effect of FNV `spell`'s `key`: its script, else its value.
-        See: docs/fork/fo4_pipeline.md#worn-scripts
-        """
-        scripted = self.builder.scripts.effects.effect(spell[f'{key}.EFID'], CONSTANT, DELIVERY['Self'])
-        return scripted or self.builder.perks.constant_target(spell, key)
-
     def write_enchantments(self) -> None:
         """Write the armor and weapon enchantments _enchant and _hit_effect named, and from now on each as it is
         named; after perks.write, whose form map the effects' conditions read (perks.effect_conditions)."""
@@ -793,7 +786,7 @@ class Equipment:
             pairs = effect_pair(perks.raising(FNV_DR), resist, 0, 0) if resist else b''
             pairs += self.weight_speed.armor_pairs(weight)
             for i in range(int(spell.get('EffectCount', 0) or 0) if spell else 0):
-                made = perks.constant_effect(spell, f'Effect[{i}]', self._worn_effect(spell, f'Effect[{i}]'))
+                made = perks.constant_effect(spell, f'Effect[{i}]')
                 left_out = f'armor effect left out ({spell[f"Effect[{i}].EFID"]})'
                 self.builder.counts['armor effect' if made else left_out] += 1
                 pairs += made[0] + made[1] if made else b''

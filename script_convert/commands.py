@@ -1719,7 +1719,7 @@ def _special_actor_value(ctx, call, raw: str) -> 'str | None':
     if low in PRIMARY_STATS:
         speed = _speed_access(ctx, call) if low == 'speed' else None
         return speed or _attribute_call(ctx, call, raw)
-    if low in FALLOUT_UNMAPPED_ACTOR_VALUES and not fallout4_av_name(raw):
+    if low in FALLOUT_UNMAPPED_ACTOR_VALUES and not (is_fallout4() and low in fallout4_actor_values()):
         return _unmapped_actor_value(ctx, call, raw)
     if low == 'karma':
         return _karma_call(ctx, call)

@@ -833,7 +833,7 @@ FALLOUT4_ACTOR_VALUE_IDS = {
     'Agility': 0x2C7, 'Luck': 0x2C8, 'Experience': 0x2C9, 'ActionPoints': 0x2D5, 'HealRate': 0x2D7,
     'UnarmedDamage': 0x2DF, 'WeaponSpeedMult': 0x312, 'FastTravelOverEncumbered': 0x101CB8, 'PoisonResist': 0x2E4, 'FireResist': 0x2E5, 'FrostResist': 0x2E7, 'EnergyResist': 0x2EB,
     'RadResistExposure': 0x2EA,
-    'Invisibility': 0x2F3, 'WaterBreathing': 0x2F6, 'PerceptionCondition': 0x36C, 'EnduranceCondition': 0x36D,
+    'BloodyMess': 0x2ED, 'Invisibility': 0x2F3, 'WaterBreathing': 0x2F6, 'PerceptionCondition': 0x36C, 'EnduranceCondition': 0x36D,
     'LeftAttackCondition': 0x36E, 'RightAttackCondition': 0x36F, 'LeftMobilityCondition': 0x370,
     'RightMobilityCondition': 0x371, 'BrainCondition': 0x372,
 }

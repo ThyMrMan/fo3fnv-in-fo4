@@ -23,7 +23,8 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude
+from fo4_import.spike.consumable_effects import (
+    AV_AT, CONSTANT, DELIVERY, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude)
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.healing_skills import RECOVERED_HEALTH, item_healing
 from fo4_import.spike.say_topics import conditions_of
@@ -238,9 +239,8 @@ class Perks:
                 self._companion_perk(rec, ids[0], teammates)
         self.builder.writer.add_record('PERK', pack_perk(self.gates, (GATES_EDID, '', ''), b'', GATES_DATA, 0,
                                                          gate_effects(self.helper_index) + gate_extras, gate_vmad))
-        cast = self.builder.scripts.effects.made
         for fnv in sorted(self.pending):
-            cast.get(self.spells[fnv]['EditorID'].lower()) or self._ability(fnv, b'', '') or self._empty(fnv)
+            self._ability(fnv, b'', '') or self._empty(fnv)
 
     def _stages(self, rec: dict, rank: int, fid: int) -> None:
         """Add rank `rank` (FO4 perk `fid`) of FNV perk `rec`'s quest stage effects on a built quest to
@@ -490,16 +490,19 @@ class Perks:
         return out
 
     def _ability(self, fnv: int, off: bytes, owner: str) -> 'int | None':
-        """The FO4 ability of FNV spell `fnv`, its effects off when `off` holds (an earlier rank's); None, counted,
-        when none of its effects converts."""
+        """The FO4 ability of FNV spell `fnv`, its effects off when `off` holds (an earlier rank's); a script's own
+        copy when one names it (ScriptEffects.made); None, counted, when none of its effects converts."""
         spell = self.spells.get(fnv)
         if spell is None:
             self.builder.counts['perk effect left out (no ability)'] += 1
             return None
+        cast, name = self.builder.scripts.effects.made if not off else {}, spell['EditorID'].lower()
+        if cast.get(name):
+            return cast[name]
         fid = self.builder.fnv_id(fnv) if not off else self.builder.new_id(f'SPEL {owner}')
         if fid in self.written:
             return fid
-        effects = b''
+        cast[name], effects = fid, b''
         for j in range(int(spell.get('EffectCount', 0) or 0)):
             made = self.constant_effect(spell, f'Effect[{j}]')
             if made is None:
@@ -507,6 +510,7 @@ class Perks:
                 continue
             effects += made[0] + off + made[1]
         if not effects:
+            del cast[name]
             return None
         self.written.add(fid)
         template = self.vanilla[SPELL_TEMPLATE][1]
@@ -515,12 +519,17 @@ class Perks:
         self.builder.counts['SPEL (perk ability)'] += 1
         return fid
 
-    def constant_effect(self, spell: dict, key: str, target: 'int | None' = None) -> 'tuple | None':
-        """(EFID and EFIT, conditions) of an FNV ability effect on FO4 constant effect `target`, constant_target()'s
-        when not given; None when it cannot."""
+    def constant_effect(self, spell: dict, key: str) -> 'tuple | None':
+        """(EFID and EFIT, conditions) of an FNV effect worn or held: its script's constant effect, else
+        constant_target(); None when it cannot.
+        See: docs/fork/fo4_pipeline.md#worn-scripts
+        """
         conds = self.effect_conditions(spell, key)
-        effect = target or self.constant_target(spell, key)
-        if effect is None or conds is None:
+        if conds is None:
+            return None
+        scripted = self.builder.scripts.effects.effect(spell[f'{key}.EFID'], CONSTANT, DELIVERY['Self'])
+        effect = scripted or self.constant_target(spell, key)
+        if effect is None:
             return None
         magnitude = fo4_magnitude(spell[f'{key}.EFID'], float(spell[f'{key}.Magnitude']))
         pair = effect_pair(effect, magnitude, int(spell.get(f'{key}.Area', 0)), int(spell.get(f'{key}.Duration', 0)))

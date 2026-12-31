@@ -67,6 +67,14 @@ def test_night_eye_is_night_vision_and_melee_damage_is_dropped(fallout4):
     assert 'tes4av_meleedamage' not in low and 'tes4av_nighteye' not in low
 
 
+def test_a_value_both_games_name_alike_is_written(fallout4):
+    """Nerves of Steel's RestoreAV ActionPoints reaches Fallout 4's own value, as a skill's reaches the helper's."""
+    src = 'scn T\nbegin OnLoad\n  player.restoreav actionpoints 5\n  player.restoreav guns 5\nend\n'
+    low = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T').lower()
+    assert 'restorevalue(tes4av_actionpoints, 5)' in low and 'restorevalue(tes4av_guns, 5)' in low
+    assert 'dropped' not in low
+
+
 def test_named_forms_are_const_so_a_later_fill_reaches_old_saves(fallout4):
     """A form the script names (a quest, an actor value) is Auto Const, read from the plugin on every load; the
     script's own variables stay Auto (a float at 0.0, conditional)."""

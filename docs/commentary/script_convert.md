@@ -4822,7 +4822,7 @@ Vegas's 1,062 named a value Skyrim lacks.
 |---|---|---|
 | Repair, Speech, Barter, Lockpick | unknown name, read 0 | `Smithing`, `Speechcraft`, `Speechcraft`, `Lockpicking`, as the condition side maps them ([conditions](record_convert_conditions.md#fallout-actor-values)) |
 | Perception, Charisma | unknown name, read 0 | `100.0`, write dropped, like the five S.P.E.C.I.A.L. stats that share a name with an Oblivion attribute |
-| Karma, XP, Medicine, Science, Explosives, the weapon skills, Survival, Unarmed, RadiationRads, ActionPoints, BloodyMess, RadResist, EnergyResist, EmpResist, Turbo, DamageThreshold, the hardcore needs | unknown name, read 0 | inert read (`note`), write dropped |
+| Karma, XP, Medicine, Science, Explosives, the weapon skills, Survival, Unarmed, RadiationRads, ActionPoints, BloodyMess, RadResist, EnergyResist, EmpResist, Turbo, DamageThreshold, the hardcore needs | unknown name, read 0 | inert read (`note`), write dropped; on Fallout 4 each one it or the helper plugin has is used, also under the same name (action points, 5 script lines, were dropped until [#898](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/898)) |
 
 An inert read folds a comparison to `false`, or drops out of its `&&`/`||`
 chain ([comparing an inert operand](#comparing-an-inert-operand)), so neither

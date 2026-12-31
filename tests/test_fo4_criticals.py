@@ -227,19 +227,20 @@ _LUCKY = {'EffectCount': '2', 'Effect[0].EFID': 'IncreasePerception', 'Effect[1]
 
 
 def _enchanting_equipment(written: list) -> 'EQ.Equipment':
-    """An Equipment whose perks raise FalloutDamageResist (0xCCC) and give _LUCKY's first effect, condition 'C'."""
+    """An Equipment whose perks raise FalloutDamageResist (0xCCC) and give a spell's first effect (the script
+    effect Regen's 0xEE1, else 0xDDD), condition 'C'."""
     perks = SimpleNamespace(raising={'FalloutDamageResist': 0xCCC}.get,
                             constant_target=lambda spell, key: 0xDDD if key == 'Effect[0]' else None,
-                            constant_effect=lambda spell, key, target: (CE.effect_pair(target, 1.0, 0, 0), b'C')
-                            if target else None)
+                            constant_effect=lambda spell, key: (CE.effect_pair(
+                                0xEE1 if spell[f'{key}.EFID'] == 'Regen' else 0xDDD, 1.0, 0, 0), b'C')
+                            if key == 'Effect[0]' else None)
     equipment = EQ.Equipment.__new__(EQ.Equipment)
     equipment.fnv = {1: {'resist': 3.0}, 2: {'resist': 0.0}, 3: {'resist': 0.0, 'ench': 0x77}}
     equipment.enchantments, equipment.unwritten, equipment.hits, equipment.perks_written = {0x77: _LUCKY}, [], [], False
     equipment.weight_speed = DS.WeightSpeed(None, {}, 'falloutnv')
     equipment.builder = SimpleNamespace(
         counts=Counter(), perks=perks, scripts=SimpleNamespace(effects=SimpleNamespace(
-            runs=lambda edid: edid == 'Regen',
-            effect=lambda edid, cast, delivery: 0xEE1 if (edid, cast, delivery) == ('Regen', 0, 0) else None)),
+            runs=lambda edid: edid == 'Regen')),
         writer=SimpleNamespace(derive_formid=lambda site, key: {EQ.RESIST_SITE: 0x300, EQ.EFFECT_SITE: 0x400}[site],
                                add_record=lambda sig, data: written.append((sig, dict(subrecords(data[24:]))))))
     return equipment
