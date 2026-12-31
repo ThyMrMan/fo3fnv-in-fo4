@@ -54,7 +54,7 @@ def test_an_npc_weights_its_race_presets_by_morph_name():
 
 
 def test_ensure_measures_only_the_missing_bases(tmp_path, monkeypatch):
-    """Each sex's sculpt, preset and tint base is measured once; a cached one is left alone."""
+    """Each sex's sculpt, preset, tint and browless base is measured once; a cached one is left alone."""
     made = []
 
     def fake(base):
@@ -69,7 +69,7 @@ def test_ensure_measures_only_the_missing_bases(tmp_path, monkeypatch):
         monkeypatch.setattr(base, 'basis_path', lambda female=False, n=base.__name__: tmp_path / f'{n}{female}.npz')
     monkeypatch.setattr(calibration, 'MEASURES', tuple((base, fake(base)) for base, _ in calibration.MEASURES))
     (tmp_path / 'fo4_import.face.sculptFalse.npz').write_bytes(b'')
-    assert calibration.ensure(log=lambda line: None) == 5
+    assert calibration.ensure(log=lambda line: None) == 7
     assert ('fo4_import.face.sculpt', False) not in made
     assert calibration.ensure(log=lambda line: None) == 0
     assert sorted(calibration.base_paths()) == sorted(tmp_path.iterdir())

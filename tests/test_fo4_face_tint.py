@@ -76,6 +76,14 @@ def test_a_brow_layer_drops_the_default_brow_and_a_toneless_npc_gets_entry_0():
     assert zero == [4, 1]
 
 
+def test_a_face_drawn_without_brows_has_neither_its_own_nor_the_default():
+    """Face.brows False leaves out the brow slot, listed or defaulted, and nothing else."""
+    for layers in ([], [(b'TETI', struct.pack('<HH', 2, 2)), (b'TEND', struct.pack('<B4Bh', 30, 0, 0, 0, 0, -1))]):
+        npc = Rec('p.esp', b'NPC_', layers)
+        drawn = [[layer.index for _, layer in FT.Face(None, npc, _race(), False, brows).layers()] for brows in (True, False)]
+        assert 2 in drawn[0] and drawn[1] == [i for i in drawn[0] if i != 2]
+
+
 def test_blends_match_the_shader():
     """Default replaces; Multiply; Overlay keyed on the base; Hard Light on the layer; Soft Light in gamma."""
     a, b = np.array([0.25, 0.75]), np.array([0.25, 0.75])

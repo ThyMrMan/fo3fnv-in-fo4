@@ -268,12 +268,14 @@ def apply_map(out: np.ndarray, layer: Layer, diffuse: np.ndarray, rgba: np.ndarr
 
 @dataclass(frozen=True)
 class Face:
-    """What an NPC's face textures are drawn from: Sources, the NPC, its race, female."""
+    """What an NPC's face textures are drawn from: Sources, the NPC, its race, female; without `brows`, no brow layer
+    is drawn, not the CK's face but one for FNV's own brows (face.brows)."""
 
     src: facegeom.Sources
     npc: facegeom.Rec
     race: facegeom.Rec
     female: bool
+    brows: bool = True
 
     def slots(self) -> list:
         """Texture slots of the NPC's face set, else the race default's."""
@@ -281,8 +283,9 @@ class Face:
         return facegeom.txst_slots(self.src, self.src.get(owner, owner.first(tag)))
 
     def layers(self) -> list:
-        """[(Option, Layer)] drawn in order (baked_layers)."""
-        return baked_layers(npc_layers(self.npc), race_options(self.race, self.female))
+        """[(Option, Layer)] drawn in order (baked_layers), a brow only with `brows`."""
+        baked = baked_layers(npc_layers(self.npc), race_options(self.race, self.female))
+        return [(option, layer) for option, layer in baked if self.brows or option.slot != BROW_SLOT]
 
     def hair_row(self):
         """The hair colour's remapping index (the NPC's HCLF, else its race's for its sex), or None.

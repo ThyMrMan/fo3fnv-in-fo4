@@ -184,8 +184,7 @@ def skin_of(face: Face, laid: tuple = None) -> npc_skin.Skin:
     textures = facegeom.body_textures(src, race, race, female)
     size = npc_skin.template_face(female).shape[0]
     laid = laid or face_shape(sculpt.load_basis(female)[2])
-    brows = None if face.own else brow_overlay(export, face.edid, laid, size)
-    return npc_skin.Skin(female, bare_face(export, face.edid), face.own, brows,
+    return npc_skin.Skin(female, bare_face(export, face.edid), face.own, brow_overlay(export, face.edid, laid, size),
                          fnv_shine(export, face.edid) if face.own else None,
                          face_tint.neck_mask(src, race, female, size),
                          np.array(struct.unpack('<4f', npc.first(b'QNAM'))[:3]),

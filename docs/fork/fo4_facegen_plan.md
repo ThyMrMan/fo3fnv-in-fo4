@@ -224,6 +224,56 @@ Tried first and dropped: matching lid to lid with both heads blinking (FNV's
 but the lash edges still met the painted rows, and leaving those rows out left
 ragged steps where the upper lid met the lower.
 
+### <a id="fnv-brows"></a>Two pairs of eyebrows: FO4's default brow under FNV's (#476, not yet played)
+
+**Code:** `fo4_import/face/brows.py`, called by `npc_skin.base_face_texture`;
+`face_tint.Face.brows`.
+
+Elder Lyons had his own gray eyebrows and a dark pair just below them.
+
+- **Cause.** HumanRace gives every face a brow unless the NPC lists one: Brow1
+  (0x4CE) for men, FemBrow1 (0x4D6) for women, both at 1.0. The face FNV's
+  color is painted on (the [tint basis](#calibration) baseline, the CK's
+  default face) was drawn with it, so each converted face had it. Taking it out
+  moves 10,277 texels of a 1024 `_d` by up to 111 of 255 (women 5,367, up to
+  80); no other default layer moves one more than 22 but the skin tone. FO4's
+  brow sits lower than FNV's, so it showed below. The `_msn` and `_s`, and the
+  whole face of a race with its own face set, had the NPC's fitted FO4 brow, or
+  that default.
+- **Everyone had it:** all 5,281 fitted people of both games and their DLC
+  (Fallout3 1,320, FalloutNV 2,741, Honest Hearts 151, Dead Money 19, Old World
+  Blues 61, Lonesome Road 15, The Pitt 250, Point Lookout 219, Broken Steel 237,
+  Anchorage 243, Zeta 25). FNV's brow mesh covered at most a third of it.
+- **Leaving it out is not enough.** 3,615 of them have no brow mesh. Their brow
+  is the one FNV paints on every head skin, and T1 loses it: it takes only the
+  race skin's difference from the stock skin, which has the same brow.
+
+**Now** a fitted face is drawn without FO4's brow layer, in all three textures.
+The bare template is a calibration base of its own (`browless_face_<sex>.npz`).
+For T1 the stock skin's brows are filled from the skin round them, as for the
+[eye paint](#eye-paint), and what was taken out is added to the race's skin
+(`brows.carried`), so the painted brow comes through and a race skin without
+one stays without. The box filled is 0.2 to 1.3 head units over each eye hole,
+0.5 past its inner corner and 0.6 past its outer; the painted brows are at 0.35
+to 1.03. An own face set's texture is FNV's whole skin and has its painted brow
+already; the brow meshes are now drawn over it too (they never were).
+
+**Measured.** FO4 brow layers drawn: 5,281 people before, 0 after. One person
+without a brow mesh for each race and sex (154 in the 11 plugins): the darkest
+tenth of the painted brow is within a median 0.05 of the original's share of
+the skin round it (0.72 against 0.73 on a plain Caucasian man); without the
+carrying it would be up to 1.00, no brow, on the stock skins. On eight FO3 samples
+the `_d` changes at the brows and in at most 5 texels elsewhere. The skin tone
+moves by at most 1%. It costs about 15 ms a face. Twenty people were compared
+with the original in the [face viewer](fo4_face_viewer.md).
+
+The record still lists the fitted brow. It only counts where the game builds a
+face itself. Children and other unfitted people keep FO4's face and its brow.
+
+**Left:** a man's painted brow has a hard edge at its inner end on his left
+side, where the [texel map](#texel-projection) jumps: neighboring texels there
+take FNV texels up to 17 apart. Race paint has the same edge.
+
 ## <a id="direct"></a>Revisited: characters from their own data and assets
 
 Revisited 2026-11-10 after Willow. The phases below stay; this section
@@ -536,7 +586,7 @@ ship), so each part goes in through the record:
   FO4's face UVs; FTST names it. FTST is what gave every woman Amari's old
   skin ([above](#body-skin)), so the game draws it. The texture holds the
   colour the tint layers approximated, so their complexion layers go to 0
-  (brows stay: FNV draws brows as meshes, not in the texture) and the skin
+  (the brow layer stays in the record, [not in the texture](#fnv-brows)) and the skin
   tone takes T2's scale.
   - The game draws a face set's raw diffuse brighter than the file: at the
     default tone, the CK's export of a default face (the tint basis
@@ -1360,7 +1410,7 @@ scratch tool (`face.slider_facegen`, `face.slider_records`) is gone.
 | Hair | records stage: `spike.own_heads` | Each converted hair gets `<mesh>Chargen.tri` ([hair morphs](#hair-morphs)), HDPT `NAM0` 2 / `NAM1` |
 | CK export | faces stage: `spike.facegen` | As before |
 | Refine | faces stage: `spike.facegen_skin.refine` | Each NPC refitted to aim + (record's predicted − CK's measured), keeping the record's preset keys so MSDV keeps its size; patched in place; CK exports again |
-| Skin | faces stage: `spike.facegen_skin.skin` → `face.npc_skin` | Base NPCs: T1 with the tone kept in and FNV's brows. Own face sets: the CK's texture scaled to FNV's whole skin, and [FNV's shine](#fnv-shine) on face and rear head. Both: QNAM and Skin Tone TEND scaled to the tone, patched in place |
+| Skin | faces stage: `spike.facegen_skin.skin` → `face.npc_skin` | Base NPCs: T1 with the tone kept in. Own face sets: the CK's texture scaled to FNV's whole skin, and [FNV's shine](#fnv-shine) on face and rear head. Both: [FNV's brows](#fnv-brows) and none of FO4's, QNAM and Skin Tone TEND scaled to the tone, patched in place |
 | Rear head | `face.npc_skin.rear_head` | Its own texture from FNV's colour, faded to the body at the neck |
 
 Files are read as the CK sees them (MO2's profile), past the mod folder of any
@@ -1486,6 +1536,8 @@ archives. No CK and no MO2, so it can run on Linux and Mac. The CK tool is
 deleted. Measured on the dev machine: sculpt 19 s per sex, presets 1.4 s,
 tints 39–55 s, so about 2.5 minutes for all six. On the slower test laptop
 it took 6.6 minutes, and the files came out byte-identical to the desktop's.
+A seventh and eighth, the default face [without its brow](#fnv-brows), take
+1 s each; no record fit uses them, so they are not in the basis hash.
 
 **Against the CK-measured bases** (2026-10-06 male, 2026-10-12 female):
 
@@ -1677,7 +1729,8 @@ compression costs about 2.
   the mean over 60 NPCs (2.79 → 3.09). So the tone goes on unmasked for now.
 - **Race defaults:** an option with a default value (TTED > 0), in a slot
   the NPC lists nothing for, is applied at that value. In HumanRace this is
-  only the male Brow1 at 1.0; an NPC with no brow layer still gets brows.
+  the male Brow1 and the female FemBrow1 at 1.0; an NPC with no brow layer
+  still gets brows ([taken out](#fnv-brows) of a converted face).
 - **No skin tone:** an NPC with no Skin Tone layer gets the tone option's
   first TTEC colour (HumanRace female: 1157, 247, 239, 238) at full value.
   The 47 toneless female speakers and holotapes go from 54.8 to 2.8 with it;
