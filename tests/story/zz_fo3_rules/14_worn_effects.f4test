@@ -21,5 +21,11 @@ run player.additem {Fallout3.esm:0425BA} 1
 run player.equipitem {Fallout3.esm:0425BA}
 check until 15 player.GetEquipped {Fallout3.esm:0425BA} == 1 | #890 control: the jumpsuit is on
 check until 10 player.GetAV TES4Lockpick == 45 | #890 the utility jumpsuit gives 5 Lockpick
+run player.unequipitem {Fallout3.esm:0425BA}
+check expect player.GetAV TES4MeleeDamage == 0 | #900 control: no melee damage bonus
+run player.additem {Zeta.esm:006940} 1
+run player.equipitem {Zeta.esm:006940}
+check until 15 player.GetEquipped {Zeta.esm:006940} == 1 | #900 control: the Samurai Armor is on
+check until 10 player.GetAV TES4MeleeDamage == 10 | #900 the Samurai Armor gives 10 melee damage
 check errors | #890 worn effects
 end

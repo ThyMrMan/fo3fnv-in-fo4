@@ -7886,8 +7886,8 @@ converter gap:
   the converted scripts of 2026-11-04 that was `NightEye` (4 scripts,
   handled above) and `MeleeDamage` (2). The two `MeleeDamage` lines both
   upgrade Rex. FNV raises his `UnarmedDamage` by the same 5 on the next
-  line, and Fallout 4 keeps that half; melee weapons have no Fallout 4
-  actor value.
+  line, and Fallout 4 keeps that half; the melee half is the helper's
+  `MeleeDamage` since [#900](fo4_combat_feel.md#melee-bonus).
 
 ## <a id="dialogue-gate"></a>Polls wait only while the dialogue menu is open (2026-11-12, after play; not yet played)
 
@@ -10701,7 +10701,8 @@ The data:
   FNV effects and no DR (site `FNV armor effect`); an armor with DR keeps its
   `FNV armor DR` id. Effects FO4 has no constant counterpart for are counted,
   `armor effect left out`: since the next two points, only the ones that do
-  nothing in FNV either (`Dummy…`, text for the Pip-Boy) and Melee Damage.
+  nothing in FNV either (`Dummy…`, text for the Pip-Boy); Melee Damage has
+  [a value of ours](fo4_combat_feel.md#melee-bonus).
 - <a id="effect-own-value"></a>**The actor value of an effect (not built).**
   Both the magic effect and the item that uses it name one. FNV's
   `ValueModifierEffect` constructor (0x0082BA60) takes the magic effect's and
