@@ -194,6 +194,19 @@ def test_a_chains_later_quest_and_an_engine_form_are_left_as_they_are():
     assert len(G.set_up('Fallout3.esm', gates, 'MQ06', 50)) == 2
 
 
+def test_a_line_of_a_quest_that_does_not_start_by_itself_gets_it_started(gates):
+    """The Gala panel's lines belong to a quest the tower's door starts; the route's own quest is started already.
+    See: docs/fork/fo4_test_layers_plan.md#line-quest
+    """
+    gates.source.start_enabled = {'ms16'}
+    assert [gates.started(fid, 'MQ02') for fid in (0x90, 0x92)] == [[], []]
+    assert gates.started(0x91, 'CG04') == []
+    gala = gates.started(0x91, 'MQ02')
+    assert G.set_up('DeadMoney.esm', gala, 'MQ02', 50) == [
+        'unless GetQuestRunning FNV_CG04 == 1 | check run startquest FNV_CG04']
+    assert G.set_up('DeadMoney.esm', gala, 'MQ02', 50, frozenset({'cg04'})) == []
+
+
 def test_a_tagged_special_is_raised_to_ten_and_a_limbs_condition_is_left(gates):
     """Strength against a global: 10. PerceptionCondition 1 would cripple."""
     found = gates.line(line(ctda(0x64, 0.0, VALUE, 5, 0, 1), ctda(0x40, 0.0, VALUE, 25, 0, 1)))

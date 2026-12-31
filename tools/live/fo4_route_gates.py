@@ -3,7 +3,7 @@
 A gate is one lone test as plan data: a quest's stage (`stage`, `done`), an item the player carries (`item`), a
 skill (`skill`; a speech challenge counts as Speech 1000), a quest variable at least at a number (`variable`; a body
 count lists the actors to kill, `kill`) and, in a range, at most at one (`most`), the cell the player is in (`cell`), a
-crippled limb (`limb`). quest_plan stores them on each setter (Gates.of). set_up() is the case steps that make them hold; kept() is the stages of the route's own quest that may
+crippled limb (`limb`), the quest a line belongs to, when it does not start by itself (`running`). quest_plan stores them on each setter (Gates.of). set_up() is the case steps that make them hold; kept() is the stages of the route's own quest that may
 be set when it runs, which tells the sweep when a stage excludes an earlier one and needs the start save again.
 
 See: docs/fork/fo4_test_layers_plan.md#stage-setup
@@ -111,11 +111,19 @@ class Gates:
         if site.kind == 'info':
             said = self.source.infos.get(int(site.owner, 16))
             found = [gate for fid in path for gate in self.line(self.source.infos[int(fid, 16)])]
-            found += self.resulted(said.result, site.raw) if said else []
+            found = self.started(said.quest, site.quest) + found + self.resulted(said.result, site.raw) if said else found
         else:
             text = self.texts.get(site.owner.lower(), '') if site.kind == 'script' else ''
             found = [self.scripted(part) for cond in branch(text, site.raw) for part in split_top(unwrap(cond), '&&')]
         return [gate for i, gate in enumerate(found) if gate and gate not in found[:i]]
+
+    def started(self, fid: int, own: str) -> list:
+        """The gate that a line's quest `fid` runs: none when it is `own` or starts by itself.
+        See: docs/fork/fo4_test_layers_plan.md#line-quest
+        """
+        quest = self.source.quest_fids.get(fid, '')
+        by_itself = not quest or quest == own or quest.lower() in self.source.start_enabled
+        return [] if by_itself else [{'test': 'running', 'quest': quest}]
 
     def line(self, info) -> list:
         """The gates of one line: its speech challenge, its conditions no OR joins (a `most` only beside the variable's
@@ -234,7 +242,7 @@ def kill_steps(game: str, refs: list) -> list:
 
 
 def raising(game: str, gate: dict) -> tuple:
-    """(the condition that `gate` holds, the steps making it) for a stage, item, variable or most gate: a body count's
+    """(the condition that `gate` holds, the steps making it) for a stage, running, item, variable or most gate: a body count's
     kills first, each skipped once its target is dead, then the console's set.
     See: docs/fork/fo4_test_layers_plan.md#body-counts
     """
@@ -251,16 +259,18 @@ def raising(game: str, gate: dict) -> tuple:
     if gate['test'] == 'most':
         return ('GetGlobalValue %s <= %d' % (MIRROR % (gate['quest'], gate['name']), gate['most']),
                 ['run ' + line for line in set_variable(gate['quest'], gate['name'], gate['most'])])
+    if gate['test'] == 'running':
+        return 'GetQuestRunning %s == 1' % quest, ['run startquest %s' % quest]
     held = 'GetStage %s >= %d' if gate['test'] == 'stage' else 'GetStageDone %s %d == 1'
     return held % (quest, gate['set']), ['run setstage %s %d' % (quest, gate['set'])]
 
 
 def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = frozenset()) -> list:
     """The steps making `gates` hold before a route of quest `own` runs for its `stage`: each skipped when it holds,
-    one GetStage per quest (the first), an own stage only when earlier than `stage`, no stage of the quests `later`
+    one GetStage per quest (the first), an own stage only when earlier than `stage`, nothing of the quests `later`
     (lower; a chain plays them after this one), each skill at its most, each `limb` crippled (healed() after)."""
     steps, staged, skills = {}, set(later), {}
-    for gate in gates:
+    for gate in (g for g in gates if g['test'] != 'running' or g['quest'].lower() not in later):
         if gate['test'] == 'skill':
             skills[gate['name']] = max(gate['least'], skills.get(gate['name'], 0))
         elif gate['test'] in ('stage', 'done'):

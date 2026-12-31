@@ -905,6 +905,12 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
   its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
   anything else joined by OR.
+- <a id="line-quest"></a>**A line's quest runs (2026-12-31).** A line plays
+  only while its quest runs, and one that does not start by itself is started
+  by something the route may jump past: Dead Money's Gala Event Control Panel
+  speaks for `NVDLC01GalaEventQuest`, which the tower's door starts. The route
+  starts it from the console first. Of the New Vegas and DLC plans' routes only
+  `NVDLC01GalaEventQuest`, `VMS49` and `VCG02` are such quests.
 - <a id="winning-speech"></a>**A speech challenge is played at Speech 1000.**
   FO3 rolls it: a Very Hard one wins 40% of the time at Speech 100 (MS03 215
   lost its roll and failed). 1000 is the highest threshold our roll writes.
