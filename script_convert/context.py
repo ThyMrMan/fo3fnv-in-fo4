@@ -45,6 +45,8 @@ class ScriptContext:
     # --- Feature flags, derived from the PARSE TREE ------------------------
     uses_getsecondspassed: bool = False
     gsp_realtime: bool = False
+    #: A poll block counts frames, so a pass may ask for the next one at once (frame_counters).
+    counts_frames: bool = False
     uses_hour_window: bool = False
     uses_timer: bool = False
     uses_say: bool = False
