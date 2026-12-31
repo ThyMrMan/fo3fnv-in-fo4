@@ -153,7 +153,7 @@ head goes, being a shape of its own.
 ### <a id="model-names"></a>Body model file names
 
 A body is named after its FNV parts joined by `+` (`build.body_name`), and
-that name keys the skin's FormIDs and EditorIDs. The Think Tank's bodies
+that name keys the skin's FormIDs. The Think Tank's bodies
 join seven parts, up to 197 characters. Under
 `F3NV - Old World Blues\Meshes\Actors\FNVBrainBot\CharacterAssets\` six of
 them reached 292 characters, past Windows' 260-character path limit. With
@@ -165,8 +165,20 @@ game.
 So the file is `records.model_file(name)`: the name itself up to 64
 characters, else the first part's stem, `+` and 12 hex digits of the SHA-1
 of the lowercased name. `build.model` writes that file and `records.body_path`
-names it, so the mesh and its ARMA agree. The skin's EditorID and FormID
-still come from the full name, so nothing moves.
+names it, so the mesh and its ARMA agree. The skin's FormIDs still come from
+the full name, so nothing moves.
+
+### <a id="skin-names"></a>Skin and addon names
+
+`records.skin` names the skin and its addons after `model_file` too (#845).
+As the game dresses an actor it writes `<ARMA EditorID> (<FormID>)[<n>]/<ARMO
+EditorID> (<FormID>)` into a 260-byte buffer with `sprintf_s` (Fallout4.exe
+1.11.240, RVA `35A3A7`), and text that doesn't fit ends the program: exception
+`0xC0000409`, a Windows dump and no crash log. Entering the Think Tank did that
+(2026-12-30): its five bodies' names and Dr. Mobius's made 367 to 417
+characters. Those six were the only ones over the limit in 45 built plugins;
+FalloutNV.esm's longest was 259, one short of it, Fallout3.esm's 106 and
+vanilla Fallout4.esm's 126.
 
 ### <a id="missing-body"></a>A body file that is missing
 
