@@ -117,7 +117,7 @@ class AcousticSpaces:
         if fnv not in self.bedded:
             edid = dict(self.fnv[fnv])[b'EDID'].rstrip(b'\0').decode('cp1252')
             rows = spans(self.loops(fnv))
-            made = [self.builder.sounds.bed(loop, f'ASPC {fnv:08X} {first:g}', f'FNV_{edid}Bed{first:g}', within(first, last))
+            made = [self.builder.sounds.around(loop, f'ASPC {fnv:08X} {first:g}', f'FNV_{edid}Bed{first:g}', within(first, last))
                     for loop, first, last in rows]
             self.bedded[fnv] = [m for m in made if m]
         return self.bedded[fnv]

@@ -27,7 +27,7 @@ single files, palettes, silence, picked by conditions.
   (DOBJ's DefaultExplore).
 - An outdoor marker a script turns on or off is no region: music_markers.
 
-Music files convert to Data\\Music\\FNV (music_files). Media sets, controllers,
+Music files convert to Data\\Music\\FNV (stereo_files). Media sets, controllers,
 markers, worldspace music and the default objects are read from the source
 plugin (the export decodes none).
 
@@ -46,7 +46,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.battle_music import BattleMusic
 from fo4_import.spike.factions import ENGINE_FACTIONS
-from fo4_import.spike.music_files import MusicFile
+from fo4_import.spike.stereo_files import StereoFile
 from fo4_import.spike.music_markers import MusicMarkers
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
@@ -323,7 +323,7 @@ class Music:
     def file(self, source: Path, stem: str, gain: float = 0.0, intro: 'Path | None' = None, intro_gain: float = 0.0) -> str:
         """The path a track names for recording `source`, queued as `stem`."""
         dest = self.builder.data_dir / 'Music' / 'FNV' / f'{stem}.xwm'
-        self.jobs.append(MusicFile(source, dest, gain, intro, intro_gain))
+        self.jobs.append(StereoFile(source, dest, gain, intro, intro_gain))
         return f'data\\Music\\FNV\\{stem}.wav'
 
     def file_track(self, name: str, when: When = ANY, tests: tuple = (), faction: int = 0) -> int:

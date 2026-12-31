@@ -1,6 +1,6 @@
-"""Music files as Fallout 4's: stereo .xwm at 48 kHz, a battle loop with its intro mixed over its start.
+"""Music, songs and sounds heard in both ears as Fallout 4's: stereo .xwm at 48 kHz.
 
-The voice step makes one channel, which the lip generator needs; Fallout 4's music is stereo.
+The voice step makes one channel, which the lip generator needs. A battle loop has its intro mixed over its start.
 
 See: docs/fork/fo4_pipeline.md#music-files
 """
@@ -15,7 +15,7 @@ from typing import NamedTuple
 import numpy as np
 
 from asset_convert.audio.audio_converter import decode_to_wav, encode_xwm, find_ffmpeg
-from asset_convert.audio.mp3_length import mp3_duration
+from asset_convert.audio.mp3_length import mp3_channels, mp3_duration
 from asset_convert.paths import XWMA_ENC
 from core.build_resources import profile_cores
 from fo4_import.pipeline.stage_timer import counted
@@ -28,9 +28,11 @@ MUSIC_FORMAT = ('-ac', str(CHANNELS), '-ar', str(RATE), '-c:a', 'pcm_s16le')
 SPARE = 0.5
 #: The largest 16-bit sample.
 FULL = 32767
+#: The bytes of a .wav or .ogg its form is read from, and an .ogg's channel count there (Vorbis identification header).
+HEADER, OGG_CHANNELS_AT = 4096, 39
 
 
-class MusicFile(NamedTuple):
+class StereoFile(NamedTuple):
     """One file to make: `source` at `gain` dB, with `intro` at `intro_gain` dB over its start when there is one."""
 
     #: The recording.
@@ -52,6 +54,15 @@ def seconds(path: Path) -> float:
         with wave.open(str(path)) as recording:
             return recording.getnframes() / recording.getframerate()
     return mp3_duration(str(path)) if kind == '.mp3' else ogg_seconds(path.read_bytes())
+
+
+def channels(path: Path) -> int:
+    """How many channels recording `path` (.mp3, .ogg or .wav) has; 0 for one that is none of those."""
+    with open(path, 'rb') as handle:
+        head = handle.read(HEADER)
+    if head[:4] == b'RIFF':
+        return struct.unpack_from('<H', head, head.find(b'fmt ') + 10)[0]
+    return head[OGG_CHANNELS_AT] if head[:4] == b'OggS' else mp3_channels(str(path))
 
 
 def is_stereo(path: Path) -> bool:
@@ -78,7 +89,7 @@ def _samples(wav: Path, gain: float) -> np.ndarray:
     return np.frombuffer(data, np.int16).reshape(-1, CHANNELS) * 10 ** (gain / 20)
 
 
-def _made(job: MusicFile, folder: Path, ffmpeg: str) -> 'Path | None':
+def _made(job: StereoFile, folder: Path, ffmpeg: str) -> 'Path | None':
     """`job`'s sound as a WAV in `folder`, turned down as a whole when it would clip; None when a recording does not
     decode."""
     sources = [(job.source, job.gain), *([(job.intro, job.intro_gain)] if job.intro else [])]
@@ -96,7 +107,7 @@ def _made(job: MusicFile, folder: Path, ffmpeg: str) -> 'Path | None':
     return out
 
 
-def _convert(job: MusicFile, ffmpeg: str) -> bool:
+def _convert(job: StereoFile, ffmpeg: str) -> bool:
     """Write `job`'s file; whether it was."""
     with tempfile.TemporaryDirectory(prefix='music_') as folder:
         wav = _made(job, Path(folder), ffmpeg)
@@ -107,8 +118,8 @@ def _convert(job: MusicFile, ffmpeg: str) -> bool:
     return bool(audio)
 
 
-def convert_music(jobs: list) -> int:
+def convert_stereo(jobs: list) -> int:
     """Make each file of `jobs` that is missing or has one channel; how many."""
     todo, ffmpeg = [job for job in jobs if not is_stereo(job.dest)], find_ffmpeg(need_decoder='vorbis')
     with ThreadPoolExecutor(profile_cores()) as pool:
-        return sum(counted(pool.map(lambda job: _convert(job, ffmpeg), todo), len(todo), 'music files'))
+        return sum(counted(pool.map(lambda job: _convert(job, ffmpeg), todo), len(todo), 'stereo files'))
