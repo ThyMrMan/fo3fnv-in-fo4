@@ -2140,11 +2140,9 @@ happens mid-dialogue in a run
 VCG02, VCG03, NellisSunshineBoogie) and 16 FO3 (12 quests, MQ02, MS01, MS03)
 never fail their quest, so it stays active in the Pip-Boy. Next Quest is not
 exported (`fo3fnv_export` skips QUST NAM0), so a follow-on quest never starts
-that way (count not measured). A stopped quest started again forgets its stages
-in ours: FO4's `Start()` or `SetStage` on it clears every done stage, the
-current stage and the completed flag (0x66BB30), and `Stop()` empties its
-aliases; FNV keeps all of them, and `TES4Start` / `TES4SetStage` keep only the
-script variables.
+that way (count not measured). A stopped quest started again forgot its stages
+in ours; [now it keeps them](../reference/fallout_quests.md#started-again)
+(#253, in code, not played).
 
 FO4's Fail flag acts as FNV's except on an already-completed quest. Allow
 Repeated Conversation Topics (94 FNV, 96 FO3 quests) has no FO4 flag
@@ -2157,8 +2155,8 @@ Repeated Conversation Topics (94 FNV, 96 FO3 quests) has no FO4 flag
 **Status on 2026-12-13:** Fail fixed and built (plugin checked 2026-12-08: FNV
 125 of 126, one quest not in the scoped build, FO3 12 of 12;
 `quest.stage_flags`: every unconditioned entry's Fail on the stage's QSDT;
-[pipeline](fo4_pipeline.md#stage-fail)); 4 conditioned FO3 Fails, Next Quest,
-restarts and the unguarded conditioned Complete open
+[pipeline](fo4_pipeline.md#stage-fail)); 4 conditioned FO3 Fails, Next Quest
+and the unguarded conditioned Complete open
 
 **Mechanism and levers:** Levers: NAM0 needs `--export-only` first; a
 conditioned Fail needs a second log entry, unsafe until FO4's choice of

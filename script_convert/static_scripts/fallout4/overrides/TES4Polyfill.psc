@@ -32,6 +32,26 @@ Function StageSet(Quest akQuest) Global
   {Nothing to send: TES4_StagePackageAlias hears the quest's native OnStageSet.}
 EndFunction
 
+; fallout4: replaces SetStage 4ba95a4775e32a3812aeee27a5f198e2f8857682
+Bool Function SetStage(Quest akQuest, Int aiStage) Global
+  {SetStage on a quest with no converted script (one that has uses its TES4SetStage). A quest that is over runs a new stage and stays stopped.}
+  Bool over = !akQuest.IsRunning() && QuestOver(akQuest)
+  If over && akQuest.GetStageDone(aiStage)
+    Return False
+  EndIf
+  Bool done = akQuest.SetStage(aiStage)
+  If over
+    akQuest.Stop()
+  EndIf
+  Return done
+EndFunction
+
+; fallout4: new
+Bool Function QuestOver(Quest akQuest) Global
+  {Whether akQuest is finished: stopped, completed and no repeated stages. FO3/FNV SetStage leaves such a quest stopped (docs/reference/fallout_quests.md#started-again).}
+  Return F3NV_Extender.QuestOver(akQuest)
+EndFunction
+
 ; fallout4: replaces SpinAxis af43c210ef63528275d92db3ea0d9136c3965510
 Function SpinAxis(ObjectReference akRef, Int aiAxis, Float afValue, Float afRate, ObjectReference[] akRefs, Float[] afGoals, Float afSeconds) Global
   {No Skyrim runtime DLL to hand the spin to: always the Papyrus glide.}

@@ -1,7 +1,6 @@
 # D48 (fo4_found_differences.md, issue 49), restart: a stopped quest started again keeps its stages, as in FO3/FNV.
-# FO4's Start() and SetStage on a stopped quest clear every done stage, the current stage and the completed flag
-# (Fallout4.exe 0x66BB30); our TES4Start keeps only the script variables. D48 lists this part as still open, so the
-# last check is expected to fail until it is fixed.
+# FO4's start clears every done stage, the current stage and the completed flag (Fallout4.exe 0x66BB30); F3NV.dll skips
+# that for a converted quest that ran before (docs/reference/fallout_quests.md#started-again). A reset still clears.
 # MS01 "Big Trouble in Big Town" (QUST 014E94, built FNV_MS01) is Start Game Enabled (DATA.Flags 21), and its stage 5
 # result script is only a comment (it marks that the player knows of Red or Shorty), so setting it moves nothing.
 # The console's stopquest/startquest are the same Stop()/Start() a converted StopQuest/StartQuest calls.
@@ -25,4 +24,14 @@ run startquest FNV_MS01
 check until 10 GetQuestRunning FNV_MS01 == 1 | D48 control: MS01 started again
 check expect GetStageDone FNV_MS01 5 == 1 | D48 restart: MS01 started again still has stage 5 done
 unmet expect GetStage FNV_MS01 < -9999 | diagnostic: D48 MS01's current stage after the restart (5 kept, 0 cleared)
+run completequest FNV_MS01
+run stopquest FNV_MS01
+check until 10 GetQuestRunning FNV_MS01 == 0 | D48 control: MS01 completed and stopped
+run startquest FNV_MS01
+check until 10 GetQuestRunning FNV_MS01 == 1 | D48 control: MS01 started a third time
+check expect GetQuestCompleted FNV_MS01 == 1 | D48 restart: MS01 is still completed
+run resetquest FNV_MS01
+wait 3
+check expect GetStageDone FNV_MS01 5 == 0 | D48 reset: ResetQuest still clears MS01's stages
+check expect GetQuestCompleted FNV_MS01 == 0 | D48 reset: ResetQuest still clears the completed mark
 end
