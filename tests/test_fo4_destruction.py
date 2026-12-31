@@ -94,7 +94,7 @@ def test_a_stage_keeps_its_numbers_takes_a_stand_in_copy_and_a_converted_model(t
 
 
 def test_leftover_memory_in_the_flags_byte_stays_out(tmp_path):
-    """FNV's 0x7B on a car is V.A.T.S. Targetable; Fallout 4's next bit would let a large creature destroy it."""
+    """0x7B on a car is V.A.T.S. Targetable, not also Large Actor Destroys."""
     for byte, want in ((0x7B, 1), (0xC6, 0), (1, 1)):
         made = _destruction(tmp_path, {CAR03: [(b'DEST', struct.pack('<iBB', 325, 2, byte) + b'\xcc\xcc')]})
         assert subrecords(made.of(CAR03)) == [(b'DEST', struct.pack('<iBB2x', 325, 2, want))]

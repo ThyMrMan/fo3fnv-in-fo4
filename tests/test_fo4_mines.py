@@ -43,7 +43,7 @@ def test_a_projectile_no_weapon_throws_falls_back_to_its_default_weapon(monkeypa
 
 
 def test_a_projectile_without_a_converted_weapon_flies_its_stand_ins_copy():
-    """Private Crenshaw's grenade (no weapon) and Point Lookout's methane bubble (its launcher is not converted)."""
+    """A grenade no weapon throws, and one whose launcher is not converted."""
     mines = _mines({}, stand_in=0x900)
     assert mines.projectile(FNV_PROJECTILE) == mines.projectile(0xFC965) == 0x900
     assert not mines.builder.counts
