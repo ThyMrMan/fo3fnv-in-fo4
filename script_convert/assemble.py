@@ -319,7 +319,7 @@ def _load_time_facts(sc, tree, called: set, btypes: set) -> None:
              if b.btype.lower() in POLL_BLOCKS]
     polled = {e.called for b in polls for e in N.walk_exprs_in(b.body)}
     sc.moves_in_poll = not polled.isdisjoint(('setpos', 'setangle', 'rotate'))
-    sc.snaps_in_poll = not polled.isdisjoint(('setposex', 'setangleex'))
+    sc.snaps_in_poll = not polled.isdisjoint(('setposex', 'setangleex', 'placeatreticle'))
     sc.relative_sets = relative_sets(polls) if sc.moves_in_poll else {}
     sc.gsp_realtime = sc.moves_in_poll or bool(
         (called & {'getsecondspassed', 'scripteffectelapsedseconds'})

@@ -220,8 +220,7 @@ Each has its plan; pick up here:
 - **Menu audit** ([fo4_menu_audit.md](done/fo4_menu_audit.md#phases)): phases 1
   to 3 run in parallel; phase 2 gives the first whole-map report.
 - **Timing audit** ([fo4_timing_audit.md](fo4_timing_audit.md#phases)):
-  phases 1 and 2 built; phase 3 (the whole stage graph) next. Euclid's
-  C-Finder still needs PlaceAtReticle.
+  phases 1 and 2 built; phase 3 (the whole stage graph) next.
 
 ## <a id="super-mutants"></a>6. Super mutants on FNV's own mesh
 

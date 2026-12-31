@@ -420,6 +420,10 @@ ObjectReference Function CustomMapMarker() Global Native
 ObjectReference Function RefInSight(Float afMin, Float afMax) Global Native
 {ObjectUnderReticle: the first reference of any kind on the crosshair's line from afMin to afMax units away; None when that is the ground or nothing.}
 
+Float[] Function AimPoint(Float afMax) Global Native
+{Where a shot along the crosshair would end: X, Y and Z of the first thing up to afMax units away, else of that far end; empty when no loaded cell holds the spot.
+See: docs/fork/nvse_script_language.md#crosshair}
+
 Int Function SoldCount(Form akItem) Global Native
 {How many of akItem the player's last sale of it moved, while a script listens for OnSell.}
 
