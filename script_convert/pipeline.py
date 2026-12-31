@@ -71,7 +71,7 @@ from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
 from script_convert.topic_lookup import split_topics
 from script_convert.emit.papyrus_blocks import Kind, classify
-from record_convert.base.objectives_falloutnv import objective_script_globals
+from record_convert.base.objectives_falloutnv import CONDITION_SIGS, objective_script_globals
 from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
 from script_convert import quest_var_mirrors as _quest_vars, script_runner as _script_runner, trace_points as _trace
 from record_convert.base.text_reader import info_result_script
@@ -340,8 +340,7 @@ def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefG
     xref.opening_held = held_scripts(export_dir, by_type)
     if not (target.is_fallout4() and export_is_fallout(export_dir)):
         return None, None
-    terminals = load_records(export_dir, ('TERM',))
-    shared = _anim_store.find_shared({**chain, **terminals}, xref)
+    shared = _anim_store.find_shared({**chain, 'TERM': by_type['TERM']}, xref)
     return _adds.find_adds(by_type, xref, chain), {**shared, 'imposters': _anim_store.imposter_ids(export_dir)}
 
 
@@ -356,18 +355,18 @@ def _voice_durations(export_dir: str) -> dict:
 
 def _script_work(export_dir: str, xref: CrossRefGraph) -> tuple:
     """(the plugin's records by type, its SCPT with master_readers'; _master_chain of them)."""
-    by_type = script_records(export_dir, ('DIAL', 'INFO', 'QUST', 'SCPT', 'NPC_', 'MESG', 'PACK'))
+    by_type = script_records(export_dir, ('DIAL', 'NPC_', 'SCPT', *CONDITION_SIGS))
     chain = _master_chain(export_dir, by_type)
     readers = master_readers(by_type['SCPT'], chain['SCPT'], xref)
     return {**by_type, 'SCPT': by_type['SCPT'] + readers}, chain
 
 
 def _master_chain(export_dir: str, by_type: dict) -> dict:
-    """Fallout 4 from FO3/FNV: `by_type`'s INFO/MESG/PACK/QUST/SCPT after its masters' (chain_records); else `by_type`.
+    """Fallout 4 from FO3/FNV: `by_type`'s SCPT and CONDITION_SIGS after its masters' (chain_records); else `by_type`.
     See: docs/fork/fo4_pipeline.md#master-mirrors
     """
     if export_is_fallout(export_dir) and target.is_fallout4():
-        return chain_records(export_dir, by_type, ('INFO', 'MESG', 'PACK', 'QUST', 'SCPT'))
+        return chain_records(export_dir, by_type, ('SCPT', *CONDITION_SIGS))
     return by_type
 
 

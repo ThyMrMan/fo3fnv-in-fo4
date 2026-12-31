@@ -1,4 +1,4 @@
-"""The forms an effect's or perk's conditions name join the build's form map.
+"""The forms an effect's, perk's, message button's or terminal option's conditions name join the build's form map.
 
 See: docs/fork/fo4_pipeline.md#effect-condition-forms
 """
@@ -7,9 +7,9 @@ import struct
 from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
-from fo4_import.spike.condition_forms import condition_items, effect_tests
+from fo4_import.spike.condition_forms import condition_items, part_tests
 
-LIST, WEAPON = 0x0008945E, 0x00014E13
+LIST, WEAPON, KEYCARD, NOTE = 0x0008945E, 0x00014E13, 0x001645E3, 0x000E8B21
 
 
 def _raw(func: str, param: int) -> str:
@@ -29,10 +29,18 @@ def test_items_only_effects_and_perks_test_are_made(tmp_path):
                               f'Effect[0].Condition[0].Raw={_raw("GetItemCount", LIST)}\n')
     _export(tmp_path, 'PERK', f'ConditionCount=0\nEffect[0].Tab[0].Condition[0].Raw={_raw("GetEquipped", WEAPON)}\n')
     builder = SimpleNamespace(items=SimpleNamespace(item=lambda fnv: fnv | 0x02000000))
-    assert condition_items(builder, effect_tests(tmp_path), {}) == {LIST: 0x0208945E, WEAPON: 0x02014E13}
+    assert condition_items(builder, part_tests(tmp_path), {}) == {LIST: 0x0208945E, WEAPON: 0x02014E13}
+
+
+def test_items_only_buttons_and_terminal_options_test_are_made(tmp_path):
+    """A terminal option's keycard and a message button's note are asked of the item converter too."""
+    _export(tmp_path, 'TERM', f'ItemCount=1\nItem[0].Condition[0].Raw={_raw("GetItemCount", KEYCARD)}\n')
+    _export(tmp_path, 'MESG', f'Button[1].Condition[0].Raw={_raw("GetHasNote", NOTE)}\n')
+    builder = SimpleNamespace(items=SimpleNamespace(item=lambda fnv: fnv | 0x02000000))
+    assert condition_items(builder, part_tests(tmp_path), {}) == {KEYCARD: 0x021645E3, NOTE: 0x020E8B21}
 
 
 def test_a_record_without_conditions_names_nothing(tmp_path):
     """No line is made of it."""
     _export(tmp_path, 'SPEL', 'EffectCount=1\nEffect[0].ConditionCount=0\n')
-    assert effect_tests(tmp_path) == []
+    assert part_tests(tmp_path) == []

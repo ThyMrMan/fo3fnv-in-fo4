@@ -111,6 +111,10 @@ class TestFalloutConditions:
                    'INFO': [{'Condition[0].Raw': cond, 'Condition[1].Raw': other}]}
         assert objective_script_globals(by_type) == {
             ('vcg01', 40): {'Shown': 'TES4ObjShown_VCG01_40'}}
+        button, option = ({f'{part}[1].Condition[0].Raw': struct.pack('<B3xfHHIIII', 0, 1.0, 421, 0, 0x104C1C, n, 0, 0).hex()}
+                          for part, n in (('Button', 15), ('Item', 30)))
+        assert set(objective_script_globals({**by_type, 'MESG': [button], 'TERM': [option]})) == {
+            ('vcg01', 40), ('vcg01', 15), ('vcg01', 30)}
 
 
 # ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-"""FO4 forms for what lines, packages, effects and perks test, beyond the build's own references.
+"""FO4 forms for what lines, packages, effects, perks, message buttons and terminal options test, beyond the
+build's own references.
 
 A line may count or check worn an item no reference places (GetItemCount,
 GetEquipped, GetHasNote, which counts the note: FNV's notes are inventory
@@ -7,7 +8,7 @@ items on Fallout 4), or a form list of them, or test a form list's members
 as script properties are. A line may also test a voice type, a map region
 (PlayerInRegion, its location) or a cell or worldspace the build has. What
 none of these covers is settled as never there (conditions.without_absent).
-Packages, lines, effects and perks see the same forms (condition_map).
+All of them see the same forms (condition_map).
 
 See: docs/fork/fo4_pipeline.md#dialogue-conditions
 """
@@ -23,8 +24,8 @@ from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
 ITEM_TESTS = frozenset({'GetItemCount', 'GetEquipped', 'GetHasNote', 'IsInList', 'IsWeaponInList'})
 #: FNV functions whose first parameter is an actor base, made on demand (FFE NPCs exist only as a script spawns them).
 ACTOR_TESTS = frozenset({'GetIsID', 'GetDeadCount'})
-#: FNV records whose effects carry conditions the build converts.
-EFFECT_RECORDS = ('ENCH', 'SPEL', 'PERK')
+#: FNV records whose effects, buttons or options carry conditions the build converts.
+PART_RECORDS = ('ENCH', 'SPEL', 'PERK', 'MESG', 'TERM')
 
 
 def condition_map(builder, base: dict, lines: list, helper_index: int) -> dict:
@@ -62,13 +63,13 @@ def condition_forms(builder, lines: list) -> dict:
     return out
 
 
-def effect_tests(export_dir) -> list:
-    """Every enchantment, spell and perk of `export_dir` and its masters as a line with all its conditions, its own
-    and its effects', for the forms they name (master_forms, condition_map).
+def part_tests(export_dir) -> list:
+    """Every PART_RECORDS record of `export_dir` and its masters as a line with all its conditions, its own and
+    its parts', for the forms they name (master_forms, condition_map).
     See: docs/fork/fo4_pipeline.md#effect-condition-forms
     """
     found = ([raw for key, raw in rec.items() if 'Condition[' in key and key.endswith('.Raw')]
-             for sig in EFFECT_RECORDS for rec in export_records(export_dir, sig))
+             for sig in PART_RECORDS for rec in export_records(export_dir, sig))
     return [with_conditions({}, raws) for raws in found if raws]
 
 
