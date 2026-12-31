@@ -1742,6 +1742,11 @@ whoever holds them. Every chat of a quest used to share that one pair.
   ledger (`Fallout3.formids.tsv`) keeps every baseline FormID, with 0
   records lost; only 28 scene and topic EditorIDs renumber
   (`FNV_CG04_Scene1_0` → `Scene8_0`).
+- A chat on any other topic says every quest's lines of it (2026-12-31, not
+  yet played). One topic of the 11 plugins is such: the Strip's fountain
+  girl's `VDialogueTheStreetSS1Fem01Wooo` (12 lines, 3 quests), whose "Wooo"
+  tests her faction, not her id, and sat out of the scene Hoover Dam's quest
+  builds.
   To compare two builds for drift, give both the same ledger. A fresh
   ledger hashes each keyed record's creation-order key (`new_id`'s
   `legacy`), so two scratch builds with different ledger histories showed
