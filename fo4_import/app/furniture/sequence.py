@@ -9,7 +9,7 @@ import numpy as np
 from fo4_import.app.furniture.measure import LIMBS
 from fo4_import.app.furniture.spots import HELD, IDLE
 from fo4_import.havok.human_clip import loop_section
-from fo4_import.spike.idles import FOREVER, loops_of
+from fo4_import.spike.stand_ins import FOREVER, loops_of
 
 #: (our bone, FNV's) whose places a seam compares.
 BONES = (('COM', 'Bip01 Pelvis'), ('Head', 'Bip01 Head'), *LIMBS)

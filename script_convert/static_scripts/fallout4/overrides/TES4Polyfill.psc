@@ -1906,6 +1906,16 @@ Function ReleaseLoopIdle(Actor akActor) Global
 EndFunction
 
 ; fallout4: new
+Function PlayLoopIdle(Actor akActor, Idle akIdle) Global
+  {FO3/FNV PlayIdle of an idle a creature loops forever, played on FO4's looping dynamic idle: akActor plays akIdle, and once its AI package changes the idle stops (ReleaseLoopIdle). See docs/fork/fo4_idles.md#creatures}
+  If akActor && akActor.PlayIdle(akIdle)
+    Var[] args = new Var[1]
+    args[0] = akActor
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "ReleaseLoopIdle", args)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function SwitchIdle(Actor akActor, Idle akIdle, Idle akBridge = None) Global
   {An FO3/FNV line's speaker idle played over the idle an earlier line left running (F3NV_SwitchIdle, as its line begins). akBridge, akIdle on FO4's looping event, may start over a running one-shot (the graph's dyn_ActivationLoop wildcard), and akIdle then starts from it, so akActor goes straight from one pose to the next as in FO3/FNV. Without a bridge, or if it does not start, akActor's idle stops first (Fallout4.esm ActionIdleStop 0x18BA8), which stands it up. akIdle is retried every 0.1 s for up to 2 s; a bridge left looping is stopped. Not while it sits. See docs/fork/fo4_idles.md#idle-switch}
   If !akActor || !akIdle || akActor.GetSitState() != 0 || akActor.IsDead()

@@ -17,13 +17,14 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok import anim_offsets
 from fo4_import.havok.gun_clips import subgraph_entries
-from fo4_import.havok.human_clip import rooted
+from fo4_import.havok.human_clip import HOLD_SECONDS, rooted
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike import creature_furniture as CF
 from fo4_import.spike import furniture as F
 from fo4_import.spike.furniture_poses import FurniturePoses
 from fo4_import.spike.idles import Idles
+from fo4_import.spike.stand_ins import CREATURES
 from record_convert.base.plugin_reader import first_sub, subrecords
 
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'BrokenSteel.esm'
@@ -35,7 +36,7 @@ CLIMB, HOOK_PUNCH = 0x01002E43, 0x01002E4B
 #: The idles his script plays (PlayIdle): the hook punch, the scan and the brace (looped forever in FNV).
 PUNCH_IDLE, SCAN_IDLE, BRACE_IDLE = 0x01002E4A, 0x01005324, 0x01002292
 EDID = 'FNV_AnimFurnDLC03LibertyPrimeClimbDown2of2'
-PRIME = CF.CREATURES['creatures\\libertyprime']
+PRIME = CREATURES['creatures\\libertyprime']
 
 
 @pytest.fixture(scope='module')
@@ -93,14 +94,14 @@ def test_primes_feet_stay_where_fnvs_are_and_its_pistons_meet():
     fo4, _ = CF.fo4_skeleton(Archives(FALLOUT4_DIR / 'Data', CF.ANIMATIONS).read(PRIME.skeleton))
     fnv = Skeleton.from_nif(str(export_file(EXPORT, 'meshes', 'creatures\\libertyprime', 'skeleton.nif')))
     clip = decoded(str(EXPORT / 'meshes/creatures/libertyprime/idleanims/dlc03libertyprimeclimbdown2of2.kf'))[0]
-    moved = CF.moved_clip(clip, PRIME, fo4, fnv)
+    moved = CF.moved_clip(clip, PRIME, fo4, fnv, None)
     world = fo4.fk(CF.posed(moved, fo4, 195))
     theirs = fnv.fk(_fnv_pose(clip, fnv, 195))
     drop = fnv.world[fnv.index['Bip01 L Foot']][3, 2] - fo4.world[fo4.index['LLeg_Ankle']][3, 2]
     for side in 'LR':
         off = world[fo4.index[f'{side}Leg_Ankle']][3, :3] - theirs[fnv.index[f'Bip01 {side} Foot']][3, :3]
         assert np.allclose(off, (0.0, 0.0, -drop), atol=0.1)
-    for a, b in PRIME.rods:
+    for a, b in PRIME.joints.rods:
         i, k = fo4.index[a], fo4.index[b]
         rest = (fo4.world[k][3, :3] - fo4.world[i][3, :3]) @ np.linalg.inv(fo4.world[i][:3, :3])
         now = (world[k][3, :3] - world[i][3, :3]) @ np.linalg.inv(world[i][:3, :3])
@@ -117,7 +118,7 @@ def test_a_scripted_idle_plays_on_primes_graph_moving_the_actor(poses, tmp_path)
     fo4, _ = CF.fo4_skeleton(Archives(FALLOUT4_DIR / 'Data', CF.ANIMATIONS).read(PRIME.skeleton))
     fnv = Skeleton.from_nif(str(export_file(EXPORT, 'meshes', 'creatures\\libertyprime', 'skeleton.nif')))
     punch, _ = rooted(decoded(str(EXPORT / 'meshes/creatures/libertyprime/idleanims/dlc03libertyprimehookpunch.kf'))[0])
-    moved, ankle = CF.moved_clip(punch, PRIME, fo4, fnv), fo4.index['RLeg_Ankle']
+    moved, ankle = CF.moved_clip(punch, PRIME, fo4, fnv, None), fo4.index['RLeg_Ankle']
     at = [fo4.fk(CF.posed(moved, fo4, f))[ankle][3, :2] + samples[f][:2] for f in (36, 60)]
     assert np.allclose(*at, atol=0.5)
 
@@ -131,10 +132,11 @@ def test_the_scan_shows_fo4s_own_scan_grid(poses, tmp_path):
 
 
 @needs_data
-def test_an_idle_looped_forever_plays_once(poses, tmp_path):
-    """Prime's graph has no looping event: the brace writes no loop counts."""
-    record, _ = _built(poses, BRACE_IDLE, tmp_path)
+def test_an_idle_looped_forever_on_a_graph_without_a_loop_is_held_in_its_clip(poses, tmp_path):
+    """Prime's graph has no looping event: the brace writes no loop counts, and its clip holds it a minute."""
+    record, clip = _built(poses, BRACE_IDLE, tmp_path)
     assert first_sub(record, b'ENAM') == b'dyn_Activation\0' and first_sub(record, b'DATA')[:3] == b'\x00\x00\x01'
+    assert parse_fo4_animation(clip.read_bytes()).duration >= HOLD_SECONDS
 
 
 def _built(poses, fnv: int, out: Path) -> tuple:

@@ -241,6 +241,16 @@ def test_a_played_idle_is_recorded_only_where_a_script_asks(converter, monkeypat
     assert 'AnimPlayed' not in _lines(converter, 'PlayIdle Unknown', 'Actor')
 
 
+def test_an_idle_a_stand_in_creature_loops_ends_with_its_package(converter, monkeypatch):
+    """PlayIdle of one is the shared helper's, on the actor named or the script's own; another stays the plain call.
+    See: docs/fork/fo4_idles.md#creatures
+    """
+    monkeypatch.setattr(_anim, 'looping_idles', lambda folder: frozenset({'devour'}))
+    assert 'TES4Polyfill.PlayLoopIdle(Self, Devour)' in _lines(converter, 'PlayIdle Devour', 'Actor')
+    assert 'TES4Polyfill.PlayLoopIdle(DogREF, Devour)' in _lines(converter, 'DogREF.PlayIdle Devour')
+    assert '.PlayIdle(NeckSnap)' in _lines(converter, 'PlayIdle NeckSnap', 'Actor')
+
+
 def test_anim_action_listener_hears_attack_events(converter):
     """The listener registers for the attack events and holds 2 from a start to a stop."""
     converter.sc.uses_anim_action = True
