@@ -81,8 +81,8 @@ FNV_IDLE_WAIT = 1.0
 RANDOM, LESS = 'GetRandomPercent', 0x80
 #: FNV IDLE AnimGroupSection (low 6 bits) of the Special Idle group, where FO3/FNV's own line gestures play.
 SPECIAL_IDLE, GROUP_BITS = 7, 0x3F
-#: derive_formid site of a switch idle's copy on the looping event (key: the FNV idle).
-BRIDGE_SITE = 'FNV idle bridge'
+#: derive_formid sites (key: the FNV idle) of a switch idle's copy on the looping event, and a script's (Idles.named).
+BRIDGE_SITE, SCRIPT_SITE = 'FNV idle bridge', 'FNV idle a script plays'
 
 
 class Idles:
@@ -95,7 +95,7 @@ class Idles:
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'IDLE')}
         self.names = {r['EditorID'].lower(): fid for fid, r in self.records.items() if r.get('EditorID')}
         self.used, self.checked, self.counted, self.form_map, self.clips = {}, {}, set(), {}, None
-        self.bridged = set()
+        self.bridged, self.scripted = set(), set()
         self.kids, self.tree, self.groups, self.root = defaultdict(list), {}, set(), None
         for fid, rec in self.records.items():
             self.kids[int(rec.get('ANAM.Parent', '0'), 16)].append(fid)
@@ -144,9 +144,15 @@ class Idles:
         return SEATED if self.clips.seated(model) else ''
 
     def named(self, edid: str) -> 'int | None':
-        """The `idle` a script names `edid`; None if unknown."""
+        """The `idle` a script names `edid`, a copy without its conditions (written by write), which FNV's PlayIdle never
+        tests and FO4's does; None if unknown.
+        See: docs/fork/fo4_idles.md#script-conditions
+        """
         fnv = self.names.get(edid.lower())
-        return None if fnv is None else self.idle(fnv)
+        if fnv is None or not self._built(fnv) or not int(self.records[fnv].get('ConditionCount', 0) or 0):
+            return None if fnv is None else self.idle(fnv)
+        self.scripted.add(fnv)
+        return self.builder.writer.derive_formid(SCRIPT_SITE, fnv)
 
     def line(self, rec: dict) -> tuple:
         """(speaker, listener) FO4 idle (0: none) per response of FNV line `rec`; a listener is the player, on whom no
@@ -266,24 +272,25 @@ class Idles:
             if conditions is None:
                 self.builder.counts['idle conditions not converted'] += 1
             played, links = self._played(fnv, rec, group, data_dir), self._links(fnv)
-            standing = fnv == self.root or not links[0] and played[0] == ROOT_GRAPH and played[1]
-            conditions = (STANDING if standing else b'') + (conditions or b'')
+            on_foot = STANDING if played[0] == ROOT_GRAPH and played[1] else b''
+            conditions = (STANDING if fnv == self.root else b'' if links[0] else on_foot) + (conditions or b'')
             rec = {**rec, 'DATA.ReplayDelay': str(self.delays[fnv])} if fnv in self.delays else rec
             held = HELD if counted_loops(rec) and not links[0] and played[2] == HUMAN_EVENTS else b''
             self.builder.counts['idle held through its FNV loops'] += bool(held)
             self.builder.writer.add_record('IDLE', pack_idle(fid, rec, held + conditions, played, links))
             if fnv in self.bridged:
-                self._bridge(fnv, rec, conditions, played)
+                self._copy(BRIDGE_SITE, 'Bridge', fnv, {**rec, 'DATA.LoopMin': '255', 'DATA.LoopMax': '255'}, conditions, played)
+            if fnv in self.scripted:
+                self._copy(SCRIPT_SITE, 'Scripted', fnv, rec, held + on_foot, played)
             kind = ' (ambient tree)' if fnv in self.tree else ' (seated flavor)' if played[0] == FURNITURE_GRAPH \
                 else ' (stand-in creature)' if stand_in(rec) else ' (own rig)' if played[2] == RIG_EVENTS else ''
             self.builder.counts['IDLE' + kind] += 1
 
-    def _bridge(self, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
-        """Write switch idle `fnv`'s bridge (switch): FNV idle `rec` playing `played`, loose, on the looping event."""
-        looped = {**rec, 'EditorID': rec['EditorID'] + 'Bridge', 'DATA.LoopMin': '255', 'DATA.LoopMax': '255'}
-        fid = self.builder.writer.derive_formid(BRIDGE_SITE, fnv)
-        self.builder.writer.add_record('IDLE', pack_idle(fid, looped, conditions, played, (0, 0)))
-        self.builder.counts['IDLE (switch bridge)'] += 1
+    def _copy(self, site: str, name: str, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
+        """Write FNV idle `fnv`'s loose copy of `site`, its EditorID ending in `name`."""
+        rec, fid = {**rec, 'EditorID': rec['EditorID'] + name}, self.builder.writer.derive_formid(site, fnv)
+        self.builder.writer.add_record('IDLE', pack_idle(fid, rec, conditions, played, (0, 0)))
+        self.builder.counts[f'IDLE ({name.lower()} copy)'] += 1
 
     def _played(self, fnv: int, rec: dict, group: bool, data_dir: Path) -> tuple:
         """(behavior graph, clip under Meshes, (once, looped) events) of handed-out idle `fnv`: a group node plays

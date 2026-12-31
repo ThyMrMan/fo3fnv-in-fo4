@@ -42,7 +42,7 @@ def _tree() -> 'ID.Idles':
     idles.records = {int(r['FormID'], 16): r for r in recs}
     idles.names = {r['EditorID'].lower(): fid for fid, r in idles.records.items()}
     idles.used, idles.counted, idles.form_map, idles.tree, idles.groups = {}, set(), {}, {}, set()
-    idles.bridged = set()
+    idles.bridged, idles.scripted = set(), set()
     idles.checked = {SMOKE: '', ARMORED: '', SCRATCH: ''}
     idles.kids = defaultdict(list)
     for fid, rec in idles.records.items():
@@ -91,6 +91,23 @@ def test_a_sitter_never_takes_the_root_or_a_loose_standing_idle():
     first = {fnv: raw[raw.find(b'CTDA'):][:len(ID.STANDING)] for fnv, raw in written.items()}
     assert first[ROOT] == first[loose] == ID.STANDING
     assert ID.STANDING not in written[SMOKE] and ID.STANDING not in written[SCRATCH]
+
+
+def test_a_script_plays_an_idle_whatever_its_conditions():
+    """FNV's PlayIdle tests none, FO4's all: scratching (84%) named by a script is a loose copy only a sitter fails;
+    smoking, without conditions, is the idle itself, and the ambient tree keeps its own.
+    See: docs/fork/fo4_idles.md#script-conditions
+    """
+    idles, written = _tree(), {}
+    idles.builder.writer = SimpleNamespace(add_record=lambda sig, raw: written.update({struct.unpack_from('<I', raw, 12)[0]: raw}),
+                                           derive_formid=lambda site, key: (0x0C000000 if site == ID.SCRIPT_SITE else 0) | key)
+    assert idles.named('NPCSmokingIdle') == 0x0B000000 | SMOKE and idles.named('ScratchingSelf') == 0x0C000000 | SCRATCH
+    idles._played = lambda fnv, rec, group, data_dir: (ID.ROOT_GRAPH, '' if group else 'X.hkx', ID.HUMAN_EVENTS)
+    idles.write(None)
+    own, copy = (sub_map(written[plugin | SCRATCH][24:]) for plugin in (0x0B000000, 0x0C000000))
+    assert (own[b'EDID'], copy[b'EDID']) == (b'ScratchingSelf\0', b'ScratchingSelfScripted\0')
+    assert own[b'GNAM'] == copy[b'GNAM'] and copy[b'DATA'][2] == ID.LOOSE and own[b'DATA'][2] == 0
+    assert written[0x0C000000 | SCRATCH].count(b'CTDA') == 1 and ID.STANDING in written[0x0C000000 | SCRATCH]
 
 
 

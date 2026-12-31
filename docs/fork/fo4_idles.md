@@ -497,6 +497,15 @@ on FNV's own FormID (a new record; nothing already built moves).
   `PlayAnimation` refuses an actor, so each call logged an error (the script probe's laptop run).
   In use: `PickIdle` twice in one New Vegas script (the Legate's camp, as combat starts, where FO4 gets the
   legionary up by itself), `StopIdle` 56 times in mods.
+- <a id="script-conditions"></a>**A script plays an idle whatever its conditions (2026-12-31, not built).**
+  FNV's `PlayIdle` (`005CB2D0`) hands the idle to the actor and tests nothing. FO4's Papyrus one
+  (`14110D4E0`, by `SetupSpecialIdle`) tests the idle's conditions and plays nothing when they
+  fail. So `DogSitLooping`, whose `GetRandomPercent <= 0` keeps it out of the dogs' own idles, would have seated Old World Blues' card-playing
+  dogs once in a hundred, and MQ01's behemoth stretched once in nine. An idle with conditions that a script
+  names is now also written without them (`Idles.named`, EditorID ending in `Scripted`, its id derived from the
+  FNV FormID); lines, packages, markers and trees keep the one with. In the two games and nine add-ons 28 get
+  such a copy (13 in New Vegas): 21 people's, 2 spore carriers' and 5 on Fallout 4's creatures. For 16 the
+  conditions could have failed; the other 12 had lost theirs already, as a function had no FO4 like.
 - **Left out:** an idle whose clip is missing (2 of Doc's) or is neither a
   human clip, nor in an own rig's folder, nor a [creature's](#creatures) on
   Fallout 4's skeleton. A rig's idles play on that rig's graph with vanilla
