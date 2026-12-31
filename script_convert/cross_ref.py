@@ -466,9 +466,8 @@ class CrossRefGraph:
         #: Fallout 4: the movies the build ships (fo4_import.base.bink.movie_key spellings).
         self.movies: frozenset = frozenset()
         self.npc_formids: set[str] = set()
-        # Cross-script ref-as-int analysis: set of (script_name_lower, var_name_lower)
-        # where the TES4 `ref` variable is only ever assigned/compared with integers
-        self.ref_as_int: set[tuple[str, str]] = set()
+        #: {(script, variable), lowercase: Int or Float} for each `ref` variable only ever set to numbers.
+        self.ref_numbers: dict[tuple[str, str], str] = {}
         # Cross-script ref-as-BASE-FORM analysis: (script_low, var_low) where the
         # `ref` variable is assigned a BASE record (a MISC/SPEL/WEAP/... item),
         # not a placed reference. Papyrus rejects those into an ObjectReference
@@ -973,7 +972,7 @@ class CrossRefGraph:
                        if low in self.script_all_vars.get(edid.lower(), ())})
 
     def build_ref_as_int_map(self, scpt_path: str):
-        """Type TES4 `ref` variables from every script that touches them: Int when only ever set to numbers,
+        """Type TES4 `ref` variables from every script that touches them: Int or Float when only ever set to numbers,
         a base form when set to a base record, and a Property when another script reads or writes them.
 
         The masters' SCPT sources are read first (an override plugin's script reaching into a master's script
@@ -1044,15 +1043,16 @@ class CrossRefGraph:
             ref_flow.setdefault((owner, var), set()).add(source)
 
     def _set_value_kinds(self, value: str) -> set:
-        """What `set x to <value>` puts in x: {'zero'}, {'int'} (a number, arithmetic, a numeric command such as
-        `GetItemCount`, or a global), or {'ref'} plus 'baseform' when the value names a base record or a command
-        returns any form (`EditorIDToFormID`)."""
-        if _NUMBER_RE.match(value):
-            return {'zero'} if value == '0' else {'int'}
+        """What `set x to <value>` puts in x: {'zero'}, {'number'} (a number, arithmetic, a numeric command such as
+        `GetItemCount`, or a global) plus 'float' when it can have a fraction, or {'ref'} plus 'baseform' when the
+        value names a base record or a command returns any form (`EditorIDToFormID`)."""
+        if value == '0':
+            return {'zero'}
         command = _COMMAND_RE.match(value)
         returned = command_return_type(command.group(1)) if command else ''
-        if ('"' not in value and _ARITHMETIC_RE.search(value)) or returned in ('Int', 'Float'):
-            return {'int'}
+        arithmetic = '"' not in value and _ARITHMETIC_RE.search(value)
+        if _NUMBER_RE.match(value) or arithmetic or returned in ('Int', 'Float'):
+            return {'number', 'float'} if _has_fraction(value) else {'number'}
         if returned == 'Form':
             return {'ref', 'baseform'}
         name = value.strip('"')
@@ -1060,7 +1060,7 @@ class CrossRefGraph:
             return {'ref'}
         rtype = self.record_type.get(self.edid_to_formid.get(name.lower(), ''), '')
         if rtype == 'GLOB':
-            return {'int'}
+            return {'number'}
         return {'ref', 'baseform'} if rtype and rtype not in PLACED_REF_SIGS else {'ref'}
 
     def _flow_source(self, value: str, scn_low: str):
@@ -1077,11 +1077,11 @@ class CrossRefGraph:
         return (src, src_var) if src else None
 
     def _classify_ref_usage(self, usage: dict, ref_flow: dict) -> None:
-        """Int for a ref variable set to non-zero numbers and never used as a reference; a base form for one
+        """Int or Float for a ref variable set to non-zero numbers and never used as a reference; a base form for one
         given a base record, spread along variable-to-variable copies until it stops spreading."""
         for key, types in usage.items():
-            if 'ref' not in types and 'int' in types:
-                self.ref_as_int.add(key)
+            if 'ref' not in types and 'number' in types:
+                self.ref_numbers[key] = 'Float' if 'float' in types else 'Int'
             elif 'baseform' in types:
                 self.ref_as_base_form.add(key)
         changed = True
@@ -1132,7 +1132,7 @@ class CrossRefGraph:
         """Whether owner_edid's script declares `var_name` a `ref` that holds a reference."""
         var_low = var_name.lower()
         script = self._script_of(owner_edid.lower(), var_low, self.script_ref_vars)
-        return bool(script) and (script, var_low) not in self.ref_as_int
+        return bool(script) and (script, var_low) not in self.ref_numbers
 
 
 # ===========================================================================
@@ -1163,6 +1163,7 @@ _WORD_RE = re.compile(r'^\w+$')
 _QUALIFIED_RE = re.compile(r'^(\w+)\.(\w+)$')
 _COMMAND_RE = re.compile(r'^(?:\w+\.)?(\w+)(?:\s|$)')
 _ARITHMETIC_RE = re.compile(r'[\w)]\s*[-+*/]\s*[\w(.]')
+_FRACTION_RE = re.compile(r'\d\.\d')
 #: `var.<call>` with a call only an Actor has.
 _ACTOR_CALL_RE = re.compile(
     r'(\w+)\s*\.\s*(?:' + '|'.join(re.escape(f) for f in sorted(ACTOR_ONLY_FUNCTIONS - OBJREF_SHARED_FUNCTIONS))
@@ -1170,6 +1171,11 @@ _ACTOR_CALL_RE = re.compile(
 #: `var.GetType` or `GetType var`: the script asks what kind of thing the variable holds.
 _KIND_TEST_RE = re.compile(r'(\w+)\s*\.\s*(?:{0})\b|(?<![\w.])(?:{0})\s+(\w+)'.format('|'.join(sorted(KIND_TESTS))),
                            re.IGNORECASE)
+
+
+def _has_fraction(value: str) -> bool:
+    """Whether `value` writes a decimal or names a command that gives a Float."""
+    return bool(_FRACTION_RE.search(value)) or any(command_return_type(w) == 'Float' for w in re.findall(r'\w+', value))
 
 
 def _script_declarations(records: list) -> tuple:

@@ -16,11 +16,13 @@ that script is None, so `falloutnv_willow1script.OnTimer` logs
 TES4's `ref` can hold a number, and mods do this: `ref RaulBGnow` / `set RaulBGnow to
 RaulREF.GetItemCount Bubblegum`. Papyrus then has an ObjectReference given an Int.
 
-The variable becomes Int when every value set into it is a number and it is never used
-as a reference (`var.Call`). These values count as numbers:
+The variable becomes a number when every value set into it is one and it is never used
+as a reference (`var.Call`): Float when one of those values can have a fraction (a
+decimal, or a Float command), else Int. These values count as numbers:
 - a literal;
 - arithmetic;
-- a command whose converted return type is Int or Float (`GetItemCount`, `GetAV`, ...);
+- a command whose converted return type is Int or Float (`GetItemCount`, `GetAV`,
+  `GetPos X`, ...);
 - a global's EditorID.
 
 Two places apply the rule:
@@ -30,6 +32,12 @@ Two places apply the rule:
 The cross-script scan now also reads the plugin's INFO and QUST result scripts. Willow's
 dialogue writes `Set AWillow4a.RaulBG to RaulREF.GetItemCount Bubblegum`, and those lines
 were never seen before.
+
+`GetPos` and `GetAngle` had no return type of their own, as Papyrus puts the axis in the
+name (`GetPositionX`). So The Frontier's training targets (`ref xpos` /
+`set xpos to linkedREF.getpos x`, 24 sets in all exports, none in the games or their DLC)
+kept an ObjectReference that takes no number
+([#704](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/704)).
 
 ## <a id="digit-names"></a>EditorIDs that start with a digit
 
