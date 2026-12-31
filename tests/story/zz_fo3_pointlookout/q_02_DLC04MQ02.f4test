@@ -67,6 +67,8 @@ check errors | FNV_DLC04MQ02 stage 180
 # stage 200 route talk: info 01009262
 # stage 200 else talk: info 01010F04
 # stage 200 else talk: info 01009263
+# stage 200 else talk: info 0100926D
+# stage 200 else talk: info 0100926E
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetQuestRunning FNV_DLC04MQ02 == 1 | check run startquest FNV_DLC04MQ02 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetStage FNV_DLC04MQ02 >= 180 | check run setstage FNV_DLC04MQ02 180 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check run player.moveto {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
@@ -84,8 +86,8 @@ unless GetStageDone FNV_DLC04MQ02 200 == 1 | check wait 5 | FNV_DLC04MQ02 stage 
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check look {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check talk 30 {PointLookout.esm:0100927E} Jimson | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check look {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
-unless GetStageDone FNV_DLC04MQ02 200 == 1 | check steer 20 {PointLookout.esm:0100927E} Did it work? Is the ritual complete? || You again? Why couldn't I hallucinate someone who's not a moron? >> What happened to me? Why does my head hurt so much? | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
-unless GetStageDone FNV_DLC04MQ02 200 == 1 | check heard 60 Jimson 01009262,01010F04,01009263 | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check steer 20 {PointLookout.esm:0100927E} Did it work? Is the ritual complete? || You again? Why couldn't I hallucinate someone who's not a moron? || What happened to me? Why does my head hurt so much? | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check heard 60 Jimson 01009262,01010F04,01009263,0100926D,0100926E | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
 check bye | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 200 == 1 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | run setstage FNV_DLC04MQ02 200

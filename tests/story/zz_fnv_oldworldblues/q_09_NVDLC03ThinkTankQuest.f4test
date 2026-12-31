@@ -3,6 +3,7 @@ case NVDLC03ThinkTankQuest
 # stage 10 route talk: info 010142C5
 # stage 10 else talk: info 010142C3
 # stage 10 else talk: info 010142C0
+# stage 10 else talk: info 010142C1
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 10 == 1 | check run player.moveto {OldWorldBlues.esm:01003D41} | FNV_NVDLC03ThinkTankQuest stage 10: talk 1 with 01003D41
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 10 == 1 | check wait 5 | FNV_NVDLC03ThinkTankQuest stage 10: talk 1 with 01003D41
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 10 == 1 | check look {OldWorldBlues.esm:01003D41} | FNV_NVDLC03ThinkTankQuest stage 10: talk 1 with 01003D41
@@ -28,6 +29,7 @@ check errors | FNV_NVDLC03ThinkTankQuest stage 10
 # stage 15 route talk: info 010142BC
 # stage 15 else talk: info 010142BE
 # stage 15 else talk: info 010142BF
+# stage 15 else talk: info 010134D7
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 15 == 1 | check run player.moveto {OldWorldBlues.esm:01003D42} | FNV_NVDLC03ThinkTankQuest stage 15: talk 1 with 01003D42
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 15 == 1 | check wait 5 | FNV_NVDLC03ThinkTankQuest stage 15: talk 1 with 01003D42
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 15 == 1 | check look {OldWorldBlues.esm:01003D42} | FNV_NVDLC03ThinkTankQuest stage 15: talk 1 with 01003D42
@@ -41,6 +43,7 @@ check errors | FNV_NVDLC03ThinkTankQuest stage 15
 # stage 25 route talk: info 010142C0
 # stage 25 else talk: info 010142C1
 # stage 25 else talk: info 010142C2
+# stage 25 else talk: info 0100F62D
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 25 == 1 | check run player.moveto {OldWorldBlues.esm:01003D40} | FNV_NVDLC03ThinkTankQuest stage 25: talk 1 with 01003D40
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 25 == 1 | check wait 5 | FNV_NVDLC03ThinkTankQuest stage 25: talk 1 with 01003D40
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 25 == 1 | check look {OldWorldBlues.esm:01003D40} | FNV_NVDLC03ThinkTankQuest stage 25: talk 1 with 01003D40
@@ -59,6 +62,9 @@ check errors | FNV_NVDLC03ThinkTankQuest stage 35
 # stage 45 route talk: info 010142C3
 # stage 45 else talk: info 010142C4
 # stage 45 else talk: info 01013515
+# stage 45 else talk: info 01012CDE
+# stage 45 else talk: info 01012CDF
+# stage 45 else talk: info 01013516
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 45 == 1 | check run player.moveto {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankQuest stage 45: talk 1 with 01003D44
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 45 == 1 | check wait 5 | FNV_NVDLC03ThinkTankQuest stage 45: talk 1 with 01003D44
 unless GetStageDone FNV_NVDLC03ThinkTankQuest 45 == 1 | check look {OldWorldBlues.esm:01003D44} | FNV_NVDLC03ThinkTankQuest stage 45: talk 1 with 01003D44

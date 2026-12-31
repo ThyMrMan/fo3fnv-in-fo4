@@ -11,23 +11,36 @@ check errors | FNV_vNiptonVulpes start
 # stage 10 route talk: info 0014F02E
 # stage 10 else talk: info 00164AD7
 # stage 10 else talk: info 00164AD9
+# stage 10 else talk: info 0014F030
 unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetQuestRunning FNV_VNipton == 1 | check run startquest FNV_VNipton | FNV_vNiptonVulpes stage 10: the route
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless {FalloutNV.esm:0013BF5B}.GetDisabled == 0 | check run {FalloutNV.esm:0013BF5B}.enable | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check wait 5 | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check talk 30 {FalloutNV.esm:0013BF5B} Vulpes Inculta | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check heard 60 Vulpes Inculta 0014F02E | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | unless {FalloutNV.esm:0013BF5B}.GetDisabled == 0 | check run {FalloutNV.esm:0013BF5B}.enable | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check wait 5 | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check talk 30 {FalloutNV.esm:0013BF5B} Vulpes Inculta | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check heard 60 Vulpes Inculta 0014F02E | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
 check bye | FNV_vNiptonVulpes stage 10: talk 1 with Vulpes Inculta
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless {FalloutNV.esm:001547C2}.GetDisabled == 0 | check run {FalloutNV.esm:001547C2}.enable | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check run player.moveto {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check wait 5 | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check talk 30 {FalloutNV.esm:001547C2} Gabban | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check heard 60 Gabban 00164AD7,00164AD9 | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
-check bye | FNV_vNiptonVulpes stage 10: talk 2 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check until 10 GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | FNV_vNiptonVulpes stage 10: the route
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check run setpqv FNV_VNipton KnowVulpes 1 | FNV_vNiptonVulpes stage 10: the route
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless GetGlobalValue TES4QVar_VNipton_KnowVulpes == 1 | check run set TES4QVar_VNipton_KnowVulpes to 1 | FNV_vNiptonVulpes stage 10: the route
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless {FalloutNV.esm:0013BF5B}.GetDisabled == 0 | check run {FalloutNV.esm:0013BF5B}.enable | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check wait 5 | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check talk 30 {FalloutNV.esm:0013BF5B} Vulpes Inculta | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check steer 20 {FalloutNV.esm:0013BF5B} I admire the purity of the Legion's justice. || - >> You captured everyone? || What exactly happened here? || What "lessons" did you teach here? || Who are you? || Tell me about Caesar. || Who is this Legatus you mention? || I've heard enough. || You slaughtered innocent civilians? || Your "civilization" sounds like a pack of snarling dogs. || How can I serve the Legion? || Tell me about Caesar's Legion. | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check heard 60 Vulpes Inculta 0014F02E,0014F030 | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+check bye | FNV_vNiptonVulpes stage 10: talk 2 with Vulpes Inculta
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | unless {FalloutNV.esm:001547C2}.GetDisabled == 0 | check run {FalloutNV.esm:001547C2}.enable | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check run player.moveto {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check wait 5 | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check talk 30 {FalloutNV.esm:001547C2} Gabban | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check look {FalloutNV.esm:001547C2} | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check heard 60 Gabban 00164AD7,00164AD9 | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
+check bye | FNV_vNiptonVulpes stage 10: talk 3 with Gabban
 unless GetStageDone FNV_vNiptonVulpes 10 == 1 | check until 10 GetStageDone FNV_vNiptonVulpes 10 == 1 | FNV_vNiptonVulpes stage 10: the route
 unless GetStageDone FNV_vNiptonVulpes 10 == 1 | run setstage FNV_vNiptonVulpes 10
 check until 10 GetStageDone FNV_vNiptonVulpes 10 == 1 | FNV_vNiptonVulpes stage 10

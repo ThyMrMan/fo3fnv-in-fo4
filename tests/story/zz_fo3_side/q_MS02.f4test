@@ -3,6 +3,15 @@ case MS02
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run startquest FNV_MS02
+run player.moveto {Fallout3.esm:000B293D}
+settle 8
+check until 300 GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | FNV_MS02: the Mechanist leaves town
+check until 60 GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | FNV_MS02: the AntAgonizer leaves town
+unless GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | run setpqv FNV_MS02 mechanistEscaped 1
+unless GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | run set TES4QVar_MS02_mechanistEscaped to 1
+unless GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | run setpqv FNV_MS02 antAgonizerEscaped 1
+unless GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | run set TES4QVar_MS02_antAgonizerEscaped to 1
 # start route gap: no route
 unless GetQuestRunning FNV_MS02 == 1 | run startquest FNV_MS02
 check until 10 GetQuestRunning FNV_MS02 == 1 | FNV_MS02 start
@@ -174,6 +183,15 @@ check errors | FNV_MS02 stage 120
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run startquest FNV_MS02
+run player.moveto {Fallout3.esm:000B293D}
+settle 8
+check until 300 GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | FNV_MS02: the Mechanist leaves town
+check until 60 GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | FNV_MS02: the AntAgonizer leaves town
+unless GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | run setpqv FNV_MS02 mechanistEscaped 1
+unless GetGlobalValue TES4QVar_MS02_mechanistEscaped == 1 | run set TES4QVar_MS02_mechanistEscaped to 1
+unless GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | run setpqv FNV_MS02 antAgonizerEscaped 1
+unless GetGlobalValue TES4QVar_MS02_antAgonizerEscaped == 1 | run set TES4QVar_MS02_antAgonizerEscaped to 1
 # start route gap: no route
 unless GetQuestRunning FNV_MS02 == 1 | run startquest FNV_MS02
 check until 10 GetQuestRunning FNV_MS02 == 1 | FNV_MS02 start

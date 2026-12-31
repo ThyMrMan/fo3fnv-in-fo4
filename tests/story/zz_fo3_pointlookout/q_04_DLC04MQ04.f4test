@@ -13,12 +13,19 @@ check errors | FNV_DLC04MQ04 stage 10
 # stage 20 route talk: info 01006640
 # stage 20 else talk: info 0100B3C4
 # stage 20 else talk: info 0100849D
+# stage 20 else talk: info 01005A1D
+# stage 20 else talk: info 0100849E
+# stage 20 else talk: info 0100849F
+# stage 20 else talk: info 01008497
+# stage 20 else talk: info 0100848F
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | unless GetStage FNV_DLC04MQ04 >= 10 | check run setstage FNV_DLC04MQ04 10 | FNV_DLC04MQ04 stage 20: the route
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check wait 5 | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ04 20 == 1 | check heard 60 Desmond 01006640,0100B3C4,0100849D | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check steer 20 {PointLookout.esm:010035B3} I'm afraid of heights. || That big wheel down by the docks, right? || - >> So, how do we shut him down? || What's your plan, old man? || Oh, I can't wait to hear this. || What do you want me to do? || There'd better be something good at the end of this. || Right, right. You're mean, we get it. || Maybe you should watch your tone, old man. || So, now you want me to do something else, right? || You know this guy? What's going on here? || So, who is this brain thing, anyway? | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check heard 60 Desmond 01006640,0100B3C4,0100849D,01005A1D,0100849E,0100849F,01008497,0100848F | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 check bye | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check until 10 GetStageDone FNV_DLC04MQ04 20 == 1 | FNV_DLC04MQ04 stage 20: the route
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | run setstage FNV_DLC04MQ04 20
