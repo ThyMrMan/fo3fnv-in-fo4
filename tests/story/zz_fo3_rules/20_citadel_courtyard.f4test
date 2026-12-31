@@ -1,0 +1,23 @@
+# Issue #295: walking into the Citadel's courtyard crashed Fallout 4 while it read the distant terrain: the worldspace is
+# smaller than the block its LOD settings promised. Fallout 3 has one courtyard, Broken Steel another. A crash fails the
+# steps after it.
+case fo3_citadel_courtyard
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {Fallout3.esm:07905C}
+wait 5
+ready 120
+wait 15
+check expect player.IsInInterior == 0 | #295 the player stands in Fallout 3's courtyard
+shot fo3_citadel_courtyard
+run player.moveto {BrokenSteel.esm:001BAD} 0 -200 0
+wait 5
+ready 120
+wait 15
+check expect player.IsInInterior == 0 | #295 the player stands in Broken Steel's courtyard
+shot fo3_citadel_courtyard_broken_steel
+check errors | #295 the Citadel's courtyards
+end

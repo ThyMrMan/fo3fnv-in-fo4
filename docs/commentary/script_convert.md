@@ -6068,6 +6068,37 @@ saturated by the Say path itself and extra poll passes queued behind it. All
 three are gone, so 0.15 s buys back most of the tick latency without returning
 to the 0.1 s measured as too aggressive.
 
+An effect script that takes `ScriptEffectElapsedSeconds` off a timer polls at
+0.1 s too: Dead Money's and Old World Blues' holograms flicker in steps of 0 to
+0.5 s, which a 0.5 s pass turned into a slow blink. One that only adds the
+seconds up (the regeneration perks, on the player for good) stays at 0.5 s.
+
+### <a id="frame-counters"></a>Scripts that count frames
+
+**Code:** `script_convert/frame_counters.py`, called by `assemble._load_facts`;
+`assemble.poll` re-arms at its variable.
+
+FO3/FNV ran GameMode every frame, and some scripts count those frames to wait a
+moment: `if X < 30`, `set X to X + 1`. At a 0.5 s pass, 30 frames took 15 s.
+On Fallout 4 such a script re-arms at `TES4_NextPass`, which each pass sets to
+the poll's own interval and the counter's step to 0.01 s, the next frame, while
+the count has further to go. So the script passes every frame only while it
+counts, and each step still happens once: some counters do something at every
+step (Point Lookout's ten barrel pushes, Master Build's falling vertibirds).
+
+The step is recognized by where it stands: directly in a branch whose own
+condition compares the counter with a number by range (`<`, `<=`), or in the
+`else` of one that does (`>=`, `>`). A census of both games, their DLC and
+twelve mods finds these: `Lucky38VictorElevatorScript` (30, three times),
+Lonesome Road's bedroll kit (30), four hologram glow scripts (60), Zeta's
+`DLC05MZ1QuestScript` (10 and 40), Point Lookout's barrels (10), Broken Steel's
+ghoul wave (3), 24 scripts of Master Build and one of YUP. It also finds about
+ten counters of events, which get one prompt pass per event and are not changed
+by it.
+
+A quest script counts passes at its quest's delay, so only one with an authored
+delay under 0.1 s (Zeta's, 0.01) is marked.
+
 ### <a id="fnv-showmessage-menus"></a>FNV `ShowMessage <MESG>` + `GetButtonPressed` is the button-menu idiom
 
 **Code:** `message_menus.button_messages`, `commands_falloutnv.show_message`,

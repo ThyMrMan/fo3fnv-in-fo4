@@ -14,7 +14,7 @@ check errors | #919 the Tag! perk
 end
 
 # Issue #919: ShowSleepWaitMenu. Lonesome Road's Roughin' It! Bedroll Kit (00CD51) opens the sleep menu out of doors. Its
-# script counts 30 passes first, half a second each here. The kit explains itself in a message box when picked up.
+# script counts 30 frames first, 15 seconds before issue #921. The kit explains itself in a message box when picked up.
 case nv_bedroll_kit
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -26,6 +26,7 @@ detection off
 run player.additem {LonesomeRoad.esm:00CD51} 1
 answer 15 OK
 run player.equipitem {LonesomeRoad.esm:00CD51}
+check menu 8 SleepWaitMenu | #921 the bedroll opens the sleep menu within seconds
 check menu 60 SleepWaitMenu | #919 the bedroll opens the sleep menu
 shot nv_bedroll_kit
 check invoke 10 SleepWaitMenu ModifyHours -24 | #919 control: the hours cleared

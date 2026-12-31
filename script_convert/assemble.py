@@ -29,7 +29,7 @@ from script_convert.command_rows import (
 from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutnv as _anim_playing, \
     atomic_adds as _adds, opening_hold as _opening, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
     udf_fallout4 as _udf4
-from script_convert import lambdas_fallout4 as _lambdas
+from script_convert import frame_counters as _frames, lambdas_fallout4 as _lambdas
 from script_convert.load_set_refs import none_guards
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
@@ -280,6 +280,8 @@ def _load_facts(conv, tree) -> None:
     sc.uses_anim_playing = 'isanimplaying' in called
     sc.linked_vars = _anim_playing.linked_vars(bodies)
     sc.none_guards = none_guards(tree) if is_fallout4() else {}
+    every_frame = conv._script_extends != 'Quest' or 0 < sc.quest_delay < MIN_INTERVAL
+    sc.counts_frames = is_fallout4() and every_frame and _frames.mark(tree.blocks if tree else ())
     sc.uses_say_timer = any(
         isinstance(st, N.Assign)
         and any(e.called in ('say', 'sayto')
@@ -312,9 +314,9 @@ def _load_time_facts(sc, tree, called: set, btypes: set) -> None:
     so it measures one too.  The elapsed variable is typed so a TES4 `short`
     timer decremented by it gets its `as Int` cast.
     """
-    sc.uses_getsecondspassed = 'getsecondspassed' in called
     polls = [b for b in (tree.blocks if tree else ())
              if b.btype.lower() in POLL_BLOCKS]
+    sc.uses_getsecondspassed = 'getsecondspassed' in called or _frames.counts_down(polls, 'scripteffectelapsedseconds')
     polled = {e.called for b in polls for e in N.walk_exprs_in(b.body)}
     sc.moves_in_poll = not polled.isdisjoint(('setpos', 'setangle', 'rotate'))
     sc.snaps_in_poll = not polled.isdisjoint(('setposex', 'setangleex', 'placeatreticle'))
@@ -956,6 +958,7 @@ def poll(conv, tree, extends: str) -> list:
         out += [f'Float TES4_SecondsPassed = {interval}',
                 'Float TES4_LastTick = 0.0', '']
     out += _pass_mark() + _trace.pass_state(extends)
+    out += [f'Float {_frames.NEXT_PASS} = {interval}', ''] if sc.counts_frames else []
     out.append(event_opener('Event OnUpdate()'))
     rearm = interval
     if _delayed_quest(extends):
@@ -964,6 +967,9 @@ def poll(conv, tree, extends: str) -> list:
         rearm = QUEST_DELAY_VAR
 
     out += _arm(conv, _INSURANCE_SECS, load_gated) + _pass_guard(extends)
+    if sc.counts_frames:
+        out.append(f'  {_frames.NEXT_PASS} = {rearm}')
+        rearm = _frames.NEXT_PASS
 
     passes = _menu_passes(conv, tree)
     sc.poll_return_prefix = _return_arm(conv, rearm, load_gated, passes)
