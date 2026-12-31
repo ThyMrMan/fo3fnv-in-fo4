@@ -893,6 +893,9 @@ FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
 #: A MagicEffect property of the FO4 effect that the FNV effect of this EditorID (lower case) becomes.
 FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
+#: FNV effects (lower case) that run a script but become Fallout 4's own (consumable_effects.EFFECTS).
+FALLOUT4_OWN_EFFECTS = frozenset(('psychomagiceffect', 'nukacolaaddcap', 'sunsetsarsparillaaddcap',
+                                  'restorealllimbs'))
 #: A Form property of the sound marker placing the FNV sound of this EditorID (Fallout 4 `PlaceAtMe <sound>`).
 FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).

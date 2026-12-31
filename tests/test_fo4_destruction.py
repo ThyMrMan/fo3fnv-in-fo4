@@ -93,6 +93,13 @@ def test_a_stage_keeps_its_numbers_takes_a_stand_in_copy_and_a_converted_model(t
     assert made.of(1) == b''
 
 
+def test_leftover_memory_in_the_flags_byte_stays_out(tmp_path):
+    """0x7B on a car is V.A.T.S. Targetable, not also Large Actor Destroys."""
+    for byte, want in ((0x7B, 1), (0xC6, 0), (1, 1)):
+        made = _destruction(tmp_path, {CAR03: [(b'DEST', struct.pack('<iBB', 325, 2, byte) + b'\xcc\xcc')]})
+        assert subrecords(made.of(CAR03)) == [(b'DEST', struct.pack('<iBB2x', 325, 2, want))]
+
+
 def test_an_unlisted_explosion_takes_a_listed_ones_stand_in_and_debris_converts(tmp_path):
     """BusNuke (unlisted) shares SmallNukeExplosion's art: its stand-in, counted once; FNV debris 7 is written as
     FO4's with its one exported model converted, the other dropped."""

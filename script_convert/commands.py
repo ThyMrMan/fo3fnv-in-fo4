@@ -21,7 +21,7 @@ import re
 from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name, symbols as _symbols
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_OWN_EFFECTS, FALLOUT4_SOUND_PREFIX,
     FALLOUT4_STAT_NAMES, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
@@ -775,11 +775,13 @@ def _is_mgef(xref, edid: str) -> bool:
 
 def _effect_test(ctx, call, effect_edid: str) -> str:
     """Whether MGEF `effect_edid` is on the actor: by the family keyword every copy of it carries or, on Fallout 4,
-    where only script effects are copied so, by the effect any other becomes. Fallout 4 guards the unfilled property.
+    where only converted script effects are copied so, by the effect any other becomes. Fallout 4 guards the unfilled
+    property.
     See: docs/fork/fo4_pipeline.md#script-effect-tests
     """
     prop, kind, test = mgef_family_keyword_name(effect_edid), 'Keyword', 'HasMagicEffectWithKeyword'
-    if is_fallout4() and not ctx.xref.runs_script(effect_edid):
+    own = effect_edid.lower() in FALLOUT4_OWN_EFFECTS or not ctx.xref.runs_script(effect_edid)
+    if is_fallout4() and own:
         prop, kind, test = FALLOUT4_EFFECT_PREFIX + effect_edid.lower(), 'MagicEffect', 'HasMagicEffect'
     asked = f'{{ref}}.{test}({prop})'
     row = Cmd(f'({prop} && {asked})' if is_fallout4() else asked, ACTOR, self_type=(prop, kind))

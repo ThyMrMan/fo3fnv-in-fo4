@@ -12,11 +12,13 @@ from fo4_import.spike.mines import Mines
 FNV_PROJECTILE, FNV_WEAPON, COPY, FO4_PROJECTILE = 0x43FA, 0x43F9, 0x0377D20A, 0x0010A33F
 
 
-def _mines(fired_by_copy: dict) -> Mines:
-    """A Mines over one FNV frag mine whose weapon converts to COPY, the build's copy firing `fired_by_copy`."""
+def _mines(fired_by_copy: dict, stand_in: 'int | None' = None) -> Mines:
+    """A Mines over one FNV frag mine whose weapon converts to COPY, the build's copy firing `fired_by_copy`; its
+    projectile's own copy is `stand_in`."""
     counts = Counter()
     builder = SimpleNamespace(counts=counts, items=SimpleNamespace(item=lambda fid: COPY if fid == FNV_WEAPON else None),
-                              equipment=SimpleNamespace(fired=fired_by_copy))
+                              equipment=SimpleNamespace(fired=fired_by_copy),
+                              projectiles=SimpleNamespace(of=lambda fid, is_thrown: stand_in if is_thrown else None))
     mines = Mines.__new__(Mines)
     mines.builder, mines.weapons, mines.fired = builder, {FNV_PROJECTILE: FNV_WEAPON}, {}
     return mines
@@ -38,6 +40,13 @@ def test_a_projectile_no_weapon_throws_falls_back_to_its_default_weapon(monkeypa
     monkeypatch.setattr('fo4_import.spike.mines.walk', lambda *_: [])
     mines = Mines(SimpleNamespace(fo4=b''), None)
     assert mines.weapons == {0x14C65C: 0x1221C1, FNV_PROJECTILE: FNV_WEAPON}
+
+
+def test_a_projectile_without_a_converted_weapon_flies_its_stand_ins_copy():
+    """A grenade no weapon throws, and one whose launcher is not converted."""
+    mines = _mines({}, stand_in=0x900)
+    assert mines.projectile(FNV_PROJECTILE) == mines.projectile(0xFC965) == 0x900
+    assert not mines.builder.counts
 
 
 def test_a_mine_whose_weapon_does_not_convert_is_left_out_and_counted():
