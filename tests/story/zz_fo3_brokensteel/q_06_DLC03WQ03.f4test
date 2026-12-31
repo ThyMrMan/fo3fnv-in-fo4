@@ -7,9 +7,9 @@ check errors | FNV_DLC03WQ03 stage 10
 # stage 50 route talk: info 010076B4
 # stage 50 else talk: info 010076B3
 # stage 50 else talk: info 010076BF
-unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
-unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
-unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run {BrokenSteel.esm:01006519}.enable | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run {BrokenSteel.esm:01006519}.enable | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
 unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check run player.moveto {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
 unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check wait 5 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
 unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check look {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar

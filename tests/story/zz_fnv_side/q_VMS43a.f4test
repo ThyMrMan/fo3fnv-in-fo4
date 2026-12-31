@@ -3,6 +3,7 @@ case VMS43a
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 15 route talk: info 00144AD8
 unless GetStageDone FNV_VMS43a 15 == 1 | unmet expect GetGlobalValue TES4QVar_VMS43a_AstorAgrees == 1 | FNV_VMS43a stage 15: the route
 unless GetStageDone FNV_VMS43a 15 == 1 | unless GetGlobalValue TES4QVar_VMS43a_AstorAgrees == 1 | check run setpqv FNV_VMS43a AstorAgrees 1 | FNV_VMS43a stage 15: the route
@@ -42,6 +43,7 @@ check errors | FNV_VMS43a stage 19
 # stage 20 route kill: object script EdwardsDeadScript
 unless GetStageDone FNV_VMS43a 20 == 1 | check run player.moveto {FalloutNV.esm:0013FE89} | FNV_VMS43a stage 20: the route
 unless GetStageDone FNV_VMS43a 20 == 1 | check settle 5 | FNV_VMS43a stage 20: the route
+unless GetStageDone FNV_VMS43a 20 == 1 | check run {FalloutNV.esm:0013FE89}.setghost 0 | FNV_VMS43a stage 20: the route
 unless GetStageDone FNV_VMS43a 20 == 1 | check run {FalloutNV.esm:0013FE89}.kill | FNV_VMS43a stage 20: the route
 unless GetStageDone FNV_VMS43a 20 == 1 | check until 10 GetStageDone FNV_VMS43a 20 == 1 | FNV_VMS43a stage 20: the route
 unless GetStageDone FNV_VMS43a 20 == 1 | run setstage FNV_VMS43a 20
@@ -51,6 +53,7 @@ check errors | FNV_VMS43a stage 20
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS43a 15
 run setstage FNV_VMS43a 16
 run setstage FNV_VMS43a 17

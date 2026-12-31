@@ -3,6 +3,7 @@ case VDeadSea
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
 check until 10 GetQuestRunning FNV_VDeadSea == 1 | FNV_VDeadSea start
@@ -41,6 +42,7 @@ check errors | FNV_VDeadSea stage 20
 unless GetStageDone FNV_VDeadSea 66 == 1 | unless GetStage FNV_VDeadSea >= 10 | check run setstage FNV_VDeadSea 10 | FNV_VDeadSea stage 66: the route
 unless GetStageDone FNV_VDeadSea 66 == 1 | check run player.moveto {FalloutNV.esm:00131E7B} | FNV_VDeadSea stage 66: the route
 unless GetStageDone FNV_VDeadSea 66 == 1 | check settle 5 | FNV_VDeadSea stage 66: the route
+unless GetStageDone FNV_VDeadSea 66 == 1 | check run {FalloutNV.esm:00131E7B}.setghost 0 | FNV_VDeadSea stage 66: the route
 unless GetStageDone FNV_VDeadSea 66 == 1 | check run {FalloutNV.esm:00131E7B}.kill | FNV_VDeadSea stage 66: the route
 unless GetStageDone FNV_VDeadSea 66 == 1 | check until 10 GetStageDone FNV_VDeadSea 66 == 1 | FNV_VDeadSea stage 66: the route
 unless GetStageDone FNV_VDeadSea 66 == 1 | run setstage FNV_VDeadSea 66
@@ -50,6 +52,7 @@ check errors | FNV_VDeadSea stage 66
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
 check until 10 GetQuestRunning FNV_VDeadSea == 1 | FNV_VDeadSea start

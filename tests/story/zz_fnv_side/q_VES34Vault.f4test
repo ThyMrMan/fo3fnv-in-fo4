@@ -3,6 +3,7 @@ case VES34Vault
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VES34Vault == 1 | run startquest FNV_VES34Vault
 check until 10 GetQuestRunning FNV_VES34Vault == 1 | FNV_VES34Vault start
@@ -26,6 +27,7 @@ unless GetStageDone FNV_VES34Vault 70 == 1 | check wait 2 | FNV_VES34Vault stage
 unless GetStageDone FNV_VES34Vault 70 == 1 | check ready 120 | FNV_VES34Vault stage 70: the route
 unless GetStageDone FNV_VES34Vault 70 == 1 | check run player.moveto {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 70: the route
 unless GetStageDone FNV_VES34Vault 70 == 1 | check settle 5 | FNV_VES34Vault stage 70: the route
+unless GetStageDone FNV_VES34Vault 70 == 1 | check run {FalloutNV.esm:0015A246}.setghost 0 | FNV_VES34Vault stage 70: the route
 unless GetStageDone FNV_VES34Vault 70 == 1 | check run {FalloutNV.esm:0015A246}.kill | FNV_VES34Vault stage 70: the route
 unless GetStageDone FNV_VES34Vault 70 == 1 | check until 10 GetStageDone FNV_VES34Vault 70 == 1 | FNV_VES34Vault stage 70: the route
 unless GetStageDone FNV_VES34Vault 70 == 1 | run setstage FNV_VES34Vault 70

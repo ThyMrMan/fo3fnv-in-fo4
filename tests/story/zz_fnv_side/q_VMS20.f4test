@@ -3,6 +3,7 @@ case VMS20
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00117B20
 # start else talk: info 00117B21
 # start else talk: info 00116FE3
@@ -106,6 +107,7 @@ check errors | FNV_VMS20 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00117B20
 # start else talk: info 00117B21
 # start else talk: info 00116FE3
@@ -135,45 +137,59 @@ check errors | FNV_VMS20 stages set again
 # stage 110 else kill: object script BCJessupScript
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010FA82} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010FA82}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010FA82}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010EB29} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010EB29}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010EB29}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:001131E6} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E4} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E2} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146D1B} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146CDF} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C0BF}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:001131E6} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:001131E6}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E4} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E4}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:0010C6E2} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:0010C6E2}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146D1B} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146D1B}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run player.moveto {FalloutNV.esm:00146CDF} | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check settle 5 | FNV_VMS20 stage 110: the route
+unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.setghost 0 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check run {FalloutNV.esm:00146CDF}.kill | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | check until 10 GetStageDone FNV_VMS20 110 == 1 | FNV_VMS20 stage 110: the route
 unless GetStageDone FNV_VMS20 110 == 1 | run setstage FNV_VMS20 110

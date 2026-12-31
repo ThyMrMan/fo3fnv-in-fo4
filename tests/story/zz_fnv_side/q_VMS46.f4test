@@ -3,6 +3,7 @@ case VMS46
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS46 == 1 | run startquest FNV_VMS46
 check until 10 GetQuestRunning FNV_VMS46 == 1 | FNV_VMS46 start
@@ -59,6 +60,7 @@ unless GetStageDone FNV_VMS46 70 == 1 | check heard 60 Diane 0014D394,0014D391 |
 check bye | FNV_VMS46 stage 70: talk 2 with Diane
 unless GetStageDone FNV_VMS46 70 == 1 | check run player.moveto {FalloutNV.esm:00133047} | FNV_VMS46 stage 70: the route
 unless GetStageDone FNV_VMS46 70 == 1 | check settle 5 | FNV_VMS46 stage 70: the route
+unless GetStageDone FNV_VMS46 70 == 1 | check run {FalloutNV.esm:00133047}.setghost 0 | FNV_VMS46 stage 70: the route
 unless GetStageDone FNV_VMS46 70 == 1 | check run {FalloutNV.esm:00133047}.kill | FNV_VMS46 stage 70: the route
 unless GetStageDone FNV_VMS46 70 == 1 | check until 10 GetStageDone FNV_VMS46 70 == 1 | FNV_VMS46 stage 70: the route
 unless GetStageDone FNV_VMS46 70 == 1 | run setstage FNV_VMS46 70

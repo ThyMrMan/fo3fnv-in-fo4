@@ -3,6 +3,7 @@ case VTechatticup
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VTechatticup == 1 | run startquest FNV_VTechatticup
 check until 10 GetQuestRunning FNV_VTechatticup == 1 | FNV_VTechatticup start
@@ -73,9 +74,11 @@ unless GetStageDone FNV_VTechatticup 110 == 1 | check heard 60 Private Renolds 0
 check bye | FNV_VTechatticup stage 110: talk 1 with Private Renolds
 unless GetStageDone FNV_VTechatticup 110 == 1 | check run player.moveto {FalloutNV.esm:0012319B} | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check settle 5 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319B}.setghost 0 | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319B}.kill | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check run player.moveto {FalloutNV.esm:0012319C} | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check settle 5 | FNV_VTechatticup stage 110: the route
+unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319C}.setghost 0 | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check run {FalloutNV.esm:0012319C}.kill | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | check until 60 GetStageDone FNV_VTechatticup 110 == 1 | FNV_VTechatticup stage 110: the route
 unless GetStageDone FNV_VTechatticup 110 == 1 | run setstage FNV_VTechatticup 110

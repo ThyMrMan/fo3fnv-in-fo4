@@ -3,6 +3,7 @@ case VNipton
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
 check until 10 GetQuestRunning FNV_VNipton == 1 | FNV_VNipton start
@@ -30,9 +31,11 @@ check errors | FNV_VNipton stage 30
 # stage 35 else kill: object script NiptonSurvivorDeathScript
 unless GetStageDone FNV_VNipton 35 == 1 | check run player.moveto {FalloutNV.esm:00164755} | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check settle 5 | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:00164755}.setghost 0 | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:00164755}.kill | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check run player.moveto {FalloutNV.esm:001349B9} | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check settle 5 | FNV_VNipton stage 35: the route
+unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:001349B9}.setghost 0 | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check run {FalloutNV.esm:001349B9}.kill | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | check until 10 GetStageDone FNV_VNipton 35 == 1 | FNV_VNipton stage 35: the route
 unless GetStageDone FNV_VNipton 35 == 1 | run setstage FNV_VNipton 35
@@ -42,6 +45,7 @@ check errors | FNV_VNipton stage 35
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
 check until 10 GetQuestRunning FNV_VNipton == 1 | FNV_VNipton start
@@ -52,6 +56,7 @@ check errors | FNV_VNipton stages set again
 # stage 70 route kill: object script boxcarscrippledSCRIPT
 unless GetStageDone FNV_VNipton 70 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VNipton stage 70: the route
 unless GetStageDone FNV_VNipton 70 == 1 | check settle 5 | FNV_VNipton stage 70: the route
+unless GetStageDone FNV_VNipton 70 == 1 | check run {FalloutNV.esm:00134973}.setghost 0 | FNV_VNipton stage 70: the route
 unless GetStageDone FNV_VNipton 70 == 1 | check run {FalloutNV.esm:00134973}.kill | FNV_VNipton stage 70: the route
 unless GetStageDone FNV_VNipton 70 == 1 | check until 10 GetStageDone FNV_VNipton 70 == 1 | FNV_VNipton stage 70: the route
 unless GetStageDone FNV_VNipton 70 == 1 | run setstage FNV_VNipton 70

@@ -3,6 +3,7 @@ case VMS01
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0008D081
 unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
 unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
@@ -146,6 +147,7 @@ check errors | FNV_VMS01 stage 50
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0008D081
 unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
 unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
@@ -171,6 +173,7 @@ check errors | FNV_VMS01 stages set again
 # stage 90 route kill: object script ChrisHaversamScript
 unless GetStageDone FNV_VMS01 90 == 1 | check run player.moveto {FalloutNV.esm:000840C8} | FNV_VMS01 stage 90: the route
 unless GetStageDone FNV_VMS01 90 == 1 | check settle 5 | FNV_VMS01 stage 90: the route
+unless GetStageDone FNV_VMS01 90 == 1 | check run {FalloutNV.esm:000840C8}.setghost 0 | FNV_VMS01 stage 90: the route
 unless GetStageDone FNV_VMS01 90 == 1 | check run {FalloutNV.esm:000840C8}.kill | FNV_VMS01 stage 90: the route
 unless GetStageDone FNV_VMS01 90 == 1 | check until 10 GetStageDone FNV_VMS01 90 == 1 | FNV_VMS01 stage 90: the route
 unless GetStageDone FNV_VMS01 90 == 1 | run setstage FNV_VMS01 90
@@ -188,6 +191,7 @@ check errors | FNV_VMS01 stage 101
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0008D081
 unless GetQuestRunning FNV_VMS01 == 1 | check run coc FNV_NovacGiftShop | FNV_VMS01 start: talk 1 with Cliff Briscoe
 unless GetQuestRunning FNV_VMS01 == 1 | check wait 2 | FNV_VMS01 start: talk 1 with Cliff Briscoe
@@ -215,6 +219,7 @@ check errors | FNV_VMS01 stages set again
 # stage 102 route kill: object script GhoulJasonBrightSCRIPT
 unless GetStageDone FNV_VMS01 102 == 1 | check run player.moveto {FalloutNV.esm:000834C0} | FNV_VMS01 stage 102: the route
 unless GetStageDone FNV_VMS01 102 == 1 | check settle 5 | FNV_VMS01 stage 102: the route
+unless GetStageDone FNV_VMS01 102 == 1 | check run {FalloutNV.esm:000834C0}.setghost 0 | FNV_VMS01 stage 102: the route
 unless GetStageDone FNV_VMS01 102 == 1 | check run {FalloutNV.esm:000834C0}.kill | FNV_VMS01 stage 102: the route
 unless GetStageDone FNV_VMS01 102 == 1 | check until 10 GetStageDone FNV_VMS01 102 == 1 | FNV_VMS01 stage 102: the route
 unless GetStageDone FNV_VMS01 102 == 1 | run setstage FNV_VMS01 102

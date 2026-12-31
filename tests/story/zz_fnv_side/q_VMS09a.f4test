@@ -3,6 +3,7 @@ case VMS09a
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 001089E4
 # stage 10 else talk: info 001089E3
 # stage 10 else talk: info 001089E5

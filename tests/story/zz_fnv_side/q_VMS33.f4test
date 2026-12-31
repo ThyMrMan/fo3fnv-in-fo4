@@ -3,6 +3,7 @@ case VMS33
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00129003
 unless GetQuestRunning FNV_VMS33 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | FNV_VMS33 start: the route
 unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run setpqv FNV_VFreeformTheFort VulpesMentionedQuest 0 | FNV_VMS33 start: the route
@@ -77,7 +78,7 @@ check errors | FNV_VMS33 stage 50
 # stage 100 else talk: info 0012909A
 # stage 100 else talk: info 00129002
 unless GetStageDone FNV_VMS33 100 == 1 | check run player.setav TES4Speech 50 | FNV_VMS33 stage 100: the route
-unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 100: talk 1 with Omerta Thug
+unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | unless {FalloutNV.esm:00128F56}.GetDisabled == 0 | check run {FalloutNV.esm:00128F56}.enable | FNV_VMS33 stage 100: talk 1 with Omerta Thug
 unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check run player.moveto {FalloutNV.esm:00128F56} | FNV_VMS33 stage 100: talk 1 with Omerta Thug
 unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check wait 5 | FNV_VMS33 stage 100: talk 1 with Omerta Thug
 unless GetStageDone FNV_VMS33 100 == 1 | unless GetGlobalValue TES4QVar_VMS33_SpeechSuccess == 1 | check look {FalloutNV.esm:00128F56} | FNV_VMS33 stage 100: talk 1 with Omerta Thug
@@ -111,6 +112,7 @@ check errors | FNV_VMS33 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00129003
 unless GetQuestRunning FNV_VMS33 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | FNV_VMS33 start: the route
 unless GetQuestRunning FNV_VMS33 == 1 | unless GetGlobalValue TES4QVar_VFreeformTheFort_VulpesMentionedQuest == 0 | check run setpqv FNV_VFreeformTheFort VulpesMentionedQuest 0 | FNV_VMS33 start: the route
@@ -161,12 +163,15 @@ unless GetStageDone FNV_VMS33 110 == 1 | check heard 60 Benny 00147816,00147834,
 check bye | FNV_VMS33 stage 110: talk 2 with Benny
 unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:0013BF5B}.setghost 0 | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:0013BF5B}.kill | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:00131F78} | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00131F78}.setghost 0 | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00131F78}.kill | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check run player.moveto {FalloutNV.esm:00122B9A} | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check settle 5 | FNV_VMS33 stage 110: the route
+unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00122B9A}.setghost 0 | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check run {FalloutNV.esm:00122B9A}.kill | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | check until 10 GetStageDone FNV_VMS33 110 == 1 | FNV_VMS33 stage 110: the route
 unless GetStageDone FNV_VMS33 110 == 1 | run setstage FNV_VMS33 110

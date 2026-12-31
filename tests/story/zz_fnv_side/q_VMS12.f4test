@@ -3,6 +3,7 @@ case VMS12
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 000F7E98
 unless GetQuestRunning FNV_VMS12 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
 unless GetQuestRunning FNV_VMS12 == 1 | check wait 5 | FNV_VMS12 start: talk 1 with Major Dhatri
@@ -41,6 +42,7 @@ check errors | FNV_VMS12 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 000F7E98
 unless GetQuestRunning FNV_VMS12 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 start: talk 1 with Major Dhatri
 unless GetQuestRunning FNV_VMS12 == 1 | check wait 5 | FNV_VMS12 start: talk 1 with Major Dhatri
@@ -59,6 +61,7 @@ check errors | FNV_VMS12 stages set again
 # stage 110 route kill: object script MajorDhatriScript
 unless GetStageDone FNV_VMS12 110 == 1 | check run player.moveto {FalloutNV.esm:000F5712} | FNV_VMS12 stage 110: the route
 unless GetStageDone FNV_VMS12 110 == 1 | check settle 5 | FNV_VMS12 stage 110: the route
+unless GetStageDone FNV_VMS12 110 == 1 | check run {FalloutNV.esm:000F5712}.setghost 0 | FNV_VMS12 stage 110: the route
 unless GetStageDone FNV_VMS12 110 == 1 | check run {FalloutNV.esm:000F5712}.kill | FNV_VMS12 stage 110: the route
 unless GetStageDone FNV_VMS12 110 == 1 | check until 10 GetStageDone FNV_VMS12 110 == 1 | FNV_VMS12 stage 110: the route
 unless GetStageDone FNV_VMS12 110 == 1 | run setstage FNV_VMS12 110

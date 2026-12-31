@@ -3,12 +3,13 @@ case vfreeformlucky38
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0011D57D
 # start else talk: info 00129A32
 unless GetQuestRunning FNV_vfreeformlucky38 == 1 | check run player.setav TES4Barter 40 | FNV_vfreeformlucky38 start: the route
-unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
-unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
-unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
+unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
 unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
 unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check wait 5 | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
 unless GetQuestRunning FNV_vfreeformlucky38 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 start: talk 1 with Emily Ortal
@@ -52,9 +53,9 @@ check errors | FNV_vfreeformlucky38 stage 20
 # stage 25 route talk: info 00129A35
 # stage 25 else talk: info 0011D57E
 unless GetStageDone FNV_vfreeformlucky38 25 == 1 | check run player.setav TES4Barter 40 | FNV_vfreeformlucky38 stage 25: the route
-unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
-unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
-unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run setstage FNV_VMQTops 70 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check wait 2 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
+unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | unless {FalloutNV.esm:0011904F}.GetDisabled == 0 | check run {FalloutNV.esm:0011904F}.enable | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
 unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
 unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check wait 5 | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
 unless GetStageDone FNV_vfreeformlucky38 25 == 1 | unless GetGlobalValue TES4QVar_vfreeformlucky38_bBarteredMedical == 1 | check look {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 25: talk 1 with Emily Ortal
@@ -113,9 +114,11 @@ unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {Fal
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check walk 30 {FalloutNV.esm:0016B094} | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {FalloutNV.esm:0011904F} | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check settle 5 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0011904F}.setghost 0 | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0011904F}.kill | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run player.moveto {FalloutNV.esm:0014B095} | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check settle 5 | FNV_vfreeformlucky38 stage 110: the route
+unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0014B095}.setghost 0 | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check run {FalloutNV.esm:0014B095}.kill | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | check until 10 GetStageDone FNV_vfreeformlucky38 110 == 1 | FNV_vfreeformlucky38 stage 110: the route
 unless GetStageDone FNV_vfreeformlucky38 110 == 1 | run setstage FNV_vfreeformlucky38 110

@@ -3,6 +3,7 @@ case VMS55
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 check until 10 GetQuestRunning FNV_VMS55 == 1 | FNV_VMS55 start
@@ -40,6 +41,7 @@ check errors | FNV_VMS55 stage 3
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 check until 10 GetQuestRunning FNV_VMS55 == 1 | FNV_VMS55 start
@@ -140,6 +142,7 @@ check errors | FNV_VMS55 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 check until 10 GetQuestRunning FNV_VMS55 == 1 | FNV_VMS55 start

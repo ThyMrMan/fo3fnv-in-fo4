@@ -3,6 +3,7 @@ case VMS29a
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS29a == 1 | run startquest FNV_VMS29a
 check until 10 GetQuestRunning FNV_VMS29a == 1 | FNV_VMS29a start
@@ -49,9 +50,9 @@ unless GetStageDone FNV_VMS29a 30 == 1 | run setstage FNV_VMS29a 30
 check until 10 GetStageDone FNV_VMS29a 30 == 1 | FNV_VMS29a stage 30
 check errors | FNV_VMS29a stage 30
 # stage 40 route talk: info 001251B5
-unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check run setstage FNV_VMS29a 30 | FNV_VMS29a stage 40: talk 1 with Strange Man
-unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check wait 2 | FNV_VMS29a stage 40: talk 1 with Strange Man
-unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check run {FalloutNV.esm:001251DA}.enable | FNV_VMS29a stage 40: talk 1 with Strange Man
+unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check run setstage FNV_VMS29a 30 | FNV_VMS29a stage 40: talk 1 with Strange Man
+unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check wait 2 | FNV_VMS29a stage 40: talk 1 with Strange Man
+unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | unless {FalloutNV.esm:001251DA}.GetDisabled == 0 | check run {FalloutNV.esm:001251DA}.enable | FNV_VMS29a stage 40: talk 1 with Strange Man
 unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check run player.moveto {FalloutNV.esm:001251DA} | FNV_VMS29a stage 40: talk 1 with Strange Man
 unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check wait 5 | FNV_VMS29a stage 40: talk 1 with Strange Man
 unless GetStageDone FNV_VMS29a 40 == 1 | unless GetGlobalValue TES4ObjShown_VMS29a_35 == 1 | check look {FalloutNV.esm:001251DA} | FNV_VMS29a stage 40: talk 1 with Strange Man
@@ -143,6 +144,7 @@ unless GetStageDone FNV_VMS29a 200 == 1 | check heard 60 Jean-Baptiste Cutting 0
 check bye | FNV_VMS29a stage 200: talk 5 with Jean-Baptiste Cutting
 unless GetStageDone FNV_VMS29a 200 == 1 | check run player.moveto {FalloutNV.esm:001293B5} | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | check settle 5 | FNV_VMS29a stage 200: the route
+unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001293B5}.setghost 0 | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001293B5}.kill | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | check until 10 GetStageDone FNV_VMS29a 200 == 1 | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | run setstage FNV_VMS29a 200

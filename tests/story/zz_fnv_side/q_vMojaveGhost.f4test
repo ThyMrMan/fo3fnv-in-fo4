@@ -3,6 +3,7 @@ case vMojaveGhost
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_vMojaveGhost == 1 | run startquest FNV_vMojaveGhost
 check until 10 GetQuestRunning FNV_vMojaveGhost == 1 | FNV_vMojaveGhost start
@@ -50,6 +51,7 @@ unless GetStageDone FNV_vMojaveGhost 20 == 1 | check heard 60 Vulpes Inculta 001
 check bye | FNV_vMojaveGhost stage 20: talk 2 with Vulpes Inculta
 unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vMojaveGhost stage 20: the route
 unless GetStageDone FNV_vMojaveGhost 20 == 1 | check settle 5 | FNV_vMojaveGhost stage 20: the route
+unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run {FalloutNV.esm:0013BF5B}.setghost 0 | FNV_vMojaveGhost stage 20: the route
 unless GetStageDone FNV_vMojaveGhost 20 == 1 | check run {FalloutNV.esm:0013BF5B}.kill | FNV_vMojaveGhost stage 20: the route
 unless GetStageDone FNV_vMojaveGhost 20 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 20 == 1 | FNV_vMojaveGhost stage 20: the route
 unless GetStageDone FNV_vMojaveGhost 20 == 1 | run setstage FNV_vMojaveGhost 20
@@ -58,6 +60,7 @@ check errors | FNV_vMojaveGhost stage 20
 # stage 66 route kill: object script vMORangerGhostSCRIPT
 unless GetStageDone FNV_vMojaveGhost 66 == 1 | check run player.moveto {FalloutNV.esm:00140DAC} | FNV_vMojaveGhost stage 66: the route
 unless GetStageDone FNV_vMojaveGhost 66 == 1 | check settle 5 | FNV_vMojaveGhost stage 66: the route
+unless GetStageDone FNV_vMojaveGhost 66 == 1 | check run {FalloutNV.esm:00140DAC}.setghost 0 | FNV_vMojaveGhost stage 66: the route
 unless GetStageDone FNV_vMojaveGhost 66 == 1 | check run {FalloutNV.esm:00140DAC}.kill | FNV_vMojaveGhost stage 66: the route
 unless GetStageDone FNV_vMojaveGhost 66 == 1 | check until 10 GetStageDone FNV_vMojaveGhost 66 == 1 | FNV_vMojaveGhost stage 66: the route
 unless GetStageDone FNV_vMojaveGhost 66 == 1 | run setstage FNV_vMojaveGhost 66
@@ -67,6 +70,7 @@ check errors | FNV_vMojaveGhost stage 66
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_vMojaveGhost == 1 | run startquest FNV_vMojaveGhost
 check until 10 GetQuestRunning FNV_vMojaveGhost == 1 | FNV_vMojaveGhost start

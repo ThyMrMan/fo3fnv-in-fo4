@@ -3,6 +3,7 @@ case VMS36
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
 check until 10 GetQuestRunning FNV_VMS36 == 1 | FNV_VMS36 start
@@ -63,6 +64,7 @@ check errors | FNV_VMS36 stage 30
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
 check until 10 GetQuestRunning FNV_VMS36 == 1 | FNV_VMS36 start
@@ -95,9 +97,11 @@ unless GetStageDone FNV_VMS36 40 == 1 | check heard 60 Captain Gilles 00133F1C |
 check bye | FNV_VMS36 stage 40: talk 2 with Captain Gilles
 unless GetStageDone FNV_VMS36 40 == 1 | check run player.moveto {FalloutNV.esm:0010B908} | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check settle 5 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:0010B908}.setghost 0 | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:0010B908}.kill | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check run player.moveto {FalloutNV.esm:00133044} | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check settle 5 | FNV_VMS36 stage 40: the route
+unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:00133044}.setghost 0 | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check run {FalloutNV.esm:00133044}.kill | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | check until 10 GetStageDone FNV_VMS36 40 == 1 | FNV_VMS36 stage 40: the route
 unless GetStageDone FNV_VMS36 40 == 1 | run setstage FNV_VMS36 40

@@ -870,7 +870,9 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   another cell, an actor's OnDeath did not run (MS02 stage 90,
   [round 1](fo4_test_round_plan.md#kill-from-afar)). A talk's need is never met
   by a kill: the console sets it instead (MS18: killing Brick for a variable
-  turned the Rangers hostile).
+  turned the Rangers hostile). A ghost lives through `.kill`, so `.setghost 0`
+  goes before it: Mr. House is one until his pod is opened, and his OnDeath
+  (VMQ02 15) never ran (2026-12-30).
 - <a id="playable-first"></a>**The lines a player can reach go first
   (2026-12-15).** A block tries at most 3 setters. Of its lines, those with
   fewer needs only the console sets (no usable site sets them, or only a
@@ -1105,7 +1107,8 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   [F3NV.dll cut it](fo4_pipeline.md#hello-cut),
   and no time was left for another press. Now a box is accepted at once, the
   player walks only when there was no prompt, every press gets its full 6 s,
-  and there are at least three. An `activate` route waits the same 5 s after
+  and there are at least three. A teammate opens the companion wheel instead,
+  whose Talk To button (key 5) the test then presses. An `activate` route waits the same 5 s after
   its teleport as a talk: MS08's holotape ignored four presses made within a
   second of it, and took the first one after the wait.
 - <a id="speakers-off"></a>**A speaker that starts switched off is switched

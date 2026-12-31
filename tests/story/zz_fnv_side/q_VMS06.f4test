@@ -3,6 +3,7 @@ case VMS06
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 000EEEC4
 unless GetStageDone FNV_VMS06 10 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
 unless GetStageDone FNV_VMS06 10 == 1 | check wait 5 | FNV_VMS06 stage 10: talk 1 with Thomas Hildern
@@ -76,6 +77,7 @@ unless GetStageDone FNV_VMS06 33 == 1 | check heard 60 Angela Williams 000F1AFD 
 check bye | FNV_VMS06 stage 33: talk 1 with Angela Williams
 unless GetStageDone FNV_VMS06 33 == 1 | check run player.moveto {FalloutNV.esm:000E8F66} | FNV_VMS06 stage 33: the route
 unless GetStageDone FNV_VMS06 33 == 1 | check settle 5 | FNV_VMS06 stage 33: the route
+unless GetStageDone FNV_VMS06 33 == 1 | check run {FalloutNV.esm:000E8F66}.setghost 0 | FNV_VMS06 stage 33: the route
 unless GetStageDone FNV_VMS06 33 == 1 | check run {FalloutNV.esm:000E8F66}.kill | FNV_VMS06 stage 33: the route
 unless GetStageDone FNV_VMS06 33 == 1 | check until 10 GetStageDone FNV_VMS06 33 == 1 | FNV_VMS06 stage 33: the route
 unless GetStageDone FNV_VMS06 33 == 1 | run setstage FNV_VMS06 33
@@ -85,11 +87,13 @@ check errors | FNV_VMS06 stage 33
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS06 10
 check errors | FNV_VMS06 stages set again
 # stage 200 route kill: object script ThomasHildernScript
 unless GetStageDone FNV_VMS06 200 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS06 stage 200: the route
 unless GetStageDone FNV_VMS06 200 == 1 | check settle 5 | FNV_VMS06 stage 200: the route
+unless GetStageDone FNV_VMS06 200 == 1 | check run {FalloutNV.esm:000E8F67}.setghost 0 | FNV_VMS06 stage 200: the route
 unless GetStageDone FNV_VMS06 200 == 1 | check run {FalloutNV.esm:000E8F67}.kill | FNV_VMS06 stage 200: the route
 unless GetStageDone FNV_VMS06 200 == 1 | check until 10 GetStageDone FNV_VMS06 200 == 1 | FNV_VMS06 stage 200: the route
 unless GetStageDone FNV_VMS06 200 == 1 | run setstage FNV_VMS06 200

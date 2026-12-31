@@ -45,6 +45,37 @@ def test_a_box_that_comes_up_on_the_press_is_accepted_and_the_talk_still_awaited
     assert (done, list(states)) == (['accepted'], [])
 
 
+def test_a_teammates_wheel_gets_its_talk_to_key(monkeypatch):
+    """Follows-Chalk, hired (Honest Hearts, 2026-12-30): E opens the companion wheel; its fifth button opens the talk."""
+    keys, states = [], iter([['HUDMenu', 'f3NV_CompanionWheel'], ['DialogueMenu']])
+    monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: {'menus': next(states)})
+    monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: None)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: keys.append(scan))
+    talk.await_menu(None, lambda: None)
+    assert (keys, list(states)) == ([talk.hidden_launch.SCANCODES['5']], [])
+
+
+def test_a_row_whose_skill_check_fails_is_read_from_its_own_layer(monkeypatch):
+    """Cass's three failed checks (VCassCompanion, 2026-12-30): the menu draws them apart, and the whole list read as
+    empty.
+    See: docs/fork/fo4_story_tests.md#failed-check-rows
+    """
+    shown = {talk.LIST + '.visible': True, talk.ROWS + '.count': 2, talk.ROWS + '.top': 0,
+             talk.FAILED_ROWS + '.0.text': '[SPEECH 32/50]  ANY BETTER...', talk.ROWS + '.1.text': 'NEVER MIND.'}
+
+    def read(bridge, path):
+        """The movie's value, or the bridge's answer for a row that is not in that layer."""
+        if path not in shown:
+            raise BridgeError('DialogueMenu has no object 0', 'E_NOPATH')
+        return shown[path]
+
+    monkeypatch.setattr(talk, 'read', read)
+    assert talk.options(None) == ['[SPEECH 32/50]  ANY BETTER...', 'NEVER MIND.']
+    shown.pop(talk.FAILED_ROWS + '.0.text')
+    with pytest.raises(BridgeError):
+        talk.options(None)
+
+
 def test_a_container_an_earlier_e_opened_is_closed_before_the_next(monkeypatch):
     """Sentinel Lyons' talk (FO3 MQ09, 2026-12-09): a missed E opened a ContainerMenu and every later E went into it.
     See: docs/fork/fo4_story_tests.md#greeted-while-aiming

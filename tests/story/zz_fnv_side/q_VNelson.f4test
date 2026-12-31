@@ -3,6 +3,7 @@ case VNelson
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
 check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start
@@ -35,12 +36,15 @@ check errors | FNV_VNelson stage 10
 # stage 15 route kill: object script VNelsonHostageRestrain2
 unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:00151A6D} | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00151A6D}.setghost 0 | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00151A6D}.kill | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:00127434} | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00127434}.setghost 0 | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:00127434}.kill | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check run player.moveto {FalloutNV.esm:0011F917} | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check settle 5 | FNV_VNelson stage 15: the route
+unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:0011F917}.setghost 0 | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check run {FalloutNV.esm:0011F917}.kill | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | check until 10 GetStageDone FNV_VNelson 15 == 1 | FNV_VNelson stage 15: the route
 unless GetStageDone FNV_VNelson 15 == 1 | run setstage FNV_VNelson 15
@@ -50,9 +54,11 @@ check errors | FNV_VNelson stage 15
 # stage 20 else kill: object script MiloScript
 unless GetStageDone FNV_VNelson 20 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check settle 5 | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.setghost 0 | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.kill | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check settle 5 | FNV_VNelson stage 20: the route
+unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.setghost 0 | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check run {FalloutNV.esm:001300F5}.kill | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | check until 10 GetStageDone FNV_VNelson 20 == 1 | FNV_VNelson stage 20: the route
 unless GetStageDone FNV_VNelson 20 == 1 | run setstage FNV_VNelson 20
@@ -62,6 +68,7 @@ check errors | FNV_VNelson stage 20
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
 check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start

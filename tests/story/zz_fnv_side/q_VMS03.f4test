@@ -3,6 +3,7 @@ case VMS03
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 000D769A
 # start else talk: info 000E35B1
 # start else talk: info 000E35B2
@@ -53,9 +54,11 @@ check errors | FNV_VMS03 stage 10
 # stage 255 route kill: object script FantasticSCRIPT
 unless GetStageDone FNV_VMS03 255 == 1 | check run player.moveto {FalloutNV.esm:00134D04} | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check settle 5 | FNV_VMS03 stage 255: the route
+unless GetStageDone FNV_VMS03 255 == 1 | check run {FalloutNV.esm:00134D04}.setghost 0 | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check run {FalloutNV.esm:00134D04}.kill | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check run player.moveto {FalloutNV.esm:000E07D7} | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check settle 5 | FNV_VMS03 stage 255: the route
+unless GetStageDone FNV_VMS03 255 == 1 | check run {FalloutNV.esm:000E07D7}.setghost 0 | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check run {FalloutNV.esm:000E07D7}.kill | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | check until 10 GetStageDone FNV_VMS03 255 == 1 | FNV_VMS03 stage 255: the route
 unless GetStageDone FNV_VMS03 255 == 1 | run setstage FNV_VMS03 255

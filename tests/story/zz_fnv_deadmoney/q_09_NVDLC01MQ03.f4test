@@ -26,6 +26,7 @@ check errors | FNV_NVDLC01MQ03 stage 40
 # stage 50 route kill: object script NVDLC01ElijahScript
 unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check run player.moveto {DeadMoney.esm:01001308} | FNV_NVDLC01MQ03 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check settle 5 | FNV_NVDLC01MQ03 stage 50: the route
+unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check run {DeadMoney.esm:01001308}.setghost 0 | FNV_NVDLC01MQ03 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check run {DeadMoney.esm:01001308}.kill | FNV_NVDLC01MQ03 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | check until 10 GetStageDone FNV_NVDLC01MQ03 50 == 1 | FNV_NVDLC01MQ03 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03 50 == 1 | run setstage FNV_NVDLC01MQ03 50

@@ -231,7 +231,12 @@ def conversation_steps(game: str, talk: dict) -> list:
              + meet + ['wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
                 ('talk %d %s %s' % (TALK_SECONDS, ref, talk['name'])).strip(), 'look %s' % ref]
              + steering(ref, talk) + heard)
-    return ['unless %s | check %s' % (talk['skip'], step) if talk['skip'] else step for step in steps] + ['bye']
+    return ['unless %s | %s' % (talk['skip'], soft(step)) if talk['skip'] else step for step in steps] + ['bye']
+
+
+def soft(step: str) -> str:
+    """`step` as a soft check; one with a condition or a note of its own already is."""
+    return step if step.startswith(('unless ', 'unmet ')) else 'check ' + step
 
 
 def goto_steps(goto: dict) -> list:
@@ -415,9 +420,7 @@ def block(game: str, quest: dict, head: str, setters: list, before: set, done: t
     steps = block_steps(game, tries, quest['source'], stage, frozenset(before)) + [('until %d %s' % (seconds, condition), 'the route')] * bool(tries)
     lines = heading(head, tries) or ['# %s route gap: no route' % head]
     skip = 'unless %s | ' % condition
-    lines += ['%s%s | %s: %s' % ('' if step == 'bye' else skip,
-                                 step if step.startswith(('unless ', 'unmet ')) else 'check ' + step, note, part)
-              for step, part in steps]
+    lines += ['%s%s | %s: %s' % ('' if step == 'bye' else skip, soft(step), note, part) for step, part in steps]
     if tries and tries[0][0] == 'talk':
         before.add(('info', tries[0][1]['info']))
     return lines + ['unless %s | run %s' % (condition, fallback),

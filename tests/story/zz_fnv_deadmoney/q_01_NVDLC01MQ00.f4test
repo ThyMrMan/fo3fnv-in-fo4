@@ -3,6 +3,8 @@ case NVDLC01MQ00
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
+run set FNV_NVDLC01Collars to 0
 # start route gap: no route
 unless GetQuestRunning FNV_NVDLC01MQ00 == 1 | run startquest FNV_NVDLC01MQ00
 check until 10 GetQuestRunning FNV_NVDLC01MQ00 == 1 | FNV_NVDLC01MQ00 start

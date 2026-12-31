@@ -3,6 +3,7 @@ case VMS51
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014EF58
 unless GetQuestRunning FNV_VMS51 == 1 | unless GetStageDone FNV_VMS05 100 == 1 | check run setstage FNV_VMS05 100 | FNV_VMS51 start: the route
 unless GetQuestRunning FNV_VMS51 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS51 start: talk 1 with Alice McLafferty
@@ -45,6 +46,7 @@ check errors | FNV_VMS51 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014EF58
 unless GetQuestRunning FNV_VMS51 == 1 | unless GetStageDone FNV_VMS05 100 == 1 | check run setstage FNV_VMS05 100 | FNV_VMS51 start: the route
 unless GetQuestRunning FNV_VMS51 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS51 start: talk 1 with Alice McLafferty
@@ -65,6 +67,7 @@ check errors | FNV_VMS51 stages set again
 # stage 110 route kill: object script AliceMcLaffertyScript
 unless GetStageDone FNV_VMS51 110 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS51 stage 110: the route
 unless GetStageDone FNV_VMS51 110 == 1 | check settle 5 | FNV_VMS51 stage 110: the route
+unless GetStageDone FNV_VMS51 110 == 1 | check run {FalloutNV.esm:000EC7B8}.setghost 0 | FNV_VMS51 stage 110: the route
 unless GetStageDone FNV_VMS51 110 == 1 | check run {FalloutNV.esm:000EC7B8}.kill | FNV_VMS51 stage 110: the route
 unless GetStageDone FNV_VMS51 110 == 1 | check until 10 GetStageDone FNV_VMS51 110 == 1 | FNV_VMS51 stage 110: the route
 unless GetStageDone FNV_VMS51 110 == 1 | run setstage FNV_VMS51 110

@@ -1,7 +1,7 @@
 """Write the layer 1 stage sweep from quest_plan.json: one story case file per quest, and a last case that reports.
 
     py -3.14 -m tools.live.fo4_stage_sweep temp/stage_sweep/FalloutNV.esm/quest_plan.json [--save NAME]
-        [--quest EDID ...] [--all-stages] [--routes] [--chain] [--out DIR]
+        [--quest EDID ...] [--all-stages] [--routes] [--chain] [--opening LINE ...] [--out DIR]
 
 Each case loads sandbox save NAME, starts the quest when the source starts it
 (Start Game Enabled or a StartQuest), then for each stage the build holds and
@@ -223,11 +223,11 @@ def chosen_quests(plan: dict, wanted: list, chain: bool) -> list:
 
 
 def write_sweep(plan: dict, out: Path, save: str, wanted: list, all_stages: bool, routes: bool = False,
-                chain: bool = False) -> tuple:
+                chain: bool = False, opening: tuple = ()) -> tuple:
     """Writes one case file per quest worth sweeping, and the report case (when any), into `out`, replacing the case files an
     earlier run wrote there; (quests, stages, stages waited for, {route kind: blocks} with `routes`). `wanted`
-    (lower EditorIDs) narrows the quests. A `chain` runs them in `wanted`'s order in one game: numbered files,
-    only the first loads `save`, one shared done set, no stage that fails its quest."""
+    (lower EditorIDs) narrows the quests; `opening` lines follow every load. A `chain` runs them in `wanted`'s order in
+    one game: numbered files, only the first loads `save`, one shared done set, no stage that fails its quest."""
     out.mkdir(parents=True, exist_ok=True)
     for old in [*out.glob(CASE_FILE % '*'), out / REPORT_FILE]:
         old.unlink(missing_ok=True)
@@ -240,9 +240,9 @@ def write_sweep(plan: dict, out: Path, save: str, wanted: list, all_stages: bool
         chosen = swept(quest, all_stages, chain)
         if quest['built'] is False or not (chosen or starts(quest)):
             continue
-        opening = route_steps.opening_lines(game, picked if chain else [quest]) if game else []
+        controls = route_steps.opening_lines(game, picked if chain else [quest]) if game else []
         lines = case_lines(quest, chosen, '' if chain and quests else save, game, before if chain else None,
-                           tuple(opening))
+                           (*opening, *controls))
         name = '%02d_%s' % (quests + 1, quest['source']) if chain else quest['source']
         (out / (CASE_FILE % name)).write_text('\n'.join(lines) + '\n', encoding='utf-8')
         quests, stages = quests + 1, stages + len(chosen)
@@ -263,6 +263,8 @@ def parse_args(argv=None):
     ap.add_argument('--routes', action='store_true', help='layer 2: each stage by its route, not setstage')
     ap.add_argument('--chain', action='store_true',
                     help='story order: the --quest quests in that order in one game, without stages that fail one')
+    ap.add_argument('--opening', nargs='*', default=[], metavar='LINE',
+                    help='case lines after every load of the save, such as "run stopquest FNV_VCG04"')
     ap.add_argument('--out', type=Path, help='default: the plan\'s folder')
     return ap.parse_args(argv)
 
@@ -277,7 +279,7 @@ def main(argv=None) -> int:
         print('no --save: the quests run one after another in one game, each on the state the last one left')
     out = args.out or args.plan.parent
     quests, stages, waits, kinds = write_sweep(plan, out, args.save, [q.lower() for q in args.quest],
-                                               args.all_stages, args.routes, args.chain)
+                                               args.all_stages, args.routes, args.chain, tuple(args.opening))
     print('%s: %d quest cases, %d stages (%d waited for first) -> %s' % (plan['game'], quests, stages, waits, out))
     if kinds:
         print('routes: %s' % ', '.join('%s %d' % kv for kv in sorted(kinds.items(), key=lambda kv: -kv[1])))

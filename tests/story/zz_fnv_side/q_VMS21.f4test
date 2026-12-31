@@ -3,6 +3,7 @@ case VMS21
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 00115E76
 unless GetStageDone FNV_VMS21 10 == 1 | unless GetStageDone FNV_VMS21a 90 == 1 | check run setstage FNV_VMS21a 90 | FNV_VMS21 stage 10: the route
 unless GetStageDone FNV_VMS21 10 == 1 | unless GetGlobalValue TES4QVar_VMS21a_FSAmbushed == 1 | check run player.moveto {FalloutNV.esm:0011F87A} | FNV_VMS21 stage 10: talk 1 with Carlitos
@@ -123,9 +124,11 @@ check errors | FNV_VMS21 stage 20
 # stage 50 else kill: object script VMS21BigSalScript
 unless GetStageDone FNV_VMS21 50 == 1 | check run player.moveto {FalloutNV.esm:00112DC9} | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check settle 5 | FNV_VMS21 stage 50: the route
+unless GetStageDone FNV_VMS21 50 == 1 | check run {FalloutNV.esm:00112DC9}.setghost 0 | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check run {FalloutNV.esm:00112DC9}.kill | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check run player.moveto {FalloutNV.esm:0011267A} | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check settle 5 | FNV_VMS21 stage 50: the route
+unless GetStageDone FNV_VMS21 50 == 1 | check run {FalloutNV.esm:0011267A}.setghost 0 | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check run {FalloutNV.esm:0011267A}.kill | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | check until 10 GetStageDone FNV_VMS21 50 == 1 | FNV_VMS21 stage 50: the route
 unless GetStageDone FNV_VMS21 50 == 1 | run setstage FNV_VMS21 50
@@ -135,6 +138,7 @@ check errors | FNV_VMS21 stage 50
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS21 10
 run setstage FNV_VMS21 20
 check errors | FNV_VMS21 stages set again

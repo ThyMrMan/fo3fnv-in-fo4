@@ -3,6 +3,7 @@ case VCassCompanion
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 5 route talk: info 0015D05D
 # stage 5 else talk: info 0015E9F7
 unless GetStageDone FNV_VCassCompanion 5 == 1 | unless GetStage FNV_VMS29a >= 40 | check run setstage FNV_VMS29a 40 | FNV_VCassCompanion stage 5: the route
@@ -242,6 +243,7 @@ check errors | FNV_VCassCompanion stage 50
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VCassCompanion 5
 run setstage FNV_VCassCompanion 6
 run setstage FNV_VCassCompanion 7
@@ -377,6 +379,7 @@ unless GetStageDone FNV_VCassCompanion 110 == 1 | check heard 60 Mortimer 00129A
 check bye | FNV_VCassCompanion stage 110: talk 5 with Mortimer
 unless GetStageDone FNV_VCassCompanion 110 == 1 | check run player.moveto {FalloutNV.esm:00140DAD} | FNV_VCassCompanion stage 110: the route
 unless GetStageDone FNV_VCassCompanion 110 == 1 | check settle 5 | FNV_VCassCompanion stage 110: the route
+unless GetStageDone FNV_VCassCompanion 110 == 1 | check run {FalloutNV.esm:00140DAD}.setghost 0 | FNV_VCassCompanion stage 110: the route
 unless GetStageDone FNV_VCassCompanion 110 == 1 | check run {FalloutNV.esm:00140DAD}.kill | FNV_VCassCompanion stage 110: the route
 unless GetStageDone FNV_VCassCompanion 110 == 1 | check until 10 GetStageDone FNV_VCassCompanion 110 == 1 | FNV_VCassCompanion stage 110: the route
 unless GetStageDone FNV_VCassCompanion 110 == 1 | run setstage FNV_VCassCompanion 110

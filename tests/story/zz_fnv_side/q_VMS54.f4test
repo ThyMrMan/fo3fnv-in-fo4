@@ -3,6 +3,7 @@ case VMS54
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 001633AE
 unless GetQuestRunning FNV_VMS54 == 1 | check run player.moveto {FalloutNV.esm:0010D8EB} | FNV_VMS54 start: talk 1 with Arcade Gannon
 unless GetQuestRunning FNV_VMS54 == 1 | check wait 5 | FNV_VMS54 start: talk 1 with Arcade Gannon
@@ -142,6 +143,7 @@ check errors | FNV_VMS54 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 001633AE
 unless GetQuestRunning FNV_VMS54 == 1 | check run player.moveto {FalloutNV.esm:0010D8EB} | FNV_VMS54 start: talk 1 with Arcade Gannon
 unless GetQuestRunning FNV_VMS54 == 1 | check wait 5 | FNV_VMS54 start: talk 1 with Arcade Gannon
@@ -202,9 +204,11 @@ unless GetStageDone FNV_VMS54 110 == 1 | check heard 60 Mortimer 00129A37 | FNV_
 check bye | FNV_VMS54 stage 110: talk 3 with Mortimer
 unless GetStageDone FNV_VMS54 110 == 1 | check run player.moveto {FalloutNV.esm:0015A373} | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check settle 5 | FNV_VMS54 stage 110: the route
+unless GetStageDone FNV_VMS54 110 == 1 | check run {FalloutNV.esm:0015A373}.setghost 0 | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check run {FalloutNV.esm:0015A373}.kill | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check settle 5 | FNV_VMS54 stage 110: the route
+unless GetStageDone FNV_VMS54 110 == 1 | check run {FalloutNV.esm:0013AFDE}.setghost 0 | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check run {FalloutNV.esm:0013AFDE}.kill | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | check until 10 GetStageDone FNV_VMS54 110 == 1 | FNV_VMS54 stage 110: the route
 unless GetStageDone FNV_VMS54 110 == 1 | run setstage FNV_VMS54 110
