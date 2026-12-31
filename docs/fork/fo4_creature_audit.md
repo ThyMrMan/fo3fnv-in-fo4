@@ -349,10 +349,10 @@ unarmed attack effect):
   `EffectShader` property gets a Fallout4.esm shader
   ([effect shaders](script_markers.md#effect-shaders), via
   [creatures](fo4_spikes.md#spike-4-creatures)).
-- `GhoulRadHeal` (all 71: heal 10 a second while Rad Level > 1, remove 100
-  rads a second while above 0) was written empty: its conditions test
-  `GetRadiationLevel`, which FO4 lacks. It is now `GetValue Rads`
-  (`conditions.AS_VALUE`; the only FNV record using it). Its remove-rads
+- `GhoulRadHeal` (all 71: heal 10 a second where the radiation is above 1,
+  remove 100 rads a second where it is above 0) was written empty: its
+  conditions test `GetRadiationLevel`, which FO4 lacks. It is now a test of
+  radiation's effects ([radiation level](fo4_pipeline.md#radiation-level)). Its remove-rads
   effect is a non-detrimental value modifier on Rads, the kind FO4's own
   RadAway (`RestoreRadsChem`) is.
 - `vGlowingOneSCRIPT` (19: regeneration, the radiation aura explosion

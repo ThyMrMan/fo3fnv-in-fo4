@@ -44,8 +44,6 @@ FNV_AV_GAME_NAMES = {'Critical Chance': 'CritChance', 'Damage Resistance': 'Dama
 #: FNV name -> FO4's function doing the same: renamed, a note (an inventory item) counted, a map region's location.
 RENAMED = {'GetActorValue': 'GetValue', 'GetPermanentActorValue': 'GetPermanentValue', 'GetPCIsSex': 'GetIsSex', 'GetHasNote': 'GetItemCount',
            'PlayerInRegion': 'GetInCurrentLocation', 'GetBaseActorValue': 'GetBaseValue'}
-#: FNV functions reading one actor value, as FO4's GetValue of it: {function: FNV actor value index}.
-AS_VALUE = {'GetRadiationLevel': FNV_AV_NAMES.index('Rad Level')}
 #: The script extenders' test of a failed quest, and the stage FO4's GetStageDone answers it at (F3NV.dll).
 QUEST_FAILED, FAILED_STAGE = 'GetQuestFailed', 0xFFFF
 #: FNV functions that test the player; FO4's counterpart runs on the player reference.
@@ -78,6 +76,8 @@ AUTHORED = 'objectives'
 UNMADE = 'unmade'
 #: FNV HasMagicEffect; the form map key head of a script effect's family keyword: (EFFECT, FNV effect) -> keyword.
 HAS_EFFECT, EFFECT = 'HasMagicEffect', 'effect family'
+#: FO4's test of an effect's keyword (fo4_pipeline.md#effect-tests).
+EFFECT_KEYWORD = 'HasMagicEffectKeyword'
 #: Form map key head of a numbered ForceGreet's parked copy (greet_once): (PARKED, FNV package) -> FO4 package.
 PARKED = 'parked'
 #: FO3's older flags for where a condition runs, as its engine loads them (TESConditionItem::Load): {flag: Run On}.
@@ -122,12 +122,9 @@ def parse(raw_hex: str) -> dict:
 
 
 def stood_in(cond: dict) -> dict:
-    """`cond` as the test FO4 answers in its place: an actor value read (AS_VALUE), a failed quest as FAILED_STAGE
-    done; any other unchanged.
+    """`cond`, a failed quest's test as FAILED_STAGE done; any other unchanged.
     See: docs/fork/nvse_script_language.md#quest-failed
     """
-    if cond['func'] in AS_VALUE:
-        return {**cond, 'func': 'GetActorValue', 'p1': AS_VALUE[cond['func']]}
     return {**cond, 'func': 'GetStageDone', 'p2': FAILED_STAGE} if cond['func'] == QUEST_FAILED else cond
 
 

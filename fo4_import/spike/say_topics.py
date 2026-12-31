@@ -103,8 +103,6 @@ DISPOSITION, TOWARD = 'GetDisposition', (0, C.PLAYER_REF)
 FRIENDLY, FRIEND_GLOBAL = 'HasFriendDisposition', 0x4E613
 #: CTDA comparisons: at least, less than.
 AT_LEAST, BELOW = 0x60, 0x80
-#: FO4's test of a script effect's family keyword, for HasMagicEffect (fo4_pipeline.md#effect-tests).
-EFFECT_KEYWORD = 'HasMagicEffectKeyword'
 #: FNV actor value reads that read Karma as the karma global (FO3's MQ11 tests the base value).
 KARMA_READS = ('GetActorValue', 'GetBaseActorValue')
 #: FNV PlayerInRegion, read as the region's watch global when watched (region_watch; fo4_regions.md#built).
@@ -530,7 +528,7 @@ def _form_value(func: str, cond: dict, form_map: dict, state) -> 'tuple | None':
     the form None when the build lacks it;
     None for any other condition."""
     if func == C.HAS_EFFECT and (C.EFFECT, cond['p1']) in form_map:
-        return C.FO4.index(EFFECT_KEYWORD), form_map[(C.EFFECT, cond['p1'])]
+        return C.FO4.index(C.EFFECT_KEYWORD), form_map[(C.EFFECT, cond['p1'])]
     helper = func in HELPER_AV_TESTS and (func != DISPOSITION or cond['p1'] in TOWARD)
     key = ((REGION_KEY, cond['p1']) if func == IN_REGION else ('av', HELPER_AV_TESTS[func]) if helper
            else PIPBOY_LIGHT_KEY if (func, cond['p1']) == (SPELL_TEST, PIPBOY_LIGHT)

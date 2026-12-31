@@ -81,10 +81,10 @@ description, minimum level, playable and hidden flags, and its requirements
   Threshold (17 spells) and crit chance, which FO4 has no actor value
   for. A script-effect ability (the glow, `GlowingOneGlowSpell`) is
   `script_effects`' constant script effect (`Perks.ability` falls back to
-  it). FNV's `GetRadiationLevel` condition is FO4's `GetValue Rads`
-  (`conditions.AS_VALUE`), so the ghouls' `GhoulRadHeal` (heal while
-  irradiated, burning the rads off) keeps its two effects; it was written
-  empty before.
+  it). FNV's `GetRadiationLevel` condition asks whether the actor stands in
+  radiation ([how](fo4_pipeline.md#radiation-level)), so the ghouls'
+  `GhoulRadHeal` (heal while in it, burning the rads off) keeps its two
+  effects.
   **People's** lists were not read before
   ([#881](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/881), not built or
   played): 170 of FalloutNV's 3,816 people have abilities (Toughness 102,

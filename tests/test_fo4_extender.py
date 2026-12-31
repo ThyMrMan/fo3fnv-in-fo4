@@ -224,6 +224,17 @@ def test_small_jip_commands_use_fallout_4s_own_calls(fo4_convert):
     assert not any(mark in text for mark in (';NE:', ';TODO'))
 
 
+def test_a_script_reads_the_radiation_where_an_actor_stands(fo4_convert):
+    """GetRadiationLevel and JIP's Alt read it from the actor's effects.
+
+    See: docs/fork/fo4_pipeline.md#radiation-level
+    """
+    got = fo4_convert(_block('  set f to player.GetRadiationLevel\n  if rA.GetRadiationLevelAlt >= 1\n    set f to 0\n  endif',
+                             'ref rA\nfloat f\n'))
+    assert 'f = TES4Polyfill.GetRadiationLevel(Game.GetPlayer())' in got
+    assert any('TES4Polyfill.GetRadiationLevel(rA' in ln and '>= 1' in ln for ln in got)
+
+
 def test_the_commands_quest_mods_use(fo4_convert):
     """Being seen, dividing by the time multiplier, moving items, renaming, stopping an idle, clamping."""
     got = fo4_convert(_block('  if GetPCDetectionState > 0 && player.GetPCDetectionState < 3\n    rA.StopIdle\n  endif\n'

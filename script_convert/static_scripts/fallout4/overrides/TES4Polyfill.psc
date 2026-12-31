@@ -3206,6 +3206,18 @@ Var[] Function LoadedTypeForms(Int aiFnvType) Global
   Return CRUI_Array.FromForms(F3NV_Extender.GetLoadedTypeSlice(aiFnvType, 0, 120))
 EndFunction
 
+; fallout4: new
+Float Function GetRadiationLevel(Actor akActor) Global
+  {FO3/FNV GetRadiationLevel, their rads a second where an actor stands: 1 with an effect of a radiation source
+  (DamageTypeRadiation) or irradiated water (WaterRads) on akActor, else 0.}
+  Keyword source = Game.GetFormFromFile(0x0004B25C, "Fallout4.esm") as Keyword
+  Keyword water = Game.GetFormFromFile(0x000B8586, "Fallout4.esm") as Keyword
+  If akActor && (akActor.HasMagicEffectWithKeyword(source) || akActor.HasMagicEffectWithKeyword(water))
+    Return 1.0
+  EndIf
+  Return 0.0
+EndFunction
+
 ; fallout4: replaces IsModLoaded 065003dfeadbd197cd27314542d1ec0c19a496d8
 Bool Function IsModLoaded(String asPlugin) Global
   {FO3/FNV IsModLoaded on Fallout 4: Game.IsPluginInstalled or valid GetModIndex (0..254; 255 = unloaded).}
