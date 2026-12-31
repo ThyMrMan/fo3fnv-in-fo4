@@ -901,9 +901,14 @@ class Npcs:
         for cell, ref in built:
             if bases[ref['FormID']] is not None:
                 slot = out.setdefault(cell, [b'', b''])
-                slot[0 if int(ref['RecordFlags']) & PERSISTENT else 1] += self._actor(ref, bases[ref['FormID']],
-                                                                                      links, owners)
+                slot[0 if self._flags(ref) & PERSISTENT else 1] += self._actor(ref, bases[ref['FormID']], links, owners)
         return {cell: tuple(slot) for cell, slot in out.items()}
+
+    def _flags(self, ref: dict) -> int:
+        """Actor `ref`'s record flags; a talking machine is persistent (scripts name it).
+        See: docs/fork/fo4_creature_audit.md#talking-machine-idles
+        """
+        return int(ref['RecordFlags']) | (PERSISTENT if self.creatures.speaks(int(ref['NAME'], 16)) else 0)
 
     def _base_of(self, fnv: int) -> 'int | None':
         """The FO4 base of FNV NPC, creature or creature list `fnv`; None if none."""
@@ -932,15 +937,15 @@ class Npcs:
         extra = placement(int(ref['FormID'], 16), ids, owners, pose=False) + level
         extra += pack_subrecord('XLKR', struct.pack('<II', 0, linked)) if linked else b''
         self.builder.counts['ACHR'] += 1
-        flags = int(ref['RecordFlags']) & (PERSISTENT | NO_AI_ACQUIRE)
+        flags = self._flags(ref) & (PERSISTENT | NO_AI_ACQUIRE)
         flags |= R.INITIALLY_DISABLED if starts_disabled(ref, ids) else 0
         flags |= starts_dead(self.source(fnv, USE_STATS))
         extra = zone + (self._pose(int(ref['FormID'], 16), fnv, base) if flags & STARTS_DEAD else b'') + extra
         pos, rot = place(ref)
         pos, scale = self.lift(ref, pos), float(ref.get('XSCL.Scale', 1.0) or 1.0)
-        look = self.creatures.speaker_look(fnv, achr, ref['FormID'], (pos, rot, scale, bool(flags & PERSISTENT),
-                                                                      bool(flags & R.INITIALLY_DISABLED)))
-        return R.pack_achr(achr, base, pos, rot, vmad, extra, flags, scale) + look
+        link, look = self.creatures.speaker_look(fnv, achr, ref['FormID'], (pos, rot, scale, bool(flags & PERSISTENT),
+                                                                            bool(flags & R.INITIALLY_DISABLED)))
+        return R.pack_achr(achr, base, pos, rot, vmad, extra + link, flags, scale) + look
 
     def _pose(self, fnv_ref: int, fnv_base: int, base: int) -> bytes:
         """XRGD and XRGB of dead FNV reference `fnv_ref` (base `fnv_base`) on FO4 `base` (Poses, made once)."""

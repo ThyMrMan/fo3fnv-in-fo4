@@ -12992,9 +12992,10 @@ straight into the effect shader's base colour, without the multiplier.
 That is harmless near 1 (the penthouse layers' 0.93), but it would draw a
 securitron's face at 3 to 5%. `shader_anim.unlit_emissive` now writes each
 key as min(1, colour × multiplier). Victor's idle (0.023 to 0.042, × 30)
-dims his face between 69% and 100%. This covers free-running and baked
-controllers. A sequence's channel (`shader_block`) is unchanged, since its
-shapes' emissive colours sit near 1 or drive neon overlays.
+dims his face between 69% and 100%. This covers free-running controllers and
+a talking machine's sequences (`clip_motion`). Another mesh's sequence
+(`shader_block`) is unchanged, since its shapes' emissive colours sit near 1
+or drive neon overlays.
 
 <a id="old-texturing"></a>**Shapes textured the old way (built 2026-10-24, not yet played).** A
 purple part on the East Central Sewers' door (`utldoor01.nif`) and on a

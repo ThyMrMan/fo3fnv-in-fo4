@@ -347,7 +347,7 @@ def test_a_placed_actor_links_to_an_actor_placed_after_it_and_keeps_no_ai_acquir
     monkeypatch.setattr(N, 'starts_disabled', lambda ref, ids: False)
     npcs = N.Npcs.__new__(N.Npcs)
     npcs.records, ids = {}, iter(range(0x0300A000, 0x0300B000))
-    npcs.creatures = SimpleNamespace(records={}, as_is={}, speaker_look=lambda *_: b"")
+    npcs.creatures = SimpleNamespace(records={}, as_is={}, speaks=lambda fnv: False, speaker_look=lambda *_: (b"", b""))
     npcs.builder = SimpleNamespace(counts=__import__('collections').Counter(), actor_ids={}, zones={},
                                    new_id=lambda key: next(ids),
                                    scripts=SimpleNamespace(named={}, vmad=lambda scpt, extra=(): b''))

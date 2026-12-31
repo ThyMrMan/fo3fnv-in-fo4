@@ -36,6 +36,7 @@ from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, 
                                            WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
                                            day_marked, package_hooks, quest_gated)
 from script_convert.given_packages import GIVEN, ends, given
+from script_convert.machine_calls import with_machine_idle
 from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.plugin_reader import subrecords, walk
@@ -207,7 +208,7 @@ class Packages:
         self.calls, self.walk_packs = {}, {}
         #: {FO4 package of a script UseWeapon call: the creature's built-in weapon it fires} (creature_gear).
         self.guns = {}
-        self.packs = {r['FormID']: r for r in given(talking_packs(export_dir), export_dir)}
+        self.packs = {r['FormID']: r for r in given(with_machine_idle(talking_packs(export_dir), export_dir), export_dir)}
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
         self.carried = {int(r['FormID'], 16) for r in refs if self._carried(int(r['NAME'], 16))}
