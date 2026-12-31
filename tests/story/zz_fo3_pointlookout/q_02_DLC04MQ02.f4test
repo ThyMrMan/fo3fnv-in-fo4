@@ -67,6 +67,7 @@ check errors | FNV_DLC04MQ02 stage 180
 # stage 200 route talk: info 01009262
 # stage 200 else talk: info 01010F04
 # stage 200 else talk: info 01009263
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetQuestRunning FNV_DLC04MQ02 == 1 | check run startquest FNV_DLC04MQ02 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetStage FNV_DLC04MQ02 >= 180 | check run setstage FNV_DLC04MQ02 180 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check run player.moveto {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check wait 5 | FNV_DLC04MQ02 stage 200: talk 1 with 01009280

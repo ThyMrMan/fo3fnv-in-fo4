@@ -24,6 +24,7 @@ unless GetStageDone FNV_DLC02OA4 40 == 1 | check look {Anchorage.esm:01001098} |
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check activate {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check run player.moveto {Anchorage.esm:010018D3} | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check settle 5 | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check run {Anchorage.esm:010018D3}.setghost 0 | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check run {Anchorage.esm:010018D3}.kill | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check until 10 GetStageDone FNV_DLC02OA4 40 == 1 | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | run setstage FNV_DLC02OA4 40

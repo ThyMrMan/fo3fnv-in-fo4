@@ -849,6 +849,8 @@ namespace
         out.set("cell", JValue(cell ? Hex(cell->GetFormID()) : std::string()));
         out.set("cell_name", JValue(cell ? std::string(cell->GetFormEditorID()) : std::string()));
         out.set("loads", JValue(static_cast<double>(g_loads.load())));
+        auto* scene = player ? player->GetCurrentScene() : nullptr;
+        out.set("scene", JValue(scene ? Hex(scene->GetFormID()) : std::string()));
         return out;
     }
 

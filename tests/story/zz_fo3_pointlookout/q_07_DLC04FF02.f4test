@@ -1,4 +1,4 @@
-# FNV_DLC04FF02 (source DLC04FF02): 5 stages
+# FNV_DLC04FF02 (source DLC04FF02): 6 stages
 case DLC04FF02
 # start route gap: no route
 unless GetQuestRunning FNV_DLC04FF02 == 1 | run startquest FNV_DLC04FF02
@@ -19,6 +19,7 @@ check until 10 GetStageDone FNV_DLC04FF02 10 == 1 | FNV_DLC04FF02 stage 10
 check errors | FNV_DLC04FF02 stage 10
 # stage 20 route talk: info 010030C6
 # stage 20 else talk: info 0100FBE4
+unless GetStageDone FNV_DLC04FF02 20 == 1 | unless GetQuestRunning FNV_DLC04FF02graveyard == 1 | check run startquest FNV_DLC04FF02graveyard | FNV_DLC04FF02 stage 20: the route
 unless GetStageDone FNV_DLC04FF02 20 == 1 | unless GetStageDone FNV_DLC04FF02 10 == 1 | check run setstage FNV_DLC04FF02 10 | FNV_DLC04FF02 stage 20: the route
 unless GetStageDone FNV_DLC04FF02 20 == 1 | unless GetStage FNV_DLC04FF02 >= 10 | check run setstage FNV_DLC04FF02 10 | FNV_DLC04FF02 stage 20: the route
 unless GetStageDone FNV_DLC04FF02 20 == 1 | check run player.moveto {PointLookout.esm:01002F43} | FNV_DLC04FF02 stage 20: talk 1 with Marcella
@@ -52,6 +53,24 @@ unless GetStageDone FNV_DLC04FF02 40 == 1 | check until 10 GetStageDone FNV_DLC0
 unless GetStageDone FNV_DLC04FF02 40 == 1 | run setstage FNV_DLC04FF02 40
 check until 10 GetStageDone FNV_DLC04FF02 40 == 1 | FNV_DLC04FF02 stage 40
 check errors | FNV_DLC04FF02 stage 40
+# stage 140 route talk: info 0100FBE9
+unless GetStageDone FNV_DLC04FF02 140 == 1 | unless player.GetItemCount {PointLookout.esm:01002F46} >= 1 | check run player.additem {PointLookout.esm:01002F46} 1 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | unless GetStageDone FNV_DLC04FF02 30 == 1 | check run setstage FNV_DLC04FF02 30 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | unmet expect GetGlobalValue TES4QVar_DLC04FF02_ObaKnowsMarDead == 0 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | unless GetGlobalValue TES4QVar_DLC04FF02_ObaKnowsMarDead == 0 | check run setpqv FNV_DLC04FF02 ObaKnowsMarDead 0 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | unless GetGlobalValue TES4QVar_DLC04FF02_ObaKnowsMarDead == 0 | check run set TES4QVar_DLC04FF02_ObaKnowsMarDead to 0 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check run player.moveto {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check wait 5 | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check look {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check talk 30 {PointLookout.esm:01002F3F} Obadiah Blackhall | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check look {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check steer 20 {PointLookout.esm:01002F3F} You have the caps, you get the book. >> I couldn't agree more. || Not really, I usually bludgeon first and ask questions never. || I haven't decided what I'm going to do with it yet. || Okay. I'll get your book. || What do I get in the bargain? || Not interested. || I usually hide my bodies in the river, but this is nice, too. || I thought this occult nonsense was below you. || Shouldn't be here. Roger that, I'm out of here. || The house looked abandoned, I just wandered in. || I was just admiring the architecture. I didn't mean any offense. || Nice curtains. Could you try not to bleed on them when I kill you? || Marcella's dead, actually. I figured you had something to do with that. || Marcella's dead, you callous prick. | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check heard 60 Obadiah Blackhall 0100FBE9 | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+check bye | FNV_DLC04FF02 stage 140: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 140 == 1 | check until 10 GetStageDone FNV_DLC04FF02 140 == 1 | FNV_DLC04FF02 stage 140: the route
+unless GetStageDone FNV_DLC04FF02 140 == 1 | run setstage FNV_DLC04FF02 140
+check until 10 GetStageDone FNV_DLC04FF02 140 == 1 | FNV_DLC04FF02 stage 140
+check errors | FNV_DLC04FF02 stage 140
 # stage 255 route gap: no route
 unless GetStageDone FNV_DLC04FF02 255 == 1 | run setstage FNV_DLC04FF02 255
 check until 10 GetStageDone FNV_DLC04FF02 255 == 1 | FNV_DLC04FF02 stage 255

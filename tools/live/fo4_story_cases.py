@@ -62,6 +62,8 @@ OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
 HEAR_SECONDS = 300
 #: The console's reply to a command it ignores while the player is in no cell; seconds `run` retries it.
 IGNORED, RUN_SECONDS = 'please start the game or go into a cell first', 30
+#: The console commands that move the player elsewhere at once.
+JUMPS = ('player.moveto', 'coc', 'cow', 'coe')
 #: How `tdetect` and `tgm` name the state they left ('AI Detection is  Off', 'God Mode enabled.').
 TOGGLES = {'tdetect': 'AI Detection is', 'tgm': 'God Mode'}
 #: How often switch() sends its toggle.
@@ -623,10 +625,12 @@ def run(bridge: Bridge, rest: str) -> None:
 
 def console(game, rest: str) -> None:
     """The run step: a save waits out an open message box, which blocks it, and has to reach the disk, or the next
-    load reads an older one; else run().
+    load reads an older one; a jump (JUMPS) first leaves an open talk; else run().
     See: docs/fork/fo4_story_tests.md#checkpoints
     """
     verb, _, name = rest.partition(' ')
+    if verb.lower() in JUMPS:
+        talk.leave_first(game.bridge, name.split(' ')[0], game.front)
     if verb.lower() != 'save' or not game.saves:
         return run(game.bridge, rest)
     settle(game, '0')

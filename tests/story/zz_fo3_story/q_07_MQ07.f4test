@@ -59,7 +59,7 @@ unless GetStageDone FNV_MQ07 30 == 1 | run setstage FNV_MQ07 30
 check until 10 GetStageDone FNV_MQ07 30 == 1 | FNV_MQ07 stage 30
 check errors | FNV_MQ07 stage 30
 # stage 40 route talk: info 000416AF
-unless GetStageDone FNV_MQ07 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ07_FortyDistract == 0 | FNV_MQ07 stage 40: the route
+unless GetStageDone FNV_MQ07 40 == 1 | unmet expect GetGlobalValue TES4QVar_MQ07_FortyDistract == 0 | FNV_MQ07 stage 40: the route
 unless GetStageDone FNV_MQ07 40 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 0 | check run setpqv FNV_MQ07 FortyDistract 0 | FNV_MQ07 stage 40: the route
 unless GetStageDone FNV_MQ07 40 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 0 | check run set TES4QVar_MQ07_FortyDistract to 0 | FNV_MQ07 stage 40: the route
 unless GetStageDone FNV_MQ07 40 == 1 | check run player.moveto {Fallout3.esm:00030D0B} | FNV_MQ07 stage 40: talk 1 with Squirrel

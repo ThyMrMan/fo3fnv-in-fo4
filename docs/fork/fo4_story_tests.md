@@ -557,6 +557,16 @@ such a talk with its last row (where `[Leave]` sits when offered; George's is
 "Who is Betty?", a Goodbye), up to 3 times, before hiding it, and a talk still
 open fails the step, not the case.
 
+<a id="cut-off-talk"></a>**A talk the test jumps out of never ends (2026-12-31).** A `player.moveto` or `coc`
+during an open talk shuts the dialogue menu, but the talk's scene goes on waiting for the player's answer. While it
+waits, no other talk opens, and our quest scripts count the player as talking. A player can't be moved like this, so
+it is the test's fault. In the New Vegas run of 2026-12-30 Vulpes's walk-up talk outside the Tops was cut off this way
+and kept 27 of the NCR route's 29 failed talks from opening; Broken Steel's start save had Colonel Autumn's talk still
+waiting in it (7 of 8 failed talks). `run` now leaves an open talk before a jump, unless it is the talk of the one
+jumped to. For a save that already holds one, `talk` compares the player's scene (the bridge's `status` gives `scene`)
+before the first E and after an E that opened nothing: the same scene is stopped with the console's `stopscene`, and
+the run prints `HUNG TALK`. One of those with no jump before it is worth a look: the game would hang the same way.
+
 <a id="named-prompt"></a>**E only on the one the test means (2026-12-13).**
 `talk` and `activate` take a name after the reference, and then press E only
 while the prompt holds that name. `sight` used to stop at the first spot of the

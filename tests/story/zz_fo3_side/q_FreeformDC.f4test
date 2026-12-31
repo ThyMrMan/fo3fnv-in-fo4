@@ -73,6 +73,7 @@ check errors | FNV_FreeformDC stage 14
 unless GetStageDone FNV_FreeformDC 15 == 1 | unless GetStageDone FNV_FreeformDC 14 == 1 | check run setstage FNV_FreeformDC 14 | FNV_FreeformDC stage 15: the route
 unless GetStageDone FNV_FreeformDC 15 == 1 | check run player.moveto {Fallout3.esm:0001993B} | FNV_FreeformDC stage 15: the route
 unless GetStageDone FNV_FreeformDC 15 == 1 | check settle 5 | FNV_FreeformDC stage 15: the route
+unless GetStageDone FNV_FreeformDC 15 == 1 | check run {Fallout3.esm:0001993B}.setghost 0 | FNV_FreeformDC stage 15: the route
 unless GetStageDone FNV_FreeformDC 15 == 1 | check run {Fallout3.esm:0001993B}.kill | FNV_FreeformDC stage 15: the route
 unless GetStageDone FNV_FreeformDC 15 == 1 | check until 10 GetStageDone FNV_FreeformDC 15 == 1 | FNV_FreeformDC stage 15: the route
 unless GetStageDone FNV_FreeformDC 15 == 1 | run setstage FNV_FreeformDC 15

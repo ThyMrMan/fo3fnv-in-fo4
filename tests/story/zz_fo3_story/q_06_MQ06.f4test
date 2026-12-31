@@ -70,7 +70,6 @@ check errors | FNV_MQ06 stage 40
 # stage 50 route talk: info 00003191
 # stage 50 else talk: info 000031C0
 unless GetStageDone FNV_MQ06 50 == 1 | unless GetStage FNV_MQ06 >= 40 | check run setstage FNV_MQ06 40 | FNV_MQ06 stage 50: the route
-unless GetStageDone FNV_MQ06 50 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ06 stage 50: the route
 unless GetStageDone FNV_MQ06 50 == 1 | check run player.moveto {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
 unless GetStageDone FNV_MQ06 50 == 1 | check wait 5 | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
 unless GetStageDone FNV_MQ06 50 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready

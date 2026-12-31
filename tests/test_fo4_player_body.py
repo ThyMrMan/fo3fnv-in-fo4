@@ -5,6 +5,7 @@ See: docs/fork/fo4_bodies_cbbe.md#body-choice
 """
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -72,10 +73,9 @@ def test_a_body_with_moved_uvs_warns_until_the_choice_matches_it(tmp_path):
     """Vanilla fit: silent without a body mod or with one on vanilla's layout; CBBE's warns; choosing CBBE ends it."""
     s = _settings(tmp_path)
     assert P.warning(s, 'falloutnv') == ''
-    drawn = _put(tmp_path / 'mod', FO4_BODIES['female'], NEAR)
+    _put(tmp_path / 'mod', FO4_BODIES['female'], NEAR)
     assert P.warning(s, 'falloutnv') == ''
-    drawn.unlink()
-    _put(tmp_path / 'mod', FO4_BODIES['female'], MOVED + b'0')
+    os.utime(_put(tmp_path / 'mod', FO4_BODIES['female'], MOVED + b'0'), ns=(1, 1))
     _put(tmp_path / 'mod', P.REFERENCE, MOVED)
     assert "choose CBBE as the women's body" in P.warning(s, 'falloutnv')
     assert P.warning(_settings(tmp_path, 'cbbe'), 'falloutnv') == ''
