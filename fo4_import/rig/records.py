@@ -299,11 +299,12 @@ def skin(ids: tuple, race_fid: int, rig, t: Templates, body: str, footsteps: boo
          screen: str = None) -> tuple:
     """(ARMO, [ARMA]): the template's skin and its addon on the creature's race and body `body` (a file name in its
     CharacterAssets), the addon's footstep set (SNDD) kept only with `footsteps`; with a `screen` (its face screen's
-    file), a second addon showing it on SCREEN_SLOT. `ids` is (skin, addon[, screen addon]) FormIDs.
+    file), a second addon showing it on SCREEN_SLOT. `ids` is (skin, addon[, screen addon]) FormIDs. The EditorIDs
+    are the model file's name.
 
-    See: docs/fork/fo4_own_rig.md#expressions
+    See: docs/fork/fo4_own_rig.md#skin-names
     """
-    suffix = body.rsplit('.', 1)[0]
+    suffix = model_file(body).rsplit('.', 1)[0]
     addons = [addon(ids[1], race_fid, rig, t, (body_path(rig, body), f'{suffix}AA', None), footsteps)]
     if screen:
         addons.append(addon(ids[2], race_fid, rig, t, (body_path(rig, screen), f'{suffix}ScreenAA', SCREEN_SLOT)))

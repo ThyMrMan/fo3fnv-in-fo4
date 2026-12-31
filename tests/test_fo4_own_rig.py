@@ -701,6 +701,17 @@ def test_a_skin_with_a_face_screen_lists_both_addons_and_covers_both_slots():
     assert screen[b'MOD2'].rstrip(b'\0').endswith(b'screen.nif') and b'SNDD' not in screen
 
 
+def test_a_many_part_bodys_skin_names_fit_the_games_worn_armor_text():
+    """The game writes both EditorIDs with their FormIDs into 260 bytes as it dresses an actor."""
+    rig = Rig(folder='creatures\\x', project='FNVX', template={'skin': 'S', 'addon': 'A'}, clips={}, attacks={},
+              parts={}, default_part='', pose_bones=())
+    body = '+'.join(['NVDLC03_BrainBot_Shell_White'] * 7) + '.nif'
+    armo, armas = records.skin((1, 2, 3), 9, rig, _Templates(), body, screen='screen.nif')
+    skin, *addons = (dict(_subs(r))[b'EDID'].rstrip(b'\0').decode() for r in (armo, *armas))
+    assert len(set(addons)) == 2 and all(a.startswith(skin.removeprefix('Skin')) for a in addons)
+    assert max(len(f'{a} (0D4106AE)[0]/{skin} (0D4106AD)') for a in addons) < 260
+
+
 def test_set_securitron_expression_equips_that_faces_screen_armor(monkeypatch):
     """`SetSecuritronExpression <ref> <face> <expression>` equips the armor property its face and expression name."""
     monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
