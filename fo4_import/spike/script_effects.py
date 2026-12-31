@@ -94,10 +94,13 @@ class ScriptEffects:
         self.export_dir, self.self_cast, self.live_effects = export_dir, None, None
 
     def spell(self, edid: str) -> 'int | None':
-        """The FO4 spell of FNV spell `edid` (any case), written once; None for another name or one left out."""
+        """The FO4 spell of FNV spell `edid` (any case), written once; None for another name or one left out. While
+        written it reads as its FormID: its own script may name it.
+        See: docs/fork/fo4_pipeline.md#item-own-script
+        """
         key = edid.lower()
         if key in self.spells and key not in self.made:
-            self.made[key] = None
+            self.made[key] = self.builder.fnv_id(self.spells[key]['FormID'])
             self.made[key] = self._spell(self.spells[key])
         return self.made.get(key)
 

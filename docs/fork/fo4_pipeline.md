@@ -6062,8 +6062,18 @@ made the list, whose other outfits then asked for the list still being made
 and got None: 28 of FalloutNV.esm's 36 outfits lacked at least their own
 faction's list. `IsEquipped(None)` is false, so changing from one outfit of a
 faction to another dropped the disguise. `Items._form_list` now marks the list
-before its entries. A weapon whose script runs on what it hits is marked too:
-the Mean Sonofabitch's knockdown asks who carries `WeapSuperSledgeMeanie`.
+before its entries. A weapon whose script runs on what it hits is marked too.
+Two more cases were still None in the builds of 2026-12-31 (fixed, not built):
+- a weapon with no script of its own, named by its enchantment's: the Mean
+  Sonofabitch's knockdown asks who carries `WeapSuperSledgeMeanie`, so it
+  never knocked anyone down. One with an enchantment is marked now, but not a
+  creature's built-in weapon, which is never an item;
+- a spell named by its own effect's script. `DLC05TeleportSpell` (Zeta) takes
+  itself off its bearer, who kept it for good, its script failing ten times a
+  second; `DLC05TeleportOutSpell` and the Mesmetron's `MS13MezzedSpell` dispel
+  themselves. `ScriptEffects.spell` marks the spell.
+  A census of the magic effects of the 12 built game files finds no other a
+  script uses, but one idle with no converted clip (`d3rdPHitHead`).
 
 <a id="neck-items"></a>**Neck items (2026-11-19, not played).** FO3's slave
 collar (biped Choker, skinned to `Bip01 Neck1` alone) was never built: no
