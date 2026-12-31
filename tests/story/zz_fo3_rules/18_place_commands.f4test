@@ -1,0 +1,81 @@
+# Issue #916: ShowPlasticSurgeonMenu. Pinkerton (0006A178) in Rivet City offers a facial reconstruction once The
+# Replicated Man told the player of it (MS08.PinkertonFaceGen); his line ends in the looks menu, as FO4's surgeons
+# open it (mode 3).
+case fo3_pinkerton_surgery
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run set TES4QVar_MS08_PinkertonFaceGen to 1
+run {Fallout3.esm:0006A178}.enable
+run {Fallout3.esm:0006A178}.moveto player 0 150 0
+wait 3
+look {Fallout3.esm:0006A178}
+talk 60 {Fallout3.esm:0006A178}
+check choose 60 Facial Reconstruction | #916 control: Pinkerton offers the surgery
+check menu 60 LooksMenu | #916 the looks menu opens
+wait 3
+shot fo3_pinkerton_looks
+close 30 LooksMenu
+answer 30 OK
+closed 30 LooksMenu
+wait 5
+ready 60
+check errors | #916 the surgery
+end
+
+# Issue #917: SetCellImageSpace. Buying the love theme (HD00LoveTheme 000C7AF0) turns on its furniture (000C7AEE) and
+# gives the Megaton house the image space LoveHouseTheme, which no cell has of its own. HD01QuestScript does both while a
+# menu is open. The two pictures differ in color; the second is after a save and load, which the game itself forgets.
+case fo3_house_theme
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run startquest FNV_HD01
+run coc FNV_MegatonPlayerHouse
+wait 2
+ready 120
+wait 3
+shot fo3_house_plain
+run player.additem {Fallout3.esm:000C7AF0} 1
+press Tab
+menu 20 PipboyMenu
+wait 5
+press Tab
+closed 20 PipboyMenu
+check until 20 {Fallout3.esm:000C7AEE}.GetDisabled == 0 | #917 control: the theme's furniture is there
+run coc QASmoke
+wait 2
+ready 120
+run coc FNV_MegatonPlayerHouse
+wait 2
+ready 120
+wait 3
+shot fo3_house_love
+run save f3nvtest_house_theme
+load f3nvtest_house_theme
+settle 5
+ready 120
+shot fo3_house_love_loaded
+check errors | #917 the house's light
+end
+
+# Issue #917: GetRestrained. The Pitt's beaten slave (01002968) is held once he sits, and cowers while held.
+case pitt_restrained_slave
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {ThePitt.esm:01002968}
+wait 3
+ready 120
+check until 60 {ThePitt.esm:01002968}.GetRestrained == 1 | #917 control: the slave is held
+wait 5
+shot pitt_restrained_slave
+check errors | #917 the held slave
+end

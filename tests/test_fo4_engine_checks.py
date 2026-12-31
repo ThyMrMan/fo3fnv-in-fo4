@@ -62,6 +62,8 @@ def test_a_place_a_fight_and_a_critical_death_are_yes_or_no(check, line, want):
      'If TES4Polyfill.EngineCheck(GuardRef, "GetShouldAttack", Game.GetPlayer()) > 0'),
     ('if player.IsInWater', 'If TES4Polyfill.EngineCheck(Game.GetPlayer(), "IsInWater")'),
     ('set n to GuardRef.IsMoving', 'n = TES4Polyfill.EngineCheck(GuardRef, "IsMoving") as Int'),
+    ('if GetRestrained != 1', 'If TES4Polyfill.EngineCheck(Self, "GetRestrained") != 1'),
+    ('if GuardRef.GetRestrained == 1', 'If TES4Polyfill.EngineCheck(GuardRef, "GetRestrained") == 1'),
 ])
 def test_an_actor_is_asked_about_itself(check, line, want):
     """The subject is the reference before the command, or the script's own."""

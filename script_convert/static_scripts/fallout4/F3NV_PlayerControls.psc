@@ -77,6 +77,11 @@ Function ShowBarberMenu()
   OpenLooksMenu(2)
 EndFunction
 
+Function ShowPlasticSurgeonMenu()
+  {FO3/FNV ShowPlasticSurgeonMenu: the looks menu as Fallout 4's surgeons open it (mode 3, no change of sex).}
+  OpenLooksMenu(3)
+EndFunction
+
 Function OpenLooksMenu(int aiMode)
   {Fallout 4's looks menu in mode aiMode, with ShowRaceMenu's camera, seat and face setup and teardown.}
   CamSwitchLifted = Layer && !Layer.IsCamSwitchEnabled()

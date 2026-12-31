@@ -107,7 +107,7 @@ BARE_INERT = frozenset({
     'getcrimeknown', 'getstartingpos', 'getisplayerbirthsign',
     'hasbeenpickedup', 'hasvariable', 'getownership',
     'isonguard', 'isindangerouswater', 'isspelltarget',
-    'isswimming', 'getspellcount', 'getrestrained',
+    'isswimming', 'getspellcount',
     'getpcfactionattack', 'getpcfactionsteal', 'getpcfactionmurder',
 })
 

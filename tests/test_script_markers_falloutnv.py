@@ -65,6 +65,7 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('BarrelREF.ClearDestruction', 'Quest', 'BarrelREF.ClearDestruction()'),
     ('SetItemValue 10', 'ObjectReference', 'Self.GetBaseObject().SetGoldValue(10)'),
     ('ShowBarberMenu', 'TopicInfo', 'TES4PlayerControls.ShowBarberMenu()'),
+    ('ShowPlasticSurgeonMenu', 'TopicInfo', 'TES4PlayerControls.ShowPlasticSurgeonMenu()'),
     ('SetPlayerTeammate', 'TopicInfo', 'F3NV_CompanionWheel.SetTeammate((akSpeakerRef as Actor), true)'),
     ('Trap.CreateDetectionEvent player 100 3', 'Quest', 'Trap.CreateDetectionEvent(Game.GetPlayer() as Actor, 100)'),
     ('ExitGame', 'Quest', 'Game.QuitToMainMenu()'),

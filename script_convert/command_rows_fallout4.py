@@ -80,6 +80,7 @@ _NATIVES = {
     'cleardestruction': Cmd('{ref}.ClearDestruction()', OBJREF, max_args=0),
     'setitemvalue': Cmd('{ref}.GetBaseObject().SetGoldValue({i0})', OBJREF),
     'showbarbermenu': Cmd(f'{CONTROLS_PROPERTY}.ShowBarberMenu()', self_type=_CONTROLS, max_args=0),
+    'showplasticsurgeonmenu': Cmd(f'{CONTROLS_PROPERTY}.ShowPlasticSurgeonMenu()', self_type=_CONTROLS, max_args=0),
     'createdetectionevent': Cmd('{ref}.CreateDetectionEvent({a0} as Actor, {i1})', OBJREF, defaults={1: '0'}),
     'exitgame': Cmd('Game.QuitToMainMenu()', max_args=0),
     'getxpfornextlevel': Cmd('Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)', flags='zero_arg'),
@@ -380,7 +381,7 @@ _CHECKS = {
     **{name.lower(): Cmd(f'TES4Polyfill.HitPart({{ref}}, "{name}")', OBJREF, flags='zero_arg')
        for name in ('GetHitLocation', 'GetKillingBlowLimb')},
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck({{ref}}, "{name}")', OBJREF, flags='zero_arg')
-       for name in ('GetFriendHit', 'IsInWater', 'IsMoving')},
+       for name in ('GetFriendHit', 'GetRestrained', 'IsInWater', 'IsMoving')},
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck(Game.GetPlayer(), "{name}")', flags='zero_arg')
        for name in ('GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson', 'IsPlayerMovingIntoNewSpace', 'IsPleasant')},
 }
@@ -435,6 +436,8 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'removenote': Cmd('Game.GetPlayer().RemoveItem({p0}, 1, True)', types={0: 'Form'}),
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
     'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref}, {i0})', ACTOR, flags='actor_only', defaults={0: '0'}),
+    'setcellimagespace': Cmd('TES4Polyfill.SetCellImageSpace({p0}, "{s1}")', types={0: 'Cell'}, max_args=2),
+    'setzonerespawns': Cmd('TES4Polyfill.SetZoneRespawns({p0}, {b1})', types={0: 'EncounterZone'}, max_args=2),
     'setmerchantcontainer': Cmd('TES4Polyfill.SetMerchantChest({ref}, {a0})', OBJREF, max_args=1),
     'showrepairmenu': Cmd('F3NV_ConditionCalls.ShowRepairMenu({ref})', ACTOR, flags='actor_only', max_args=0),
     'showrecipemenu': Cmd(f'{_RECIPE_MENU[0]}.Show({{p0}})', types={0: 'Keyword'}, self_type=_RECIPE_MENU),

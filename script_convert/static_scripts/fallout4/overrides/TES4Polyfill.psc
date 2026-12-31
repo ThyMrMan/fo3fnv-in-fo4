@@ -1086,6 +1086,24 @@ Bool Function InCombatWith(Actor akActor, ObjectReference akTarget) Global
 EndFunction
 
 ; fallout4: new
+Function SetCellImageSpace(Cell akCell, String asImageSpace) Global
+  {FO3/FNV SetCellImageSpace: akCell's colors and light curve become those of the image space with that name.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  If akCell
+    F3NV_Extender.SetCellImageSpace(akCell, asImageSpace)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function SetZoneRespawns(EncounterZone akZone, Bool abRespawns) Global
+  {FO3/FNV SetZoneRespawns: false keeps what was cleared in akZone cleared.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  If akZone
+    F3NV_Extender.SetZoneRespawns(akZone, abRespawns)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function SetMerchantChest(ObjectReference akVendor, ObjectReference akChest) Global
   {FO3/FNV SetMerchantContainer: akVendor sells from akChest from now on. Nothing without F3NV.dll.
   See: docs/fork/fo4_pipeline.md#merchant-chests}

@@ -45,7 +45,7 @@ from fo4_import.spike.guns import turned
 from fo4_import.spike.scol import PART_SITE, SWITCH, Parts, compose
 from fo4_import.spike.emittance import Emittance
 from fo4_import.spike.lighting_template import resolved
-from fo4_import.spike.imagespace import BASE_IMAGESPACE, DEFAULT_INTERIOR, DISPLAY_GAMMA, cinematic, pack_imgs, write_lut
+from fo4_import.spike.imagespace import BASE_IMAGESPACE, DEFAULT_INTERIOR, DISPLAY_GAMMA, cinematic, pack_imgs, scripted, write_lut
 from fo4_import.spike.activators import Activators
 from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
@@ -1481,6 +1481,9 @@ def _cell_group(builder: CellBuilder, export_dir: Path, vanilla: dict, rooms: li
     qa_record = pack_fo4_record('CELL', CELL_FO4, vanilla[CELL_FO4].flags, vanilla[CELL_FO4].body)
     cells = [(_interior(builder, export_dir, cell, vanilla), builder.fnv_id(cell['FormID']), persistent, temporary)
              for cell, persistent, temporary in rooms]
+    for source in scripted(export_dir):
+        if builder.fnv_id(source) not in (builder.in_masters or ()):
+            _imagespace(builder, export_dir, {'XCIM.Imagespace': source}, vanilla[BASE_IMAGESPACE].body)
     qa_smoke = [(qa_record, CELL_FO4, qa_refs, b'')] if qa_refs else []
     if cells or qa_smoke:
         builder.writer.add_raw_group('CELL', R.pack_interior_cells(cells + qa_smoke))
