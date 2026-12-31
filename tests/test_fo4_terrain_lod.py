@@ -32,6 +32,12 @@ def test_lod_settings_round_the_grid_to_a_power_of_two_top_tiles_across():
     assert struct.unpack('<hhIII', T.lod_settings(found)) == (-10, -8, 32, 4, 8)
 
 
+def test_lod_settings_never_name_one_lowest_level_tile():
+    """One level-4 tile gets an 8-cell grid; one level-16 tile keeps its size."""
+    assert struct.unpack('<hhIII', T.lod_settings([(4, 8, -16, None)])) == (8, -16, 8, 4, 4)
+    assert struct.unpack('<hhIII', T.lod_settings([(16, 0, -16, None), (4, 0, -16, None)])) == (0, -16, 16, 4, 16)
+
+
 def test_a_tile_missing_a_texture_is_left_out(tmp_path):
     """Lucky38World ships tile meshes with no textures: a tile counts only with both its diffuse and normals."""
     meshes, textures = tmp_path / 'meshes/landscape/lod/w', tmp_path / 'textures/landscape/lod/w'
