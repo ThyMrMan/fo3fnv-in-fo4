@@ -139,6 +139,7 @@ unless GetStageDone FNV_MQ05 30 == 1 | run setstage FNV_MQ05 30
 check until 10 GetStageDone FNV_MQ05 30 == 1 | FNV_MQ05 stage 30
 check errors | FNV_MQ05 stage 30
 # stage 40 route talk: info 0001E859
+unless GetStageDone FNV_MQ05 40 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00019FF7} "FALLOUT3_MQ05FloodControlPumpScript" "doonce" 1.0 | FNV_MQ05 stage 40: the route
 unless GetStageDone FNV_MQ05 40 == 1 | unless GetStage FNV_MQ05 >= 30 | check run setstage FNV_MQ05 30 | FNV_MQ05 stage 40: the route
 unless GetStageDone FNV_MQ05 40 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 40: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 40 == 1 | check wait 5 | FNV_MQ05 stage 40: talk 1 with 0008536F
@@ -166,6 +167,7 @@ unless GetStageDone FNV_MQ05 50 == 1 | run setstage FNV_MQ05 50
 check until 10 GetStageDone FNV_MQ05 50 == 1 | FNV_MQ05 stage 50
 check errors | FNV_MQ05 stage 50
 # stage 60 route talk: info 0001FC67
+unless GetStageDone FNV_MQ05 60 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00019FF9} "FALLOUT3_MQ05FuseBoxScript" "doonce" 1.0 | FNV_MQ05 stage 60: the route
 unless GetStageDone FNV_MQ05 60 == 1 | unless GetStage FNV_MQ05 >= 50 | check run setstage FNV_MQ05 50 | FNV_MQ05 stage 60: the route
 unless GetStageDone FNV_MQ05 60 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 60: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 60 == 1 | check wait 5 | FNV_MQ05 stage 60: talk 1 with 0008536F
@@ -178,6 +180,7 @@ unless GetStageDone FNV_MQ05 60 == 1 | run setstage FNV_MQ05 60
 check until 10 GetStageDone FNV_MQ05 60 == 1 | FNV_MQ05 stage 60
 check errors | FNV_MQ05 stage 60
 # stage 65 route talk: info 0001FC66
+unless GetStageDone FNV_MQ05 65 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00019FFC} "FALLOUT3_MQ05MainframeControlScript" "doonce" 1.0 | FNV_MQ05 stage 65: the route
 unless GetStageDone FNV_MQ05 65 == 1 | unless GetStage FNV_MQ05 >= 60 | check run setstage FNV_MQ05 60 | FNV_MQ05 stage 65: the route
 unless GetStageDone FNV_MQ05 65 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 65: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 65 == 1 | check wait 5 | FNV_MQ05 stage 65: talk 1 with 0008536F

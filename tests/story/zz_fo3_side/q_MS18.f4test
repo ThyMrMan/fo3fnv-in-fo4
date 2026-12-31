@@ -12,6 +12,7 @@ unless GetStageDone FNV_MS18 5 == 1 | run setstage FNV_MS18 5
 check until 10 GetStageDone FNV_MS18 5 == 1 | FNV_MS18 stage 5
 check errors | FNV_MS18 stage 5
 # stage 10 route talk: info 0002B149
+unless GetStageDone FNV_MS18 10 == 1 | unless GetQuestRunning FNV_MS18 == 1 | check run startquest FNV_MS18 | FNV_MS18 stage 10: the route
 unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
 unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check wait 5 | FNV_MS18 stage 10: talk 1 with Reilly
 unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
@@ -74,6 +75,7 @@ check errors | FNV_MS18 stage 50
 # stage 100 route talk: info 0002CCA0
 # stage 100 else talk: info 00023029
 # stage 100 else talk: info 0002CC9D
+unless GetStageDone FNV_MS18 100 == 1 | unless GetQuestRunning FNV_MS18 == 1 | check run startquest FNV_MS18 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetStage FNV_MS18 >= 50 | check run setstage FNV_MS18 50 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run player.moveto {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check wait 5 | FNV_MS18 stage 100: talk 1 with Butcher
@@ -115,6 +117,7 @@ settle 60
 unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
 check until 10 GetQuestRunning FNV_MS18 == 1 | FNV_MS18 start
 check errors | FNV_MS18 start
+unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
 run setstage FNV_MS18 5
 run setstage FNV_MS18 10
 run setstage FNV_MS18 20

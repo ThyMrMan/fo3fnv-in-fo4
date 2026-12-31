@@ -35,6 +35,7 @@ settle 60
 unless GetQuestRunning FNV_DLC01Quest01 == 1 | run startquest FNV_DLC01Quest01
 check until 10 GetQuestRunning FNV_DLC01Quest01 == 1 | FNV_DLC01Quest01 start
 check errors | FNV_DLC01Quest01 start
+unless GetQuestRunning FNV_DLC01Quest01 == 1 | run startquest FNV_DLC01Quest01
 run setstage FNV_DLC01Quest01 10
 check errors | FNV_DLC01Quest01 stages set again
 # stage 51 route talk: info 0100A81F
@@ -73,6 +74,7 @@ check until 10 GetStageDone FNV_DLC01Quest01 100 == 1 | FNV_DLC01Quest01 stage 1
 check errors | FNV_DLC01Quest01 stage 100
 # stage 150 route talk: info 01002E3E
 # stage 150 else talk: info 0100A826
+unless GetStageDone FNV_DLC01Quest01 150 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {ThePitt.esm:01001081} "FALLOUT3_DC01WernerSCRIPT" "WernherGreetPlayerAtGate" 1.0 | FNV_DLC01Quest01 stage 150: the route
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | unless GetStage FNV_DLC01Quest01 >= 100 | check run setstage FNV_DLC01Quest01 100 | FNV_DLC01Quest01 stage 150: the route
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | unless player.GetItemCount {ThePitt.esm:0100087A} >= 1 | check run player.additem {ThePitt.esm:0100087A} 1 | FNV_DLC01Quest01 stage 150: the route
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 150: talk 1 with Wernher

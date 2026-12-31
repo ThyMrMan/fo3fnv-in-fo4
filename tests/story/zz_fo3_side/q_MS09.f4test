@@ -79,6 +79,7 @@ check errors | FNV_MS09 stage 40
 # stage 50 route talk: info 000A337D
 # stage 50 else talk: info 000C18A2
 # stage 50 else talk: info 0009263F
+unless GetStageDone FNV_MS09 50 == 1 | unless GetQuestRunning FNV_MS09 == 1 | check run startquest FNV_MS09 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | unless GetStage FNV_MS09 >= 30 | check run setstage FNV_MS09 30 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | unless player.GetItemCount {Fallout3.esm:0001890A} >= 1 | check run player.additem {Fallout3.esm:0001890A} 1 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | unless {Fallout3.esm:0001941E}.GetDisabled == 0 | check run setstage FNV_MS09 30 | FNV_MS09 stage 50: talk 1 with Ian West
@@ -116,6 +117,7 @@ check errors | FNV_MS09 stage 50
 # stage 60 route talk: info 000030F3
 # stage 60 else talk: info 0003DA51
 # stage 60 else talk: info 000C18A1
+unless GetStageDone FNV_MS09 60 == 1 | unless GetQuestRunning FNV_MS09 == 1 | check run startquest FNV_MS09 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | unless GetStage FNV_MS09 >= 50 | check run setstage FNV_MS09 50 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | unless player.GetItemCount {Fallout3.esm:0001890A} >= 1 | check run player.additem {Fallout3.esm:0001890A} 1 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | unless {Fallout3.esm:0001941E}.GetDisabled == 0 | check run setstage FNV_MS09 30 | FNV_MS09 stage 60: talk 1 with Ian West
@@ -182,6 +184,7 @@ settle 60
 unless GetQuestRunning FNV_MS09 == 1 | run startquest FNV_MS09
 check until 10 GetQuestRunning FNV_MS09 == 1 | FNV_MS09 start
 check errors | FNV_MS09 start
+unless GetQuestRunning FNV_MS09 == 1 | run startquest FNV_MS09
 run setstage FNV_MS09 10
 run setstage FNV_MS09 20
 run setstage FNV_MS09 25

@@ -10,6 +10,7 @@ check errors | FNV_MS14 start
 # stage 10 route talk: info 0002B863
 # stage 10 else talk: info 0002BF3F
 # stage 10 else talk: info 0005C68E
+unless GetStageDone FNV_MS14 10 == 1 | unless GetQuestRunning FNV_MS14 == 1 | check run startquest FNV_MS14 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer >= 1 | check run setpqv FNV_MS14 CrowleyOffer 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer >= 1 | check run set TES4QVar_MS14_CrowleyOffer to 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
@@ -38,6 +39,7 @@ check errors | FNV_MS14 stage 10
 # stage 100 route talk: info 0002D84F
 # stage 100 else talk: info 0002D850
 # stage 100 else talk: info 0002D851
+unless GetStageDone FNV_MS14 100 == 1 | unless GetQuestRunning FNV_MS14 == 1 | check run startquest FNV_MS14 | FNV_MS14 stage 100: the route
 unless GetStageDone FNV_MS14 100 == 1 | unless GetStageDone FNV_MS14 10 == 1 | check run setstage FNV_MS14 10 | FNV_MS14 stage 100: the route
 unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check run player.moveto {Fallout3.esm:0001E757} | FNV_MS14 stage 100: talk 1 with Ted Strayer
 unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check wait 5 | FNV_MS14 stage 100: talk 1 with Ted Strayer
@@ -78,6 +80,7 @@ settle 60
 unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
 check until 10 GetQuestRunning FNV_MS14 == 1 | FNV_MS14 start
 check errors | FNV_MS14 start
+unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
 run setstage FNV_MS14 10
 check errors | FNV_MS14 stages set again
 # stage 200 route wait: object script ArmorT51bScript
@@ -93,6 +96,7 @@ settle 60
 unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
 check until 10 GetQuestRunning FNV_MS14 == 1 | FNV_MS14 start
 check errors | FNV_MS14 start
+unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
 run setstage FNV_MS14 10
 check errors | FNV_MS14 stages set again
 # stage 255 route kill: object script MisterCrowleyScript

@@ -15,24 +15,38 @@ unless GetStageDone FNV_DLC01Quest03 10 == 1 | check until 10 GetStageDone FNV_D
 unless GetStageDone FNV_DLC01Quest03 10 == 1 | run setstage FNV_DLC01Quest03 10
 check until 10 GetStageDone FNV_DLC01Quest03 10 == 1 | FNV_DLC01Quest03 stage 10
 check errors | FNV_DLC01Quest03 stage 10
-# stage 20 route talk: info 0100185C
-# stage 20 else talk: info 0100185D
-# stage 20 else talk: info 0100185E
+# stage 20 route talk: info 01001860
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | unless GetQuestRunning FNV_DLC01Quest03 == 1 | check run startquest FNV_DLC01Quest03 | FNV_DLC01Quest03 stage 20: the route
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | unless GetStage FNV_DLC01Quest03 >= 10 | check run setstage FNV_DLC01Quest03 10 | FNV_DLC01Quest03 stage 20: the route
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check wait 5 | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check talk 30 {ThePitt.esm:01000F25} Ashur | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
-unless GetStageDone FNV_DLC01Quest03 20 == 1 | check steer 20 {ThePitt.esm:01000F25} I'm the badass who'll be running this place once I kill you. || I'm the hero who's going to kill you and free the slaves! || I'm just here to kill you and reap the rewards. >> I'm sorry, but it was the only way to lure Wernher out of hiding. || Um... It won't happen again? || What do you mean about the city's future? || Now that you have Marie back, please set the slaves free. || What's going to become of the workers? || So, you're not going to kill me? || So, how about my reward? || I heard The Pitt was building an army. I'm here to join. || It's complicated. How about we just say I'm new in town and looking for work? || So, what do I do now? || Guess it's time to kick back and live the life of luxury. || Never heard of him. Why? <Lie.> || I met the man, but he seemed like trouble, so I steered clear. <Lie.> || Wait, can you tell me more about what you're doing in The Pitt? || Yes, I do. He's the one who brought me here. || Thanks, but I've got other plans. || I have no idea what you're talking about. || Sounds like a good deal. I'll track him down. || He made me an offer, but now that I know the score, I'm joining your side. || He said you had the key to ruling the city, and I'm here to collect. || He said your discovery will free the slaves and cure them. How could I say no? || He wanted me to steal a valuable cure. I'm just in it for the caps. | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
-unless GetStageDone FNV_DLC01Quest03 20 == 1 | check heard 60 Ashur 0100185C,0100185D,0100185E | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check steer 20 {ThePitt.esm:01000F25} He said you had the key to ruling the city, and I'm here to collect. || He said your discovery will free the slaves and cure them. How could I say no? || He wanted me to steal a valuable cure. I'm just in it for the caps. >> Yes, I do. He's the one who brought me here. || I have no idea what you're talking about. || Thanks, but I've got other plans. || It's complicated. How about we just say I'm new in town and looking for work? || I heard The Pitt was building an army. I'm here to join. || Wait, can you tell me more about what you're doing in The Pitt? || I met the man, but he seemed like trouble, so I steered clear. <Lie.> || Never heard of him. Why? <Lie.> || I'm sorry, but it was the only way to lure Wernher out of hiding. || Um... It won't happen again? || What do you mean about the city's future? || Now that you have Marie back, please set the slaves free. || What's going to become of the workers? || So, you're not going to kill me? || So, how about my reward? || So, what do I do now? || Guess it's time to kick back and live the life of luxury. || I'm the badass who'll be running this place once I kill you. || I'm the hero who's going to kill you and free the slaves! || I'm just here to kill you and reap the rewards. || Sounds like a good deal. I'll track him down. || He made me an offer, but now that I know the score, I'm joining your side. | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check heard 60 Ashur 01001860 | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 check bye | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 20 == 1 | FNV_DLC01Quest03 stage 20: the route
 unless GetStageDone FNV_DLC01Quest03 20 == 1 | run setstage FNV_DLC01Quest03 20
 check until 10 GetStageDone FNV_DLC01Quest03 20 == 1 | FNV_DLC01Quest03 stage 20
 check errors | FNV_DLC01Quest03 stage 20
-# stage 22 route wait: info 0100185C
+# stage 22 route talk: info 01001860
+# stage 22 else talk: info 01001860
+# stage 22 else kill: object script DLC01AshurSCRIPT
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | unless GetQuestRunning FNV_DLC01Quest03 == 1 | check run startquest FNV_DLC01Quest03 | FNV_DLC01Quest03 stage 22: the route
 unless GetStageDone FNV_DLC01Quest03 22 == 1 | unless GetStage FNV_DLC01Quest03 >= 10 | check run setstage FNV_DLC01Quest03 10 | FNV_DLC01Quest03 stage 22: the route
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check wait 5 | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check talk 30 {ThePitt.esm:01000F25} Ashur | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check steer 20 {ThePitt.esm:01000F25} He said you had the key to ruling the city, and I'm here to collect. || He said your discovery will free the slaves and cure them. How could I say no? || He wanted me to steal a valuable cure. I'm just in it for the caps. >> Yes, I do. He's the one who brought me here. || I have no idea what you're talking about. || Thanks, but I've got other plans. || It's complicated. How about we just say I'm new in town and looking for work? || I heard The Pitt was building an army. I'm here to join. || Wait, can you tell me more about what you're doing in The Pitt? || I met the man, but he seemed like trouble, so I steered clear. <Lie.> || Never heard of him. Why? <Lie.> || I'm sorry, but it was the only way to lure Wernher out of hiding. || Um... It won't happen again? || What do you mean about the city's future? || Now that you have Marie back, please set the slaves free. || What's going to become of the workers? || So, you're not going to kill me? || So, how about my reward? || So, what do I do now? || Guess it's time to kick back and live the life of luxury. || I'm the badass who'll be running this place once I kill you. || I'm the hero who's going to kill you and free the slaves! || I'm just here to kill you and reap the rewards. || Sounds like a good deal. I'll track him down. || He made me an offer, but now that I know the score, I'm joining your side. | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check heard 60 Ashur 01001860 | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+check bye | FNV_DLC01Quest03 stage 22: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 22: the route
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check settle 5 | FNV_DLC01Quest03 stage 22: the route
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check run {ThePitt.esm:01000F25}.setghost 0 | FNV_DLC01Quest03 stage 22: the route
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check run {ThePitt.esm:01000F25}.kill | FNV_DLC01Quest03 stage 22: the route
 unless GetStageDone FNV_DLC01Quest03 22 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 22 == 1 | FNV_DLC01Quest03 stage 22: the route
 unless GetStageDone FNV_DLC01Quest03 22 == 1 | run setstage FNV_DLC01Quest03 22
 check until 10 GetStageDone FNV_DLC01Quest03 22 == 1 | FNV_DLC01Quest03 stage 22

@@ -48,6 +48,7 @@ unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
 check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start
 check errors | FNV_VMS16b start
 # stage 10 route wait: info 00106A78
+unless GetStageDone FNV_VMS16b 10 == 1 | unless GetQuestRunning FNV_VCG02 == 1 | check run startquest FNV_VCG02 | FNV_VMS16b stage 10: the route
 unless GetStageDone FNV_VMS16b 10 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16b 10 == 1 | check wait 5 | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16b 10 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 10: talk 1 with Sunny Smiles
@@ -257,11 +258,13 @@ unless GetQuestRunning FNV_VMS16b == 1 | check until 10 GetQuestRunning FNV_VMS1
 unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
 check until 10 GetQuestRunning FNV_VMS16b == 1 | FNV_VMS16b start
 check errors | FNV_VMS16b start
+unless GetQuestRunning FNV_VMS16b == 1 | run startquest FNV_VMS16b
 run setstage FNV_VMS16b 10
 run setstage FNV_VMS16b 20
 run setstage FNV_VMS16b 30
 check errors | FNV_VMS16b stages set again
 # stage 110 route kill: object script GoodspringsJoeCobbScript
+unless GetStageDone FNV_VMS16b 110 == 1 | unless GetQuestRunning FNV_VCG02 == 1 | check run startquest FNV_VCG02 | FNV_VMS16b stage 110: the route
 unless GetStageDone FNV_VMS16b 110 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16b 110 == 1 | check wait 5 | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16b 110 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16b stage 110: talk 1 with Sunny Smiles

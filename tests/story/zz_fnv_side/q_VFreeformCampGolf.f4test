@@ -103,6 +103,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VFreeformCampGolf == 1 | run startquest FNV_VFreeformCampGolf
 check until 10 GetQuestRunning FNV_VFreeformCampGolf == 1 | FNV_VFreeformCampGolf start
 check errors | FNV_VFreeformCampGolf start
+unless GetQuestRunning FNV_VFreeformCampGolf == 1 | run startquest FNV_VFreeformCampGolf
 run setstage FNV_VFreeformCampGolf 10
 run setstage FNV_VFreeformCampGolf 30
 run setstage FNV_VFreeformCampGolf 40

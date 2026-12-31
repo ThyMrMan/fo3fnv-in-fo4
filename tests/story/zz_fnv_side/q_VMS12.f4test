@@ -56,6 +56,7 @@ unless GetQuestRunning FNV_VMS12 == 1 | check until 10 GetQuestRunning FNV_VMS12
 unless GetQuestRunning FNV_VMS12 == 1 | run startquest FNV_VMS12
 check until 10 GetQuestRunning FNV_VMS12 == 1 | FNV_VMS12 start
 check errors | FNV_VMS12 start
+unless GetQuestRunning FNV_VMS12 == 1 | run startquest FNV_VMS12
 run setstage FNV_VMS12 5
 check errors | FNV_VMS12 stages set again
 # stage 110 route kill: object script MajorDhatriScript

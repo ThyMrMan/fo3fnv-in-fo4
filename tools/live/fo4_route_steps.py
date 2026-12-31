@@ -61,12 +61,16 @@ def action(setter: dict):
 
 
 def actions(live: list) -> list:
-    """[action()] of the lines (disabled speakers last, then those with more forced() needs), then object scripts.
+    """[action()] of the lines (disabled speakers last, then those with more forced() needs; the ones that `attacks`
+    the player only when no other is usable), then object scripts.
     See: docs/fork/fo4_test_layers_plan.md#playable-first
+    See: docs/fork/fo4_test_layers_plan.md#peaceful-first
     """
     lines = sorted((s for s in live if s['kind'] == 'info'),
                    key=lambda s: (bool(s['route'].get('disabled')), forced(s)))
-    return [found for found in map(action, lines + [s for s in live if s['kind'] == 'object script']) if found]
+    talks = [s for s in lines if action(s)]
+    talks = [s for s in talks if not s.get('attacks')] or talks
+    return [found for found in map(action, talks + [s for s in live if s['kind'] == 'object script']) if found]
 
 
 def forced(setter: dict) -> int:

@@ -83,6 +83,8 @@ ACTIVATE, NO_PROMPT = 'Activate', 'None'
 OTHERS = NO_PROMPT + ', only of others:'
 #: Console line moving the player onto the nearest navmesh (ObjectReference.MoveToNearestNavmeshLocation).
 STAND = 'player.cf "ObjectReference.MoveToNearestNavmeshLocation"'
+#: Sides step_clear() tries, front and back first: (axis of the bounds, which end), and units past that edge.
+SIDES, CLEAR_UNITS = ((1, 0), (1, 1), (0, 0), (0, 1)), 64
 #: Seconds the HUD is given to follow a new aim before it is read.
 HUD_SECONDS = 0.2
 #: Seconds activate() waits for FaderMenu (post-load/coc fade-in holding blockPlayerInput) to clear before E.
@@ -178,7 +180,7 @@ def fader_clear(bridge: Bridge) -> None:
 
 def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
     """`<ref> [name]`: the player looks at it until the HUD shows the activate prompt, with its `name` when given
-    (sight; with none, from the nearest navmesh: stand), and presses E in the game window (brought to the front).
+    (sight; with none, from the nearest navmesh: stand, then beside it: step_clear), and presses E in the game window.
     No E when only OTHERS show, or once `hold()` holds after the aim (a menu E would answer). The hud() read.
     See: docs/fork/fo4_story_tests.md#greeted-while-aiming
     See: docs/fork/fo4_story_tests.md#named-prompt
@@ -187,6 +189,8 @@ def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
     seen = sight(bridge, target, name)
     if seen.startswith(NO_PROMPT):
         seen = stand(bridge, target, seen, name)
+    if seen.startswith(NO_PROMPT):
+        seen = step_clear(bridge, target, seen, name)
     if seen.startswith(OTHERS):
         print('    no E at %s (%s): crosshair %s' % (target, name, seen), flush=True)
         return seen
@@ -247,6 +251,30 @@ def stand(bridge: Bridge, target: str, seen: str, name: str = '') -> str:
     print('    no prompt: stood on the navmesh %.0f units away, at (%.0f, %.0f, %.0f)' % (
         moved, after['x'], after['y'], after.get('z', 0.0)), flush=True)
     return sight(bridge, target, name)
+
+
+def step_clear(bridge: Bridge, target: str, seen: str, name: str = '') -> str:
+    """With no prompt and the player inside `target`'s bounds (moveto puts one on a door's own spot, the camera in
+    it), the player is put CLEAR_UNITS past each of its SIDES in turn, on the navmesh there, until sight() finds the
+    prompt; the last hud() reading.
+    See: docs/fork/fo4_story_tests.md#step-clear
+    """
+    there = where(bridge, target)
+    if 'min' not in there or gap(where(bridge), there) > 0:
+        return seen
+    for axis, end in SIDES:
+        share, size = [0.5, 0.5, 0.0], max(there['max'][axis] - there['min'][axis], 1.0)
+        share[axis] = end + (1 if end else -1) * CLEAR_UNITS / size
+        spot = inside(there, tuple(share))
+        for line in ['player.setpos %s %.1f' % (letter, spot[letter]) for letter in 'xyz'] + [STAND]:
+            T.send(bridge, line)
+        time.sleep(HUD_SECONDS)
+        seen = sight(bridge, target, name)
+        print('    no prompt from inside: stood beside it at (%.0f, %.0f, %.0f): %s' % (
+            spot['x'], spot['y'], spot['z'], seen), flush=True)
+        if seen.startswith(ACTIVATE):
+            break
+    return seen
 
 
 def gap(me: dict, there: dict) -> float:

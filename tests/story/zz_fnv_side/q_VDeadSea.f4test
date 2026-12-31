@@ -57,6 +57,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
 check until 10 GetQuestRunning FNV_VDeadSea == 1 | FNV_VDeadSea start
 check errors | FNV_VDeadSea start
+unless GetQuestRunning FNV_VDeadSea == 1 | run startquest FNV_VDeadSea
 run setstage FNV_VDeadSea 10
 run setstage FNV_VDeadSea 20
 check errors | FNV_VDeadSea stages set again

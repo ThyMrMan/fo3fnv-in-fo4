@@ -30,6 +30,7 @@ check errors | FNV_VMS23 stage 5
 load f3nvtest_invited_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+unless GetQuestRunning FNV_VMS23 == 1 | run startquest FNV_VMS23
 run setstage FNV_VMS23 1
 check errors | FNV_VMS23 stages set again
 # stage 10 route talk: info 00117E70

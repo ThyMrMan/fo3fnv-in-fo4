@@ -500,7 +500,10 @@ next stage met the quest as the start save left it. In the f3nv-0.28 FO3
 story run, MQ01 stage 175 (Three Dog's bailout) stops MQ01. Stage 200
 (the dish deal) then loaded the vault-exit save, and Three Dog offered
 only his first-meeting choices ("What's with the flashy introduction?"),
-because MQ01 was back before stage 10.
+because MQ01 was back before stage 10. A quest that a line or a script starts
+is started first (2026-12-31): `setstage` runs the stage scripts of a stopped
+quest, but with their own quest property None, which cost VMS13, VMS16, VMS19
+and VMS21 100 errors ("Cannot call SetObjectiveDisplayed() on a None object").
 
 **Second FO3 run (2026-11-20, laptop, start save
 `f3nvtest_fo4_character_creation_male`):** all 189 loads worked, 166 cases.
@@ -885,6 +888,12 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   ([#154](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/154)). The
   Buffout, leave-behind and Stimpak replies (`0001E0D6`, `0001E0D4`,
   `0001E0D2`) and Garza's own `0001DCB7` need nothing forced.
+- <a id="peaceful-first"></a>**A line that attacks the player is the last way
+  (2026-12-31).** Three of the four lines setting The Pitt's `DLC01Quest03` 20
+  also run `startcombat player` ("I'm the hero who's going to kill you..."),
+  and they came first. Ashur and Sandra then fought the player to the end of
+  the quest, and stages 30 to 200 failed 14 checks. A line whose result starts
+  combat with the player is now dropped while another line sets the stage.
 - <a id="fresh-save"></a>**Stages that exclude an earlier one.** A stage starts
   from the start save again, as after a stage that stops the quest, when its
   line wants the quest below a stage already set (MS16 160 wants
@@ -905,12 +914,22 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
   its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
   anything else joined by OR.
+- <a id="reference-variables"></a>**A placed reference's variable is set too
+  (2026-12-31).** Some 30 stages' first lines test one with GetScriptVariable
+  (a trigger, another line or a script of the way there sets it), and 16 of
+  them failed in the last runs: Wernher's `WernherGreetPlayerAtGate`, Red's in
+  MS01, Dean Domino's in `NVDLC01MQ03b`, Mr. House's screen. The route sets it
+  through our own `TES4Polyfill.SetScriptVariable`, each time (the console has
+  no way to read it back).
 - <a id="line-quest"></a>**A line's quest runs (2026-12-31).** A line plays
   only while its quest runs, and one that does not start by itself is started
   by something the route may jump past: Dead Money's Gala Event Control Panel
   speaks for `NVDLC01GalaEventQuest`, which the tower's door starts. The route
   starts it from the console first. Of the New Vegas and DLC plans' routes only
-  `NVDLC01GalaEventQuest`, `VMS49` and `VCG02` are such quests.
+  `NVDLC01GalaEventQuest`, `VMS49` and `VCG02` are such quests. The same goes
+  for a quest that starts by itself but that one of its stages stops: The
+  Pitt's Mex greets the player from `DLC01Quest01`, which a walk-through ends
+  (stage 200) before it plays `DLC01Quest02`, where the talk with him belongs.
 - <a id="winning-speech"></a>**A speech challenge is played at Speech 1000.**
   FO3 rolls it: a Very Hard one wins 40% of the time at Speech 100 (MS03 215
   lost its roll and failed). 1000 is the highest threshold our roll writes.

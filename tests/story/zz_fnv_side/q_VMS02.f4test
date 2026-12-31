@@ -61,6 +61,7 @@ check errors | FNV_VMS02 stage 20
 # stage 25 route talk: info 00158967
 # stage 25 else talk: info 00158966
 # stage 25 else kill: object script VMS02AmbusherScript
+unless GetStageDone FNV_VMS02 25 == 1 | unless GetQuestRunning FNV_VMS02 == 1 | check run startquest FNV_VMS02 | FNV_VMS02 stage 25: the route
 unless GetStageDone FNV_VMS02 25 == 1 | check run player.setav TES4Speech 30 | FNV_VMS02 stage 25: the route
 unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check run setstage FNV_VMS02 20 | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
 unless GetStageDone FNV_VMS02 25 == 1 | unless GetGlobalValue TES4QVar_VMS02_bKnowAboutBounty == 1 | unless {FalloutNV.esm:000D7F29}.GetDisabled == 0 | check wait 2 | FNV_VMS02 stage 25: talk 1 with Traveling Merchant
@@ -214,6 +215,7 @@ unless GetQuestRunning FNV_VMS02 == 1 | check until 10 GetQuestRunning FNV_VMS02
 unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
 check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start
 check errors | FNV_VMS02 start
+unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
 run setstage FNV_VMS02 10
 run setstage FNV_VMS02 15
 run setstage FNV_VMS02 20
@@ -252,6 +254,7 @@ unless GetQuestRunning FNV_VMS02 == 1 | check until 10 GetQuestRunning FNV_VMS02
 unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
 check until 10 GetQuestRunning FNV_VMS02 == 1 | FNV_VMS02 start
 check errors | FNV_VMS02 start
+unless GetQuestRunning FNV_VMS02 == 1 | run startquest FNV_VMS02
 run setstage FNV_VMS02 10
 run setstage FNV_VMS02 15
 run setstage FNV_VMS02 20

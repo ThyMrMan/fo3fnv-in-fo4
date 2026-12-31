@@ -43,6 +43,7 @@ check errors | FNV_DLC02OA1 stage 30
 # stage 40 route talk: info 01001895
 # stage 40 else talk: info 01001898
 # stage 40 else talk: info 0100C3E1
+unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetQuestRunning FNV_DLC02OA1 == 1 | check run startquest FNV_DLC02OA1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_MorrillFooled >= 1 | check run setpqv FNV_DLC02OA1 MorrillFooled 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_MorrillFooled >= 1 | check run set TES4QVar_DLC02OA1_MorrillFooled to 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check run player.moveto {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw

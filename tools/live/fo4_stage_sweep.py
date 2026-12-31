@@ -139,14 +139,17 @@ def fresh_start(quest: dict, save: str, opening: tuple, game: str, before: set) 
 
 
 def catch_up(quest: dict, earlier: list, before: set) -> list:
-    """After the start save is loaded again: sets each of `earlier`'s stages that doesn't stop the quest, so the
-    next stage meets the quest where the run left it, and adds them to `before`'s done stages.
+    """After the start save is loaded again: starts the quest, then sets each of `earlier`'s stages that doesn't stop
+    it, so the next stage meets the quest where the run left it, and adds them to `before`'s done stages.
     See: docs/fork/fo4_test_layers_plan.md#stopped-quest-catch-up
     """
     kept = [entry['stage'] for entry in earlier if not entry.get('stops')]
     before |= {(quest['source'].lower(), stage) for stage in kept}
-    lines = ['run setstage %s %d' % (quest['fo4'], stage) for stage in kept]
-    return lines + ['check errors | %s stages set again' % quest['fo4']] * bool(kept)
+    if not kept:
+        return []
+    return ['unless GetQuestRunning %s == 1 | run startquest %s' % (quest['fo4'], quest['fo4']),
+            *('run setstage %s %d' % (quest['fo4'], stage) for stage in kept),
+            'check errors | %s stages set again' % quest['fo4']]
 
 
 def people(tries: list) -> tuple:

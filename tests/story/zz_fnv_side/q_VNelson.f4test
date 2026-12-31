@@ -10,6 +10,7 @@ check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start
 check errors | FNV_VNelson start
 # stage 10 route talk: info 0014EF2A
 # stage 10 else talk: info 0014E756
+unless GetStageDone FNV_VNelson 10 == 1 | unless GetQuestRunning FNV_VNelson == 1 | check run startquest FNV_VNelson | FNV_VNelson stage 10: the route
 unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check run player.moveto {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 1 with Ranger Milo
 unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check wait 5 | FNV_VNelson stage 10: talk 1 with Ranger Milo
 unless GetStageDone FNV_VNelson 10 == 1 | unless GetGlobalValue TES4QVar_VNelson_MiloTalk == 2 | check look {FalloutNV.esm:001300F5} | FNV_VNelson stage 10: talk 1 with Ranger Milo
@@ -73,11 +74,15 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
 check until 10 GetQuestRunning FNV_VNelson == 1 | FNV_VNelson start
 check errors | FNV_VNelson start
+unless GetQuestRunning FNV_VNelson == 1 | run startquest FNV_VNelson
 run setstage FNV_VNelson 10
 run setstage FNV_VNelson 15
 check errors | FNV_VNelson stages set again
 # stage 100 route talk: info 0014EF2F
 # stage 100 else talk: info 0014EF27
+unless GetStageDone FNV_VNelson 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0011F917} "FALLOUTNV_VNelsonHostageRestrain2" "Freed" 1.0 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:00127434} "FALLOUTNV_VNelsonHostageRestrain2" "Freed" 1.0 | FNV_VNelson stage 100: the route
+unless GetStageDone FNV_VNelson 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:00151A6D} "FALLOUTNV_VNelsonHostageRestrain2" "Freed" 1.0 | FNV_VNelson stage 100: the route
 unless GetStageDone FNV_VNelson 100 == 1 | unmet expect GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | FNV_VNelson stage 100: the route
 unless GetStageDone FNV_VNelson 100 == 1 | unless GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | check run setpqv FNV_VNelson HostagesKilled 3 | FNV_VNelson stage 100: the route
 unless GetStageDone FNV_VNelson 100 == 1 | unless GetGlobalValue TES4QVar_VNelson_HostagesKilled == 3 | check run set TES4QVar_VNelson_HostagesKilled to 3 | FNV_VNelson stage 100: the route

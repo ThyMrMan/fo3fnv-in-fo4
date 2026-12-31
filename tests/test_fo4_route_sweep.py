@@ -6,6 +6,7 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from tools.live import fo4_quest_plan as P
 from tools.live import fo4_quest_routes as R
 from tools.live import fo4_route_steps as S
 from tools.live import fo4_stage_sweep as W
@@ -533,6 +534,36 @@ def test_lines_whose_needs_only_the_console_sets_are_tried_last():
               for n in (1, 2, 3)]
     plain = dict(TALK, info='00000009', live=True)
     assert S.candidates(quest({}), killed + [plain], set()) == [('talk', plain)] + [('talk', s) for s in killed[:2]]
+
+
+def test_a_line_that_attacks_the_player_is_no_way_while_another_is():
+    """DLC01Quest03 20: "I'm the hero who's going to kill you" sets it too, and Ashur then fights to the end.
+    See: docs/fork/fo4_test_layers_plan.md#peaceful-first
+    """
+    fights = [dict(TALK, info='0000000%d' % n, live=True, attacks=True) for n in (1, 2)]
+    calm = dict(TALK, info='00000009', live=True)
+    assert S.candidates(quest({}), fights + [calm], set()) == [('talk', calm)]
+    assert S.candidates(quest({}), fights, set()) == [('talk', one) for one in fights]
+
+
+def test_a_line_whose_result_has_its_speaker_attack_the_player_says_so():
+    """A commented-out startcombat, or one at someone else, is no attack."""
+    source = SimpleNamespace(infos={n: SourceInfo(n, 0, 0, [], [], [], result=text) for n, text in enumerate(
+        ('startcombat player\\r\\nsetStage Q 20', ';startcombat player\\r\\nsetStage Q 20', 'StartCombat RaiderREF'))},
+        dials={}, quest_fids={}, actor_names={})
+    assert [P.info_fields('%08X' % n, source).get('attacks') for n in range(3)] == [True, None, None]
+
+
+def test_stages_set_again_after_a_reload_start_their_quest_first():
+    """VMS13 is started by a line: its stage scripts found their own quest None after the reload. No stage, no start.
+    See: docs/fork/fo4_test_layers_plan.md#stopped-quest-catch-up
+    """
+    vms13, before = {'source': 'VMS13', 'fo4': 'FNV_VMS13'}, set()
+    assert W.catch_up(vms13, [{'stage': 10}, {'stage': 100, 'stops': True}], before) == [
+        'unless GetQuestRunning FNV_VMS13 == 1 | run startquest FNV_VMS13', 'run setstage FNV_VMS13 10',
+        'check errors | FNV_VMS13 stages set again']
+    assert before == {('vms13', 10)}
+    assert W.catch_up(vms13, [{'stage': 100, 'stops': True}], before) == []
 
 
 def test_a_variable_two_lines_want_apart_is_set_for_the_first():

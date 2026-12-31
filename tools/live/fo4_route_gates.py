@@ -2,9 +2,11 @@
 
 A gate is one lone test as plan data: a quest's stage (`stage`, `done`), an item the player carries (`item`), a
 skill (`skill`; a speech challenge counts as Speech 1000), a quest variable at least at a number (`variable`; a body
-count lists the actors to kill, `kill`) and, in a range, at most at one (`most`), the cell the player is in (`cell`), a
-crippled limb (`limb`), the quest a line belongs to, when it does not start by itself (`running`). quest_plan stores them on each setter (Gates.of). set_up() is the case steps that make them hold; kept() is the stages of the route's own quest that may
-be set when it runs, which tells the sweep when a stage excludes an earlier one and needs the start save again.
+count lists the actors to kill, `kill`) and, in a range, at most at one (`most`), a variable of a placed reference's
+script (`reference`), the cell the player is in (`cell`), a crippled limb (`limb`), the quest a line belongs to, when it
+does not start by itself or was stopped (`running`). quest_plan stores them on each setter (Gates.of). set_up() is the
+case steps that make them hold; kept() is the stages of the route's own quest that may be set when it runs, which tells
+the sweep when a stage excludes an earlier one and needs the start save again.
 
 See: docs/fork/fo4_test_layers_plan.md#stage-setup
 """
@@ -15,6 +17,7 @@ from pathlib import Path
 
 from fo4_import.helpers_plugin import fallout4_actor_values
 from fo4_import.spike.conditions import ENGINE_FORMS, av_names
+from script_convert.constants import papyrus_script_name
 from tools.dialog.ctda_dump import xedit_table
 from tools.live.fo4_setter_needs import CTDA_OPS, GAMES, OPS, TEST, branch, numbers_set, split_top, unwrap
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
@@ -36,8 +39,12 @@ WINNING_SPEECH = 1000
 NAMED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$(?:(?!---RECORD_END).)*?^EditorID=(\w+)', re.M | re.S)
 #: An export header's masters, in load order.
 MASTERS = re.compile(r'^Master\[\d+\]=(.+?)\s*$', re.M)
+#: The converted scripts' name prefix, by source game.
+PREFIXES = {'fo3': 'FALLOUT3_', 'fnv': 'FALLOUTNV_'}
 #: The console's name of a quest variable's mirror global.
 MIRROR = 'TES4QVar_%s_%s'
+#: The step setting a variable of a placed reference's script: the reference, the script, the variable, the value.
+SET_REFERENCE = 'run cgf "TES4Polyfill.SetScriptVariable" %s "%s" "%s" %.1f'
 #: A body count's line, `set Q.v to (Q.v + 1)`: (quest, variable).
 COUNTED_UP = re.compile(r'^set\s+(\w+)\.(\w+)\s+to\s+\(?\s*\1\.\2\s*\+\s*1\s*\)?$', re.I)
 #: Seconds at a speaker or target before acting: one whose cell just loaded, or who greets the player, drops the E.
@@ -68,15 +75,18 @@ class Gates:
         its fo4_quest_routes.Routes (None: no body counts)."""
         self.source, self.texts = source, texts
         self.counts = self.body_counts(routes) if routes else {}
-        game = GAMES.get(Path(export_dir).name.split('.')[0].lower(), 'fnv')
-        self.funcs, self.values = xedit_table(game), av_names(game)
+        header = Path(export_dir) / '_HEADER.txt'
+        self.masters = MASTERS.findall(header.read_text('utf-8', 'replace')) if header.is_file() else []
+        plugins = [name.split('.')[0].lower() for name in (Path(export_dir).name, *self.masters)]
+        game = next((GAMES[name] for name in plugins if name in GAMES), 'fnv')
+        self.funcs, self.values, self.prefix = xedit_table(game), av_names(game), PREFIXES[game]
         self.own = max((fid >> 24 for fid in source.quest_fids), default=0)
+        self.ref_scripts = {ref: script for script, bases in (routes.bases if routes else {}).items()
+                            for base in bases for ref in source.placed.get(base, ()) if ref >> 24 == self.own}
         self.items = {edid.decode().lower(): int(fid, 16) for sig in CARRIED
                       for path in [Path(export_dir) / (sig + '.txt')] if path.is_file()
                       for fid, edid in NAMED.findall(path.read_bytes())}
         self.carried = {fid for fid in self.items.values() if fid >> 24 == self.own}
-        header = Path(export_dir) / '_HEADER.txt'
-        self.masters = MASTERS.findall(header.read_text('utf-8', 'replace')) if header.is_file() else []
         self.cells = {edid.lower(): edid for edid in source.space_ids.values()}
 
     def body_counts(self, routes) -> dict:
@@ -118,11 +128,12 @@ class Gates:
         return [gate for i, gate in enumerate(found) if gate and gate not in found[:i]]
 
     def started(self, fid: int, own: str) -> list:
-        """The gate that a line's quest `fid` runs: none when it is `own` or starts by itself.
+        """The gate that a line's quest `fid` runs: none when it is `own`, or starts by itself and no stage stops it.
         See: docs/fork/fo4_test_layers_plan.md#line-quest
         """
         quest = self.source.quest_fids.get(fid, '')
-        by_itself = not quest or quest == own or quest.lower() in self.source.start_enabled
+        stopped = quest.lower() in {name for name, _stage in self.source.stops}
+        by_itself = not quest or quest == own or quest.lower() in self.source.start_enabled and not stopped
         return [] if by_itself else [{'test': 'running', 'quest': quest}]
 
     def line(self, info) -> list:
@@ -165,6 +176,8 @@ class Gates:
             return {}
         if name == 'getitemcount' and player:
             return self.item(cond[3], op, value)
+        if name == 'getscriptvariable':
+            return self.reference(cond[3], second, least(op, value))
         quest = self.source.quest_fids.get(cond[3], '')
         variable = self.source.variables.get((quest.lower(), second), '') if name == 'getquestvariable' else ''
         if variable and op in ('<=', '<'):
@@ -173,6 +186,16 @@ class Gates:
         if variable and op in ('>=', '>') and least(op, value):
             return self.variable(quest, variable, least(op, value))
         return self.staged(name, quest, second, op, value)
+
+    def reference(self, ref: int, index: int, wanted: int) -> dict:
+        """The gate that variable `index` of placed `ref`'s script is `wanted`; {} when 0 will do, or for none here.
+        See: docs/fork/fo4_test_layers_plan.md#reference-variables
+        """
+        script, names = self.source.script_vars.get(self.ref_scripts.get(ref), ('', {}))
+        if not wanted or index not in names:
+            return {}
+        return {'test': 'reference', 'ref': '%08X' % ref, 'script': papyrus_script_name(script, self.prefix),
+                'name': names[index], 'least': wanted}
 
     def scripted(self, part: str) -> dict:
         """The gate one script test (`getStage CG04 >= 200`, `Player.GetInCell X`) makes, {} for none this models."""
@@ -267,9 +290,10 @@ def raising(game: str, gate: dict) -> tuple:
 
 def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = frozenset()) -> list:
     """The steps making `gates` hold before a route of quest `own` runs for its `stage`: each skipped when it holds,
-    one GetStage per quest (the first), an own stage only when earlier than `stage`, nothing of the quests `later`
-    (lower; a chain plays them after this one), each skill at its most, each `limb` crippled (healed() after)."""
-    steps, staged, skills = {}, set(later), {}
+    one GetStage per quest and one value per reference's variable (the first), an own stage only when earlier than
+    `stage`, nothing of the quests `later` (lower; a chain plays them after this one), each skill at its most, each
+    `limb` crippled (healed() after)."""
+    steps, staged, skills, held_by = {}, set(later), {}, {}
     for gate in (g for g in gates if g['test'] != 'running' or g['quest'].lower() not in later):
         if gate['test'] == 'skill':
             skills[gate['name']] = max(gate['least'], skills.get(gate['name'], 0))
@@ -281,6 +305,9 @@ def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = fr
             staged |= {quest} if gate['test'] == 'stage' else set()
         if gate['test'] == 'limb':
             steps.update(dict.fromkeys(healed([gate]) + ['run player.damageav %s %d' % (gate['name'], SOUND)]))
+        elif gate['test'] == 'reference':
+            first = held_by.setdefault((gate['ref'], gate['name']), gate)
+            steps[SET_REFERENCE % (source_ref(game, first['ref']), first['script'], first['name'], first['least'])] = None
         elif gate['test'] not in ('skill', 'cell'):
             held, lines = raising(game, gate)
             steps.update(dict.fromkeys('unless %s | %s' % (held, line if line.startswith('unless ') else 'check ' + line)

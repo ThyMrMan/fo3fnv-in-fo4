@@ -36,6 +36,7 @@ check errors | FNV_MS17 stage 50
 # stage 100 route talk: info 00055551
 # stage 100 else talk: info 0005554E
 # stage 100 else talk: info 0004F7C3
+unless GetStageDone FNV_MS17 100 == 1 | unless GetQuestRunning FNV_MS17 == 1 | check run startquest FNV_MS17 | FNV_MS17 stage 100: the route
 unless GetStageDone FNV_MS17 100 == 1 | unless player.GetItemCount {Fallout3.esm:000033FF} >= 1 | check run player.additem {Fallout3.esm:000033FF} 1 | FNV_MS17 stage 100: the route
 unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check run player.moveto {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 1 with Agatha
 unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check wait 5 | FNV_MS17 stage 100: talk 1 with Agatha
@@ -71,6 +72,7 @@ settle 60
 unless GetQuestRunning FNV_MS17 == 1 | run startquest FNV_MS17
 check until 10 GetQuestRunning FNV_MS17 == 1 | FNV_MS17 start
 check errors | FNV_MS17 start
+unless GetQuestRunning FNV_MS17 == 1 | run startquest FNV_MS17
 run setstage FNV_MS17 10
 run setstage FNV_MS17 30
 run setstage FNV_MS17 50

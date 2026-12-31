@@ -8,6 +8,7 @@ check errors | FNV_DLC01Quest02 stage 10
 # stage 15 route talk: info 0100A7F8
 # stage 15 else talk: info 010035C4
 # stage 15 else talk: info 0100A7F7
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetQuestRunning FNV_DLC01Quest01 == 1 | check run startquest FNV_DLC01Quest01 | FNV_DLC01Quest02 stage 15: the route
 unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetStage FNV_DLC01Quest02 >= 10 | check run setstage FNV_DLC01Quest02 10 | FNV_DLC01Quest02 stage 15: the route
 unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PittGateOpen == 1 | check run player.moveto {ThePitt.esm:01002E4D} | FNV_DLC01Quest02 stage 15: the route
 unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PittGateOpen == 1 | check walk 30 {ThePitt.esm:01002E4D} | FNV_DLC01Quest02 stage 15: the route

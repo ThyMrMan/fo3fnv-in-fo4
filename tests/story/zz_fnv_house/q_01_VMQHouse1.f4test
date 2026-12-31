@@ -24,6 +24,7 @@ unless GetStageDone FNV_VMQHouse1 25 == 1 | run setstage FNV_VMQHouse1 25
 check until 10 GetStageDone FNV_VMQHouse1 25 == 1 | FNV_VMQHouse1 stage 25
 check errors | FNV_VMQHouse1 stage 25
 # stage 100 route talk: info 00120F28
+unless GetStageDone FNV_VMQHouse1 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:00174561} "FALLOUTNV_Lucky38UpgradeSecuritro_8C8D" "bDemoFinished" 1.0 | FNV_VMQHouse1 stage 100: the route
 unless GetStageDone FNV_VMQHouse1 100 == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_VMQHouse1 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse1 100 == 1 | check wait 5 | FNV_VMQHouse1 stage 100: talk 1 with Mr. House
 unless GetStageDone FNV_VMQHouse1 100 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VMQHouse1 stage 100: talk 1 with Mr. House

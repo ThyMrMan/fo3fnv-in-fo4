@@ -441,6 +441,24 @@ def test_no_prompt_stands_on_the_navmesh_and_looks_again(monkeypatch, no_console
     assert world.angle == 0.0
 
 
+@pytest.mark.parametrize('inside', [True, False])
+def test_a_player_inside_a_door_steps_out_of_each_side_until_the_prompt_shows(monkeypatch, no_console, inside):
+    """Ashur's door: moveto leaves the player on its own spot. One side shows nothing, the other the prompt; a player
+    beside the door already is not moved.
+    See: docs/fork/fo4_story_tests.md#step-clear
+    """
+    world = World({'0C007E01': (0.0, 0.0 if inside else 100.0)})
+    world.request = lambda cmd, text='', command='', inner=world.request: (
+        {**inner(cmd, text, command), 'min': [-64.0, -8.0, 0.0], 'max': [64.0, 8.0, 128.0]}
+        if cmd == 'where' and text else inner(cmd, text, command))
+    world.crosshair = lambda: 'player.setpos y 72.0' in world.lines
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: None)
+    seen = M.activate(world, '0C007E01', lambda: None)
+    moves = [line for line in world.lines if 'setpos y' in line]
+    assert moves == (['player.setpos y -72.0', 'player.setpos y 72.0'] if inside else [])
+    assert seen.startswith(M.ACTIVATE) is inside
+
+
 def test_the_middle_of_a_box_is_turned_by_its_heading():
     """CG01's playpen gate: hinged at its origin, 64 units long, turned east."""
     gate = {'x': 0.0, 'y': 0.0, 'z': 0.0, 'angle': 90.0, 'min': [-2.0, -2.0, 2.0], 'max': [2.0, 64.0, 51.0]}

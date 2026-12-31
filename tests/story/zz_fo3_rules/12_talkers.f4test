@@ -1,0 +1,36 @@
+# Issue #858 (docs/fork/fo4_pipeline.md#talker-default): E on an intercom or screen whose script leaves activation to
+# the game opens its greeting, as FO3's own activation does. The Rivet City bridge extends from the intercom's first
+# line (0008F014, whose result script plays RCExBridge1Ref forward); later presses say 000634CA. Both lines end the
+# talk, so no dialogue menu opens. Broken Steel's Margot answers a player without a ticket with 01002E86 and lists her
+# topics. The player's scene must be free after each talk.
+case fo3_talkers
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {Fallout3.esm:0634CC}
+wait 3
+ready 120
+shot rivet_city_bridge_before
+check activate {Fallout3.esm:0634CC} Security Intercom | issue 858: the bridge's intercom takes the player's E
+check heard 30 Security Intercom 0008F014 | issue 858: it says the bridge extends
+wait 10
+shot rivet_city_bridge_after
+check activate {Fallout3.esm:0634CC} Security Intercom | issue 858: it takes a second E
+check heard 30 Security Intercom 000634CA | issue 858: it welcomes the player again
+run player.moveto {BrokenSteel.esm:00266A}
+wait 3
+ready 120
+look {BrokenSteel.esm:00266A}
+check talk 30 {BrokenSteel.esm:00266A} M.A.R.Go.T. | issue 858: E on Margot opens her talk
+check hear 20 M.A.R.Go.T. 01002E86 | issue 858: she greets a player without a ticket
+shot margot
+check bye | issue 858: the player leaves her talk
+check errors 5 | issue 858: no script errors
+end

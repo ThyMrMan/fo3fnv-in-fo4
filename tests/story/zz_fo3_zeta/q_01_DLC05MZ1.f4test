@@ -68,6 +68,7 @@ unless GetStageDone FNV_DLC05MZ1 50 == 1 | run setstage FNV_DLC05MZ1 50
 check until 10 GetStageDone FNV_DLC05MZ1 50 == 1 | FNV_DLC05MZ1 stage 50
 check errors | FNV_DLC05MZ1 stage 50
 # stage 200 route talk: info 0100A718
+unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetQuestRunning FNV_DLC05MZ1 == 1 | check run startquest FNV_DLC05MZ1 | FNV_DLC05MZ1 stage 200: the route
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 1 | check run player.moveto {Zeta.esm:01007067} | FNV_DLC05MZ1 stage 200: the route
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 1 | check walk 30 {Zeta.esm:01007067} | FNV_DLC05MZ1 stage 200: the route
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | check run coc FNV_DLC05EngineCore | FNV_DLC05MZ1 stage 200: talk 1 with Sally

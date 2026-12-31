@@ -139,8 +139,8 @@ def test_a_body_count_kills_its_carriers_before_the_console_sets_it(tmp_path):
     source = SimpleNamespace(quest_fids={0x14E89: 'MQ03'}, quests={'mq03': 'MQ03'}, stages={}, space_ids={},
                              infos={}, variables={('mq03', 4): 'bodyCount'}, quest_script_of={'mq03script': 'mq03'},
                              places=places, switch=lambda ref: ref if ref == 0x222 else 0)
-    routes = SimpleNamespace(script=lambda script, block: {'step': 'kill', 'refs': ['00111', '0009AF53', '0009AF54',
-                                                                                   '00000222']})
+    routes = SimpleNamespace(bases={}, script=lambda script, block: {
+        'step': 'kill', 'refs': ['00111', '0009AF53', '0009AF54', '00000222']})
     text = 'scn MQ03purityMutantsSCRIPT\r\nbegin onDeath\r\n\tset MQ03.bodyCount to (MQ03.bodyCount + 1)\r\nend'
     gates = G.Gates(source, {'mq03puritymutantsscript': text, 'mq03script': 'set MQ03.bodyCount to MQ03.bodyCount + 1'},
                     tmp_path, routes)
@@ -198,13 +198,41 @@ def test_a_line_of_a_quest_that_does_not_start_by_itself_gets_it_started(gates):
     """The Gala panel's lines belong to a quest the tower's door starts; the route's own quest is started already.
     See: docs/fork/fo4_test_layers_plan.md#line-quest
     """
-    gates.source.start_enabled = {'ms16'}
+    gates.source.start_enabled, gates.source.stops = {'ms16'}, set()
     assert [gates.started(fid, 'MQ02') for fid in (0x90, 0x92)] == [[], []]
     assert gates.started(0x91, 'CG04') == []
     gala = gates.started(0x91, 'MQ02')
     assert G.set_up('DeadMoney.esm', gala, 'MQ02', 50) == [
         'unless GetQuestRunning FNV_CG04 == 1 | check run startquest FNV_CG04']
     assert G.set_up('DeadMoney.esm', gala, 'MQ02', 50, frozenset({'cg04'})) == []
+
+
+def test_a_line_of_a_quest_one_of_its_stages_stops_gets_it_started(gates):
+    """Mex speaks for The Pitt's first quest, which starts by itself and which its last stage has stopped by then.
+    See: docs/fork/fo4_test_layers_plan.md#line-quest
+    """
+    gates.source.start_enabled, gates.source.stops = {'ms16', 'cg04'}, {('ms16', 160)}
+    assert gates.started(0x90, 'MQ02') == [{'test': 'running', 'quest': 'MS16'}]
+    assert gates.started(0x90, 'MS16') == gates.started(0x91, 'MQ02') == []
+
+
+def test_a_placed_persons_variable_is_set_through_our_own_helper(tmp_path):
+    """Wernher says his line at the tunnel once the trigger there has set his variable; one wanted at 0 needs no step,
+    and of two values the first counts.
+    See: docs/fork/fo4_test_layers_plan.md#reference-variables
+    """
+    folder = tmp_path / 'ThePitt.esm'
+    folder.mkdir()
+    (folder / '_HEADER.txt').write_text('Master[0]=Fallout3.esm\n', encoding='utf-8')
+    source = SimpleNamespace(quest_fids={0x0100108C: 'DLC01Quest01'}, quests={}, stages={}, space_ids={}, infos={},
+                             quest_script_of={}, variables={}, placed={0x01001082: [0x01001081]},
+                             script_vars={0x01001209: ('DC01WernerSCRIPT', {3: 'WernherGreetPlayerAtGate'})})
+    gates = G.Gates(source, {}, folder, SimpleNamespace(bases={0x01001209: {0x01001082: ('NPC_', 'Wernher')}}))
+    met, unmet, more = (gates.line(line(ctda(0x00, value, 53, 0x01001081, 3)))[0] for value in (1.0, 0.0, 2.0))
+    assert unmet == {}
+    assert G.set_up('ThePitt.esm', [met, more], 'DLC01Quest01', 150) == [
+        'run cgf "TES4Polyfill.SetScriptVariable" {ThePitt.esm:01001081} "FALLOUT3_DC01WernerSCRIPT" '
+        '"WernherGreetPlayerAtGate" 1.0']
 
 
 def test_a_tagged_special_is_raised_to_ten_and_a_limbs_condition_is_left(gates):
