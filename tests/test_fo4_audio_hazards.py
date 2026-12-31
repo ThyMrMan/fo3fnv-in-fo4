@@ -144,11 +144,13 @@ def test_the_bathroom_preset_is_vanillas_nautical_reverb():
 
 
 def music(fnv, factions=None):
-    """A Music over FNV records `fnv` {FormID: [(tag, data)]}, its file tracks named rather than written."""
+    """A Music over FNV records `fnv` {FormID: [(tag, data)]}, its file tracks named rather than written; no place has
+    battle music of its own."""
     out = object.__new__(MU.Music)
     out.builder = stub(factions=factions or {})
     out.made, out.tracks, out.lists, out.scored, out.fnv, out.markers = {}, {}, {}, set(), fnv, {}
-    out._file_track = lambda name, when, tests=(), faction=0: out.tracks.setdefault((name, when, tests), len(out.tracks) + 1)
+    out.battles = SimpleNamespace(places={}, owner=lambda controller, cell: 0, region=lambda cell: 0)
+    out.file_track = lambda name, when=MU.ANY, tests=(), faction=0: out.tracks.setdefault((name, when, tests), len(out.tracks) + 1)
     return out
 
 
@@ -169,11 +171,31 @@ def test_a_layered_set_is_a_zone_per_stem():
     """Each boundary is a circle of R * sqrt(share) playing the stem of the least boundary reaching it."""
     made = music({1: location(b'Set', (b'low', 100.0), (b'mid', 50.0), (b'high', 20.0)),
                   2: [(b'NAM1', bytes([4, 0, 0, 0])), (b'LNAM', ref(1))]})
-    rings = made._rings(0xAB, 0.0, 0.0, 1000.0, 2)
+    rings = made._rings({(0, 0): 0xCE}, 0xAB, 1.0, 1.0, 1000.0, 2)
     assert [round(r[1][2], 1) for r in rings] == [1000.0, 707.1, 447.2]
     assert [k for k, _, _ in rings] == ['000000AB', '000000AB 50', '000000AB 20']
-    assert rings[0][2] == 0x01000001 and len({r[2] for r in rings}) == 3
+    assert [r[2] for r in rings] == [(2, 100.0, 0xCE), (2, 50.0, 0xCE), (2, 20.0, 0xCE)]
     assert [name for name, _, _ in made.tracks] == ['low', 'mid', 'high']
+
+
+def test_each_controller_and_depth_has_a_type_of_its_own():
+    """Two controllers of one set differ, as their battle music may; a deeper zone's copy has a lower priority number;
+    one without a set plays silence."""
+    made = music({1: location(b'Set', (b'a', 100.0)), 2: [(b'LNAM', ref(1))], 3: [(b'LNAM', ref(1))], 4: []})
+    types = [made.controller(2), made.controller(3), made.controller(2, rank=2), made.controller(4)]
+    assert len(set(types)) == 4 and made.controller(2) == types[0] and set(made.battles.places) == set(types)
+    records = [dict(subs) for sig, subs in made.builder.writer.records if sig == 'MUSC']
+    assert [struct.unpack('<HH', r[b'PNAM']) for r in records] == [(80, 0), (80, 0), (78, 0), (80, 0)]
+    assert [made.lists[t] for t in types] == [[1], [1], [1], [made.quiet()]]
+
+
+def test_music_regions_leave_the_other_sounds_of_a_cell_alone():
+    """A zone's region does not override: one that does silences the ambience of every cell it reaches."""
+    made = music({1: location(b'Set', (b'a', 100.0)), 2: [(b'LNAM', ref(1))]})
+    made.switches, made.markers = SimpleNamespace(refs={}), {0xCE: [(0xAB, 100.0, 100.0, 500.0, 2)]}
+    assert made.zones(7, 0, {(0, 0): 0xCE}) == {0xCE: [1 + max(made.lists)]} and made.scored == {0xCE}
+    subs = next(dict(subs) for sig, subs in made.builder.writer.records if sig == 'REGN')
+    assert subs[b'RDAT'] == struct.pack('<IBB2x', MU.SOUND, 0, MU.ZONE_PRIORITY) and subs[b'RDMO'] == ref(made.controller(2))
 
 
 def test_a_reaction_list_plays_only_under_its_reaction():
@@ -185,20 +207,21 @@ def test_a_reaction_list_plays_only_under_its_reaction():
     made.controller(2)
     assert [(name, tests) for name, _, tests in made.tracks] == [('a', ((MU.NOT_EQUAL, 1),)), ('b', ((MU.EQUAL, 1),))]
     plain = music({1: location(b'A', (b'a', 100.0)), 2: [(b'NAM1', bytes([5, 0, 0, 0])), (b'HNAM', ref(1))]})
-    assert plain.standing(2) == [((1,), (), 0)] and plain.controller(2) == 0x01000001
+    assert plain.standing(2) == [((1,), (), 0)] and plain.lists[plain.controller(2)] == [1]
 
 
 def test_a_reaction_test_names_the_player_faction():
     """A track's condition is GetFactionCombatReaction(faction, FO4's PlayerFaction), before its hours."""
     made = object.__new__(MU.Music)
     made.builder = stub(export_dir=Path('x'), data_dir=Path('d'), sounds=SimpleNamespace(jobs=[]))
-    made.tracks = {}
-    made._file_track('a.mp3', MU.NIGHT, ((MU.EQUAL, 1),), 0x01000050)
+    made.tracks, made.jobs = {}, []
+    made.file_track('a.mp3', MU.NIGHT, ((MU.EQUAL, 1),), 0x01000050)
+    assert ('FNV music track', "a|((129, 6.0), (65, 20.0))|((0, 1),)|000050") in made.builder.writer.ids
     subs = made.builder.writer.records[0][1]
     ctdas = [d for t, d in subs if t == b'CTDA']
     assert dict(subs)[b'CITC'] == struct.pack('<I', 3) and len(ctdas) == 3
     assert struct.unpack_from('<BxxxfHxxII', ctdas[0]) == (0, 1.0, C.FO4.index(MU.REACTION_TEST), 0x01000050, 0x1C21C)
-    assert [d[0] for d in ctdas[1:]] == [op for op, _ in MU.NIGHT]
+    assert [struct.unpack_from('<B3xf', d) for d in ctdas[1:]] == [(0x81, 7.0), (0x41, 19.0)]
 
 
 def test_folder_music_plays_its_files_and_a_world_falls_back_to_the_default():
@@ -207,19 +230,20 @@ def test_folder_music_plays_its_files_and_a_world_falls_back_to_the_default():
     made.musc = {7: {'EditorID': 'DefaultDungeon', 'FNAM.FileName': 'dungeon\\'},
                  8: {'EditorID': 'DefaultExplore', 'FNAM.FileName': 'explore\\'}}
     shipped = {'dungeon\\': ['dungeon\\a.mp3', 'dungeon\\b.mp3'], 'explore\\': ['explore\\c.mp3']}
-    made._files = lambda name: shipped.get(name, [])
-    made._musc = lambda fid, edid, tracks: (edid, tuple(tracks))
-    made.silence = lambda: 'silence'
-    made.builder.fnv_id = lambda fnv: fnv
-    made.worlds, made.default = {1: 7, 2: 0}, 8
-    assert made.music_type(7) == ('FNV_DefaultDungeon', (1, 2))
-    assert made.world(2) == ('FNV_DefaultExplore', (3,)) and made.world(1) == made.music_type(7)
-    assert made.music_type(99) == 'silence'
+    made.files = lambda name: shipped.get(name, [])
+    made.write_type = lambda fid, edid, tracks, priority: (edid, tuple(tracks), priority)
+    made.worlds, made.defaults = {1: 7, 2: 0}, struct.pack('<10I', *[0] * 9, 8)
+    assert made.music_type(7) == ('FNV_DefaultDungeon', (1, 2), 80)
+    assert made.world(2) == ('FNV_DefaultExplore', (3,), 80) and made.world(1) == made.music_type(7)
+    assert made.music_type(99) == ('FNV_MusicSilence', (made.quiet(),), 80) and made.music_type(0) == made.music_type(99)
+    assert made.world(2, 0x70) == ('FNV_DefaultExplore_00000070', (3,), MU.UNDER_ZONES)
+    assert ('FNV music', '00000008 in 00000070') in made.builder.writer.ids
 
 
-def test_a_zone_ranks_over_the_wider_zones_it_overlaps():
-    """Apart zones share a priority; a nested one is one over the highest beneath it."""
-    assert MU.ranks([(0, 0, 100), (500, 0, 50), (10, 0, 40), (10, 0, 20)]) == [10, 10, 11, 12]
+def test_a_zone_ranks_over_the_wider_zones_of_other_music_it_overlaps():
+    """A zone is over each wider one of other music it overlaps, not its own."""
+    assert MU.ranks([((0, 0, 100), 1), ((500, 0, 50), 2), ((10, 0, 40), 3), ((10, 0, 20), 4), ((5, 0, 10), 4)]) == [0, 0, 1, 2, 2]
+    assert MU.ranks([((0, 0, 100), 1), ((10, 0, 40), 1)]) == [0, 0]
 
 
 def test_squares_merge_a_row_of_cells():
@@ -234,12 +258,24 @@ def test_incidental_music_plays_by_day_and_night_where_no_zone_does():
     spaces = object.__new__(ES.ExteriorSpaces)
     sounds = SimpleNamespace(layer=lambda fnv, key, edid, conditions: 0x01000000 | fnv)
     spaces.builder, spaces.world, spaces.cells = stub(sounds=sounds), 0x010DA726, {(0, 0): 0xA, (1, 0): 0xB}
-    spaces.spaces = SimpleNamespace(outside={}, fnv={})
-    spaces.regions = SimpleNamespace(lists={0xA: [0x70], 0xB: [0x70]}, fnv={})
+    spaces.spaces = SimpleNamespace(outside={}, fnv={}, regions_at=lambda cell: (0x70, 0))
     spaces.incidental = {0x70: 0x80}
     spaces.sets = {0x80: {b'HNAM': ref(1), b'INAM': ref(2), b'DNAM': struct.pack('<f', 10), b'FNAM': struct.pack('<f', 30),
                           b'ENAM': struct.pack('<f', 40), b'GNAM': struct.pack('<f', 40)}}
-    out = spaces.by_cell({0xB})
+    battles = SimpleNamespace(region=lambda cell: 0)
+    out = spaces.by_cell(SimpleNamespace(scored={0xB}, battles=battles), 1)
     assert list(out) == [0xA] and len(out[0xA]) == 1
     entries = dict(spaces.builder.writer.records[0][1])[b'RDSA']
     assert entries == RG.sound_entry(0x01000001, 1 / 20) + RG.sound_entry(0x01000002, 1 / 40)
+
+
+def test_the_cells_of_a_battle_region_play_the_worlds_music_as_their_own():
+    """The cell whose region has battle music lists a region with the world's music type for it, and no sounds."""
+    spaces = object.__new__(ES.ExteriorSpaces)
+    spaces.builder, spaces.world, spaces.cells = stub(), 0x010DA726, {(0, 0): 0xA, (1, 0): 0xB}
+    spaces.spaces, spaces.incidental = SimpleNamespace(outside={}, fnv={}, regions_at=lambda cell: (0,)), {}
+    battles = SimpleNamespace(region={0xA: 0x70, 0xB: 0}.get)
+    out = spaces.by_cell(SimpleNamespace(scored=set(), battles=battles, world=lambda fnv, region: fnv << 16 | region), 1)
+    assert list(out) == [0xA]
+    subs = dict(spaces.builder.writer.records[0][1])
+    assert subs[b'RDMO'] == ref(0x10070) and b'RDSA' not in subs

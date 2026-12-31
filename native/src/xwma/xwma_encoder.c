@@ -8,7 +8,9 @@
  *   - each frame's bit budget comes from the bitrate (FRAME_BUDGET_PERCENT of its share),
  *     not from the packet size;
  *   - no leading pad (it delayed the audio by one frame, shifting lip sync);
- *   - dpds counts every decoded frame, so its last entry equals the decoded bytes.
+ *   - dpds counts every decoded frame, so its last entry equals the decoded bytes;
+ *   - no frame ends exactly where its packet does (Microsoft's decoder puts out a blank one after it), and each is
+ *     large enough that a packet holds at most MAX_WHOLE_FRAMES.
  * See docs/fork/fo4_ck_replacements.md#xwma-spike.
  */
 #include <stdio.h>
@@ -301,9 +303,12 @@ static void init_coef_tables(EncState *s)
 /* Packet size (wBlockAlign) xWMAEncode writes for each setup measured: channels, sample rate, bitrate. */
 static const int PACKET_SIZES[][4] = {
     {1, 44100, 48000, 2230},
+    {2, 48000, 48000, 1008},
 };
 /* A frame's bit budget, percent of the bitrate's share of one frame (the bit reservoir evens it out). */
 #define FRAME_BUDGET_PERCENT 130
+/* Whole frames a packet holds at most: its 4-bit count also covers the frame continued from the one before. */
+#define MAX_WHOLE_FRAMES 14
 
 static int packet_size(int channels, int sample_rate, int bit_rate)
 {
@@ -330,7 +335,7 @@ static void enc_init(EncState *s, int channels, int sample_rate, int bit_rate)
 
     s->block_align = packet_size(channels, sample_rate, bit_rate);
     if (!s->block_align)
-        die("unsupported setup: xWMA voice is mono, 44100 Hz, 48000 bps");
+        die("unsupported setup: see PACKET_SIZES in xwma_encoder.c");
 
     int sample_rate1 = sample_rate;
     if (sample_rate1 >= 44100)
@@ -643,12 +648,32 @@ static int encode_frame_body(EncState *s, BitWriter *bw, int total_gain, int min
 }
 
 typedef struct {
-    uint8_t buf[MAX_CODED_SUPERFRAME_SIZE];
+    uint8_t *buf;
     int bits;
 } FrameBits;
 
+/* A frame, and the same one at another length for where it would end exactly at its packet's edge. */
+typedef struct {
+    FrameBits usual, other;
+} Frame;
+
+static FrameBits pack_frame(EncState *s, int gain, int min_bits)
+{
+    static uint8_t tmp[MAX_CODED_SUPERFRAME_SIZE * 2];
+    BitWriter bw;
+    bw_init(&bw, tmp, sizeof(tmp));
+    if (encode_frame_body(s, &bw, gain, min_bits) != 0)
+        die("frame encode failed");
+    bw_flush(&bw);
+    FrameBits out;
+    out.bits = bw_bits(&bw);
+    out.buf = xmalloc(bw.pos);
+    memcpy(out.buf, tmp, bw.pos);
+    return out;
+}
+
 static void encode_frame(EncState *s, float *const *audio, int off, int avail,
-                         int budget_bits, FrameBits *out)
+                         int budget_bits, int min_bits, Frame *out)
 {
     apply_window_and_mdct(s, audio, off, avail);
     if (s->channels == 2) {
@@ -680,14 +705,12 @@ static void encode_frame(EncState *s, float *const *audio, int off, int avail,
     }
     if (best < 0)
         best = 2048;
-    int min_bits = budget_bits / 8;
-    if (min_bits < 96)
-        min_bits = 96;
-    bw_init(&bw, out->buf, sizeof(out->buf));
-    if (encode_frame_body(s, &bw, best, min_bits) != 0)
-        die("frame encode failed");
-    bw_flush(&bw);
-    out->bits = bw_bits(&bw);
+    out->usual = pack_frame(s, best, min_bits);
+    out->other = pack_frame(s, best, out->usual.bits + 1);
+    for (int gain = best + 1; out->other.bits == out->usual.bits; gain++) {
+        free(out->other.buf);
+        out->other = pack_frame(s, gain, min_bits);
+    }
 }
 
 static uint32_t rl32(const uint8_t *p)
@@ -847,8 +870,10 @@ void xwma_encode_file(const char *in_path, const char *out_path, int bit_rate)
     }
 
     int nframes = (total_in + N - 1) / N + 1;
-    FrameBits *frames = xmalloc(sizeof(FrameBits) * nframes);
+    Frame *frames = xmalloc(sizeof(Frame) * nframes);
     int hb = 4 + 4 + s->byte_offset_bits + 3;
+    int pkt_bits = s->block_align * 8;
+    int min_bits = (pkt_bits - hb) / MAX_WHOLE_FRAMES + 1;
     int budget = (int)((int64_t)bit_rate * N / audio.sample_rate * FRAME_BUDGET_PERCENT / 100) - hb - 12;
     int fi;
     for (fi = 0; fi < nframes; fi++) {
@@ -860,11 +885,10 @@ void xwma_encode_file(const char *in_path, const char *out_path, int bit_rate)
             avail = 0;
         if (avail > N)
             avail = N;
-        encode_frame(s, ext, off, avail, budget, &frames[fi]);
+        encode_frame(s, ext, off, avail, budget, min_bits, &frames[fi]);
     }
     nframes = fi;
 
-    int pkt_bits = s->block_align * 8;
     int max_tail = (1 << (s->byte_offset_bits + 3)) - 1;
 
     int max_pkts = nframes * 3 + 8;
@@ -895,11 +919,13 @@ void xwma_encode_file(const char *in_path, const char *out_path, int bit_rate)
         int done_all = 0;
 
         while (cur < nframes) {
-            FrameBits *fb = &frames[cur];
+            FrameBits *fb = &frames[cur].usual;
             int pre = begun ? 3 : 9;
-            int total = pre + fb->bits;
             int room = pkt_bits - hb - payload.len;
-            if (total <= room && complete < 14) {
+            if (pre + fb->bits == room)
+                fb = &frames[cur].other;
+            int total = pre + fb->bits;
+            if (total <= room) {
                 bb_put(&payload, pre, 0);
                 bb_cat(&payload, fb->buf, fb->bits);
                 begun++;
@@ -956,6 +982,10 @@ void xwma_encode_file(const char *in_path, const char *out_path, int bit_rate)
     free(pkt);
     free(dpds);
     free(data);
+    for (int i = 0; i < nframes; i++) {
+        free(frames[i].usual.buf);
+        free(frames[i].other.buf);
+    }
     free(frames);
     for (int ch = 0; ch < audio.channels; ch++) {
         free(ext[ch]);

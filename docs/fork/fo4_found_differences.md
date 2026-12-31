@@ -2655,7 +2655,11 @@ Faction music plays by reaction alone. Death and success stingers are FO4's.
 **Status on 2026-12-13:** FO3 interior and worldspace music fixed and built
 (plugin checked 2026-12-08: DefaultDungeon 171, Public 34, Base 20,
 TranquilityLaneLP 7 interiors, 23 worldspaces; `music.py`;
-[pipeline](fo4_pipeline.md#music)); the rest open
+[pipeline](fo4_pipeline.md#music)). FNV's combat music settings are written
+(`combat_feel.py`). **On 2026-12-31,** written and not built: battle music by place with its intros
+and outros, FO3's with its finales ([battle music](fo4_pipeline.md#battle-music)),
+and FNV's day, 7:00 to 19:00. `PlayMusic 1NoMusic` does nothing in FNV
+either. Open: a faction member near, FO3's death and level-up sounds
 
 **Mechanism and levers:** Levers: a palette of the folder's files in
 `Music.music_type`; the worldspace's ZNAM (else `DefaultExplore`) as its music

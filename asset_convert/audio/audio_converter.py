@@ -137,12 +137,13 @@ def voice_wav(path) -> bool:
         return False
 
 
-def decode_to_wav(src_path, wav_path, ffmpeg: str) -> bool:
-    """Write `src_path` to `wav_path` in WAV_FORMAT: copied when it is one (voice_wav), else decoded by ffmpeg."""
-    if Path(src_path).suffix.lower() == '.wav' and voice_wav(src_path):
+def decode_to_wav(src_path, wav_path, ffmpeg: str, form: tuple = WAV_FORMAT) -> bool:
+    """Write `src_path` to `wav_path` by ffmpeg's output options `form`; one already in WAV_FORMAT (voice_wav) is
+    copied when that is asked for."""
+    if form == WAV_FORMAT and Path(src_path).suffix.lower() == '.wav' and voice_wav(src_path):
         shutil.copyfile(src_path, wav_path)
         return True
-    done = subprocess.run([ffmpeg, '-y', '-i', str(src_path), *WAV_FORMAT, str(wav_path)], capture_output=True,
+    done = subprocess.run([ffmpeg, '-y', '-i', str(src_path), *form, str(wav_path)], capture_output=True,
                           timeout=60, **POPEN_FLAGS)
     return done.returncode == 0 and Path(wav_path).is_file()
 

@@ -568,6 +568,14 @@ void ApplyLodToggleFlags();
 // Find the helper plugin's TES4PipBoyLight and set it each frame through F4SE's `taskInterface`; once data is loaded.
 void WatchPipboyLight(void *taskInterface);
 
+// ---- Battle music by place (music.cpp; docs/fork/fo4_pipeline.md#battle-music) ----
+
+// Start a fight's music by the place around it, through g_branchTrampoline (set up); false when not.
+bool HookBattleMusic();
+
+// Read the converted plugins' lists of battle music and the places it plays over; once data is loaded.
+void ReadBattleMusic();
+
 // ---- Arrays inside arrays (arrays.cpp; docs/fork/nvse_script_language.md#nested-arrays) ----
 
 // Register F3NV_Arrays' natives (ArrayOf, VarOf).

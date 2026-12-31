@@ -1,4 +1,4 @@
-"""Our xWMA encoder (native/src/xwma): the layout Microsoft's decoder plays, and only the measured setup."""
+"""Our xWMA encoder (native/src/xwma): the layout Microsoft's decoder plays, and only the measured setups."""
 
 import struct
 import subprocess
@@ -34,21 +34,38 @@ def chunks(data: bytes) -> dict:
     return out
 
 
-def test_voice_setup_writes_xwma(tmp_path):
-    """Mono 44.1 kHz at 48 kbps: RIFF XWMA, format 0x161, 2230-byte packets, one dpds entry per packet."""
-    tone(tmp_path / 'in.wav')
+@pytest.mark.parametrize('rate, channels, packet', [(44100, 1, 2230), (48000, 2, 1008)])
+def test_the_voice_and_music_setups_write_xwma(tmp_path, rate, channels, packet):
+    """Mono 44.1 kHz and stereo 48 kHz at 48 kbps: RIFF XWMA, format 0x161, one dpds entry per packet."""
+    tone(tmp_path / 'in.wav', rate, channels)
     done = subprocess.run([str(XWMA_ENC), '-b', '48000', str(tmp_path / 'in.wav'), str(tmp_path / 'out.xwm')],
                           capture_output=True)
     assert done.returncode == 0, done.stderr
     data = (tmp_path / 'out.xwm').read_bytes()
     assert data[:4] == b'RIFF' and data[8:12] == b'XWMA'
     parts = chunks(data)
-    tag, channels, rate, byte_rate, block = struct.unpack_from('<HHIIH', parts[b'fmt '])
-    assert (tag, channels, rate, byte_rate, block) == (0x161, 1, 44100, 6000, 2230)
-    packets = len(parts[b'data']) // block
+    assert struct.unpack_from('<HHIIH', parts[b'fmt ']) == (0x161, channels, rate, 6000, packet)
     dpds = struct.unpack(f'<{len(parts[b"dpds"]) // 4}I', parts[b'dpds'])
-    assert len(parts[b'data']) % block == 0 and len(dpds) == packets
-    assert list(dpds) == sorted(dpds) and dpds[-1] >= 2 * 44100 // 2
+    assert len(parts[b'data']) % packet == 0 and len(dpds) == len(parts[b'data']) // packet
+    assert list(dpds) == sorted(dpds) and dpds[-1] >= 2 * channels * rate // 2
+
+
+@pytest.mark.parametrize('rate, channels, packet', [(44100, 1, 2230), (48000, 2, 1008)])
+def test_every_packet_but_the_first_goes_on_with_a_frame(tmp_path, rate, channels, packet):
+    """A frame ending exactly at a packet's edge makes Microsoft's decoder add a blank one, and quiet ones must not
+    outnumber the 4-bit count: 80 s of noise and silence decode to as many frames as dpds and the packets count."""
+    sound = np.random.default_rng(1).normal(0, 3000, (rate * 80, channels))
+    sound[rate * 30:rate * 45] = 0
+    with wave.open(str(tmp_path / 'in.wav'), 'wb') as out:
+        out.setparams((channels, 2, rate, 0, 'NONE', ''))
+        out.writeframes(sound.astype('<i2').tobytes())
+    subprocess.run([str(XWMA_ENC), str(tmp_path / 'in.wav'), str(tmp_path / 'out.xwm')], check=True, capture_output=True)
+    parts = chunks((tmp_path / 'out.xwm').read_bytes())
+    heads = [struct.unpack_from('>I', parts[b'data'], at)[0] for at in range(0, len(parts[b'data']), packet)]
+    assert all(head >> 12 & 0xFFF for head in heads[1:]) and not heads[0] >> 12 & 0xFFF
+    frames = sum(head >> 24 & 15 for head in heads) - 1
+    assert struct.unpack('<I', parts[b'dpds'][-4:])[0] == frames * 2048 * 2 * channels
+    assert frames == -(-(rate * 80 + 2 * 2048) // 2048)
 
 
 @pytest.mark.parametrize('rate, channels, bits', [(44100, 1, '64000'), (22050, 1, '48000'), (44100, 2, '48000')])

@@ -21,6 +21,7 @@ from fo4_import.base.ba2_pack import share_masters, sound_root
 from fo4_import.base.file_stamps import files_under
 from fo4_import.pipeline.build_inputs import MASTERS, norm
 from fo4_import.pipeline.master_files import finished_meshes, holder, key, last_first, meshes_file, register, sha1
+from fo4_import.spike.music_files import is_stereo
 
 #: Threads drop_loose compares files in: it waits on opening and reading them, not on the CPU.
 DROP_THREADS = 16
@@ -117,6 +118,16 @@ def write_meshes(plugin: Path, data_dir: Path, paths: list, marks: dict) -> int:
     meshes_file(plugin).parent.mkdir(parents=True, exist_ok=True)
     meshes_file(plugin).write_text(json.dumps(rows, sort_keys=True), encoding='utf-8')
     return len(rows)
+
+
+def master_music(job, export_dir: Path, data_dir: Path, masters: list) -> bool:
+    """Whether music `job` (music_files.MusicFile) makes a file of a master's recording that a `masters` folder has in
+    stereo; its old copy in `data_dir`, which would play over that one, is deleted."""
+    rel = job.dest.relative_to(data_dir)
+    if job.source.is_relative_to(export_dir) or not any(is_stereo(folder / rel) for folder in masters):
+        return False
+    job.dest.unlink(missing_ok=True)
+    return True
 
 
 def master_sound(job: tuple, export_dir: Path, data_dir: Path, masters: list) -> bool:

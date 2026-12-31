@@ -229,7 +229,7 @@ class Exterior:
         cells = {grid: int(r['FormID'], 16) for grid, r in self.cells.items()}
         music = music_of(builder)
         zones = music.zones(world, int(self.persistent_cell, 16), cells)
-        spaces = ExteriorSpaces(builder, world, cells).by_cell(music.scored)
+        spaces = ExteriorSpaces(builder, world, cells).by_cell(music, int(self.world['FormID'], 16))
         return {cell: (*zones.get(cell, ()), *spaces.get(cell, ())) for cell in cells.values()}
 
     def _world(self, builder, fid: int) -> bytes:
