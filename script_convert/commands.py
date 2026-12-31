@@ -1614,13 +1614,16 @@ _KARMA = 'TES4Karma'
 
 
 def _karma_call(ctx, call) -> str:
-    """Karma as the TES4Karma global: a read, a Mod, or a Set (on Fallout 4 TES4Polyfill's traced ModKarma and
-    SetKarma).
+    """Karma as the TES4Karma global: a read, or the player's Mod or Set (on Fallout 4 TES4Polyfill's traced
+    ModKarma and SetKarma). A write to anyone else is dropped: nothing reads an NPC's.
 
     See: docs/commentary/record_convert_character_data.md#fallout-reputation
     """
+    reading = call.name in ACTOR_VALUE_READ_FUNCTIONS
+    if not reading and not is_player(call.ref):
+        return ';Karma of an actor other than the player, which nothing reads -- write dropped'
     ctx.sc.property_refs.setdefault(_KARMA, 'GlobalVariable')
-    if call.name in ACTOR_VALUE_READ_FUNCTIONS:
+    if reading:
         return f'{_KARMA}.GetValue()'
     if len(call) < 2:
         return ''
