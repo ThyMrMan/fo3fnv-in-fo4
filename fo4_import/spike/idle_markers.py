@@ -29,7 +29,8 @@ from record_convert.base.writer import pack_record, pack_string_subrecord, pack_
 #: Fallout4.esm marker -> the FNV idles it plays the like of, by file name start (humans) or skeleton folder.
 PLAYS = {
     'PatrolIdleMarker': ('2h', '3rdp_1hp_', '3rdp_2h', 'pointingallert', 'creatures\\ghoul', 'creatures\\deathclaw',
-                         'creatures\\smspinebreaker'),
+                         'creatures\\smspinebreaker', 'creatures\\smbehemoth', 'creatures\\yaoguai',
+                         'creatures\\brahmin', 'creatures\\mirelurk'),
     'NPCStandingExamineIdleMarker': ('specialidle_swatting', 'specialidle_bitingnails', 'specialidle_scratchingself',
                                      'specialidle_pickingnose', 'specialidle_sneezing', 'picknose', 'lookingaround',
                                      'sirelaxed', 'ttpntrlarmscrossed', 'sleepyrubeyes', 'handsonhip', 'handsclasped',

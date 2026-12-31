@@ -9,10 +9,14 @@ Block and the script-played idle need no events: TES4Polyfill.AnimAction reads t
 See: docs/fork/script_markers.md#getanimaction
 """
 
+import functools
+
+from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike.stand_ins import loops_on, stand_in
 from script_convert import anim_store_falloutnv as anim_store
 from script_convert.anim_playing_falloutnv import sequence_seconds
 from script_convert.blocks import FALLOUT4_BLOCK_MAP
-from script_convert.command_rows import COMMAND_ROWS
+from script_convert.command_rows import ACTOR, COMMAND_ROWS, Cmd
 from script_convert.emit.commands import emit_row
 from script_convert.lambdas_fallout4 import host_prefix
 from script_convert.machine_calls import play_call
@@ -35,6 +39,8 @@ STATE_READ = 'TES4Polyfill.AnimAction'
 IDLE_GROUP = 'PlayIdle'
 #: The read the call converts to.
 READ = 'TES4_AnimAction'
+#: PlayIdle of a looping_idles one.
+LOOP_IDLE = Cmd('TES4Polyfill.PlayLoopIdle({ref}, {p0})', ACTOR, types={0: 'Idle'})
 #: Real seconds an ended attack stays readable after its first read: the rest of that pass, never the next poll.
 PASS_SECONDS = '0.1'
 
@@ -48,13 +54,26 @@ def anim_action(ctx, call):
     return f'{host_prefix(ctx)}{READ}({ctx._resolve_objref_ref(call.ref, call.extends)})'
 
 
+@functools.cache
+def looping_idles(export_dir: str) -> frozenset:
+    """EditorIDs (lower case) of `export_dir`'s idles a stand-in creature loops.
+    See: docs/fork/fo4_idles.md#creatures
+    """
+    return frozenset(rec.get('EditorID', '').lower() for rec in export_records(export_dir, 'IDLE')
+                     if (actor := stand_in(rec)) and loops_on(rec, actor.events))
+
+
 def play_idle(ctx, call):
-    """`[actor.]PlayIdle <idle>`: a talking machine's idle on its look; in a plugin whose scripts ask for
-    ANIM_ACTION_FORCE_SCRIPT_ANIM, the play and its clip's length on the shared record; declines elsewhere (the
-    plain row)."""
+    """`[actor.]PlayIdle <idle>`: a talking machine's idle on its look; of a looping_idles one, a play its actor's next
+    package ends; in a plugin whose scripts ask for ANIM_ACTION_FORCE_SCRIPT_ANIM, the play, and its clip's length on
+    the shared record; declines elsewhere (the plain row)."""
     if machine := play_call(ctx, call):
         return machine
-    if not is_fallout4() or not anim_store.SHARED.get('idles') or not ctx.xref:
+    if not is_fallout4() or not ctx.xref:
+        return None
+    if call.source(0, '').strip().lower() in looping_idles(str(getattr(ctx.xref, 'export_dir', '') or '')):
+        return emit_row(ctx, LOOP_IDLE, call.ref, call.raw_name, call.src, call.extends)
+    if not anim_store.SHARED.get('idles'):
         return None
     model = ctx.xref.record_model.get(ctx.xref.edid_to_formid.get(call.source(0, '').strip().lower(), ''), '')
     length = max(sequence_seconds(getattr(ctx.xref, "export_dir", ""), model).values(), default=0.0)

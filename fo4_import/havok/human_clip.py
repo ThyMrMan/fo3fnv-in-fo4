@@ -22,7 +22,7 @@ import numpy as np
 from asset_convert.havok.clip_retarget import (Skeleton, compose, quat_wxyz_to_mat, retarget_clip, world_positions)
 from asset_convert.havok.hkx_anim import clip_to_animation_data
 from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
-from asset_convert.havok.pose_arrays import turns_between
+from asset_convert.havok.pose_arrays import across, turns_between
 from external.pynifly_hkx.anim_fo4 import parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
@@ -181,17 +181,8 @@ class HumanClips:
         return out.read_bytes()
 
     def _save(self, moved, events: list, out: Path, repeat: tuple = None, motion: list = None) -> None:
-        """Write retargeted clip `moved` with `events` [(time, text)] and root `motion` to `out`, its tracks unnamed, a
-        section `repeat` (start, end, times) played that many times (repeated, travelled_on)."""
-        anim = clip_to_animation_data(moved, self.fo4.names, self.pose, events)
-        if repeat:
-            motion = motion and travelled_on(motion, *repeated_frames(anim, *repeat[:2]), repeat[2])
-            anim = repeated(anim, *repeat)
-        anim.bone_names = [TRACK_NAME] * anim.num_tracks
-        out.parent.mkdir(parents=True, exist_ok=True)
-        write_fo4_animation(str(out), anim)
-        if motion is not None:
-            patch_motion(out, motion)
+        """save_clip() of retargeted clip `moved` on the human skeleton."""
+        save_clip(moved, (self.fo4.names, self.pose), events, out, repeat, motion)
 
     def seated(self, kf: str) -> bool:
         """Whether the FNV clip at `kf` starts seated: both thighs near level and the pelvis low (SEATED).
@@ -205,6 +196,21 @@ class HumanClips:
             hip, knee = (world[self.fnv.index[f'Bip01 {side} {b}']][3, :3] for b in ('Thigh', 'Calf'))
             drops.append((hip[2] - knee[2]) / np.linalg.norm(knee - hip))
         return max(drops) < SEATED[0] and world[pelvis][3, 2] < SEATED[1] * rest[pelvis][3, 2]
+
+
+def save_clip(moved, skeleton: tuple, events: list, out: Path, repeat: 'tuple | None', motion: 'list | None') -> None:
+    """Write retargeted clip `moved` on `skeleton` (bone names, {bone: rest pose}) with `events` [(time, text)] and root
+    `motion` to `out`, its tracks unnamed, a section `repeat` (start, end, times) played that many times (repeated,
+    travelled_on)."""
+    anim = clip_to_animation_data(moved, *skeleton, events)
+    if repeat:
+        motion = motion and travelled_on(motion, *repeated_frames(anim, *repeat[:2]), repeat[2])
+        anim = repeated(anim, *repeat)
+    anim.bone_names = [TRACK_NAME] * anim.num_tracks
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_fo4_animation(str(out), anim)
+    if motion is not None:
+        patch_motion(out, motion)
 
 
 def loop_section(text_keys, duration: float) -> tuple:
@@ -361,17 +367,32 @@ def travelled_on(motion: list, first: int, last: int, times: int) -> list:
 
 
 def matching_pose(fnv: Skeleton, fo4: Skeleton, bones: dict = BONES, ends: dict = PART_ENDS,
-                  follow: dict = FOLLOW) -> dict:
+                  follow: dict = FOLLOW, sides: 'dict | None' = None) -> dict:
     """{FNV bone: 4x4 world delta} turning each FNV part (`ends`) about its joint onto its FO4 part's (`bones`) rest
-    direction, a bone of `follow` as its leader."""
-    turns = {}
+    direction, a bone of `follow` as its leader. A bone of `sides` is also rolled until the bone it names lies to the
+    side FO4's does, and the parts below start from its turn.
+    See: docs/fork/fo4_idles.md#creatures
+    """
+    turns, sides = {}, sides or {}
+    span = lambda skeleton, a, b: skeleton.world[skeleton.index[b]][3, :3] - skeleton.world[skeleton.index[a]][3, :3]
     for bone, end in ends.items():
-        span = fnv.world[fnv.index[end]][3, :3] - fnv.world[fnv.index[bone]][3, :3]
-        fo4_span = fo4.world[fo4.index[bones[end]]][3, :3] - fo4.world[fo4.index[bones[bone]]][3, :3]
-        turns[bone] = turns_between(span, fo4_span, np.array([0.0, 0.0, 1.0]))[0]
+        start = turns.get(above(fnv, bone, sides), np.eye(3))
+        want = span(fo4, bones[bone], bones[end])
+        turns[bone] = start @ turns_between(span(fnv, bone, end) @ start, want, np.array([0.0, 0.0, 1.0]))[0]
+        if bone in sides:
+            side, fo4_side = span(fnv, bone, sides[bone]) @ turns[bone], span(fo4, bones[bone], bones[sides[bone]])
+            turns[bone] = turns[bone] @ turns_between(across(side, want), across(fo4_side, want), want)[0]
     turns.update({bone: turns[leader] for bone, leader in follow.items()})
     deltas = {}
     for bone, turn in turns.items():
         at = fnv.world[fnv.index[bone]][3, :3]
         deltas[bone] = compose(at - at @ turn, turn)
     return deltas
+
+
+def above(skeleton: Skeleton, bone: str, names) -> 'str | None':
+    """The nearest bone above `bone` that is one of `names`."""
+    at = skeleton.parents[skeleton.index[bone]]
+    while at >= 0 and skeleton.names[at] not in names:
+        at = skeleton.parents[at]
+    return skeleton.names[at] if at >= 0 else None

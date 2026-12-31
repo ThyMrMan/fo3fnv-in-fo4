@@ -69,11 +69,12 @@ def test_plays_names_a_human_idle_by_file_and_a_creature_idle_by_skeleton():
 
 def test_marker_takes_the_fo4_marker_most_of_its_idles_play():
     """FNV picks an idle at random: weapon idles with one look around are a patrol, fidgets with one smoke a
-    standing idle, ghoul idles FO4's patrol marker (its feral ghoul flavors); a tie goes to the first idle."""
+    standing idle, a creature's idles FO4's patrol marker (its creatures' flavors); a tie goes to the first idle."""
     assert IM.stand_in('X', ['2hrcrouch.kf', 'lookingaround.kf', '2haalertscan.kf']) == 'PatrolIdleMarker'
     assert IM.stand_in('X', ['specialidle_swatting.kf', 'smokingstanding.kf', 'sirelaxed.kf']) == \
         'NPCStandingExamineIdleMarker'
-    assert IM.stand_in('X', ['creatures\\ghoul'] * 5) == 'PatrolIdleMarker'
+    for folder in ('ghoul', 'mirelurkking', 'brahmin', 'yaoguai', 'smbehemoth'):
+        assert IM.stand_in('X', [f'creatures\\{folder}'] * 5) == 'PatrolIdleMarker'
     assert IM.stand_in('X', ['drinkingstandinga.kf', 'sweeping.kf']) == 'NPCStandDrinkCoffee'
 
 

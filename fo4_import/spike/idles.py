@@ -8,7 +8,7 @@ when FNV loops the idle forever) and the clip converted onto FO4's skeleton
 conditions, parent and previous idles when built, and replay delay; an idle
 without a parent is loose, as vanilla's loose dynamic idles are. An idle
 whose clip is missing or neither a human one, an own rig's nor a stand-in
-creature's (creature_furniture.CREATURES) is left out. A clip that starts
+creature's (stand_ins.CREATURES) is left out. A clip that starts
 seated is a flavor idle on the chair's furniture graph (dyn_Flavor, or
 dyn_FlavorLooping when FNV loops it forever), as vanilla's seated flavor
 idles are: it plays inside the sitting pose and returns to it, never
@@ -20,6 +20,7 @@ FO4's ActionIdle, its group nodes as vanilla's (graph and conditions only).
 See: docs/fork/fo4_idles.md#records
 """
 
+import functools
 import struct
 from collections import defaultdict
 from pathlib import Path
@@ -33,11 +34,12 @@ from fo4_import.havok.human_clip import FOREVER_LOOPS, HumanClips
 from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.creature_furniture import convert, stand_in
+from fo4_import.spike.creature_furniture import convert
 from fo4_import.spike.destruction import fo4_names
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.replacements import machine_folder
 from fo4_import.spike.say_topics import conditions_of, parsed
+from fo4_import.spike.stand_ins import FOREVER, loops_of, loops_on, stand_in
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Encoder probe (fo4_idles.md#encoder-test), {FNV idle: (vanilla clip, re-encoded, seconds kept)}; empty when off.
@@ -53,14 +55,16 @@ SEATED = 'seated'
 HUMAN_EVENTS, RIG_EVENTS = ('dyn_Activation', 'dyn_ActivationLoop'), ('dynamicAnim', 'dynamicAnimLooping')
 #: The same for a seated human: the sitting pose's flavor (vanilla IdleFlavorFurniture_PoseA, ...LoopingFurniture).
 FLAVOR_EVENTS = ('dyn_Flavor', 'dyn_FlavorLooping')
-#: FNV loop counts (min, max) meaning "forever", FO4's looping seconds meaning the same.
-FOREVER = (255, 255)
 #: FO4 IDLE DATA flag of an idle with no parent.
 LOOSE = 0x01
 #: FNV human clips' folder (lowercase), and where their conversions go under Meshes.
 FNV_HUMAN = 'characters\\_male\\'
-#: FNV dog idle a script plays (lower case) -> Fallout4.esm's, as our dogs are on Dogmeat's skeleton and graph.
-DOG_IDLES = {'loosedogbarksinglehighpriority': 'Dogmeat_Bark_Alert', 'loosedoggrowl': 'Dogmeat_Growl_Warning'}
+#: FNV dog idle (lower case) -> the one of Fallout4.esm's Dogmeat that shows and sounds the same (fo4_idles.md#dog-idles).
+DOG_IDLES = {'loosedogbarksingle': 'Dogmeat_Bark_Neutral', 'loosedogbarksinglehighpriority': 'Dogmeat_Bark_Alert',
+             'loosedogbarkdouble': 'Dogmeat_Bark_Alert', 'loosedogbarktriple': 'Dogmeat_Bark_Alert',
+             'loosedogbarkhappy': 'Dogmeat_Bark_Playful', 'loosedogaroo': 'Dogmeat_Curious',
+             'loosedogwhimper': 'Dogmeat_Whimper_Sad', 'loosedoggrowl': 'Dogmeat_Growl_Warning',
+             'dogsearch': 'Dogmeat_Idle_Sniff1'}
 FO4_CLIPS = 'Actors\\Character\\Animations'
 #: The FNV response keys naming a line's idles: the speaker's and the listener's.
 LINE_IDLE_KEYS = ('SpeakerIdle', 'ListenerIdle')
@@ -78,8 +82,8 @@ FNV_IDLE_WAIT = 1.0
 RANDOM, LESS = 'GetRandomPercent', 0x80
 #: FNV IDLE AnimGroupSection (low 6 bits) of the Special Idle group, where FO3/FNV's own line gestures play.
 SPECIAL_IDLE, GROUP_BITS = 7, 0x3F
-#: derive_formid site of a switch idle's copy on the looping event (key: the FNV idle).
-BRIDGE_SITE = 'FNV idle bridge'
+#: derive_formid sites (key: the FNV idle) of a switch idle's copy on the looping event, and a script's (Idles.named).
+BRIDGE_SITE, SCRIPT_SITE = 'FNV idle bridge', 'FNV idle a script plays'
 
 
 class Idles:
@@ -92,13 +96,18 @@ class Idles:
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'IDLE')}
         self.names = {r['EditorID'].lower(): fid for fid, r in self.records.items() if r.get('EditorID')}
         self.used, self.checked, self.counted, self.form_map, self.clips = {}, {}, set(), {}, None
-        self.bridged = set()
+        self.bridged, self.scripted = set(), set()
         self.kids, self.tree, self.groups, self.root = defaultdict(list), {}, set(), None
         for fid, rec in self.records.items():
             self.kids[int(rec.get('ANAM.Parent', '0'), 16)].append(fid)
 
     def idle(self, fnv: int) -> 'int | None':
-        """The FO4 FormID of FNV idle `fnv`; None when it is left out (the module notes)."""
+        """The FO4 FormID of FNV idle `fnv`, a DOG_IDLES one's Fallout4.esm's; None when left out (the module notes).
+        See: docs/fork/fo4_idles.md#dog-idles
+        """
+        dog = DOG_IDLES.get(self.records.get(fnv, {}).get('EditorID', '').lower())
+        if dog:
+            return self.vanilla[dog]
         why = self._reason(fnv)
         if why and why != SEATED:
             if (fnv, why) not in self.counted:
@@ -107,6 +116,15 @@ class Idles:
             return None
         self.used.setdefault(fnv, self.builder.fnv_id(fnv))
         return self.used[fnv]
+
+    @functools.cached_property
+    def vanilla(self) -> dict:
+        """{EditorID: FormID} of Fallout4.esm's idles."""
+        return fo4_names(self.builder.fo4, b'IDLE')
+
+    def _built(self, fnv: int) -> bool:
+        """Whether FNV idle `fnv` is an idle of ours, playing its own clip."""
+        return self.idle(fnv) is not None and fnv in self.used
 
     def _reason(self, fnv: int) -> str:
         """`_left_out` of FNV idle `fnv`'s clip, worked out once."""
@@ -129,19 +147,26 @@ class Idles:
         return SEATED if self.clips.seated(model) else ''
 
     def named(self, edid: str) -> 'int | None':
-        """The idle a script names `edid`: Fallout4.esm's own (DOG_IDLES), else `idle`; None if unknown.
-        See: docs/fork/fo4_idles.md#dog-idles
+        """The `idle` a script names `edid`, a copy without its conditions (written by write), which FNV's PlayIdle never
+        tests and FO4's does; None if unknown.
+        See: docs/fork/fo4_idles.md#script-conditions
         """
-        fnv, dog = self.names.get(edid.lower()), DOG_IDLES.get(edid.lower())
-        if fnv is None:
-            return None
-        return fo4_names(self.builder.fo4, b'IDLE')[dog] if dog else self.idle(fnv)
+        fnv = self.names.get(edid.lower())
+        if fnv is None or not self._built(fnv) or not int(self.records[fnv].get('ConditionCount', 0) or 0):
+            return None if fnv is None else self.idle(fnv)
+        self.scripted.add(fnv)
+        return self.builder.writer.derive_formid(SCRIPT_SITE, fnv)
 
     def line(self, rec: dict) -> tuple:
-        """(speaker, listener) FO4 idle (0: none) per response of FNV line `rec`."""
-        named = [[rec.get(f'Response[{i}].{key}') for key in LINE_IDLE_KEYS]
+        """(speaker, listener) FO4 idle (0: none) per response of FNV line `rec`; a listener is the player, on whom no
+        creature's idle plays.
+        See: docs/fork/fo4_idles.md#dog-idles
+        """
+        named = [[int(rec.get(f'Response[{i}].{key}') or '0', 16) for key in LINE_IDLE_KEYS]
                  for i in range(int(rec.get('ResponseCount', 0) or 0))]
-        return tuple(tuple(self.idle(int(v, 16)) or 0 if v else 0 for v in pair) for pair in named)
+        return tuple((self.idle(speaker) or 0 if speaker else 0,
+                      self.idle(heard) or 0 if heard and not stand_in(self.records.get(heard, {})) else 0)
+                     for speaker, heard in named)
 
     def holds(self, rec: dict) -> bool:
         """Whether FNV line `rec`'s speaker plays an idle that _holds."""
@@ -150,13 +175,13 @@ class Idles:
     def _holds(self, fnv: int) -> bool:
         """Whether FNV idle `fnv` is built and outlasts its line."""
         rec = self.records.get(fnv, {})
-        return bool((loops_of(rec) == FOREVER or counted_loops(rec)) and self.idle(fnv))
+        return bool((loops_of(rec) == FOREVER or counted_loops(rec)) and self._built(fnv))
 
     def gestures(self, rec: dict) -> bool:
         """Whether FNV line `rec`'s speaker plays a counted Special Idle gesture.
         See: docs/fork/fo4_idles.md#line-gestures
         """
-        return any(gesture(self.records.get(fid, {})) and self.idle(fid) for fid in speaker_idles(rec))
+        return any(gesture(self.records.get(fid, {})) and self._built(fid) for fid in speaker_idles(rec))
 
     def switch(self, rec: dict, topic: list) -> tuple:
         """(FO4 idle, its bridge) FNV line `rec`'s speaker opens with, which FNV plays over a held idle (_holds)
@@ -166,7 +191,7 @@ class Idles:
         """
         opening = rec.get(f'Response[0].{LINE_IDLE_KEYS[0]}')
         fnv = int(opening, 16) if opening else 0
-        if not fnv or self._holds(fnv) or not self.idle(fnv):
+        if not fnv or self._holds(fnv) or not self._built(fnv):
             return 0, 0
         if not any(other != fnv and self._holds(other) for line in topic for other in speaker_idles(line)):
             return 0, 0
@@ -250,24 +275,25 @@ class Idles:
             if conditions is None:
                 self.builder.counts['idle conditions not converted'] += 1
             played, links = self._played(fnv, rec, group, data_dir), self._links(fnv)
-            standing = fnv == self.root or not links[0] and played[0] == ROOT_GRAPH and played[1]
-            conditions = (STANDING if standing else b'') + (conditions or b'')
+            on_foot = STANDING if played[0] == ROOT_GRAPH and played[1] else b''
+            conditions = (STANDING if fnv == self.root else b'' if links[0] else on_foot) + (conditions or b'')
             rec = {**rec, 'DATA.ReplayDelay': str(self.delays[fnv])} if fnv in self.delays else rec
             held = HELD if counted_loops(rec) and not links[0] and played[2] == HUMAN_EVENTS else b''
             self.builder.counts['idle held through its FNV loops'] += bool(held)
             self.builder.writer.add_record('IDLE', pack_idle(fid, rec, held + conditions, played, links))
             if fnv in self.bridged:
-                self._bridge(fnv, rec, conditions, played)
+                self._copy(BRIDGE_SITE, 'Bridge', fnv, {**rec, 'DATA.LoopMin': '255', 'DATA.LoopMax': '255'}, conditions, played)
+            if fnv in self.scripted:
+                self._copy(SCRIPT_SITE, 'Scripted', fnv, rec, held + on_foot, played)
             kind = ' (ambient tree)' if fnv in self.tree else ' (seated flavor)' if played[0] == FURNITURE_GRAPH \
-                else ' (own rig)' if played[2] == RIG_EVENTS else ' (stand-in creature)' if stand_in(rec) else ''
+                else ' (stand-in creature)' if stand_in(rec) else ' (own rig)' if played[2] == RIG_EVENTS else ''
             self.builder.counts['IDLE' + kind] += 1
 
-    def _bridge(self, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
-        """Write switch idle `fnv`'s bridge (switch): FNV idle `rec` playing `played`, loose, on the looping event."""
-        looped = {**rec, 'EditorID': rec['EditorID'] + 'Bridge', 'DATA.LoopMin': '255', 'DATA.LoopMax': '255'}
-        fid = self.builder.writer.derive_formid(BRIDGE_SITE, fnv)
-        self.builder.writer.add_record('IDLE', pack_idle(fid, looped, conditions, played, (0, 0)))
-        self.builder.counts['IDLE (switch bridge)'] += 1
+    def _copy(self, site: str, name: str, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
+        """Write FNV idle `fnv`'s loose copy of `site`, its EditorID ending in `name`."""
+        rec, fid = {**rec, 'EditorID': rec['EditorID'] + name}, self.builder.writer.derive_formid(site, fnv)
+        self.builder.writer.add_record('IDLE', pack_idle(fid, rec, conditions, played, (0, 0)))
+        self.builder.counts[f'IDLE ({name.lower()} copy)'] += 1
 
     def _played(self, fnv: int, rec: dict, group: bool, data_dir: Path) -> tuple:
         """(behavior graph, clip under Meshes, (once, looped) events) of handed-out idle `fnv`: a group node plays
@@ -277,8 +303,9 @@ class Idles:
         """
         actor = None if group else stand_in(rec)
         if actor:
-            clip = f'{actor.folder}\\{self.plugin}\\{Path(rec["Model.MODL"]).stem}.hkx'
-            convert(self.builder, self.export_dir, rec, data_dir / 'Meshes' / clip, True)
+            clip = f'{actor.folder}\\{self.plugin}\\{Path(rec["Model.MODL"]).stem}{played_as(rec)}.hkx'
+            convert(self.builder, self.export_dir, rec, data_dir / 'Meshes' / clip,
+                    actor.driven and not loops_on(rec, actor.events), clip_loops(rec))
             return actor.graph, clip, actor.events
         rig = None if group else rig_of(rec.get('Model.MODL', ''), self.builder.creatures.routes)
         if rig:
@@ -356,11 +383,6 @@ def rig_of(model: str, routes):
     return next((rig for i in range(len(folders), 0, -1) if (rig := routes.rig('\\'.join(folders[:i])))), None)
 
 
-def loops_of(rec: dict) -> tuple:
-    """FNV idle `rec`'s (min, max) loop counts."""
-    return int(rec.get('DATA.LoopMin', 0) or 0), int(rec.get('DATA.LoopMax', 0) or 0)
-
-
 def speaker_idles(rec: dict) -> list:
     """FNV idles (FormIDs) the speaker of FNV line `rec` plays, in response order."""
     return [int(rec[k], 16) for i in range(int(rec.get('ResponseCount', 0) or 0))
@@ -395,8 +417,8 @@ def played_as(rec: dict) -> str:
 
 def pack_idle(fid: int, rec: dict, conditions: bytes, clip: tuple, links: tuple) -> bytes:
     """FO4 IDLE `fid` of FNV idle `rec` playing `clip` (behavior graph, clip path, (once, looped) events; a group
-    node's clip empty: no event, no clip) under `links` (FO4 parent, previous); a lone event never loops."""
-    forever = loops_of(rec) == FOREVER and clip[2][0] != clip[2][1]
+    node's clip empty: no event, no clip) under `links` (FO4 parent, previous)."""
+    forever = loops_on(rec, clip[2])
     data = struct.pack('<BBBBH', *(FOREVER if forever else (0, 0)), 0 if links[0] else LOOSE, 0,
                        int(rec.get('DATA.ReplayDelay', 0) or 0))
     subs = pack_string_subrecord('EDID', rec['EditorID']) + conditions
