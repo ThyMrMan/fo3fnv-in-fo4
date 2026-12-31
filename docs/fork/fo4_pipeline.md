@@ -3132,6 +3132,15 @@ the first. `RemoveScriptPackage` takes it away.
     package's alias and re-evaluates.
   - `RemoveScriptPackage` is `Remove(actor)`.
   - The player's own script packages keep their seat handling.
+- <a id="script-package-item"></a>**One that uses a carried item
+  ([#864](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/864), not built).** A
+  Use Item At aimed at a base object instead of a reference uses it from the
+  actor's inventory. Both games and their DLC have three on a potion, all
+  Lonesome Road's Stealth Boy: the marked men (one or two each), the Legion
+  explorers (one), Ulysses at half health (two). No Fallout 4 package was made
+  from them, so none of these people ever cloaked. The call converts to
+  `TES4Polyfill.UseCarried`, which has the actor use up one it still holds
+  (`EquipItem`). The six aimed at furniture stay packages.
 - <a id="script-package-done"></a>**One that finishes is over
   ([#672](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/672); passed on the
   laptop in both games 2026-12-29).** Both games drop a script package once it is done: the actor's own

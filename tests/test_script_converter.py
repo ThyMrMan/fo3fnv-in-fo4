@@ -6628,6 +6628,20 @@ class TestFallout4PlayerPackage:
         assert 'TES4ScriptPackages.Add(DocREF, DocSitPackage)' in added
         assert 'TES4ScriptPackages.Remove(DocREF)' in conv_lines(converter, 'DocREF.removescriptpackage', 'Quest')
 
+    def test_a_package_using_a_carried_potion_uses_it(self, converter, monkeypatch):
+        """Ulysses' Stealth Boy; a Use Item At a seat stays a package.
+        See: docs/fork/fo4_pipeline.md#script-package-item
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        xref = converter.xref
+        xref.edid_to_formid.update({'usestealthboy': '0100A001', 'usechair': '0100A002'})
+        xref.pack_item = {'0100A001': '00043E94', '0100A002': '00043E95'}
+        xref.record_type.update({'0100A001': 'PACK', '0100A002': 'PACK', '00043E94': 'ALCH', '00043E95': 'FURN'})
+        xref.formid_to_edid['00043E94'], xref.edid_to_formid['stealthboy'] = 'StealthBoy', '00043E94'
+        assert conv_lines(converter, 'AddScriptPackage UseStealthBoy', 'Actor') == 'TES4Polyfill.UseCarried(Self, StealthBoy)'
+        assert converter.get_property_refs()['StealthBoy'] == 'Potion'
+        assert 'TES4ScriptPackages.Add' in conv_lines(converter, 'DocREF.AddScriptPackage UseChair', 'Quest')
+
     def test_a_line_chains_its_talk_and_other_scripts_wait_for_none(self, converter, monkeypatch):
         """A line's StartConversation opens its talk though the speaker still talks (Simon's goodbye starts his next);
         any other script's does nothing while the speaker talks (Doc's couch timer).

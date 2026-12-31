@@ -71,7 +71,7 @@ def _new_scan_out() -> dict:
         'quest_edids': set(), 'npc_formids': set(),
         'mgef_shaders': {}, 'mgef_items': {}, 'spell_effects': {},
         'global_types': {}, 'global_values': {},
-        'pack_type': {}, 'actor_packages': {},
+        'pack_type': {}, 'pack_item': {}, 'actor_packages': {},
         'actor_speed': {}, 'actor_karma': {}, 'move_gmsts': {},
         'record_model': {},
         # CELL geometry, for GetInCell: {formid: (is_interior, wrld_fid, x, y)}.
@@ -91,8 +91,10 @@ def _new_scan_out() -> dict:
 
 #: Scan tables keyed by FormID.
 _FID_KEYED = ('formid_to_edid', 'script_formid_to_edid', 'script_formid_to_type', 'record_scri', 'record_base',
-              'record_type', 'record_model', 'cell_geom', 'pack_type', 'actor_packages', 'actor_speed',
+              'record_type', 'record_model', 'cell_geom', 'pack_type', 'pack_item', 'actor_packages', 'actor_speed',
               'actor_karma', 'script_vars')
+#: PACK PKDT.Type Use Item At, and PTDT.Type naming a base object as its target.
+_USE_ITEM_AT, _BASE_OBJECT = 8, 1
 #: Lowest FormID a plugin can own; the ids below it are the engine's and never move.
 _FIRST_PLUGIN_ID = 0x800
 
@@ -130,7 +132,7 @@ def _rekey_scan(out: dict, remap: dict) -> dict:
 
     for name in _FID_KEYED:
         out[name] = {fid(key): value for key, value in out[name].items()}
-    for name in ('edid_to_formid', 'record_scri', 'record_base', 'mgef_items'):
+    for name in ('edid_to_formid', 'record_scri', 'record_base', 'mgef_items', 'pack_item'):
         out[name] = {key: fid(value) for key, value in out[name].items()}
     for name in ('npc_formids', 'enchanted_books', 'voice_notes', 'trigger_bases', 'enable_children'):
         out[name] = {fid(value) for value in out[name]}
@@ -317,10 +319,12 @@ def _scan_actor(rec: dict, formid: str, _edid: str, out: dict) -> None:
 
 
 def _scan_pack(rec: dict, formid: str, _edid: str, out: dict) -> None:
-    """A package's procedure type."""
+    """A package's procedure type, and the base object a Use Item At uses."""
     pkdt_type = _int_field(rec, 'PKDT.Type')
     if pkdt_type is not None:
         out['pack_type'][formid] = pkdt_type
+    if pkdt_type == _USE_ITEM_AT and _int_field(rec, 'PTDT.Type') == _BASE_OBJECT:
+        out['pack_item'][formid] = rec.get('PTDT.Target', '')
 
 
 def _scan_qust(_rec: dict, _formid: str, edid: str, out: dict) -> None:
@@ -501,15 +505,8 @@ class CrossRefGraph:
         # the chime debounce).  Nehrim ships TimeScale
         # 10, Oblivion 30, so the same script means different things in each.
         self.global_values: dict[str, float] = {}
-        # PACK FormID -> PKDT.Type (0 Find, 1 Follow, 2 Escort, 3 Eat,
-        # 4 Sleep, 5 Wander, 6 Travel, 7 Accompany, 8 Use Item At, 9 Ambush,
-        # 10 Flee Not Combat, 11 Cast Magic — xEdit wbPackageTypeEnum).
-        # TES4 `GetCurrentAIPackage` returns this code; Skyrim's
-        # Actor.GetCurrentPackage() returns the Package form instead and no
-        # Papyrus native exposes a package's type, so a numeric comparison is
-        # reconstructed as a disjunction over the actor's own packages of that
-        # type (get_actor_packages_of_type).
-        self.pack_type: dict[str, int] = {}
+        #: PACK FormID -> its PKDT.Type (xEdit wbPackageTypeEnum); -> the base object's FormID a Use Item At uses.
+        self.pack_type, self.pack_item = {}, {}
         # NPC_/CREA FormID -> [PACK FormID, ...] in AIPackage[n] order.
         self.actor_packages: dict[str, list] = {}
         #: NPC_/CREA FormID -> authored DATA.Speed attribute.
@@ -603,6 +600,7 @@ class CrossRefGraph:
         self.global_types.update(out['global_types'])
         self.global_values.update(out['global_values'])
         self.pack_type.update(out['pack_type'])
+        self.pack_item.update(out['pack_item'])
         self.actor_packages.update(out['actor_packages'])
         self.actor_speed.update(out['actor_speed'])
         self.actor_karma.update(out['actor_karma'])

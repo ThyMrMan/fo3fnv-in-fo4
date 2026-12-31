@@ -1663,6 +1663,14 @@ Function RemoveMe(ObjectReference akItem, ObjectReference akTarget = None) Globa
 EndFunction
 
 ; fallout4: new
+Function UseCarried(Actor akActor, Form akItem) Global
+  {A FO3/FNV Use Item At package aimed at a potion the actor carries: one is used up; without any, nothing happens (EquipItem would give one). See docs/fork/fo4_pipeline.md#script-package-item}
+  If akActor && akItem && akActor.GetItemCount(akItem) > 0
+    akActor.EquipItem(akItem)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function RecoverFatigue(Actor akActor, ActorValue akFatigue) Global
   {A knocked-out actor's Fatigue returning 1 a second until it is above 0, then the actor wakes; while its base is 0 or below (a script's SetAV) it stays down until a script restores or sets it.}
   While akActor && !akActor.IsDead() && akActor.IsUnconscious() && akActor.GetValue(akFatigue) <= 0.0 && akActor.GetBaseValue(akFatigue) > 0.0
