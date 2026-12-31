@@ -431,18 +431,25 @@ and it drives more than the parts' own controllers do:
   layers' emittance (78 keys), alpha and UV, and the side monitors.
 
 Fallout 4 plays creature clips through Havok, and a look is an activator
-with no graph. So each part bakes the clip in (`speaker_assets`):
+with no graph. So each part holds the clips as controller sequences
+(`speaker_assets`, `clip_motion.play`), as vanilla's activators do
+(`emergencylightanim01.nif` changes its lights by four named sequences):
 
-- **Shader channels.** `clip_shaders.bake` loops each shader channel as a
-  free controller. It takes the slot of the shape's own free controller on
-  that channel (`_absorbed`), so none is left without a reference. On the
-  screen all 36 channels take an existing slot.
-- **Node motion.** `clip_motion.loop` loops each node track as a free
-  `NiTransformController` on the node of that name. Vanilla Fallout 4 does
-  this with no controller manager in 1,149 meshes (a byte scan of the
-  `Fallout4 - Meshes*.ba2` header tables), for example
-  `yangtzeperiscope01.nif` and `causticlightmotion.nif`. The mesh gets BSX
-  Animated.
+- **Sequences.** One `NiControllerManager` on the root, a
+  `NiControllerSequence` per clip, with the flags vanilla's have. The
+  resting clip is `Idle`, which the engine starts when the 3D loads; its
+  tracks have priority 0 and every other clip's 1, so a clip plays over it.
+  Until 2026-12-31 only the resting clip was there, as free loops, so
+  nothing could change the picture.
+- **Shader channels.** Each drives a controller of the shape
+  (`shader_anim.shader_block`), in place of the shape's own free controller
+  on that channel (`convert`'s `driven`).
+- **Node motion.** Each track drives its node through the manager's
+  `NiMultiTargetTransformController`. A track FNV compressed into a B-spline
+  is written as linear keys at 30 a second.
+- **Sounds.** A clip's `Sound:` text keys become the engine's own, naming our
+  sound. Only the part most of the folder's creatures wear plays them
+  (`Rig.voice`), so each is heard once.
 - **Bones kept.** A part is converted with every node (`every_bone`), so
   House's skinned body keeps its 96 bones and its skin. A rigid part
   (helmet, heart, pump, bed panels, shell buttons, screen) is converted
@@ -452,6 +459,71 @@ with no graph. So each part bakes the clip in (`speaker_assets`):
   where its nodes put it (`terminal.placed_bounds`).
 
 Without an idle clip, a part is still posed and flattened as before.
+
+<a id="talking-machine-idles"></a>**The machine's idles (#681, built
+2026-12-31, not yet played).** The resting clip of the penthouse screen draws
+"Connection Lost", so the built screens showed that at all times. FNV shows
+Mr. House or Yes Man by other idles, and starts an idle in two ways:
+
+- **By name.** A script's `PlayIdle` (20 calls in 14 of FNV's scripts), a
+  line's speaker idle (40 of FNV's lines, 63 of Old World Blues'), or a
+  package's idle list (2 of Old World Blues' packages).
+- **By the machine's idle tree.** FNV's engine plays the first idle whose
+  conditions pass and picks again once it is over. Mr. House's and Yes Man's
+  faces come only from here: `NVPHMCYesManIdle` from stage 70 of
+  `VMQYesMan01`, "Connection Lost" once Mr. House is gone or an enemy,
+  `NVPHMCHouseIdle` before that, and a talking clip over each while the
+  machine speaks.
+
+The shapes' names mislead: `##ConnectionLost` holds Mr. House's picture and
+`##HouseScree` the "Connection Lost" one.
+
+*How each is played.* The first part of a look is its lead. Its script
+(`F3NV_SpeakerLook`) starts one clip on every part with
+`PlayGamebryoAnimation`; the speaker links to it on Fallout4.esm's
+`LinkCustom10`.
+
+- `TES4Polyfill.MachineIdle(machine, clip, seconds)` plays a named idle. The
+  converted `PlayIdle` calls it (`script_convert/machine_calls.py`), and so
+  does a package's OnBegin. A line carries `F3NV_MachineIdle`, which plays
+  each response's idle when that response begins: the length of the
+  recordings before it says when (17 of the 103 are on a later response).
+- The tree becomes rows on the lead (`machine_idles.rests`): FNV 6 for
+  Festus, 6 for the pod and 7 for the screens, Old World Blues 1. Papyrus
+  can't test conditions, so an ability on the speaker does
+  (`FNV_<folder>Rest`): effect i adds 2^i to `Variable02` while row i's
+  conditions pass. All 20 rows convert. `Variable02` is free: the only
+  scripts using it on an NPC are 5 on Fallout 3's freed captives and its
+  Capitol behemoth.
+- A clip with no length plays until the tree picks another row; a timed one
+  for its length, then the tree picks. A talking row's clip also ends with
+  the talk (Mr. House's are 66.7 s long).
+- An idle named while the look isn't loaded is dropped after 5 seconds, as
+  FNV drops an unloaded actor's. The 5 seconds cover the pod, whose script
+  names one in its own OnLoad.
+- An old save needs nothing: every property is const, so it comes from the
+  plugin, and the lead adds the ability itself when it loads. A save made
+  beside a machine shows the change once the cell loads again, or an idle is
+  named.
+- Speaker and look are placed persistent (`Npcs._flags`): in Fallout4.esm
+  every reference a script property names is (253 of 253), as are 72,531 of
+  the 72,534 linked ones. FNV places one of its nine machines temporary, and
+  Fallout 3 two of its eyes.
+
+*Checked without a build* (2026-12-31): every channel of the 10 converted
+FNV parts and Old World Blues' 10 against the source clip over time. Plain
+keys are the same; a B-spline differs by at most 0.12 units and 6.4 degrees
+between two of its samples. The screen drawn from FNV's mesh and clips and
+from ours at two times of each of the 10 clips is the same picture.
+
+*Left out:* texture rotation on two side monitors (2.5 degrees; Fallout 4 has
+no such shader variable), the effect objects an idle adds (the pod's sparks,
+steam and blood), the brain tank's steam jets, which keep their own loop
+instead of the clip's timing, and `talking.kf`, which moves a mouth as a
+sound plays. Fallout 3's eyes have no `mtidle.kf` and no idle that names a
+clip, so they are as before. A securitron is drawn on its own rig, not as a
+talking machine; its two missing idles name clips FNV never shipped
+([own rig](fo4_own_rig.md#idles)).
 
 ## <a id="molerat-burrowing"></a>Mole rats and radscorpions don't burrow (2026-11-07, built in code, not yet played)
 

@@ -37,6 +37,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.creature_furniture import convert
 from fo4_import.spike.destruction import fo4_names
 from fo4_import.spike.idle_props import IdleProps
+from fo4_import.spike.replacements import machine_folder
 from fo4_import.spike.say_topics import conditions_of, parsed
 from fo4_import.spike.stand_ins import FOREVER, loops_of, loops_on, stand_in
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
@@ -138,6 +139,8 @@ class Idles:
         ours = stand_in(rec) or rig_of(model, self.builder.creatures.routes)
         if ours and (self.meshes / model).is_file():
             return ''
+        if machine_folder(model):
+            return "a talking machine's: its look plays it"
         if not model.lower().startswith(FNV_HUMAN) or not (self.meshes / model).is_file():
             return 'no human clip'
         self.clips = self.clips or HumanClips(self.meshes)

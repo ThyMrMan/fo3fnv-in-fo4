@@ -259,9 +259,13 @@ class ScriptEffects:
         self._write_effect(effect, f'{edid}Effect', '', vmad, bytes(data))
         return effect
 
+    def ability_id(self, edid: str) -> int:
+        """The FormID of ability `edid` (hashed at SITE)."""
+        return self.builder.writer.derive_formid(SITE, edid)
+
     def ability(self, edid: str, pairs: bytes) -> int:
-        """Write ability `edid` of effect `pairs` (FormID hashed at SITE); its FormID."""
-        fid = self.builder.writer.derive_formid(SITE, edid)
+        """Write ability `edid` of effect `pairs`; its ability_id()."""
+        fid = self.ability_id(edid)
         self._write_spell(fid, edid, '', (ABILITY, MANUAL_COST, CONSTANT, DELIVERY['Self']), pairs)
         return fid
 

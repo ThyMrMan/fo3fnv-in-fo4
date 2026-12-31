@@ -19,6 +19,7 @@ from script_convert.blocks import FALLOUT4_BLOCK_MAP
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, Cmd
 from script_convert.emit.commands import emit_row
 from script_convert.lambdas_fallout4 import host_prefix
+from script_convert.machine_calls import play_call
 from script_convert.source import nodes as N
 from script_convert.target import is_fallout4
 
@@ -63,9 +64,11 @@ def looping_idles(export_dir: str) -> frozenset:
 
 
 def play_idle(ctx, call):
-    """`[actor.]PlayIdle <idle>`: of a looping_idles one, a play its actor's next package ends; in a plugin whose
-    scripts ask for ANIM_ACTION_FORCE_SCRIPT_ANIM, the play, and its clip's length on the shared record; declines
-    elsewhere (the plain row)."""
+    """`[actor.]PlayIdle <idle>`: a talking machine's idle on its look; of a looping_idles one, a play its actor's next
+    package ends; in a plugin whose scripts ask for ANIM_ACTION_FORCE_SCRIPT_ANIM, the play, and its clip's length on
+    the shared record; declines elsewhere (the plain row)."""
+    if machine := play_call(ctx, call):
+        return machine
     if not is_fallout4() or not ctx.xref:
         return None
     if call.source(0, '').strip().lower() in looping_idles(str(getattr(ctx.xref, 'export_dir', '') or '')):

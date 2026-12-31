@@ -1976,6 +1976,21 @@ Function EndGesture(Actor akActor) Global
 EndFunction
 
 ; fallout4: new
+Function MachineIdle(ObjectReference akMachine, String asClip, Float afSeconds) Global
+  {An FNV idle on a talking machine: its look (linked on Fallout4.esm's LinkCustom10, 0x30972) plays asClip, for afSeconds or, at 0, until its idle tree picks another. See docs/fork/fo4_creature_audit.md#talking-machine-idles}
+  F3NV_SpeakerLook look = None
+  If akMachine
+    look = akMachine.GetLinkedRef(Game.GetFormFromFile(0x00030972, "Fallout4.esm") as Keyword) as F3NV_SpeakerLook
+  EndIf
+  If look
+    look.PlayNamed(asClip, afSeconds)
+  EndIf
+  If Tracing()
+    TraceWrite("machineidle", TraceName(akMachine) + "|" + asClip + "|" + afSeconds + " s|look " + look)
+  EndIf
+EndFunction
+
+; fallout4: new
 Bool Function InWalkArea(Actor akActor, Int aiPlace, Form akTrigger, Float afReach, ObjectReference akSubject = None) Global
   {Whether akSubject (None: the player) is in an FO3/FNV Dialogue package's Trigger Location (PLD2 type aiPlace): 0 within afReach of reference akTrigger (0: on it, within its length), 1 in cell akTrigger, 2 or 3 (near its current or editor location, where it waits) within afReach of the actor, 6 within afReach of its linked reference; -1 (none) always. See docs/fork/fo4_pipeline.md#say-to-packages}
   ObjectReference player = akSubject

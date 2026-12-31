@@ -25,7 +25,8 @@ def _said(monkeypatch, rec: dict, marked: bool = True):
     """FNV line `rec` converted by a SayTopics with no idles, scripts or thresholds."""
     say = SayTopics.__new__(SayTopics)
     say.builder = SimpleNamespace(scripts=None, idles=SimpleNamespace(
-        line=lambda line: (), holds=lambda line: False, gestures=lambda line: False, switch=lambda line, topic: (0, 0)))
+        line=lambda line: (), holds=lambda line: False, gestures=lambda line: False, switch=lambda line, topic: (0, 0)),
+                                  creatures=SimpleNamespace(talking=SimpleNamespace(line=lambda line: [])))
     say.script_vars, say.by_topic, say.export_dir, say.once, say.daily = {}, {}, 'X', SayOnce(), SD.SayDaily(WRITER)
     monkeypatch.setattr('fo4_import.spike.speech_checks.outcomes', lambda export_dir: ('[FAILED]', '[SUCCESS]'))
     return say.converted({'FormID': LINE, 'ParentDIAL': 'D', 'ResponseCount': '1', 'Response[0].ResponseText': 'Hi.',

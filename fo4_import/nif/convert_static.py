@@ -1158,12 +1158,12 @@ def posed(root, pose: dict) -> None:
 
 
 def convert(path: str, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None,
-            every_bone: bool = False) -> Converted:
-    """The FO4 version of the FNV mesh at `path`; `texture_root` holds FNV's textures folder, `pose` moves
-    named nodes first (posed()), `addons` maps FNV ADDN indices to FO4's (nif.addons; none: add-on nodes left
-    out). An animated mesh keeps its animated nodes, skins and controllers (nif.animation) unless not
-    `animated` (a weapon, animated by its behaviour graph; a load door, never opened). `every_bone` keeps
-    every node (a creature skeleton)."""
+            every_bone: bool = False, driven: frozenset = frozenset()) -> Converted:
+    """The FO4 version of the FNV mesh at `path`; `texture_root` holds FNV's textures folder, `pose` moves named
+    nodes first (posed()), `addons` maps FNV ADDN indices to FO4's (none: add-on nodes left out). Animated nodes,
+    skins and controllers are kept (nif.animation) unless not `animated` (a weapon, a
+    load door). `every_bone` keeps every node (a creature). `driven` (clip_motion.channels_of) names the channels a
+    clip drives, whose own controllers are left out."""
     data = fnv_file.read(path)
     latch_source(data)
     reflection.without_distant(data, path)
@@ -1185,7 +1185,7 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     out.animatable = manager is not None and animatable(manager)
     _shapes(nif, root, nodes, placed, out, texture_root)
     made = _particles(nif, root, found, placed, out, texture_root)
-    free = free_controllers(root)
+    free = [f for f in free_controllers(root) if (f[0], f[2]) not in driven]
     running = free_running(nif, free, texel_peaks(root, texture_root)) if free else 0
     added = _addon_nodes(nif, root, addons or {}, placed)
     bsx = _bsx(data, added, joined, animate or found or running)
