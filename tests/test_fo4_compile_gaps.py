@@ -104,6 +104,12 @@ def test_add_special_points_opens_the_character_rules_box(fallout4):
     assert '.Menu("addspecial", 1' in out and 'TODO' not in out
 
 
+def test_the_tag_perk_opens_the_tag_menu(fallout4):
+    """Tag!'s `AddTagSkills 1` is the addtags menu."""
+    out = '\n'.join(_fallout_conv().convert_fragment('AddTagSkills 1\n', 'Quest'))
+    assert '.Menu("addtags", 1' in out and 'TODO' not in out
+
+
 def test_a_package_fragments_bare_call_acts_on_its_actor(fallout4):
     """A package fragment's StartConversation speaks as its actor, not Self."""
     out = '\n'.join(_fallout_conv().convert_fragment('StartConversation Player\n', 'TopicInfo'))

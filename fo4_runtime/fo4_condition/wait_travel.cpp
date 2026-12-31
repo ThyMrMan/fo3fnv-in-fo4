@@ -23,6 +23,8 @@
 #include "f4se/GameInput.h"
 #include "f4se/GameMenus.h"
 #include "f4se/GameReferences.h"
+#include "f4se/PapyrusArgs.h"
+#include "f4se/PapyrusNativeFunctions.h"
 #include "f4se_common/BranchTrampoline.h"
 
 #include <mutex>
@@ -48,6 +50,8 @@ using FastTravelFn = void (*)(Actor *, TESObjectREFR *, void *);
 using AVSingletonFn = void *(*)();
 using OpenSleepWaitFn = void (*)(UInt32 *, UInt8);
 using DispatchQueueFn = void (*)(void *, void *);
+
+const char *EXTENDER_SCRIPT = "F3NV_Extender";
 
 RelocAddr<WaitEvalFn> EvaluateWaitPackages(0xDAA1A0);
 RelocAddr<MoveToPkgFn> MoveToPackageLocation(0xC729E0);
@@ -260,9 +264,15 @@ UInt32 MappedWaitKey() {
 
 namespace {
 
+// The menu without a chair or a bed. 0x107CC60 runs CanSleepWait (0xD57AA0) for combat, enemies, swimming, air,
+// trespass and the cell's Can't Wait, and a bed calls it (0x44CCF6) with its handle and true.
+void ShowSleepWaitMenu(StaticFunctionTag *, bool sleep) {
+    UInt32 handle = *g_invalidRefHandle;
+    OpenSleepWaitMenu(&handle, sleep);
+}
+
 // Standing Wait without a chair (issue #21): inspects unconsumed keyboard ButtonEvents in Main::Update's unpaused
-// BSInputEventQueue::Dispatch(queue, PlayerControls) call (0xC34EE7 -> 0x1673AE0). OpenSleepWaitMenu (0x107CC60)
-// runs CanSleepWait (0xD57AA0) for combat/enemies/swimming/air/trespass/CantWait.
+// BSInputEventQueue::Dispatch(queue, PlayerControls) call (0xC34EE7 -> 0x1673AE0).
 void OnPlayerInputDispatch(void *queue, void *receiver) {
     bool openWait = false;
     if (queue && receiver && HasConvertedPlugin()) {
@@ -297,10 +307,7 @@ void OnPlayerInputDispatch(void *queue, void *receiver) {
         }
     }
     DispatchInputQueue(queue, receiver);
-    if (openWait) {
-        UInt32 handle = *g_invalidRefHandle;
-        OpenSleepWaitMenu(&handle, 0);
-    }
+    if (openWait) ShowSleepWaitMenu(nullptr, false);
 }
 
 }  // namespace
@@ -308,6 +315,11 @@ void OnPlayerInputDispatch(void *queue, void *receiver) {
 void ResetWaitPackages() {
     std::lock_guard<std::mutex> hold(g_pkgLock);
     g_lastScheduled.clear();
+}
+
+void RegisterWait(VirtualMachine *vm) {
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, bool>(
+        "ShowSleepWaitMenu", EXTENDER_SCRIPT, ShowSleepWaitMenu, vm));
 }
 
 bool HookWaitTravel() {

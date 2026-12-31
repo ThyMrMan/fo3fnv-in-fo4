@@ -1400,33 +1400,31 @@ def trig(ctx, call):
     return f'Math.{"a" if inverse else ""}{call.name}({call.arg(0)})'
 
 
-#: Record types a `Dispel` can name that Papyrus's DispelSpell cannot take.
-_NOT_SPELLS = {'ENCH': 'an enchantment', 'ALCH': 'an ingestible',
-               'INGR': 'an ingredient'}
+#: Record types a `Dispel` can name that have no converted record of their own.
+_NO_RECORD = {'ENCH': 'an enchantment', 'INGR': 'an ingredient'}
 
 
 @command('dispel', 'dispelspell')
 def dispel(ctx, call) -> str:
-    """Dispel -- remove an active spell.
+    """Dispel -- remove an active spell, or an ingestible's effects (FO3's `Dispel StealthBoy`).
 
-    An ENCHANTMENT or an ingestible (FO3's `Dispel StealthBoy`) operand has
-    no Skyrim Spell behind it to dispel, so it neutralises rather than binding
-    a property that could never resolve.
     See: docs/commentary/script_convert.md#dispel-needs-a-spell
     """
     if not len(call):
         return None
     raw = call.source(0).strip()
     kind = _record_type(ctx, raw)
-    if kind in _NOT_SPELLS:
-        return ctx.note(f'Dispel {raw} names {_NOT_SPELLS[kind]}, which has '
-                        f'no Skyrim Spell to dispel')
+    if kind in _NO_RECORD:
+        return ctx.note(f'Dispel {raw} names {_NO_RECORD[kind]}, which has no record of its own here')
     arg = call.arg(0)
+    ref = _actor_subject(ctx._resolve_self_ref(call.ref, call.extends, actor_func=True), call.extends)
+    if kind == 'ALCH':
+        ctx.sc.property_refs[raw] = _base_form_type(kind)
+        return f'TES4Polyfill.DispelItem({ref}, {arg})'
     if ctx.sc.var_types.get(raw.lower()) == 'Form':
         arg = f'({arg} as Spell)'
     else:
         ctx.sc.property_refs[raw] = 'Spell'
-    ref = _actor_subject(ctx._resolve_self_ref(call.ref, call.extends, actor_func=True), call.extends)
     return f'{ref}.DispelSpell({arg})'
 
 

@@ -1,14 +1,20 @@
-// F3NV: what a script changes about a place (docs/fork/fo4_pipeline.md#place-commands, issue #917).
+// F3NV: commands Fallout 4 kept for its console alone (docs/fork/fo4_pipeline.md#place-commands, issues #917, #919).
 //
-// Fallout4.exe 1.11.240 kept two of FO3/FNV's commands for its console alone, and these do what their handlers do:
+// These do what Fallout4.exe 1.11.240's own handlers do for FO3/FNV's commands:
 // - SetCellImageSpace (0x5D3F40): a cell's image space is in its extra data (type 0x56), which 0x28B980 sets. The game
 //   does not save it, so what scripts set is in our co-save. Papyrus has no type for an image space: it goes by name.
 // - SetZoneRespawns (0x5D6BA0): the Never Resets flag of an encounter zone, which the game saves once marked changed.
+// - SetCellFullName (0x5D0640): a cell's name becomes a message's title, saved the same way.
+// - Dispel (0x5C2FB0): ends an actor's effects from one magic item. Papyrus's DispelSpell takes a spell; the engine's
+//   0xB89E90 as well a chem or an enchantment.
 #include "condition.h"
 
 #include "f4se/GameData.h"
 #include "f4se/GameExtraData.h"
 #include "f4se/GameForms.h"
+#include "f4se/GameObjects.h"
+#include "f4se/GameReferences.h"
+#include "f4se/GameRTTI.h"
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
 #include "f4se/PluginAPI.h"
@@ -23,11 +29,17 @@ namespace {
 const char *EXTENDER_SCRIPT = "F3NV_Extender";
 const size_t EXTRA_FORM = 0x18, ZONE_FLAGS = 0x32, ADD_CHANGE_SLOT = 0x68 / sizeof(void *);
 const UInt8 NEVER_RESETS = 1;
-const UInt32 CHANGE_ZONE_FLAGS = 2;
+const UInt32 CHANGE_ZONE_FLAGS = 2, CHANGE_CELL_NAME = 4;
+const size_t ACTOR_MAGIC_TARGET = 0x110;
 
 using SetImageSpaceFn = void (*)(ExtraDataList *, TESForm *);
 using AddChangeFn = void (*)(TESForm *, UInt32 flags);
+using SetNameFn = void (*)(TESFullName *, const char *);
+using DispelFn = bool (*)(void *target, MagicItem *, const UInt32 *casterHandle, void *effect);
 RelocAddr<SetImageSpaceFn> SetImageSpace(0x28B980);
+RelocAddr<SetNameFn> SetName(0x5E34B0);
+RelocAddr<DispelFn> DispelEffects(0xB89E90);
+RelocPtr<UInt32> g_anyCaster(0x30E5280);
 
 struct Given {
     UInt32 authored, now;  // Image spaces by FormID, 0 none.
@@ -35,6 +47,11 @@ struct Given {
 
 std::mutex g_spaceLock;
 std::unordered_map<UInt32, Given> g_spaces;  // By cell.
+
+// Tells the game's save that `form` differs from its plugin in `what`.
+void MarkChanged(TESForm *form, UInt32 what) {
+    (*reinterpret_cast<AddChangeFn **>(form))[ADD_CHANGE_SLOT](form, what);
+}
 
 TESForm *SpaceByID(UInt32 id) {
     TESForm *form = id ? LookupFormByID(id) : nullptr;
@@ -69,7 +86,20 @@ void SetZoneRespawns(StaticFunctionTag *, BGSEncounterZone *zone, bool respawns)
     if (!zone) return;
     UInt8 &flags = reinterpret_cast<UInt8 *>(zone)[ZONE_FLAGS];
     flags = respawns ? flags & ~NEVER_RESETS : flags | NEVER_RESETS;
-    (*reinterpret_cast<AddChangeFn **>(zone))[ADD_CHANGE_SLOT](zone, CHANGE_ZONE_FLAGS);
+    MarkChanged(zone, CHANGE_ZONE_FLAGS);
+}
+
+void SetCellName(StaticFunctionTag *, TESObjectCELL *cell, TESForm *named) {
+    auto *from = named ? DYNAMIC_CAST(named, TESForm, TESFullName) : nullptr;
+    if (!cell || !from || !from->name.c_str()) return;
+    SetName(&cell->fullName, from->name.c_str());
+    MarkChanged(cell, CHANGE_CELL_NAME);
+}
+
+bool DispelItem(StaticFunctionTag *, Actor *actor, TESForm *form) {
+    auto *item = form ? DYNAMIC_CAST(form, TESForm, MagicItem) : nullptr;
+    return actor && item &&
+           DispelEffects(reinterpret_cast<UInt8 *>(actor) + ACTOR_MAGIC_TARGET, item, g_anyCaster, nullptr);
 }
 
 }  // namespace
@@ -107,6 +137,10 @@ void RegisterPlaces(VirtualMachine *vm) {
         "SetCellImageSpace", EXTENDER_SCRIPT, SetCellImageSpace, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, BGSEncounterZone *, bool>(
         "SetZoneRespawns", EXTENDER_SCRIPT, SetZoneRespawns, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, TESObjectCELL *, TESForm *>(
+        "SetCellName", EXTENDER_SCRIPT, SetCellName, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, Actor *, TESForm *>(
+        "DispelItem", EXTENDER_SCRIPT, DispelItem, vm));
 }
 
 }  // namespace condition

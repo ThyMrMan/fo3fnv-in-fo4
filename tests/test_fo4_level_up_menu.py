@@ -86,6 +86,7 @@ def test_the_tag_and_trait_menus_are_ours():
     """Our menu is the tag menu (count, bonus) and the trait menu (count, 0)."""
     assert 'ShowOurs(LevelUp().TagsMode, count, TagBonus)' in _function(RULES, 'OpenTags')
     assert 'ShowOurs(LevelUp().TraitsMode, count, 0)' in _function(RULES, 'OpenTraits') and 'OpenTraits(0)' in RULES
+    assert re.search(r'"addtags"\s+OpenTags\(TES4CharacterEvents\.TagCount\(\) \+ ', RULES)
 
 
 def test_level_up_menu_ex_is_reached_only_by_name_and_only_while_loaded():

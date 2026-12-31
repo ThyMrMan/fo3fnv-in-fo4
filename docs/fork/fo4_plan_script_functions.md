@@ -238,7 +238,8 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetAllVisible, SetAllReachable, SetSceneIsComplex | 3, 2, 2 | 4 | Console and PS3 scene helpers |
 | SetNoAvoidance, SetMinimalUse | 3, 1 | 4 | No Papyrus counterpart; the AI's own choice |
 | SetPCSleepHours, WakeUpPC | 3, 3 | 4 | No Papyrus sleep control |
-| AgeRace, AddTagSkills | 2, 1 | 4 | Character creation is the [character system](character.md)'s |
+| AgeRace | 2 | 4 | Character creation is the [character system](character.md)'s |
+| AddTagSkills | 1 | 4 | The Tag! perk: our tag page for the skills tagged now and one more ([tags](fo4_level_up_plan.md#tags)) |
 | AutoDisplayObjectives, ShowTutorialMenu, EnableLoadingMenu | 2, 2, 2 | 4 | Fallout 4's HUD shows these itself |
 | GetPlayerName | 2 | 4 | No Papyrus read |
 | IsPC1stPerson | 2 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |

@@ -4743,9 +4743,12 @@ command table in `Fallout3.exe`, not the source text alone.
   a script without block wrappers; its variables are locals, as it is one
   function.
 - <a id="dispel-needs-a-spell"></a>**`Player.Dispel StealthBoy`** names an
-  ALCH. Papyrus's `DispelSpell` takes only a Spell, and nothing removes a
-  potion's effect, so an ingestible or ingredient operand is neutralised like
-  an enchantment.
+  ALCH. Papyrus's `DispelSpell` takes only a Spell, so an ingestible operand
+  is `TES4Polyfill.DispelItem`, F3NV.dll's call of the engine's own dispel
+  ([place commands](../fork/fo4_pipeline.md#place-commands)). An enchantment
+  operand (Honest Hearts' antivenom, 10 lines) stays dropped: a build writes
+  one enchantment per weapon, and the source's have effects of no length,
+  which cast the poison spell the same script dispels.
 - <a id="trig-inverse-flag"></a>**`tan fvar 1`**: FO3's `Sin`/`Cos`/`Tan` take
   an optional int. `Tan`'s handler (`0x7AB640`) calls the arctangent on the raw
   value and multiplies by 57.2958 when it is nonzero; otherwise it scales

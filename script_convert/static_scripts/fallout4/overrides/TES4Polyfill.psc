@@ -1104,6 +1104,31 @@ Function SetZoneRespawns(EncounterZone akZone, Bool abRespawns) Global
 EndFunction
 
 ; fallout4: new
+Function SetCellName(Cell akCell, Form akNamed) Global
+  {FO3/FNV SetCellFullName: akCell takes the title of the message akNamed.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  If akCell && akNamed
+    F3NV_Extender.SetCellName(akCell, akNamed)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function DispelItem(Actor akActor, Form akItem) Global
+  {FO3/FNV Dispel of a chem, which DispelSpell cannot take.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  If akActor && akItem
+    F3NV_Extender.DispelItem(akActor, akItem)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function ShowSleepWaitMenu(Bool abSleep) Global
+  {FNV ShowSleepWaitMenu: the sleep menu, or the wait menu, wherever the player stands.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  F3NV_Extender.ShowSleepWaitMenu(abSleep)
+EndFunction
+
+; fallout4: new
 Function SetMerchantChest(ObjectReference akVendor, ObjectReference akChest) Global
   {FO3/FNV SetMerchantContainer: akVendor sells from akChest from now on. Nothing without F3NV.dll.
   See: docs/fork/fo4_pipeline.md#merchant-chests}

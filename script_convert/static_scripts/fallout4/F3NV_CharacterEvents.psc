@@ -51,6 +51,13 @@ Bool Function IsTagged(ActorValue akSkill)
   Return akSkill && Tagged != None && Tagged.Find(akSkill) >= 0
 EndFunction
 
+Int Function TagCount()
+  If Tagged == None
+    Return 0
+  EndIf
+  Return Tagged.Length
+EndFunction
+
 Bool Function IsSuggested(ActorValue akSkill)
   {Whether akSkill is tagged only as SetPlayerTagSkill's suggestion, so the tag menu may untag it.}
   Return akSkill && Suggested != None && Suggested.Find(akSkill) >= 0
