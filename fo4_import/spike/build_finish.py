@@ -68,6 +68,7 @@ def _voice(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
     builder.counts['loose sound files staged'] = stage_loose_sounds(data_dir, (f'Voice/{plugin}', f'FX/{SOUND_FOLDER}'))
     root, own = sound_root(data_dir), len(builder.writer.masters)
     todo = voice.jobs(voice.own_lines(builder.say.voiced, own), voices, root, plugin)
+    todo += voice.way_on_jobs(voice.own_lines(builder.say.ways_on, own), todo)
     todo += voice.silent_jobs(voice.own_lines(builder.say.silent, own), sorted({fo4 for _, fo4 in voices}), root,
                               plugin)
     again = rerecorded.jobs(builder, export_dir, data_dir, root) if builder.built else {}

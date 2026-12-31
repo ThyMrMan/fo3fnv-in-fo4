@@ -9,6 +9,7 @@ folder recorded it. Audio comes from our xWMA encoder (native/src/xwma); lips fr
 See: docs/fork/fo4_spikes.md#spike-1-voice
 """
 
+import collections
 import functools
 import hashlib
 import io
@@ -157,6 +158,18 @@ def silent_jobs(lines: list, voice_types: list, data_dir: Path, plugin: str) -> 
     source, root = silent_recording(), data_dir / 'Sound' / 'Voice' / plugin
     return [(source, root / kind / f'{fid & 0xFFFFFF:08X}_1.xwm', None) for fid, player in lines
             for kind in (PLAYER_VOICES if player else voice_types)]
+
+
+def way_on_jobs(lines: list, spoken: list) -> list:
+    """(silent recording, .xwm, None) jobs for `lines` [(INFO, the INFOs it stands in for)], in each voice `spoken`
+    (jobs()) records one of those in.
+    See: docs/fork/fo4_pipeline.md#way-on
+    """
+    folders = collections.defaultdict(set)
+    for _, path, _ in spoken:
+        folders[int(path.name[:8], 16)].add(path.parent)
+    return [(silent_recording(), folder / f'{fid & 0xFFFFFF:08X}_1.xwm', None) for fid, others in lines
+            for folder in sorted(set().union(*(folders[other & 0xFFFFFF] for other in others)))]
 
 
 def remove_stale(job_list: list, folders: list, cache: Path) -> int:
