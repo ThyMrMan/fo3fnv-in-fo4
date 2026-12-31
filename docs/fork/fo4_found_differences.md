@@ -2573,8 +2573,9 @@ still kills at 1000, as FNV (FO4 Survival never kills from needs), and keeps
 FNV's mild stage penalties and full pace in sleep. Hardcore stimpaks heal 5 a
 second for 6 s, FNV's rule. Ammo weighs only through F3NV.dll's difficulty
 test; without the DLL it is weightless off Survival. Picking Survival with an
-FNV Hardcore character loses Survival's respawn and bleedout rules when
-`ShutdownHardcore` runs
+FNV Hardcore character lost Survival's respawn, overweight and companion rules
+when `ShutdownHardcore` ran; they are kept now
+([rules](fo4_hardcore.md#survival-rules), not played)
 
 **Evidence:** hardcore needs page (same branch)
 

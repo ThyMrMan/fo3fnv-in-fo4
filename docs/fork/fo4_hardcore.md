@@ -650,6 +650,14 @@ any can be changed):
     notification, and turns Hardcore on.
   - It does this again on each load while the difficulty is 6.
   - Survival's engine rules stay: bed saves, damage, no fast travel.
+  - <a id="survival-rules"></a>The shutdown also ends three rules that aren't
+    needs, so `KeepSurvivalRules` starts them again (#504, not played): cells
+    respawn 5 times slower and cleared ones 4 times (the manager's own two
+    properties), being overweight hurts, and Fallout 4's own companions wait
+    for a stimpak. Still lost: such a companion going home when the player
+    leaves them down, as only the manager can listen for that. FNV's
+    companions die in Hardcore, so neither touches them. Leaving Survival ends
+    all of it, through the manager's own shutdown.
 - **FO3 food in the all-worlds profile** (item 4). It stays without needs.
 - **TimeScale** (item 5). The source game's (30 in FNV and FO3, read from
   its TimeScale global by `hardcore.time_scale`), which `F3NV_NewGame` sets
