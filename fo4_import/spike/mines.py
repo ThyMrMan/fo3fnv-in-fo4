@@ -8,8 +8,8 @@ weapon names its projectile in FNAM; a reference keeps FNV's position.
 The weapon is Fallout4.esm's own (an `item` entry) or the build's copy of
 one (`stats`, `fnv`: Equipment.fired, its FNAM as written). A projectile no
 weapon throws falls back to its own Default Weapon (PROJ DATA: Hoover Dam's
-C4 charges); one with neither, or whose weapon is not converted, is left
-out and counted.
+C4 charges); one with neither, or whose weapon is not converted, flies its
+stand-in's copy (Projectiles.of), and is left out and counted without one.
 
 See: docs/fork/fo4_pipeline.md#placed-mines
 """
@@ -42,6 +42,7 @@ class Mines:
         weapon = self.weapons.get(fnv_projectile)
         made = self.builder.items.item(weapon) if weapon else None
         found = (self.fired.get(made) or self.builder.equipment.fired.get(made)) if made else None
+        found = found or self.builder.projectiles.of(fnv_projectile, True)
         if not found:
             reason = 'no weapon throws it' if not weapon else 'its weapon is not converted'
             self.builder.counts[f'placed mine left out: {reason}'] += 1

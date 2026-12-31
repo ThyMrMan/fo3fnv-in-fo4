@@ -214,13 +214,15 @@ def test_a_copy_takes_fnvs_name_never_the_stand_ins_string_id():
     assert b'FULL' not in dict(subrecords(C._with(subs, {'EditorID': 'X'}, b'DNAM', b'new')))
 
 
-def _copies(made_mesh: list, written: 'dict | None' = None) -> C.ProjectileCopies:
-    """ProjectileCopies over one frag stand-in (PROJ 0x10 exploding as EXPL 0x20) and a recording mesh() and writer."""
+def _copies(made_mesh: list, written: 'dict | None' = None, dest: bytes = b'') -> C.ProjectileCopies:
+    """ProjectileCopies over one frag stand-in (PROJ 0x10 exploding as EXPL 0x20) and a recording mesh() and writer;
+    FNV's destruction data is `dest`."""
     copies = C.ProjectileCopies.__new__(C.ProjectileCopies)
     written = {} if written is None else written
     writer = SimpleNamespace(derive_formid=lambda site, key: 0x800,
                              add_record=lambda sig, body: written.update({sig: dict(subrecords(body[24:]))}))
     copies.builder = SimpleNamespace(writer=writer, counts=Counter(), export_dir=P.TABLE.parent,
+                                     destruction=SimpleNamespace(of=lambda fnv: dest),
                                      mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None),
                                      bases={0x71: ('LIGH', {})}, base=lambda fid: 0x1000 | fid,
                                      sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
@@ -263,6 +265,28 @@ def test_a_beam_that_explodes_in_fnv_explodes_on_a_stand_in_without_a_blast():
         dnam = written['PROJ'][b'DNAM']
         assert struct.unpack_from('<I', dnam, C.EXPLOSION_AT) == (blast,)
         assert bool(struct.unpack_from('<H', dnam)[0] & C.EXPLODES) == ('EXPL' in written) == (blast == 0x800)
+
+
+def test_a_projectile_naming_no_explosion_does_not_keep_its_stand_ins():
+    """A pitching machine's baseball on Fallout 4's baseball grenade: no flag, no explosion."""
+    written = {}
+    _copies([], written).copy(0x10, {'FormID': '00000002', 'EditorID': 'B', 'DATA.Flags': '68'})
+    dnam = written['PROJ'][b'DNAM']
+    assert not struct.unpack_from('<H', dnam)[0] & C.EXPLODES
+    assert struct.unpack_from('<I', dnam, C.EXPLOSION_AT) == (0,) and 'EXPL' not in written
+
+
+def test_a_copy_breaks_as_fnvs_projectile_does_when_shot():
+    """FNV's destruction data replaces the stand-in's, before DATA; without any the copy has none.
+    See: docs/fork/fo4_pipeline.md#shot-projectiles
+    """
+    subs = [(b'EDID', b''), (b'DEST', b'fo4'), (b'DSTD', b'fo4'), (b'DSTF', b''), (b'DATA', b''), (b'DNAM', b'')]
+    own = pack_subrecord('DEST', b'fnv') + pack_subrecord('DSTF', b'')
+    assert C.breakable(subs, own) == [subs[0], (b'DEST', b'fnv'), (b'DSTF', b''), *subs[4:]]
+    assert C.breakable(subs, b'') == [subs[0], *subs[4:]]
+    written = {}
+    _copies([], written, own).copy(0x10, {'FormID': '00000002', 'EditorID': 'M', 'DATA.Explosion': '00000040'})
+    assert written['PROJ'][b'DEST'] == b'fnv'
 
 
 def test_a_bullet_and_a_flamer_keep_fo4s_model(monkeypatch):

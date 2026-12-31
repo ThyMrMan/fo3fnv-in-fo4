@@ -6043,7 +6043,11 @@ same way, on the mesh and on the record.
   DSTA, DMDC, DMDS) are optional and left out; DMDT is dropped. The export
   has no DEST, so the block is read from the source plugin. FNV has it on
   21 MSTT, 34 ACTI and 12 CONT records, and each converted one carries
-  it into its FO4 MSTT, ACTI or CONT; an activator that
+  it into its FO4 MSTT, ACTI or CONT ([projectiles](#shot-projectiles) too).
+  FNV's flags byte holds leftover memory (0x7B, 0xC6, 0xCD); only its one flag,
+  V.A.T.S. Targetable, is kept, since Fallout 4's next bit lets a large
+  creature destroy the object (set by chance on 5 of those records, and on 8
+  in Fallout 3). An activator that
   would have become a static (it only loops its mesh) becomes an MSTT
   with its destruction.
 - A stage's model (`CarHulk03`) is converted like any mesh. Its
@@ -9293,6 +9297,24 @@ New Vegas Archimedes I, Old World Blues the laser stinger, Lonesome Road the
 Arc Welder and ED-E's arc. A stand-in that names a blast without the flag
 (plasma, flamers, spit) keeps it as it is.
 
+The other way round, a projectile that names no explosion on a stand-in that
+explodes kept the stand-in's: the pitching machine's baseballs, Fallout 3's
+trap boulder and the Pitt's ingots went off as Fallout 4's baseball grenade.
+The copy now has neither the flag nor the explosion (not built, #683).
+
+<a id="shot-projectiles"></a>**A projectile that is shot (not built,
+[#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)).** Both games
+let a grenade or mine blow up when hit, through [destruction
+data](#damage-stages) on the projectile (Fallout4.esm: 25 of 139, health 5 as
+FNV's). The copy kept the stand-in's block, so a shot frag mine did Fallout
+4's damage, not FNV's. It now carries the source's block, or none when the
+source has none. By plugin, replaced / added / dropped: New Vegas 22 / 3 / 1,
+Fallout 3 11 / 1 / 1, Dead Money 3 / 1 / 0, Honest Hearts 1 / 2 / 0, Old World
+Blues 1 / 2 / 0, Lonesome Road 2 / 0 / 0, Gun Runners' Arsenal 7 / 0 / 2,
+Point Lookout 5 / 0 / 1, Zeta 5 / 1 / 1, Broken Steel 1 / 0 / 0, The Pitt
+0 / 0 / 1, Anchorage 2 / 0 / 1. The added ones are mostly thrown knives, spears
+and axes: in FNV too, one stuck in a body explodes when shot.
+
 <a id="explosion-falloff"></a>**Explosion falloff and flags (not built).**
 FO4 deals full damage inside an explosion's inner radius and falls off to
 the outer; FNV has one radius and falls off from the center. The copy kept
@@ -9851,6 +9873,15 @@ enough: no weapon's DNAM names the charges' projectile (0014C65C), so they
 were still left out. `Mines` now falls back to the projectile's own Default
 Weapon (PROJ DATA), here `WeapNVC4PlasticExplosive` (001221C1); a weapon's
 DNAM still wins where one names the projectile.
+
+**No converted weapon (not built,
+[#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)).** Two
+projectiles that scripts place were still left out: Private Crenshaw's grenade
+(`VMS08GrenadeFragProjectile`, no weapon at all) and Point Lookout's methane
+bubble (`DLC04MuckProjectile`, its launcher is not converted; 18 script errors
+in one test run). They now fly the copy of their kind's stand-in, as a gun's
+projectile does ([projectile copies](#projectile-copies)). The bubble names no
+explosion; its [destruction data](#shot-projectiles) sets off the gas.
 
 ## <a id="weapon-mods"></a>Weapon mods (built 2026-10-22, not yet played)
 
