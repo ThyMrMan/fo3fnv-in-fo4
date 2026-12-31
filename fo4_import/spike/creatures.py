@@ -363,10 +363,13 @@ class Creatures:
                          lambda subs: _on_race(R.without_object_templates(edit(subs)), race, skin))))
 
     def speaker_look(self, fnv: int, achr: int, ref_key: str, placed: tuple) -> tuple:
-        """(ACHR subrecords, look beside it) of talking machine `fnv`'s speaker `achr`; (b'', b'') otherwise."""
+        """TalkingMachines.look() of machine `fnv`'s speaker `achr`; else two b''."""
+        return self.talking.look(achr, self.records[fnv], ref_key, placed) if self.speaks(fnv) else (b'', b'')
+
+    def speaks(self, fnv: int) -> bool:
+        """Whether FNV base `fnv` is a talking machine."""
         rec = self.records.get(fnv)
-        speaks = rec is not None and (entry := self._entry(rec)[0]) is not None and entry.mode == 'speaker'
-        return self.talking.look(achr, rec, ref_key, placed) if speaks else (b'', b'')
+        return rec is not None and (entry := self._entry(rec)[0]) is not None and entry.mode == 'speaker'
 
     def screen_armor(self, face: str, expression: str) -> int:
         """Rigs.screen_armor: a securitron face's screen armor (0 without one)."""

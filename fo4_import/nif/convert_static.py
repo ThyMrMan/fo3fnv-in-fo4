@@ -1159,12 +1159,11 @@ def posed(root, pose: dict) -> None:
 
 def convert(path: str, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None,
             every_bone: bool = False, driven: frozenset = frozenset()) -> Converted:
-    """The FO4 version of the FNV mesh at `path`; `texture_root` holds FNV's textures folder, `pose` moves
-    named nodes first (posed()), `addons` maps FNV ADDN indices to FO4's (nif.addons; none: add-on nodes left
-    out). An animated mesh keeps its animated nodes, skins and controllers (nif.animation) unless not
-    `animated` (a weapon, animated by its behaviour graph; a load door, never opened). `every_bone` keeps
-    every node (a creature skeleton). A shape's own controller on a channel in `driven` ((shape name, CHANNELS
-    entry), clip_motion.channels_of) is left out: a clip drives it."""
+    """The FO4 version of the FNV mesh at `path`; `texture_root` holds FNV's textures folder, `pose` moves named
+    nodes first (posed()), `addons` maps FNV ADDN indices to FO4's (none: add-on nodes left out). Animated nodes,
+    skins and controllers are kept (nif.animation) unless not `animated` (a weapon, a
+    load door). `every_bone` keeps every node (a creature). `driven` (clip_motion.channels_of) names the channels a
+    clip drives, whose own controllers are left out."""
     data = fnv_file.read(path)
     latch_source(data)
     reflection.without_distant(data, path)

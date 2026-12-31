@@ -142,6 +142,7 @@ def test_a_shared_copy_takes_its_own_formid_owner():
                                   idles=SimpleNamespace(line=lambda rec: b'', holds=lambda rec: False,
                                                         gestures=lambda rec: False,
                                                         switch=lambda rec, topic: (0, 0)),
+                                  creatures=SimpleNamespace(talking=SimpleNamespace(line=lambda rec: [])),
                                   scripts=SimpleNamespace(dir=None, used=[]))
     say.script_vars, say.voiced, say.once, say.by_topic = {}, [], SayOnce(), {}
     say.info({**_line('00000A02', 'T1', 'Q1'), SAY.SHARED: 'T1'}, {}, place='P')

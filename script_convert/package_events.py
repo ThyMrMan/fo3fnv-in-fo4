@@ -122,8 +122,8 @@ def package_hooks(scripts, packages) -> dict:
     """{PACK FormID (upper hex): {section: [(script name, function)]}} of `scripts`' package blocks (SCPT records)
     naming `packages` (PACK records); a SayTo package to the player also gets an OnBegin (walk_up), an NPC chat with
     sections of its own an OnBegin and an OnEnd (chat_arrival), one with a talking machine's idle an OnBegin
-    (with_machine_idle), one its end idle holds an OnEnd (end_idle), as does one a script gives that ends
-    (given_end; a chat without sections has F3NV_DialoguePackage's).
+    (begin_idle), one its end idle holds an OnEnd (end_idle), as does a given one that ends (given_end;
+    a chat without sections has F3NV_DialoguePackage's).
     See: docs/fork/fo4_pipeline.md#say-to-packages
     """
     by_name = {(r.get('EditorID') or '').lower(): (r.get('FormID') or '').upper() for r in packages}

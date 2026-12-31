@@ -15,7 +15,7 @@ from script_convert.blocks import FALLOUT4_BLOCK_MAP
 from script_convert.command_rows import COMMAND_ROWS
 from script_convert.emit.commands import emit_row
 from script_convert.lambdas_fallout4 import host_prefix
-from script_convert.machine_calls import machine_play
+from script_convert.machine_calls import play_call
 from script_convert.source import nodes as N
 from script_convert.target import is_fallout4
 
@@ -52,7 +52,7 @@ def play_idle(ctx, call):
     """`[actor.]PlayIdle <idle>`: a talking machine's idle on its look; in a plugin whose scripts ask for
     ANIM_ACTION_FORCE_SCRIPT_ANIM, the play and its clip's length on the shared record; declines elsewhere (the
     plain row)."""
-    if machine := machine_play(ctx, call):
+    if machine := play_call(ctx, call):
         return machine
     if not is_fallout4() or not anim_store.SHARED.get('idles') or not ctx.xref:
         return None

@@ -127,8 +127,7 @@ class TalkingMachines:
     """The speaker race and the talking machines' looks, written once through `builder`."""
 
     def __init__(self, builder, export_dir, data_dir, named=lambda edid: None):
-        """For `builder`'s plugin, reading `export_dir`'s meshes, writing into `data_dir`; `named(edid)`: the event
-        playing FNV sound `edid` (CreatureSounds.named)."""
+        """`named(edid)`: the event playing FNV sound `edid` (CreatureSounds.named)."""
         self.builder, self.export_dir, self.data_dir, self.named = builder, export_dir, data_dir, named
         self.speaker, self.parts, self.rigs, self.trees = None, {}, {}, {}
 

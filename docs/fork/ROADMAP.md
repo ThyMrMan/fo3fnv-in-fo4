@@ -119,7 +119,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off and the stand-in's own combat style, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
 | Corpse poses | Partial | Robots (no ragdoll in FO4's robot skeleton) and corpses whose bones don't map ragdoll | [poses](fo4_spikes.md#creature-poses) |
-| Talking machines (Mr. House, Yes Man, Festus) | Partial | Idles, Yes Man and Festus not played | [machines](fo4_creature_audit.md#talking-machines) |
+| Talking machines (Mr. House, Yes Man, Festus) | Partial | [Idles](fo4_creature_audit.md#talking-machine-idles) built, not played; Yes Man and Festus not played | [machines](fo4_creature_audit.md#talking-machines) |
 | Securitrons | Partial | Face screen not played | [screens](fo4_build_next.md#screens) |
 | Think Tanks | Built, not played | | [think tank](fo4_own_rig.md#think-tank) |
 | Creatures with no rule (FO3 DLC, mods) | Built, not played | Chimera, spider mine and swamp folk get rigs derived from their files; Bonecrusher shares the super mutant's; derived gun rigs unchecked | [routes](fo4_auto_rig_plan.md#order) |

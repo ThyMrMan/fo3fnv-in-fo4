@@ -112,7 +112,7 @@ def index_recordings(folders: tuple) -> dict:
 
 
 def ogg_seconds(ogg: bytes) -> float:
-    """How long Ogg Vorbis file `ogg` plays: its last page's sample count over its first header's sample rate."""
+    """How long Ogg file `ogg` plays: its last page's samples over its sample rate."""
     last = ogg.rfind(b'OggS')
     return struct.unpack_from('<q', ogg, last + 6)[0] / struct.unpack_from('<I', ogg, OGG_RATE_AT)[0]
 

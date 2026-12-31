@@ -93,7 +93,7 @@ def machine_idles(export_dir) -> dict:
 
 
 def idle_named(export_dir, edid: str) -> 'Play | None':
-    """machine_play() of the idle with EditorID `edid` (any case); None for no machine's."""
+    """machine_play() of idle `edid` (any case); None for no machine's."""
     rec = next((r for r in machine_idles(export_dir).values() if r.get('EditorID', '').lower() == edid.lower()), None)
     return machine_play(export_dir, rec) if rec else None
 

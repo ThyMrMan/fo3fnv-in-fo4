@@ -40,6 +40,10 @@ LOOP, CLAMP = 0, 2
 SPLINE, MOVES_NODE = 'NiBSplineCompTransformInterpolator', 'NiTransformController'
 
 
+# ---------------------------------------------------------------------------
+#  Reading
+# ---------------------------------------------------------------------------
+
 class Clip(NamedTuple):
     """An FNV clip to write as a sequence: its name there, FNV's sequence, (start, stop) seconds, cycle type, text keys
     [(time, text)], and its decoded clip when a track is a B-spline."""
@@ -50,10 +54,6 @@ class Clip(NamedTuple):
     keys: list
     sampled: object = None
 
-
-# ---------------------------------------------------------------------------
-#  Reading
-# ---------------------------------------------------------------------------
 
 def read_clip(name: str, kf: Path) -> Clip:
     """FNV clip `kf` as sequence `name`."""
