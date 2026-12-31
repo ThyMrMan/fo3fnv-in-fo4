@@ -1068,7 +1068,7 @@ HANDLED_COMMANDS = frozenset((
     'expel', 'fileexists', 'flee', 'forceflee', 'getactionref',
     'getbuttonpressed', 'getdestroyed', 'getdetected', 'getdetectionlevel',
     'getfirstref', 'getgameloaded', 'getglobalvalue', 'getincell',
-    'getincell', 'getinsamecell', 'getinsamecellas', 'getinworldspace',
+    'getincellparam', 'getinsamecell', 'getinsamecellas', 'getinworldspace',
     'getisclass', 'getiscurrentpackage', 'getisid', 'getisrace', 'getissex',
     'getlocalgravity', 'getmenufloatvalue', 'getmenuhastrait',
     'getmenustringvalue', 'getmodindex', 'getnextref', 'getnthspell',
@@ -1267,7 +1267,7 @@ BRANCH_ONLY_COMMANDS = _flagged('branch_only') | frozenset({
 
 #: See: docs/commentary/script_convert.md#6-two-divergent-boolean-function
 COMPARISON_BOOL_FUNCTIONS = _flagged('cmp_bool') | frozenset({
-    'getincell', 'getisclass', 'getiscurrentpackage', 'getisid',
+    'getincell', 'getincellparam', 'getisclass', 'getiscurrentpackage', 'getisid',
     'getpcisclass', 'gettalkedtopcparam', 'isactionref',
     'isinfaction', 'isowner', 'isplayable', 'isplayable2',
 })

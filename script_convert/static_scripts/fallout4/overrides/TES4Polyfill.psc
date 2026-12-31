@@ -1086,6 +1086,53 @@ Bool Function InCombatWith(Actor akActor, ObjectReference akTarget) Global
 EndFunction
 
 ; fallout4: new
+Float Function EngineCheck(ObjectReference akRef, String asCheck, Form akForm = None, Int aiValue = 0) Global
+  {What Fallout 4's condition function asCheck answers about akRef, which Papyrus has no call for; 0 without F3NV.dll.
+  See: docs/fork/fo4_pipeline.md#engine-checks}
+  Float[] answer = F3NV_Extender.Ask(asCheck, akRef, akForm, aiValue)
+  If answer && answer.Length > 0
+    Return answer[0]
+  EndIf
+  Return 0.0
+EndFunction
+
+; fallout4: new
+Bool Function InZone(ObjectReference akRef, EncounterZone akZone) Global
+  {FO3/FNV GetInZone: whether akZone is the encounter zone of akRef's cell, or else of its worldspace. Without F3NV.dll
+  Papyrus's own zone answers, which a zone set on akRef itself comes before.
+  See: docs/fork/fo4_pipeline.md#engine-checks}
+  Float[] answer = F3NV_Extender.Ask("GetInZone", akRef, akZone, 0)
+  If answer && answer.Length > 0
+    Return answer[0] != 0.0
+  EndIf
+  Return akRef && akRef.GetEncounterZone() == akZone
+EndFunction
+
+; fallout4: new
+Bool Function InCritStage(Actor akActor, Int aiStage) Global
+  {FO3/FNV IsInCriticalStage: whether akActor's critical death is at aiStage (0 none, 1 and 2 goo, 3 and 4 ash). Without
+  F3NV.dll it is at none.}
+  Float[] answer = F3NV_Extender.Ask("IsInCriticalStage", akActor, None, aiStage)
+  If answer && answer.Length > 0
+    Return answer[0] != 0.0
+  EndIf
+  Return aiStage == 0
+EndFunction
+
+; fallout4: new
+Int Function HitPart(ObjectReference akRef, String asCheck) Global
+  {The body part asCheck (GetHitLocation, GetKillingBlowLimb) names for akRef, by FO3/FNV's number (LimbPart's); -1 none.
+  Fallout 4 has three more parts of the head, 2 to 4.}
+  Int part = EngineCheck(akRef, asCheck) as Int
+  If part >= 5
+    Return part - 3
+  ElseIf part > 1
+    Return 1
+  EndIf
+  Return part
+EndFunction
+
+; fallout4: new
 Float Function Distance2D(ObjectReference akRef, ObjectReference akOther) Global
   {JIP GetDistance2D: the distance between two references with their height left out.
   See: docs/fork/nvse_script_language.md#small-commands}

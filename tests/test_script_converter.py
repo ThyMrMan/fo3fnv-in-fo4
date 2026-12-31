@@ -6436,13 +6436,13 @@ def _fo3(body, extends='ObjectReference', head=''):
 
 
 def test_fallout3_bare_engine_function_is_inert():
-    """`if GetKillingBlowLimb == 1` names an engine function, not a variable.
+    """`if IsFacingUp == 1` names an engine function, not a variable.
 
     See: docs/commentary/script_convert.md#unknown-bare-names
     """
-    out = _fo3('if GetKillingBlowLimb == 1\n  set x to 1\nendif', head='short x\n')
-    assert 'GetKillingBlowLimb ==' not in out
-    assert 'NE: TODO: GetKillingBlowLimb' in out
+    out = _fo3('if IsFacingUp == 1\n  set x to 1\nendif', head='short x\n')
+    assert 'IsFacingUp ==' not in out
+    assert 'NE: TODO: IsFacingUp' in out
 
 
 def test_fallout3_islimbgone_negative_argument_and_or_chain():

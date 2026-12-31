@@ -34,7 +34,10 @@ script lists.
 
 Built after this census, so not in its "After" column:
 [GetAnimAction](#getanimaction) (all 5 markers) and `SetForceSneak 1`
-([SetForceSneak](#setforcesneak)); only the `0` form stays a note.
+([SetForceSneak](#setforcesneak)); only the `0` form stays a note. Since
+2026-12-31 the game itself answers IsGoreDisabled, IsPlayerMovingIntoNewSpace,
+GetShouldAttack, IsInCriticalStage, GetHitLocation and IsPC1stPerson
+([engine checks](fo4_pipeline.md#engine-checks)).
 
 | Function | Markers | After | Scripts | In a condition | Where | Quests or records (first 6) |
 |---|---:|---:|---:|---:|---|---|

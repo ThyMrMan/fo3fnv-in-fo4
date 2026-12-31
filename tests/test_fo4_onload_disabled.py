@@ -109,9 +109,9 @@ def test_a_test_that_0_may_pass_reads_0_while_the_ref_is_unset(monkeypatch, tmp_
 
 
 @pytest.mark.parametrize('test, shown', [
-    ('used == 1 || mySelf.IsCombatTarget player == 1', 'If used == 1  ;NE:'),
-    ('mySelf.IsCombatTarget player == 0 && used == 1', 'If used == 1  ;NE:'),
-    ('mySelf.IsCombatTarget player == 1', 'If (false)  ;NE:')])
+    ('used == 1 || mySelf.IsFacingUp == 1', 'If used == 1  ;NE:'),
+    ('mySelf.IsFacingUp == 0 && used == 1', 'If used == 1  ;NE:'),
+    ('mySelf.IsFacingUp == 1', 'If (false)  ;NE:')])
 def test_a_test_with_no_conversion_leaves_no_bare_ref(monkeypatch, tmp_path, test, shown):
     """`mySelf` alone would pass whenever it is set."""
     source = SELF_SET.replace('mySelf.GetDisabled == 1', test).replace('ref mySelf\n', 'ref mySelf\nshort used\nfloat range\n')

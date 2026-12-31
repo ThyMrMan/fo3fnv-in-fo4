@@ -328,6 +328,9 @@ void RegisterNames(VirtualMachine *vm);
 // Register F3NV_Extender's native WaterImmersion (water.cpp).
 void RegisterWater(VirtualMachine *vm);
 
+// Register F3NV_Extender's native Ask (checks.cpp).
+void RegisterChecks(VirtualMachine *vm);
+
 // Register F3NV_Extender's natives StopSound and IsSoundPlaying (sounds.cpp).
 void RegisterSounds(VirtualMachine *vm);
 

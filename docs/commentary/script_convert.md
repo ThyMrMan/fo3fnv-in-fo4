@@ -4692,9 +4692,9 @@ Routed to a real native, verified against the vanilla headers:
 | `CIOS <spell>` / `CastImmediateOnSelf` | `Spell.Cast(self, self)` | the shared `cast` handler under FNV's names (`FALLOUT_COMMAND_ALIASES`; 49 SCPT + 28 INFO sites) |
 | `ShowSPECIALBookMenu` / `ssbmp` | the rules' `TESCharacterMenu` "special" event | FO3's baby book (`CG01SpecialBookSCRIPT`). `Fallout3.exe` gives the command no parameters, so the compiler drops the `40` CG01 writes; the row sends that 40-point total, as New Vegas's `SetSPECIALPoints` does |
 
-Neutralised — no equivalent exists: `GetFurnitureMarkerID`, `GetHitLocation`,
+Neutralised — no equivalent exists: `GetFurnitureMarkerID`,
 `IsHardcore`, `GetWeaponHealthPerc`, `GetActorFactionPlayerEnemy`,
-`GetAnimAction`, `GetIgnoreCrime`, `IsGoreDisabled`, `GetXPForNextLevel`.
+`GetAnimAction`, `GetIgnoreCrime`, `GetXPForNextLevel` (on Fallout 4 several have since been built).
 `IsWin32` answers **1**: it guards a platform branch, and the Windows build is
 the one that exists.
 

@@ -1,0 +1,42 @@
+# Issue #911: GetInZone was never asked. Anchorage's soldiers kill themselves and leave once they are out of the battle's
+# encounter zone (DLC02AmericanEndBattle1Script). 0100299A stands disabled in the simulation until the last fight.
+case fo3_battle_zone
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {Anchorage.esm:0100299A}
+wait 2
+ready 120
+run {Anchorage.esm:0100299A}.enable
+run {Anchorage.esm:0100299A}.moveto player 0 300 0
+wait 15
+check expect {Anchorage.esm:0100299A}.GetDead == 0 | #911 inside the battle's zone, the soldier lives
+run coc QASmoke
+wait 2
+ready 120
+run {Anchorage.esm:0100299A}.moveto player 0 300 0
+check until 20 {Anchorage.esm:0100299A}.GetDead == 1 | #911 outside it, the soldier dies
+check errors | #911 the battle's zone
+end
+
+# Issue #911: Trouble on the Homefront moves a follower who is not hired out of the vault as it begins (GetInCellParam).
+case fo3_vault_followers
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+detection off
+run coc FNV_Vault101a
+wait 2
+ready 120
+run {Fallout3.esm:00003A77}.enable
+run {Fallout3.esm:00003A77}.moveto player 0 200 0
+wait 3
+check expect {Fallout3.esm:00003A77}.GetInCell FNV_Vault101a == 1 | #911 control: Sydney is in the vault
+run startquest FNV_MS16
+wait 2
+run setstage FNV_MS16 0
+check until 20 {Fallout3.esm:00003A77}.GetInCell FNV_Vault101a == 0 | #911 Sydney is moved out
+check errors | #911 followers out of the vault
+end

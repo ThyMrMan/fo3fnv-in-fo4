@@ -1149,6 +1149,14 @@ def get_in_cell(ctx, call) -> str:
     return f'({ref}.GetParentCell() == {prop})'
 
 
+@command('getincellparam')
+def get_in_cell_param(ctx, call) -> str:
+    """`GetInCellParam <cell> <ref>`: GetInCell of the reference it names."""
+    if len(call) < 2:
+        return None
+    return get_in_cell(ctx, Call(ctx, call.source(1).strip(), 'GetInCell', call.extends, call.args[:1]))
+
+
 # ---------------------------------------------------------------------------
 # Ownership, essentiality and activation
 # ---------------------------------------------------------------------------

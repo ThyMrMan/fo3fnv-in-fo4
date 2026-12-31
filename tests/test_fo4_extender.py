@@ -37,6 +37,7 @@ TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='u
 QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text(encoding='utf-8')
 QUEST_FAIL_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_fail.cpp').read_text(encoding='utf-8')
 QUEST_RESTART_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_restart.cpp').read_text(encoding='utf-8')
+CHECKS_CPP = (ROOT / 'fo4_runtime/fo4_condition/checks.cpp').read_text(encoding='utf-8')
 ACTIVATION_CPP = (ROOT / 'fo4_runtime/fo4_condition/activation.cpp').read_text(encoding='utf-8')
 MESSAGE_BOX_CPP = (ROOT / 'fo4_runtime/fo4_condition/message_box.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
@@ -101,7 +102,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
                 ' crosshair.cpp ', ' input.cpp ', ' texts.cpp ', ' quest_items.cpp ', ' quest_fail.cpp ', ' quest_restart.cpp ',
                 ' cell_refs.cpp ', ' compass.cpp ', ' activation.cpp ', ' message_box.cpp ', ' names.cpp ', ' water.cpp ',
-                ' sounds.cpp '):
+                ' sounds.cpp ', ' checks.cpp '):
         assert src in BUILD_BAT
     for call in ('RegisterExtender(vm)', 'RegisterExtenderTraits(vm)', 'RegisterExtenderIO(vm)',
                  'OnExtenderGameLoaded(', 'RegisterAuxVars(vm)', 'InitAuxVarSerialization(',
@@ -109,14 +110,14 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                  'HookStageDone()', 'RegisterQuestFail(vm)', 'RegisterQuestItems(vm)', 'HookQuestItems()',
                  'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
                  'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()', 'HookButtons()',
-                 'RegisterNames(vm)', 'RegisterWater(vm)', 'RegisterQuestRestart(vm)', 'HookQuestRestart()'):
+                 'RegisterNames(vm)', 'RegisterWater(vm)', 'RegisterQuestRestart(vm)', 'HookQuestRestart()', 'RegisterChecks(vm)'):
         assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + QUEST_RESTART_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
-                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 173
+                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP + CHECKS_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 174
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -200,7 +201,7 @@ def test_polyfill_defines_every_extender_helper():
                  'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
                  'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
                  'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',
-                 'ArrayRange', 'InCombatWith', 'Distance2D', 'DismemberLimb', 'LimbPart', 'LimbsGone', 'KillLimb', 'SetRefEssential', 'ActorUp', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
+                 'ArrayRange', 'InCombatWith', 'Distance2D', 'DismemberLimb', 'LimbPart', 'LimbsGone', 'KillLimb', 'EngineCheck', 'InZone', 'InCritStage', 'HitPart', 'SetRefEssential', 'ActorUp', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
                  'GetActorsByLevel', 'GetRefs', 'DispatchEvent', 'ActiveMenuMode', 'LoadedTypeForms'):
         assert re.search(rf'Function {name}\(', POLYFILL_FO4)
     assert re.search(r'Function ToggleTracking\(', HARDCORE_PSC)

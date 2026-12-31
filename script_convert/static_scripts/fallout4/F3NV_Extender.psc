@@ -532,6 +532,11 @@ Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
 Bool Function SetPerkTrait(Form akPerk, Int aiTrait, Int aiValue) Global Native
 {Writes BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
 
+Float[] Function Ask(String asCheck, ObjectReference akRef, Form akForm, Int aiValue) Global Native
+{What the game's condition function asCheck answers about akRef, its parameter akForm or else aiValue; empty when it
+cannot be asked.
+See: docs/fork/fo4_pipeline.md#engine-checks}
+
 Bool Function QuestFailed(Form akQuest) Global Native
 {GetQuestFailed: whether akQuest was failed, by a stage or by FailQuest.
 See: docs/fork/nvse_script_language.md#quest-failed}
