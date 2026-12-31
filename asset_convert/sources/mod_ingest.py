@@ -922,7 +922,7 @@ def reingest(plugin, export_dir, log=print, force=False,
     """Re-run the import for an already-registered plugin.
 
     Uses the retained archive, so it works long after the download is gone.
-    `subpackages` re-picks the BAIN options; omitted, the last selection is
+    Plugins left out of the import stay out. `subpackages` re-picks the BAIN options; omitted, the last selection is
     kept.
 
     `force` WIPES the old payload first, rebuilding the tree from the archive
@@ -934,8 +934,9 @@ def reingest(plugin, export_dir, log=print, force=False,
     if not entry:
         raise IngestError(f'{plugin} is not an imported mod')
 
+    members = source_registry.group_members(export_dir, plugin) if entry.get('plugin') else []
     if entry.get('stacked'):
-        return ingest_stack(entry['stacked'], export_dir, log=log, force=force, plugin_members=entry['group_plugins'],
+        return ingest_stack(entry['stacked'], export_dir, log=log, force=force, plugin_members=members,
                             label=entry['group_label'])
     src = _reimport_source(export_dir, plugin, entry)
     man = labeled(inspect(src), entry.get('group_label') or '')
@@ -945,9 +946,6 @@ def reingest(plugin, export_dir, log=print, force=False,
         man = select_subpackages(man, subpackages)
     if force:
         _clear_payload(source_registry.asset_root(export_dir, plugin), log)
-    members = entry.get('group_plugins') or (
-        [entry['plugin']] if entry.get('plugin') else [])
-
     if not members or man.script_plugin:
         return ingest(src, export_dir, keep_archive=True, force=force,
                       log=log, manifest=man)

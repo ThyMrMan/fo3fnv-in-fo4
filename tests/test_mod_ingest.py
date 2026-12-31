@@ -738,6 +738,19 @@ def test_a_patch_is_laid_over_its_main_file(tmp_path):
     assert source_registry.get(exp, 'V.esm')['stacked'] == [str(main), str(patch)]
 
 
+@pytest.mark.parametrize('patched', (False, True))
+def test_a_plugin_left_out_stays_out_when_imported_again(tmp_path, patched):
+    """One download or several: the option not picked is not registered, and the records keep their folder."""
+    exp = tmp_path / 'export'
+    main = _zip(tmp_path / 'Guns.zip', {name: _tes4_plugin_bytes() for name in ('Guns.esp', 'Option.esp')})
+    sources = [main, _zip(tmp_path / 'Guns Patch.zip', {'textures/t.dds': b'NEW'})] if patched else [main]
+    mod_ingest.ingest_stack(sources, exp, log=lambda *a: None, plugin_members=['Guns.esp']) if patched else         mod_ingest.ingest(main, exp, log=lambda *a: None, plugin_members=['Guns.esp'])
+    records = source_registry.record_dir(exp, 'Guns.esp')
+    again = mod_ingest.reingest('Guns.esp', exp, log=lambda *a: None, force=True)
+    assert (list(again), source_registry.get(exp, 'Option.esp')) == (['Guns.esp'], None)
+    assert source_registry.record_dir(exp, 'Guns.esp') == records
+
+
 def test_two_mods_of_one_name_keep_their_own_files(tmp_path):
     """The second gets a folder of its own, at every import; an update sharing a plugin keeps the folder."""
     exp = tmp_path / 'export'
