@@ -96,7 +96,20 @@ def candidates(quest: dict, setters: list, before: set) -> list:
                 or setter['kind'] == 'timer' and setter.get('quest', '').lower() == own):
             return [('wait', setter)]
     waited = [s for s in live if waits(s)]
-    return (agreeing(actions(live)) + [('wait', s) for s in waited[:1]])[:TRIES]
+    return first_ways(agreeing(actions(live)) + [('wait', s) for s in waited[:1]])
+
+
+def first_ways(tries: list) -> list:
+    """`tries` up to TRIES different ways to set the stage: a speaker's answers to one choice (FNV says one of them
+    at random) are one."""
+    ways, kept = set(), []
+    for kind, setter in tries:
+        route = setter.get('route') or {}
+        ways.add(repr([route.get(part) for part in ('refs', 'prompts', 'needs')] if kind == 'talk' else id(setter)))
+        if len(ways) > TRIES:
+            break
+        kept.append((kind, setter))
+    return kept
 
 
 def agreeing(tries: list) -> list:
