@@ -539,6 +539,10 @@ See: docs/fork/nvse_script_language.md#quest-failed}
 Function FailQuest(Form akQuest) Global Native
 {JIP LN FailQuest: marks akQuest failed and completed, unless it already is completed.}
 
+Bool Function QuestOver(Form akQuest) Global Native
+{Whether a stage set on akQuest leaves it stopped, as in FO3/FNV: stopped, completed and no repeated stages.
+See: docs/reference/fallout_quests.md#started-again}
+
 Int Function GetFactionFlags(Form akFaction) Global Native
 {JIP LN GetFactionFlags: reads TESFaction::data.flags bitmask.}
 

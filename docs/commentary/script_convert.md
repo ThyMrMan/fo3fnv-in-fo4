@@ -3260,6 +3260,8 @@ tick. It never made the Gatekeeper invincible, never put him in
 **Fix:** `SetStage` on a quest with a script converts to
 `TES4_<Script>.TES4SetStage(<quest> as TES4_<Script>, N)`. That Global sits beside
 `TES4Start`, routes a stopped quest through `TES4Start`, then calls `SetStage`.
+A finished quest stays stopped, and a restarted one keeps its stages
+([started again](../reference/fallout_quests.md#started-again)).
 `conversation_sequence` recognizes both call shapes.
 
 ## SetStage re-evaluates alias packages

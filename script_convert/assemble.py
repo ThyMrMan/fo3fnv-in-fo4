@@ -418,15 +418,14 @@ def properties(conv, tree) -> list:
 
 
 def quest_restart(conv, tree, extends: str, name: str) -> list:
-    """`TES4Start(quest)` and `TES4SetStage(quest, stage)`, keeping TES4 variables.
+    """`TES4Start(quest)` and `TES4SetStage(quest, stage)`, keeping the quest's variables, which a start resets.
 
-    Skyrim's `Start()` on a stopped quest re-initialises its scripts, as does
-    a `SetStage` that starts it; TES4 kept every quest variable across both.
-    Global, so the saved values live in the caller's frame.  The stage then
-    re-checks the alias packages.
+    Global, so the saved values live in the caller's frame. A stage set on a
+    finished quest leaves it stopped; each stage re-checks the alias packages.
     See: docs/commentary/script_convert.md#stopquest-converts-stop-run-bit
     See: docs/commentary/script_convert.md#setstage-start-keeps-variables
     See: docs/commentary/script_convert.md#setstage-re-evaluates-alias-packages
+    See: docs/reference/fallout_quests.md#started-again
     """
     if extends != 'Quest' or _udf4.is_global(tree, conv):
         return []
@@ -440,11 +439,19 @@ def quest_restart(conv, tree, extends: str, name: str) -> list:
     out += [f'  akQuest.{prop} = v{i}' for i, (prop, _t) in enumerate(kept)]
     out += ['EndFunction', '',
             f'Bool Function TES4SetStage({script} akQuest, Int aiStage) Global',
+            '  Bool TES4_Over',
             '  If !akQuest.IsRunning()',
+            '    TES4_Over = TES4Polyfill.QuestOver(akQuest)',
+            '    If TES4_Over && akQuest.GetStageDone(aiStage)',
+            '      Return False',
+            '    EndIf',
             '    TES4Start(akQuest)',
             '  EndIf',
             '  Bool TES4_StageSet = akQuest.SetStage(aiStage)',
             '  TES4Polyfill.StageSet(akQuest)' + _trace.stage_suffix(),
+            '  If TES4_Over',
+            '    akQuest.Stop()',
+            '  EndIf',
             '  Return TES4_StageSet']
     return out + ['EndFunction']
 

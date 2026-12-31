@@ -117,6 +117,7 @@ bool Register(VirtualMachine *vm) {
     RegisterPickUp(vm);
     RegisterFactions(vm);
     RegisterQuestFail(vm);
+    RegisterQuestRestart(vm);
     RegisterBusy(vm);
     RegisterLocks(vm);
     RegisterWeight(vm);
@@ -176,7 +177,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
-        HookGunLines();
+        HookGunLines(), HookQuestRestart();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
         HookThingLines(g_tasks), HookActivation(g_tasks), HookSounds(), HookButtons(), TraceChats();

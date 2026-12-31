@@ -251,6 +251,13 @@ void RegisterFactions(VirtualMachine *vm);
 
 // Let a condition ask whether a quest failed: GetStageDone at stage 0xFFFF.
 bool HookStageDone();
+
+// Keep a converted quest's stages, objectives and marks when it starts again, through g_branchTrampoline (set up);
+// false when not (quest_restart.cpp).
+bool HookQuestRestart();
+
+// Register F3NV_Extender's native QuestOver.
+void RegisterQuestRestart(VirtualMachine *vm);
 // Register F3NV_Extender's QuestFailed and FailQuest.
 void RegisterQuestFail(VirtualMachine *vm);
 

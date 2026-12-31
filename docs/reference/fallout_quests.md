@@ -30,7 +30,7 @@ ours folds them into each line's conditions (`dialogue.py`) ✔.
 
 | Rule | FNV | FO4 / ours | Mark |
 |---|---|---|---|
-| SetStage starts the quest | unless completed without Allow Repeated Stages (`tesquest.cpp:105–123`), **keeping its done stages** | FO4's SetCurrentStageID (0x11862C0) starts a stopped quest, and **a start clears every done stage, GetStage, objectives and the completed / failed bits** (0x66BB30) | ✔ |
+| SetStage starts the quest | unless completed without Allow Repeated Stages (`tesquest.cpp:105–123`), **keeping its done stages** | FO4's SetCurrentStageID (0x11862C0) starts a stopped quest, and a start clears every done stage, GetStage, objectives and the completed / failed bits (0x66BB30); ours keeps them ([started again](#started-again)) | ✔ |
 | Current stage | raised only by a higher stage (`:114`): GetStage = highest done; a lower stage still runs its items | FO4 the same: SetStage (0x66B550) keeps the higher of old and new; a done stage without Allow Repeated Stages is skipped (0x683357) | ✔ |
 | Items | every log entry whose conditions pass, result scripts run inside the SetStage call (`tesqueststage.cpp:120–150`) | FO4 fragments are latent ▫; ours chains later items from the first, each behind its condition (`script_convert/quest_fragments.py:103–111`), under the [stage hold](../fork/fo4_pipeline.md#stage-hold) | ✔ |
 | Log flag 0x01 Complete Quest | marks completed, Quests Completed stat, HUD notice (`:124–131`); **does not stop the quest** ▫ | every flagged entry gets a fragment calling `CompleteQuest()` (`quest_fragments.py:33,83`); FO4's flag and `CompleteQuest()` are the same call 0x66ACE0 (completed, not active unless Misc, notice if an objective was shown; not stopped) | ✔ |
@@ -57,9 +57,45 @@ get none**; objective changes on a stopped quest are ignored (0x629BC0).
 
 | Rule | FNV | Ours | Mark |
 |---|---|---|---|
-| StopQuest | clears only the running bit; stages, completion, journal stay (`tesscriptfunctions.cpp:1071–1081`) | `Stop()`: FO4 keeps stages, GetStage and completion, but runs the Run On Stop stages, **clears every alias**, and freezes objectives (0x1186610 → 0x800840 → 0x66ED10); `TES4Start` / `TES4SetStage` keep the script variables across the restart, **not the stages** (`assemble.quest_restart`) | ✔ |
+| StopQuest | clears only the running bit; stages, completion, journal stay (`tesscriptfunctions.cpp:1071–1081`) | `Stop()`: FO4 keeps stages, GetStage and completion, but runs the Run On Stop stages, **clears every alias**, and freezes objectives (0x1186610 → 0x800840 → 0x66ED10); `TES4Start` / `TES4SetStage` keep the script variables across the restart (`assemble.quest_restart`), `F3NV.dll` the stages ([started again](#started-again)) | ✔ |
 | CompleteQuest | marks completed, does not stop (`FUN_005c7280`, matched by shape ◇) | `CompleteQuest()` (FO4 0x1185B60 → 0x66ACE0) | ✔ FO4 / ◇ FNV |
 | Quest XP | none built in; `RewardXP` in stage results (124 FNV / 51 FO3) | FO4 XNAM unset, correctly | ✔ |
+
+## <a id="started-again"></a>A quest started again
+
+**FO3/FNV.** StartQuest sets the running bit and nothing else (Fallout3.exe
+0x7AB030 -> 0x775720). SetStage (0x7A6BA0 -> 0x775840) sets the same bit unless
+the quest is completed and has no Allow Repeated Stages, then runs the stage if
+it is not done. So a quest a script stops and starts keeps its done stages,
+objectives and completed mark, and a finished quest can still run a new stage
+without running again. Only ResetQuest clears one.
+
+**Fallout 4.** Each start clears the quest first: 0x7FF280, the last step of a
+start, calls 0x66BB30 at 0x7FF2D9. That clears the done stages, the current
+stage, the objectives, the said-once lines and the completed and failed marks.
+ResetQuest's native (0x1185E50) and console command (0x5D6540) call it too. Its
+own flag against this, Run Once (0x0100), refuses the start and the stage
+(0x66B440), so the new stage of a finished quest would be lost.
+
+**Reach.** Scripts stop 55 FNV and 42 FO3 quests. 26 and 3 of those are also
+started by a script. After its end, a quest can still be started or given a
+stage from 541 places in FNV (48 quests) and 221 in FO3 (32 quests): deaths,
+pickups, triggers, quest timers. Ours then ran the finished quest again from
+nothing, so a line or script asking for its last stage read 0.
+
+**Ours (#253, not played).**
+- `F3NV.dll` (`quest_restart.cpp`) skips the clearing at 0x7FF2D9 for a
+  converted quest that ran before. The engine marks that at +0x2B6, right after
+  the first clearing, and saves it. A first start and both resets are untouched.
+- `TES4SetStage` and `TES4Polyfill.SetStage` ask `QuestOver` (the same dll):
+  stopped, completed and no repeated stages. Such a quest does nothing for a
+  stage it has done; for a new one it starts, runs it and stops again, since
+  Fallout 4 runs a stage only on a running quest (0x66B550).
+- Without the dll, or with an older one, a restart clears the quest as before.
+
+**What still differs.** Fallout 4 shows no objective of a completed quest
+(0x1186040); FO3/FNV still prints its text on the HUD. A completed quest gets no
+compass marker in either.
 
 ## Summary for the run session
 

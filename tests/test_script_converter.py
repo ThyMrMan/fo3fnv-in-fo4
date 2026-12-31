@@ -5348,6 +5348,18 @@ class TestQuestStartDoesNotClobberSeededWrites:
         assert body.index('akQuest.SetStage(aiStage)') < body.index('TES4Polyfill.StageSet(akQuest)') \
             < body.index('Return TES4_StageSet')
 
+    def test_a_stage_set_on_a_finished_quest_leaves_it_stopped(self, converter):
+        """A finished quest runs a stage it has not done and stops again; one it has done does nothing.
+
+        See: docs/reference/fallout_quests.md#started-again
+        """
+        out = converter.convert_standalone(
+            'ArenaScript', 'scn ArenaScript\nshort n\nbegin gamemode\nend', 'Quest', 'ArenaScript')
+        body = out[out.index('Bool Function TES4SetStage('):].split('EndFunction')[0]
+        assert body.index('TES4Polyfill.QuestOver(akQuest)') < body.index('Return False') \
+            < body.index('TES4Start(akQuest)') < body.index('akQuest.SetStage(aiStage)') \
+            < body.index('If TES4_Over\n    akQuest.Stop()')
+
     def test_alias_recheck_waits_out_an_open_conversation(self):
         """The stage re-check holds while any dialogue menu is open, then evaluates.
 
