@@ -44,6 +44,10 @@ PLAY_SOURCE = re.compile(r'\.Play\((.+)\)\s*$')
 START_SNEAKING = Cmd('{ref}.StartSneaking()', ACTOR, flags='actor_only')
 #: Fallout 4's FNV IsActorRefEssential: the reference's essential flag, as SetActorRefEssential sets it.
 IS_ESSENTIAL = Cmd('{ref}.IsEssential()', ACTOR, flags='actor_only zero_arg cmp_bool')
+#: IsLimbGone with a second number: any body part of the range.
+LIMBS_GONE = Cmd('TES4Polyfill.LimbsGone({ref}, {i0}, {i1})', ACTOR, flags='actor_only cmp_bool')
+#: KillActor naming a limb.
+KILL_LIMB = Cmd('TES4Polyfill.KillLimb({ref}, {a0}, {i1})', ACTOR, flags='actor_only actor_arg')
 #: The Fallout animation types that are guns and launchers: 3 Pistol (Ballistic) to 9 Launcher.
 GUN_ANIM_TYPES = range(3, 10)
 #: FNV's achievement for finishing the game in Hardcore, and what stands in for it.
@@ -427,6 +431,22 @@ def is_essential(ctx, call):
     return emit_row(ctx, IS_ESSENTIAL, call.ref, call.raw_name, '', call.extends)
 
 
+def limbs_gone(ctx, call):
+    """FNV `IsLimbGone <first> <last>` on Fallout 4; declines for one limb."""
+    if not is_fallout4() or len(call) < 2:
+        return None
+    return emit_row(ctx, LIMBS_GONE, call.ref, call.raw_name, '', call.extends)
+
+
+def kill_limb(ctx, call):
+    """FO3/FNV `KillActor <killer> <limb>` on Fallout 4: the kill, and the limb burst; declines without a limb.
+    See: docs/fork/fo4_pipeline.md#kill-limb
+    """
+    if not is_fallout4() or len(call) < 2:
+        return None
+    return emit_row(ctx, KILL_LIMB, call.ref, call.raw_name, '', call.extends)
+
+
 def broadcast_state(ctx, call):
     """FNV Get/SetBroadcastState on a radio station on Fallout 4: TES4Polyfill's, the station reference's enabled
     state (a disabled transmitter broadcasts nothing); declines elsewhere.
@@ -707,6 +727,8 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'getbroadcaststate': broadcast_state,
                     'addachievement': add_achievement,
                     'isactorrefessential': is_essential,
+                    'islimbgone': limbs_gone,
+                    **dict.fromkeys(('kill', 'killactor'), kill_limb),
                     'getiscreaturetype': creature_type,
                     'isdlcinstalled': dlc_installed,
                     'getequippedobject': equipped_object,

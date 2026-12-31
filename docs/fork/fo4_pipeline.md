@@ -7542,10 +7542,53 @@ Three FNV reads dropped out of `&&` guards, so the guard passed early
 - **`IsLimbGone <n>`** (the giant mantis, Cook-Cook, Nephi, Violet): no row
   at all before. `TES4Polyfill.LimbGone` maps FNV's body-part numbers
   (GetHitLocation: 0 Torso to 13 Brain) to Fallout 4's names for
-  `Actor.IsDismembered`, the same names.
+  `Actor.IsDismembered`, the same names. With a second number
+  (`IsLimbGone 0 12`, the Ghost People) it asks for any limb of the range
+  (FNV `0x5be760`): `TES4Polyfill.LimbsGone`.
 - **`GetTalkedToPC`** in scripts (VMS07's Anders, Arcade's Caesar rant, the
   Racket lines): reads the `TalkedToPC` helper value
   ([first-meeting greetings](#talked-to-pc)).
+
+### <a id="ghost-people"></a>Dead Money's Ghost People get back up ([#909](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/909), 2026-12-31, not played)
+
+`NVDLC01GhostSCRIPT` keeps each Ghost Person essential, so an empty health bar
+only knocks it out. While it lies there the script takes the flag off (it can
+now be finished), sets its limbs to 10, and puts the flag back when it stands.
+A ruined limb, a lost limb or a critical death kills it for good. Three reads
+and one command of that script had no row, so the flag was never set and a
+Ghost Person died like anyone else:
+
+| FNV | Fallout 4 |
+|---|---|
+| `SetActorRefEssential n` (Dead Money 22 lines, YUP the same script, Master Build about 10) | `TES4Polyfill.SetRefEssential`: `Actor.SetEssential`, a flag of the reference here too (`0x10fb050`) |
+| `IsAnimPlaying` with no group on an actor: 1 while any of its animation sections plays (`0x5c14a0`), so 0 only as a limp body | `TES4Polyfill.ActorUp`: not dead and not down. `TES4_AnimPlaying` times what a script started and read 0 for a person: Lucy West, Doctor Barrows and the FFEDoctor encounters started their work idle again on every pass |
+| `IsLimbGone 0 12` | [the range](#ai-procedure) |
+| `KillActor player 1` | [the limb too](#kill-limb) |
+
+**Taking the flag off a body that is down.** Fallout 4's actor update
+(`0xc641db`) checks an actor lying in the essential state (life state 7) that
+is neither essential nor protected: it stands up at once, or dies if its
+health is 0. So `SetRefEssential` makes a downed actor Protected instead. The
+engine clears Essential in the same call, the player can finish it
+(`0xc63400`), and it gets up by itself (`0xc83f80`) with full health and whole
+limbs. FNV's stands with its limbs still at 10
+([drift](fo4_drift.md#recorded)).
+
+### <a id="kill-limb"></a>A scripted kill takes its limb off ([#910](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/910), 2026-12-31, not played)
+
+`KillActor <killer> <limb> [cause]` kills and then bursts the limb. Only the
+kill was converted, so Primm's sheriff kept a head, and so did everyone a slave
+collar or a spore carrier killed: 259 different lines in Fallout 3 and its DLC,
+205 in New Vegas and its.
+
+The source engine adds 1000 to the limb's burst chance and nothing to its
+sever chance (FNV `0x5be2a0`, Fallout 3 `0x7d4f40`), and every human part has a
+burst chance, so the limb always bursts and is never cut. It needs loaded 3D
+and leaves children alone. `TES4Polyfill.KillLimb` does the same with
+`Actor.Kill` and `Actor.Dismember` (force explode), waiting for a load under
+way as `OnLoad` triggers run early. `Actor.Kill` does nothing to a Protected
+actor unless the player is the killer (`0xc5b410`), so any other killer takes
+that flag off first. The third argument (the cause) has no Fallout 4 use.
 
 ## <a id="topic-lookup"></a>Topics are looked up when a line is said (2026-12-14, not yet played)
 

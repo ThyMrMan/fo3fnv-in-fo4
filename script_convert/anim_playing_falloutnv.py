@@ -18,6 +18,8 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file
 from script_convert import anim_store_falloutnv as anim_store
+from script_convert.command_rows import ACTOR, Cmd
+from script_convert.emit.commands import emit_row
 from script_convert.source import nodes as N
 from script_convert.target import is_fallout4
 
@@ -25,6 +27,8 @@ from script_convert.target import is_fallout4
 READ = 'TES4_AnimPlaying'
 #: The read of an animation another script plays.
 SHARED_READ = 'TES4Polyfill.AnimPlaying'
+#: The read of an actor with no group: an actor on its feet always animates.
+ACTOR_UP = Cmd('TES4Polyfill.ActorUp({ref})', ACTOR, flags='actor_only zero_arg')
 #: NiControllerSequence cycle type CYCLE_CLAMP; the others (loop, reverse) repeat until another group plays.
 CLAMP = 2
 #: Seconds recorded for a repeating sequence: it runs until replaced.
@@ -103,10 +107,12 @@ def played(ctx, call, obj: str, group: str) -> list:
 
 def anim_playing(ctx, call):
     """`[ref.]IsAnimPlaying [group]` on Fallout 4: TES4_AnimPlaying(<ref>, "<group>"), the shared record's for an
-    animation another script plays; declines elsewhere."""
+    animation another script plays, an actor's own state without a group; declines elsewhere."""
     if not is_fallout4():
         return None
     group = call.source(0, '').strip().strip('"').strip("'")
+    if not group and (ctx.type_of(call.ref) if call.ref else call.extends) == 'Actor':
+        return emit_row(ctx, ACTOR_UP, call.ref, call.raw_name, '', call.extends)
     read = SHARED_READ if anim_store.shared(ctx, call.ref) else READ
     return f'{read}({ctx._resolve_objref_ref(call.ref, call.extends)}, "{group}")'
 
