@@ -96,3 +96,16 @@ check expect player.GetAV TES4SleepDeprivation >= 4 | D58 SLP rose at ~2.4/h ove
 check expect player.GetAV TES4SleepDeprivation <= 12 | D58 SLP rose at ~2.4/h over 3 game hours (upper bound)
 run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
 end
+
+# #504: a Hardcore character on Survival keeps Survival's slow respawn after its needs are shut down. The console
+# has no difficulty command, so this calls what F3NV_Hardcore runs when the player picks Survival.
+case hardcore_on_survival_respawn
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect GetGlobalValue HC_HoursToRespawnCellMult == 1 | #504 control: normal respawn off Survival
+run cqf FNV_Hardcore "F3NV_Hardcore.TurnSurvivalOff"
+check until 20 GetGlobalValue HC_HoursToRespawnCellMult == 5 | #504 cells respawn 5 times slower on Survival
+check until 5 GetGlobalValue HC_HoursToRespawnCellClearedMult == 4 | #504 cleared cells respawn 4 times slower
+check expect GetGlobalValue HC_Rule_SustenanceEffects == 0 | #504 Survival's hunger and thirst stay off
+end

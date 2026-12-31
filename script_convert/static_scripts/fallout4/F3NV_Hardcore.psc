@@ -387,11 +387,27 @@ Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
 EndEvent
 
 Function TurnSurvivalOff()
-  {Survival's own shutdown, then its need, disease and adrenaline rules off; its engine rules (saves, damage) stay.}
+  {Survival's own shutdown, then its need, disease and adrenaline rules off; its other rules stay.}
   HC_Manager.ShutdownHardcore()
   Int i = 0
   While i < SurvivalRules.Length
     SurvivalRules[i].SetValue(0.0)
     i += 1
   EndWhile
+  KeepSurvivalRules()
+EndFunction
+
+Function KeepSurvivalRules()
+  {Give back what the shutdown ended besides the needs: slow respawn, overweight damage, Fallout 4's companions waiting for a stimpak.}
+  HC_Manager.HC_HoursToRespawnCellMult.SetValue(HC_Manager.HoursToRespawnCellMult)
+  HC_Manager.HC_HoursToRespawnCellClearedMult.SetValue(HC_Manager.HoursToRespawnCellClearedMult)
+  HC_Manager.HandleEncumbranceTimer()
+  Actor companion = HC_Manager.Companion.GetActorReference()
+  If companion
+    HC_Manager.CompanionSetNoBleedoutRecovery(companion, True)
+  EndIf
+  companion = HC_Manager.DogmeatCompanion.GetActorReference()
+  If companion
+    HC_Manager.CompanionSetNoBleedoutRecovery(companion, True)
+  EndIf
 EndFunction
