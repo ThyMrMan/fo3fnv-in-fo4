@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from fo4_import.spike import conditions as C
 from fo4_import.spike.condition_forms import condition_items, part_tests
 
-LIST, WEAPON, KEYCARD, NOTE = 0x0008945E, 0x00014E13, 0x001645E3, 0x000E8B21
+LIST, WEAPON, KEYCARD, NOTE, DOOR_KEY = 0x0008945E, 0x00014E13, 0x001645E3, 0x000E8B21, 0x00022643
 
 
 def _raw(func: str, param: int) -> str:
@@ -38,6 +38,14 @@ def test_items_only_buttons_and_terminal_options_test_are_made(tmp_path):
     _export(tmp_path, 'MESG', f'Button[1].Condition[0].Raw={_raw("GetHasNote", NOTE)}\n')
     builder = SimpleNamespace(items=SimpleNamespace(item=lambda fnv: fnv | 0x02000000))
     assert condition_items(builder, part_tests(tmp_path), {}) == {KEYCARD: 0x021645E3, NOTE: 0x020E8B21}
+
+
+def test_items_only_quest_markers_test_are_made(tmp_path):
+    """The key an objective's marker waits for is asked of the item converter (#905)."""
+    _export(tmp_path, 'QUST', 'Objective[0].Index=11\nObjective[0].Target[0].FormID=00020680\n'
+                              f'Objective[0].Target[0].Condition[0].Raw={_raw("GetItemCount", DOOR_KEY)}\n')
+    builder = SimpleNamespace(items=SimpleNamespace(item=lambda fnv: fnv | 0x02000000))
+    assert condition_items(builder, part_tests(tmp_path), {}) == {DOOR_KEY: 0x02022643}
 
 
 def test_a_record_without_conditions_names_nothing(tmp_path):

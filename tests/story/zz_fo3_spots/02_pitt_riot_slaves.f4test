@@ -39,8 +39,12 @@ run {ThePitt.esm:0100A9D1}.enable
 run {ThePitt.esm:0100A9D2}.enable
 check until 10 {ThePitt.esm:0100A9D2}.GetDisabled == 0 | D67 control: all nine riot slaves are enabled
 # D67 (issue #68): the enabled riot slaves actually enter combat against Pitt raiders before stage 155 removes them.
+# Stage 55 makes DLC01CombatSlaves and DLC01CombatRaiders enemies. The raider brought is DLC01FF006GuardRef, of that
+# faction and with no enable parent; the radio tower's raiders are of another one, no enemy of the slaves.
+run {ThePitt.esm:01006842}.enable
+check until 10 {ThePitt.esm:01006842}.GetDisabled == 0 | D67 control: the raider is there
 detection on
-run {ThePitt.esm:010054EE}.moveto {ThePitt.esm:0100A9C3}
+run {ThePitt.esm:01006842}.moveto {ThePitt.esm:0100A9C3}
 wait 2
 check until 20 {ThePitt.esm:0100A9C3}.IsInCombat == 1 | D67 enabled riot slave 1A enters combat against a Pitt raider
 detection off

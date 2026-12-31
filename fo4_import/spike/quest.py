@@ -16,7 +16,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import AUTHORED
 from fo4_import.spike.readiness import TARGET_NOT_BUILT
-from fo4_import.spike.say_topics import conditions_of, conditions_under
+from fo4_import.spike.say_topics import conditions_under, shown_when
 from fo4_import.spike.script import QUEST, prefix, stage_fragments
 from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
 from record_convert.base.objectives_falloutnv import objective_global_name
@@ -72,8 +72,14 @@ def target_flags(rec: dict, prefix: str) -> int:
 
 
 def _target_conditions(rec: dict, prefix: str, builder) -> bytes:
-    """Target `prefix`'s conditions as CTDAs; none when one cannot convert."""
-    return conditions_of(conditions_under(rec, prefix), builder.forms, builder.script_vars) or b''
+    """Target `prefix`'s conditions as CTDAs (shown_when), counted when they cannot convert.
+    See: docs/fork/fo4_pipeline.md#objective-targets
+    """
+    tests = conditions_under(rec, prefix)
+    show, stopped = shown_when(tests, builder.forms, builder.script_vars) if tests else (b'', '')
+    if stopped:
+        builder.counts[f'quest marker shown always: {stopped} ({rec["EditorID"]})'] += 1
+    return show
 
 
 def stage_flags(rec: dict, stage: int, counts) -> int:

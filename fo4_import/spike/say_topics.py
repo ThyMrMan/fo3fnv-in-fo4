@@ -64,6 +64,8 @@ ANY_TOPIC = '000000D3'
 ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_BARKS}
 #: The test leading every HELLO line: the player (PlayerRef) is not sneaking (fo4_pipeline.md#hello-sneak).
 UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
+#: A test that never passes: the player is not the player's base (FO4 Player 0x7).
+NEVER_SHOWN = R.pack_ctda(0, 0.0, C.FO4.index('GetIsID'), 0x7, run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: FNV INFO key of the line before it in its topic: a DLC inserting lines rewrites it on the master's.
 ORDER = 'PNAM.PrevInfo'
 #: The script a line whose speaker idle loops forever carries: the loop stops when the speaker's package changes.
@@ -666,6 +668,18 @@ def settled_on(rec: dict, known: dict) -> 'dict | None':
 def never_true(rec: dict, form_map: dict) -> bool:
     """Whether `rec`'s conditions never pass, testing forms this build lacks."""
     return _settled(rec, form_map) is None
+
+
+def shown_when(rec: dict, form_map: dict, script_vars: dict) -> tuple:
+    """(FO4 CTDAs, '') showing a message button or quest marker while FNV conditions `rec` pass, NEVER_SHOWN when
+    they never do in this build; (b'', the function that stops them) to show it always when they cannot convert.
+    See: docs/fork/fo4_pipeline.md#message-buttons
+    """
+    tests = settled_by(rec, lambda _cond: None)
+    if tests is None or never_true(tests, form_map):
+        return NEVER_SHOWN, ''
+    shown = conditions_of(tests, form_map, script_vars)
+    return (b'', blocker(tests, form_map, script_vars)) if shown is None else (shown, '')
 
 
 def settled_by(rec: dict, settle) -> 'dict | None':

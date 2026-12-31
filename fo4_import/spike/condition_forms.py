@@ -1,5 +1,5 @@
-"""FO4 forms for what lines, packages, effects, perks, message buttons and terminal options test, beyond the
-build's own references.
+"""FO4 forms for what lines, packages, effects, perks, message buttons, terminal options and quest markers test,
+beyond the build's own references.
 
 A line may count or check worn an item no reference places (GetItemCount,
 GetEquipped, GetHasNote, which counts the note: FNV's notes are inventory
@@ -24,8 +24,8 @@ from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
 ITEM_TESTS = frozenset({'GetItemCount', 'GetEquipped', 'GetHasNote', 'IsInList', 'IsWeaponInList'})
 #: FNV functions whose first parameter is an actor base, made on demand (FFE NPCs exist only as a script spawns them).
 ACTOR_TESTS = frozenset({'GetIsID', 'GetDeadCount'})
-#: FNV records whose effects, buttons or options carry conditions the build converts.
-PART_RECORDS = ('ENCH', 'SPEL', 'PERK', 'MESG', 'TERM')
+#: FNV records whose effects, buttons, options or objective targets carry conditions the build converts.
+PART_RECORDS = ('ENCH', 'SPEL', 'PERK', 'MESG', 'TERM', 'QUST')
 
 
 def condition_map(builder, base: dict, lines: list, helper_index: int) -> dict:
