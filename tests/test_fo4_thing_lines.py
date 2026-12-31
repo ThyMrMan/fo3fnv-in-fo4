@@ -17,7 +17,7 @@ def test_the_plugin_carries_a_things_line():
     """thing_lines.cpp is built, hooked, and reset as a save loads."""
     plugin = (PLUGIN / 'plugin.cpp').read_text(encoding='utf-8')
     assert ' thing_lines.cpp ' in (PLUGIN / 'build.bat').read_text(encoding='utf-8')
-    assert 'HookThingLines(g_tasks);' in plugin
+    assert 'HookThingLines(g_tasks)' in plugin
     assert plugin.index('kMessage_PreLoadGame') < plugin.index('ResetThingLines();') < plugin.index('kMessage_NewGame')
 
 

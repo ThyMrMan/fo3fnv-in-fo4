@@ -6450,6 +6450,34 @@ e.g. DmndEntranceIntercom with Danny Sullivan's), said through a quest alias.
   dish-hut radio, CG02's diner intercom, Hoover Dam's override box) and 2
   trigger lines (`REPCONEnterScript`, `VTopsAmbushTriggerSCRIPT`).
   Not yet played.
+- <a id="talker-default"></a>**A talker whose script leaves it to the game
+  (2026-12-31, not yet built).** Only scripts with an `Activate` line opened a
+  greeting, but FO3/FNV's own activation opens one for any talking activator.
+  Seen on the test laptop: E on Point Lookout's cathedral intercom, three
+  times, opened nothing, and `DLC04MQ02` needs that talk. A talker that a
+  GREETING line names and whose script, if it has one, has no `OnActivate`
+  block now carries `F3NV_Talker` (`talking_activators.greeters`): it blocks
+  Fallout 4's activation and opens the scene every NPC's E opens
+  (`Hub.greeting`, a master's for a DLC).
+  - 10 of them: the Rivet City bridge's intercom and President Eden's screen
+    (Fallout3), Margot and Liberty Prime's head (Broken Steel), the cathedral
+    intercom, the bank teller and Marcella's speaker, not placed (Point
+    Lookout), Elijah's hologram and his speakers (Dead Money), the Think
+    Tank's screen (Old World Blues). FalloutNV has none. Of the converted
+    mods Autumn Leaves has 7.
+  - A talker no greeting names stays silent, as in FO3/FNV.
+  - FO3/FNV open no talk either when no greeting passes, but Fallout 4
+    [waits on a topic with no passing line](#way-on). Eden runs out at a stage
+    of `MQ09` other than 40 and 50 once his Say Once line is said, and Autumn
+    Leaves' James panel after its one line. So the greeting ends in a silent
+    line for the plugin's own talkers, which ends the talk
+    (`Conversations._nothing_to_say`; voices as for the ways on). Each
+    plugin's line names its own talkers only, so it never answers for a
+    person or another plugin's talker.
+  - `TES4Polyfill.OpenGreeting` is what `F3NV_Greeting` did, shared with
+    `TalkerActivate`: it waits for another actor's talk
+    ([greeting waits](#greeting-waits)) and stops a greeting scene left playing,
+    which `OpenConversation` alone would take for a talk still open.
 
 <a id="terminal-hum"></a>**Terminal hum** (`spike/terminal_hum.py`, built
 2026-11-30, not played). FNV's terminals loop a hum (TERM SNAM, on 267 of

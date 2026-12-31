@@ -891,7 +891,8 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     builder.counts['SCEN'] += len(shared.home.scenes)
     builder.patrols.write()
     _write_marks(builder, say)
-    builder.talkers.write(form_map)
+    builder.talkers.write(form_map, builder.writer.from_master(MADE_SITE, f'SCEN {GREETINGS_KEY} greeting')
+                          or shared.greeting)
 
 
 def _write_marks(builder, say) -> None:

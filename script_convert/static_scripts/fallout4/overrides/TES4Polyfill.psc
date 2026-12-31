@@ -1695,6 +1695,24 @@ Bool Function SpeakerFree(Scene akScene, ObjectReference akSpeaker, Float afPati
 EndFunction
 
 ; fallout4: new
+Bool Function OpenGreeting(Scene akGreeting, ObjectReference akSpeaker) Global
+  {The player's activation or a force greet opens akSpeaker's talk with the shared GREETING scene, once another actor's conversation has ended (SpeakerFree); False when that one never ends. A GREETING scene still playing (a talk cut off, or one saved mid-talk) is stopped first, since OpenConversation does nothing while it plays. See docs/fork/fo4_pipeline.md#greeting-scene}
+  If !SpeakerFree(akGreeting, akSpeaker)
+    Return False
+  EndIf
+  If akGreeting.IsPlaying()
+    akGreeting.Stop()
+    Float waited = 0.0
+    While akGreeting.IsPlaying() && waited < 1.0
+      Utility.Wait(0.1)
+      waited += 0.1
+    EndWhile
+  EndIf
+  OpenConversation(akGreeting, akSpeaker)
+  Return True
+EndFunction
+
+; fallout4: new
 Bool Function Talking(ObjectReference akHolder, ObjectReference akSpeaker, Scene akScene) Global
   {Whether akHolder (not akSpeaker) is still talking with the player: the dialogue gate's speaker while the gate holds (a line of it playing, or the player in its scene), or in a playing scene of akScene's quest other than akScene.}
   If !akHolder || akHolder == akSpeaker
@@ -1950,9 +1968,9 @@ EndFunction
 
 ; fallout4: new
 Function TalkerActivate(Scene akGreeting, ObjectReference akTalker, ObjectReference akActionRef) Global
-  {FO3/FNV default activation of a talking activator (an intercom): by the player it opens the talker's GREETING, as StartConversation does, said as whoever SetTalkingActivatorActor named; by anyone else, the game's own activation. Fallout 4's own activation of a talking activator opens no greeting.}
+  {FO3/FNV default activation of a talking activator (an intercom): by the player it opens the talker's GREETING (OpenGreeting), said as whoever SetTalkingActivatorActor named; by anyone else, the game's own activation. Fallout 4's own activation of a talking activator opens no greeting.}
   If akActionRef == Game.GetPlayer()
-    OpenConversation(akGreeting, akTalker)
+    OpenGreeting(akGreeting, akTalker)
   Else
     akTalker.Activate(akActionRef, true)
   EndIf

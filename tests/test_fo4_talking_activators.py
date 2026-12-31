@@ -2,11 +2,13 @@
 
 See: docs/fork/fo4_pipeline.md#talking-activators
 """
+import struct
 from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
-from fo4_import.spike.talking_activators import Talkers, faction_members, pack_tact, speakers_of
+from fo4_import.base.vmad import object_scripts
+from fo4_import.spike.talking_activators import SCRIPT, Talkers, faction_members, greeters, pack_tact, speakers_of
 from record_convert.base.plugin_reader import subrecords
 
 RAMOS, BENNY, INTERCOM, LIST = 0x100, 0x200, 0x300, 0x900
@@ -62,7 +64,7 @@ def test_faction_members_group_the_spoken_as_actors_by_faction():
 
 
 def test_a_line_naming_no_talked_through_actor_is_unchanged():
-    """Without a talking-as list for the line's actor, the conditions pass through as they are."""
+    """Without a talking-as list for the actor, the conditions stay as they are."""
     conds = [cond('GetIsID', BENNY), cond(C.THROUGH)]
     assert C.talking_through(conds, {}) == conds
 
@@ -76,10 +78,42 @@ def test_a_talker_speaking_as_one_actor_starts_in_its_list():
 
 
 def test_pairs_name_talkers_by_their_editor_ids():
-    """scan_pairs' (EditorID lower, actor hex) pairs map to {talker: {actors}}; a station is not a talker."""
+    """scan_pairs' pairs map to {talker: {actors}}; a station is not a talker."""
     talkers = {INTERCOM: {'EditorID': 'HVIntercomUseless'}}
     pairs = {('hvintercomuseless', '00000100'), ('somestation', '00000200')}
     assert speakers_of(pairs, talkers) == {INTERCOM: {RAMOS}}
+
+
+def _names(talker: int) -> str:
+    """A raw FNV `GetIsID talker == 1` condition."""
+    return (struct.pack('<B3xfHHI', 0, 1.0, C.FNV.index('GetIsID'), 0, talker) + bytes(12)).hex()
+
+
+def test_a_talker_a_greeting_names_opens_it_unless_its_script_answers():
+    """No script (the cathedral intercom) or one with no OnActivate block (President Eden's): the game's activation
+    opened the talk. A script's own block does it itself; a line of another topic is no greeting."""
+    talkers = {INTERCOM: {}, INTERCOM + 1: {'SCRI': '00000A01'}, INTERCOM + 2: {'SCRI': '00000A02'}, INTERCOM + 3: {}}
+    lines = [{'ParentDIAL': dial, 'ConditionCount': '1', 'Condition[0].Raw': _names(talker)} for dial, talker in (
+        ('000000c8', INTERCOM), ('000000C8', INTERCOM + 1), ('000000C8', INTERCOM + 2), ('000000D0', INTERCOM + 3))]
+    scripts = [{'FormID': '00000A01', 'SCTX': 'scn EdenScript\nBegin OnLoad\nEnd\n;begin onactivate\n'},
+               {'FormID': '00000A02', 'SCTX': 'scn Own\n\tbegin OnActivate\nEnd\n'}]
+    assert greeters({'INFO': lines, 'SCPT': scripts}, talkers) == {INTERCOM, INTERCOM + 1}
+
+
+def test_the_opening_script_joins_the_talkers_own():
+    """A greeter's VMAD holds its own script, if any, then F3NV_Talker with the greeting's scene; a talker that is
+    none, or a build without a greeting, keeps its own alone."""
+    talkers, used = Talkers.__new__(Talkers), []
+    talkers.greeters = {INTERCOM}
+    talkers.builder = SimpleNamespace(counts=Counter(), scripts=SimpleNamespace(
+        used=used, vmad=lambda scpt, extra=(): object_scripts([(f'S{scpt}', {}, {})] * bool(scpt) + list(extra))))
+    opens = [(SCRIPT, {'Greeting': 0x5AFE5A}, {})]
+    assert talkers.scripts(INTERCOM, {}, 0x5AFE5A) == object_scripts(opens)
+    assert talkers.scripts(INTERCOM, {'SCRI': '00000007'}, 0x5AFE5A) == object_scripts([('S7', {}, {})] + opens)
+    assert used == [SCRIPT, SCRIPT]
+    own = object_scripts([('S7', {}, {})])
+    assert talkers.scripts(INTERCOM + 1, {'SCRI': '00000007'}, 0x5AFE5A) == own
+    assert talkers.scripts(INTERCOM, {'SCRI': '00000007'}, 0) == own and used == [SCRIPT, SCRIPT]
 
 
 def test_a_talker_is_written_in_vanillas_order_with_its_voice():

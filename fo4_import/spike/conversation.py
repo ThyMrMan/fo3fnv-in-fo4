@@ -42,6 +42,7 @@ import heapq
 import struct
 from dataclasses import dataclass, field
 
+from fo4_import.base.source import plugin_stem
 from fo4_import.base.vmad import object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike import conditions as C
@@ -82,6 +83,8 @@ MIXED = ('mixed',)
 PLAYER_BASE = 0x7
 #: A failure copy's later part's key: the menu it goes back to, when not its topic's first menu.
 BACK = '_back'
+#: The labels of the greeting's steps: what an activation opens (greeting), what a script does (talk).
+GREETING_STEPS = ('greeting', 'talk greeting')
 
 
 @dataclass
@@ -98,7 +101,8 @@ class Hub:
     `placed` {player step: (scene, phase, index)} and `scene_quests` {scene: FO4 quest} of the steps built,
     `answers` {FNV topic, or (topic, menu) for a menu's own: its answer topic, 0 for none}, `home` the start-game
     quest's Conversations that builds them all (Conversations); `first_menus` (first_menus); `masters` the steps a
-    build's masters play (master_talk.MasterTalk; None without masters).
+    build's masters play (master_talk.MasterTalk; None without masters); `greeting` the scene the greeting opens (0:
+    none, or not at its first phase).
     """
 
     lines: dict = field(default_factory=dict)
@@ -117,6 +121,7 @@ class Hub:
     home: object = None
     first_menus: dict = field(default_factory=dict)
     masters: object = None
+    greeting: int = 0
 
 
 def outside_lines(say, lines: dict) -> tuple:
@@ -555,9 +560,11 @@ class Conversations:
     def _way_on(self, step: tuple, runs_on: 'tuple | None', lines: list) -> list:
         """The silent line said when none of the `lines` of a player conversation's Follow Ups `step` passes, going on
         as FNV does: to the Choices beside them (Hub.beside), the topic list, or the end. [] for another step, or one
-        a master plays. Without it the scene waits for ever.
+        a master plays. Without it the scene waits for ever. A greeting gets _nothing_to_say.
         See: docs/fork/fo4_pipeline.md#way-on
         """
+        if self.labels.get(step) in GREETING_STEPS:
+            return self._nothing_to_say(step, lines)
         if step[0] != 'line' or step in self.labels or self._master_place(step) is not None:
             return []
         nxt, fid = self.hub.beside.get(step) or self._topic_list(), self.say.builder.new_id(f'INFO way on {self._key(step)}')
@@ -566,6 +573,22 @@ class Conversations:
         flags, (scene, phase, *index), forced = (0, (0, ''), None) if on else self._onward(nxt)
         return [R.pack_info(fid, flags, (R.SILENT_LINE,), scene=scene, phase=phase, phase_index=index[0] if index else 0,
                             notes='FNV no Follow Up passes', forced_alias=forced, vmad=CHOICE_VMAD)]
+
+    def _nothing_to_say(self, step: tuple, lines: list) -> list:
+        """The silent line ending greeting `step` when none of the plugin's `lines` passes for a talking activator of
+        its own, as FO3/FNV open no talk then; [] without any.
+        See: docs/fork/fo4_pipeline.md#talker-default
+        """
+        builder = self.say.builder
+        talkers = getattr(builder, 'talkers', None)
+        if not talkers or not talkers.made:
+            return []
+        bases = sorted(made[0] for made in talkers.made.values())
+        spoken = [line for line in lines if opener_forms(line[24:]) & {*bases, *talkers.lists.values()}]
+        fid = builder.new_id(f'INFO talkers {plugin_stem(builder.export_dir)} {self._key(step)}')
+        self.say.ways_on.append((fid, [struct.unpack_from('<I', line, 12)[0] for line in spoken]))
+        return [R.pack_info(fid, R.INFO_END_SCENE, (R.SILENT_LINE,), _any([(IS_ID, base) for base in bases]),
+                            notes='FNV no greeting passes', vmad=CHOICE_VMAD)]
 
     def _menu(self, step: tuple, place: tuple, name: str) -> bytes:
         """The Player Dialogue action of menu `step` at `place`: an option per FNV topic it offers (_choice), then
@@ -769,6 +792,7 @@ class Conversations:
             self.labels[step], self.legacy[step] = 'greeting', repr(step)
         self.packaged = {(self._key(step), i): package for i, package in greeted.items()}
         scene, phase, index = self.scene(step)
+        self.hub.greeting = 0 if index else scene
         named = {c['p1'] for i in infos for c in parsed(self.hub.lines[i]) if c['func'] == SPEAKER_TEST}
         speakers = sorted({self.form_map[p] for p in named if p in self.form_map} - skip)
         talkers = sorted({self.form_map[(C.TALKING_AS, p)] for p in named if (C.TALKING_AS, p) in self.form_map} - skip)
@@ -871,6 +895,6 @@ def _unscened(greets: list) -> bytes:
 
 
 def opener_forms(body: bytes) -> frozenset:
-    """The forms built opener INFO `body`'s GetIsID and IsInList name."""
+    """The forms built INFO `body`'s GetIsID and IsInList name."""
     tests = [struct.unpack_from('<H2xI', data, 8) for tag, data in subrecords(body) if tag == b'CTDA']
     return frozenset(p1 for func, p1 in tests if func in (IS_ID, IN_LIST))
