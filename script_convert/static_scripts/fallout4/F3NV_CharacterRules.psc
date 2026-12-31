@@ -56,6 +56,8 @@ Event F3NV_CharacterEvents.CharacterMenu(F3NV_CharacterEvents akSender, Var[] ak
     AddSpecialPoints((akArgs[1] as Float) as Int)
   ElseIf kind == "tags"
     OpenTags((akArgs[1] as Float) as Int)
+  ElseIf kind == "addtags"
+    OpenTags(TES4CharacterEvents.TagCount() + ((akArgs[1] as Float) as Int))
   ElseIf kind == "traits"
     OpenTraits(0)
   EndIf

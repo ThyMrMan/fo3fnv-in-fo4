@@ -1,0 +1,59 @@
+# Issue #919: AddTagSkills. The Tag! perk sets stage 40 of the quest Generic, which opens the tag menu for one skill more
+# than are tagged now. The save has the G.O.A.T.'s three, so the menu asks for a fourth.
+case fo3_tag_perk
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run setstage FNV_Generic 40
+check menu 30 CRUI_LevelUp | #919 Tag! opens the tag menu
+wait 3
+shot fo3_tag_perk
+press Tab
+check closed 15 CRUI_LevelUp | #919 control: Tab leaves it
+check errors | #919 the Tag! perk
+end
+
+# Issue #919: Dispel of a chem. The story ends a running Stealth Boy (043E94) as it takes the player's things (MQ04, MQ09).
+case fo3_stealth_boy_ends
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run player.additem {Fallout3.esm:043E94} 1
+run player.equipitem {Fallout3.esm:043E94}
+check until 10 player.GetAV Invisibility >= 75 | #919 control: the Stealth Boy runs
+run cgf "TES4Polyfill.DispelItem" player {Fallout3.esm:043E94}
+check until 10 player.GetAV Invisibility < 1 | #919 it ends at once
+check errors | #919 the Stealth Boy
+end
+
+# Issue #919: SetCellFullName. Lucas Simms' gift renames the Empty House in Megaton (0151E3) to My Megaton House (message
+# 09A1E6). The pictures show its door's label: the first name, the new one, and the new one after a save and load.
+case fo3_house_name
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_MegatonPlayerHouse
+wait 2
+ready 120
+activate {Fallout3.esm:015203}
+wait 5
+ready 120
+look {Fallout3.esm:0039B7}
+wait 1
+shot fo3_house_name_first
+run cgf "TES4Polyfill.SetCellName" {Fallout3.esm:0151E3} {Fallout3.esm:09A1E6}
+wait 2
+look {Fallout3.esm:0039B7}
+wait 1
+shot fo3_house_name_new
+run save f3nvtest_house_name
+load f3nvtest_house_name
+settle 5
+ready 120
+look {Fallout3.esm:0039B7}
+wait 1
+shot fo3_house_name_loaded
+check errors | #919 the house's name
+end

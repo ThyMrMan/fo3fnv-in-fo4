@@ -341,7 +341,10 @@ The same movie and script, opened in another mode
 (`CRUI_LevelUp.Open(mode, count, bonus)`; `LevelUpMode`, `TagsMode`,
 `TraitsMode`), each with one page and no Back:
 - **TAG SKILLS** (`kind == "tags"` from a converted `SetTagSkills count`,
-  `count` skills in all: FNV's 3 at Doc Mitchell's, one more for Tag!).
+  `count` skills in all: FNV's 3 at Doc Mitchell's). `AddTagSkills 1` is the
+  skills tagged now and one more (`addtags`): Tag! in both games, and Lonesome
+  Road's four ending perks. Until 2026-12-31 it was dropped, and Tag! did
+  nothing ([#919](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/919)).
   Accept tags or untags; a skill tagged before stays (locked); the list
   shows the value with the tag bonus. X confirms once exactly `count` are
   tagged ("Tag N more" otherwise), and `OnMenuTags` gets a bit per skill.

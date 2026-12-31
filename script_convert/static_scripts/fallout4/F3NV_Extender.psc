@@ -540,6 +540,18 @@ Function SetZoneRespawns(EncounterZone akZone, Bool abRespawns) Global Native
 {Whether akZone's cells may reset, kept in the save.
 See: docs/fork/fo4_pipeline.md#place-commands}
 
+Function SetCellName(Cell akCell, Form akNamed) Global Native
+{Gives akCell the name of akNamed (a message's title), kept in the save.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
+Bool Function DispelItem(Actor akActor, Form akItem) Global Native
+{Ends akActor's effects from akItem, a chem, enchantment or spell; whether it had any.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
+Function ShowSleepWaitMenu(Bool abSleep) Global Native
+{Opens the game's sleep or wait menu without a bed or chair, where it may.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
 Function SetMerchantChest(Actor akVendor, ObjectReference akChest) Global Native
 {Makes akChest the merchant chest of akVendor's vendor faction, kept in the save.
 See: docs/fork/fo4_pipeline.md#merchant-chests}

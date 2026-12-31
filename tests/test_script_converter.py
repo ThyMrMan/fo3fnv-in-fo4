@@ -6499,7 +6499,7 @@ def test_quest_script_bare_getincell_reads_false():
     assert 'None.' not in out and 'False' in out
 
 
-def test_dispel_of_an_ingestible_is_neutralised():
+def test_dispel_of_an_ingestible_is_not_dispelspell():
     """`Player.Dispel StealthBoy` names an ALCH; DispelSpell takes only a Spell.
 
     See: docs/commentary/script_convert.md#dispel-needs-a-spell
@@ -6510,8 +6510,7 @@ def test_dispel_of_an_ingestible_is_neutralised():
     x.record_type['00012345'] = 'ALCH'
     src = 'scn T\nbegin GameMode\n  Player.Dispel StealthBoy\nend\n'
     out = ScriptConverter(x).convert_standalone('T', src, 'Quest', 'T')
-    assert 'DispelSpell' not in out
-    assert 'names an ingestible' in out
+    assert 'DispelSpell' not in out and 'TES4Polyfill.DispelItem(' in out
 
 
 class TestFalloutQuestStageSubject:

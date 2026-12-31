@@ -9401,10 +9401,10 @@ Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel
 Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,
 Goodies 6, Master Build 39. All compile but Master Build's `TFDCController`, which misses a type of its own.
 
-## <a id="place-commands"></a>Image spaces and respawns a script sets ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), 2026-12-31, not built, not played)
+## <a id="place-commands"></a>Commands Fallout 4 kept for its console ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), [#919](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/919), 2026-12-31, not built, not played)
 
-Fallout 4 kept `SetCellImageSpace` and `SetZoneRespawns` for its console alone. `F3NV_Extender` (`places.cpp`) does what
-their handlers do; the scripts' way to them is `TES4Polyfill`.
+Papyrus has none of these. `F3NV_Extender` (`places.cpp`, `wait_travel.cpp`) does what the game's own handlers do; the
+scripts' way to them is `TES4Polyfill`.
 
 - **`SetCellImageSpace`** gives a player house the light of its theme (Fallout 3's `HD01QuestScript` and `HD02QuestScript`,
   14 lines; the Unofficial Fallout 3 Patch 12) and turns Old World Blues' Think Tank red (2 lines, YUP 1).
@@ -9415,6 +9415,13 @@ their handlers do; the scripts' way to them is `TES4Polyfill`.
     `UrbanImageSpace01` and `LoveHouseTheme` were in no build, as no cell uses them.
 - **`SetZoneRespawns`** sets the Never Resets flag of an encounter zone, which the game saves: Shalebridge's ants, Fort
   Bannister (Fallout 3 1 line, Broken Steel 3, Goodies 2, the Unofficial Fallout 3 Patch 1).
+- **`SetCellFullName`** gives a cell a message's title, which the game saves: "Empty House" becomes "My Megaton House",
+  the suite in Tenpenny Tower "My Tenpenny Suite" and Arefu's shack "Alan's Residence" (Fallout 3, 7 lines).
+- **`Dispel`** of a chem (0xB89E90 takes any magic item, `DispelSpell` a spell): Broken Steel's start ends 23 chems,
+  drinks and foods, and the main quest, Point Lookout and Anchorage end a Stealth Boy.
+- **`ShowSleepWaitMenu`** opens the sleep menu without a bed (0x107CC60, as a bed does with its own handle; an empty one
+  only means no Well Rested from the bed): Lonesome Road's Roughin' It Bedroll Kit and Honest Hearts' campfires with
+  Home on the Range. The game still refuses where sleeping is not allowed. New Vegas's second number is not read.
 - Without the new `F3NV.dll` nothing changes, as before.
 
 ## <a id="reference-fields"></a>Item counts, open doors, occlusion planes, decals (built 2026-10-19, played 2026-10-21)

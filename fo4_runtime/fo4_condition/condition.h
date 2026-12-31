@@ -300,7 +300,7 @@ bool HookVendorRestock();
 // The converted record named `name` (its EditorID in FO3/FNV) of plugin `asking`, of its masters, then of any loaded one.
 TESForm *FormByName(const char *name, const char *asking);
 
-// Register F3NV_Extender's natives SetCellImageSpace and SetZoneRespawns (places.cpp).
+// Register F3NV_Extender's natives SetCellImageSpace, SetCellName, SetZoneRespawns and DispelItem (places.cpp).
 void RegisterPlaces(VirtualMachine *vm);
 
 // The co-save callbacks of the image spaces scripts gave cells, through auxvar.cpp's.
@@ -403,6 +403,9 @@ bool HookHitBarks();
 // and keep their scheduled package across gaps and dynamic-package interruptions (0xC57AAE, 0xCF494F, 0xCEF8BC),
 // through g_branchTrampoline (set up); false when not all hooked.
 bool HookWaitTravel();
+
+// Register F3NV_Extender's native ShowSleepWaitMenu.
+void RegisterWait(VirtualMachine *vm);
 
 // Clear tracked last-scheduled packages on a save load or new game.
 void ResetWaitPackages();

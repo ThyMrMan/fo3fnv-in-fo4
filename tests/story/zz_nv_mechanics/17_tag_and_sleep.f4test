@@ -1,0 +1,37 @@
+# Issue #919: AddTagSkills. The Tag! perk sets stage 40 of the quest Generic, which opens the tag menu for one skill more
+# than are tagged now.
+case nv_tag_perk
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run setstage FNV_Generic 40
+check menu 30 CRUI_LevelUp | #919 Tag! opens the tag menu
+wait 3
+shot nv_tag_perk
+press Tab
+check closed 15 CRUI_LevelUp | #919 control: Tab leaves it
+check errors | #919 the Tag! perk
+end
+
+# Issue #919: ShowSleepWaitMenu. Lonesome Road's Roughin' It! Bedroll Kit (00CD51) opens the sleep menu out of doors. Its
+# script counts 30 passes first, half a second each here. The kit explains itself in a message box when picked up.
+case nv_bedroll_kit
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+ready 120
+detection off
+run player.additem {LonesomeRoad.esm:00CD51} 1
+answer 15 OK
+run player.equipitem {LonesomeRoad.esm:00CD51}
+check menu 60 SleepWaitMenu | #919 the bedroll opens the sleep menu
+shot nv_bedroll_kit
+check invoke 10 SleepWaitMenu ModifyHours -24 | #919 control: the hours cleared
+check invoke 10 SleepWaitMenu ModifyHours 1 | #919 control: one hour
+check call 10 SleepWaitMenu Accept | #919 control: the sleep starts
+check closed 60 SleepWaitMenu | #919 and ends
+check expect player.GetItemCount {LonesomeRoad.esm:00CD51} == 1 | #919 the kit is still there
+check errors | #919 the bedroll
+end

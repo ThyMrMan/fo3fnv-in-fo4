@@ -1,4 +1,4 @@
-"""SetCellImageSpace and SetZoneRespawns: the converted calls, the imagespaces a build writes for them, F3NV.dll's part.
+"""Commands Fallout 4 kept for its console: the converted calls, what a build writes for them, F3NV.dll's part.
 
 See: docs/fork/fo4_pipeline.md#place-commands
 """
@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / 'fo4_runtime/fo4_condition'
 
 #: (FormID, EditorID, signature) for the fixture's records.
-RECORDS = (('00000001', 'FortZone', 'ECZN'), ('00000002', 'PlayerHouse', 'CELL'), ('00000003', 'LoveTheme', 'IMGS'))
+RECORDS = (('00000001', 'FortZone', 'ECZN'), ('00000002', 'PlayerHouse', 'CELL'), ('00000003', 'LoveTheme', 'IMGS'),
+           ('00000004', 'NamedCell', 'MESG'), ('00000005', 'StealthBoy', 'ALCH'), ('00000006', 'KnifePoison', 'ENCH'),
+           ('00000007', 'RadScorpionPoison', 'SPEL'))
 
 
 @pytest.fixture
@@ -52,6 +54,36 @@ def test_a_zone_keeps_what_was_cleared(converted, value, want):
     assert re.search(r'^EncounterZone Property FortZone Auto', text, re.M)
 
 
+def test_a_cell_takes_a_messages_title(converted):
+    """The player's homes are renamed as they are bought."""
+    text = converted('SetCellFullName PlayerHouse  NamedCell')
+    assert 'TES4Polyfill.SetCellName(PlayerHouse, NamedCell)' in text
+    assert re.search(r'^Cell Property PlayerHouse Auto', text, re.M)
+    assert re.search(r'^Message Property NamedCell Auto', text, re.M)
+
+
+@pytest.mark.parametrize(('item', 'kind', 'call'), [
+    ('StealthBoy', 'Potion', 'TES4Polyfill.DispelItem(Game.GetPlayer(), StealthBoy)'),
+    ('RadScorpionPoison', 'Spell', 'Game.GetPlayer().DispelSpell(RadScorpionPoison)')])
+def test_a_chem_is_dispelled_too(converted, item, kind, call):
+    """A spell by Papyrus's own native, a chem by F3NV.dll's."""
+    text = converted(f'Player.Dispel {item}')
+    assert call in text and re.search(rf'^{kind} Property {item} Auto', text, re.M)
+
+
+def test_an_enchantments_dispel_stays_a_note(converted):
+    """A build writes one enchantment per weapon, not the source's."""
+    text = converted('Player.Dispel KnifePoison')
+    assert 'names an enchantment' in text and 'Property KnifePoison' not in text
+
+
+@pytest.mark.parametrize(('line', 'want'), [('ShowSleepWaitMenu 1', 'true'), ('ShowSleepWaitMenu 1 1', 'true'),
+                                            ('ShowSleepWaitMenu 0', 'false')])
+def test_the_sleep_menu_opens_without_a_bed(converted, line, want):
+    """Its first number is sleep or wait."""
+    assert f'TES4Polyfill.ShowSleepWaitMenu({want})' in converted(line)
+
+
 def test_a_build_writes_the_image_spaces_scripts_name(monkeypatch):
     """By name whatever the case; one no script names is left to the cells."""
     texts = ['if x\r\n  SetCellImageSpace House lovetheme\r\nendif', 'setcellimagespace House, Urban01 ; day', 'Vault']
@@ -67,4 +99,4 @@ def test_the_dll_keeps_the_image_spaces_in_the_save():
     assert 'RevertImageSpaces();' in text and 'SaveImageSpaces(ser, CHUNK_SPACES, SERIAL_VERSION);' in text
     assert re.search(r'type == CHUNK_SPACES\)\s+LoadImageSpaces\(ser, length\);', text)
     places = (RUNTIME / 'places.cpp').read_text(encoding='utf-8')
-    assert '[ADD_CHANGE_SLOT](zone, CHANGE_ZONE_FLAGS)' in places
+    assert 'MarkChanged(zone, CHANGE_ZONE_FLAGS)' in places and 'MarkChanged(cell, CHANGE_CELL_NAME)' in places
