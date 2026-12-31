@@ -3445,6 +3445,30 @@ had FO4's: its body's PRPS Health plus what FO4 adds, so Officer Kendall
   a non-Auto-calc NPC of a copy takes the 60 in its own Health instead
   (`added_health`), so its total is unchanged. Before, they kept their
   level-1 health.
+- <a id="level-skills"></a>**Skills by level (2026-12-31, not built or
+  played; [#501](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/501)).**
+  FO3/FNV work the skills of every PC Level Mult person out again from its
+  class when a save loads and at each level-up (`TESNPC` 0x603be0, run by
+  0x4614e0): a skill is 2 + 2 × its stat + half of Luck, rounded up; the
+  class's tag skills also get `fAVDTagSkillBonus` (15) and a third of the
+  skill points of the levels past 1 (10 + half of Intelligence a level, FO3
+  10 + Intelligence); what passes 100, shared by the tag skills left, goes
+  to the next one. `Fallout3.exe` 0x734c30 does the same. Ours kept the CK's
+  stored skills. The rule gives the stored tag skills of 785 of FalloutNV's
+  863 fixed-level Auto-calc people with stats of their own, and of 181 of
+  Fallout3's 281, most of the other 100 holding one level's share more than
+  the exe's own rule gives.
+  - Now a person has the tag skills of its lowest level and an ability
+    (`level_skills.py`) raising them per level under `GetLevel`, as
+    [creatures' health](#creature-stats) does, one per class and range of
+    levels. Unarmed raises its fists too.
+  - 287 people in FalloutNV, 192 in Fallout3, 71 of Old World Blues's own.
+    With the player at level 15, 96 of FalloutNV's 143 with stats of their own
+    were 20 or more short in a weapon skill, 25 of them 40 or more: at 30
+    instead of 70, a gun does 65% of its damage, not 85%, and spreads wider.
+  - One with stats of its own but a template's spells keeps its own list
+    (FalloutNV 9, Old World Blues 44). Every random list those spells came
+    from gives no ability.
 - **Blast radius** (the finished 2026-11-19 FO3 and FNV builds, today's
   health by the rules above against the new): FO3 517 converted NPCs, 114
   take Stats from an FO4 template (unchanged), 391 change (370 lower, 21

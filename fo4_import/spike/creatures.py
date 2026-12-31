@@ -43,7 +43,8 @@ from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parent
 from fo4_import.spike import records as R
 from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, AUTO_CALC, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH,
                                          NO_KNOCKDOWNS, NO_KNOCKDOWNS_KEYWORD, PC_LEVEL_MULT, UNARMED_DAMAGE, UNIQUE,
-                                         StatTables, added_health, hit_proof, race_unarmed, with_actor_data)
+                                         StatTables, added_health, hit_proof, race_unarmed, with_actor_data,
+                                         with_spells)
 from fo4_import.spike.creature_sounds import USE_MODEL, CreatureSounds
 from fo4_import.spike.creature_styles import CreatureStyles
 from fo4_import.spike.creature_tint import tinted, tinted_materials
@@ -58,7 +59,7 @@ from fo4_import.spike.creature_routes import TARGETS, Routes
 from fo4_import.spike.creature_speed import Fo4Speeds, fnv_run_speed, heights, with_height, with_speed_mult
 from fo4_import.spike.replacements import CREATURE_TYPES, creature_entry, targets
 from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_PACKAGES, USE_SCRIPT,
-                                   USE_STATS, USE_TRAITS, composed, factions_edit, script_of, template_source,
+                                   USE_SPELLS, USE_STATS, USE_TRAITS, composed, factions_edit, script_of, template_source,
                                    with_death_item, with_inventory, with_script)
 from fo4_import.spike.entry_condition import condition_of
 from fo4_import.spike.stand_in_fields import checked
@@ -83,8 +84,6 @@ STATS = {'DATA.Health': 0x2D4, 'DATA.Strength': 0x2C2, 'DATA.Perception': 0x2C3,
          'DATA.AttackDamage': UNARMED_DAMAGE}
 #: WEAP DNAM offset of Damage - Base (u16), which a bite adds to UnarmedDamage.
 BASE_DAMAGE_AT = 67
-#: FNV template flag Use Actor Effect List.
-USE_SPELLS = 0x8
 #: A stand-in's own ties a creature leaves out: scripts, factions (FNV's go in their place), short name (FNV has none).
 STAND_IN_TIES = frozenset({b'VMAD', b'SNAM', b'SHRT', b'LTPT', b'LTPC'})
 #: Vanilla DefaultSandboxEditorLocation, the package of a converted creature none of whose FNV packages convert.
@@ -569,9 +568,8 @@ class Creatures:
         return with_spells([ability]) if ability else None
 
     def _spells(self, rec: dict):
-        """An edit adding `rec`'s abilities (Perks.ability); None without any."""
-        found = (self.builder.perks.ability(int(rec[f'Spell[{i}]'], 16)) for i in range(int(rec.get('SpellCount', 0))))
-        spells = [fid for fid in found if fid]
+        """An edit adding `rec`'s abilities; None without any."""
+        spells = self.builder.perks.actor_abilities(rec)
         return with_spells(spells) if spells else None
 
     def _actor_data(self, rec: dict):
@@ -772,20 +770,6 @@ def with_stats(rec: dict, tables: StatTables):
 def _base_key(fnv: int) -> str:
     """The derive_formid key (at SITE) of FNV creature `fnv`'s base."""
     return f'{fnv:08X} NPC_'
-
-
-def with_spells(spells: list):
-    """An NPC edit adding `spells` to its spell list (SPCT, SPLO), which FO4 keeps right after RNAM."""
-    def edit(subs: bytes) -> bytes:
-        """The subrecords with the spells added."""
-        found = list(subrecords(subs))
-        have = [struct.unpack('<I', d)[0] for t, d in found if t == b'SPLO']
-        ids = have + [s for s in spells if s not in have]
-        block = pack_subrecord('SPCT', struct.pack('<I', len(ids))) + b''.join(
-            pack_subrecord('SPLO', struct.pack('<I', s)) for s in ids)
-        return b''.join(pack_subrecord(t.decode(), d) + (block if t == b'RNAM' else b'')
-                        for t, d in found if t not in (b'SPCT', b'SPLO'))
-    return edit
 
 
 def _ranged_gear(rec) -> dict:
