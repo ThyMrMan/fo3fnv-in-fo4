@@ -392,6 +392,7 @@ FALLOUT_COMMAND_ROWS = {
     'getbroadcaststate': dict(emit='0', note='{f} - a station broadcast state (read as 0)', flags='zero_arg'),
     'setbroadcaststate': dict(emit='0', note='{f} - a station broadcast state'),
     'isactorrefessential': dict(emit='0', note='{f} - the essential flag (read as 0)', flags='zero_arg'),
+    'setactorrefessential': dict(note='{f} {a} - the essential flag'),
     'resetai': dict(emit='{ref}.EvaluatePackage()', subj='ACTOR',
                     flags='actor_only zero_arg'),
     'hasloaded3d': dict(emit='{ref}.Is3DLoaded()', subj='OBJREF', flags='zero_arg cmp_bool'),

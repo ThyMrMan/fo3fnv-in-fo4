@@ -161,7 +161,7 @@ scripts) to 45 (37).
 
 | FNV | Papyrus | Notes |
 |---|---|---|
-| <a id="killactor"></a>KillActor | `Actor.Kill(killer)` | Kill's long name; same row as `kill` (killer only) |
+| <a id="killactor"></a>KillActor | `Actor.Kill(killer)` | Kill's long name; same row as `kill`. With a limb, [the limb bursts too](fo4_pipeline.md#kill-limb) |
 | ResurrectActor | `Actor.Resurrect()` | Same row as `resurrect` |
 | <a id="setplayerteammate"></a>SetPlayerTeammate *n* | `Actor.SetPlayerTeammate(n, false)` | Default 1. `abCanDoFavor` is off: FO3 and FNV have no command mode, and with it on, activating the teammate entered FO4's command mode instead of dialogue (Li's escort package, MQ05). Vanilla FO4 passes false for every non-companion teammate (MQ104 Nick, BoS303 Ingram, the DLC03 spokesman, CryoCorpse, hacked turrets); only `FollowersScript` companions and Danse pass true. FNV's wheel is [G13](fo4_plan_closing_drift.md#g13), not command mode |
 | <a id="moves"></a>MoveToMarkerWithFade, MoveToFade | `MoveTo(marker)` | The MoveTo handler. FNV fades only the player's screen; the move itself is the same |

@@ -1,0 +1,53 @@
+# Issue #909: a Ghost Person whose health runs out falls down and gets up again; losing the use of a limb kills it and
+# takes the limb off. Fallout: New Vegas runs this from NVDLC01GhostSCRIPT once Dead Money has begun (NVDLC01MQ01 stage
+# 5). Harvester 00A5A6 stands disabled in the Sierra Madre lobby until its fight.
+case nv_ghost_people
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run startquest FNV_NVDLC01MQ01
+run setstage FNV_NVDLC01MQ01 5
+wait 5
+run coc QASmoke
+wait 2
+ready 120
+run {DeadMoney.esm:00A5A6}.enable
+run {DeadMoney.esm:00A5A6}.moveto player 0 400 0
+wait 8
+check expect {DeadMoney.esm:00A5A6}.GetDead == 0 | #909 control: the Ghost Person stands
+check expect {DeadMoney.esm:00A5A6}.IsBleedingOut == 0 | #909 control: and is not down
+run {DeadMoney.esm:00A5A6}.damageav health 5000
+check until 10 {DeadMoney.esm:00A5A6}.IsBleedingOut == 1 | #909 out of health, it falls
+wait 5
+check expect {DeadMoney.esm:00A5A6}.GetDead == 0 | #909 and is not dead
+check until 40 {DeadMoney.esm:00A5A6}.IsBleedingOut == 0 | #909 it gets up again
+wait 3
+check expect {DeadMoney.esm:00A5A6}.GetDead == 0 | #909 alive
+check expect {DeadMoney.esm:00A5A6}.GetAV Health > 50 | #909 with its health back
+run {DeadMoney.esm:00A5A6}.damageav LeftAttackCondition 5000
+check until 10 {DeadMoney.esm:00A5A6}.GetDead == 1 | #909 a ruined arm kills it for good
+check until 5 {DeadMoney.esm:00A5A6}.IsLimbGone 3 == 1 | #910 and takes the arm off
+check errors | #909 Ghost People
+end
+
+# Issue #910: a script that kills with a limb takes the limb off. Primm's sheriff (0A59AF) and wife (0A59B1) are found
+# beheaded: their GenericDismembermentHead triggers run `KillActor linkedRef 1` as the station loads.
+case nv_primm_sheriff
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+detection off
+run coc FNV_PrimmSheriffStation
+wait 2
+ready 120
+wait 5
+check until 10 {FalloutNV.esm:0A59AF}.GetDead == 1 | #910 control: the sheriff is dead
+check until 10 {FalloutNV.esm:0A59AF}.IsLimbGone 1 == 1 | #910 the sheriff has no head
+check until 10 {FalloutNV.esm:0A59B1}.IsLimbGone 1 == 1 | #910 nor the sheriff's wife
+run player.moveto {FalloutNV.esm:0A59AF} 0 -120 0
+wait 3
+look {FalloutNV.esm:0A59AF}
+shot nv_primm_sheriff
+check errors | #910 Primm's sheriff station
+end

@@ -1018,6 +1018,56 @@ Bool Function LimbGone(Actor akActor, Int aiLimb) Global
 EndFunction
 
 ; fallout4: new
+Bool Function LimbsGone(Actor akActor, Int aiFirst, Int aiLast) Global
+  {FNV IsLimbGone with two numbers: whether any of akActor's body parts aiFirst to aiLast is dismembered.}
+  Int limb = aiFirst
+  While limb <= aiLast
+    If LimbGone(akActor, limb)
+      Return True
+    EndIf
+    limb += 1
+  EndWhile
+  Return False
+EndFunction
+
+; fallout4: new
+Function KillLimb(Actor akActor, Actor akKiller, Int aiLimb) Global
+  {FO3/FNV KillActor with a limb: akKiller kills akActor, Protected or not, and body part aiLimb bursts, unless it is gone. Never a child's, nor on an actor with no 3D or an essential one.
+  See: docs/fork/fo4_pipeline.md#kill-limb}
+  If !akActor
+    Return
+  EndIf
+  If akKiller != Game.GetPlayer()
+    akActor.SetProtected(False)
+  EndIf
+  akActor.Kill(akKiller)
+  If !LimbGone(akActor, aiLimb) && !akActor.IsChild() && !akActor.IsEssential() && !akActor.IsDisabled() && Has3D(akActor)
+    DismemberLimb(akActor, aiLimb, True)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function SetRefEssential(Actor akActor, Bool abEssential) Global
+  {FNV SetActorRefEssential. An actor that is down and loses the flag stays down and gets up after, as in FNV: it is Protected until then, for Fallout 4 would stand it up or let it die at once.
+  See: docs/fork/fo4_pipeline.md#ghost-people}
+  If !abEssential && akActor.IsBleedingOut()
+    akActor.SetProtected(True)
+    Return
+  EndIf
+  akActor.SetEssential(abEssential)
+  If !abEssential
+    akActor.SetProtected(False)
+  EndIf
+EndFunction
+
+; fallout4: new
+Int Function ActorUp(Actor akActor) Global
+  {FO3/FNV IsAnimPlaying with no group on an actor: 1 while it is on its feet, 0 while down or dead.
+  See: docs/fork/fo4_pipeline.md#ghost-people}
+  Return (akActor && !akActor.IsDead() && !akActor.IsBleedingOut()) as Int
+EndFunction
+
+; fallout4: new
 Function DismemberLimb(Actor akActor, Int aiLimb, Bool abExplode) Global
   {JIP DismemberLimb: take akActor's body part aiLimb (LimbPart's numbers) off, or blow it up.
   See: docs/fork/nvse_script_language.md#small-commands}

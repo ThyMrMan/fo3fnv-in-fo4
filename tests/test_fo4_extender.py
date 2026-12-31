@@ -200,7 +200,7 @@ def test_polyfill_defines_every_extender_helper():
                  'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
                  'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
                  'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',
-                 'ArrayRange', 'InCombatWith', 'Distance2D', 'DismemberLimb', 'LimbPart', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
+                 'ArrayRange', 'InCombatWith', 'Distance2D', 'DismemberLimb', 'LimbPart', 'LimbsGone', 'KillLimb', 'SetRefEssential', 'ActorUp', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
                  'GetActorsByLevel', 'GetRefs', 'DispatchEvent', 'ActiveMenuMode', 'LoadedTypeForms'):
         assert re.search(rf'Function {name}\(', POLYFILL_FO4)
     assert re.search(r'Function ToggleTracking\(', HARDCORE_PSC)
@@ -1469,9 +1469,11 @@ def test_a_reference_whose_kind_is_asked_is_not_only_an_actor(fo4_convert, asks)
 
 
 def test_a_reference_handed_over_as_an_actor_is_cast(fo4_convert):
-    """A `ref` asked `IsActor` stays a reference, also as KillActor's killer."""
-    got = fo4_convert(_block('set rWho to GetLinkedRef\nif rWho.IsActor\n  rWho.killactor rWho 7\nendif', 'ref rWho\n'))
+    """A `ref` asked `IsActor` stays a reference, also as KillActor's killer, with a limb or without."""
+    got = fo4_convert(_block('set rWho to GetLinkedRef\nif rWho.IsActor\n  rWho.killactor rWho\n  rWho.killactor rWho 7\n'
+                             'endif', 'ref rWho\n'))
     assert '(rWho as Actor).Kill(rWho as Actor)' in got
+    assert 'TES4Polyfill.KillLimb((rWho as Actor), rWho as Actor, 7)' in got
 
 
 def test_a_form_variable_is_cast_for_each_call(fo4_convert):
