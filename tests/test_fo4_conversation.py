@@ -202,6 +202,7 @@ def test_the_greeting_line_opens_its_scene_by_script_not_tsce():
     starter = talk.greeting([])
     assert b'F3NV_Greeting' in starter and b'TSCE' not in starter and b'ALFA' not in starter
     assert talk.say.builder.scripts.used == ['F3NV_Greeting']
+    assert talk.hub.greeting == talk.own[("line", ("T1",))][0]
 
 
 def _willow_greeting(skip: frozenset) -> tuple:
@@ -316,6 +317,30 @@ def test_only_a_players_follow_ups_get_a_way_on():
     talk = _quest(say)
     talk.labels[('line', ('A',))] = 'talk talk'
     assert talk._way_on(('line', ('A',)), None, []) == talk._way_on(('chat', SPEAKER_ALIAS, ('line', ('B',))), None, []) == []
+
+
+def test_a_talker_with_nothing_left_to_say_ends_its_greeting():
+    """Eden after his Say Once line: the greeting ends in a silent line for the build's own talkers alone, ending the
+    scene, in the voices of the lines naming a talker. A build without talkers adds none."""
+    eden, other, base = 0x7DDCE, 0x300, 0x0A000055
+    lines = [_said(fid, GREETING, '', [_test('GetIsID', who)]) for fid, who in (('L1', eden), ('L2', DOC))]
+    said = {}
+    for made in ({eden: (base, '', ()), other: (base + 1, '', ())}, {}):
+        say = _say(lines, {GREETING: {'EditorID': 'GREETING', 'DATA.Type': '1'}})
+        say.builder.talkers, say.builder.scripts.used = SimpleNamespace(made=made, lists={}), []
+        say.builder.export_dir = 'X.esm'
+        say.info = lambda rec, form_map, *args, new_id=say.builder.new_id, **more: R.pack_info(
+            new_id(rec['FormID']), 0, ('x',), R.pack_ctda(0, 1.0, C.FO4.index('GetIsID'), base * (rec['FormID'] == 'L1')))
+        talk = _quest(say)
+        talk.form_map = {**talk.form_map, eden: base}
+        talk.greeting([])
+        said[bool(made)] = _last(talk, ('line', ('L1', 'L2'))), say, talk
+    ending, say, talk = said[True]
+    assert ending['NAM1'] == b'\0' and struct.unpack('<I', ending['ENAM'])[0] == R.INFO_END_SCENE
+    asked = [(C.FO4.index('GetIsID'), base), (C.FO4.index('GetIsID'), base + 1)]
+    assert _ctdas_in(talk.topics[0])[-2:] == asked
+    assert say.ways_on == [(say.builder.new_id('INFO talkers X Q1 greeting'), [say.builder.new_id('L1')])]
+    assert said[False][0]['NAM1'] == b'x\0' and said[False][1].ways_on == []
 
 
 def test_a_force_greets_package_test_stays_in_the_greeting():

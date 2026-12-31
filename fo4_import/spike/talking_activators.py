@@ -7,13 +7,15 @@ talker speaks as gets a FLST holding its own base, all listed in
 TES4TalkingAsLists; TES4Polyfill.SetTalkingActivatorActor moves the
 talker's base into the actor's list, and a line's conditions read it
 (conditions.talking_through). A talker that speaks as one actor starts in
-that actor's list. A TACT takes the voice type of the actors it
-speaks as when they share one, else its own, as vanilla intercoms carry the
-speaker's.
+that actor's list. A talker whose script leaves activation to the game opens
+its greeting by SCRIPT, as FO3/FNV's activation does. A TACT takes the voice
+type of the actors it speaks as when they share one, else its own, as
+vanilla intercoms carry the speaker's.
 
 See: docs/fork/fo4_pipeline.md#talking-activators
 """
 
+import re
 import struct
 from pathlib import Path
 
@@ -22,6 +24,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.conditions import TALKING_AS, TALKING_FACTION
 from fo4_import.spike.npcs import USE_FACTIONS
 from fo4_import.spike.radio import RADIO_STATION
+from fo4_import.spike.say_topics import GREETING, parsed
 from record_convert.base.writer import pack_formid_subrecord, pack_string_subrecord, pack_subrecord
 from record_convert.dialogue.talking_lists_falloutnv import scan_pairs
 from script_convert.constants import TALKING_LISTS_PROPERTY
@@ -32,6 +35,8 @@ SITE = 'FNV talking as'
 SCANNED = ('TACT', 'SCPT', 'INFO', 'QUST', 'REFR', 'ACHR', 'ACRE')
 #: EditorID prefix of an actor's talking-as list (then the actor's FNV FormID in hex).
 LIST_PREFIX = 'TES4TalkingAs_'
+#: The script opening a talker's greeting; an OnActivate block's header in a source script, which does it itself.
+SCRIPT, ON_ACTIVATE = 'F3NV_Talker', re.compile(r'(?im)^[ \t]*begin\s+onactivate\b')
 
 
 def pack_tact(fid: int, edid: str, name: str, model: str, bounds: tuple, vmad: bytes, voice: 'int | None') -> bytes:
@@ -59,6 +64,17 @@ def speakers_of(pairs: set, talkers: dict) -> dict:
     return out
 
 
+def greeters(by_type: dict, talkers: dict) -> set:
+    """The `talkers` a GREETING line names (GetIsID) whose script, if any, has no OnActivate block: FO3/FNV's own
+    activation opens their greeting. One no line names stays silent, as there.
+    See: docs/fork/fo4_pipeline.md#talker-default
+    """
+    handled = {int(r['FormID'], 16) for r in by_type['SCPT'] if ON_ACTIVATE.search(r.get('SCTX', ''))}
+    named = {c['p1'] for r in by_type['INFO'] if r.get('ParentDIAL', '').upper() == GREETING
+             for c in parsed(r) if c['func'] == 'GetIsID'}
+    return {fid for fid, rec in talkers.items() if fid in named and int(rec.get('SCRI', '0'), 16) not in handled}
+
+
 def faction_members(actors, factions_of) -> dict:
     """{faction FNV FormID: (actors in it, sorted)} of `actors`; factions_of(actor) is its record (Faction[i])."""
     out = {}
@@ -79,6 +95,7 @@ class Talkers:
         self.records = {int(r['FormID'], 16): r for r in by_type['TACT']
                         if not int(r.get('RecordFlags', 0)) & RADIO_STATION}
         self.speaks_as = speakers_of(scan_pairs(by_type), self.records)
+        self.greeters = greeters(by_type, self.records)
         self.voices = {int(r['FormID'], 16): int(r.get('VTCK.Voice', '0'), 16)
                        for sig in ('NPC_', 'CREA') for r in export_records(export_dir, sig)}
         self.all_lists = builder.writer.derive_formid(SITE, TALKING_LISTS_PROPERTY)
@@ -118,8 +135,16 @@ class Talkers:
         """
         return [form_map[actor]] + [self.made[t][0] for t in sorted(self.made) if self.speaks_as.get(t) == {actor}]
 
-    def write(self, form_map: dict) -> None:
-        """Write the talking-as lists (members), their list, and every talker made."""
+    def scripts(self, fnv: int, rec: dict, greeting: int) -> bytes:
+        """The VMAD of talker `fnv`: its own script, and SCRIPT opening scene `greeting` for one of the greeters."""
+        opens = bool(greeting) and fnv in self.greeters
+        self.builder.scripts.used += [SCRIPT] if opens else []
+        self.builder.counts['talking activator opening its greeting'] += opens
+        return self.builder.scripts.vmad(int(rec.get('SCRI', '0'), 16), ((SCRIPT, {'Greeting': greeting}, {}),) * opens)
+
+    def write(self, form_map: dict, greeting: int) -> None:
+        """Write the talking-as lists (members), their list, and every talker made; `greeting` is the scene the
+        greeting opens (0: none)."""
         for actor, fid in self.lists.items():
             self.builder.writer.add_record('FLST', pack_list(fid, f'{LIST_PREFIX}{actor:08X}',
                                                              self.members(actor, form_map)))
@@ -127,8 +152,8 @@ class Talkers:
                                                          list(self.lists.values())))
         for fnv, (fid, model, bounds) in sorted(self.made.items()):
             rec = self.records[fnv]
-            vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16)) if rec.get('SCRI') else b''
-            self.builder.writer.add_record('TACT', pack_tact(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''),
-                                                             model, bounds, vmad, self.voice(fnv, rec)))
+            self.builder.writer.add_record('TACT', pack_tact(
+                fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds, self.scripts(fnv, rec, greeting),
+                self.voice(fnv, rec)))
         self.builder.counts['TACT'] += len(self.made)
         self.builder.counts['talking-as lists'] = len(self.lists)
