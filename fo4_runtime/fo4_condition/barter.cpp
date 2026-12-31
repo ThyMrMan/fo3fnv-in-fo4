@@ -2,6 +2,9 @@
 // - Currency exemption (docs/reference/fallout_barter.md, issue #22): CHIP and CMNY skip the Barter skill price factor.
 // - Weekday vendor restock (docs/reference/fallout_vendors.md#restock, issue #53): FO3/FNV vendors restock on fixed
 //   weekdays Sunday (0) and Wednesday (3) (iMerchantRespawnDay1/2) rather than FO4's 2-day rolling interval.
+// - SetMerchantContainer (docs/fork/fo4_pipeline.md#merchant-chests, issue #914): a script gives a vendor another chest.
+//   FO3/FNV keep the chest on the vendor's reference. Fallout 4 keeps it on the vendor faction, which every converted
+//   vendor base has its own of, and never changes or saves it: the chests scripts gave are in our co-save.
 //
 // Fallout4.exe 1.11.240:
 // - 0x34C7ED calls ApplyBarterAndCondition (0x6CEB20); stub passes r14 (TESBoundObject *item) in r8.
@@ -11,9 +14,16 @@
 #include "f4se/GameForms.h"
 #include "f4se/GameObjects.h"
 #include "f4se/GameReferences.h"
+#include "f4se/PapyrusArgs.h"
+#include "f4se/PapyrusNativeFunctions.h"
+#include "f4se/PluginAPI.h"
 #include "f4se_common/BranchTrampoline.h"
 
+#include <algorithm>
 #include <cstring>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 
 namespace condition {
 
@@ -39,10 +49,73 @@ const UInt8 ITEM_ARG[] = {0x4D, 0x89, 0xF0};
 
 const char *CHIP_KEYWORD = "F3NV_CasinoChip";
 const char *MONEY_KEYWORD = "F3NV_CaravanMoney";
-const size_t FACT_CONTAINER = 0xD0, FACT_LAST_RESET = 0xD8;
+const char *EXTENDER_SCRIPT = "F3NV_Extender";
+const size_t BASE_FACTIONS = 0x50;  // TESActorBaseData: tArray<FactionRank>.
+const size_t FACT_FLAGS = 0x58, FACT_CONTAINER = 0xD0, FACT_LAST_RESET = 0xD8;
+const UInt32 FACT_VENDOR = 0x4000;
 const size_t ADD_CHANGE_SLOT = 0x68 / sizeof(void *), RESET_INV_SLOT = 0x588 / sizeof(void *);
 const UInt32 CHANGE_VENDOR_RESET = 0x40000000;
 const int RESTOCK_DAY_1 = 0, RESTOCK_DAY_2 = 3;  // Sunday, Wednesday (iMerchantRespawnDay1/2).
+
+struct FactionRank {
+    TESForm *faction;
+    UInt64 rank;
+};
+
+std::mutex g_chestLock;
+// The chests scripts gave each vendor faction, by FormID: the plugin's own first (0 when it has none), the one in use last.
+std::unordered_map<UInt32, std::vector<UInt32>> g_chests;
+
+TESObjectREFR *&ChestOf(TESForm *faction) {
+    return *reinterpret_cast<TESObjectREFR **>(reinterpret_cast<UInt8 *>(faction) + FACT_CONTAINER);
+}
+
+TESObjectREFR *ChestByID(UInt32 id) {
+    TESForm *form = id ? LookupFormByID(id) : nullptr;
+    return form && form->formType == kFormType_REFR ? static_cast<TESObjectREFR *>(form) : nullptr;
+}
+
+// `vendor`'s converted vendor faction, from its base.
+TESForm *VendorFactionOf(Actor *vendor) {
+    TESForm *base = vendor ? vendor->baseForm : nullptr;
+    if (!base || base->formType != kFormType_NPC_) return nullptr;
+    auto *data = reinterpret_cast<UInt8 *>(&static_cast<TESNPC *>(base)->actorData);
+    const auto &ranks = *reinterpret_cast<tArray<FactionRank> *>(data + BASE_FACTIONS);
+    for (UInt32 i = 0; i < ranks.count; ++i) {
+        TESForm *faction = ranks.entries[i].faction;
+        if (!faction || !ConvertedPlugin(faction)) continue;
+        if (*reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(faction) + FACT_FLAGS) & FACT_VENDOR) return faction;
+    }
+    return nullptr;
+}
+
+void GiveChest(TESForm *faction, TESObjectREFR *chest) {
+    std::lock_guard<std::mutex> hold(g_chestLock);
+    auto &chests = g_chests[faction->formID];
+    if (chests.empty()) chests.push_back(ChestOf(faction) ? ChestOf(faction)->formID : 0);
+    chests.erase(std::remove(chests.begin() + 1, chests.end(), chest->formID), chests.end());
+    chests.push_back(chest->formID);
+    ChestOf(faction) = chest;
+}
+
+void SetMerchantChest(StaticFunctionTag *, Actor *vendor, TESObjectREFR *chest) {
+    TESForm *faction = VendorFactionOf(vendor);
+    if (faction && chest) GiveChest(faction, chest);
+}
+
+// Every chest `faction` has sold from.
+std::vector<TESObjectREFR *> ChestsUsed(TESForm *faction) {
+    std::lock_guard<std::mutex> hold(g_chestLock);
+    std::vector<TESObjectREFR *> out;
+    auto add = [&](TESObjectREFR *chest) {
+        if (chest && std::find(out.begin(), out.end(), chest) == out.end()) out.push_back(chest);
+    };
+    add(ChestOf(faction));
+    auto given = g_chests.find(faction->formID);
+    if (given != g_chests.end())
+        for (UInt32 id : given->second) add(ChestByID(id));
+    return out;
+}
 
 // Whether `item` is a converted FNV casino chip or Caravan money MISC record.
 bool IsCurrency(const TESForm *item) {
@@ -99,8 +172,7 @@ UInt8 WeekdayVendorReset(TESForm *faction) {
     if (!ShouldRestock(*lastDayPtr, today, wd)) return 0;
     *lastDayPtr = today;
     (*reinterpret_cast<AddChangeFn **>(faction))[ADD_CHANGE_SLOT](faction, CHANGE_VENDOR_RESET);
-    auto *chest = *reinterpret_cast<TESObjectREFR **>(reinterpret_cast<UInt8 *>(faction) + FACT_CONTAINER);
-    if (chest) {
+    for (TESObjectREFR *chest : ChestsUsed(faction)) {
         bool respawns = HasRespawnsFlag(chest) != 0;
         (*reinterpret_cast<ResetInvFn **>(chest))[RESET_INV_SLOT](chest, !respawns);
     }
@@ -124,6 +196,40 @@ bool HookVendorRestock() {
     bool hooked = found && g_branchTrampoline.Write5Call(site, uintptr_t(WeekdayVendorReset));
     _MESSAGE("vendor weekday restock %s", hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
     return hooked;
+}
+
+// ---- Co-save (through auxvar.cpp's callbacks) ----
+
+void RevertMerchantChests() {
+    std::lock_guard<std::mutex> hold(g_chestLock);
+    for (const auto &vendor : g_chests)
+        if (TESForm *faction = LookupFormByID(vendor.first)) ChestOf(faction) = ChestByID(vendor.second.front());
+    g_chests.clear();
+}
+
+void SaveMerchantChests(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version) {
+    std::lock_guard<std::mutex> hold(g_chestLock);
+    if (g_chests.empty() || !ser->OpenRecord(chunk, version)) return;
+    for (const auto &vendor : g_chests)
+        for (size_t i = 1; i < vendor.second.size(); ++i) {
+            UInt32 pair[] = {vendor.first, vendor.second[i]};
+            ser->WriteRecordData(pair, sizeof(pair));
+        }
+}
+
+void LoadMerchantChests(const F4SESerializationInterface *ser, UInt32 length) {
+    UInt32 pair[2] = {}, faction = 0, chest = 0;
+    for (; length >= sizeof(pair) && ser->ReadRecordData(pair, sizeof(pair)) == sizeof(pair); length -= sizeof(pair)) {
+        if (!ser->ResolveFormId(pair[0], &faction) || !ser->ResolveFormId(pair[1], &chest)) continue;
+        TESForm *vendor = LookupFormByID(faction);
+        TESObjectREFR *given = ChestByID(chest);
+        if (vendor && vendor->formType == kFormType_FACT && given) GiveChest(vendor, given);
+    }
+}
+
+void RegisterBarter(VirtualMachine *vm) {
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, Actor *, TESObjectREFR *>(
+        "SetMerchantChest", EXTENDER_SCRIPT, SetMerchantChest, vm));
 }
 
 }  // namespace condition

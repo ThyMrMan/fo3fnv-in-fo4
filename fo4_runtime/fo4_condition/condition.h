@@ -297,6 +297,14 @@ bool HookCurrencyBarter();
 // through g_branchTrampoline (set up); false when not.
 bool HookVendorRestock();
 
+// Register F3NV_Extender's native SetMerchantChest (barter.cpp).
+void RegisterBarter(VirtualMachine *vm);
+
+// The co-save callbacks of the chests scripts gave vendors, through auxvar.cpp's.
+void RevertMerchantChests();
+void SaveMerchantChests(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version);
+void LoadMerchantChests(const F4SESerializationInterface *ser, UInt32 length);
+
 // ---- Occupied bed sleeper crosshair pick (sleeper.cpp; issue #85) ----
 
 // Redirect crosshair picks on an occupied converted bed (FURN) to its sleeping occupant (0x996DDB -> 0x994570),

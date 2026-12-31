@@ -393,6 +393,7 @@ FALLOUT_COMMAND_ROWS = {
     'getbroadcaststate': dict(emit='0', note='{f} - a station broadcast state (read as 0)', flags='zero_arg'),
     'setbroadcaststate': dict(emit='0', note='{f} - a station broadcast state'),
     'isactorrefessential': dict(emit='0', note='{f} - the essential flag (read as 0)', flags='zero_arg'),
+    'setmerchantcontainer': dict(note='{f} {a} - a vendor keeps its chest'),
     'setactorrefessential': dict(note='{f} {a} - the essential flag'),
     'resetai': dict(emit='{ref}.EvaluatePackage()', subj='ACTOR',
                     flags='actor_only zero_arg'),

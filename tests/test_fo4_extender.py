@@ -38,6 +38,7 @@ QUEST_ITEMS_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_items.cpp').read_text
 QUEST_FAIL_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_fail.cpp').read_text(encoding='utf-8')
 QUEST_RESTART_CPP = (ROOT / 'fo4_runtime/fo4_condition/quest_restart.cpp').read_text(encoding='utf-8')
 CHECKS_CPP = (ROOT / 'fo4_runtime/fo4_condition/checks.cpp').read_text(encoding='utf-8')
+BARTER_CPP = (ROOT / 'fo4_runtime/fo4_condition/barter.cpp').read_text(encoding='utf-8')
 ACTIVATION_CPP = (ROOT / 'fo4_runtime/fo4_condition/activation.cpp').read_text(encoding='utf-8')
 MESSAGE_BOX_CPP = (ROOT / 'fo4_runtime/fo4_condition/message_box.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
@@ -110,14 +111,16 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                  'HookStageDone()', 'RegisterQuestFail(vm)', 'RegisterQuestItems(vm)', 'HookQuestItems()',
                  'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
                  'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()', 'HookButtons()',
-                 'RegisterNames(vm)', 'RegisterWater(vm)', 'RegisterQuestRestart(vm)', 'HookQuestRestart()', 'RegisterChecks(vm)'):
+                 'RegisterNames(vm)', 'RegisterWater(vm)', 'RegisterQuestRestart(vm)', 'HookQuestRestart()', 'RegisterChecks(vm)',
+                 'RegisterBarter(vm)'):
         assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + QUEST_RESTART_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
-                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP + CHECKS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 174
+                            + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP + CHECKS_CPP
+                            + BARTER_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 175
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):

@@ -532,6 +532,10 @@ Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
 Bool Function SetPerkTrait(Form akPerk, Int aiTrait, Int aiValue) Global Native
 {Writes BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
 
+Function SetMerchantChest(Actor akVendor, ObjectReference akChest) Global Native
+{Makes akChest the merchant chest of akVendor's vendor faction, kept in the save.
+See: docs/fork/fo4_pipeline.md#merchant-chests}
+
 Float[] Function Ask(String asCheck, ObjectReference akRef, Form akForm, Int aiValue) Global Native
 {What the game's condition function asCheck answers about akRef, its parameter akForm or else aiValue; empty when it
 cannot be asked.
