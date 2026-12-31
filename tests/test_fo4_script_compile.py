@@ -37,6 +37,21 @@ def test_a_ref_set_to_an_item_count_is_an_int(fallout4):
     assert 'Int Property n Auto' in out and 'ObjectReference Property n ' not in out
 
 
+@pytest.mark.parametrize(('value', 'kind'), [('Box.GetPos X', 'Float'), ('GetPos Y + 20 * Speed', 'Float'), ('GetAngle Z', 'Float'),
+                                             ('Box.GetAV Luck', 'Float'), ('2.5', 'Float'), ('7', 'Int'), ('0', None), ('Box', None)])
+def test_a_ref_set_to_a_position_is_a_float(fallout4, tmp_path, value, kind):
+    """A `ref` only ever set to numbers is Float when one can have a fraction; a 0 or a reference proves nothing."""
+    (tmp_path / 'SCPT.txt').write_text('---RECORD_BEGIN---\nSignature=SCPT\nFormID=01000001\nEditorID=T\n'
+                                       rf'SCTX=scn T\r\nref n\r\nbegin GameMode\r\nset n to {value}\r\nend' '\n---RECORD_END---\n',
+                                       encoding='utf-8')
+    xref = CrossRefGraph()
+    xref.build_ref_as_int_map(str(tmp_path / 'SCPT.txt'))
+    assert xref.ref_numbers.get(('t', 'n')) == kind
+    src = f'scn T\nref n\nbegin GameMode\n  set n to {value}\n  SetPos X n\nend\n'
+    out = ScriptConverter(xref).convert_standalone('T', src, 'ObjectReference', 'T')
+    assert (f'{kind} Property n' in out) == bool(kind), out
+
+
 def test_a_ref_another_script_sets_to_a_count_is_an_int(tmp_path):
     """A dialogue result script's `set Quest.n to Box.GetItemCount Caps001` types the quest's `ref n` Int.
 
@@ -54,7 +69,7 @@ def test_a_ref_another_script_sets_to_a_count_is_an_int(tmp_path):
                                        encoding='utf-8')
     xref = CrossRefGraph()
     xref.build_ref_as_int_map(str(tmp_path / 'SCPT.txt'))
-    assert ('qscript', 'n') in xref.ref_as_int and ('qscript', 'r') not in xref.ref_as_int
+    assert xref.ref_numbers == {('qscript', 'n'): 'Int'}
 
 
 def test_a_region_written_in_other_case_is_its_global(fallout4):

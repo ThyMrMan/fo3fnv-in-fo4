@@ -300,7 +300,7 @@ class ScriptConverter:
         return any(
             self.xref.script_all_vars.get(script, {}).get(var_low)
             in ('ObjectReference', 'Actor')
-            and (script, var_low) not in self.xref.ref_as_int
+            and (script, var_low) not in self.xref.ref_numbers
             for script in self._owning_scripts(owner, via_record=False))
 
     def _ref_has_script_var(self, ref_name: str, var_name: str) -> bool:
@@ -312,13 +312,13 @@ class ScriptConverter:
         return any(var_low in self.xref.script_all_vars.get(script, {})
                    for script in self._owning_scripts(ref_name))
 
-    def _is_ref_as_int_crossscript(self, dotted_expr: str) -> bool:
-        """Was `Owner.Var` retyped to Int on the owning script?"""
+    def _is_number_ref(self, dotted_expr: str) -> bool:
+        """Was `Owner.Var` retyped to a number on the owning script?"""
         if '.' not in dotted_expr or not self.xref:
             return False
         owner, _, var = dotted_expr.strip().partition('.')
         var_low = var.lower()
-        return any((script, var_low) in self.xref.ref_as_int
+        return any((script, var_low) in self.xref.ref_numbers
                    for script in self._owning_scripts(
                        owner, converted_only=False))
 
@@ -815,12 +815,8 @@ class ScriptConverter:
         # coercion and `ref = 1` does not compile, so any integer literal into
         # a reference slot is the clear: `None`.
         if (want in _REF_TYPES and _INT_LITERAL_RE.match(value.strip())
-                # ...unless the OWNING script's own use proves the variable is
-                # an integer.  TES4 declares it `ref` and then uses it as a
-                # flag; the export records that (`ref_as_int`), and writing
-                # `None` into it makes the flag unreadable.
                 and not ('.' in target
-                         and self._is_ref_as_int_crossscript(target))):
+                         and self._is_number_ref(target))):
             return f'{target} = None'
 
         # TES4 allowed storing a reference in a `short`; Papyrus does not, and
@@ -1005,8 +1001,8 @@ class ScriptConverter:
         member_low = member.lower()
         if member_low in self.xref.script_actor_vars.get(script, ()):
             return 'Actor'
-        if (script, member_low) in self.xref.ref_as_int:
-            return 'Int'
+        if (script, member_low) in self.xref.ref_numbers:
+            return self.xref.ref_numbers[script, member_low]
         if (script, member_low) in self.xref.ref_as_base_form:
             return 'Form'
         return self.xref.script_all_vars.get(script, {}).get(member_low, '')

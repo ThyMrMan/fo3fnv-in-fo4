@@ -609,6 +609,11 @@ class TestFalloutActorValueNames:
         """Karma lives in TES4Karma, which conditions read too."""
         assert conv_expr(converter, 'player.getav Karma < 0', 'Quest') == 'TES4Karma.GetValue() < 0'
 
+    def test_only_the_players_karma_is_written(self, converter):
+        """A bare write in a line's result script is the speaker's own karma."""
+        assert conv_line(converter, 'player.modav Karma -15', 'TopicInfo').strip() == 'TES4Karma.Mod(-15)'
+        assert conv_line(converter, 'modav Karma -15', 'TopicInfo').strip().startswith(';')
+
     def test_unmapped_write_is_dropped(self, converter):
         result = conv_line(converter, 'player.modav Medicine 10', 'Quest')
         assert result.lstrip().startswith(';')

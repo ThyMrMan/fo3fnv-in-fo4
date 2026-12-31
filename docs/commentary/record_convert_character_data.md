@@ -193,9 +193,15 @@ Skyrim has neither, so the converter keeps them in globals.
   the three threshold globals; converted conditions read them with
   `GetGlobalValue`, and `GetReputation` conditions read the points.
   Thresholds start at 1, Neutral.
-- **Karma** is the global `TES4Karma`: `RewardKarma` and karma actor-value
-  writes change it, reads and `GetActorValue` Karma (Fallout actor value 23)
-  conditions read it.
+- **Karma** is the global `TES4Karma`: `RewardKarma` and the player's karma
+  actor-value writes change it, reads and `GetActorValue` Karma (Fallout actor
+  value 23) conditions read it. A write to another actor is dropped, as nothing
+  reads an NPC's karma. Only two source lines write one: Ranger Andy's in Novac
+  (INFO `0008F08A` and `0008F08B`, `modactorvalue karma -15` with no `player.`),
+  which in New Vegas lower the speaker's own. Seven Fallout 3 lines test the
+  speaker's karma where they mean the player's (Agatha's greeting `0001B293`
+  among them; the unofficial patch moves all seven to the player); ours read the
+  player's.
 
 `FalloutNV.exe` confirms the titles: its threshold routine (`0x616a90`) gives
 the same value for all 16 fame and infamy ranges and for every axis, and a
