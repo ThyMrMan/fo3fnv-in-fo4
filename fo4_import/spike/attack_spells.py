@@ -161,7 +161,7 @@ class AttackSpells:
         if not scripted and not on_self and perks.effects.paralyzes(edid):
             return PARALYZE
         flags = int(perks.fnv_effects.get(edid, {}).get('DATA.Flags', 0) or 0)
-        av = int(spell.get(f'{key}.ActorValue', -1) or -1)
+        av = perks.effects.actor_value(edid, int(spell.get(f'{key}.ActorValue', -1) or -1))
         name = C.fnv_av_name(av) if 0 <= av < len(C.FNV_AV_NAMES) else ''
         if scripted or on_self or not flags & DETRIMENTAL or not name or actor_value_form(name, perks.helper_index) is None:
             return scripted

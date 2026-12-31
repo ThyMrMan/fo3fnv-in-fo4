@@ -515,10 +515,11 @@ class Perks:
         self.builder.counts['SPEL (perk ability)'] += 1
         return fid
 
-    def constant_effect(self, spell: dict, key: str) -> 'tuple | None':
-        """(EFID and EFIT, conditions) of an FNV ability effect on an FO4 constant effect; None when it cannot."""
+    def constant_effect(self, spell: dict, key: str, target: 'int | None' = None) -> 'tuple | None':
+        """(EFID and EFIT, conditions) of an FNV ability effect on FO4 constant effect `target`, constant_target()'s
+        when not given; None when it cannot."""
         conds = self.effect_conditions(spell, key)
-        effect = self.constant_target(spell, key)
+        effect = target or self.constant_target(spell, key)
         if effect is None or conds is None:
             return None
         magnitude = fo4_magnitude(spell[f'{key}.EFID'], float(spell[f'{key}.Magnitude']))
@@ -537,7 +538,7 @@ class Perks:
         archetype, not actor value, is CONSTANT_EFFECTS'."""
         if spell[f'{key}.EFID'] in CONSTANT_EFFECTS:
             return self.vanilla[CONSTANT_EFFECTS[spell[f'{key}.EFID']]][0]
-        av = int(spell.get(f'{key}.ActorValue', -1))
+        av = self.effects.actor_value(spell[f'{key}.EFID'], int(spell.get(f'{key}.ActorValue', -1)))
         name = C.fnv_av_name(av) if 0 <= av < len(C.FNV_AV_NAMES) else ''
         fo4_av = actor_value_form(name, self.helper_index) if name else None
         flags = int(self.fnv_effects.get(spell[f'{key}.EFID'], {}).get('DATA.Flags', 0))

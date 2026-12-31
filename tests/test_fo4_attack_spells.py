@@ -26,7 +26,7 @@ def _spells(scripted: dict = None) -> AS.AttackSpells:
         fnv_effects=EFFECTS, helper_index=0,
         vanilla={AS.LOWERS: (0x100, {b'DATA': bytes(data[:0x44]) + HEALTH.to_bytes(4, 'little') + bytes(0x18)}),
                  AS.RECOVERS: (0x200, {b'DATA': bytes(data[:0x44]) + AGILITY.to_bytes(4, 'little') + bytes(0x18)})},
-        effects=SimpleNamespace(paralyzes=lambda edid: edid == 'DLC05Paralysis', copy=lambda template, av, *_: copies.append((template, av)) or 0x300 + len(copies)))
+        effects=SimpleNamespace(actor_value=lambda edid, av: av, paralyzes=lambda edid: edid == 'DLC05Paralysis', copy=lambda template, av, *_: copies.append((template, av)) or 0x300 + len(copies)))
     spells = AS.AttackSpells.__new__(AS.AttackSpells)
     spells.builder = SimpleNamespace(perks=perks, counts=Counter(), scripts=SimpleNamespace(
         effects=SimpleNamespace(effect=lambda edid, cast, delivery: (scripted or {}).get(edid))))

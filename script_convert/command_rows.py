@@ -1005,8 +1005,7 @@ COMMAND_ROWS = {
                      defaults={0: 'None'}, types={0: 'Race'}, flags='cmp_bool'),
 
     #: See: docs/commentary/script_convert.md#reads-skyrim-cannot-answer
-    'getinworldspace': Cmd('{ref}.GetWorldSpace() == {a0}', RAW,
-                           defaults={0: 'None', 'ref': 'Game.GetPlayer()'},
+    'getinworldspace': Cmd('{ref}.GetWorldSpace() == {a0}', OBJREF, defaults={0: 'None'},
                            types={0: 'WorldSpace'}),
 
     #: See: docs/commentary/script_convert.md#receiver-and-argument-not-interchangeable

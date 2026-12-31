@@ -106,12 +106,13 @@ class ScriptEffects:
         return self.spell(self.ids[fnv]) if fnv in self.ids else None
 
     def effect(self, edid: str, cast: int, delivery: int) -> 'int | None':
-        """The FO4 script effect of FNV effect `edid` cast and delivered so; None for another effect or one whose
-        script did not convert."""
+        """The FO4 script effect of FNV effect `edid` cast and delivered so, if it runs()."""
+        return self._effect(self.effects[edid], cast, delivery) if self.runs(edid) else None
+
+    def runs(self, edid: str) -> bool:
+        """Whether FNV effect `edid` is a script effect whose script converted."""
         rec = self.effects.get(edid)
-        if rec is None or not self.builder.scripts.name(int(rec['DATA.AssocItem'], 16)):
-            return None
-        return self._effect(rec, cast, delivery)
+        return rec is not None and bool(self.builder.scripts.name(int(rec['DATA.AssocItem'], 16)))
 
     def family(self, edid: str) -> int:
         """The family keyword every copy of FNV effect `edid` carries, written once."""
@@ -125,10 +126,10 @@ class ScriptEffects:
     def family_named(self, prop: str) -> 'int | None':
         """family() of the FNV script effect a `TES4FX_<effect>` property names; None for another effect or one whose
         script did not convert (no copy can carry it)."""
-        rec = self.by_family.get(prop.lower())
-        if rec is None or not self.builder.scripts.name(int(rec['DATA.AssocItem'], 16)):
+        edid = self.by_family.get(prop.lower(), {}).get('EditorID')
+        if not self.runs(edid):
             return None
-        return self.family(rec['EditorID'])
+        return self.family(edid)
 
     def family_of(self, fnv: int) -> 'int | None':
         """family_named() of FNV script effect FormID `fnv`; None for another form."""
@@ -141,8 +142,7 @@ class ScriptEffects:
 
     def _converts(self, effect: tuple) -> bool:
         """Whether an FNV effect is an unconditioned, converted script effect."""
-        rec = self.effects.get(effect[0])
-        return bool(rec) and not _number(effect[5]) and bool(self.builder.scripts.name(int(rec['DATA.AssocItem'], 16)))
+        return not _number(effect[5]) and self.runs(effect[0])
 
     def _spell(self, rec: dict) -> 'int | None':
         """Write FNV spell `rec` as FO4's; its FormID, or None (counted) unless every effect _converts or, for a

@@ -94,6 +94,14 @@ def test_a_stat_fallout4_does_not_track_is_a_note(converter):
     assert 'Fallout 4 tracks no such stat' in out and 'IncrementStat' not in out
 
 
+def test_a_bare_worldspace_test_asks_about_the_scripts_own_reference(converter):
+    """FO3's slave collar asks if its wearer, not the player, is there.
+    See: docs/fork/fo4_pipeline.md#worn-scripts
+    """
+    for extends, whose in (('ObjectReference', 'Self'), ('ActiveMagicEffect', 'GetTargetActor()')):
+        assert _lines(converter, 'set x to GetInWorldspace Wasteland', extends) == f'myX = {whose}.GetWorldSpace() == Wasteland'
+
+
 def test_open_teammate_container_opens_the_speakers_inventory(converter):
     """A companion's 'let's trade' line opens that companion's inventory."""
     out = _lines(converter, 'OpenTeammateContainer 1', 'TopicInfo')
