@@ -11293,6 +11293,41 @@ Tenpenny loop) and 1 FO3 SOUN (`NOTEDadTape01`). The descriptors are new
 records on FNV's ids, so no existing FormID moves. Another 205 FNV SOUNs
 name files the export lacks under any extension.
 
+### <a id="mesh-sounds"></a>Sounds an object's own mesh plays (#869, built 2026-12-31, not played)
+
+An object's animation names its sounds in text keys: `Sound: <EditorID>`, then the
+name of the node to play it at, if any. Both games read them alike. FNV's
+`PlaySequenceSounds` (0x4EEF00) and Fallout 4's (RVA 0x52A200) take a key that
+starts with `Sound: ` in any case, cut the name at a space or line end, find the
+sound by EditorID and play it at the node, or at the object when there is none. Our
+meshes kept FNV's name, but the descriptor is `FNV_<EditorID>`, so the key found
+nothing.
+
+Most containers have no other sound: 1,473 of New Vegas's 2,478 name one only in
+the mesh, 394 of Fallout 3's 535 (footlockers, desks, lockers, first aid boxes), with
+68 and 105 activators, 7 and 7 doors, and flags, signs and radios. All were silent.
+Vanilla works the same way: 137 of 6,394 meshes have such keys, and none of the 36
+containers and 35 activators among them names a record sound too.
+
+- **Names** (`nif.animation.key_text`): a sound's key names `FNV_<EditorID>`.
+- **Nodes** (`kept_nodes`): a node a key plays at is kept (the vertibirds'
+  `SoundNodeProps`), or the sound would stay where the object started.
+- **Descriptors** (`Sounds.named_by_meshes`): each written mesh's sounds are noted
+  (`mesh_cache.SOUNDS`) and the build's end makes their descriptors and files. Their
+  FormIDs are the ones any other use of the sound gets, so none moves.
+- **Doors** (`CellBuilder._door`). FNV plays a door record's open sound only when the
+  door leads somewhere (0x518CF0); a door that swings is heard by its mesh alone
+  (`SetOpenState`, 0x47AEC0, plays none). Fallout 4 plays the record's open and close
+  sounds on a door that swings (0x46AFF0, 0x46B210) and its mesh's keys too. So a door
+  whose mesh plays its own leaves the record's out: 1,312 placed ones in New Vegas would
+  have sounded twice. A door that leads somewhere is on its own still mesh, which has
+  no keys, and keeps them.
+- A container with both (New Vegas has 71: vending machines, stoves) plays both, as in
+  FNV, whose container menu plays the record's.
+- **New descriptors:** 100 in FalloutNV, 109 in Fallout 3, 30 in Old World Blues; the
+  other sounds their meshes name (68, 86, 42) already had one. Nine names in New
+  Vegas's meshes and three in Fallout 3's are of no sound record, silent there too.
+
 ### <a id="missing-pex"></a>A compiled script whose .pex is gone (built 2026-11-05, not played)
 
 A compile deletes each script's old .pex before compiling it, but saves

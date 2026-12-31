@@ -31,7 +31,8 @@ from asset_convert.texture.landscape_normals import SPECULAR_ALPHA
 from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, height_only, no_specular, retextured,
                                            smoothness, spec_channel, spec_glossiness, spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
-from fo4_import.pipeline.mesh_cache import MeshFiles, cached_convert, cached_files, files_of, mesh_files, written
+from fo4_import.pipeline.mesh_cache import (MeshFiles, cached_convert, cached_files, files_of, mesh_files, note_sounds,
+                                            written)
 from fo4_import.pipeline.work_cache import cached, glow_map, height_map, spec_height_map, spec_map
 from fo4_import.nif.terminal import placed_bounds, with_screen
 from fo4_import.nif.tree import tree_mesh
@@ -140,10 +141,12 @@ def write_converted(export_dir: Path, converted, rel: str, data_dir: Path) -> tu
 
 
 def write_files(export_dir: Path, files, rel: str, data_dir: Path) -> tuple:
-    """Write `files` as Meshes\\<PREFIX>\\`rel`, staged; (model path, OBND)."""
+    """Write `files` as Meshes\\<PREFIX>\\`rel`, staged, its sounds noted; (model path, OBND)."""
     write_mesh(data_dir / 'Meshes' / PREFIX / rel, files.nif)
     stage_files(export_dir, files, data_dir)
-    return f'{PREFIX}\\{rel}', files.bounds
+    model = f'{PREFIX}\\{rel}'
+    note_sounds(model, files)
+    return model, files.bounds
 
 
 def stage_files(export_dir: Path, files, data_dir: Path) -> None:

@@ -28,8 +28,9 @@ ASK = 'ask'
 ENV = 'F3NV_JOURNAL'
 #: The store's format: a store of another (or of another export) keeps no journal.
 FORMAT = 2
-#: (module, name) of module-level state units change: held pre-Elric meshes, staged textures, faults, clamp counts.
-GLOBALS = ((elric_cache, '_HELD'), (ba2_pack, '_RUNS'), (source_fault, 'FAULTS'), (mesh_cache, 'CLAMPED'))
+#: (module, name) of module-level state units change: held pre-Elric meshes, staged textures, faults, mesh notes.
+GLOBALS = ((elric_cache, '_HELD'), (ba2_pack, '_RUNS'), (source_fault, 'FAULTS'), (mesh_cache, 'CLAMPED'),
+           (mesh_cache, 'SOUNDS'))
 #: Ops that change the one key or value their first argument names; any other change touches its whole target.
 _KEYED = frozenset({'set', 'del', 'add', 'discard'})
 

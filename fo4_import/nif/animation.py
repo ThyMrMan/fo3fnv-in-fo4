@@ -9,6 +9,7 @@ those between them and the root, are kept with their own transforms (the
 static conversion flattens every other); the controller blocks carry over
 with strings and references renumbered (layouts in anim_blocks). Empty
 controlled-block strings are -1 and a text key list's name is '', as vanilla's.
+A sound's text key names our descriptor of it (key_text).
 A skinned shape (a flag) keeps its bones as nodes and its skin, as a
 BSSkin::Instance and BoneData (vanilla FlagWavingMinutemen01.nif).
 
@@ -20,7 +21,7 @@ import struct
 import numpy as np
 
 from fo4_import.nif.blocks import DESC_SKINNED, DESC_SKINNED_COLOR, NONE, SHADER_SKINNED
-from fo4_import.nif.file import NifFile
+from fo4_import.nif.file import NifFile, read_header
 from fo4_import.nif.fnv_file import parent_map
 from fo4_import.nif.particles import HIDDEN, drives_particles, particle_block
 from fo4_import.nif.shader_anim import channel, idle_blend, interpolator, key_group, shader_block, shapes_by_name, timing
@@ -28,6 +29,10 @@ from fo4_import.nif.slide_strip import restack
 
 #: Bones a BSTriShape vertex is weighted to.
 VERTEX_BONES = 4
+#: How a text key playing a sound starts in both games (any case); the sound's EditorID, then a node's name follow.
+SOUND = 'Sound: '
+#: How the EditorID of our descriptor of an FNV sound starts (spike.sounds).
+OURS = 'FNV_'
 
 
 def manager_of(root):
@@ -57,9 +62,16 @@ def skin_bones(root) -> set:
 
 
 def kept_nodes(root, manager) -> list:
-    """with_parents() of the nodes a sequence names or a skin is weighted to."""
+    """with_parents() of the nodes a sequence or its sounds name, or a skin's bones."""
     named = {cb.node_name for seq in manager.controller_sequences for cb in seq.controlled_blocks} | skin_bones(root)
+    named |= _sound_nodes(manager)
     return with_parents(root, lambda node: node.name in named)
+
+
+def _sound_nodes(manager) -> set:
+    """The names of the nodes FNV `manager`'s sequences play sounds at (SOUND)."""
+    keys = [key.value.split() for seq in manager.controller_sequences for key in seq.text_keys.text_keys]
+    return {words[2] for words in keys if len(words) > 2 and words[0].lower() == SOUND.strip().lower().encode()}
 
 
 def with_parents(root, wanted) -> list:
@@ -131,6 +143,23 @@ def _string(nif: NifFile, value: bytes) -> int:
     return nif.string(value.decode('cp1252')) if value else NONE
 
 
+def key_text(value: bytes) -> bytes:
+    """FNV text key `value`, a sound's (SOUND) naming our descriptor of it.
+    See: docs/fork/fo4_pipeline.md#mesh-sounds
+    """
+    head, name = value[:len(SOUND)], value[len(SOUND):]
+    return (SOUND + OURS).encode() + name if head.lower() == SOUND.lower().encode() else value
+
+
+def sounds_played(data: bytes) -> tuple:
+    """The EditorIDs of the FNV sounds the text keys of written NIF `data` play (key_text)."""
+    start = SOUND + OURS
+    if start.encode() not in data:
+        return ()
+    named = [text[len(start):].split() for text in read_header(data)[0].strings if text.startswith(start)]
+    return tuple(words[0] for words in named if words)
+
+
 def _sequence(nif: NifFile, seq, at: dict, root) -> int:
     """Append FNV sequence `seq` with its interpolators, data and text keys; its index."""
     index = len(nif.blocks)
@@ -164,7 +193,7 @@ def _sequence(nif: NifFile, seq, at: dict, root) -> int:
                        'interpolator_id': _string(nif, cb.variable_2)})
     keys = len(nif.blocks)
     nif.blocks.append(('NiTextKeyExtraData', {'name': nif.empty_string(), 'keys': [
-        (k.time, _string(nif, k.value)) for k in seq.text_keys.text_keys]}))
+        (k.time, _string(nif, key_text(k.value))) for k in seq.text_keys.text_keys]}))
     nif.blocks[index] = ('NiControllerSequence', {
         'name': _string(nif, seq.name), 'grow_by': seq.unknown_int_1, 'blocks': blocks, 'weight': seq.weight,
         'text_keys': keys, 'cycle': seq.cycle_type, 'frequency': seq.frequency, 'start': seq.start_time,

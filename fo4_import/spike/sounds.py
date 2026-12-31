@@ -139,6 +139,13 @@ class Sounds:
         """
         return self.descriptor(self._named(edid))
 
+    def named_by_meshes(self, played: dict) -> int:
+        """Make the descriptors the meshes play (`played`: mesh_cache.SOUNDS); how many.
+        See: docs/fork/fo4_pipeline.md#mesh-sounds
+        """
+        names = {name.lower() for names in played.values() for name in names}
+        return sum(bool(self.named(name)) for name in sorted(names))
+
     def marker_named(self, edid: str) -> 'int | None':
         """marker() of the FNV SOUN named `edid` (any case); None for none."""
         fnv = self._named(edid)
