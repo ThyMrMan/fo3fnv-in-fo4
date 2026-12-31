@@ -406,14 +406,16 @@ class Equipment:
 
     def _script(self, rec: dict) -> list:
         """[(VMAD, FNV `rec`'s converted script attached and filled)]; [] without one, or for a weapon's on-hit
-        script, which its enchantment runs (_hit_effect).
-        See: docs/fork/fo4_pipeline.md#disguises
+        script, which its enchantment runs (_hit_effect). From here on `rec` reads as its FormID, which its script
+        or its enchantment's may name; not a creature's built-in weapon, never an item.
+        See: docs/fork/fo4_pipeline.md#item-own-script
         """
-        if not rec.get('SCRI'):
+        if not (rec.get('SCRI') or rec.get('EITM')):
             return []
         fnv = int(rec['FormID'], 16)
-        self.builder.items.writing(fnv, self.builder.writer.derive_formid(SITES[rec['Signature']], fnv))
-        if self._on_hit(rec):
+        if fnv not in self.gear.made:
+            self.builder.items.writing(fnv, self.builder.writer.derive_formid(SITES[rec['Signature']], fnv))
+        if not rec.get('SCRI') or self._on_hit(rec):
             return []
         vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16))
         return [(b'VMAD', vmad)] if vmad else []

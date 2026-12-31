@@ -65,11 +65,24 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
 
 def test_a_weapon_s_hit_script_names_the_weapon_while_it_is_written(monkeypatch):
     """The Mean Sonofabitch's knockdown names its sledge; the script goes to its effect, not the weapon."""
-    marked = []
+    marked, sledge = [], {'SCRI': '00143FB2', 'FormID': '0013E4DE', 'Signature': 'WEAP'}
     eq = E.Equipment.__new__(E.Equipment)
+    eq.gear = CreatureGear(None)
     eq.builder = SimpleNamespace(writer=_writer([]), items=SimpleNamespace(writing=lambda fnv, fid: marked.append(fnv)))
     monkeypatch.setattr(eq, '_on_hit', lambda rec: 'Knockdown')
-    assert eq._script({'SCRI': '00143FB2', 'FormID': '0013E4DE', 'Signature': 'WEAP'}) == [] and marked == [0x13E4DE]
+    assert eq._script(sledge) == [] and marked == [0x13E4DE]
+
+
+def test_a_weapon_is_named_by_its_enchantment_s_script_while_it_is_written():
+    """WeapSuperSledgeMeanie has no script of its own, its enchantment's knockdown names it; a creature's built-in
+    weapon never reads as an item."""
+    marked = []
+    eq = E.Equipment.__new__(E.Equipment)
+    eq.gear = SimpleNamespace(made={0x2B})
+    eq.builder = SimpleNamespace(writer=_writer([]), items=SimpleNamespace(writing=lambda fnv, fid: marked.append(fnv)))
+    recs = [{'FormID': fid, 'Signature': 'WEAP', 'EITM': '0013E53F'} for fid in ('0013E540', '0000002B')]
+    assert [eq._script(rec) for rec in recs] == [[], []]
+    assert marked == [0x13E540]
 
 
 def test_an_item_s_own_script_names_the_item_while_it_is_written():
@@ -150,6 +163,16 @@ def _pulse(texts: tuple = (QUEST_SCRIPT,), area: str = '25') -> tuple:
     fx.spells['disguisefactionpulseactoreffect']['Effect[0].Area'] = area
     assert fx.spell('DisguiseFactionPulseActorEffect') == 0x021413D1 == fx.spell('disguisefactionpulseactoreffect')
     return fx, written, keys
+
+
+def test_a_spell_s_own_script_names_the_spell_while_it_is_written():
+    """Zeta's teleport effect takes its own spell off its bearer: the script's fill reads the spell's FormID."""
+    seen = []
+    scripts = SimpleNamespace(name=lambda scpt: 'FALLOUT3_Teleport',
+                              vmad=lambda scpt: seen.append(fx.spell('disguisefactionpulseactoreffect')) or b'vmad')
+    fx = _effects(SimpleNamespace(counts=collections.Counter(), writer=_writer([]), scripts=scripts,
+                                  fnv_id=lambda fid: 0x02000000 | int(fid, 16)))
+    assert fx.spell('DisguiseFactionPulseActorEffect') == 0x021413D1 and seen == [0x021413D1]
 
 
 def _deliveries(written: list) -> tuple:
