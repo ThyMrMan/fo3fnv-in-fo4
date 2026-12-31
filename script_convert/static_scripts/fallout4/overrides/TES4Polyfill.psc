@@ -1086,6 +1086,16 @@ Bool Function InCombatWith(Actor akActor, ObjectReference akTarget) Global
 EndFunction
 
 ; fallout4: new
+Function SetMerchantChest(ObjectReference akVendor, ObjectReference akChest) Global
+  {FO3/FNV SetMerchantContainer: akVendor sells from akChest from now on. Nothing without F3NV.dll.
+  See: docs/fork/fo4_pipeline.md#merchant-chests}
+  Actor vendor = akVendor as Actor
+  If vendor && akChest
+    F3NV_Extender.SetMerchantChest(vendor, akChest)
+  EndIf
+EndFunction
+
+; fallout4: new
 Float Function EngineCheck(ObjectReference akRef, String asCheck, Form akForm = None, Int aiValue = 0) Global
   {What Fallout 4's condition function asCheck answers about akRef, which Papyrus has no call for; 0 without F3NV.dll.
   See: docs/fork/fo4_pipeline.md#engine-checks}

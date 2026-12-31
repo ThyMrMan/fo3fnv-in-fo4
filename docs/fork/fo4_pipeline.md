@@ -2970,6 +2970,29 @@ on both sides.
     guns and armor in Doc Canton's chest and buys the player's guns.
 - **Placing the chests.** Each built vendor's chest, and only that chest, is
   added to the build with its holding cell.
+- <a id="merchant-chests"></a>**A script gives a vendor another chest
+  ([#914](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/914), 2026-12-31, not built, not played).**
+  `SetMerchantContainer` changes the chest on the vendor's reference. Leo
+  Stahl's drugs, Cutter's chems and the traders of three random encounters
+  (`FFER05`, `FFER15`, `FFER73`) sell from such a chest: 15 lines in
+  Fallout3.esm, 9 in the Unofficial Fallout 3 Patch, 4 in Vault 691, none in
+  FNV or a DLC. The line was dropped, so Leo sold the bar's food as drugs.
+  - Fallout 4 keeps the chest on the vendor faction (`TESFaction` + 0xD0).
+    It opens the barter menu (0x2eb990) with the chest of the actor's current
+    vendor faction (+0x330), the first valid one of its factions. Papyrus can
+    change neither. Another faction could be added to the actor, but the
+    current one stays while its own hours, place and conditions hold (0xc68c70).
+  - So `F3NV_Extender.SetMerchantChest` (`barter.cpp`) sets the chest of the
+    vendor base's own faction. Fallout 4 does not save that field: the
+    chests are in F3NV's co-save, and loading another game puts the plugin's
+    own back.
+  - Every chest a vendor has sold from restocks on the weekday, not only the
+    one in use as in FO3.
+  - The chests are in a full build already. One that no actor's XMRC
+    names is not cut to its vendor's services, as the line alone does not say
+    who the vendor is. In Fallout 3 that only shows dirty water in the
+    `FFER15` trader's box.
+  - Without the new `F3NV.dll` the vendor keeps the chest it has.
 
 <a id="ownership"></a>**Ownership and map markers (step 2, played 2026-10-12: owned doors, beds and a Goodsprings house's items show as owned; markers discovered, fast travel works).**
 Both are copied from FalloutNV.esm by `spike/placement.py`, like the room

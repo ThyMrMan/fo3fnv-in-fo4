@@ -13,7 +13,7 @@ default)**.
 
 | Rule | FNV / FO3 | Mark |
 |---|---|---|
-| Stock | the merchant chest on the placed actor (ACHR XMRC): FalloutNV.esm 76 chests on 73 bases, Fallout3.esm 44; chests stand in a holding cell | ✔ |
+| Stock | the merchant chest on the placed actor (ACHR XMRC): FalloutNV.esm 76 chests on 73 bases, Fallout3.esm 44; chests stand in a holding cell. A script changes it with `SetMerchantContainer` (FO3 15 lines, FNV none; [ours](../fork/fo4_pipeline.md#merchant-chests)) | ✔ |
 | Caps | items in the chest: 67 of 76 FNV chests hold a caps leveled list, 8 Caps001; FO3 39 of 44 `VendorChestCaps*` | ✔ |
 | Services | AIDT bits: 0 weapons, 1 armor, 2 alcohol, 3 books, 4 food, 5 chems, 6 stimpaks, 10 misc, 14 training, 16 recharge, 17 repair; FNV 115 of 5,394 actors, FO3 89 of 2,180; FO3 also uses bits 13 (21 actors) and 7 (3), Oblivion's Potions and Lights (xEdit), which FO3's merchant filter (0x918a80) never reads | ✔ |
 | **The bits filter only the vendor's side** | `IsFilteredFromBarter` 0x72e6c0 (`bartermenu.cpp:3437`) on the merchant's list (`:2741`): weapons and ammo bit 0, armor 1, misc 10, books 3, notes 10 when valued, keys never, ingestibles by kind; **the player's side (0x72e570, `:2740`) checks only unsellable, quest, unplayable and keys, so an FNV vendor buys anything sellable** | ✔ |

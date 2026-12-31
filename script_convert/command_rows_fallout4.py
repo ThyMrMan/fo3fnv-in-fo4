@@ -435,6 +435,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'removenote': Cmd('Game.GetPlayer().RemoveItem({p0}, 1, True)', types={0: 'Form'}),
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
     'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref}, {i0})', ACTOR, flags='actor_only', defaults={0: '0'}),
+    'setmerchantcontainer': Cmd('TES4Polyfill.SetMerchantChest({ref}, {a0})', OBJREF, max_args=1),
     'showrepairmenu': Cmd('F3NV_ConditionCalls.ShowRepairMenu({ref})', ACTOR, flags='actor_only', max_args=0),
     'showrecipemenu': Cmd(f'{_RECIPE_MENU[0]}.Show({{p0}})', types={0: 'Keyword'}, self_type=_RECIPE_MENU),
     'addscriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Add({{ref}}, {{p0}})', ACTOR, types={0: 'Package'},

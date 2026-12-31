@@ -1,0 +1,52 @@
+# Issue #914: SetMerchantContainer. Leo Stahl (00003B54) sells the Brass Lantern's food (chest 00020109) and, to those
+# he trusts, drugs from a second chest (000BE3DA). A Stealth Boy (043E94, value 100, 146 at Barter 20) goes into the
+# drugs' chest and a Conductor (022102, value 30, 44 at Barter 20) into the food's, so each price names its chest.
+# The first open restocks a chest, which would drop them, so they go in after it.
+case fo3_second_chest
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run {Fallout3.esm:00003B54}.enable
+run {Fallout3.esm:00003B54}.moveto player 0 150 0
+wait 3
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:00003B54} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+run {Fallout3.esm:00020109}.additem {Fallout3.esm:022102} 1
+run {Fallout3.esm:000BE3DA}.additem {Fallout3.esm:043E94} 1
+run player.setav TES4Barter 20
+check until 10 player.GetAV TES4Barter == 20 | #914 control: Barter is 20
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:00003B54} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Conductor == 44 | #914 control: Leo sells from his own chest
+press Tab
+closed 20 BarterMenu
+run cgf "TES4Polyfill.SetMerchantChest" {Fallout3.esm:00003B54} {Fallout3.esm:000BE3DA}
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:00003B54} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Stealth Boy == 146 | #914 Leo sells from the second chest
+press Tab
+closed 20 BarterMenu
+run save f3nvtest_second_chest
+load f3nvtest_second_chest
+settle 5
+ready 120
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:00003B54} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Stealth Boy == 146 | #914 the second chest is kept in the save
+press Tab
+closed 20 BarterMenu
+run cgf "TES4Polyfill.SetMerchantChest" {Fallout3.esm:00003B54} {Fallout3.esm:00020109}
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:00003B54} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Conductor == 44 | #914 and Leo goes back to the food
+press Tab
+closed 20 BarterMenu
+check errors | #914 the merchant chests
+end
