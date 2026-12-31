@@ -163,6 +163,12 @@ block by block with the converter's reader (`fo4_import.nif.file.read_header`,
 - A texture path's leading `Data\` goes, as the game drops it: FaceGen meshes
   name `Data\Textures\Actors\Character\FaceCustomization\...`.
 
+- <a id="lost-collision"></a>**A mesh that lost its collision** (`assets|<plugin>|no-collision|<mesh>`, error,
+  [#896](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/896)). When our physics writer cannot write a mesh, the
+  build ships it without collision and marks it in `<plugin>.meshes.json`. The build's own count ("meshes without
+  collision") named nothing, so Rivet City's hull went unseen. Of the 43 built plugins, five meshes in four
+  plugins were marked: Fallout3 1, YUP 2, the Unofficial Fallout 3 Patch 1, Vault 691 1.
+
 Checked on the pre-fix meshes still in the work cache
 (`output/fo4_cache/work/outfit_worn`, 13,524 worn NIFs of all code versions):
 42 name an effect shader `BSX`, 1,386 `UpperBody8:1`, 204 `UpperBody2:0`. The

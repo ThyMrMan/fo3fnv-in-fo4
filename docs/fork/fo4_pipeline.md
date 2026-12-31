@@ -3318,6 +3318,11 @@ Leaves, 118 meshes of The Frontier, one of NVMIM. We left all of them out of the
   the switch that gives a body its motion class (`0x00c9ce00`) has no case for the result.
 - **Ours.** `collision.motion_system` reads such a body as fixed. A fixed body uses none of the other late fields.
   The bookcase's 100 books, which hold a mass, stay on their shelves.
+- **Motions 0 and 1** (Havok's "invalid" and "some dynamic one") are fixed too
+  ([#896](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/896)). Our physics writer covers neither, so four mod
+  meshes had no collision: YUP's Nipton door frame and `rowhouse02_nv`, the Unofficial Fallout 3 Patch's `maskgo` and
+  Vault 691's `victorybox`. All four bodies are on the static layer with quality 1, fixed. In the 36,000 bodies of
+  both games and their DLC, quality 1 always goes with motion 7, fixed, and no body has motion 0 or 1.
 
 <a id="whole-collections"></a>**Filled bookcases are placed whole (not built).**
 A static collection (SCOL) is placed as its parts, one reference each, because its merged mesh put invisible walls in

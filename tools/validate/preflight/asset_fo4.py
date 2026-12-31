@@ -5,7 +5,7 @@ rolled) must exist, and so must every material (BGSM, BGEM) and texture it
 names, and every texture its materials name. Files resolve as the game finds
 them: loose before archived, the plugin's mod folder first, then its texture
 staging folder, then the mod folders holding its masters, then Fallout 4's
-Data. Every NIF the build wrote also has its shader names checked (asset_nif).
+Data. Every NIF the build wrote also has its shader names and collision checked (asset_nif).
 
 See: docs/fork/fo4_preflight.md#assets
 """
@@ -103,6 +103,7 @@ def audit(game: str, index, plugin: Path, game_data: Path, source_dir: Path) -> 
     files = Files(data_dirs(plugin, index.masters, game_data))
     out, materials, textures = mesh_findings(game, model_users(index), files, source_dir)
     out += asset_nif.audit(game, Files([Path(plugin).parent]), materials, textures)
+    out += asset_nif.lost_collision(game, plugin)
     out += material_findings(game, materials, textures, files)
     return out + [Finding('assets', f'assets|{game}|texture|{tex}', 'error',
                           f'{tex} is not in the build, its masters or Fallout 4: the surface shows purple',

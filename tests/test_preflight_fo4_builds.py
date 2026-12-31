@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from fo4_import.base.ba2_write import write_general
 from fo4_import.nif.blocks import pack_effect, pack_texture_set
 from fo4_import.nif.file import NifFile, write
+from fo4_import.pipeline.master_files import meshes_file
 from tests.test_preflight_fo4 import OWN, fo4_index, rec, u32
 from tests.test_preflight_audits import zs
 from tools.validate.preflight import asset_fo4, asset_nif, build_history, built_masters, dlc_overrides, quest_targets
@@ -52,6 +53,17 @@ def test_shader_names_unset_wrong_and_effect_bgsm():
     assert dict(bad) == {('shader-name', 'BSX'): {'meshes\\bsx.nif'},
                          ('effect-bgsm', 'Materials\\fnv\\a.bgsm'): {'meshes\\bgsm.nif'}}
     assert set(materials) == {'materials\\fnv\\a.bgsm'} and not unreadable
+
+
+def test_a_mesh_that_lost_its_collision_is_an_error(tmp_path):
+    """Each mesh its build marked not ok is named; a build without marks has none."""
+    plugin = tmp_path / 'P.esp'
+    assert asset_nif.lost_collision('P.esp', plugin) == []
+    marks = {'meshes/fnv/hull.nif': ['a:b', False], 'meshes/fnv/box.nif': ['c:d', True]}
+    meshes_file(plugin).parent.mkdir(parents=True, exist_ok=True)
+    meshes_file(plugin).write_text(json.dumps(marks), encoding='utf-8')
+    found = asset_nif.lost_collision('P.esp', plugin)
+    assert [(f.key, f.severity) for f in found] == [('assets|P.esp|no-collision|meshes/fnv/hull.nif', 'error')]
 
 
 def test_a_material_no_shader_uses_is_not_missing():

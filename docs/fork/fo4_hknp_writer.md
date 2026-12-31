@@ -717,6 +717,17 @@ number finite.
   - A flat or thin shape on a body with a full motion is refused: none
     exist in either game or the built mods, and Elric's mass for one is
     unread.
+  - <a id="flattened"></a>*Flattened by the vertex pass*
+    ([#896](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/896)). Rivet
+    City's hull (`RCExtAirCarrier01`) has 21 `StairHelper` slabs, 0.057
+    thick (4 game units) and leaning about 53 degrees. On one, the pass
+    merges each top corner with the one under it, and the four left lie in
+    one plane. Qhull then failed, and that one shape cost the whole ship its
+    collision: the player and Harkness fell 1,400 units through the deck.
+    Elric, run on the mesh, writes a tetrahedron over half the ramp, and on
+    a neighboring slab a sliver 0.04 thick at its foot, so its answer is
+    not worth copying. Ours keeps the corners the slab had before the pass:
+    the ramp as Fallout 3 has it.
 
 On FNV `clutter` plus `architecture/barrier` none of the 724 pairs both
 runs could compare differs in a field it matched before (643 more no longer

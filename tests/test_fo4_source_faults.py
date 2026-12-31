@@ -72,9 +72,10 @@ def _unreadable(*_):
     raise SF.SourceFault(None, 'not a NIF')
 
 
-@pytest.mark.parametrize('motion, mass, want', [(7, 0.0, 7), (4, 9.0, 4), (205, 0.0, 7), (154, 24.5, 7)])
+@pytest.mark.parametrize('motion, mass, want', [(7, 0.0, 7), (4, 9.0, 4), (205, 0.0, 7), (154, 24.5, 7), (0, 1.0, 7),
+                                                (1, 1.0, 7)])
 def test_a_body_whose_motion_havok_does_not_define_is_fixed(motion, mass, want):
-    """Autumn Leaves' filled bookcases; a phantom has no motion at all.
+    """Autumn Leaves' filled bookcases; YUP's Nipton door frame (1, any dynamic); a phantom has no motion at all.
     See: docs/fork/fo4_pipeline.md#undefined-motion
     """
     body = SimpleNamespace(motion_system=motion, mass=mass, num_constraints=0, havok_col_filter=SimpleNamespace(layer=4))
