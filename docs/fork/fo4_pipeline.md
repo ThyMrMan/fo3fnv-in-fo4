@@ -9282,6 +9282,21 @@ Steel 25, Anchorage 8, Zeta 4.
 
 Region: 6 hazards.
 
+<a id="radiation-level"></a>**`GetRadiationLevel` asks whether an actor stands in radiation
+([#907](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/907), 2026-12-31, not built, not played).** FNV's function
+is "the radiation level in the specified actor's current environment", in rads a second (GECK wiki; JIP LN's
+`Actor::GetRadiationLevel` adds up the emitters in reach and the water). We read it as `GetValue Rads`, the rads
+collected so far, in conditions, and as 0 in scripts. So the Atomic! perk's Strength and message stayed on from the
+first rad until all were gone, and Willow never noticed radiation.
+
+Fallout 4 keeps no such number, but every effect of its radiation hazards carries `DamageTypeRadiation` and of
+irradiated water `WaterRads`, and ours are copies of them. A test that holds with radiation and not without it
+becomes `HasMagicEffectKeyword` of either (`type_tests.translated`); in scripts `TES4Polyfill.GetRadiationLevel`
+gives 1 or 0. How strong the radiation is cannot be told, and a radiation weapon's hit counts for its second or so.
+Every use tests against 0 or 1: `GhoulRadHeal` in both games (heal 10 a second above 1, burn 100 rads above 0), Old
+World Blues' `NVDLC03AtomicPerk` (3) and its two abilities, YUP's versions, and three mod scripts (Willow, two of
+Master Build's).
+
 ## <a id="reference-fields"></a>Item counts, open doors, occlusion planes, decals (built 2026-10-19, played 2026-10-21)
 
 FO4's REFR keeps these in FNV's layout, so `placement.py` copies them from

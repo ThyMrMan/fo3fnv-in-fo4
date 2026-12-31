@@ -1,4 +1,4 @@
-"""FNV weapon skill, weapon animation and creature type tests as FO4 keyword tests.
+"""FNV weapon skill, weapon animation, creature type and radiation tests as FO4 keyword tests.
 
 See: docs/fork/fo4_perks.md#type-tests
 """
@@ -7,6 +7,8 @@ import struct
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import type_tests as T
+from fo4_import.spike.say_topics import conditions_of
+from record_convert.base.plugin_reader import subrecords
 
 
 class _Keywords:
@@ -70,6 +72,29 @@ def test_creature_type_is_has_keyword_on_the_actor():
     kw = _Keywords()
     (out,) = T.translated([_cond(T.CREATURE, 0x00, 1.0, 6)], kw, item=False)
     assert (out['func'], out['p1']) == (T.HAS, kw.ids['FNV_CreatureTypeRobot'])
+
+
+def test_radiation_level_asks_for_an_effect_of_radiation():
+    """GetRadiationLevel > 0 (or > 1): an effect of a radiation source or of irradiated water, needing no keywords
+    of ours; == 0: neither; one that holds either way cannot convert.
+
+    See: docs/fork/fo4_pipeline.md#radiation-level
+    """
+    for level in (0.0, 1.0):
+        out = T.translated([_cond(T.RADIATION, 0x40, level)], None, item=False)
+        assert [(c['func'], c['p1'], c['value'], c['op_flags']) for c in out] == [
+            ('HasMagicEffectKeyword', T.IRRADIATED[0], 1.0, C.OR_NEXT), ('HasMagicEffectKeyword', T.IRRADIATED[1], 1.0, 0)]
+    out = T.translated([_cond(T.RADIATION, 0x00, 0.0)], None, item=False)
+    assert [(c['p1'], c['value'], c['op_flags']) for c in out] == [(kw, 0.0, 0) for kw in T.IRRADIATED]
+    assert T.translated([_cond(T.RADIATION, 0x60, 0.0)], None, item=False) is None
+
+
+def test_the_atomic_perks_test_converts():
+    """NVDLC03AtomicStrBoostAE's GetRadiationLevel > 0, run on the player: two HasMagicEffectKeyword CTDAs."""
+    got = conditions_of({'Condition[0].Raw': '4000000000000000F701000000000000000000000200000014000000'}, {}, {})
+    rows = [struct.unpack_from('<BxxxfHxxIIII', data) for tag, data in subrecords(got) if tag == b'CTDA']
+    index = C.FO4.index('HasMagicEffectKeyword')
+    assert rows == [(C.OR_NEXT, 1.0, index, T.IRRADIATED[0], 0, 2, 0x14), (0, 1.0, index, T.IRRADIATED[1], 0, 2, 0x14)]
 
 
 def test_without_keywords_a_type_test_cannot_convert():

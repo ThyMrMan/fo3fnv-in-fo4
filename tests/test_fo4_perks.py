@@ -331,13 +331,6 @@ def test_an_actors_own_spells_never_paralyze_it():
     assert perks.ability(0xAB4) is None and perks.builder.counts['actor ability left out'] == 1
 
 
-def test_radiation_level_is_fo4s_rads_value():
-    """GetRadiationLevel > 0 is GetValue Rads > 0."""
-    cond = C.parse('4000000000000000F701000000000000000000000000000000000000')
-    form_map = {('av', C.AS_VALUE['GetRadiationLevel']): 0x2E1}
-    assert ST._fo4_condition(cond, form_map, {}) == (C.FO4.index('GetValue'), 0x2E1, 0, '', '')
-
-
 def test_base_actor_value_is_fo4s_base_value():
     """GetBaseActorValue (FNV 277) is FO4's GetBaseValue of the converted actor value."""
     cond = C.parse(struct.pack('<B3xfIIIII', 0x60, 50.0, C.FNV.index('GetBaseActorValue'), 5, 0, 0, 0).hex())

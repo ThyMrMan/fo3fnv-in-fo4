@@ -154,6 +154,8 @@ FALLOUT_COMMAND_ROWS = {
     'additemalt': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'equipitemalt': dict(note='{f} {a} - no Papyrus equivalent', subj='ACTOR'),
     'unequipitemalt': dict(note='{f} {a} - no Papyrus equivalent', subj='ACTOR'),
+    **dict.fromkeys(('getradiationlevel', 'getradiationlevelalt'),
+                    dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)', subj='ACTOR', flags='zero_arg')),
     'setlinkedreference': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'setlinkedref': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'setgamehour': dict(note='{f} {a} - no Papyrus equivalent'),

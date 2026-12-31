@@ -167,6 +167,8 @@ _EXTENDER = {
                         types={0: 'Form'}, defaults={1: '0', 2: '1'}, flags='actor_only', max_args=3),
     'unequipitemalt': Cmd('{ref}.UnequipItem({p0}, {b1}, {b2})', ACTOR,
                           types={0: 'Form'}, defaults={1: '0', 2: '1'}, flags='actor_only', max_args=3),
+    **dict.fromkeys(('getradiationlevel', 'getradiationlevelalt'),
+                    Cmd('TES4Polyfill.GetRadiationLevel({ref})', ACTOR, flags='actor_only zero_arg')),
     'setlinkedreference': Cmd('{ref}.SetLinkedRef({a0})', OBJREF, defaults={0: 'None'}, max_args=1),
     'setlinkedref': Cmd('{ref}.SetLinkedRef({a0})', OBJREF, defaults={0: 'None'}, max_args=1),
     'setgamehour': Cmd('GameHour.SetValue({f0})', self_type=('GameHour', 'GlobalVariable')),

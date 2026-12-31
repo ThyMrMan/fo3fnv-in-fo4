@@ -1,0 +1,31 @@
+# Issue #907: GetRadiationLevel is the radiation where the player stands, not the rads they hold. The Atomic! perk
+# (NVDLC03AtomicPerk) gives 2 Strength in radiation only (NVDLC03AtomicStrBoostAE). FalloutNV.esm's source 00138B87 in
+# Vault 34's reactor (Vault34b) gives 10 rads a second within 512 units of (1992, 760, 5848).
+case nv_radiation_level
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.forceav strength 5
+run player.addperk {OldWorldBlues.esm:008011}
+run player.setav rads 100
+wait 5
+check expect player.GetAV Rads >= 90 | #907 control: the player holds rads
+check expect player.GetAV Strength == 5 | #907 rads alone do not start Atomic!
+detection off
+run coc FNV_Vault34b
+wait 2
+ready 120
+run player.setpos x 1992
+run player.setpos y 760
+run player.setpos z 5868
+wait 5
+check expect player.GetAV Rads > 101 | #907 control: the source gives rads
+check until 10 player.GetAV Strength == 7 | #907 Atomic! gives 2 Strength in radiation
+run coc FNV_GSProspectorSaloonInterior
+wait 2
+ready 120
+check until 15 player.GetAV Strength == 5 | #907 and it stops outside it, the rads still held
+check expect player.GetAV Rads >= 90 | #907 control: the rads are still held
+check errors | #907 radiation level
+end

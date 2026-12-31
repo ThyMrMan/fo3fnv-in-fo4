@@ -1,4 +1,4 @@
-"""FNV's weapon skill, weapon animation and creature type tests as FO4 keyword tests.
+"""FNV's weapon skill, weapon animation, creature type and radiation tests as FO4 keyword tests.
 
 FNV tests three properties FO4's records do not carry: a weapon's skill
 (IsWeaponSkillType), its animation type (GetWeaponAnimType) and a
@@ -6,11 +6,14 @@ creature's type (GetIsCreatureType). The build stamps a keyword for each on
 the weapons and creatures it converts, from FNV's own fields, and a test
 becomes HasKeyword on a weapon subject (a perk's weapon tab) or a creature,
 and WornHasKeyword on an actor holding the weapon, as vanilla's perks, idles
-and lines test WeaponType* and ActorType*.
+and lines test WeaponType* and ActorType*. GetRadiationLevel, the radiation
+where an actor stands, tests the keywords of the effects radiation gives.
 
 See: docs/fork/fo4_perks.md#type-tests
+See: docs/fork/fo4_pipeline.md#radiation-level
 """
 
+import math
 import struct
 
 from fo4_import.base.install import source_walk
@@ -21,7 +24,10 @@ from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
 SKILL, ANIM, CREATURE = 'IsWeaponSkillType', 'GetWeaponAnimType', 'GetIsCreatureType'
-TESTS = frozenset({SKILL, ANIM, CREATURE})
+RADIATION = 'GetRadiationLevel'
+TESTS = frozenset({SKILL, ANIM, CREATURE, RADIATION})
+#: Fallout4.esm's keywords on every radiation source's effect and on irradiated water's: DamageTypeRadiation, WaterRads.
+IRRADIATED = (0x04B25C, 0x0B8586)
 #: FNV weapon animation types and creature types, in enum order (xEdit wbWeaponAnimTypeEnum, wbCreatureTypeEnum).
 ANIM_TYPES = ('HandToHand', 'Melee1Hand', 'Melee2Hand', 'PistolBallistic', 'PistolEnergy', 'RifleBallistic',
               'RifleAutomatic', 'RifleEnergy', 'Handle', 'Launcher', 'GrenadeThrow', 'LandMine', 'MineDrop', 'Thrown')
@@ -196,33 +202,38 @@ def keywords_edit(keywords: list):
 
 def translated(conds: list, keywords: 'TypeKeywords | None', item: bool) -> 'list | None':
     """Parsed FNV conditions with each type test as keyword tests (HasKeyword on a weapon subject when `item` or a
-    creature, WornHasKeyword on an actor); None when one cannot be (no keywords, a global, a test that settles to
-    a constant, or several negated keywords inside an OR group)."""
+    creature, WornHasKeyword on an actor, an effect's for radiation); None when one cannot be (no keywords, a
+    global, a test that settles to a constant, or several negated keywords inside an OR group)."""
     out = []
     for i, cond in enumerate(conds):
         if cond['func'] not in TESTS:
             out.append(cond)
             continue
-        names = None if keywords is None or cond['op_flags'] & C.USE_GLOBAL else _keywords_held(cond)
+        radiation = cond['func'] == RADIATION
+        lacks = keywords is None and not radiation or cond['op_flags'] & C.USE_GLOBAL
+        names = None if lacks else _keywords_held(cond)
         if names is None:
             return None
-        edids, held = names
+        found, held = names
         grouped = cond['op_flags'] & C.OR_NEXT or (i and conds[i - 1]['op_flags'] & C.OR_NEXT)
-        if not held and len(edids) > 1 and grouped:
+        if not held and len(found) > 1 and grouped:
             return None
-        func = HAS if item or cond['func'] == CREATURE else WORN
-        for j, edid in enumerate(edids):
-            last = j == len(edids) - 1
+        func = C.EFFECT_KEYWORD if radiation else HAS if item or cond['func'] == CREATURE else WORN
+        for j, keyword in enumerate(found if radiation else map(keywords.keyword, found)):
+            last = j == len(found) - 1
             joined = cond['op_flags'] & C.OR_NEXT if last else (C.OR_NEXT if held else 0)
             flags = cond['op_flags'] & ~(COMPARE | C.OR_NEXT | C.USE_GLOBAL) | EQUAL | joined
-            out.append({**cond, 'func': func, 'p1': keywords.keyword(edid), 'p2': 0, 'op_flags': flags,
+            out.append({**cond, 'func': func, 'p1': keyword, 'p2': 0, 'op_flags': flags,
                         'value': 1.0 if held else 0.0})
     return out
 
 
 def _keywords_held(cond: dict) -> 'tuple | None':
-    """(keyword EditorIDs, whether the test holds when one is present) of one FNV type test; None when it settles
-    to a constant."""
+    """(keyword EditorIDs, or IRRADIATED, whether the test holds when one is present) of one FNV type test; None
+    when it settles to a constant."""
+    if cond['func'] == RADIATION:
+        inside, outside = C.compare(cond, math.inf), C.compare(cond, 0.0)
+        return None if inside == outside else (IRRADIATED, inside)
     if cond['func'] == ANIM:
         holds = [t for t in range(len(ANIM_TYPES)) if C.compare(cond, float(ANIM_VALUES[t]))]
         if not holds or len(holds) == len(ANIM_TYPES):
