@@ -97,6 +97,7 @@ class Sounds:
     def __init__(self, builder, export_dir: Path):
         """Index FNV's SOUNs; the templates come from `builder`'s Fallout4.esm."""
         self.builder, self.export_dir, self.jobs, self.made, self.markers = builder, export_dir, [], {}, {}
+        self.written = set()
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SOUN')}
         self.templates, self.by_name = {}, None
         for rec, _ in walk(builder.fo4, b'SNDR'):
@@ -221,12 +222,15 @@ class Sounds:
 
     def _write(self, fnv: int, rec: dict, files: list, template: dict = None, layer: tuple = None) -> int:
         """Write the SNDR of FNV SOUN `rec` playing `files` (on `template`, else its kind's), queueing their
-        conversion; its FormID. A `layer` (key, EditorID, conditions) writes a copy under conditions instead."""
+        conversion, once; its FormID. A `layer` (key, EditorID, conditions) writes a copy under conditions instead."""
         loop = int(rec.get('SNDD.Flags', 0) or 0) & LOOP
         template = template or self.playback(rec, self.templates[LOOP_TEMPLATE if loop else ONE_SHOT_TEMPLATE])
         site, key, edid, conditions = (LAYER_SITE, *layer) if layer else (SNDR_SITE, f'{fnv:08X}',
                                                                          f'FNV_{rec["EditorID"]}', b'')
         fid = self.builder.writer.derive_formid(site, key)
+        if fid in self.written:
+            return fid
+        self.written.add(fid)
         subs = pack_subrecord('EDID', edid.encode() + b'\0')
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[:2] if k in template)
         for name in files:

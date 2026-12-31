@@ -238,8 +238,9 @@ class Perks:
                 self._companion_perk(rec, ids[0], teammates)
         self.builder.writer.add_record('PERK', pack_perk(self.gates, (GATES_EDID, '', ''), b'', GATES_DATA, 0,
                                                          gate_effects(self.helper_index) + gate_extras, gate_vmad))
+        cast = self.builder.scripts.effects.made
         for fnv in sorted(self.pending):
-            self._ability(fnv, b'', '') or self._empty(fnv)
+            cast.get(self.spells[fnv]['EditorID'].lower()) or self._ability(fnv, b'', '') or self._empty(fnv)
 
     def _stages(self, rec: dict, rank: int, fid: int) -> None:
         """Add rank `rank` (FO4 perk `fid`) of FNV perk `rec`'s quest stage effects on a built quest to

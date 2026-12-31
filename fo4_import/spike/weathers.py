@@ -104,13 +104,13 @@ def moons(byte: int) -> int:
 
 
 def climate(builder, fnv: int) -> int:
-    """Write FNV climate `fnv` and its weathers (one with no weather list: FNV's default) as FO4 records; the
-    climate's FormID (0 when FNV has none).
+    """Write FNV climate `fnv` and its weathers (one with no weather list: FNV's default) as FO4 records, once per
+    build; the climate's FormID (0 when FNV has none).
     See: docs/fork/fo4_pipeline.md#empty-climate
     """
     source = _fnv_records().get(fnv)
-    if source is None:
-        return 0
+    if source is None or fnv in builder.weather_ids:
+        return builder.weather_ids.get(fnv, 0)
     weathers = [(fnv_weather(builder, w), chance, builder.globals.get(glob, 0) if glob else 0)
                 for w, chance, glob in struct.iter_unpack(
                     '<IiI', source.get(b'WLST') or struct.pack('<IiI', DEFAULT_WEATHER, 100, 0))]
@@ -118,7 +118,7 @@ def climate(builder, fnv: int) -> int:
     replace = {b'EDID': b'FNV_' + source[b'EDID'], b'TNAM': tnam[:MOONS] + bytes([moons(tnam[MOONS])]),
                b'WLST': b''.join(struct.pack('<IiI', *entry) for entry in weathers if entry[0])}
     subs = b''.join(pack_subrecord(t.decode(), replace.get(t, d)) for t, d in subrecords(_template(builder, CLIMATE_TEMPLATE)))
-    fid = builder.fnv_id(fnv)
+    fid = builder.weather_ids[fnv] = builder.fnv_id(fnv)
     builder.writer.add_record('CLMT', pack_fo4_record('CLMT', fid, 0, subs))
     builder.counts['climates'] += 1
     return fid

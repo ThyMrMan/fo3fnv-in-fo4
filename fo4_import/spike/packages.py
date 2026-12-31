@@ -278,7 +278,7 @@ class Packages:
         """The FO4 package for FNV package `fnv` (made once, for the first NPC `npc` that runs it), 0 when it
         does not convert, then counted and recorded in the readiness report by why. Items its conditions test
         are made and added to `form_map`. Its id is taken before it is written, so a fragment script naming it
-        (or a package naming it back) resolves to it instead of writing it again."""
+        (or a package naming it back) resolves to it instead of writing it again; planning it may make it too."""
         if fnv not in self.packs:
             return self._unlisted(fnv)
         if fnv not in self.made and fnv not in self.making:
@@ -291,6 +291,8 @@ class Packages:
             form_map.update(condition_effects(getattr(self.builder, 'scripts', None), [rec]))
             target = target_reference(rec, form_map)
             conditions = conditions_of(rec, form_map, self.builder.script_vars, reference=target)
+            if fnv in self.made:
+                return self.made[fnv]
             if isinstance(plan, str) or conditions is None:
                 why = plan if isinstance(plan, str) else f'condition {blocker(rec, form_map, self.builder.script_vars)}'
                 self.builder.counts[f'package left out ({why})'] += 1
