@@ -115,7 +115,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 171
+    assert sorted(declared) == sorted(registered) and len(declared) == 172
 
 
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
@@ -168,7 +168,7 @@ GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarm
                'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
                'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon',
                'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'ReleaseQuestItem', 'QuestItems', 'FailQuest',
-               'RefInSight'}
+               'RefInSight', 'AimPoint'}
 
 
 def test_only_thread_safe_natives_skip_the_frame_wait():
@@ -1432,6 +1432,18 @@ def test_the_crosshair_commands_read_the_dll(fo4_convert):
     assert 'rWho = F3NV_Extender.CrosshairRef() as Actor' in got
     assert 'rWho = F3NV_Extender.RefInSight(0 as Float, 125 as Float) as Actor' in got
     assert not any('no Papyrus equivalent' in text for text in got)
+
+
+def test_an_object_is_placed_under_the_crosshair(fo4_convert):
+    """PlaceAtReticle, with a reference or none, keeps its object and greatest distance and answers a number."""
+    got = fo4_convert(_block(
+        'set i to PlaceAtReticle MyItem 1 0 MyRange\nset i to player.PlaceAtReticle MyItem 1 0 20000\nPlaceAtReticle MyItem',
+        'int i\nfloat MyRange\n'))
+    for call in ('i = TES4Polyfill.PlaceAtReticle(MyItem, MyRange as Float)', 'i = TES4Polyfill.PlaceAtReticle(MyItem, 20000 as Float)',
+                 'TES4Polyfill.PlaceAtReticle(MyItem, 0.0 as Float)'):
+        assert call in got, got
+    body = POLYFILL_FO4.split('Int Function PlaceAtReticle(')[1].split('EndFunction')[0]
+    assert body.index('PlaceAtMe(akBase, 1, False, True)') < body.index('SetPosition(') < body.index('made.Enable()')
 
 
 @pytest.mark.parametrize('asks', ('rWho.GetType == 42', 'GetType rWho == 42', 'rWho.IsActor', 'rWho.IsLoadDoor',

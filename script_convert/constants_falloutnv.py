@@ -205,6 +205,7 @@ FALLOUT_COMMAND_ROWS = {
     'getmessagedisabled': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'getmenutargetref': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'objectunderreticle': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
+    'placeatreticle': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'getpipboymode': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),
     'getcustommapmarker': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'isloaddoor': dict(emit='0', note='{f} has no Papyrus equivalent (read as 0)'),

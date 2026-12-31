@@ -313,9 +313,8 @@ topics' `TES4Unlock_` globals. Not deployed or played.
   out of combat and on a timer (CK wiki), so the block runs in
   `OnAnimationEvent` behind `asEventName == "weaponFire"`, registered on
   the wielder in `OnEquipped` and dropped in `OnUnequipped`. Volare's
-  detonator and the dam generators' detonator now run. **Euclid's C-Finder
-  still does not:** its body needs `PlaceAtReticle`, which the converter
-  leaves inert, so `bTargeted` stays 0 and `VEuclidQuest` never starts.
+  detonator and the dam generators' detonator now run. Euclid's C-Finder also
+  needed [`PlaceAtReticle`](nvse_script_language.md#crosshair).
 - **`OnActorEquip` on an actor** becomes `OnItemEquipped` (filtered on
   `akBaseObject`); the shared table's `OnEquipped` fires only on the
   item. The Skyrim target has the same mistake (it should be

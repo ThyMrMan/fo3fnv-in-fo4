@@ -6045,7 +6045,8 @@ delay is the fix for the sip message that fired every 0.5 s.
 
 Without an authored delay the interval is content-driven: 0.1 s for a script
 that reads `GetSecondsPassed` or moves a reference (`SetPos`, `SetAngle`,
-`Rotate`, or JIP's `SetPosEx`/`SetAngleEx`, which stay snaps and never glide),
+`Rotate`, or JIP's `SetPosEx`/`SetAngleEx`, which stay snaps and never glide) or keeps one under the crosshair
+(`PlaceAtReticle`),
 0.15 s for a Say timer, 0.25 s for any other timer, else 0.5 s. The 0.15 s figure has history: 0.1 s was tried for Say
 timers and measurably LENGTHENED the gaps between lines, so 0.25 s shipped.
 That measurement was taken when every SayLine also blocked on

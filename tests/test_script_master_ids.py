@@ -20,7 +20,9 @@ PLUGINS = (
         'ALCH': [{'FormID': '01000012', 'EditorID': 'DlcPotion'}],
         'GLOB': [{'FormID': '01000013', 'EditorID': 'DlcGlobal', 'FNAM.Type': 's', 'FLTV.Value': '3.0'}],
         'NPC_': [{'FormID': '01000014', 'EditorID': 'DlcActor', 'SCRI': '01000015', 'AIPackage[0]': '01000016'}],
-        'PACK': [{'FormID': '01000016', 'EditorID': 'DlcWander', 'PKDT.Type': '5'}],
+        'PACK': [{'FormID': '01000016', 'EditorID': 'DlcWander', 'PKDT.Type': '5'},
+                 {'FormID': '01000018', 'EditorID': 'DlcDrink', 'PKDT.Type': '8', 'PTDT.Type': '1',
+                  'PTDT.Target': '01000012'}],
         'REFR': [{'FormID': '01000017', 'EditorID': 'DlcRockRef', 'NAME': '00000900'}],
     }),
     ('DlcB.esm', ('Game.esm',), {
@@ -81,6 +83,12 @@ def test_overridden_quest_keeps_its_masters_script(mod):
     graph, _a, _b = mod
     assert graph.get_quest_script_type('DlcQuest') == papyrus_script_name('DlcQuestScript')
     assert graph.get_record_script_type('DlcQuest') == papyrus_script_name('DlcQuestScript')
+
+
+def test_the_item_a_package_uses_is_named_in_the_mods_numbering(mod):
+    """A DLC's Use Item At of its own potion; a package of another kind uses none."""
+    graph, a, _b = mod
+    assert graph.pack_item == {a + '000018': a + '000012'}
 
 
 def test_sibling_masters_do_not_overwrite_each_other(mod):
