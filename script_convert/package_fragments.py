@@ -11,6 +11,7 @@ See: docs/commentary/script_convert.md#package-fragments
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
 from script_convert.given_packages import given_end
+from script_convert.machine_calls import begin_idle
 from script_convert.package_events import chat_arrival, day_done, end_idle, walk_up
 from script_convert.record_names import record_script
 from script_convert.say_to_done import fragment_calls, held_says
@@ -81,7 +82,7 @@ def _convert_package(rec: dict, xref, hooks: dict) -> tuple:
         bodies += closing + _walk_up(rec, section, conv, sections) + guard[-1:]
         props, done = given_end(rec, section)
         conv.sc.property_refs.update(props)
-        bodies += end_idle(rec, section) + done + ['EndFunction', '']
+        bodies += begin_idle(rec, section) + end_idle(rec, section) + done + ['EndFunction', '']
     return conv, bodies
 
 

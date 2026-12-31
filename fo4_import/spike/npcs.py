@@ -938,9 +938,9 @@ class Npcs:
         extra = zone + (self._pose(int(ref['FormID'], 16), fnv, base) if flags & STARTS_DEAD else b'') + extra
         pos, rot = place(ref)
         pos, scale = self.lift(ref, pos), float(ref.get('XSCL.Scale', 1.0) or 1.0)
-        look = self.creatures.speaker_look(fnv, achr, ref['FormID'], (pos, rot, scale, bool(flags & PERSISTENT),
-                                                                      bool(flags & R.INITIALLY_DISABLED)))
-        return R.pack_achr(achr, base, pos, rot, vmad, extra, flags, scale) + look
+        link, look = self.creatures.speaker_look(fnv, achr, ref['FormID'], (pos, rot, scale, bool(flags & PERSISTENT),
+                                                                            bool(flags & R.INITIALLY_DISABLED)))
+        return R.pack_achr(achr, base, pos, rot, vmad, extra + link, flags, scale) + look
 
     def _pose(self, fnv_ref: int, fnv_base: int, base: int) -> bytes:
         """XRGD and XRGB of dead FNV reference `fnv_ref` (base `fnv_base`) on FO4 `base` (Poses, made once)."""

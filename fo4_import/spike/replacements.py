@@ -24,6 +24,7 @@ dropped with a warning, so the layer below it applies: a mod is never required.
 See: docs/fork/fo4_gui.md#replacement-data
 """
 
+import functools
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -154,6 +155,20 @@ def load(user: 'Path | None' = None, profile: 'str | Path | None' = None, dirs: 
     if missing:
         raise ValueError(f'replacement rules give no body for {missing}')
     return Table(items, creatures, Rules(**rules), warnings)
+
+
+@functools.cache
+def _machine_folders() -> frozenset:
+    """The skeleton folders (lower case) load() makes talking machines."""
+    return frozenset(folder for folder, entry in load().rules.creature.items() if entry.mode == 'speaker')
+
+
+def machine_folder(model: str) -> str:
+    """The talking machine's skeleton folder (lower case) FNV file or folder `model` is in; '' for none."""
+    folder = model.lower().replace('/', '\\')
+    while folder and folder not in _machine_folders():
+        folder = folder.rpartition('\\')[0]
+    return folder
 
 
 def layers(user: 'Path | None' = None, profile: 'str | Path | None' = None) -> list:

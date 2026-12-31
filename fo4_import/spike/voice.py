@@ -40,6 +40,8 @@ from fo4_import.pipeline.work_cache import lookup_versioned, store_versioned
 
 #: FNV voice file name: <quest>_<topic>_<INFO id>_<response number>.ogg.
 _FILE_RE = re.compile(r'_([0-9a-f]{8})_(\d+)\.ogg$', re.I)
+#: Where an Ogg Vorbis file's first page holds its sample rate.
+OGG_RATE_AT = 40
 #: Bracketed tags in response text ([SUCCEEDED], [Medicine 30]) are shown, not spoken.
 _TAG_RE = re.compile(r'\[[^\]]*\]')
 #: The player's voice types (Fallout4.esm), whose folders hold lines the player says.
@@ -107,6 +109,21 @@ def index_recordings(folders: tuple) -> dict:
             if m:
                 out[(byte << 24 | int(m.group(1), 16) & 0xFFFFFF, int(m.group(2)))] = path
     return out
+
+
+def ogg_seconds(ogg: bytes) -> float:
+    """How long Ogg Vorbis file `ogg` plays: its last page's sample count over its first header's sample rate."""
+    last = ogg.rfind(b'OggS')
+    return struct.unpack_from('<q', ogg, last + 6)[0] / struct.unpack_from('<I', ogg, OGG_RATE_AT)[0]
+
+
+def spoken_seconds(export_dir: Path, info: int, numbers: list) -> float:
+    """How long responses `numbers` of FNV line `info` (FormID) play one after another, by its first voice's
+    recordings; a response with none counts nothing."""
+    roots = [root for byte, root in _voice_roots(str(export_dir)) if byte == info >> 24] if numbers else []
+    names = [f'*/*_{info & 0xFFFFFF:08x}_{number}.ogg' for number in numbers]
+    found = [next((path for root in roots for path in root.glob(name)), None) for name in names]
+    return sum(ogg_seconds(path.read_bytes()) for path in found if path)
 
 
 def own_lines(lines: list, own: int) -> list:

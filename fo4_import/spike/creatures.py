@@ -155,7 +155,8 @@ class Creatures:
         self.speeds = Fo4Speeds(builder.fo4)
         self.sounds = CreatureSounds(builder, self.records)
         self.attack_spells, self.gun_mods = AttackSpells(builder), GunMods(builder)
-        self.talking, self.styles = TalkingMachines(builder, export_dir, data_dir), CreatureStyles(self, export_dir)
+        self.talking = TalkingMachines(builder, export_dir, data_dir, self.sounds.named)
+        self.styles = CreatureStyles(self, export_dir)
 
     @staticmethod
     def _index(fo4: bytes, keyed: dict) -> tuple:
@@ -361,11 +362,11 @@ class Creatures:
             edit=checked(self.builder.counts, npc.body, rec['EditorID'],
                          lambda subs: _on_race(R.without_object_templates(edit(subs)), race, skin))))
 
-    def speaker_look(self, fnv: int, achr: int, ref_key: str, placed: tuple) -> bytes:
-        """Talking machine `fnv`'s look beside speaker `achr`; b'' otherwise."""
+    def speaker_look(self, fnv: int, achr: int, ref_key: str, placed: tuple) -> tuple:
+        """(ACHR subrecords, look beside it) of talking machine `fnv`'s speaker `achr`; (b'', b'') otherwise."""
         rec = self.records.get(fnv)
-        entry = self._entry(rec)[0] if rec is not None else None
-        return self.talking.look(achr, rec, ref_key, placed) if entry is not None and entry.mode == 'speaker' else b''
+        speaks = rec is not None and (entry := self._entry(rec)[0]) is not None and entry.mode == 'speaker'
+        return self.talking.look(achr, rec, ref_key, placed) if speaks else (b'', b'')
 
     def screen_armor(self, face: str, expression: str) -> int:
         """Rigs.screen_armor: a securitron face's screen armor (0 without one)."""
