@@ -9793,16 +9793,19 @@ duration.
   music type cycles the tracks of the whole list, and a reaction with a list
   of its own plays its tracks under `GetFactionCombatReaction` (the same
   four values), the others not under those. Whether a member is near is not
-  tested. Battle sets are left out: FO4's combat music (`MUSzCombat`,
-  priority 8) is picked over any zone music (80), and vanilla has a place's
-  own combat music only by script (`MusicType.Add`, priority 7).
-  `musCtrlAAAntiMusic` has only battle sets and is silent.
+  tested. Its battle sets are [battle music](#battle-music);
+  `musCtrlAAAntiMusic` has only those and plays silence outside a fight. Each
+  controller has a music type of its own, though two play the same sets,
+  since its type also says whose battle music plays.
 - **Location sets (2026-11-30, not played).** FNV plays one stem at a time:
   the enabled one of the smallest boundary still over
   `100 * (distance / radius)^2` (`MediaSet`; day JNAM, KNAM, LNAM, night
   MNAM, NNAM, ONAM, mostly 100, 66.6 and 33.3). So each boundary is a zone
   of its own, of radius `R * sqrt(boundary / 100)`, over the wider ones, with
-  a day track and a night track. Only the stems' crossfade in step is lost.
+  a day track and a night track. FNV's day runs from midway through its
+  climates' sunrise to midway through their sunset, 7:00 to 19:00 in the
+  Mojave (tested as 6:00 to 20:00, vanilla's own, until 2026-12-31). Only the
+  stems' crossfade in step is lost.
 - **Dungeon sets and music types.** A dungeon set plays its explore loop.
   A MUSC naming a file plays it; one naming a folder plays its files in
   turn (a Cycle Tracks type of single tracks, as Fallout4.esm's MUSDungeonA);
@@ -9815,9 +9818,8 @@ duration.
   stem, else its MUSC's. Every built interior has exactly one marker.
 - **Outdoors.** Each audio marker becomes a music region: a 16-sided
   polygon of its radius, with the sound entry (RDAT type 7) naming the
-  music (RDMO). Its priority is one over the highest wider zone it overlaps
-  (10 for the widest), so a town's zone wins over the desert around it. Every cell it reaches
-  lists it (XCLR). The worldspace's music (ZNAM) is its own ZNAM's, else
+  music (RDMO). Every cell it reaches lists it (XCLR), and the narrowest zone
+  is heard ([below](#music-zones)). The worldspace's music (ZNAM) is its own ZNAM's, else
   the default music (DOBJ DATA slot 9, DefaultExplore in both games), read
   from the source plugin since the export drops WRLD ZNAM and DOBJ. FNV's
   `explore\` isn't shipped, so FNV stays silent between zones as before;
@@ -9840,15 +9842,103 @@ duration.
   Reloaded swapping the town's music for a battle's (2), and one each that
   Functional Post Game Ending (`00167796`), New Vegas Bounties II (`001676FD`)
   and Into the Deep turn off or on with a parent.
-- **Files and sources.** Music files convert to `Data\Music\FNV` with the
-  sound jobs. Media sets, controllers, markers, worldspace music and the
+- **Files and sources.** Music files convert to `Data\Music\FNV`
+  ([in stereo](#music-files)). Media sets, controllers, markers, worldspace music and the
   default objects are read from the source plugin (the export does not
   decode MSET, ALOC, WRLD ZNAM or DOBJ).
 - **Region music.** No FNV, FO3 or DLC region has any (RDMO), so there is
   none to convert.
 
-Region: 14 music types, 22 tracks on 16 files (14 MB), 20 music regions;
-28 interiors with music, 9 of them silent.
+FalloutNV.esm: 279 music types (185 of places, 94 of battle), 199 tracks on
+150 files, 292 music regions and 22 battle regions. Fallout3.esm: 7 place types
+and one battle type. Counted by running the converter's music step alone over the export.
+
+### <a id="music-zones"></a>Music zones leave the ambience playing (2026-12-31, not built or played)
+
+A region's entry has a priority and an override flag (RDAT). With the flag set, the
+engine drops the same kind of entry of every region of a lower priority in
+that cell, its sounds and its music alike: Fallout4.esm sets it only where a
+region means to replace the ambience. Our zones set it to put a town's music
+over the desert's, so every outdoor sound region under a zone went silent:
+2,464 of the 17,201 outdoor cells with a region in the built FalloutNV.esm
+([#876](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/876)).
+
+No zone sets it now. All the types of the zones around the player are then on
+the engine's music stack together, and the lowest priority number plays, so
+the order is in the types (`music.ranks`): 80 for a zone over no other, one
+less for each wider zone of other music it lies over, to 76. Script-switched
+markers keep 75 and the worldspace's own music is 90. FalloutNV.esm: 4 types at 76, 12 at 77,
+34 at 78, 48 at 79, 77 at 80.
+
+### <a id="battle-music"></a>Battle music by place (2026-12-31, not built or played)
+
+**FNV** picks the music of a fight by place
+(`MediaLocationController::Update`, `falloutaudiomedia.cpp:753`): a dungeon
+set already playing turns to its own battle loop; else one of the
+controller's battle sets (GNAM); else one of those of the region there
+(RDSB); else none. **FO3** plays its default battle music, a random file of
+the `Battle` folder, everywhere, and as the fight ends the file of the same
+name in `Battle\Finale` (0x8e1010 of the Steam exe puts `\finale` before the
+file's name). **FO4** has one combat music type, default object 8
+(`MUSzCombat`), which its combat manager adds and removes.
+
+- **The records** (`spike/battle_music.py`). Each controller and each region with battle music
+  has a battle type, and so has the default: FO3's folder, silence for FNV,
+  which ships none. A battle type copies `MUSzCombat`'s flags, priority (8)
+  and ducking, with the 3 s fade of all 32 FNV battle sets. A place type
+  belongs to its controller, or to the battle region of its cell where the controller
+  has none. Outdoors, where the worldspace's own music plays, 22 regions
+  carry a copy of it naming their battle music (`exterior_spaces.py`).
+- **The list.** One form list a plugin, `FNV_BattleMusic_<plugin>`, has each battle type
+  followed by the place types it plays over. Only battle types have priority 8.
+- **The DLL** (`fo4_condition/music.cpp`). `F3NV.dll` reads the lists of the converted
+  plugins. As a fight's music starts (0xED240A, 0xED357C) it takes the listed place type of the
+  lowest priority number on the music stack and puts its battle type
+  in default object 8, which the stop, the clear and the two checks of "is
+  this combat music" read as well. With no listed type on the stack it puts
+  `MUSzCombat` back, so the Commonwealth is as it was. A save made in a
+  fight starts that music while it loads (0xED471F), before any place's is on the
+  stack; that start is dropped and the manager's next look, a second later at most, starts it.
+  Each choice is a line in `F3NV.log`.
+- **Without the DLL** `MUSzCombat` plays in every fight, as before.
+
+Records alone cannot do it: a track's conditions could test the place, but one
+type has one track list for every plugin, and a mod's places would each need
+the game's own type changed. FalloutNV.esm's interiors: 359 play a
+controller's battle music, one a region's, 28 the silent default.
+
+### <a id="battle-tracks"></a>A battle track: intro, loop, outro
+
+FNV's battle set has a loop (NAM2, at NAM8 dB), an intro and an outro sound
+(HNAM, INAM). The intro plays over the start of the loop, the loop repeats
+from the end of the intro, and the outro plays as the fight ends.
+
+FO4's track has all three: a file, a loop inside it (LNAM: begin, end, count)
+and a finale file (BNAM) which starts at the next cue point (FNAM) after the type is
+removed. So our file is the loop with the intro mixed over its start, as long
+as intro and loop together; the loop runs from the intro's end to the file's;
+the finale is the outro; cues are a second apart. The jump back is
+made within 50 ms of the end, so the file goes on for half a second past it.
+The seam is exact in all 40 FNV loops made so. FNV plays most place music
+at -6 dB, its 32 battle sets at -10 and the battle loops of the eight dungeon sets with
+an intro at -2.5. Ours has place music at full level, so those are written at
+-4 and +3.5 dB, and a file that would clip is turned down as a whole. The
+other 15 dungeon sets' battle loops have no intro or outro and play as plain
+tracks.
+
+FO3's files play whole, each with its finale.
+
+### <a id="music-files"></a>Music is stereo (2026-12-31, not built or played)
+
+Every sound went through the voice step, which makes one channel, as the lip
+generator needs. FNV's and FO3's music is stereo, and so is Fallout 4's: 48
+kHz at 48 kbps. `spike/music_files.py` now makes music in that form
+([the encoder's setup](fo4_ck_replacements.md#xwma-stereo)), and makes again
+any one-channel file an earlier build left. A DLC or mod that plays music its master
+ships uses the master's file (`master_copies.master_music`): each New Vegas
+DLC had 31 to 39 copies, 29 to 37 MB. Radio songs, ambience beds and
+interface sounds are still one channel
+([#877](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/877)).
 
 ## <a id="placed-mines"></a>Placed mines (built 2026-10-19, played 2026-10-21)
 

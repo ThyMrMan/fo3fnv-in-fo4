@@ -96,7 +96,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Explosion sounds are the FO4 stand-in's (119 of 154 FNV explosions have their own) | built 2026-11-30, not played | [G8](#g8) |
 | Terminal hum silent (267 terminal bases loop it) (built 2026-11-30, not played) | built | [G14](#g14) |
 | Interior ambience: one loop, not four by time of day (17 of 113 acoustic spaces have four); reverb from the nearest vanilla preset (built 2026-11-30, not played) | built | [G14](#g14) |
-| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) (built 2026-11-30 but battle music, not played; region music does not exist; `PlayMusic` is [G17](#g17)'s) | built but battle music | [G14](#g14) |
+| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) (built 2026-11-30, battle music written 2026-12-31, not played; region music does not exist; `PlayMusic` is [G17](#g17)'s) | built but battle music, which awaits a build | [G14](#g14) |
 | Imagespace intro sounds (10 of 215; not built) | not converted | [G14](#g14) |
 | Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5, cells' and worldspaces' own water (all built 2026-11-30, not played) | built; FNV's water colors are not converted | [G15](#g15) |
 | Hoover Dam's 7 C4 charges left out | built 2026-11-29, not played | [G1](#g1) |
@@ -424,7 +424,7 @@ own script variables as FNV's wheel does (`Waiting`, `IsFollowingDefault`,
 `CombatStyleMelee`, `FollowerSwitchAggressive`), plus inventory and
 stimpak. Hiring and gear return need only a play test.
 
-### <a id="g14"></a>G14. Audio pass (built 2026-11-30 but battle music and imagespace intro sounds; not played; no DLL)
+### <a id="g14"></a>G14. Audio pass (built 2026-11-30 but battle music and imagespace intro sounds; not played)
 
 Counts are FalloutNV.esm's, from the real records, no build.
 
@@ -437,8 +437,8 @@ Counts are FalloutNV.esm's, from the real records, no build.
 | Incidental music | 13 regions, day and night, in the cells no zone reaches | is a region sound's chance rolled once a second |
 | Region music | nothing to convert: no FNV, FO3 or DLC region has any | |
 | Standing music | 6 of the 87 controllers have a list of their own for some reaction, under `GetFactionCombatReaction` ([music](fo4_pipeline.md#music-standing)); 29 play more than one set and now cycle them all | does the reaction follow FNV reputation |
-| Stems | 30 controllers' mid and high stems as smaller zones: 292 music regions, priorities 10 to 14 | the cut between stems |
-| Battle sets | not built: FO4's combat music outranks a zone's, and vanilla has a place's own only by script | |
+| Stems | 30 controllers' mid and high stems as smaller zones: 292 music regions, ordered by their music types' priorities ([zones](fo4_pipeline.md#music-zones)) | the cut between stems |
+| Battle sets | written 2026-12-31, not built: a battle type per controller and region, chosen by `F3NV.dll` ([battle music](fo4_pipeline.md#battle-music)) | by ear |
 | `PlayMusic` | built in [G17](#g17), records included | |
 | Imagespace intro sounds | not built: IMAD has no sound field. 4 of the 10 are applied by 8 scripts (the `imod` rows), 6 are weather imagespaces | |
 

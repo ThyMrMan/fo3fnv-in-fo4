@@ -129,7 +129,7 @@ class Sounds:
         """The FO4 SNDR of FNV SOUN `fnv`, made once; 0 when it is not an FNV SOUN or has no sound file."""
         if fnv not in self.made:
             rec = self.records.get(fnv)
-            files = self._files(rec) if rec else []
+            files = self.files(rec) if rec else []
             self.made[fnv] = self._write(fnv, rec, files) if files else 0
         return self.made[fnv]
 
@@ -160,13 +160,13 @@ class Sounds:
     def layer(self, fnv: int, key: str, edid: str, conditions: bytes) -> int:
         """SOUN `fnv`'s descriptor copied as `edid` under `conditions`; 0 if none."""
         rec = self.records.get(fnv)
-        files = self._files(rec) if rec else []
+        files = self.files(rec) if rec else []
         return self._write(fnv, rec, files, layer=(key, edid, conditions)) if files else 0
 
     def bed(self, fnv: int, key: str, edid: str, conditions: bytes) -> int:
         """Looping SOUN `fnv` as `edid` under `conditions`, heard all around (BED_MODEL); 0 if it has no file."""
         rec = self.records.get(fnv)
-        files = self._files(rec) if rec else []
+        files = self.files(rec) if rec else []
         template = {**self.playback(rec, self.templates[LOOP_TEMPLATE]),
                     b'ONAM': struct.pack('<I', self.bed_model)} if files else None
         return self._write(fnv, rec, files, template, (key, edid, conditions)) if files else 0
@@ -195,7 +195,7 @@ class Sounds:
         """descriptor() of the FNV SOUN in `rec`'s field `key` (0 for none)."""
         return self.descriptor(int(rec[key], 16)) if rec.get(key) else 0
 
-    def _files(self, rec: dict) -> list:
+    def files(self, rec: dict) -> list:
         """The FNV sound files of SOUN `rec` (paths under Data\\Sound): its file, or every file of its folder. A
         file missing as named is its stem with another AUDIO extension, as the engine falls back (.wav named, .ogg
         shipped: FNV's music stingers).

@@ -439,8 +439,8 @@ def test_a_sound_named_wav_plays_the_ogg_shipped_in_its_place(tmp_path):
     (folder / 'mus_death.ogg').write_bytes(b'x')
     sounds = object.__new__(SO.Sounds)
     sounds.export_dir = tmp_path
-    assert sounds._files({'FNAM.Filename': 'fx\\mus\\mus_death.wav'}) == ['fx/mus/mus_death.ogg']
-    assert sounds._files({'FNAM.Filename': 'fx\\mus\\mus_gone.wav'}) == []
+    assert sounds.files({'FNAM.Filename': 'fx\\mus\\mus_death.wav'}) == ['fx/mus/mus_death.ogg']
+    assert sounds.files({'FNAM.Filename': 'fx\\mus\\mus_gone.wav'}) == []
 
 
 def test_an_fnv_sound_keeps_its_own_volume_and_reach():

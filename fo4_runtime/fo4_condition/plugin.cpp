@@ -43,8 +43,8 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
 // compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub,
 // quest_items.cpp's five calls, thing_lines.cpp's two jumps, activation.cpp's branch and stub, chats.cpp's three
-// calls:
-// ~70 calls and twelve stubs.
+// calls, music.cpp's three calls and stub:
+// ~75 calls and thirteen stubs.
 const size_t TRAMPOLINE_SIZE = 4096;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -103,6 +103,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ListenForEngineEvents();
     ListenForKeys(g_tasks);
     ResolveUnarmedMoves();
+    ReadBattleMusic();
     WatchPipboyLight(g_tasks);
 }
 
@@ -181,6 +182,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
         HookThingLines(g_tasks), HookActivation(g_tasks), HookSounds(), HookButtons(), TraceChats();
+        HookBattleMusic();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

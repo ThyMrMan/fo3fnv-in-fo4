@@ -91,6 +91,16 @@ class AcousticSpaces:
         self.classes = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode(): struct.unpack(
             '<I', first_sub(r.body, b'ANAM'))[0] for r, _ in walk(builder.fo4, b'REVB')}
 
+    def named(self, fnv: int) -> int:
+        """The FNV region ASPC `fnv` names; 0 for none."""
+        subs = dict(self.fnv.get(fnv, ()))
+        return struct.unpack('<I', subs[b'RDAT'])[0] if b'RDAT' in subs else 0
+
+    def regions_at(self, fnv_cell: int) -> tuple:
+        """The FNV regions `fnv_cell` lists, then the one its space names (or 0)."""
+        space = self.cells.get(fnv_cell) or self.outside.get(fnv_cell, 0)
+        return (*regions_of(self.builder).lists.get(fnv_cell, ()), self.named(space))
+
     def xcas(self, fnv_cell: int) -> bytes:
         """FNV interior `fnv_cell`'s XCAS as FO4's (b'': none)."""
         space = self.space(self.cells[fnv_cell]) if fnv_cell in self.cells else 0
@@ -136,7 +146,7 @@ class AcousticSpaces:
         subs = self.fnv[fnv]
         found = dict(subs)
         loop = self._loop(fnv)
-        region = struct.unpack('<I', found[b'RDAT'])[0] if b'RDAT' in found else 0
+        region = self.named(fnv)
         region = regions_of(self.builder).region(region) if region in regions_of(self.builder).fnv else 0
         reverb = self._reverb(struct.unpack('<I', found[b'ANAM'])[0] if b'ANAM' in found else 0)
         body = pack_subrecord('EDID', b'FNV_' + found[b'EDID']) + pack_subrecord('OBND', found[b'OBND'])

@@ -37,6 +37,7 @@ from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
 from fo4_import.spike.music import music_of
+from fo4_import.spike.music_files import convert_music
 from fo4_import.spike.pipboy_tabs import remove_legacy_tabs
 from fo4_import.spike.reputation import write_page
 from fo4_import.spike.script import compile_into
@@ -86,7 +87,7 @@ def _voice(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
 
 @timed('sounds')
 def _sounds(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
-    """Voices (_voice) and the sound records' files, staged for the plugin's Main BA2 (_main_archive).
+    """Voices (_voice) and the sound records' files, staged for the plugin's Main BA2 (_main_archive), and the music.
     See: docs/fork/fo4_pipeline.md#sound-archive
     """
     _voice(builder, export_dir, data_dir, plugin)
@@ -96,6 +97,9 @@ def _sounds(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
     builder.counts["sound files left to the master's archive"] = len(dict.fromkeys(builder.sounds.jobs)) - len(jobs)
     todo = [job for job in jobs if not job[1].exists()]
     builder.counts['sound files'] = voice.convert(todo, LIP_GENERATOR)
+    builder.counts['music files'] = convert_music([
+        job for job in dict.fromkeys(music_of(builder).jobs)
+        if not master_copies.master_music(job, export_dir, data_dir, masters)])
 
 
 @timed('main archive', ARCHIVES)
@@ -290,6 +294,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     builder.imposter_gate.write()
     builder.region_watch.write()
     music_of(builder).switches.write()
+    music_of(builder).battles.write()
     builder.hardcore.write(builder.consumables.effects)
     builder.casino.write(data_dir)
     companion_barks.write(builder)
