@@ -40,6 +40,7 @@ check errors | FNV_MQ04 stage 10
 # stage 15 route talk: info 00025A0C
 # stage 15 else talk: info 00025A08
 # stage 15 else talk: info 00025A07
+unless GetStageDone FNV_MQ04 15 == 1 | unless GetQuestRunning FNV_MQ04 == 1 | check run startquest FNV_MQ04 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetStageDone FNV_MQ03 60 == 1 | check run setstage FNV_MQ03 60 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
@@ -114,6 +115,7 @@ check errors | FNV_MQ04 stage 30
 # stage 35 route talk: info 00028043
 # stage 35 else talk: info 00028136
 # stage 35 else talk: info 000AB43E
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetQuestRunning FNV_MQ04 == 1 | check run startquest FNV_MQ04 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless player.GetItemCount {Fallout3.esm:00029769} >= 1 | check run player.additem {Fallout3.esm:00029769} 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetStage FNV_MQ04 >= 30 | check run setstage FNV_MQ04 30 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run player.moveto {Fallout3.esm:00025096} | FNV_MQ04 stage 35: talk 1 with Roger Rockwell

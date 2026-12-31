@@ -94,6 +94,7 @@ check errors | FNV_MS02 stage 81
 # stage 85 route talk: info 00038A86
 # stage 85 else talk: info 000C5533
 # stage 85 else talk: info 000AE021
+unless GetStageDone FNV_MS02 85 == 1 | unless GetQuestRunning FNV_MS02 == 1 | check run startquest FNV_MS02 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | unless GetStage FNV_MS02 >= 20 | check run setstage FNV_MS02 20 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | check run player.setav TES4Speech 1000 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | unless GetGlobalValue TES4QVar_MS02_MechanistWeakness == 1 | check run player.moveto {Fallout3.esm:00036F74} | FNV_MS02 stage 85: talk 1 with Derek Pacion
@@ -126,6 +127,7 @@ check errors | FNV_MS02 stage 85
 # stage 86 else talk: info 000B29A5
 # stage 86 else talk: info 000CB5ED
 unless GetStageDone FNV_MS02 86 == 1 | unless player.GetItemCount {Fallout3.esm:0003411D} >= 1 | check run player.additem {Fallout3.esm:0003411D} 1 | FNV_MS02 stage 86: the route
+unless GetStageDone FNV_MS02 86 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00037224} "FALLOUT3_MechanistScript" "sideKick" 1.0 | FNV_MS02 stage 86: the route
 unless GetStageDone FNV_MS02 86 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check wait 5 | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
@@ -176,6 +178,7 @@ settle 60
 unless GetQuestRunning FNV_MS02 == 1 | run startquest FNV_MS02
 check until 10 GetQuestRunning FNV_MS02 == 1 | FNV_MS02 start
 check errors | FNV_MS02 start
+unless GetQuestRunning FNV_MS02 == 1 | run startquest FNV_MS02
 run setstage FNV_MS02 20
 run setstage FNV_MS02 70
 run setstage FNV_MS02 75

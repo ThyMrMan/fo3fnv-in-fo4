@@ -16,6 +16,7 @@ unless GetStageDone FNV_NVDLC01MQ03b 15 == 1 | run setstage FNV_NVDLC01MQ03b 15
 check until 10 GetStageDone FNV_NVDLC01MQ03b 15 == 1 | FNV_NVDLC01MQ03b stage 15
 check errors | FNV_NVDLC01MQ03b stage 15
 # stage 20 route talk: info 0101062C
+unless GetStageDone FNV_NVDLC01MQ03b 20 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {DeadMoney.esm:0100E8AE} "FALLOUTNV_NVDLC01TheaterCodeHolde_C445" "iTheaterState" 1.0 | FNV_NVDLC01MQ03b stage 20: the route
 unless GetStageDone FNV_NVDLC01MQ03b 20 == 1 | check run player.moveto {DeadMoney.esm:01001309} | FNV_NVDLC01MQ03b stage 20: talk 1 with Dean Domino
 unless GetStageDone FNV_NVDLC01MQ03b 20 == 1 | check wait 5 | FNV_NVDLC01MQ03b stage 20: talk 1 with Dean Domino
 unless GetStageDone FNV_NVDLC01MQ03b 20 == 1 | check look {DeadMoney.esm:01001309} | FNV_NVDLC01MQ03b stage 20: talk 1 with Dean Domino
@@ -40,6 +41,7 @@ check errors | FNV_NVDLC01MQ03b stage 40
 # stage 50 route talk: info 01013312
 # stage 50 else talk: info 0101331B
 # stage 50 else talk: info 0101330F
+unless GetStageDone FNV_NVDLC01MQ03b 50 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {DeadMoney.esm:0100E8AE} "FALLOUTNV_NVDLC01TheaterCodeHolde_C445" "iTheaterState" 3.0 | FNV_NVDLC01MQ03b stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03b 50 == 1 | check run player.setav TES4Speech 75 | FNV_NVDLC01MQ03b stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03b 50 == 1 | unmet expect GetGlobalValue TES4ObjShown_NVDLC01MQ03_10 == 1 | FNV_NVDLC01MQ03b stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ03b 50 == 1 | unless GetGlobalValue TES4ObjShown_NVDLC01MQ03_10 == 1 | check run setobjectivedisplayed FNV_NVDLC01MQ03 10 1 | FNV_NVDLC01MQ03b stage 50: the route
@@ -65,6 +67,7 @@ check errors | FNV_NVDLC01MQ03b stage 60
 # stage 100 else trigger: object script NVDLC01TheaterEscapeTriggerSCRIPT
 unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | unless GetGlobalValue TES4QVar_NVDLC01DeanDialogue_nDeanAttitude >= 1 | check run setpqv FNV_NVDLC01DeanDialogue nDeanAttitude 1 | FNV_NVDLC01MQ03b stage 100: the route
 unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | unless GetGlobalValue TES4QVar_NVDLC01DeanDialogue_nDeanAttitude >= 1 | check run set TES4QVar_NVDLC01DeanDialogue_nDeanAttitude to 1 | FNV_NVDLC01MQ03b stage 100: the route
+unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {DeadMoney.esm:0100E8AE} "FALLOUTNV_NVDLC01TheaterCodeHolde_C445" "iTheaterState" 3.0 | FNV_NVDLC01MQ03b stage 100: the route
 unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | unless GetStageDone FNV_NVDLC01MQ03b 60 == 1 | check run setstage FNV_NVDLC01MQ03b 60 | FNV_NVDLC01MQ03b stage 100: the route
 unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | check run player.moveto {DeadMoney.esm:01001309} | FNV_NVDLC01MQ03b stage 100: talk 1 with Dean Domino
 unless GetStageDone FNV_NVDLC01MQ03b 100 == 1 | check wait 5 | FNV_NVDLC01MQ03b stage 100: talk 1 with Dean Domino

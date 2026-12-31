@@ -62,6 +62,7 @@ settle 60
 unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
 check until 10 GetQuestRunning FNV_MS05 == 1 | FNV_MS05 start
 check errors | FNV_MS05 start
+unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
 run setstage FNV_MS05 10
 run setstage FNV_MS05 15
 run setstage FNV_MS05 20

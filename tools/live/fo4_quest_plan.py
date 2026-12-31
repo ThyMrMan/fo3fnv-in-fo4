@@ -33,6 +33,8 @@ from tools.validate.preflight.quest_source import (COMPLETE, COMPLETE_QUEST, FAI
 
 #: A script that waits on real time.
 TIMER = re.compile(r'\bgetsecondspassed\b', re.I)
+#: A script line that has someone attack the player.
+ATTACKS = re.compile(r'\bstartcombat\s+player\b', re.I)
 #: The script blocks a quest script's timer runs in.
 TIMER_BLOCKS = ('gamemode', 'menumode')
 #: A count up's end: `t > 5` or `t >= 5`, a variable as `%s`.
@@ -134,14 +136,16 @@ def need_text(need: tuple, source) -> str:
 
 
 def info_fields(owner: str, source) -> dict:
-    """The line `owner` (hex) names: its topic, its quest and the speakers its conditions allow."""
+    """The line `owner` (hex) names: its topic, its quest, the speakers its conditions allow and whether its result
+    has the speaker attack the player (`attacks`, only when it does)."""
     info = source.infos.get(int(owner, 16))
     if info is None:
         return {'info': owner}
     speakers = required_speakers(info.conditions) or []
     return {'info': owner, 'topic': source.dials.get(info.dial, ('',))[0],
             'quest': source.quest_fids.get(info.quest, ''),
-            'speakers': [source.actor_names.get(fid) or '%08X' % fid for fid in speakers]}
+            'speakers': [source.actor_names.get(fid) or '%08X' % fid for fid in speakers]} | (
+                {'attacks': True} if any(ATTACKS.search(code) for code, *_ in coded_lines(info.result)) else {})
 
 
 def script_fields(site, source, texts: dict, lengths: dict) -> dict:

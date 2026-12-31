@@ -102,6 +102,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
 check errors | FNV_VMS30 start
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 run setstage FNV_VMS30 10
 run setstage FNV_VMS30 40
 run setstage FNV_VMS30 50
@@ -158,6 +159,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
 check errors | FNV_VMS30 start
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 run setstage FNV_VMS30 10
 run setstage FNV_VMS30 40
 run setstage FNV_VMS30 50
@@ -210,6 +212,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 check until 10 GetQuestRunning FNV_VMS30 == 1 | FNV_VMS30 start
 check errors | FNV_VMS30 start
+unless GetQuestRunning FNV_VMS30 == 1 | run startquest FNV_VMS30
 run setstage FNV_VMS30 10
 run setstage FNV_VMS30 40
 run setstage FNV_VMS30 50

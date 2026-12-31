@@ -10,6 +10,7 @@ check errors | FNV_MS04 start
 # stage 10 route talk: info 00031690
 # stage 10 else talk: info 000C0C53
 # stage 10 else talk: info 00039544
+unless GetStageDone FNV_MS04 10 == 1 | unless GetQuestRunning FNV_MS04 == 1 | check run startquest FNV_MS04 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | check run player.setav Intelligence 10 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 1 with Bryan Wilks
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check wait 5 | FNV_MS04 stage 10: talk 1 with Bryan Wilks
@@ -47,6 +48,7 @@ check until 10 GetStageDone FNV_MS04 20 == 1 | FNV_MS04 stage 20
 check errors | FNV_MS04 stage 20
 # stage 30 route talk: info 00031975
 # stage 30 else talk: info 000C0C46
+unless GetStageDone FNV_MS04 30 == 1 | unless GetQuestRunning FNV_MS04 == 1 | check run startquest FNV_MS04 | FNV_MS04 stage 30: the route
 unless GetStageDone FNV_MS04 30 == 1 | check run player.setav Intelligence 10 | FNV_MS04 stage 30: the route
 unless GetStageDone FNV_MS04 30 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 30: talk 1 with Bryan Wilks
 unless GetStageDone FNV_MS04 30 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check wait 5 | FNV_MS04 stage 30: talk 1 with Bryan Wilks
@@ -81,6 +83,7 @@ unless GetStageDone FNV_MS04 30 == 1 | run setstage FNV_MS04 30
 check until 10 GetStageDone FNV_MS04 30 == 1 | FNV_MS04 stage 30
 check errors | FNV_MS04 stage 30
 # stage 40 route talk: info 0003A650
+unless GetStageDone FNV_MS04 40 == 1 | unless GetQuestRunning FNV_MS04 == 1 | check run startquest FNV_MS04 | FNV_MS04 stage 40: the route
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check run player.moveto {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check wait 5 | FNV_MS04 stage 40: talk 1 with Doctor Lesko
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check look {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
@@ -134,6 +137,7 @@ check errors | FNV_MS04 stage 60
 # stage 100 route talk: info 0003B017
 # stage 100 else talk: info 000C21AF
 # stage 100 else talk: info 000C21B3
+unless GetStageDone FNV_MS04 100 == 1 | unless GetQuestRunning FNV_MS04 == 1 | check run startquest FNV_MS04 | FNV_MS04 stage 100: the route
 unless GetStageDone FNV_MS04 100 == 1 | unless GetStage FNV_MS04 >= 60 | check run setstage FNV_MS04 60 | FNV_MS04 stage 100: the route
 unless GetStageDone FNV_MS04 100 == 1 | unless GetStageDone FNV_MS04 50 == 1 | check run setstage FNV_MS04 50 | FNV_MS04 stage 100: the route
 unless GetStageDone FNV_MS04 100 == 1 | unless GetStageDone FNV_MS04 10 == 1 | check run setstage FNV_MS04 10 | FNV_MS04 stage 100: the route

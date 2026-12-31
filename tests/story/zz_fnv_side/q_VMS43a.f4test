@@ -54,6 +54,7 @@ load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run stopquest FNV_VCG04
+unless GetQuestRunning FNV_VMS43a == 1 | run startquest FNV_VMS43a
 run setstage FNV_VMS43a 15
 run setstage FNV_VMS43a 16
 run setstage FNV_VMS43a 17

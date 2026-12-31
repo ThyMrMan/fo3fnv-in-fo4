@@ -46,6 +46,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 check until 10 GetQuestRunning FNV_VMS55 == 1 | FNV_VMS55 start
 check errors | FNV_VMS55 start
+unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 run setstage FNV_VMS55 1
 check errors | FNV_VMS55 stages set again
 # stage 10 route talk: info 0016329B
@@ -147,6 +148,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 check until 10 GetQuestRunning FNV_VMS55 == 1 | FNV_VMS55 start
 check errors | FNV_VMS55 start
+unless GetQuestRunning FNV_VMS55 == 1 | run startquest FNV_VMS55
 run setstage FNV_VMS55 1
 run setstage FNV_VMS55 2
 run setstage FNV_VMS55 3

@@ -56,6 +56,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 check errors | FNV_VMS25 stages set again
 # stage 20 route talk: info 0010FB15
@@ -165,6 +166,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -223,6 +225,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -279,6 +282,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -328,6 +332,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -393,6 +398,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -468,6 +474,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 15
 run setstage FNV_VMS25 20
@@ -504,6 +511,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
@@ -573,6 +581,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
 check errors | FNV_VMS25 start
+unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 run setstage FNV_VMS25 10
 run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29

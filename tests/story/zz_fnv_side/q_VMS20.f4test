@@ -129,6 +129,7 @@ unless GetQuestRunning FNV_VMS20 == 1 | check until 10 GetQuestRunning FNV_VMS20
 unless GetQuestRunning FNV_VMS20 == 1 | run startquest FNV_VMS20
 check until 10 GetQuestRunning FNV_VMS20 == 1 | FNV_VMS20 start
 check errors | FNV_VMS20 start
+unless GetQuestRunning FNV_VMS20 == 1 | run startquest FNV_VMS20
 run setstage FNV_VMS20 10
 run setstage FNV_VMS20 20
 check errors | FNV_VMS20 stages set again

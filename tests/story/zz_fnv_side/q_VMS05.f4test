@@ -148,6 +148,7 @@ unless GetQuestRunning FNV_VMS05 == 1 | check until 10 GetQuestRunning FNV_VMS05
 unless GetQuestRunning FNV_VMS05 == 1 | run startquest FNV_VMS05
 check until 10 GetQuestRunning FNV_VMS05 == 1 | FNV_VMS05 start
 check errors | FNV_VMS05 start
+unless GetQuestRunning FNV_VMS05 == 1 | run startquest FNV_VMS05
 run setstage FNV_VMS05 10
 run setstage FNV_VMS05 15
 run setstage FNV_VMS05 20

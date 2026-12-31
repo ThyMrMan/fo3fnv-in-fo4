@@ -9,6 +9,7 @@ unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
 check errors | FNV_VMS44 start
 # stage 15 route talk: info 0014F138
+unless GetStageDone FNV_VMS44 15 == 1 | unless GetQuestRunning FNV_VNipton == 1 | check run startquest FNV_VNipton | FNV_VMS44 stage 15: the route
 unless GetStageDone FNV_VMS44 15 == 1 | unmet expect GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | FNV_VMS44 stage 15: the route
 unless GetStageDone FNV_VMS44 15 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | check run setpqv FNV_VMS44 HasRadSuitLocation 1 | FNV_VMS44 stage 15: the route
 unless GetStageDone FNV_VMS44 15 == 1 | unless GetGlobalValue TES4QVar_VMS44_HasRadSuitLocation == 1 | check run set TES4QVar_VMS44_HasRadSuitLocation to 1 | FNV_VMS44 stage 15: the route
@@ -68,6 +69,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
 check errors | FNV_VMS44 start
+unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 run setstage FNV_VMS44 15
 run setstage FNV_VMS44 20
 check errors | FNV_VMS44 stages set again

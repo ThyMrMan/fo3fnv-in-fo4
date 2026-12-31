@@ -27,6 +27,7 @@ unless GetStageDone FNV_VMS16 5 == 1 | run setstage FNV_VMS16 5
 check until 10 GetStageDone FNV_VMS16 5 == 1 | FNV_VMS16 stage 5
 check errors | FNV_VMS16 stage 5
 # stage 10 route talk: info 00104E82
+unless GetStageDone FNV_VMS16 10 == 1 | unless GetQuestRunning FNV_VCG02 == 1 | check run startquest FNV_VCG02 | FNV_VMS16 stage 10: the route
 unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:0010521E} | FNV_VMS16 stage 10: the route
 unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check walk 30 {FalloutNV.esm:0010521E} | FNV_VMS16 stage 10: the route
 unless GetStageDone FNV_VMS16 10 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 10: talk 1 with Sunny Smiles
@@ -135,6 +136,7 @@ check errors | FNV_VMS16 stage 70
 # stage 100 route kill: object script GoodspringsPowderGangerScript
 # stage 100 else kill: object script GoodspringsJoeCobbScript
 # stage 100 else wait: quest script VMS16QuestScript
+unless GetStageDone FNV_VMS16 100 == 1 | unless GetQuestRunning FNV_VCG02 == 1 | check run startquest FNV_VCG02 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16 100 == 1 | check wait 5 | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16 100 == 1 | check look {FalloutNV.esm:00104E85} | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
@@ -180,6 +182,7 @@ load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run stopquest FNV_VCG04
+unless GetQuestRunning FNV_VMS16 == 1 | run startquest FNV_VMS16
 run setstage FNV_VMS16 5
 run setstage FNV_VMS16 10
 run setstage FNV_VMS16 50
@@ -190,6 +193,7 @@ check errors | FNV_VMS16 stages set again
 # stage 110 route talk: info 001093C6
 # stage 110 else talk: info 0013000C
 # stage 110 else talk: info 001093C3
+unless GetStageDone FNV_VMS16 110 == 1 | unless GetQuestRunning FNV_VCG02 == 1 | check run startquest FNV_VCG02 | FNV_VMS16 stage 110: the route
 unless GetStageDone FNV_VMS16 110 == 1 | unless GetStageDone FNV_VMS16 10 == 1 | check run setstage FNV_VMS16 10 | FNV_VMS16 stage 110: the route
 unless GetStageDone FNV_VMS16 110 == 1 | unless GetStageDone FNV_VMS16b 10 == 1 | check run setstage FNV_VMS16b 10 | FNV_VMS16 stage 110: the route
 unless GetStageDone FNV_VMS16 110 == 1 | unless GetGlobalValue TES4QVar_VMS16_bMetJoeCobb == 1 | check run player.moveto {FalloutNV.esm:0010521E} | FNV_VMS16 stage 110: the route

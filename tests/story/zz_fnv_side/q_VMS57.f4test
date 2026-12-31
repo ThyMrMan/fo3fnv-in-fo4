@@ -26,6 +26,7 @@ check errors | FNV_VMS57 stage 10
 # stage 100 route talk: info 000E947B
 # stage 100 else talk: info 0015C49A
 # stage 100 else talk: info 000E947B
+unless GetStageDone FNV_VMS57 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:000E84A4} "FALLOUTNV_BMRhondaScript" "Following" 2.0 | FNV_VMS57 stage 100: the route
 unless GetStageDone FNV_VMS57 100 == 1 | check run player.moveto {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check wait 5 | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha

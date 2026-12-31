@@ -90,6 +90,7 @@ unless GetStageDone FNV_VMS19 100 == 1 | run setstage FNV_VMS19 100
 check until 10 GetStageDone FNV_VMS19 100 == 1 | FNV_VMS19 stage 100
 check errors | FNV_VMS19 stage 100
 # stage 101 route talk: info 0012936F
+unless GetStageDone FNV_VMS19 101 == 1 | unless GetQuestRunning FNV_VMS19 == 1 | check run startquest FNV_VMS19 | FNV_VMS19 stage 101: the route
 unless GetStageDone FNV_VMS19 101 == 1 | unless GetStage FNV_VMS19 >= 50 | check run setstage FNV_VMS19 50 | FNV_VMS19 stage 101: the route
 unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check run player.moveto {FalloutNV.esm:0010D8E9} | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
 unless GetStageDone FNV_VMS19 101 == 1 | unless GetGlobalValue TES4ObjShown_VMS19_101 == 1 | check wait 5 | FNV_VMS19 stage 101: talk 1 with Elizabeth Kieran
@@ -118,6 +119,7 @@ load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run stopquest FNV_VCG04
+unless GetQuestRunning FNV_VMS19 == 1 | run startquest FNV_VMS19
 run setstage FNV_VMS19 10
 run setstage FNV_VMS19 30
 run setstage FNV_VMS19 40

@@ -133,6 +133,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
 check until 10 GetQuestRunning FNV_VDialogueVegasNorth == 1 | FNV_VDialogueVegasNorth start
 check errors | FNV_VDialogueVegasNorth start
+unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
 run setstage FNV_VDialogueVegasNorth 10
 run setstage FNV_VDialogueVegasNorth 20
 run setstage FNV_VDialogueVegasNorth 25
@@ -346,6 +347,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
 check until 10 GetQuestRunning FNV_VDialogueVegasNorth == 1 | FNV_VDialogueVegasNorth start
 check errors | FNV_VDialogueVegasNorth start
+unless GetQuestRunning FNV_VDialogueVegasNorth == 1 | run startquest FNV_VDialogueVegasNorth
 run setstage FNV_VDialogueVegasNorth 10
 run setstage FNV_VDialogueVegasNorth 20
 run setstage FNV_VDialogueVegasNorth 25

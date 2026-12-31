@@ -83,6 +83,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
 check errors | FNV_VMS31 start
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 run setstage FNV_VMS31 10
 run setstage FNV_VMS31 20
 run setstage FNV_VMS31 60
@@ -129,6 +130,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
 check errors | FNV_VMS31 start
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 run setstage FNV_VMS31 10
 run setstage FNV_VMS31 20
 run setstage FNV_VMS31 60
@@ -171,6 +173,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
 check errors | FNV_VMS31 start
+unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 run setstage FNV_VMS31 10
 run setstage FNV_VMS31 20
 run setstage FNV_VMS31 60
@@ -179,6 +182,7 @@ run setstage FNV_VMS31 80
 run setstage FNV_VMS31 120
 check errors | FNV_VMS31 stages set again
 # stage 130 route talk: info 00123CB2
+unless GetStageDone FNV_VMS31 130 == 1 | unless GetQuestRunning FNV_VMS31 == 1 | check run startquest FNV_VMS31 | FNV_VMS31 stage 130: the route
 unless GetStageDone FNV_VMS31 130 == 1 | unless GetStage FNV_VMS31 >= 60 | check run setstage FNV_VMS31 60 | FNV_VMS31 stage 130: the route
 unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 130: talk 1 with Private Stone
 unless GetStageDone FNV_VMS31 130 == 1 | unless GetGlobalValue TES4QVar_VMS31_iStoneSlideOrBlackmail == 1 | check wait 5 | FNV_VMS31 stage 130: talk 1 with Private Stone

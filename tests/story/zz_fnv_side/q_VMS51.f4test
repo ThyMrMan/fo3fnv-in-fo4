@@ -61,6 +61,7 @@ unless GetQuestRunning FNV_VMS51 == 1 | check until 10 GetQuestRunning FNV_VMS51
 unless GetQuestRunning FNV_VMS51 == 1 | run startquest FNV_VMS51
 check until 10 GetQuestRunning FNV_VMS51 == 1 | FNV_VMS51 start
 check errors | FNV_VMS51 start
+unless GetQuestRunning FNV_VMS51 == 1 | run startquest FNV_VMS51
 run setstage FNV_VMS51 10
 run setstage FNV_VMS51 20
 check errors | FNV_VMS51 stages set again

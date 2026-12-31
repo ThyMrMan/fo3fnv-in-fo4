@@ -177,6 +177,7 @@ settle 60
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
 check errors | FNV_MS16 start
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 run setstage FNV_MS16 0
 run setstage FNV_MS16 10
 run setstage FNV_MS16 20
@@ -232,6 +233,7 @@ settle 60
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
 check errors | FNV_MS16 start
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 run setstage FNV_MS16 0
 run setstage FNV_MS16 10
 run setstage FNV_MS16 20
@@ -271,6 +273,7 @@ settle 60
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
 check errors | FNV_MS16 start
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 run setstage FNV_MS16 0
 run setstage FNV_MS16 10
 run setstage FNV_MS16 20
@@ -301,6 +304,7 @@ settle 60
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
 check errors | FNV_MS16 start
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 run setstage FNV_MS16 0
 run setstage FNV_MS16 10
 run setstage FNV_MS16 20
@@ -331,6 +335,7 @@ settle 60
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
 check errors | FNV_MS16 start
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
 run setstage FNV_MS16 0
 run setstage FNV_MS16 10
 run setstage FNV_MS16 20

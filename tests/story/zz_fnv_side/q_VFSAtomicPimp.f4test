@@ -52,6 +52,8 @@ check until 10 GetQuestRunning FNV_VFSAtomicPimp == 1 | FNV_VFSAtomicPimp start
 check errors | FNV_VFSAtomicPimp start
 # stage 10 route talk: info 00159959
 # stage 10 else talk: info 0015995C
+unless GetStageDone FNV_VFSAtomicPimp 10 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0011ED50} "FALLOUTNV_VFSFistoSCRIPT" "iFisto" 2.0 | FNV_VFSAtomicPimp stage 10: the route
+unless GetStageDone FNV_VFSAtomicPimp 10 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:00124AEA} "FALLOUTNV_VFSBeatrixSCRIPT" "iBeatrix" 1.0 | FNV_VFSAtomicPimp stage 10: the route
 unless GetStageDone FNV_VFSAtomicPimp 10 == 1 | check run player.setav TES4Barter 40 | FNV_VFSAtomicPimp stage 10: the route
 unless GetStageDone FNV_VFSAtomicPimp 10 == 1 | check run player.setav TES4Speech 70 | FNV_VFSAtomicPimp stage 10: the route
 unless GetStageDone FNV_VFSAtomicPimp 10 == 1 | unless GetGlobalValue TES4ObjDone_VFSAtomicPimp_10 == 1 | check run player.moveto {FalloutNV.esm:0011ED50} | FNV_VFSAtomicPimp stage 10: talk 1 with Fisto
@@ -116,6 +118,8 @@ check errors | FNV_VFSAtomicPimp stage 10
 # stage 100 route talk: info 0011FBF1
 # stage 100 else talk: info 001268ED
 # stage 100 else talk: info 001268F0
+unless GetStageDone FNV_VFSAtomicPimp 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0011ED50} "FALLOUTNV_VFSFistoSCRIPT" "iFisto" 2.0 | FNV_VFSAtomicPimp stage 100: the route
+unless GetStageDone FNV_VFSAtomicPimp 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:00124AEA} "FALLOUTNV_VFSBeatrixSCRIPT" "iBeatrix" 1.0 | FNV_VFSAtomicPimp stage 100: the route
 unless GetStageDone FNV_VFSAtomicPimp 100 == 1 | check run player.setav TES4Barter 40 | FNV_VFSAtomicPimp stage 100: the route
 unless GetStageDone FNV_VFSAtomicPimp 100 == 1 | unless GetGlobalValue TES4ObjDone_VFSAtomicPimp_10 == 1 | check run player.moveto {FalloutNV.esm:0011ED50} | FNV_VFSAtomicPimp stage 100: talk 1 with Fisto
 unless GetStageDone FNV_VFSAtomicPimp 100 == 1 | unless GetGlobalValue TES4ObjDone_VFSAtomicPimp_10 == 1 | check wait 5 | FNV_VFSAtomicPimp stage 100: talk 1 with Fisto

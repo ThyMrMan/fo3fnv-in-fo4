@@ -75,6 +75,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
 check until 10 GetQuestRunning FNV_VMS42 == 1 | FNV_VMS42 start
 check errors | FNV_VMS42 start
+unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
 run setstage FNV_VMS42 20
 check errors | FNV_VMS42 stages set again
 # stage 40 route talk: info 00146E0D

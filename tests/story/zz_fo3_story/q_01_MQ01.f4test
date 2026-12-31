@@ -304,6 +304,7 @@ check errors | FNV_MQ01 stage 175
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+unless GetQuestRunning FNV_MQ01 == 1 | run startquest FNV_MQ01
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20
 run setstage FNV_MQ01 40
@@ -375,6 +376,7 @@ check errors | FNV_MQ01 stage 200
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+unless GetQuestRunning FNV_MQ01 == 1 | run startquest FNV_MQ01
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20
 run setstage FNV_MQ01 40
@@ -422,6 +424,7 @@ check errors | FNV_MQ01 stage 210
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+unless GetQuestRunning FNV_MQ01 == 1 | run startquest FNV_MQ01
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20
 run setstage FNV_MQ01 40

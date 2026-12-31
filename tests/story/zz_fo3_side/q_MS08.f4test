@@ -135,6 +135,7 @@ check until 10 GetStageDone FNV_MS08 100 == 1 | FNV_MS08 stage 100
 check errors | FNV_MS08 stage 100
 # stage 200 route talk: info 000911A3
 # stage 200 else wait: quest script MS08FinQuestScript
+unless GetStageDone FNV_MS08 200 == 1 | unless GetQuestRunning FNV_MS08 == 1 | check run startquest FNV_MS08 | FNV_MS08 stage 200: the route
 unless GetStageDone FNV_MS08 200 == 1 | unless GetStageDone FNV_MS08 100 == 1 | check run setstage FNV_MS08 100 | FNV_MS08 stage 200: the route
 unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check run player.moveto {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 1 with Harkness
 unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check wait 5 | FNV_MS08 stage 200: talk 1 with Harkness

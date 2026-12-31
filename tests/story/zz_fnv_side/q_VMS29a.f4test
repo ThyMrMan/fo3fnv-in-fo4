@@ -23,6 +23,7 @@ check until 10 GetStageDone FNV_VMS29a 10 == 1 | FNV_VMS29a stage 10
 check errors | FNV_VMS29a stage 10
 # stage 20 route talk: info 001251A9
 # stage 20 else talk: info 001251AA
+unless GetStageDone FNV_VMS29a 20 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:001185D4} "FALLOUTNV_VFSSimonScript" "SimonState" 3.0 | FNV_VMS29a stage 20: the route
 unless GetStageDone FNV_VMS29a 20 == 1 | check run player.moveto {FalloutNV.esm:001185D4} | FNV_VMS29a stage 20: talk 1 with Van Graff Thug
 unless GetStageDone FNV_VMS29a 20 == 1 | check wait 5 | FNV_VMS29a stage 20: talk 1 with Van Graff Thug
 unless GetStageDone FNV_VMS29a 20 == 1 | check look {FalloutNV.esm:001185D4} | FNV_VMS29a stage 20: talk 1 with Van Graff Thug
@@ -91,9 +92,9 @@ check errors | FNV_VMS29a stage 50
 unless GetStageDone FNV_VMS29a 100 == 1 | run setstage FNV_VMS29a 100
 check until 10 GetStageDone FNV_VMS29a 100 == 1 | FNV_VMS29a stage 100
 check errors | FNV_VMS29a stage 100
-# stage 200 route kill: object script VFSSilverRushGamblerCustomerScript
-# stage 200 else talk: info 0015D3B3
+# stage 200 route talk: info 0015D3B3
 # stage 200 else talk: info 00161F56
+# stage 200 else kill: object script VFSSimonScript
 unless GetStageDone FNV_VMS29a 200 == 1 | unless GetGlobalValue TES4QVar_VNPCFollowers_bCassHired == 1 | check run player.moveto {FalloutNV.esm:00135F19} | FNV_VMS29a stage 200: talk 1 with Cass
 unless GetStageDone FNV_VMS29a 200 == 1 | unless GetGlobalValue TES4QVar_VNPCFollowers_bCassHired == 1 | check wait 5 | FNV_VMS29a stage 200: talk 1 with Cass
 unless GetStageDone FNV_VMS29a 200 == 1 | unless GetGlobalValue TES4QVar_VNPCFollowers_bCassHired == 1 | check look {FalloutNV.esm:00135F19} | FNV_VMS29a stage 200: talk 1 with Cass
@@ -142,10 +143,10 @@ unless GetStageDone FNV_VMS29a 200 == 1 | check look {FalloutNV.esm:0010D8E5} | 
 unless GetStageDone FNV_VMS29a 200 == 1 | check steer 20 {FalloutNV.esm:0010D8E5} You shoot, you'll regret it. >> She's dead. || Absolutely. || What would I have to do? || I heard your family has a grudge against a King named Pacer. || Tell me about the Van Graffs. || How come your last name isn't Van Graff? || Who is this girl? || I was thinking of raiding his jet stash. || Why don't you just kill him? || Tell me about your siblings. || What about Gloria? || What about you? || I had other questions. || Cass is dead. || Cass? She's in the Mojave Outpost. || I doubt Cass will listen to anything I have to say. || Do you know where she is? || Is it because the Van Graffs attacked her caravan? || Why don't you do it? || Anything you can say to her, you can say to me. || What did you want to talk to her about? || Count me out. || Forget it, I'll bring her here. || Sounds good, kill her. || [Terrifying Presence] Raise that gun, and I'll kill everyone in here. || I've changed my mind. I'm not going to do it. || I thought you said I didn't have to kill her. || I'm working on it. || I'm busy now. || Just thought I'd say hi. || I better go. || In that case, I'm out. || I'll do it. || These contract papers, for one. || Found out from investigating the wreckage. || Nowhere. || I'm not doing this for you. | FNV_VMS29a stage 200: talk 5 with Jean-Baptiste Cutting
 unless GetStageDone FNV_VMS29a 200 == 1 | check heard 60 Jean-Baptiste Cutting 00161F56 | FNV_VMS29a stage 200: talk 5 with Jean-Baptiste Cutting
 check bye | FNV_VMS29a stage 200: talk 5 with Jean-Baptiste Cutting
-unless GetStageDone FNV_VMS29a 200 == 1 | check run player.moveto {FalloutNV.esm:001293B5} | FNV_VMS29a stage 200: the route
+unless GetStageDone FNV_VMS29a 200 == 1 | check run player.moveto {FalloutNV.esm:001185D4} | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | check settle 5 | FNV_VMS29a stage 200: the route
-unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001293B5}.setghost 0 | FNV_VMS29a stage 200: the route
-unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001293B5}.kill | FNV_VMS29a stage 200: the route
+unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001185D4}.setghost 0 | FNV_VMS29a stage 200: the route
+unless GetStageDone FNV_VMS29a 200 == 1 | check run {FalloutNV.esm:001185D4}.kill | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | check until 10 GetStageDone FNV_VMS29a 200 == 1 | FNV_VMS29a stage 200: the route
 unless GetStageDone FNV_VMS29a 200 == 1 | run setstage FNV_VMS29a 200
 check until 10 GetStageDone FNV_VMS29a 200 == 1 | FNV_VMS29a stage 200

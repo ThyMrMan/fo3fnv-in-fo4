@@ -544,6 +544,13 @@ there. Story cases talk to one talking activator (this intercom, 8 steps in
 the two MQ05 cases) and activate 30 other non-actors (FO3 4 ACTI, 20 CONT,
 4 MISC; FNV 2 DOOR), all through `activate`. Not yet run in the game.
 
+<a id="step-clear"></a>**No prompt from inside the target (2026-12-31).** `player.moveto` a door puts the
+player on the door's own spot, on the navmesh already, with the camera inside
+it: The Pitt's `DLC01AshurDoor2REF` (`01007E01`) showed no prompt at any of
+the 27 aims, twice, and its stages 50 and 55 were never set. `activate` then
+puts the player 64 units past each side of the bounds in turn, on the navmesh
+there, until the prompt shows. Not yet run in the game.
+
 <a id="force-greet-elsewhere"></a>**A force greet in the target's place is
 answered (2026-12-09).** The same run's MQ04 died at stage 15 ("talk 1 with
 Betty", case line 574): George Neusbaum's force greet (package

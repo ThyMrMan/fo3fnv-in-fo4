@@ -379,6 +379,8 @@ class SourceGame:
         self.stops = set()
         self.objective_sites, self.say_sites, self.fighting_sites = [], [], []
         self.variable_sites, self.variables = [], {}
+        #: {script FormID: (EditorID, {variable index: name})}.
+        self.script_vars = {}
         self.dials, self.infos = {}, {}
         self.present = set()
         self.external_topics, self.said_topics = set(), set()
@@ -457,15 +459,15 @@ class SourceGame:
             self.external_topics.add(int(rec.get('Patrol.Topic') or '0', 16))
             self.present |= {int(rec.get('NAME') or '0', 16)} & talkers.keys()
             self._place(rec)
-        named, script_names, named_vars = referenced_fids(export_dir), {}, {}
+        named, script_names = referenced_fids(export_dir), {}
         for rec in _records(export_dir, 'SCPT'):
             self._add('script', get_str(rec, 'EditorID'), '', rec.get('SCTX', ''))
             script_names[int(rec['FormID'], 16)] = get_str(rec, 'EditorID').lower()
-            named_vars[int(rec['FormID'], 16)] = script_variables(rec)
+            self.script_vars[int(rec['FormID'], 16)] = (get_str(rec, 'EditorID'), script_variables(rec))
             if int(rec['FormID'], 16) in named:
                 self.used_scripts.add(get_str(rec, 'EditorID').lower())
         self.variables = {(quest, index): name for quest, script in self.quest_scri.items()
-                          for index, name in named_vars.get(script, {}).items()}
+                          for index, name in self.script_vars.get(script, ('', {}))[1].items()}
         self.quest_script_of = {script_names[s]: q for q, s in self.quest_scri.items() if s in script_names}
         self.script_fids = {name: fid for fid, name in script_names.items()}
         self._read_dialogue(export_dir)

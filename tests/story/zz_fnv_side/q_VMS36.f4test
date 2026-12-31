@@ -69,6 +69,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
 check until 10 GetQuestRunning FNV_VMS36 == 1 | FNV_VMS36 start
 check errors | FNV_VMS36 start
+unless GetQuestRunning FNV_VMS36 == 1 | run startquest FNV_VMS36
 run setstage FNV_VMS36 10
 run setstage FNV_VMS36 20
 check errors | FNV_VMS36 stages set again

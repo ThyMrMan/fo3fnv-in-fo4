@@ -50,6 +50,7 @@ settle 60
 unless GetQuestRunning FNV_MS12 == 1 | run startquest FNV_MS12
 check until 10 GetQuestRunning FNV_MS12 == 1 | FNV_MS12 start
 check errors | FNV_MS12 start
+unless GetQuestRunning FNV_MS12 == 1 | run startquest FNV_MS12
 run setstage FNV_MS12 10
 check errors | FNV_MS12 stages set again
 # stage 100 route talk: info 0001FBC7

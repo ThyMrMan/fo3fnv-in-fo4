@@ -91,6 +91,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
 check until 10 GetQuestRunning FNV_VMS22 == 1 | FNV_VMS22 start
 check errors | FNV_VMS22 start
+unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
 run setstage FNV_VMS22 10
 run setstage FNV_VMS22 20
 run setstage FNV_VMS22 30

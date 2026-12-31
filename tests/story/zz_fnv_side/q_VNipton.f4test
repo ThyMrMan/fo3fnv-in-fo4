@@ -50,6 +50,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
 check until 10 GetQuestRunning FNV_VNipton == 1 | FNV_VNipton start
 check errors | FNV_VNipton start
+unless GetQuestRunning FNV_VNipton == 1 | run startquest FNV_VNipton
 run setstage FNV_VNipton 25
 run setstage FNV_VNipton 30
 check errors | FNV_VNipton stages set again

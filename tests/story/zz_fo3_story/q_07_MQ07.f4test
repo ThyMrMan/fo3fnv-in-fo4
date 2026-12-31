@@ -5,6 +5,7 @@ unless GetQuestRunning FNV_MQ07 == 1 | run startquest FNV_MQ07
 check until 10 GetQuestRunning FNV_MQ07 == 1 | FNV_MQ07 start
 check errors | FNV_MQ07 start
 # stage 0 route talk: info 000031C0
+unless GetStageDone FNV_MQ07 0 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:0000313B} "FALLOUT3_LLLMayorMacCreadyScript" "PFInfo" 1.0 | FNV_MQ07 stage 0: the route
 unless GetStageDone FNV_MQ07 0 == 1 | check run player.moveto {Fallout3.esm:0000313B} | FNV_MQ07 stage 0: talk 1 with Mayor MacCready
 unless GetStageDone FNV_MQ07 0 == 1 | check wait 5 | FNV_MQ07 stage 0: talk 1 with Mayor MacCready
 unless GetStageDone FNV_MQ07 0 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ07 stage 0: talk 1 with Mayor MacCready
@@ -31,6 +32,7 @@ check errors | FNV_MQ07 stage 15
 # stage 20 route talk: info 00031E0C
 # stage 20 else talk: info 00031E0D
 # stage 20 else talk: info 00031E10
+unless GetStageDone FNV_MQ07 20 == 1 | unless GetQuestRunning FNV_MQ07 == 1 | check run startquest FNV_MQ07 | FNV_MQ07 stage 20: the route
 unless GetStageDone FNV_MQ07 20 == 1 | unless GetGlobalValue TES4QVar_MQ07_FetchSquirrel == 1 | check run player.moveto {Fallout3.esm:00030D0C} | FNV_MQ07 stage 20: talk 1 with Sammy
 unless GetStageDone FNV_MQ07 20 == 1 | unless GetGlobalValue TES4QVar_MQ07_FetchSquirrel == 1 | check wait 5 | FNV_MQ07 stage 20: talk 1 with Sammy
 unless GetStageDone FNV_MQ07 20 == 1 | unless GetGlobalValue TES4QVar_MQ07_FetchSquirrel == 1 | check look {Fallout3.esm:00030D0C} | FNV_MQ07 stage 20: talk 1 with Sammy
@@ -93,6 +95,7 @@ check until 10 GetStageDone FNV_MQ07 45 == 1 | FNV_MQ07 stage 45
 check errors | FNV_MQ07 stage 45
 # stage 50 route talk: info 0003318E
 # stage 50 else talk: info 0003318B
+unless GetStageDone FNV_MQ07 50 == 1 | unless GetQuestRunning FNV_MQ07 == 1 | check run startquest FNV_MQ07 | FNV_MQ07 stage 50: the route
 unless GetStageDone FNV_MQ07 50 == 1 | unless GetStage FNV_MQ07 >= 40 | check run setstage FNV_MQ07 40 | FNV_MQ07 stage 50: the route
 unless GetStageDone FNV_MQ07 50 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ07 stage 50: the route
 unless GetStageDone FNV_MQ07 50 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run player.moveto {Fallout3.esm:00030D0A} | FNV_MQ07 stage 50: talk 1 with Forty
@@ -152,6 +155,7 @@ check errors | FNV_MQ07 stage 70
 # stage 80 route talk: info 00033165
 # stage 80 else talk: info 0006CAB3
 # stage 80 else talk: info 00071672
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetQuestRunning FNV_MQ07 == 1 | check run startquest FNV_MQ07 | FNV_MQ07 stage 80: the route
 unless GetStageDone FNV_MQ07 80 == 1 | unless GetStage FNV_MQ07 >= 40 | check run setstage FNV_MQ07 40 | FNV_MQ07 stage 80: the route
 unless GetStageDone FNV_MQ07 80 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ07 stage 80: the route
 unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run player.moveto {Fallout3.esm:00030D0A} | FNV_MQ07 stage 80: talk 1 with Forty
@@ -191,6 +195,7 @@ check errors | FNV_MQ07 stage 80
 unless GetStageDone FNV_MQ07 90 == 1 | unless GetGlobalValue TES4QVar_MQ07_PriceGiven >= 1 | check run setpqv FNV_MQ07 PriceGiven 1 | FNV_MQ07 stage 90: the route
 unless GetStageDone FNV_MQ07 90 == 1 | unless GetGlobalValue TES4QVar_MQ07_PriceGiven >= 1 | check run set TES4QVar_MQ07_PriceGiven to 1 | FNV_MQ07 stage 90: the route
 unless GetStageDone FNV_MQ07 90 == 1 | unless player.GetItemCount 0000000F >= 1200 | check run player.additem 0000000F 1200 | FNV_MQ07 stage 90: the route
+unless GetStageDone FNV_MQ07 90 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00026010} "FALLOUT3_EulogyJonesScript" "SlaveSold" 1.0 | FNV_MQ07 stage 90: the route
 unless GetStageDone FNV_MQ07 90 == 1 | unless player.GetItemCount 0000000F >= 2000 | check run player.additem 0000000F 2000 | FNV_MQ07 stage 90: the route
 unless GetStageDone FNV_MQ07 90 == 1 | check run player.setav TES4Speech 1000 | FNV_MQ07 stage 90: the route
 unless GetStageDone FNV_MQ07 90 == 1 | check run player.moveto {Fallout3.esm:00026010} | FNV_MQ07 stage 90: talk 1 with Eulogy Jones
@@ -207,6 +212,7 @@ check until 10 GetStageDone FNV_MQ07 90 == 1 | FNV_MQ07 stage 90
 check errors | FNV_MQ07 stage 90
 # stage 155 route talk: info 00071678
 # stage 155 else talk: info 0007167B
+unless GetStageDone FNV_MQ07 155 == 1 | unless GetQuestRunning FNV_MQ07 == 1 | check run startquest FNV_MQ07 | FNV_MQ07 stage 155: the route
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetStage FNV_MQ07 >= 40 | check run setstage FNV_MQ07 40 | FNV_MQ07 stage 155: the route
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run setpqv FNV_MQ07 SlaverNear 1 | FNV_MQ07 stage 155: the route
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run set TES4QVar_MQ07_SlaverNear to 1 | FNV_MQ07 stage 155: the route

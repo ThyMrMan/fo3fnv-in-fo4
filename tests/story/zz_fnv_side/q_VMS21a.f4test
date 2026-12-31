@@ -217,6 +217,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
 check errors | FNV_VMS21a start
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 run setstage FNV_VMS21a 10
 run setstage FNV_VMS21a 40
 run setstage FNV_VMS21a 50
@@ -243,6 +244,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
 check errors | FNV_VMS21a start
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 run setstage FNV_VMS21a 10
 run setstage FNV_VMS21a 40
 run setstage FNV_VMS21a 50
@@ -330,6 +332,7 @@ run stopquest FNV_VCG04
 unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 check until 10 GetQuestRunning FNV_VMS21a == 1 | FNV_VMS21a start
 check errors | FNV_VMS21a start
+unless GetQuestRunning FNV_VMS21a == 1 | run startquest FNV_VMS21a
 run setstage FNV_VMS21a 10
 run setstage FNV_VMS21a 40
 run setstage FNV_VMS21a 50
