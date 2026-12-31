@@ -21,7 +21,7 @@ import numpy as np
 from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
 from fo4_import.base.source import record_dir
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
-from fo4_import.face import face_tint, facegeom, hair, npc_skin, skin_seams, tint
+from fo4_import.face import brows, face_tint, facegeom, hair, npc_skin, skin_seams, tint
 from fo4_import.face.bake import bake, face_shape, positions, seam_tree, triangles, uvs
 from fo4_import.face.texture import dds_like, vanilla_dds
 from fo4_import.nif import file as nif_file
@@ -100,10 +100,11 @@ def write_skin(job: Job, who: tuple, nif: bytes, colour: tuple, shade: np.ndarra
     plugin, stem, npc, race, female = who
     face, seam = face_shape(nif), seam_tree(nif)
     template = np.array(struct.unpack('<4f', job.templates[female][0])[:3])
-    baseline = tint.load_basis(female)[2]
+    baseline = brows.face(female)
     neck = face_tint.neck_mask(job.src, race, female, baseline.shape[0])
     head = npc_skin.untinted_face(job.src, facegeom.face_diffuse(job.src, npc, race, female), baseline.shape[0])
-    rgba, qnam = skin_seams.face_texture(baseline, face, *colour, (neck, template, shade, head))
+    painted = colour[0], brows.carried(*colour)
+    rgba, qnam = skin_seams.face_texture(baseline, face, *painted, (neck, template, shade, head))
     folder = job.out / FACE_DIR / plugin
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f'{stem}_d.dds').write_bytes(vanilla_dds(rgba, 'd'))

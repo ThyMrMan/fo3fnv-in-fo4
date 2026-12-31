@@ -163,7 +163,7 @@ def _kept_face(tmp_path, monkeypatch) -> tuple:
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
     made = []
 
-    def make(src, plugin, form_id, textures=True):
+    def make(src, plugin, form_id, kinds, brows):
         """Face files from the NPC's race and one texture; none for a texture b''."""
         made.append(form_id)
         src.get(src.record('p.esp', form_id), struct.pack('<I', 0x900))
@@ -343,13 +343,13 @@ FACES = [facegen_skin.Face(0x801, 'a', False, False), facegen_skin.Face(0x802, '
 
 def _whole_runs(tmp_path, monkeypatch) -> tuple:
     """(run, asked): run(face, *subs) finishes face 801 (`subs` added to its record) in a new worker, its files in
-    tmp_path/mod; asked lists the steps made: a head's texture kinds, 'refit' and 'skin'."""
+    tmp_path/mod; asked lists the steps made: a head's texture kinds ('no brow' after them), 'refit' and 'skin'."""
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
     data, asked = tmp_path / 'mod', []
 
-    def head(src, plugin, form_id, kinds):
+    def head(src, plugin, form_id, kinds, brows):
         """A head of its record's sliders."""
-        asked.append(kinds)
+        asked.append(kinds if brows else (*kinds, 'no brow'))
         return {'h.nif': src.records[plugin, form_id].first(b'FMRS')}
 
     def skin(face):
@@ -389,7 +389,7 @@ def test_a_face_is_finished_in_one_pass_and_kept_whole(tmp_path, monkeypatch):
     """
     run, asked = _whole_runs(tmp_path, monkeypatch)
     done = run(FACES[0])
-    assert asked == [('msn', 's'), 'refit', (), 'skin'] and done.exported and done.why == NONE
+    assert asked == [('msn', 's', 'no brow'), 'refit', (), 'skin'] and done.exported and done.why == NONE
     assert (done.sliders[1], done.skin[1]) == ([0.5], ['a line'])
     (tmp_path / 'mod' / 'h.nif').write_bytes(b'')
     again = run(FACES[0], (b'VMAD', b'script'), (b'PKID', b'pack'))
@@ -399,19 +399,19 @@ def test_a_face_is_finished_in_one_pass_and_kept_whole(tmp_path, monkeypatch):
 
 
 def test_only_a_fitted_face_is_refitted_and_a_face_set_of_its_own_keeps_its_diffuse(tmp_path, monkeypatch):
-    """One not fitted is its head alone, all textures; a face with its own face set draws its _d with the head too,
-    here the one kept of the first."""
+    """One not fitted is its head alone, all textures, FO4's brow in them; a face with its own face set draws its _d
+    with the head too, without that brow."""
     run, asked = _whole_runs(tmp_path, monkeypatch)
     done = run(FACES[2])
     assert done.exported and done.skin is None and asked == [('d', 'msn', 's')]
-    assert run(FACES[1]).skin and asked == ['refit', (), 'skin']
+    assert run(FACES[1]).skin and asked == [('d', 'msn', 's', 'no brow'), 'refit', (), 'skin']
 
 
 def test_a_head_that_fails_is_listed_and_a_face_not_exported_counted(tmp_path, monkeypatch):
     """finished() gives a failing head's error; the report counts exported, skipped and failed faces apart."""
     run, _ = _whole_runs(tmp_path, monkeypatch)
 
-    def files(src, plugin, form_id, kinds):
+    def files(src, plugin, form_id, kinds, brows):
         """No face for a fitted order, an error for the other."""
         raise ValueError('bad head part')
     monkeypatch.setattr(facegen_own, 'face_files', files)
@@ -450,7 +450,7 @@ def test_another_npcs_record_does_not_remake_a_face(tmp_path, monkeypatch):
 def test_a_mesh_only_face_keeps_its_own_entry(tmp_path, monkeypatch):
     """With and without textures, one NPC's faces are kept apart: neither pass takes the other's files."""
     monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
-    monkeypatch.setattr(facegen_own, 'face_files', lambda src, plugin, form_id, kinds: {'f': bytes([len(kinds)])})
+    monkeypatch.setattr(facegen_own, 'face_files', lambda src, plugin, form_id, kinds, brows: {'f': bytes([len(kinds)])})
     src = _Src({}, {('p.esp', 0x800): Rec('p.esp', b'NPC_', [(b'ACBS', b'a')])})
     for _ in range(2):
         assert facegen_own.cached_files(src, 'p.esp', 0x800, ('d', 'msn', 's')).files == {'f': bytes([3])}

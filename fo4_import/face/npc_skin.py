@@ -1,10 +1,11 @@
 """One NPC's skin written onto its Creation Kit FaceGen head, as FNV draws it.
 
-- Face: a base NPC's is T1 (FO4's template face plus FNV's colour offset and
-  race skin, the tone kept in) with FNV's brows drawn over it, faded by the
+- Face: a base NPC's is T1 (FO4's template face without a brow, plus FNV's
+  colour offset, race skin and painted brows, the tone kept in), faded by the
   race's neck mask to the face set's untinted diffuse under the skin tint; an
-  own face set's (a race with its own skin) is the CK's export scaled per
-  channel to FNV's whole skin.
+  own face set's (a race with its own skin) is the CK's export, drawn without
+  a brow, scaled per channel to FNV's whole skin. FNV's brow meshes are drawn
+  over both.
 - Skin tone (QNAM): the tint drawing the neck as the template's times T1's
   tone and the race's shade (skin_seams.face_texture), or the NPC's own over an
   own face set's scale, so the body takes what the face does at the neck.
@@ -31,7 +32,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from fo4_import.face import facegeom, hair, skin_seams, tint
+from fo4_import.face import brows, facegeom, hair, skin_seams
 from fo4_import.face.bake import face_shape, positions, seam_tree, triangles, uvs, with_uvs
 from fo4_import.face.texture import (ISLAND_PADDING, VANILLA_FACE, bilinear, dds_as, dds_like, texel_map,
                                      texel_points, vanilla_dds)
@@ -49,8 +50,8 @@ SHARED_REAR = 'rear_'
 
 @dataclass
 class Skin:
-    """One NPC's inputs: sex, FNV colour (fnv_face), own face set or not, FNV brows RGBA at the template face's
-    size (base NPCs), FNV shine (fnv_shine) or None, the race's neck mask (0..1 at the template face's size),
+    """One NPC's inputs: sex, FNV colour (fnv_face), own face set or not, FNV's brow meshes RGBA at the template
+    face's size, FNV shine (fnv_shine) or None, the race's neck mask (0..1 at the template face's size),
     the NPC's QNAM RGB, the race skin's body _d and _s DDS bytes, the tint basis template's QNAM RGB, the
     race's overall shade (fnv_npc.race_shade), the face set's untinted diffuse RGB at the template face's size,
     the race's normal map relief (fnv_npc.fnv_relief) or None."""
@@ -58,7 +59,7 @@ class Skin:
     female: bool
     colour: tuple
     own: bool
-    brows: object
+    brows: np.ndarray
     shine: object
     neck: np.ndarray
     qnam: np.ndarray
@@ -78,23 +79,30 @@ def whole_scale(drawn: np.ndarray, face_geo: tuple, colour: tuple) -> np.ndarray
     return np.median(drawn[rows, cols], 0) / np.median(whole, 0)
 
 
-def own_face_texture(diffuse: Path, face_geo: tuple, colour: tuple) -> np.ndarray:
+def browed(rgba: np.ndarray, drawn: np.ndarray) -> np.ndarray:
+    """Face texture `rgba` with the brow meshes `drawn` (RGBA) over it, as bytes."""
+    alpha, out = drawn[..., 3:] / 255, rgba.astype(float)
+    out[..., :3] = out[..., :3] * (1 - alpha) + drawn[..., :3] * alpha
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def own_face_texture(skin: Skin, diffuse: Path, face_geo: tuple) -> np.ndarray:
     """Rewrite the CK's face texture of an own face set at `diffuse`, divided per channel by its whole_scale to
-    FNV's whole skin (its median over the face); that scale.
+    FNV's whole skin (its median over the face), FNV's brow meshes over it; that scale.
     See: docs/fork/fo4_facegen_plan.md#willow-skin
     """
     rgba = hair.image(diffuse.read_bytes()).astype(float)
-    scale = whole_scale(rgba[..., :3], face_geo, colour)
+    scale = whole_scale(rgba[..., :3], face_geo, skin.colour)
     rgba[..., :3] /= scale
-    diffuse.write_bytes(vanilla_dds(np.clip(rgba, 0, 255).astype(np.uint8), 'd'))
+    diffuse.write_bytes(vanilla_dds(browed(rgba, skin.brows), 'd'))
     return scale
 
 
 @functools.cache
 def template_face(female: bool) -> np.ndarray:
-    """The tint template's face texture (RGBA) at the shipped face size."""
+    """The tint template's browless face texture (RGBA) at the shipped face size."""
     size = VANILLA_FACE['d'][1]
-    return np.asarray(Image.fromarray(tint.load_basis(female)[2]).resize((size, size), Image.BOX))
+    return np.asarray(Image.fromarray(brows.face(female)).resize((size, size), Image.BOX))
 
 
 @functools.lru_cache(maxsize=4)
@@ -105,16 +113,12 @@ def untinted_face(src: facegeom.Sources, path: str, size: int) -> np.ndarray:
 
 
 def base_face_texture(skin: Skin, diffuse: Path, face_geo: tuple) -> np.ndarray:
-    """Write a base NPC's face texture at `diffuse`: T1 with the tone kept in, faded at the neck, FNV's brows
-    over it; its QNAM RGB (skin_seams.face_texture)."""
+    """Write a base NPC's face texture at `diffuse`: T1 with the tone kept in, faded at the neck, FNV's painted
+    brows in it (brows.carried) and its brow meshes over it; its QNAM RGB (skin_seams.face_texture)."""
     neck = (skin.neck, skin.template, skin.shade, skin.head)
-    rgba, qnam = skin_seams.face_texture(template_face(skin.female), face_geo, *skin.colour, neck)
-    if skin.brows is not None:
-        alpha = skin.brows[..., 3:] / 255
-        rgba = rgba.astype(float)
-        rgba[..., :3] = rgba[..., :3] * (1 - alpha) + skin.brows[..., :3] * alpha
-        rgba = np.clip(rgba, 0, 255).astype(np.uint8)
-    diffuse.write_bytes(vanilla_dds(rgba, 'd'))
+    colour = skin.colour[0], brows.carried(*skin.colour)
+    rgba, qnam = skin_seams.face_texture(template_face(skin.female), face_geo, *colour, neck)
+    diffuse.write_bytes(vanilla_dds(browed(rgba, skin.brows), 'd'))
     return qnam
 
 
@@ -156,7 +160,7 @@ def skinned(skin: Skin, nif_bytes: bytes, folder: Path, stem: str, rear_name: tu
     face_geo, seam = face_shape(nif_bytes), seam_tree(nif_bytes)
     diffuse = folder / f'{stem}_d.dds'
     if skin.own:
-        qnam, whole = skin.qnam / own_face_texture(diffuse, face_geo, skin.colour), np.ones(3)
+        qnam, whole = skin.qnam / own_face_texture(skin, diffuse, face_geo), np.ones(3)
     else:
         qnam, whole = base_face_texture(skin, diffuse, face_geo), None
     qnam = np.clip(qnam, 0.0, 1.0)

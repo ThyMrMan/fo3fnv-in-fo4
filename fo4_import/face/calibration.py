@@ -1,5 +1,5 @@
-"""FO4's face bases (face.sculpt, face.presets, face.tint) measured on our own FaceGen, once per sex, without the
-Creation Kit.
+"""FO4's face bases (face.sculpt, face.presets, face.tint, face.brows) measured on our own FaceGen, once per sex,
+without the Creation Kit.
 
     py -3.14 -m fo4_import.face.calibration [--again]
 
@@ -11,6 +11,7 @@ See: docs/fork/fo4_facegen_plan.md#calibration
 """
 
 import argparse
+import functools
 import io
 import tempfile
 import time
@@ -20,7 +21,7 @@ import numpy as np
 
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.base.whole_files import replace_with
-from fo4_import.face import face_tint, facegeom, presets, sculpt, tint
+from fo4_import.face import brows, face_tint, facegeom, presets, sculpt, tint
 from fo4_import.face.tint import HUMAN_RACE, TEMPLATES
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -57,10 +58,10 @@ def head(src: facegeom.Sources, form_id: int) -> bytes:
     return facegeom.build(src, PLUGIN, form_id)
 
 
-def face_d(src: facegeom.Sources, form_id: int) -> np.ndarray:
-    """The calibration NPC's face _d, RGBA uint8 at TINT_SIZE."""
-    npc, race, female, _ = facegeom.npc_face(src, PLUGIN, form_id)
-    rgb = np.asarray(face_tint.as_image(face_tint.face_diffuse(face_tint.Face(src, npc, race, female), TINT_SIZE)))
+def face_d(src: facegeom.Sources, form_id: int, browed: bool = True) -> np.ndarray:
+    """The calibration NPC's face _d, RGBA uint8 at TINT_SIZE; `browed`: with its brow."""
+    face = face_tint.Face(src, *facegeom.npc_face(src, PLUGIN, form_id)[:3], browed)
+    rgb = np.asarray(face_tint.as_image(face_tint.face_diffuse(face, TINT_SIZE)))
     return np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
 
 
@@ -82,12 +83,20 @@ def measure_presets(female: bool) -> Path:
 
 def measure_tints(female: bool) -> Path:
     """Measure and cache HumanRace's tint basis for one sex; the cache file."""
-    complexion, brows, tone = tint.race_options(template(female)[0].body, female=female)
-    options = complexion + brows
+    complexion, browed, tone = tint.race_options(template(female)[0].body, female=female)
+    options = complexion + browed
     faces = drawn(lambda path, body, flags: tint.calibration_plugin(path, body, flags, options, tone), female, face_d)
     effects = tint.measure({name: tint.reduced(rgba) for name, rgba in faces.items()}, options)
     return saved(tint.basis_path(female), effects=effects.astype(np.float16), options=np.array(options, np.uint32),
-                 baseline=faces[tint.BASELINE], brows=np.array(brows, np.uint32))
+                 baseline=faces[tint.BASELINE], brows=np.array(browed, np.uint32))
+
+
+def measure_browless(female: bool) -> Path:
+    """Draw and cache the tint basis' baseline face without its brow for one sex; the cache file."""
+    tone = tint.race_options(template(female)[0].body, female=female)[2]
+    faces = drawn(lambda path, body, flags: tint.calibration_plugin(path, body, flags, [], tone), female,
+                  functools.partial(face_d, browed=False))
+    return saved(brows.basis_path(female), face=faces[tint.BASELINE])
 
 
 def saved(path: Path, **arrays) -> Path:
@@ -100,7 +109,7 @@ def saved(path: Path, **arrays) -> Path:
 
 
 #: Each base's module, and what measures it for one sex.
-MEASURES = ((sculpt, measure_sculpt), (presets, measure_presets), (tint, measure_tints))
+MEASURES = ((sculpt, measure_sculpt), (presets, measure_presets), (tint, measure_tints), (brows, measure_browless))
 
 
 def base_paths() -> list:
