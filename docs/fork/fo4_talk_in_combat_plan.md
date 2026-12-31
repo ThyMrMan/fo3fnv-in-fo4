@@ -333,3 +333,14 @@ turns it on and leaves `bPauseWhileChoosing` off
 Played 2026-11-29 in several Vault 101 talks: the talks run through and
 the actors around them stand still. A fight a line's script starts begins
 once the menu closes, as after the talk in FO3.
+
+<a id="freeze-no-script"></a>**Until 2026-12-31 only people with a script stood
+still** ([#894](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/894)). The DLL
+called `EnableAI` by the actor's handle, and the script engine drops such a call
+when no script object is bound to the handle (`0x211CEB0`, Fallout4.exe
+1.11.240). In ten minutes of a Fallout 3 side-quest run 330,532 calls were
+dropped and 439 went through; all 17 actors that failed have no script (dogs,
+bloatflies, ghouls, a caravan guard). The DLL also asked, and logged, again
+every frame. Now it gives the actor a script object first, as the engine does
+for any actor handed to a script, and asks once a talk. Not played yet: a run's
+`CleanroomDialogue.log` at `iLevel=3` should hold no `(call not queued)`.
