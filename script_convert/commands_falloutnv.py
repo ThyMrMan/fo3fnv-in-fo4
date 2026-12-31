@@ -48,6 +48,8 @@ IS_ESSENTIAL = Cmd('{ref}.IsEssential()', ACTOR, flags='actor_only zero_arg cmp_
 LIMBS_GONE = Cmd('TES4Polyfill.LimbsGone({ref}, {i0}, {i1})', ACTOR, flags='actor_only cmp_bool')
 #: KillActor naming a limb.
 KILL_LIMB = Cmd('TES4Polyfill.KillLimb({ref}, {a0}, {i1})', ACTOR, flags='actor_only actor_arg')
+#: IsPlayerActionActive's numbers to Fallout 4's, where a mine is thrown like a grenade (4 was laying one).
+PLAYER_ACTIONS = {'1': 1, '2': 2, '3': 3, '4': 2, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9}
 #: The Fallout animation types that are guns and launchers: 3 Pistol (Ballistic) to 9 Launcher.
 GUN_ANIM_TYPES = range(3, 10)
 #: FNV's achievement for finishing the game in Hardcore, and what stands in for it.
@@ -447,6 +449,14 @@ def kill_limb(ctx, call):
     return emit_row(ctx, KILL_LIMB, call.ref, call.raw_name, '', call.extends)
 
 
+def player_action(ctx, call):
+    """FO3/FNV `IsPlayerActionActive <action>` by Fallout 4's number.
+    See: docs/fork/fo4_pipeline.md#engine-checks
+    """
+    action = PLAYER_ACTIONS.get(call.source(0).strip()) if is_fallout4() else None
+    return action and f'TES4Polyfill.EngineCheck(Game.GetPlayer(), "IsPlayerActionActive", None, {action})'
+
+
 def broadcast_state(ctx, call):
     """FNV Get/SetBroadcastState on a radio station on Fallout 4: TES4Polyfill's, the station reference's enabled
     state (a disabled transmitter broadcasts nothing); declines elsewhere.
@@ -728,6 +738,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'addachievement': add_achievement,
                     'isactorrefessential': is_essential,
                     'islimbgone': limbs_gone,
+                    'isplayeractionactive': player_action,
                     **dict.fromkeys(('kill', 'killactor'), kill_limb),
                     'getiscreaturetype': creature_type,
                     'isdlcinstalled': dlc_installed,

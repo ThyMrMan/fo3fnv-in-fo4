@@ -209,10 +209,10 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IgnoreCrime, GetIgnoreCrime | 185, 3 | 2 | **Built:** the actor's crime faction cleared and remembered in `F3NV_State`, read back by GetIgnoreCrime ([below](#ignore-crime)) |
 | SetPackDuration | 12 | 2 | **Built 2026-11-30:** a timer per actor in `F3NV_State` that calls `EvaluatePackage` at the end |
 | HasBeenEaten | 5 | 2 | **Built 2026-11-30** on `F3NV_State`; nothing marks a corpse yet ([G16](fo4_plan_closing_drift.md#g16)) |
-| IsPlayerMovingIntoNewSpace | 5 | 2 | A flag set from the player's `OnLocationChange` |
+| IsPlayerMovingIntoNewSpace | 5 | 2 | **Built 2026-12-31:** the game's own condition function ([engine checks](fo4_pipeline.md#engine-checks)) |
 | IsPlayerGrabbedRef | 3 | 2 | **Built 2026-11-30:** `Game.GetPlayerGrabbedRef()` |
 | PipBoyRadio, PipBoyRadioOff | 3, 1 | 2 | A switch on the [F3NV radio](fo4_radio.md) helper |
-| GetFriendHit | 2 | 2 | An `OnHit` counter in the script's own variables |
+| GetFriendHit | 2 | 2 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | IsIdlePlaying | 1 | 2 | Phase 5's PlayGroup record, as IsAnimPlaying |
 | ResetInventory | 17 | 3 | `RemoveAllItems`, then a build-written list of the base's inventory |
 | SetActorFullName | 17 | 1 | **Built:** F4SE's `Form.SetName` on the reference's base with the message's title (`GetName`); FNV renames the base too |
@@ -225,23 +225,26 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | GetObjectiveDisplayed, GetObjectiveCompleted | 7, 4 | 4 | Likewise unauthored, so 0 is the right answer; these leave phase 2 |
 | PCB | 21 | 4 | Cell buffers are the engine's own |
 | SetVATSTarget | 7 | 4 | Trap activators are not VATS targets on Fallout 4 |
-| GetShouldAttack | 5 | 4 | The sibling `IsInCombat` term carries the check |
-| IsGoreDisabled, IsPS3 | 5, 5 | 4 | 0 is right on Fallout 4 PC |
+| GetShouldAttack | 5 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
+| IsGoreDisabled | 5 | 4 | **Built 2026-12-31:** the game's own; an inert `== 0` test had never passed ([engine checks](fo4_pipeline.md#engine-checks)) |
+| IsPS3 | 5 | 4 | 0 is right on Fallout 4 PC |
 | SetLevel | 5 | 4 | No Papyrus level write; only a DLL could |
 | `flip` | 5 | 4 | The source's own `;TODO: flip check` comment, not a call |
 | AddTopic | 4 | 4 | Fallout 4 topics are not gated by being added |
 | EnableNavMesh | 4 | 4 | Fallout 4 navmesh has no disabled state to clear |
-| IsInCriticalStage | 4 | 4 | No read of the engine's crit stage; Pacer's two lines stay unsaid |
+| IsInCriticalStage | 4 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | PlaceAtReticle | 3 | Done | `F3NV.dll` finds the spot ([crosshair](nvse_script_language.md#crosshair)) |
 | SetAllVisible, SetAllReachable, SetSceneIsComplex | 3, 2, 2 | 4 | Console and PS3 scene helpers |
 | SetNoAvoidance, SetMinimalUse | 3, 1 | 4 | No Papyrus counterpart; the AI's own choice |
 | SetPCSleepHours, WakeUpPC | 3, 3 | 4 | No Papyrus sleep control |
 | AgeRace, AddTagSkills | 2, 1 | 4 | Character creation is the [character system](character.md)'s |
 | AutoDisplayObjectives, ShowTutorialMenu, EnableLoadingMenu | 2, 2, 2 | 4 | Fallout 4's HUD shows these itself |
-| GetPlayerName, IsPC1stPerson | 2, 2 | 4 | No Papyrus read |
+| GetPlayerName | 2 | 4 | No Papyrus read |
+| IsPC1stPerson | 2 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | SetForceSneak 0 | 2 | 4 | No stop-sneak ([SetForceSneak](script_markers.md#setforcesneak)) |
 | SetScreenSplatterFade, ClearScreenSplatter | 2, 1 | 4 | Screen blood fades on its own |
-| DetonatePlacedExplosives, GetHitLocation, GetOwnerLastTarget | 1 each | 4 | No Papyrus counterpart |
+| DetonatePlacedExplosives, GetOwnerLastTarget | 1 each | 4 | No Papyrus counterpart |
+| GetHitLocation | 1 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | PreloadMagicEffect, PurgeCellBuffers, ResetPipBoyManager, ResetXP, TrapUpdate | 1 each | 4 | Engine housekeeping |
 | SetDisposition, SetPCCanUsePowerArmor | 1 each | 4 | Fallout 4 has no disposition or power armor training (since f3nv-0.10 a kept Disposition helper value backs `GetDisposition` and `ModDisposition`; `SetDisposition` has no row yet) |
 

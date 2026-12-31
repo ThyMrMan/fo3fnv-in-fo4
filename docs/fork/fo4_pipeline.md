@@ -9340,6 +9340,42 @@ Every use tests against 0 or 1: `GhoulRadHeal` in both games (heal 10 a second a
 World Blues' `NVDLC03AtomicPerk` (3) and its two abilities, YUP's versions, and three mod scripts (Willow, two of
 Master Build's).
 
+## <a id="engine-checks"></a>Condition functions a script asks for ([#911](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/911), 2026-12-31, not built, not played)
+
+In FO3 and FNV a condition function is also a script command. Fallout 4 kept many of them for conditions only, so
+Papyrus has no call for them, and we wrote the whole test as `false`, a `== 0` one too. Fallout4.exe's command table
+still has each one's name and the function a condition runs, so `F3NV_Extender.Ask` (`checks.cpp`) finds the row by
+name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is the scripts' way to it.
+
+| Command | What scripts get | Where it matters |
+|---|---|---|
+| `GetInZone` | `InZone`: the cell's encounter zone, else the worldspace's | Anchorage's soldiers outside the battle (23 lines), Fallout 3's `MS11FinScript` and Red, and 160 lines of the Unofficial Fallout 3 Patch that bring Megaton's people back inside |
+| `GetInCellParam` | `GetInCell` of the reference it names | *Trouble on the Homefront* moves companions out of the vault (30 lines) |
+| `IsCombatTarget` | `InCombatWith`, Papyrus alone | Vault 101's guards, Andale, Dead Money's holograms |
+| `GetKillingBlowLimb`, `GetHitLocation` | `HitPart`, by FO3/FNV's number | the four Fallout 3 targets Mister Crowley wants shot in the head, Big Sal |
+| `IsInCriticalStage` | `InCritStage` | Ghost People that melt stay dead, Cook-Cook, Violet and Nephi, Lonesome Road's marked men, Pacer's lines |
+| `GetShouldAttack`, `GetFriendHit` | the game's own | Ted Gunderson, Joe Cobb, the Omerta thugs |
+| `IsGoreDisabled`, `IsPC1stPerson`, `IsPlayerMovingIntoNewSpace`, `GetVATSMode`, `IsPleasant`, `IsMoving`, `IsInWater` | the game's own | the shock hammer's and Tesla effects (`IsGoreDisabled == 0`), Euclid's C-Finder, Master Build's vertibirds |
+| `IsPlayerActionActive` | the game's own, by its number | Big Town's mine lesson, Old World Blues' iron sights |
+
+- **The body part numbers differ.** Fallout 4 has an eye, a look-at and a grab part at 2 to 4, so everything from
+  `Head2` on is three higher there. `HitPart` gives back FO3/FNV's number.
+- **So do the player's actions.** FO3/FNV's 4 is laying a mine, which Fallout 4 throws like a grenade (2); 5 to 10 are
+  its 4 to 9. An action known only at run time stays 0.
+- **Papyrus's `GetEncounterZone` is not the same test.** It reads a zone set on the reference itself first (264 of
+  Fallout 3's placed people and 117 creatures have one). It is only `InZone`'s answer without `F3NV.dll`.
+- **The zones need a plugin build.** They were plain object properties that no record filled; as `EncounterZone` a build
+  fills them. An empty one would read as "outside", which kills Anchorage's soldiers, so it matters that the script
+  hotfix refuses such scripts ([why](fo4_hotfix.md#needs-a-build)). The cells of `GetInCellParam` are new properties too.
+- **Without the new `F3NV.dll`** a check answers 0, `InZone` asks Papyrus and `InCritStage` says none, which is what an
+  actor in no such state would get.
+- `IsIdlePlaying` stays 0: Fallout 4's own always answers 0. `GetCauseOfDeath` does too (one line, Dead Money's Dog):
+  its numbers in Fallout 4 are unread.
+
+Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel 6, Point Lookout 2, Zeta 3, FalloutNV 25,
+Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,
+Goodies 6, Master Build 39. All compile but Master Build's `TFDCController`, which misses a type of its own.
+
 ## <a id="reference-fields"></a>Item counts, open doors, occlusion planes, decals (built 2026-10-19, played 2026-10-21)
 
 FO4's REFR keeps these in FNV's layout, so `placement.py` copies them from

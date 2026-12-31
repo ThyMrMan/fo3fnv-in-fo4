@@ -348,7 +348,8 @@ _EXTENDER = {
     'getglobaltimemultiplier': Cmd('1.0', flags='zero_arg'),
     'clamp': Cmd('Math.Min(Math.Max({f0}, {f1}), {f2})', max_args=3),
     'stopidle': Cmd('TES4Polyfill.StopIdle({ref})', ACTOR, flags='actor_only zero_arg'),
-    'isincombatwith': Cmd('TES4Polyfill.InCombatWith({ref}, {a0})', ACTOR, flags='actor_only bare_bool cmp_bool', max_args=1),
+    **dict.fromkeys(('isincombatwith', 'iscombattarget'),
+                    Cmd('TES4Polyfill.InCombatWith({ref}, {a0})', ACTOR, flags='actor_only bare_bool cmp_bool', max_args=1)),
     'getdistance2d': Cmd('TES4Polyfill.Distance2D({ref}, {a0})', OBJREF, max_args=1),
     'dismemberlimb': Cmd('TES4Polyfill.DismemberLimb({ref}, {i0}, {b1})', ACTOR, flags='actor_only',
                          defaults={1: '0'}, max_args=2),
@@ -367,6 +368,21 @@ _EXTENDER = {
     'addneweffect': Cmd('F3NV_Extender.AddNewEffect({p0}, {p1}, {c2}, {f3})',
                         types={0: 'Form', 1: 'Form'}, defaults={2: '0', 3: '0.0'}, max_args=4),
     'sendstealingalarm': Cmd('Game.GetPlayer().SendStealAlarm(Game.GetPlayer())', OBJREF, max_args=1),
+}
+
+#: Condition functions Papyrus lacks, asked of the game. See: docs/fork/fo4_pipeline.md#engine-checks
+_CHECKS = {
+    'getinzone': Cmd('TES4Polyfill.InZone({ref}, {p0})', OBJREF, types={0: 'EncounterZone'}, flags='bare_bool cmp_bool',
+                     max_args=1),
+    'getshouldattack': Cmd('TES4Polyfill.EngineCheck({ref}, "GetShouldAttack", {a0})', OBJREF, max_args=1),
+    'isincriticalstage': Cmd('TES4Polyfill.InCritStage({ref}, {ref}.CritStage_{s0})', ACTOR,
+                             flags='actor_only bare_bool cmp_bool', max_args=1),
+    **{name.lower(): Cmd(f'TES4Polyfill.HitPart({{ref}}, "{name}")', OBJREF, flags='zero_arg')
+       for name in ('GetHitLocation', 'GetKillingBlowLimb')},
+    **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck({{ref}}, "{name}")', OBJREF, flags='zero_arg')
+       for name in ('GetFriendHit', 'IsInWater', 'IsMoving')},
+    **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck(Game.GetPlayer(), "{name}")', flags='zero_arg')
+       for name in ('GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson', 'IsPlayerMovingIntoNewSpace', 'IsPleasant')},
 }
 
 #: TES4 command -> its Fallout 4 row, then keyed by the Skyrim row it replaces.
@@ -457,7 +473,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
                          self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
     'gettalkedtopcp': Cmd(f'({{ref}}.GetValue({av_property("TalkedToPC")}) != 0.0)', ACTOR,
                           self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
-    **_NATIVES, **_KEPT_STATE, **_WEATHER, **_EXTENDER,
+    **_NATIVES, **_KEPT_STATE, **_WEATHER, **_EXTENDER, **_CHECKS,
 }.items()}
 
 

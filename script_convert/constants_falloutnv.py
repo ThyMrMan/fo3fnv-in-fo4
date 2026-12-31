@@ -269,7 +269,8 @@ FALLOUT_COMMAND_ROWS = {
     **{k: dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)')
        for k in ('isincombatwith', 'getdistance2d', 'getgamedayspassed', 'dismemberlimb', 'getquestfailed',
                  'getplayerteammatecount', 'getpcdetectionstate', 'clamp', 'actorhaseffect', 'isweaponranged',
-                 'getitemvalue', 'getcalculateditemvalue')},
+                 'getitemvalue', 'getcalculateditemvalue', 'getinzone', 'iscombattarget', 'getkillingblowlimb',
+                 'isincriticalstage', 'isplayeractionactive', 'getvatsmode', 'ispleasant', 'isinwater')},
     'ispcoverencumbered': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg'),
     'getglobaltimemultiplier': dict(emit='1.0', flags='zero_arg'),
     'getntheffectbase': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
