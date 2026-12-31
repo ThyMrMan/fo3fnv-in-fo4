@@ -1,4 +1,4 @@
-"""The length of an MP3, read from its frame headers with no decoder.
+"""The length and channels of an MP3, read from its frame headers with no decoder.
 
 Frames are walked rather than a header trusted: the voice files are CBR but
 carry ID3 tags and stray bytes between frames, and ship no Xing/Info count.
@@ -19,6 +19,9 @@ _SAMPLE_RATES = {3: [44100, 48000, 32000],
 
 #: The header's version value for MPEG-1, and its layer value for Layer III.
 _MPEG1, _LAYER3 = 3, 1
+
+#: The header's channel mode for one channel.
+_MONO = 3
 
 
 def _id3_size(data: bytes) -> int:
@@ -48,17 +51,27 @@ def _frame(data: bytes, p: int) -> tuple:
     return int((samples / 8 * bitrate) / rate) + padding, samples / rate
 
 
-def mp3_duration(path: str) -> float:
-    """Duration in seconds by summing MPEG frame durations; 0.0 if unreadable."""
+def _frames(path: str):
+    """`(channel mode, seconds)` of each frame of MP3 `path`; none if unreadable."""
     try:
         with open(path, 'rb') as handle:
             data = handle.read()
     except OSError:
-        return 0.0
+        return
     p = _id3_size(data)
-    total = 0.0
     while p + 4 <= len(data):
         length, seconds = _frame(data, p)
-        total += seconds
+        if length:
+            yield data[p + 3] >> 6, seconds
         p += length or 1
-    return total
+
+
+def mp3_duration(path: str) -> float:
+    """Duration in seconds by summing MPEG frame durations; 0.0 if unreadable."""
+    return sum((seconds for _, seconds in _frames(path)), 0.0)
+
+
+def mp3_channels(path: str) -> int:
+    """How many channels the first frame of MP3 `path` has; 0 if unreadable."""
+    mode = next((mode for mode, _ in _frames(path)), None)
+    return 0 if mode is None else 1 if mode == _MONO else 2

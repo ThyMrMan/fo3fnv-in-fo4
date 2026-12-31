@@ -15,7 +15,7 @@ import pytest
 from fo4_import.pipeline.master_copies import master_music
 from fo4_import.spike import battle_music as BM
 from fo4_import.spike import music as MU
-from fo4_import.spike import music_files as MF
+from fo4_import.spike import stereo_files as MF
 from record_convert.base.plugin_reader import subrecords
 
 
@@ -146,7 +146,7 @@ def test_music_is_turned_down_rather_than_clipped(tmp_path, monkeypatch):
     monkeypatch.setattr(MF, 'decode_to_wav', lambda source, wav, ffmpeg, form: bool(wav.write_bytes(source.read_bytes())))
     write_wav(tmp_path / 'in.wav', np.array([[20000, -10000], [0, 5000]]))
     for gain, top in ((6.0, MF.FULL), (-6.0, 10023)):
-        made = MF._made(MF.MusicFile(tmp_path / 'in.wav', tmp_path / 'x.xwm', gain), tmp_path, 'ffmpeg')
+        made = MF._made(MF.StereoFile(tmp_path / 'in.wav', tmp_path / 'x.xwm', gain), tmp_path, 'ffmpeg')
         samples = MF._samples(made, 0.0)
         assert samples[0, 0] == top and abs(samples[0, 1] + top / 2) <= 1
 
@@ -164,5 +164,5 @@ def test_only_a_file_not_yet_in_stereo_is_made(tmp_path):
     old.parent.mkdir(parents=True)
     old.write_bytes(b'old')
     masters = [tmp_path / 'master']
-    assert not master_music(MF.MusicFile(own / 'music/two.mp3', old), own, data, masters) and old.exists()
-    assert master_music(MF.MusicFile(tmp_path / 'other/two.mp3', old), own, data, masters) and not old.exists()
+    assert not master_music(MF.StereoFile(own / 'music/two.mp3', old), own, data, masters) and old.exists()
+    assert master_music(MF.StereoFile(tmp_path / 'other/two.mp3', old), own, data, masters) and not old.exists()

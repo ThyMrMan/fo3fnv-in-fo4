@@ -356,8 +356,16 @@ scene (`DiamondCityRadioMusicScene`):
   `MUSRadioDiamondBillieHolidayCrazyHeCallsMe` (category, Pip-Boy
   radio output model) and plays FNV's song file, converted to .xwm under
   `Sound\FX\FNV\songs\radionv` (`Sounds.song`). FNV names
-  `songs\radionv\mus_*.mp3` and ships `mus_*_mono.ogg`, found as `.ogg`,
-  then `_mono.ogg` (`song_file`).
+  `songs\radionv\mus_*.mp3`, found as named, then as `.ogg`, then as
+  `_mono.ogg` (`song_file`).
+- <a id="stereo-songs"></a>**Stereo songs (2026-12-31, not built or
+  played).** FNV's archive holds only the songs' `_mono.ogg` copies, which
+  its world radios play; the stereo `.mp3` files the records name lie loose
+  in `Data\Sound\songs` (48, and 4 more beside them). The export read only
+  the archives, so every song came out mono. It now takes the game folder's
+  loose `Music`, `Sound\songs` and `Sound\fx` as well
+  (`bsa_extract.extract_loose_audio`), for the plugin without masters only.
+  FO3's songs are in its archive.
 - **Running.** The scene (flags 0x104, `RadioSilverShroudQuest_Music`'s
   without begin on quest start) is started by `F3NV_RadioPlaylist` as
   its quest starts. Every 5 s it is restarted if it stopped, as vanilla's

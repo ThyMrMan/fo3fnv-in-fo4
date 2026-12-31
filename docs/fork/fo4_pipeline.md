@@ -9039,7 +9039,31 @@ a night sound played at random intervals (minimum and maximum seconds) where
 no audio marker's music plays. Each becomes a region sound under its hours
 (6 to 20, and the rest) at a chance of one over the mean interval, listed by
 the cells no music zone reaches. **Unverified:** that the engine rolls a
-region sound's chance once a second.
+region sound's chance once a second. FNV plays these in both ears whatever
+the sound's own flags say (`mediaset.cpp:756`; 8 of FalloutNV's lack the 2D
+flag), and so do ours (`Sounds.around`).
+
+### <a id="sounds-all-around"></a>Sounds heard all around (2026-12-31, not built or played)
+
+An FNV sound is one of three kinds, by its SNDD flags
+(`falloutaudio.cpp:395`, `bsaudiomanager_ob1_variant.cpp:1190`). FO4 keeps
+the kind in the output model (SOPM), so `Sounds.playback` picks by it:
+
+| FNV sound | FalloutNV | Fallout3 | FO4 output model |
+|---|---|---|---|
+| 2D (0x40): both ears, at any distance | 439 | 164 | `SOMStereo` |
+| 2D Radius (0x800): both ears, fading with distance | 102 | 69 | the nearest `SOMStereoRad<distance>` |
+| Neither: from its spot | the rest | the rest | the nearest `SOMMono<distance>` |
+
+Before, all but the ambience beds took a `SOMMono` model
+([#879](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/879)): a region's
+wind came from one side. Of the 1,322 descriptors FalloutNV's installed build
+writes, 196 change to `SOMStereo` and 61 to a `SOMStereoRad`, with no other
+field and no FormID changed; of Fallout3's, 38 and 14.
+
+A sound one of these models plays keeps its recording's two channels
+(`Sounds.stereo`, then `spike/stereo_files.py`); a sound from a spot, and
+one recorded in one channel, goes through the voice step as before.
 
 ## <a id="looping-sounds"></a>Looping sounds (built 2026-10-19, played 2026-10-21)
 
@@ -9932,13 +9956,13 @@ FO3's files play whole, each with its finale.
 
 Every sound went through the voice step, which makes one channel, as the lip
 generator needs. FNV's and FO3's music is stereo, and so is Fallout 4's: 48
-kHz at 48 kbps. `spike/music_files.py` now makes music in that form
+kHz at 48 kbps. `spike/stereo_files.py` now makes music in that form
 ([the encoder's setup](fo4_ck_replacements.md#xwma-stereo)), and makes again
 any one-channel file an earlier build left. A DLC or mod that plays music its master
 ships uses the master's file (`master_copies.master_music`): each New Vegas
-DLC had 31 to 39 copies, 29 to 37 MB. Radio songs, ambience beds and
-interface sounds are still one channel
-([#877](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/877)).
+DLC had 31 to 39 copies, 29 to 37 MB. Songs, ambience and interface sounds
+are made the same way when [they play in both ears](#sounds-all-around); New
+Vegas's songs need [its loose files](fo4_radio.md#stereo-songs).
 
 ## <a id="placed-mines"></a>Placed mines (built 2026-10-19, played 2026-10-21)
 

@@ -254,9 +254,11 @@ def test_squares_merge_a_row_of_cells():
 
 
 def test_incidental_music_plays_by_day_and_night_where_no_zone_does():
-    """The quiet cell lists a region of the set's two sounds at one over their mean interval; the scored one none."""
+    """The quiet cell lists a region of the set's two sounds, one-shots heard all around, at one over their mean
+    interval; the scored one none."""
     spaces = object.__new__(ES.ExteriorSpaces)
-    sounds = SimpleNamespace(layer=lambda fnv, key, edid, conditions: 0x01000000 | fnv)
+    sounds = SimpleNamespace(
+        around=lambda fnv, key, edid, conditions, kind: 0x01000000 | fnv if kind == ES.ONE_SHOT_TEMPLATE else 0)
     spaces.builder, spaces.world, spaces.cells = stub(sounds=sounds), 0x010DA726, {(0, 0): 0xA, (1, 0): 0xB}
     spaces.spaces = SimpleNamespace(outside={}, fnv={}, regions_at=lambda cell: (0x70, 0))
     spaces.incidental = {0x70: 0x80}

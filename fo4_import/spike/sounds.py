@@ -32,8 +32,8 @@ from fo4_import.spike.records import pack_u32
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
-#: FNV SOUN SNDD flag Loop.
-LOOP = 0x10
+#: FNV SOUN SNDD flags: Loop, 2D (in both ears at any distance) and 2D Radius (in both ears, fading with distance).
+LOOP, FLAT, FLAT_RADIUS = 0x10, 0x40, 0x800
 #: Vanilla descriptors the converted ones copy: a looping one, and a one-shot (doors, containers, the rest).
 LOOP_TEMPLATE, ONE_SHOT_TEMPLATE = 'AMBSteamVaultPipeA', 'DRSWoodSingleLightLoadAOpen'
 #: The vanilla radio song descriptor a station's songs copy (Diamond City Radio's).
@@ -44,8 +44,10 @@ KEPT = (b'CNAM', b'GNAM', b'ONAM', b'LNAM', b'BNAM')
 BED_MODEL = 'SOMStereo'
 #: FO4 SNDR type (CNAM) of a compound: every child whose conditions pass plays.
 COMPOUND = 0x54651A43
-#: Vanilla's plain mono output models (SOPM), one per attenuation distance; ATTN's byte offset of that distance.
-MONO_MODEL, AT_MAX_DISTANCE = re.compile(r'SOMMono\d{5}'), 12
+#: Vanilla's plain output models (SOPM) that fade, one per distance: heard from a spot, and in both ears.
+SPOT, BOTH_EARS = 'SOMMono', 'SOMStereoRad'
+#: Their names; ATTN's byte offset of the distance; the output type (MNAM) of a model playing two channels.
+FADING_MODEL, AT_MAX_DISTANCE, STEREO_OUTPUT = re.compile(rf'({SPOT}|{BOTH_EARS})\d{{5}}'), 12, struct.pack('<I', 1)
 #: FNV SNDD's maximum attenuation distance unit, in game units.
 FNV_DISTANCE_UNIT = 100
 #: derive_formid sites (key: the FNV SOUN's FormID).
@@ -97,7 +99,7 @@ class Sounds:
     def __init__(self, builder, export_dir: Path):
         """Index FNV's SOUNs; the templates come from `builder`'s Fallout4.esm."""
         self.builder, self.export_dir, self.jobs, self.made, self.markers = builder, export_dir, [], {}, {}
-        self.written = set()
+        self.written, self.stereo = set(), set()
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SOUN')}
         self.templates, self.by_name = {}, None
         for rec, _ in walk(builder.fo4, b'SNDR'):
@@ -105,21 +107,28 @@ class Sounds:
             name = subs.get(b'EDID', b'').rstrip(b'\0').decode()
             if name in (LOOP_TEMPLATE, ONE_SHOT_TEMPLATE, SONG_TEMPLATE):
                 self.templates[name] = subs
-        self.models, self.bed_model = {}, 0
+        self.models, self.stereo_models, self.bed_model = {SPOT: {}, BOTH_EARS: {}}, set(), 0
         for rec, _ in walk(builder.fo4, b'SOPM'):
             subs = dict(subrecords(rec.body))
-            if subs.get(b'EDID') == BED_MODEL.encode() + b'\0':
-                self.bed_model = rec.form_id
-            if MONO_MODEL.fullmatch(subs.get(b'EDID', b'').rstrip(b'\0').decode()) and b'ATTN' in subs:
-                self.models.setdefault(struct.unpack_from('<f', subs[b'ATTN'], AT_MAX_DISTANCE)[0], rec.form_id)
+            name = subs.get(b'EDID', b'').rstrip(b'\0').decode()
+            self.stereo_models |= {rec.form_id} if subs.get(b'MNAM') == STEREO_OUTPUT else set()
+            self.bed_model = rec.form_id if name == BED_MODEL else self.bed_model
+            fading = FADING_MODEL.fullmatch(name)
+            if fading and b'ATTN' in subs:
+                self.models[fading[1]].setdefault(struct.unpack_from('<f', subs[b'ATTN'], AT_MAX_DISTANCE)[0], rec.form_id)
 
     def playback(self, rec: dict, template: dict) -> dict:
-        """Template fields `template` playing FNV SOUN `rec` at its own static attenuation and (as the vanilla mono
-        model nearest it) its own maximum distance; FNV's distance 0 keeps the template's model."""
-        out = dict(template)
+        """Template fields `template` playing FNV SOUN `rec` at its own static attenuation, in both ears for a 2D one,
+        and to its own maximum distance (as the vanilla model nearest it); distance 0 keeps the template's model.
+        See: docs/fork/fo4_pipeline.md#sounds-all-around
+        """
+        out, flags = dict(template), int(rec.get('SNDD.Flags', 0) or 0)
         reach = int(rec.get('SNDD.MaxAttDist', 0) or 0) * FNV_DISTANCE_UNIT
-        if reach:
-            out[b'ONAM'] = struct.pack('<I', self.models[min(self.models, key=lambda d: (abs(d - reach), d))])
+        if flags & (FLAT | FLAT_RADIUS) == FLAT:
+            out[b'ONAM'] = struct.pack('<I', self.bed_model)
+        elif reach:
+            models = self.models[BOTH_EARS if flags & FLAT_RADIUS else SPOT]
+            out[b'ONAM'] = struct.pack('<I', models[min(models, key=lambda d: (abs(d - reach), d))])
         quiet = max(0, int(rec.get('SNDD.StaticAttenuation', 0) or 0))
         if b'BNAM' in template:
             out[b'BNAM'] = template[b'BNAM'][:4] + struct.pack('<H', quiet)
@@ -163,11 +172,12 @@ class Sounds:
         files = self.files(rec) if rec else []
         return self._write(fnv, rec, files, layer=(key, edid, conditions)) if files else 0
 
-    def bed(self, fnv: int, key: str, edid: str, conditions: bytes) -> int:
-        """Looping SOUN `fnv` as `edid` under `conditions`, heard all around (BED_MODEL); 0 if it has no file."""
+    def around(self, fnv: int, key: str, edid: str, conditions: bytes, kind: str = LOOP_TEMPLATE) -> int:
+        """SOUN `fnv` as `edid` under `conditions`, of template `kind` and in both ears whatever its flags (BED_MODEL);
+        0 if it has no file."""
         rec = self.records.get(fnv)
         files = self.files(rec) if rec else []
-        template = {**self.playback(rec, self.templates[LOOP_TEMPLATE]),
+        template = {**self.playback(rec, self.templates[kind]),
                     b'ONAM': struct.pack('<I', self.bed_model)} if files else None
         return self._write(fnv, rec, files, template, (key, edid, conditions)) if files else 0
 
@@ -229,7 +239,8 @@ class Sounds:
 
     def _write(self, fnv: int, rec: dict, files: list, template: dict = None, layer: tuple = None) -> int:
         """Write the SNDR of FNV SOUN `rec` playing `files` (on `template`, else its kind's), queueing their
-        conversion, once; its FormID. A `layer` (key, EditorID, conditions) writes a copy under conditions instead."""
+        conversion (`stereo`: the files a stereo model plays), once; its FormID. A `layer` (key, EditorID,
+        conditions) writes a copy under conditions instead."""
         loop = int(rec.get('SNDD.Flags', 0) or 0) & LOOP
         template = template or self.playback(rec, self.templates[LOOP_TEMPLATE if loop else ONE_SHOT_TEMPLATE])
         site, key, edid, conditions = (LAYER_SITE, *layer) if layer else (SNDR_SITE, f'{fnv:08X}',
@@ -240,11 +251,13 @@ class Sounds:
         self.written.add(fid)
         subs = pack_subrecord('EDID', edid.encode() + b'\0')
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[:2] if k in template)
+        both_ears = int.from_bytes(template.get(b'ONAM', b''), 'little') in self.stereo_models
         for name in files:
             stem = str(Path(name).with_suffix('')).replace('/', '\\')
             subs += pack_subrecord('ANAM', f'data\\Sound\\FX\\{FOLDER}\\{stem}.wav'.encode('cp1252') + b'\0')
-            self.jobs.append((export_file(self.export_dir, 'sound', name),
-                              sound_root(self.builder.data_dir) / 'Sound' / 'FX' / FOLDER / f'{stem}.xwm', None))
+            target = sound_root(self.builder.data_dir) / 'Sound' / 'FX' / FOLDER / f'{stem}.xwm'
+            self.jobs.append((export_file(self.export_dir, 'sound', name), target, None))
+            self.stereo |= {target} if both_ears else set()
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[2:3] if k in template) + conditions
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[3:] if k in template)
         self.builder.writer.add_record('SNDR', pack_fo4_record('SNDR', fid, 0, subs))

@@ -16,7 +16,7 @@ from fo4_import.base.install import source_walk
 from fo4_import.base.source import plugin_stem
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike.acoustics import acoustics_of
-from fo4_import.spike.music_files import seconds
+from fo4_import.spike.stereo_files import seconds
 from fo4_import.spike.records import pack_flst
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord

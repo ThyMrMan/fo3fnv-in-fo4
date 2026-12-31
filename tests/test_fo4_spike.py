@@ -418,7 +418,7 @@ def test_an_fnv_sound_becomes_a_descriptor_of_its_kind(tmp_path):
     writer = SimpleNamespace(derive_formid=lambda site, key: {'00000123': 0x01000800}.get(key, 0x01000801),
                              add_record=lambda sig, rec: added.append(rec))
     sounds = object.__new__(SO.Sounds)
-    sounds.written = set()
+    sounds.written, sounds.stereo, sounds.stereo_models, sounds.bed_model = set(), set(), {0xE}, 0xE
     sounds.builder = SimpleNamespace(writer=writer, data_dir=tmp_path / 'Data', counts={'SNDR': 0})
     sounds.export_dir, sounds.jobs, sounds.made, sounds.markers = tmp_path, [], {}, {}
     sounds.records = {0x123: {'EditorID': 'Hum', 'FNAM.Filename': 'fx\\amb\\hum', 'SNDD.Flags': str(SO.LOOP)}}
@@ -427,9 +427,10 @@ def test_an_fnv_sound_becomes_a_descriptor_of_its_kind(tmp_path):
     assert b'LOOP' in added[0] and b'ONCE' not in added[0]
     assert b'data\\Sound\\FX\\FNV\\fx\\amb\\hum\\hum_01.wav' in added[0] and b'hum_02.wav' in added[0]
     assert b'notes' not in added[0] and [job[1].suffix for job in sounds.jobs] == ['.xwm', '.xwm']
+    assert not sounds.stereo
     for _world in range(2):
-        assert sounds.layer(0x123, 'MSET 0014E8BF 6', 'FNV_Incidental14E8BF_6', b'') == 0x01000801
-    assert len(added) == 2
+        assert sounds.around(0x123, 'MSET 0014E8BF 6', 'FNV_Incidental14E8BF_6', b'', SO.ONE_SHOT_TEMPLATE) == 0x01000801
+    assert len(added) == 2 and b'ONCE' in added[1] and sounds.stereo == {job[1] for job in sounds.jobs}
 
 
 def test_a_sound_named_wav_plays_the_ogg_shipped_in_its_place(tmp_path):
@@ -446,13 +447,22 @@ def test_a_sound_named_wav_plays_the_ogg_shipped_in_its_place(tmp_path):
 def test_an_fnv_sound_keeps_its_own_volume_and_reach():
     """FNV's static attenuation (cdB) replaces the template's; its reach picks the nearest mono model."""
     sounds = object.__new__(SO.Sounds)
-    sounds.models = {250.0: 0xA, 350.0: 0xB, 500.0: 0xC}
+    sounds.models = {SO.SPOT: {250.0: 0xA, 350.0: 0xB, 500.0: 0xC}, SO.BOTH_EARS: {500.0: 0xD}}
     template = {b'ONAM': b'tmpl', b'BNAM': bytes((0, 5, 128, 0)) + struct.pack('<H', 1894)}
     sconce = {'SNDD.MaxAttDist': '4', 'SNDD.StaticAttenuation': '5727'}
     out = sounds.playback(sconce, template)
     assert out[b'ONAM'] == struct.pack('<I', 0xB) and out[b'BNAM'] == bytes((0, 5, 128, 0)) + struct.pack('<H', 5727)
     assert sounds.playback({}, template) == {**template, b'BNAM': bytes((0, 5, 128, 0, 0, 0))}
 
+
+@pytest.mark.parametrize('flags, reach, model', [(SO.FLAT, 4, 0xE), (SO.FLAT, 0, 0xE), (SO.FLAT_RADIUS, 4, 0xD),
+                                                 (SO.FLAT | SO.FLAT_RADIUS, 4, 0xD), (SO.LOOP, 4, 0xB)])
+def test_a_2d_sound_plays_in_both_ears_and_fades_only_with_a_radius(flags, reach, model):
+    """2D takes the bed's model at any reach; 2D Radius, with or without 2D, the nearest fading stereo one."""
+    sounds = object.__new__(SO.Sounds)
+    sounds.models, sounds.bed_model = {SO.SPOT: {250.0: 0xA, 350.0: 0xB}, SO.BOTH_EARS: {500.0: 0xD}}, 0xE
+    made = sounds.playback({'SNDD.MaxAttDist': str(reach), 'SNDD.Flags': str(flags)}, {b'ONAM': b'tmpl'})
+    assert made[b'ONAM'] == struct.pack('<I', model)
 
 
 def _ids():
