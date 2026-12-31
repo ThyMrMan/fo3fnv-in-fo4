@@ -1,0 +1,20 @@
+# Issue #898: a perk whose ability runs a script did nothing. Broken Steel's Rad Absorption (DLC03RadAbsorption) takes 1 rad
+# off every 20 s. Bloody Mess raises the actor value the engine reads when it tears a body apart.
+case fo3_perk_abilities
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run player.setav rads 0
+run player.setav rads 50
+wait 10
+check expect player.GetAV Rads == 50 | #898 control: 50 rads stay
+check expect player.GetAV BloodyMess == 0 | #898 control: no Bloody Mess
+run player.addperk {BrokenSteel.esm:0011BD}
+wait 60
+check expect player.GetAV Rads <= 48 | #898 Rad Absorption takes rads off (3 in 60 s)
+check expect player.GetAV Rads >= 46 | #898 and no faster than Fallout 3 does
+run player.addperk {Fallout3.esm:094EBA}
+check until 10 player.GetAV BloodyMess == 1 | #898 Bloody Mess sets the engine's value
+run player.setav rads 0
+check errors | #898 perk abilities
+end

@@ -7,6 +7,7 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import consumable_effects as CE
 from fo4_import.spike import perks as P
@@ -21,7 +22,8 @@ def _perks(**extra) -> P.Perks:
     written = []
     perks = P.Perks.__new__(P.Perks)
     perks.builder = SimpleNamespace(counts=Counter(), writer=SimpleNamespace(add_record=lambda s, r: written.append(r)),
-                                    new_id=lambda owner: 0x0B100000 + sum(map(ord, owner)), fnv_id=lambda f: 0x0B000000 | int(str(f), 16 if isinstance(f, str) else 10))
+                                    new_id=lambda owner: 0x0B100000 + sum(map(ord, owner)), fnv_id=lambda f: 0x0B000000 | int(str(f), 16 if isinstance(f, str) else 10),
+                                    scripts=SimpleNamespace(effects=SimpleNamespace(made={}, effect=lambda *_: None)))
     perks.forms, perks.script_vars, perks.tabs, perks.vanilla, perks.written = {}, {}, {35: 3, 123: 1}, {}, set()
     perks.written_records = written
     for k, v in extra.items():
@@ -223,11 +225,11 @@ def _ability_perks(flags: int) -> P.Perks:
     """Perks knowing one FNV ability (Health +10 by effect `E`, magic effect flags `flags`) and FO4's AbFortifyHealth."""
     spell = {'FormID': '00000AB0', 'EditorID': 'Heal', 'EffectCount': '1', 'Effect[0].EFID': 'E',
              'Effect[0].ActorValue': str(C.FNV_AV_NAMES.index('Health')), 'Effect[0].Magnitude': '10'}
-    copies = []
+    copies, template = [], {b'ETYP': bytes(4), b'SPIT': bytes(36)}
     effects = SimpleNamespace(copy=lambda template, *rest: copies.append(template) or 0x77,
                               actor_value=lambda edid, av: C.FNV_AV_NAMES.index('Health') if edid == 'E' else av,
                               paralyzes=lambda edid: edid == 'Paralysis')
-    perks = _perks(spells={0xAB0: spell}, fnv_effects={'E': {'DATA.Flags': str(flags)}}, pending=set(),
+    perks = _perks(vanilla={P.SPELL_TEMPLATE: (1, template)}, spells={0xAB0: spell}, fnv_effects={'E': {'DATA.Flags': str(flags)}}, pending=set(),
                    effects=effects, helper_index=0xFE, constants={(0x2D4, False, True): 0x55})
     perks.copies = copies
     return perks
@@ -248,15 +250,34 @@ def test_an_ability_effect_whose_item_names_no_actor_value_has_its_effects():
 
 
 def test_an_actors_effect_a_script_casts_is_not_written_again():
-    """SporeCarrierRegen, on the carriers' list, is cast when one is first hit: the cast spell is the record."""
-    perks, written = _ability_perks(P.RECOVER), []
-    perks.records, perks.gates, perks._ability = [], 1, lambda fnv, *_: written.append(fnv) or 1
-    perks.builder.writer = SimpleNamespace(add_record=lambda *_: None)
-    perks.ability(0xAB0)
-    for made in ({}, {'heal': 0x0B000AB0}):
-        perks.builder.scripts = SimpleNamespace(effects=SimpleNamespace(made=made))
-        perks.write({}, {})
-    assert written == [0xAB0]
+    """SporeCarrierRegen, on the carriers' list, is cast when one is first hit: the cast spell is the record, and one
+    written here is what a script then names."""
+    perks = _ability_perks(P.RECOVER)
+    perks.builder.scripts.effects.made['heal'] = 0x0B000AB0
+    assert perks._ability(0xAB0, b'', '') == 0x0B000AB0 and not perks.written_records
+    perks.builder.scripts.effects.made.clear()
+    assert perks._ability(0xAB0, b'', '') == perks._ability(0xAB0, b'', '') == 0x0B000AB0
+    assert len(perks.written_records) == 1 and perks.builder.scripts.effects.made == {'heal': 0x0B000AB0}
+
+
+def test_an_ability_runs_its_script_effect_beside_its_values():
+    """Solar Powered: Strength, and a script that heals in sunlight as a constant effect on its holder."""
+    perks, asked = _ability_perks(P.RECOVER), []
+    perks.spells[0xAB0].update({'EffectCount': '2', 'Effect[1].EFID': 'SolarPoweredRegen', 'Effect[1].Magnitude': '0'})
+    perks.builder.scripts.effects.effect = lambda *use: asked.append(use) or (0x99 if use[0] != 'E' else None)
+    perks._ability(0xAB0, b'', '')
+    body = subrecords(perks.written_records[0][24:])
+    assert [struct.unpack('<I', d)[0] for tag, d in body if tag == b'EFID'] == [0x55, 0x99]
+    assert asked[1] == ('SolarPoweredRegen', CE.CONSTANT, CE.DELIVERY['Self'])
+
+
+def test_bloody_mess_raises_the_engines_own_value():
+    """FO4's BloodyMess has no record in Fallout4.esm, only the exe's number, as vanilla's PerksQuest names it."""
+    perks = _ability_perks(P.RECOVER)
+    perks.constants = {}
+    perks.effects.actor_value = lambda edid, av: av
+    mess = {**perks.spells[0xAB0], 'Effect[0].ActorValue': str(C.FNV_AV_NAMES.index('Bloody Mess'))}
+    assert perks.constant_target(mess, 'Effect[0]') == 0x77 and actor_value_form('BloodyMess', 1) == 0x2ED
 
 
 def test_an_actor_ability_is_named_now_and_written_with_the_perks():

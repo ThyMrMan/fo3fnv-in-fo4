@@ -52,8 +52,23 @@ description, minimum level, playable and hidden flags, and its requirements
   `AbReduceCarryWeight` or `abRestoreHealth` on it. An effect without
   Recover changes the value every second (FNV's `Regen`, the limb
   restores, `GhoulRadHeal`; FO4's `abRestoreHealth`); until 2026-10-27
-  those became permanent raises. Script effects (Calm Heart, the
-  regeneration implant) are left out.
+  those became permanent raises.
+- <a id="ability-scripts"></a>**An ability's script effect** is
+  `script_effects`' constant script effect beside the others
+  (`Perks.constant_effect`), its conditions kept. Before
+  ([#898](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/898), not built or
+  played) it was left out, so these perks did nothing, or half: the Monocyte
+  Breeder implant, Rad Absorption, Nerves of Steel, Nuclear Anomaly, Solar
+  Powered's healing, Old World Blues' Skilled (only its experience loss) and
+  Atomic!'s message, YUP's Thought You Died. Zeta's aliens get their shield's
+  shimmer the same way. 13 abilities in 32 exports. One ability is one record:
+  a script's spell property and a perk share it (`ScriptEffects.made`).
+- <a id="bloody-mess"></a>**Bloody Mess** is an actor value the engine makes
+  itself, 0x2ED, with no record in Fallout4.esm: Fallout4.exe names its actor
+  values from 0x2BC up (0x6fd272), and vanilla's `PerksQuest` stage 300 sets it
+  to 1 for `BloodyMessPerk01`. FNV's ability effect raises it by 1; it was left
+  out before, so only the 5 % damage worked
+  ([what it does](../reference/fallout_injury.md)).
 - <a id="actor-abilities"></a>**Actors' abilities** (FNV creatures' and,
   since 2026-12-31, people's actor effect lists, from the template with Use
   Actor Effect List 0x8) convert the same way (`Perks.actor_abilities`): the
@@ -116,7 +131,8 @@ effects on other conditions, 3 on tabs FO4 lacks, 2 quest stage
 effects on quests outside the build, and the entry points with no
 counterpart or still to design ([census](#census)); ability effects on
 crit chance (5, FO4 has no actor value: its crit chance is an entry
-point), Damage Threshold (1) and the script effects (5).
+point), Damage Threshold (1) and the script effects (5; they convert
+[since 2026-12-31](#ability-scripts)).
 
 ## <a id="hasperk"></a>The level-up list and HasPerk (steps 3 and 4)
 

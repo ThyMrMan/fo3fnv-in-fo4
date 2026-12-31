@@ -10716,7 +10716,7 @@ The data:
   for all of them.
 - <a id="worn-scripts"></a>**Scripts on worn armor (not built).** An armor's
   script effect was left out, so nothing it does ever ran. It now becomes a
-  constant script effect (`Equipment._worn_effect`,
+  constant script effect (`Perks.constant_effect`,
   `ScriptEffects.effect`), its conditions kept. It is written with the
   enchantments, after the quests, so the script's properties find them:
   - Fallout 3's slave collar, which sends the enslaved person to Paradise Falls
