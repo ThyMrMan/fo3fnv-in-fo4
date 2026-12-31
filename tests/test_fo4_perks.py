@@ -239,6 +239,18 @@ def test_an_ability_effect_keeps_fnvs_recover_kind():
     assert healing.constant_target(healing.spells[0xAB0], 'Effect[0]') == 0x77 and healing.copies == [P.RESTORE]
 
 
+def test_an_actors_effect_a_script_casts_is_not_written_again():
+    """SporeCarrierRegen, on the carriers' list, is cast when one is first hit: the cast spell is the record."""
+    perks, written = _ability_perks(P.RECOVER), []
+    perks.records, perks.gates, perks._ability = [], 1, lambda fnv, *_: written.append(fnv) or 1
+    perks.builder.writer = SimpleNamespace(add_record=lambda *_: None)
+    perks.ability(0xAB0)
+    for made in ({}, {'heal': 0x0B000AB0}):
+        perks.builder.scripts = SimpleNamespace(effects=SimpleNamespace(made=made))
+        perks.write({}, {})
+    assert written == [0xAB0]
+
+
 def test_an_actor_ability_is_named_now_and_written_with_the_perks():
     """ability() gives the FNV FormID and queues the spell; unknown is counted."""
     perks = _ability_perks(P.RECOVER)

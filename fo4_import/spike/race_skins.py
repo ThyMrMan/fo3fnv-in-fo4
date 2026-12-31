@@ -143,7 +143,7 @@ class RaceSkins:
         """For `builder`, FNV export `export_dir`, its RACEs, the body NPCs {kind: rec}."""
         self.builder, self.export_dir, self.bodies = builder, export_dir, bodies
         self.races = {int(r['FormID'], 16): r for r in races}
-        self.made, self.looks, self.keys, self.vanilla = {}, {}, {}, None
+        self.made, self.looks, self.keys, self.vanilla, self.sets = {}, {}, {}, None, set()
 
     def skin(self, race: int, kind: str) -> 'int | None':
         """The skin (ARMO) of FNV race `race` for body kind `kind` (npcs.body_kind), written once; None for a kind
@@ -188,16 +188,19 @@ class RaceSkins:
 
     def _set(self, name: str, key: tuple, addon, female: bool) -> int:
         """The texture set addon `addon` draws for sex `female`: vanilla's clean one, or its copy on FNV's race
-        texture (key), whose diffuse is staged (and, drawn through a material, that material copied)."""
+        texture (key), whose diffuse is staged (and, drawn through a material, that material copied), written once."""
         clean, at = self.vanilla.records[_form(addon, SEX_SET[female])], part_at(female, _part(addon))
         if key[at] is None:
             return clean.form_id
+        fid = self.builder.writer.derive_formid(SITE, f'{key[at]} {clean.form_id:06X}')
+        if fid in self.sets:
+            return fid
+        self.sets.add(fid)
         rel = copy_path(key[at], '_d.dds')
         stage_texture(self.builder.data_dir, rel, functools.partial(self._plan, name, key, at, clean))
         values = {b'TX00': rel.encode('cp1252') + b'\0'}
         if _text(clean, b'MNAM'):
             values = {b'MNAM': self._material(clean, key[at], rel).encode('cp1252') + b'\0'}
-        fid = self.builder.writer.derive_formid(SITE, f'{key[at]} {clean.form_id:06X}')
         named = f'FNV_LookSkin_{Path(key[at]).parent.name}_{Path(key[at]).stem}'
         self.builder.writer.add_record('TXST', copy_record(clean, fid, named, values))
         return fid

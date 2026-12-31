@@ -415,8 +415,10 @@ def test_an_fnv_sound_becomes_a_descriptor_of_its_kind(tmp_path):
     for name in ('hum_01.wav', 'hum_02.ogg', 'notes.txt'):
         (folder / name).write_bytes(b'x')
     added = []
-    writer = SimpleNamespace(derive_formid=lambda site, key: 0x01000800, add_record=lambda sig, rec: added.append(rec))
+    writer = SimpleNamespace(derive_formid=lambda site, key: {'00000123': 0x01000800}.get(key, 0x01000801),
+                             add_record=lambda sig, rec: added.append(rec))
     sounds = object.__new__(SO.Sounds)
+    sounds.written = set()
     sounds.builder = SimpleNamespace(writer=writer, data_dir=tmp_path / 'Data', counts={'SNDR': 0})
     sounds.export_dir, sounds.jobs, sounds.made, sounds.markers = tmp_path, [], {}, {}
     sounds.records = {0x123: {'EditorID': 'Hum', 'FNAM.Filename': 'fx\\amb\\hum', 'SNDD.Flags': str(SO.LOOP)}}
@@ -425,6 +427,9 @@ def test_an_fnv_sound_becomes_a_descriptor_of_its_kind(tmp_path):
     assert b'LOOP' in added[0] and b'ONCE' not in added[0]
     assert b'data\\Sound\\FX\\FNV\\fx\\amb\\hum\\hum_01.wav' in added[0] and b'hum_02.wav' in added[0]
     assert b'notes' not in added[0] and [job[1].suffix for job in sounds.jobs] == ['.xwm', '.xwm']
+    for _world in range(2):
+        assert sounds.layer(0x123, 'MSET 0014E8BF 6', 'FNV_Incidental14E8BF_6', b'') == 0x01000801
+    assert len(added) == 2
 
 
 def test_a_sound_named_wav_plays_the_ogg_shipped_in_its_place(tmp_path):
@@ -1663,6 +1668,23 @@ def test_a_left_out_package_is_in_the_readiness_report_and_a_tested_item_is_made
     assert packages.builder.readiness.entries == [
         {'kind': RD.PACKAGE_LEFT_OUT, 'owner': '00000101', 'detail': 'NellisFindJanet (find target not furniture, an item, a container, flora or an actor)'}]
     assert packages.package('00000102', forms) == 0x77 and forms == {0x500: 0x900500}
+
+
+def test_a_package_its_own_plan_makes_is_written_once():
+    """FFER73FindDeadBrahmin looks for a brahmin whose own packages lead back to it."""
+    packs = {'000A539F': {'FormID': '000A539F', 'EditorID': 'FFER73FindDeadBrahmin', 'PKDT.Type': PK.FNV_TRAVEL}}
+    packages, written = _packages_for(packs, {}), []
+    packages._write = lambda fnv, *_: written.append(fnv) or 0x77
+    plan = packages._plan
+
+    def planned(rec, forms, npc):
+        """_plan, making the target's packages on the way."""
+        packages._plan = plan
+        packages.package('000A539F', forms)
+        return plan(rec, forms, npc)
+
+    packages._plan = planned
+    assert packages.package('000A539F', {}) == 0x77 and written == ['000A539F']
 
 
 def test_a_package_testing_a_race_converts_to_the_race_its_actors_get():

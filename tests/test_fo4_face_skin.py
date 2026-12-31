@@ -6,6 +6,7 @@ See: docs/fork/fo4_facegen_plan.md#race-skin
 """
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -160,6 +161,20 @@ def test_a_race_on_fnvs_stock_textures_has_no_look_skin():
     assert race_skins.race_textures(stock, human) == (None,) * 4
     assert race_skins.race_textures(raider, human) == ('characters\\raider\\upperbodymale.dds', None, None, None)
     assert race_skins.race_textures(marked, ghoul) == (None, 'characters\\nvdlc04\\markedmen\\handmale.dds', None, None)
+
+
+def test_a_look_skins_texture_set_is_written_once(monkeypatch):
+    """Two addons drawing one clean set on one race texture share the record."""
+    clean = SimpleNamespace(form_id=0x123, body=b'', flags=0)
+    written = []
+    writer = SimpleNamespace(derive_formid=lambda site, key: hash(key) & 0xFFFFFF, add_record=lambda sig, rec: written.append(sig))
+    skins = race_skins.RaceSkins(SimpleNamespace(writer=writer, data_dir=None), None, [], {})
+    skins.vanilla = SimpleNamespace(records={0x123: clean})
+    for name, value in {'_form': clean.form_id, '_part': 0, '_text': '', 'stage_texture': None, 'copy_record': b''}.items():
+        monkeypatch.setattr(race_skins, name, lambda *_a, value=value, **_k: value)
+    key = ('characters\\nvdlc02\\cmhandmale.dds',) * 4
+    first, second = (skins._set('human', key, addon, False) for addon in ('body', 'hands'))
+    assert first == second and written == ['TXST']
 
 
 def _old_texel_points(points: np.ndarray, uv: np.ndarray, tris: np.ndarray, size: int) -> tuple:
