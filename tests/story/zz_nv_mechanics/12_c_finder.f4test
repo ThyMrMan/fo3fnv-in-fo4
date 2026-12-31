@@ -1,0 +1,37 @@
+# Issue #865: Euclid's C-Finder calls ARCHIMEDES II down where the player aims. The gun's OnFire puts a pointer under the
+# crosshair (PlaceAtReticle) and starts VEuclidQuest only when it could; three seconds later the quest puts the target
+# there, whose script sets off the strike and writes the day into VMS03's nLastFiredDay (-9 before the shot). The player
+# stands outside Goodsprings at noon and aims at the ground ahead. The picture is for the eye: the targeting light.
+case c_finder
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run set gamehour to 12
+run cow FNV_WastelandNV -18 0
+wait 3
+ready 120
+detection off
+run tgm
+unless GetQuestRunning FNV_VMS03 == 1 | run startquest FNV_VMS03
+check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0E282D} "FALLOUTNV_VMS03QuestSCRIPT" "nPowerConfiguration" 4.0 | issue 865 control: HELIOS One powers ARCHIMEDES II
+check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0E282D} "FALLOUTNV_VMS03QuestSCRIPT" "bRetargetComplete" 1.0 | issue 865 control: its mirrors are aimed
+check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:0E282D} "FALLOUTNV_VMS03QuestSCRIPT" "nLastFiredDay" -9.0 | issue 865 control: it has not fired
+check replies 10 nLastFiredDay\w*[^\w-]+-9\b sqv FNV_VMS03 | issue 865 control: the day reads -9
+run player.additem {FalloutNV.esm:14EB3C} 1
+run player.additem {FalloutNV.esm:16AEF9} 1
+run player.equipitem {FalloutNV.esm:14EB3C}
+run player.cf "Actor.DrawWeapon"
+check until 10 player.IsWeaponOut >= 1 | issue 865 control: the gun is out
+run player.setangle x 6
+wait 2
+check expect GetQuestRunning FNV_VEuclidQuest == 0 | issue 865 control: no strike is under way
+down mouse_left
+wait 0.3
+up mouse_left
+check until 5 GetQuestRunning FNV_VEuclidQuest == 1 | issue 865 the shot marks the spot
+wait 1
+shot c_finder_light
+check replies 15 nLastFiredDay\w*[^\w-]+\d sqv FNV_VMS03 | issue 865 ARCHIMEDES II strikes
+check until 5 GetQuestRunning FNV_VEuclidQuest == 0 | issue 865 the strike is over
+detection on
+end

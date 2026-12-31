@@ -943,6 +943,7 @@ no effect: the button can be pressed. Not yet played.
 | `GetCrosshairRef` | `F3NV_Extender.CrosshairRef`: the reference Fallout 4's own crosshair picked, the one the HUD names |
 | `ObjectUnderReticle <min> <max>` | `F3NV_Extender.RefInSight`: a ray, for anything between those distances |
 | `SetEventHandler "OnCrosshairOn"`, `"OnCrosshairOff"` | `F3NV_Extender.ListenForEvent` |
+| `PlaceAtReticle <base> <count> <min> <max>` | `TES4Polyfill.PlaceAtReticle`, at `F3NV_Extender.AimPoint`: where a shot along the crosshair would end |
 
 - **The ray** is cast as the game's own grab casts one (0xD6B8DA): from the
   camera, on the item picker layer. That layer meets people, bodies, items,
@@ -950,6 +951,17 @@ no effect: the button can be pressed. Not yet played.
   thing hit is the answer, so somebody behind a wall is not seen; the ground
   gives `None`. In third person the distances count from the player, not from
   the camera behind them.
+- **`PlaceAtReticle`** is the game's own command (FNV `0x5DF040`), and three
+  calls use it, all for Euclid's C-Finder: its targeting light and the strike
+  of ARCHIMEDES II ([#865](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/865)). FNV casts from the player's eyes along
+  the camera, on the projectile layer, no farther than `max` or 50,000 units.
+  With nothing in the way the spot is the ray's far end. It puts one object
+  there, turned as the player is, and gives 1; or gives 0 when no loaded cell
+  holds the spot. It reads the count and the least distance and uses neither.
+  Ours does the same. bhkPickData keeps the hit's distance, and its
+  `GetHitFraction` (`0x1878C70`) divides that by the ray's length. Papyrus's
+  `SetPosition` picks the cell from the new position (`0x514F80`), so the spot
+  may be cells away.
 - **The events** come once a frame at most, when the reference changes: Off for
   the old one, then On for the new. None is sent while a save loads. Both rules
   are JIP LN's. `"OnCrosshairOn:27"` hears only references whose base has that

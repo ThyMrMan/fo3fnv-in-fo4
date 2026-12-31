@@ -153,6 +153,8 @@ _EXTENDER = {
     'getpipboymode': Cmd('((UI.IsMenuOpen("PipboyMenu") as Int) * 3)', max_args=0),
     'getcustommapmarker': Cmd('F3NV_Extender.CustomMapMarker()', max_args=0),
     'objectunderreticle': Cmd('F3NV_Extender.RefInSight({f0}, {f1})', defaults={0: '0.0', 1: '0.0'}, max_args=2),
+    'placeatreticle': Cmd('TES4Polyfill.PlaceAtReticle({p0}, {f3})', types={0: 'Form'}, defaults={3: '0.0'},
+                          max_args=4),
     'scriptwait': Cmd('Utility.Wait(({f0}) / 60.0)'),
     'movetoeditorposition': Cmd('{ref}.MoveToMyEditorLocation()', OBJREF, max_args=0),
     'getdistance3d': Cmd('{ref}.GetDistance({a0})', OBJREF),

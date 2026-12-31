@@ -301,7 +301,7 @@ bool HookSleeperPick();
 // The handle of the reference the game's crosshair picked; 0 for none. Any thread.
 UInt32 CrosshairHandle();
 
-// Register F3NV_Extender's natives CrosshairRef and RefInSight.
+// Register F3NV_Extender's natives CrosshairRef, RefInSight and AimPoint.
 void RegisterCrosshair(VirtualMachine *vm);
 
 // ---- The loaded cells' references (cell_refs.cpp; docs/fork/nvse_script_language.md#get-refs) ----
@@ -311,6 +311,9 @@ bool EachCellRef(TESObjectCELL *cell, const std::function<bool(TESObjectREFR *)>
 
 // Visit the interior the player is in, else the attached cells of the grid, until `visit` returns true; whether it did.
 bool EachLoadedCell(const std::function<bool(TESObjectCELL *)> &visit);
+
+// Whether `at` is in the interior the player is in, or in an attached cell of the grid.
+bool InLoadedCell(const NiPoint3 &at);
 
 // Register F3NV_Extender's natives FormNamed and EditorIDOf (names.cpp).
 void RegisterNames(VirtualMachine *vm);
