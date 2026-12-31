@@ -9,6 +9,7 @@ unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | run setstage FNV_NVDLC01MQ02 10
 check until 10 GetStageDone FNV_NVDLC01MQ02 10 == 1 | FNV_NVDLC01MQ02 stage 10
 check errors | FNV_NVDLC01MQ02 stage 10
 # stage 50 route talk: info 0101214E
+unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | unless GetQuestRunning FNV_NVDLC01GalaEventQuest == 1 | check run startquest FNV_NVDLC01GalaEventQuest | FNV_NVDLC01MQ02 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | unless GetStageDone FNV_NVDLC01MQ02 10 == 1 | check run setstage FNV_NVDLC01MQ02 10 | FNV_NVDLC01MQ02 stage 50: the route
 unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check run player.moveto {DeadMoney.esm:0100B6AE} | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
 unless GetStageDone FNV_NVDLC01MQ02 50 == 1 | check wait 5 | FNV_NVDLC01MQ02 stage 50: talk 1 with 0100B6AE
