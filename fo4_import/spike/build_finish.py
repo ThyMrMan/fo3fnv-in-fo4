@@ -369,6 +369,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     weathers.write_queued(builder)
     _compile(builder, data_dir, scripts_dir)
     _lists(builder, data_dir)
+    builder.counts["sounds the meshes' own animations play"] = builder.sounds.named_by_meshes(mesh_cache.SOUNDS)
     builder.counts['weapons in the route report'] = builder.equipment.routes.write(out)
     _collision(builder, data_dir)
     _assets(builder, export_dir, data_dir, out)

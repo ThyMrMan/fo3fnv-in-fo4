@@ -18,7 +18,7 @@ from pathlib import Path
 
 from core.plugin_masters import loads_as_master
 from fo4_import.base.ba2_pack import sound_root, staging_root
-from fo4_import.pipeline import journal
+from fo4_import.pipeline import journal, mesh_cache
 from fo4_import.spike.plugin_rename import drop_old_plugins, move_renamed, retarget_faces
 from fo4_import.base.master_overrides import held_by, master_records
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, key_light, master_ledgers
@@ -538,10 +538,15 @@ class CellBuilder:
         return 'ACTI', self.activators.record(fid, rec, model, bounds, dest)
 
     def _door(self, fid: int, edid: str, rec: dict, mesh: tuple) -> bytes:
-        """FNV DOOR `rec` on `fid`, `mesh` (model, bounds); its script, DOOR_CLOSER."""
+        """FNV DOOR `rec` on `fid`, `mesh` (model, bounds); its script, DOOR_CLOSER; no open and close sounds on a
+        mesh that plays its own.
+        See: docs/fork/fo4_pipeline.md#mesh-sounds
+        """
         vmad = self.scripts.vmad(int(rec.get('SCRI', '0'), 16), ((DOOR_CLOSER, {}, {}),))
-        return R.pack_door(fid, edid, rec.get('FULL', ''), *mesh, int(rec.get('FNAM.Flags', 0)), vmad,
-                           tuple(self.sounds.field(rec, key) for key in ('SNAM.Open', 'ANAM.Close', 'BNAM.Loop')))
+        sounds = [self.sounds.field(rec, key) for key in ('SNAM.Open', 'ANAM.Close', 'BNAM.Loop')]
+        if mesh[0] in mesh_cache.SOUNDS:
+            sounds[:2] = 0, 0
+        return R.pack_door(fid, edid, rec.get('FULL', ''), *mesh, int(rec.get('FNAM.Flags', 0)), vmad, tuple(sounds))
 
     def load_door(self, fnv_fid: int) -> 'int | None':
         """The FO4 base for FNV door `fnv_fid` placed as a load door: a copy on its mesh made static (FNV never

@@ -36,6 +36,7 @@ from fo4_import.nif import bgem, bgsm, blocks
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import height
 from fo4_import.nif.addons import addon_map
+from fo4_import.nif.animation import sounds_played
 from fo4_import.nif.convert_static import Converted, convert, texture_source
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
@@ -66,6 +67,8 @@ class MeshFiles(NamedTuple):
 
 #: {mesh path: MeshFiles.clamped} of the meshes cached_files gave this process, for the build's count.
 CLAMPED = {}
+#: {model path: the EditorIDs of the FNV sounds its own animation plays} of the meshes this process wrote with any.
+SOUNDS = {}
 #: Mesh paths a warm() worker ran out of its memory cap on this run; cached_convert faults them, never retries.
 TOO_LARGE = set()
 #: A mesh worker's memory cap: this share of the machine's RAM, at least MIN_WORKER_MEMORY.
@@ -141,6 +144,13 @@ def written(path, files: MeshFiles) -> MeshFiles:
     """`files`, of the mesh at `path`, counted in CLAMPED."""
     CLAMPED[str(path)] = files.clamped
     return files
+
+
+def note_sounds(model: str, files: MeshFiles) -> None:
+    """Note the sounds mesh `files`, written as `model`, plays itself (SOUNDS)."""
+    played = sounds_played(files.nif)
+    if played:
+        SOUNDS[model] = played
 
 
 def files_of(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
