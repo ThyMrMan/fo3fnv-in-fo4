@@ -1,5 +1,5 @@
 # Issue #890: an armor whose item leaves the actor value blank and names it on the magic effect did nothing, and neither did
-# a script effect on an armor. The Remnants Tesla Helmet (ArmorRemnantsTeslaHelm) takes 1 Charisma; Old World Blues\x27
+# a script effect on an armor. The Remnants Tesla Helmet (ArmorRemnantsTeslaHelm) takes 1 Charisma; Old World Blues'
 # Atomic-Valence Tri-Radii-Oscillator (NVDLC03OrbittingHelmet3Loop) heals 1 Health every 5 s with its script.
 case nv_worn_effects
 load f3nvtest_vcg02_trudy_male
