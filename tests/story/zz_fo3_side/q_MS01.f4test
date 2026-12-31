@@ -3,6 +3,11 @@ case MS01
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run player.moveto {Fallout3.esm:0008C86A}
+settle 8
+run {Fallout3.esm:00028530}.kill
+run {Fallout3.esm:00028481}.kill
+run {Fallout3.esm:0008C86A}.unlock
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
 check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start
@@ -64,13 +69,22 @@ check errors | FNV_MS01 stage 25
 # stage 30 route talk: info 000555FC
 # stage 30 else talk: info 0002AB70
 # stage 30 else talk: info 000251C4
+# stage 30 else talk: info 0002904D
+# stage 30 else talk: info 0002AB7F
+# stage 30 else talk: info 00055607
+# stage 30 else talk: info 00029061
+# stage 30 else talk: info 0002AB78
 unless GetStageDone FNV_MS01 30 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {Fallout3.esm:00028029} "FALLOUT3_ShortyScript" "rescued" 1.0 | FNV_MS01 stage 30: the route
-unless GetStageDone FNV_MS01 30 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check run coc FNV_GermPoliceHQ | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check wait 2 | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check ready 120 | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check run {Fallout3.esm:00025252}.moveto player | FNV_MS01 stage 30: talk 1 with Red
 unless GetStageDone FNV_MS01 30 == 1 | check wait 5 | FNV_MS01 stage 30: talk 1 with Red
 unless GetStageDone FNV_MS01 30 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
 unless GetStageDone FNV_MS01 30 == 1 | check talk 30 {Fallout3.esm:00025252} Red | FNV_MS01 stage 30: talk 1 with Red
 unless GetStageDone FNV_MS01 30 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
-unless GetStageDone FNV_MS01 30 == 1 | check heard 60 Red 000555FC,0002AB70,000251C4 | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check steer 20 {Fallout3.esm:00025252} Enough chit-chat. It's time to get out of here. || It was my pleasure! || Is there anyone else? || I saved your life. This is all I get? Surely you can spare a little more. || - >> "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe. There's a guy name Sticky that wants to see you. || I'm glad you're safe. There's a guy named Sticky that wants to see you. || You're lucky I happened along. || I'm glad you're alive. || I'm glad you're safe and sound. And please, I don't want any kind of reward. || You are planning on giving me a reward for rescuing you, right? || So what's with all the Super Mutants? || How did you end up here? | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check heard 60 Red 000555FC,0002AB70,000251C4,0002904D,0002AB7F,00055607,00029061,0002AB78 | FNV_MS01 stage 30: talk 1 with Red
 check bye | FNV_MS01 stage 30: talk 1 with Red
 unless GetStageDone FNV_MS01 30 == 1 | check until 10 GetStageDone FNV_MS01 30 == 1 | FNV_MS01 stage 30: the route
 unless GetStageDone FNV_MS01 30 == 1 | run setstage FNV_MS01 30
@@ -80,6 +94,11 @@ check errors | FNV_MS01 stage 30
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run player.moveto {Fallout3.esm:0008C86A}
+settle 8
+run {Fallout3.esm:00028530}.kill
+run {Fallout3.esm:00028481}.kill
+run {Fallout3.esm:0008C86A}.unlock
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
 check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start
@@ -262,6 +281,11 @@ check errors | FNV_MS01 stage 180
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run player.moveto {Fallout3.esm:0008C86A}
+settle 8
+run {Fallout3.esm:00028530}.kill
+run {Fallout3.esm:00028481}.kill
+run {Fallout3.esm:0008C86A}.unlock
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
 check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start

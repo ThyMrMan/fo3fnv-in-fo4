@@ -1081,6 +1081,15 @@ per span, queued by `temp/queue_fo3_rest.json` in the FO3 profile:
 - Side quests run on their own, not chained: a broken one cannot spoil the
   next, and Megaton's quests (MS11 can destroy it) do not depend on each
   other's ending.
+- <a id="fo3-openings"></a>Two of them take opening lines, for what their routes never
+  set up (2026-12-31; 47 of the 71 failed checks in that run's first third):
+  - `MS01`: the two super mutants beside Red's cell are killed and
+    `MS01RedJailCellDoorREF` unlocked. Until then Red only says "Unlock the door!",
+    and later dies in the fight.
+  - `MS02`: the quest is started and the player waits at `RoeHouseExitMarker` until the
+    AntAgonizer and the Mechanist have fought and left (`antAgonizerEscaped`,
+    `mechanistEscaped`, set as their escape packages end). Before that each only sends
+    the player away.
 - Left out: Broken Steel's MQ11 and MS11 overrides (they run in the
   Fallout3.esm cases), Point Lookout's MQ05b (the other side of MQ05a),
   the DLC support quests (Zeta's hangar and assembly staging, Anchorage's

@@ -25,6 +25,7 @@ check errors | FNV_VMS52 stage 10
 # stage 20 route talk: info 00116544
 # stage 20 else talk: info 0014F37E
 # stage 20 else talk: info 00116BAF
+# stage 20 else talk: info 0014F3A0
 unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4QVar_VMS52_nNumStationsUpgraded >= 6 | check run setpqv FNV_VMS52 nNumStationsUpgraded 6 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4QVar_VMS52_nNumStationsUpgraded >= 6 | check run set TES4QVar_VMS52_nNumStationsUpgraded to 6 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_11 == 1 | FNV_VMS52 stage 20: the route
@@ -33,6 +34,9 @@ unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52
 unless GetStageDone FNV_VMS52 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_12 == 1 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_12 == 1 | check run setobjectivedisplayed FNV_VMS52 12 1 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_12 == 1 | check run set TES4ObjShown_VMS52_12 to 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unmet expect GetGlobalValue TES4ObjShown_VMS52_13 == 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_13 == 1 | check run setobjectivedisplayed FNV_VMS52 13 1 | FNV_VMS52 stage 20: the route
+unless GetStageDone FNV_VMS52 20 == 1 | unless GetGlobalValue TES4ObjShown_VMS52_13 == 1 | check run set TES4ObjShown_VMS52_13 to 1 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | check run player.moveto {FalloutNV.esm:0010F701} | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
 unless GetStageDone FNV_VMS52 20 == 1 | check wait 5 | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
 unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0010F701} | FNV_VMS52 stage 20: talk 1 with Comm Officer Castillo
@@ -49,6 +53,14 @@ unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:0015362B} | FN
 unless GetStageDone FNV_VMS52 20 == 1 | check steer 20 {FalloutNV.esm:0015362B} Sergeant Reyes sent me here. I've got a security update for your radio. >> What do you do out here? || Let's talk about something else. || Since you have extra, could I have some of that ammo? || How are your water supplies right now? || Why don't you use your radio to fix your supply situation? || What was that about the surplus ammo? || Goodbye. | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
 unless GetStageDone FNV_VMS52 20 == 1 | check heard 60 Comm Officer Tilden 00116BAF | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
 check bye | FNV_VMS52 stage 20: talk 2 with Comm Officer Tilden
+unless GetStageDone FNV_VMS52 20 == 1 | check run player.moveto {FalloutNV.esm:001271D7} | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check wait 5 | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:001271D7} | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check talk 30 {FalloutNV.esm:001271D7} Comm Officer Stepinac | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check look {FalloutNV.esm:001271D7} | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check steer 20 {FalloutNV.esm:001271D7} I've brought new security codes for this station's radio from Sergeant Reyes. >> Anything unusual happening around here? || What is this place? || What was that about McCarran? || Mind if I take some of those extra medical supplies? || Let's talk about something else. || How does someone become a Ranger? || Are there a lot of Rangers in the Mojave? || Tell me about the Rangers. || Goodbye. | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+unless GetStageDone FNV_VMS52 20 == 1 | check heard 60 Comm Officer Stepinac 0014F3A0 | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
+check bye | FNV_VMS52 stage 20: talk 3 with Comm Officer Stepinac
 unless GetStageDone FNV_VMS52 20 == 1 | check until 10 GetStageDone FNV_VMS52 20 == 1 | FNV_VMS52 stage 20: the route
 unless GetStageDone FNV_VMS52 20 == 1 | run setstage FNV_VMS52 20
 check until 10 GetStageDone FNV_VMS52 20 == 1 | FNV_VMS52 stage 20

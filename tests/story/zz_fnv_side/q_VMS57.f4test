@@ -26,14 +26,15 @@ check errors | FNV_VMS57 stage 10
 # stage 100 route talk: info 000E947B
 # stage 100 else talk: info 0015C49A
 # stage 100 else talk: info 000E947B
+# stage 100 else talk: info 0015D0A3
 unless GetStageDone FNV_VMS57 100 == 1 | check run cgf "TES4Polyfill.SetScriptVariable" {FalloutNV.esm:000E84A4} "FALLOUTNV_BMRhondaScript" "Following" 2.0 | FNV_VMS57 stage 100: the route
 unless GetStageDone FNV_VMS57 100 == 1 | check run player.moveto {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check wait 5 | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check talk 30 {FalloutNV.esm:000E61A2} Tabitha | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check look {FalloutNV.esm:000E61A2} | FNV_VMS57 stage 100: talk 1 with Tabitha
-unless GetStageDone FNV_VMS57 100 == 1 | check steer 20 {FalloutNV.esm:000E61A2} What will you do now? >> Does this mean you're not going to kill me? || You're welcome. || [Dumb] Uh... what? || Aren't you the super mutant from the radio? I'm a huge fan. || <Say nothing.> || We no follow you no more! We follow Neil! He no call us dumb-dumbs! || We no dumb-dumbs! You the stupid, not us! We's taking over! || Hi. We "dumb-dumbs" is rebelling! You no lead us no more! | FNV_VMS57 stage 100: talk 1 with Tabitha
-unless GetStageDone FNV_VMS57 100 == 1 | check heard 60 Tabitha 000E947B | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check steer 20 {FalloutNV.esm:000E61A2} What will you do now? || You're welcome. >> Does this mean you're not going to kill me? || [Dumb] Uh... what? || Aren't you the super mutant from the radio? I'm a huge fan. || <Say nothing.> || We no follow you no more! We follow Neil! He no call us dumb-dumbs! || We no dumb-dumbs! You the stupid, not us! We's taking over! || Hi. We "dumb-dumbs" is rebelling! You no lead us no more! | FNV_VMS57 stage 100: talk 1 with Tabitha
+unless GetStageDone FNV_VMS57 100 == 1 | check heard 60 Tabitha 000E947B,0015D0A3 | FNV_VMS57 stage 100: talk 1 with Tabitha
 check bye | FNV_VMS57 stage 100: talk 1 with Tabitha
 unless GetStageDone FNV_VMS57 100 == 1 | check run player.moveto {FalloutNV.esm:000E61A3} | FNV_VMS57 stage 100: talk 2 with Neil
 unless GetStageDone FNV_VMS57 100 == 1 | check wait 5 | FNV_VMS57 stage 100: talk 2 with Neil

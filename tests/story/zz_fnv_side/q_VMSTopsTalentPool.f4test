@@ -83,6 +83,7 @@ check errors | FNV_VMSTopsTalentPool stage 60
 # stage 70 route talk: info 0012857D
 # stage 70 else talk: info 0012857E
 # stage 70 else kill: object script VMSTopsHadrianSCRIPT
+# stage 70 else kill: object script VMSTommyToriniSCRIPT
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check run player.moveto {FalloutNV.esm:0013BAD7} | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check wait 5 | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueTops_PlayerFrisked == 0 | check look {FalloutNV.esm:0013BAD7} | FNV_VMSTopsTalentPool stage 70: the route
@@ -102,6 +103,10 @@ unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run player.moveto {Fal
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check settle 5 | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run {FalloutNV.esm:0011F9C1}.setghost 0 | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run {FalloutNV.esm:0011F9C1}.kill | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run player.moveto {FalloutNV.esm:0016616E} | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check settle 5 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run {FalloutNV.esm:0016616E}.setghost 0 | FNV_VMSTopsTalentPool stage 70: the route
+unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check run {FalloutNV.esm:0016616E}.kill | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | check until 10 GetStageDone FNV_VMSTopsTalentPool 70 == 1 | FNV_VMSTopsTalentPool stage 70: the route
 unless GetStageDone FNV_VMSTopsTalentPool 70 == 1 | run setstage FNV_VMSTopsTalentPool 70
 check until 10 GetStageDone FNV_VMSTopsTalentPool 70 == 1 | FNV_VMSTopsTalentPool stage 70

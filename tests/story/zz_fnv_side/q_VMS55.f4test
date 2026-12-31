@@ -201,6 +201,7 @@ check errors | FNV_VMS55 stage 101
 # stage 200 route talk: info 000E284F
 # stage 200 else talk: info 001632A9
 # stage 200 else talk: info 001632AA
+# stage 200 else trigger: object script HVPlayerEscapingTriggerScript
 unless GetStageDone FNV_VMS55 200 == 1 | unless GetStage FNV_VMS55 >= 10 | check run setstage FNV_VMS55 10 | FNV_VMS55 stage 200: the route
 unless GetStageDone FNV_VMS55 200 == 1 | unless {FalloutNV.esm:000A41B4}.GetDisabled == 0 | check run {FalloutNV.esm:000A41B4}.enable | FNV_VMS55 stage 200: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_VMS55 200 == 1 | check run player.moveto {FalloutNV.esm:000A41B4} | FNV_VMS55 stage 200: talk 1 with Brotherhood of Steel Paladin
@@ -231,6 +232,11 @@ unless GetStageDone FNV_VMS55 200 == 1 | check look {FalloutNV.esm:000ACD6F} | F
 unless GetStageDone FNV_VMS55 200 == 1 | check steer 20 {FalloutNV.esm:000ACD6F} How about this explosive collar around my neck? >> The Brotherhood of Steel has a base inside one of the bunkers here. They sent me after you. || You have to get out of here. || Keep pointing that gun at me and I'll stick it up your ass. || Don't point! It's rude! Especially with guns! || I'll just be going... || I'm not a powder ganger! || Hey, I fixed your radio. || No, not really. || Never mind. Let's talk about something else. || Who are you? || What are you doing here? || Not sure. Just feels bad. || Well, criminals come through here. And the storms, they're bad. Right? || <Lie> Powder gangers use these bunkers as hideouts once or twice a month. || What are Powder Gangers? || So no one knows you're here? || I'm not a powder ganger. || This seems like a bad location for a safehouse. || [Lie] I just fixed it. || Nothing, I swear. || I was just trying to fix it. || Actually, I rigged your radio with a bomb. | FNV_VMS55 stage 200: talk 3 with Dobson
 unless GetStageDone FNV_VMS55 200 == 1 | check heard 60 Dobson 001632A9,001632AA | FNV_VMS55 stage 200: talk 3 with Dobson
 check bye | FNV_VMS55 stage 200: talk 3 with Dobson
+unless GetStageDone FNV_VMS55 200 == 1 | check run coc FNV_HiddenValley02 | FNV_VMS55 stage 200: the route
+unless GetStageDone FNV_VMS55 200 == 1 | check wait 2 | FNV_VMS55 stage 200: the route
+unless GetStageDone FNV_VMS55 200 == 1 | check ready 120 | FNV_VMS55 stage 200: the route
+unless GetStageDone FNV_VMS55 200 == 1 | check run player.moveto {FalloutNV.esm:001774ED} | FNV_VMS55 stage 200: the route
+unless GetStageDone FNV_VMS55 200 == 1 | check walk 30 {FalloutNV.esm:001774ED} | FNV_VMS55 stage 200: the route
 unless GetStageDone FNV_VMS55 200 == 1 | check until 10 GetStageDone FNV_VMS55 200 == 1 | FNV_VMS55 stage 200: the route
 unless GetStageDone FNV_VMS55 200 == 1 | run setstage FNV_VMS55 200
 check until 10 GetStageDone FNV_VMS55 200 == 1 | FNV_VMS55 stage 200
