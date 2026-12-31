@@ -189,8 +189,9 @@ def _music(tmp_path, monkeypatch, names: dict):
     music = M.Music.__new__(M.Music)
     music.builder = SimpleNamespace(writer=_Writer(), counts=Counter(), export_dir=tmp_path, data_dir=tmp_path,
                                     sounds=SimpleNamespace(jobs=[]))
-    music.made, music.tracks, music.lists = {}, {}, {}
-    music.musc = {i: {'EditorID': edid, 'FNAM.FileName': file} for i, (edid, file) in enumerate(names.items())}
+    music.made, music.tracks, music.lists, music.jobs = {}, {}, {}, []
+    music.musc = {i: {'FormID': f'{i:08X}', 'EditorID': edid, 'FNAM.FileName': file}
+                  for i, (edid, file) in enumerate(names.items(), 1)}
     return music
 
 

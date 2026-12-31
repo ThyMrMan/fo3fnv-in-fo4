@@ -29,7 +29,7 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.base.vmad import object_scripts, terminal_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
-from fo4_import.spike.say_topics import conditions_of, conditions_under
+from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under
 from fo4_import.spike.script import TERMINAL, record_name
 from fo4_import.spike.statics import terminal_assets
 from record_convert.base.plugin_reader import subrecords, walk
@@ -83,9 +83,9 @@ def _zstr(sig: str, text: str) -> bytes:
 class Terminals:
     """FO4 TERMs for FNV terminals, each made once (a sub-menu with the terminal that opens it)."""
 
-    def __init__(self, builder, export_dir: Path, form_map):
-        """Terminals written through `builder`; `form_map()` gives the FNV-to-FO4 forms conditions name."""
-        self.builder, self.export_dir, self.form_map = builder, export_dir, form_map
+    def __init__(self, builder, export_dir: Path):
+        """Terminals written through `builder`; `held` are those made before its condition forms were known."""
+        self.builder, self.export_dir, self.held = builder, export_dir, []
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'TERM')}
         self.notes = {int(r['FormID'], 16): r for r in export_records(export_dir, 'NOTE')}
         self.made, self.looks = {}, {}
@@ -93,14 +93,23 @@ class Terminals:
         self.template = {tag: data for tag, data in subrecords(found.body) if tag in KEPT}
 
     def term(self, fnv: int) -> 'int | None':
-        """The FO4 TERM of FNV terminal `fnv`, made once; None when FNV has no such terminal."""
+        """The FO4 TERM of FNV terminal `fnv`, made once (write_held); None when FNV has no such terminal."""
         if fnv not in self.made:
             rec = self.records.get(fnv)
             self.made[fnv] = self.builder.fnv_id(fnv) if rec else None
             if rec:
-                self.builder.writer.add_record('TERM', self._record(self.made[fnv], rec))
-                self.builder.counts['TERM'] += 1
+                self.held.append((self.made[fnv], rec, self._head(rec)))
+                self.write_held()
         return self.made[fnv]
+
+    def write_held(self) -> None:
+        """Write the terminals made so far once the build's condition forms are known (scripts.gate_forms).
+        See: docs/fork/fo4_pipeline.md#terminal-conditions
+        """
+        while self.held and self.builder.scripts.gate_forms:
+            fid, rec, head = self.held.pop(0)
+            self.builder.writer.add_record('TERM', pack_fo4_record('TERM', fid, 0, head + self._items(rec)))
+            self.builder.counts['TERM'] += 1
 
     def move(self, ref: dict) -> 'np.ndarray | None':
         """The 4x4 `ref`'s terminal mesh was moved by (nif.terminal), or None."""
@@ -118,8 +127,8 @@ class Terminals:
             self.looks[model] = made or (self.builder.mesh(model), None)
         return self.looks[model]
 
-    def _record(self, fid: int, rec: dict) -> bytes:
-        """The FO4 TERM of FNV terminal `rec` on `fid`."""
+    def _head(self, rec: dict) -> bytes:
+        """The FO4 TERM of FNV terminal `rec` up to its menu items."""
         model = rec.get('Model.MODL', '')
         (path, bounds), screen = self._look(model) if model else (('', None), None)
         bounds = bounds or tuple(int(rec.get(f'OBND.{k}', 0)) for k in ('X1', 'Y1', 'Z1', 'X2', 'Y2', 'Z2'))
@@ -128,8 +137,7 @@ class Terminals:
         subs += _zstr('MODL', path) if path else b''
         subs += b''.join(pack_subrecord(tag.decode(), data) for tag, data in self.template.items()
                          if tag != b'XMRK' or path)
-        subs += marker(screen) + self._body(rec.get('DESC', '')) + self._items(rec)
-        return pack_fo4_record('TERM', fid, 0, subs)
+        return subs + marker(screen) + self._body(rec.get('DESC', ''))
 
     @staticmethod
     def _body(text: str) -> bytes:
@@ -139,16 +147,18 @@ class Terminals:
         return pack_subrecord('BSIZ', struct.pack('<I', 1)) + _zstr('BTXT', text)
 
     def _items(self, rec: dict) -> bytes:
-        """ISIZ and the menu items whose conditions convert (counted when one does not)."""
+        """ISIZ and the menu items whose conditions convert."""
         items = [self._item(rec, i) for i in range(max(int(rec.get('ItemCount') or 0), 0))]
         kept = [item for item in items if item is not None]
-        self.builder.counts['terminal item left out (condition)'] += len(items) - len(kept)
         return pack_subrecord('ISIZ', struct.pack('<I', len(kept))) + b''.join(kept)
 
     def _item(self, rec: dict, item: int) -> 'bytes | None':
-        """One menu item (ID item + 1); None when its conditions cannot convert."""
-        conditions = conditions_of(conditions_under(rec, f'Item[{item}].'), self.form_map(), self.builder.script_vars)
+        """One menu item (ID item + 1); None, counted with the test that stops it, when its conditions cannot
+        convert."""
+        tests, known = conditions_under(rec, f'Item[{item}].'), self.builder.scripts.gate_forms
+        conditions = conditions_of(tests, *known)
         if conditions is None:
+            self.builder.counts[f'terminal item left out: {blocker(tests, *known)} ({rec["EditorID"]})'] += 1
             return None
         prefix, shown = f'Item[{item}].', self._shown(rec.get(f'Item[{item}].Note', ''))
         kind = item_type(rec, item, shown is not None)

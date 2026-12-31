@@ -55,7 +55,7 @@ class Readables:
         """Readables written through cell builder `builder`."""
         self.builder, self.made, self.forms, self.bonuses = builder, {}, None, None
         export_dir = builder.export_dir
-        self.terminals = Terminals(builder, export_dir, self.form_map)
+        self.terminals = Terminals(builder, export_dir)
         self.holotapes = Holotapes(builder, export_dir, self.form_map)
         self.points = setting(export_dir, *SKILL_SETTING)
 

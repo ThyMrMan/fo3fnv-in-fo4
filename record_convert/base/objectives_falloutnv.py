@@ -15,7 +15,7 @@ import struct
 from .conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: Record types whose conditions can test an objective.
-_CONDITION_SIGS = ('INFO', 'PACK', 'QUST')
+CONDITION_SIGS = ('ENCH', 'INFO', 'MESG', 'PACK', 'PERK', 'QUST', 'SPEL', 'TERM')
 
 
 def objective_global_name(quest_edid: str, index: int, state: str) -> str:
@@ -26,7 +26,7 @@ def objective_global_name(quest_edid: str, index: int, state: str) -> str:
 def _tests(by_type: dict) -> set:
     """{(quest FormID low 24, objective index, state)} every objective condition tests."""
     out = set()
-    for sig in _CONDITION_SIGS:
+    for sig in CONDITION_SIGS:
         for rec in by_type.get(sig, ()):
             for key, raw in rec.items():
                 if not key.endswith('.Raw') or 'Condition' not in key or len(raw) < 40:

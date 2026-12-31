@@ -99,7 +99,7 @@ from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS, objective_glob
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike.quest_scope import QuestScope, self_starting
 from fo4_import.spike.named_refs import enable_parents, named_markers
-from fo4_import.spike.condition_forms import condition_map, effect_tests
+from fo4_import.spike.condition_forms import condition_map, part_tests
 from fo4_import.spike.lock_rules import force_lock, force_values
 from fo4_import.spike.locks import lock_vmad
 from fo4_import.spike.readiness import Readiness
@@ -866,7 +866,7 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     lines = [line for rec in recs for line in say.infos.get(rec['FormID'].upper(), [])]
     edits = builder.line_edits
     form_map = condition_map(builder, _form_map(builder, ref_ids, recs, quests),
-                             [*lines, *edits.tested(), *builder.idles.ambient_records(), *effect_tests(export_dir)],
+                             [*lines, *edits.tested(), *builder.idles.ambient_records(), *part_tests(export_dir)],
                              HELPER_INDEX)
     form_map.update(builder.talkers.form_map(form_map))
     builder.idles.form_map = builder.forms = form_map
@@ -1096,7 +1096,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     say = builder.say = SayTopics(builder, export_dir)
     builder.line_edits = LineEdits(builder, say)
     builder.master_forms = master_forms(builder, export_dir, [*say.lines.values(), *say.outside,
-                                                              *builder.line_edits.tested(), *effect_tests(export_dir)])
+                                                              *builder.line_edits.tested(), *part_tests(export_dir)])
     builder.companion_wheel = CompanionWheel(builder, export_dir)
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
@@ -1535,6 +1535,7 @@ def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) ->
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)
+    builder.readables.terminals.write_held()
     character.build(builder, export_dir, data_dir, out.name, HELPER_INDEX)
     Standings(builder, export_dir).build()
 

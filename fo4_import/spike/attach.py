@@ -23,7 +23,6 @@ from pathlib import Path
 from fo4_import.base.support_records import pack_global, pack_mesg, pack_script_quest
 from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.spike.condition_forms import condition_forms
 from fo4_import.spike.controls import fo4_controls
 from fo4_import.spike.music import music_of
 from fo4_import.spike.npcs import MADE_SITE, reserved_actor
@@ -501,13 +500,12 @@ class ObjectScripts:
             self._write_gated(edid, *self.gate_forms)
 
     def _write_gated(self, edid: str, forms: dict, script_vars: dict) -> None:
-        """Write gated message `edid`, its buttons' conditions converted against `forms` and the forms they name."""
+        """Write gated message `edid`, its buttons' conditions converted against `forms`."""
         rec = self.messages[edid]
         count = sum(1 for key in rec if key.startswith('Button[') and key.endswith('].Text'))
         parts = [conditions_under(rec, f'Button[{i}].') for i in range(count)]
         gates = [{**part, 'ConditionCount': str(len(part))} for part in parts]
-        known = {**forms, **condition_forms(self.builder, gates)}
-        self._write_message(edid, [self._gate(edid, gate, known, script_vars) for gate in gates])
+        self._write_message(edid, [self._gate(edid, gate, forms, script_vars) for gate in gates])
 
     def _gate(self, edid: str, gate: dict, known: dict, script_vars: dict) -> bytes:
         """One button's FO4 CTDAs: NEVER_SHOWN when its conditions never pass (a form the build lacks), b'' to show

@@ -6415,7 +6415,7 @@ globals for quest variables, objectives, reputation and karma), so the first
 build left 41 FalloutNV.esm buttons ungated. A message with gated buttons is
 now written once that map is known, beside the perks (`cell._rules`,
 `ObjectScripts.write_gated_messages`), with the items and notes its
-conditions name made by `condition_forms`. One requested later is written at
+conditions name in it ([part tests](#effect-condition-forms)). One requested later is written at
 once. `IsHardcore` reads FNV's Hardcore global ([Hardcore](fo4_hardcore.md#built)), so Dead Money's
 autodoc "cure exhaustion" shows in Hardcore mode. A button whose conditions never pass in this build
 (`never_true`: they test a form it lacks) gets `NEVER_SHOWN`, a test that is always false (the player is not
@@ -6627,13 +6627,32 @@ against FNV's TERM:
   RobCo header where FNV showed its server lines.
 - **Menu items.** ITXT, RNAM (FNV's result text), ITID (item i is ID i+1,
   vanilla numbers from 1) and the item's conditions (converted as a
-  line's; an item whose conditions cannot convert is left out). The type
+  line's, [below](#terminal-conditions)). The type
   (ANAM): a sub-menu is 4 with TNAM, as vanilla's 350; a displayed note is
   8 (Display Text) with the note's text in UNAM, as vanilla's 1,804; Force
   Redraw (FNV item flag 0x2) is 6, which vanilla uses on toggles whose
   conditions change; `ForceTerminalBack` is 5 (Return to Top Level, used on
   vanilla's Yes/No confirmations; FNV goes back one level, so deeper menus
   differ); anything else is 8 with no text, as vanilla's script-only items.
+- <a id="terminal-conditions"></a>**Item conditions wait for the build's forms (fixed in code 2026-12-31, not
+  built).** An option whose conditions cannot convert is left out, counted as
+  `terminal item left out: <function> (<terminal>)`. Until this fix
+  terminals converted against a short form list of their own, gathered
+  while the cells were placed: no quest objective, no perk and no item
+  that only an option tests. The built plugins lacked 121 options:
+  FalloutNV 23 (the Hidden Valley self-destruct password, the Nellis
+  array, the Lucky 38's elevators, Vault 34's reactor door), Old World
+  Blues 34 (the X-8 and X-13 tests), Dead Money 3, Lonesome Road 3,
+  Honest Hearts 1, Fallout 3 19, Anchorage 23 (its strike team), Point
+  Lookout 8, The Pitt 6, Broken Steel 1; and 45 more in seven mods, 20 of
+  them in YUP and 10 in the Unofficial Fallout 3 Patch. A terminal now takes its FormID
+  when first named and is written once the dialogue's form map is known
+  (`Terminals.write_held`), as a message with conditioned buttons is, and
+  both kinds' tests join that map ([part tests](#effect-condition-forms)).
+  Checked in scratch against what the built plugins hold: every option of
+  the terminals they place converts (FalloutNV 534, Fallout 3 all but
+  two). Those two never show in FO3 either: `Daily Affirmation` tests
+  `GetIsID` of no form for 6.
 - **Item scripts.** FO4 runs `Fragment_Terminal_NN(ObjectReference
   akTerminalRef)` of the TERM's fragment script for item ID NN. The VMAD
   is xEdit's wbVMADFragmentedPERK (bind version 3, the script entry, then
@@ -7451,8 +7470,9 @@ or perk names was unknown: its test never converted, or was settled as never
 there, and a mod could not see its masters' record of it. All ten attack effects
 of BLTC's dart guns and needles test `GetItemCount AnimationRestrictedArmors == 0`
 (Fallout3.esm's list) and were dropped, so a sedative dart did not knock anyone
-out. `condition_forms.effect_tests` now hands every ENCH, SPEL and PERK condition
-to `master_forms` and `condition_map` as well. Of the exports, 1 to 27 such forms
+out. `condition_forms.part_tests` now hands every ENCH, SPEL and PERK condition
+(and since 2026-12-31 every message button's and terminal option's) to `master_forms`
+and `condition_map` as well. Of the exports, 1 to 27 such forms
 per record type in 18 plugins, among them the lists Cowboy, Grunt, Demolition
 Expert and Pyromaniac test, and the power armor exceptions of the EMP weapons.
 
@@ -8474,6 +8494,14 @@ On Fallout 4 a plugin with masters now picks both kinds of mirror from its maste
 and SCPT records plus its own (`script_convert/pipeline.py:_mirrors`, `context_setup.chain_records`).
 The masters' builds own those globals. An overriding script's properties bind through the master's VMAD.
 Not checked: whether a mod's own new script that sets a master's mirror gets that global bound in the mod's VMAD.
+
+<a id="objective-readers"></a>**Objectives only a message button or terminal tests (fixed in code 2026-12-31, not
+built).** The scripts set an objective's mirror only when an INFO, PACK or QUST condition tested it. One that only
+a button or a terminal option tests read 0 for the whole game. FalloutNV.esm's Vault 34 autodoc never offered
+"Take the diagnostic scanning unit" (`VMS35` 15 displayed) nor the Fort's howitzer "Replace the firing mechanism"
+(`VMS32` 20 displayed), and the six ranger radios (`VMS52` 11 to 16) kept offering new codes. Over 40 exports 16
+of 25 such tests on buttons and 10 of 26 on terminals had no other reader. `CONDITION_SIGS`
+(`record_convert/base/objectives_falloutnv.py`) now names every record type whose conditions the build converts.
 
 The masters' MESG records count the same way (2026-12-05, not played). Old World Blues overrides
 `VCG04ActivatorScript` to remove its own traits, and its copy shows FalloutNV's `VCG04Message`. The button-box

@@ -1,0 +1,44 @@
+# Issue 903: an objective only a message button tests is mirrored, so the button shows (fo4_pipeline.md#objective-readers).
+
+# The Fort's howitzer (FortHowitzerRef 125C2B) offers "Replace the firing mechanism." (FortHowitzerMsg 125C2D) while
+# VMS32's objective 20 is displayed, not completed, and the player holds the mechanism (125C30). Stage 20 displays it;
+# the button sets stage 30.
+case howitzer_button
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unless GetQuestRunning FNV_VMS32 == 1 | run startquest FNV_VMS32
+wait 3
+check expect GetGlobalValue TES4ObjShown_VMS32_20 == 0 | 903 control: the objective is not displayed yet
+run player.additem {FalloutNV.esm:125C30} 1
+run setstage FNV_VMS32 20
+check until 15 GetGlobalValue TES4ObjShown_VMS32_20 == 1 | 903 the scripts record that the objective is displayed
+run player.moveto {FalloutNV.esm:125C2B}
+settle 10
+run {FalloutNV.esm:125C2B}.activate player
+answer 30 Replace the firing mechanism.
+check until 20 GetStageDone FNV_VMS32 30 == 1 | 903 the howitzer took the new firing mechanism
+end
+
+# Issue 902: a terminal option testing items converts (fo4_pipeline.md#terminal-conditions). Hidden Valley's
+# self-destruct authorization terminal (REFR 160086, unlocked) gives the password note (1645E9) to a player with the
+# three keycards 1645E3, 1645E4 and 1645E5.
+case self_destruct_password
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:1645E3} 1
+run player.additem {FalloutNV.esm:1645E4} 1
+run player.additem {FalloutNV.esm:1645E5} 1
+run coc FNV_HiddenValley02
+settle 15
+run player.moveto {FalloutNV.esm:160086}
+wait 3
+check expect player.GetItemCount {FalloutNV.esm:1645E9} == 0 | 902 control: no password yet
+activate {FalloutNV.esm:160086}
+terminal 0 Generate self-destruct password
+check until 20 player.GetItemCount {FalloutNV.esm:1645E9} >= 1 | 902 the terminal gave the self-destruct password
+logoff
+end
