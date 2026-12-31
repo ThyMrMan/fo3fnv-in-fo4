@@ -74,6 +74,7 @@ check errors | FNV_DLC03WQ01 stage 12
 # stage 13 route kill: object script DLC03SplitJackScript
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check run player.moveto {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check settle 5 | FNV_DLC03WQ01 stage 13: the route
+unless GetStageDone FNV_DLC03WQ01 13 == 1 | check run {BrokenSteel.esm:01003B49}.setghost 0 | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check run {BrokenSteel.esm:01003B49}.kill | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 13 == 1 | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | run setstage FNV_DLC03WQ01 13
@@ -170,6 +171,7 @@ check errors | FNV_DLC03WQ01 stage 200
 # stage 255 route kill: object script DLC03LepelletierScript
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check settle 5 | FNV_DLC03WQ01 stage 255: the route
+unless GetStageDone FNV_DLC03WQ01 255 == 1 | check run {BrokenSteel.esm:01003B53}.setghost 0 | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check run {BrokenSteel.esm:01003B53}.kill | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 255 == 1 | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | run setstage FNV_DLC03WQ01 255

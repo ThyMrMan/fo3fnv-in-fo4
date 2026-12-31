@@ -76,6 +76,28 @@ def test_a_row_whose_skill_check_fails_is_read_from_its_own_layer(monkeypatch):
         talk.options(None)
 
 
+@pytest.mark.parametrize('now, sent', [('08A0C0A4', ['stopscene 08A0C0A4']), ('08B7F55A', []), ('', [])])
+def test_only_a_scene_that_held_the_player_before_the_e_is_stopped(monkeypatch, now, sent):
+    """Vulpes's talk, cut off as the NCR run left the Tops (2026-12-30), kept 27 later talks from opening.
+    See: docs/fork/fo4_story_tests.md#cut-off-talk
+    """
+    said = []
+    monkeypatch.setattr(talk, 'send', lambda bridge, text: said.append(text))
+    talk.stop_hung(SimpleNamespace(status=lambda: {'scene': now}), '08A0C0A4')
+    assert said == sent
+
+
+@pytest.mark.parametrize('menus, theirs, left', [(['DialogueMenu'], False, ['left']), (['DialogueMenu'], True, []),
+                                                 (['HUDMenu'], False, [])])
+def test_an_open_talk_is_left_before_a_jump_to_someone_else(monkeypatch, menus, theirs, left):
+    """A jump out of an open talk leaves its scene waiting for good; the target's own talk stays."""
+    done = []
+    monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: theirs)
+    monkeypatch.setattr(talk, 'leave_other', lambda bridge, front: done.append('left'))
+    talk.leave_first(SimpleNamespace(status=lambda: {'menus': menus}), '08DC7FD8', None)
+    assert done == left
+
+
 def test_a_container_an_earlier_e_opened_is_closed_before_the_next(monkeypatch):
     """Sentinel Lyons' talk (FO3 MQ09, 2026-12-09): a missed E opened a ContainerMenu and every later E went into it.
     See: docs/fork/fo4_story_tests.md#greeted-while-aiming

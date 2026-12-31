@@ -34,6 +34,7 @@ check errors | FNV_FollowersHireCharon stage 10
 # stage 15 route kill: object script GretaSCRIPT
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check run player.moveto {Fallout3.esm:0002B8DE} | FNV_FollowersHireCharon stage 15: the route
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check settle 5 | FNV_FollowersHireCharon stage 15: the route
+unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check run {Fallout3.esm:0002B8DE}.setghost 0 | FNV_FollowersHireCharon stage 15: the route
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check run {Fallout3.esm:0002B8DE}.kill | FNV_FollowersHireCharon stage 15: the route
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check until 10 GetStageDone FNV_FollowersHireCharon 15 == 1 | FNV_FollowersHireCharon stage 15: the route
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | run setstage FNV_FollowersHireCharon 15
@@ -74,7 +75,6 @@ check errors | FNV_FollowersHireCharon stage 20
 # stage 100 route talk: info 00078407
 # stage 100 else talk: info 00037106
 # stage 100 else talk: info 0002FEE2
-unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check run setstage FNV_FollowersHireCharon 20 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless player.GetItemCount 0000000F >= 2000 | check run player.additem 0000000F 2000 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless player.GetItemCount 0000000F >= 1000 | check run player.additem 0000000F 1000 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check run setstage FNV_FollowersHireCharon 10 | FNV_FollowersHireCharon stage 100: the route

@@ -99,6 +99,7 @@ check errors | FNV_MS14 stages set again
 unless GetStageDone FNV_MS14 255 == 1 | unless GetStage FNV_MS14 >= 10 | check run setstage FNV_MS14 10 | FNV_MS14 stage 255: the route
 unless GetStageDone FNV_MS14 255 == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 255: the route
 unless GetStageDone FNV_MS14 255 == 1 | check settle 5 | FNV_MS14 stage 255: the route
+unless GetStageDone FNV_MS14 255 == 1 | check run {Fallout3.esm:0002B8E0}.setghost 0 | FNV_MS14 stage 255: the route
 unless GetStageDone FNV_MS14 255 == 1 | check run {Fallout3.esm:0002B8E0}.kill | FNV_MS14 stage 255: the route
 unless GetStageDone FNV_MS14 255 == 1 | check until 10 GetStageDone FNV_MS14 255 == 1 | FNV_MS14 stage 255: the route
 unless GetStageDone FNV_MS14 255 == 1 | run setstage FNV_MS14 255

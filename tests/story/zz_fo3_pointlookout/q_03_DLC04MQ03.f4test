@@ -81,7 +81,10 @@ check errors | FNV_DLC04MQ03 stage 130
 # stage 150 else talk: info 0100AE3B
 # stage 150 else wait: quest script DLC04MQ03SCRIPT
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | unless GetStage FNV_DLC04MQ03 >= 130 | check run setstage FNV_DLC04MQ03 130 | FNV_DLC04MQ03 stage 150: the route
-unless GetStageDone FNV_DLC04MQ03 150 == 1 | check run player.moveto {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | check run coc FNV_DLC04SeaCave | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | check wait 2 | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | check ready 120 | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | check run {PointLookout.esm:0100A867}.moveto player | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check wait 5 | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check look {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check talk 30 {PointLookout.esm:0100A867} Jackson | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
@@ -98,6 +101,7 @@ check errors | FNV_DLC04MQ03 stage 150
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | unless GetStage FNV_DLC04MQ03 >= 130 | check run setstage FNV_DLC04MQ03 130 | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check run player.moveto {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check settle 5 | FNV_DLC04MQ03 stage 155: the route
+unless GetStageDone FNV_DLC04MQ03 155 == 1 | check run {PointLookout.esm:0100A867}.setghost 0 | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check run {PointLookout.esm:0100A867}.kill | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check until 60 GetStageDone FNV_DLC04MQ03 155 == 1 | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | run setstage FNV_DLC04MQ03 155
@@ -105,9 +109,9 @@ check until 10 GetStageDone FNV_DLC04MQ03 155 == 1 | FNV_DLC04MQ03 stage 155
 check errors | FNV_DLC04MQ03 stage 155
 # stage 200 route talk: info 0100AE4B
 # stage 200 else talk: info 0100AE37
-unless GetStageDone FNV_DLC04MQ03 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | FNV_DLC04MQ03 stage 200: the route
-unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | check run setpqv FNV_DLC04MQ03 BrainResponse 1 | FNV_DLC04MQ03 stage 200: the route
-unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | check run set TES4QVar_DLC04MQ03_BrainResponse to 1 | FNV_DLC04MQ03 stage 200: the route
+unless GetStageDone FNV_DLC04MQ03 200 == 1 | unmet expect GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 0 | FNV_DLC04MQ03 stage 200: the route
+unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 0 | check run setpqv FNV_DLC04MQ03 BrainResponse 0 | FNV_DLC04MQ03 stage 200: the route
+unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 0 | check run set TES4QVar_DLC04MQ03_BrainResponse to 0 | FNV_DLC04MQ03 stage 200: the route
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check run player.moveto {PointLookout.esm:0100A861} | FNV_DLC04MQ03 stage 200: talk 1 with 0100A861
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check wait 5 | FNV_DLC04MQ03 stage 200: talk 1 with 0100A861
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check look {PointLookout.esm:0100A861} | FNV_DLC04MQ03 stage 200: talk 1 with 0100A861

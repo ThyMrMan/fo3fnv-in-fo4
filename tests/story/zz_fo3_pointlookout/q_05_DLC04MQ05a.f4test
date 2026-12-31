@@ -83,6 +83,7 @@ check errors | FNV_DLC04MQ05a stage 102
 # stage 150 route kill: object script DLC04DesmondSCRIPT
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check settle 5 | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run {PointLookout.esm:010035B3}.setghost 0 | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run {PointLookout.esm:010035B3}.kill | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 150 == 1 | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | run setstage FNV_DLC04MQ05a 150

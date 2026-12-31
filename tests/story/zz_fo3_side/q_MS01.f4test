@@ -75,7 +75,7 @@ unless GetStageDone FNV_MS01 30 == 1 | check until 10 GetStageDone FNV_MS01 30 =
 unless GetStageDone FNV_MS01 30 == 1 | run setstage FNV_MS01 30
 check until 10 GetStageDone FNV_MS01 30 == 1 | FNV_MS01 stage 30
 check errors | FNV_MS01 stage 30
-# stage 40 excludes 30: from the start save again
+# stage 40 excludes 20, 30: from the start save again
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
@@ -85,7 +85,6 @@ check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start
 check errors | FNV_MS01 start
 run setstage FNV_MS01 5
 run setstage FNV_MS01 10
-run setstage FNV_MS01 20
 run setstage FNV_MS01 25
 check errors | FNV_MS01 stages set again
 # stage 40 route talk: info 0002AB78
@@ -206,6 +205,7 @@ check errors | FNV_MS01 stage 90
 # stage 150 route kill: object script RedScript
 unless GetStageDone FNV_MS01 150 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 150: the route
 unless GetStageDone FNV_MS01 150 == 1 | check settle 5 | FNV_MS01 stage 150: the route
+unless GetStageDone FNV_MS01 150 == 1 | check run {Fallout3.esm:00025252}.setghost 0 | FNV_MS01 stage 150: the route
 unless GetStageDone FNV_MS01 150 == 1 | check run {Fallout3.esm:00025252}.kill | FNV_MS01 stage 150: the route
 unless GetStageDone FNV_MS01 150 == 1 | check until 10 GetStageDone FNV_MS01 150 == 1 | FNV_MS01 stage 150: the route
 unless GetStageDone FNV_MS01 150 == 1 | run setstage FNV_MS01 150
@@ -214,6 +214,7 @@ check errors | FNV_MS01 stage 150
 # stage 160 route kill: object script ShortyScript
 unless GetStageDone FNV_MS01 160 == 1 | check run player.moveto {Fallout3.esm:00028029} | FNV_MS01 stage 160: the route
 unless GetStageDone FNV_MS01 160 == 1 | check settle 5 | FNV_MS01 stage 160: the route
+unless GetStageDone FNV_MS01 160 == 1 | check run {Fallout3.esm:00028029}.setghost 0 | FNV_MS01 stage 160: the route
 unless GetStageDone FNV_MS01 160 == 1 | check run {Fallout3.esm:00028029}.kill | FNV_MS01 stage 160: the route
 unless GetStageDone FNV_MS01 160 == 1 | check until 10 GetStageDone FNV_MS01 160 == 1 | FNV_MS01 stage 160: the route
 unless GetStageDone FNV_MS01 160 == 1 | run setstage FNV_MS01 160
@@ -224,21 +225,27 @@ check errors | FNV_MS01 stage 160
 # stage 180 else kill: object script TimebombSCRIPT
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:00028A59} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00028A59}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00028A59}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:00027FAA} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027FAA}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027FAA}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:0002802A} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002802A}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002802A}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:00027F12} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F12}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F12}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:00027F3D} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F3D}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F3D}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run player.moveto {Fallout3.esm:0002805B} | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check settle 5 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002805B}.setghost 0 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002805B}.kill | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | check until 10 GetStageDone FNV_MS01 180 == 1 | FNV_MS01 stage 180: the route
 unless GetStageDone FNV_MS01 180 == 1 | run setstage FNV_MS01 180

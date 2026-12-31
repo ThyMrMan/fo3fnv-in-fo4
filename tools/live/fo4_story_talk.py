@@ -210,6 +210,7 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
         wait_closed(bridge, front, seconds)
     except BridgeError as err:
         raise CaseFailed('another conversation stayed open: %s' % err) from err
+    before = bridge.status().get('scene')
     for press in itertools.count(1):
         accept_boxes(bridge, front)
         close_stray(bridge)
@@ -219,6 +220,7 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
         except BridgeError as err:
             if err.code != 'E_TIMEOUT' or press >= PRESSES and time.time() >= deadline:
                 raise CaseFailed('no dialogue menu from %s: %s%s' % (target, err, state(bridge, target))) from err
+            stop_hung(bridge, before)
             if not seen.startswith(ACTIVATE):
                 step_nearer(bridge, target, front)
             continue
@@ -285,6 +287,25 @@ def answered(bridge: Bridge, target: str, front) -> bool:
     leave_other(bridge, front)
     step_nearer(bridge, target, front)
     return False
+
+
+def stop_hung(bridge: Bridge, scene: str) -> None:
+    """Stops `scene`, which held the player before an E that opened nothing, when it still does: a talk cut off by a
+    jump waits for its answer for good, and no other opens until it ends.
+    See: docs/fork/fo4_story_tests.md#cut-off-talk
+    """
+    if scene and bridge.status().get('scene') == scene:
+        print('    HUNG TALK: stopping scene %s, which still holds the player' % scene, flush=True)
+        send(bridge, 'stopscene %s' % scene)
+
+
+def leave_first(bridge: Bridge, target: str, front) -> None:
+    """Leaves an open talk (leave_other) before the player jumps to `target`, unless it is the target's own.
+    See: docs/fork/fo4_story_tests.md#cut-off-talk
+    """
+    if 'DialogueMenu' in bridge.status()['menus'] and not in_dialogue(bridge, target):
+        print('    leaving the open talk before the jump', flush=True)
+        leave_other(bridge, front)
 
 
 def leave_other(bridge: Bridge, front) -> None:
