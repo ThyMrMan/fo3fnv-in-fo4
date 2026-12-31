@@ -30,7 +30,7 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.pipboy_tabs import tab_quest
-from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
+from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_SAME_STATS
 from record_convert.base.plugin_reader import first_sub, walk
 
 #: derive_formid site of this module's records (key: the challenge's EditorID and what the record is).
@@ -75,13 +75,8 @@ FNV_STATS = ('Quests Completed', 'Locations Discovered', 'People Killed', 'Creat
              'Have Limbs Crippled', 'Speech Failures', 'Items Crafted', 'Weapon Modifications', 'Items Repaired',
              'Total Things Killed', 'Dismembered Limbs', 'Caravan Games Won', 'Caravan Games Lost',
              'Barter Amount Traded', 'Roulette Games Played', 'Blackjack Games Played', 'Slots Games Played')
-#: FNV stats FO4 tracks under the same name.
-SAME_STATS = ('Quests Completed', 'Locations Discovered', 'People Killed', 'Creatures Killed', 'Locks Picked',
-              'Computers Hacked', 'Stimpaks Taken', 'Rad-X Taken', 'RadAway Taken', 'Chems Taken', 'Times Addicted',
-              'Mines Disarmed', 'Speech Successes', 'Pockets Picked', 'Pants Exploded', 'Sandman Kills',
-              'Paralyzing Punches', 'Robots Disabled', 'Corpses Eaten', 'Mysterious Stranger Visits')
 #: FNV stat -> the FO4 tracked stats counting it.
-FO4_STATS = {**{name: (name,) for name in SAME_STATS}, 'Books Read': ('Skill Books Read',),
+FO4_STATS = {**{name: (name,) for name in FALLOUT4_SAME_STATS}, 'Books Read': ('Skill Books Read',),
              'Items Crafted': ('Chems Crafted', 'Food Cooked'), 'Weapon Modifications': ('Weapons Improved',)}
 #: FNV stats counted by an event instead; a use's item (ALCH EditorID).
 STAT_EVENTS = {'Total Things Killed': KILL, 'Have Limbs Crippled': CRIPPLED, 'Challenges Completed': COMPLETED,

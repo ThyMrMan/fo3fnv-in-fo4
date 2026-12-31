@@ -73,6 +73,8 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('SetSecExp MessengerREF Police Neutral', 'TopicInfo', 'TES4Screen_Police_Neutral'),
     ('set n to GetPCMiscStat "Locks Picked"', 'Quest', 'Game.QueryStat("Locks Picked")'),
     ('set n to GetPCMiscStat "Bobbleheads Found"', 'Quest', 'Game.QueryStat("Bobbleheads Collected")'),
+    ('ModPCMiscStat "Bobbleheads Found", 1', 'Quest', 'Game.IncrementStat("Bobbleheads Collected", 1)'),
+    ('ModPcMiscStat "Creatures Killed" 1', 'Quest', 'Game.IncrementStat("Creatures Killed", 1)'),
     ('set n to GetXPForNextLevel', 'Quest', 'Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)'),
     ('if GetContainerInventoryCount > 0\nendif', 'ObjectReference', 'Self.GetItemCount(None) > 0'),
     ('if obj.IsInList TrapList\nendif', 'ObjectReference', 'TrapList.HasForm(obj.GetBaseObject())'),
@@ -84,6 +86,12 @@ def test_fallout4_native_rows(converter, source, extends, papyrus):
     """
     out = _lines(converter, source, extends)
     assert papyrus in out and ';NE:' not in out
+
+
+def test_a_stat_fallout4_does_not_track_is_a_note(converter):
+    """Raising a stat only Fallout 3 has converts to nothing."""
+    out = _lines(converter, 'ModPCMiscStat "Weapons Created" 1', 'Quest')
+    assert 'Fallout 4 tracks no such stat' in out and 'IncrementStat' not in out
 
 
 def test_open_teammate_container_opens_the_speakers_inventory(converter):

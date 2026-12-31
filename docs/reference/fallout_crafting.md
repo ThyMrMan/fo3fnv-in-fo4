@@ -50,7 +50,7 @@ fWorkshopRepairComponentMult 0.1 ◇ of the build components ✔ setting.
 | Items Crafted | none | not counted |
 | **FO3 workbench** | stays an activator with its converted script ✔ (read in the built `.psc`): messages, item checks, `F3NV_ConditionCalls.AddWithHealth`; stat and achievement commented out | **not** in FO4's cooking menu, despite [fo4_plan_closing_drift.md](../fork/fo4_plan_closing_drift.md) |
 | **Message numbers** | `ShowMessage` → `{p0}.Show({a1}, {a2})` (`script_convert/constants_falloutnv.py:103`): **arguments past the second are dropped**; FO4's `Message.Show` takes nine | e.g. `SchematicsWorkbenchFailureBottlecapMsg` (four `%.0f`) shows two; 7 FO3 and 6 FNV SCPT calls pass 3 or more |
-| Player repair cap | 100 for both games (`condition.py` feeds only vendor rules) | **FO3's skill cap not applied** ✔ (`0x00584860`) |
+| Player repair cap | FNV 100, FO3 the skill's ([repair cap](../fork/fo4_condition.md#repair-cap)) | none |
 
 ## Summary for the run session
 
@@ -61,6 +61,7 @@ fWorkshopRepairComponentMult 0.1 ◇ of the build components ✔ setting.
 2. **Doc fix**: `fo4_plan_closing_drift.md` says FO3's workbench plays in
    FO4's cooking menu; it stays FO3's scripted message menu.
 3. FO3 caps player repair by Repair skill (40 % + 0.6 % a point ✔, `Fallout3.exe 0x00584860`); ours
-   repairs to 100 % in FO3 builds.
-4. Items Crafted / Weapons Created stats are not counted (no XP in either
-   game, so nothing else is lost).
+   does too since 2026-12-31.
+4. Items Crafted is counted for FNV's challenges. FO3's Weapons Created is not:
+   Fallout 4's list of stats is fixed and has none
+   ([misc stats](../commentary/script_convert.md#pc-misc-stat-names)).

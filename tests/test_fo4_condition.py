@@ -214,6 +214,16 @@ def test_condition_rows_carry_recycler_regen_marks_filtered_by_plugin():
     assert rows['RegenMarks'] == ('objects', [0x04000041]) and rows['RegenEvery'] == ('ints', [2])
 
 
+@pytest.mark.parametrize('game, capped', [('fo3', True), ('fnv', False)])
+def test_only_fallout3_caps_the_players_repairs(monkeypatch, game, capped):
+    """The player script is told whether repairs stop at the skill's cap. See: docs/fork/fo4_condition.md#repair-cap"""
+    monkeypatch.setattr(C, 'export_records', lambda *args: [])
+    monkeypatch.setattr(C, 'source_game', lambda export: game)
+    cond = C.Condition(SimpleNamespace(export_dir='x'), {})
+    monkeypatch.setattr(cond, '_tier', lambda tier: tier)
+    assert cond._values()['CapsRepair'] == ('bool', capped)
+
+
 def test_fast_travel_heals_by_endurance_and_heal_rate():
     """The hourly heal reads the values an effect on them changes (#811)."""
     source = Path('fo4_runtime/fo4_condition/wait_travel.cpp').read_text(encoding='utf-8')

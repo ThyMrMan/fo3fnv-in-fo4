@@ -39,8 +39,14 @@ TES4_MISC_STAT_NAMES = (
     'Murders', 'Horses Stolen',
 )
 
-#: FO3/FNV misc stats Fallout 4 tracks under another name.
-FALLOUT4_STAT_NAMES = {'"bobbleheads found"': '"Bobbleheads Collected"'}
+#: FO3/FNV misc stats Fallout 4 tracks under the same name, and under another; it tracks no others.
+FALLOUT4_SAME_STATS = (
+    'Quests Completed', 'Locations Discovered', 'People Killed', 'Creatures Killed', 'Locks Picked', 'Computers Hacked',
+    'Stimpaks Taken', 'Rad-X Taken', 'RadAway Taken', 'Chems Taken', 'Times Addicted', 'Mines Disarmed',
+    'Speech Successes', 'Pockets Picked', 'Pants Exploded', 'Sandman Kills', 'Paralyzing Punches', 'Robots Disabled',
+    'Corpses Eaten', 'Mysterious Stranger Visits')
+FALLOUT4_STAT_NAMES = {'"bobbleheads found"': '"Bobbleheads Collected"',
+                       **{f'"{name.lower()}"': f'"{name}"' for name in FALLOUT4_SAME_STATS}}
 
 #: Misc stats Oblivion content writes; its engine keeps the rest. See: docs/commentary/script_convert.md#pc-misc-stat-names
 TES4_SCRIPT_OWNED_MISC_STATS = frozenset({14, 15, 16, 19, 27})

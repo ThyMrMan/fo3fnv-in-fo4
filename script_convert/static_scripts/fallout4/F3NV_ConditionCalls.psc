@@ -29,11 +29,6 @@ Function AddWithHealth(ObjectReference akTarget, Form akItem, Int aiCount, Float
   CRUI_Condition.SetHealth(akTarget, akItem, afHealth)
 EndFunction
 
-Bool Function RepairWithSpare(Actor akActor, Form akItem, Int aiStack) Global
-  {Repair stack aiStack of akActor's akItem (-1: its equipped, else first) from a spare it carries, chosen as the Pip-Boy's repair list chooses it (the worst that still gives the best result; repair list and Jury Rigging included), by FNV's rule (CRUI_Condition.RepairWith); the spare is used up. False with no spare.}
-  Return akItem && CRUI_Condition.RepairWith(akActor, akItem, aiStack, None, -1) >= 0.0
-EndFunction
-
 Function ShowRepairMenu(Actor akVendor) Global
   {ShowRepairMenu: akVendor's repair services on the Pip-Boy's repair card (G) until the Pip-Boy next closes, at FNV's cap and price for akVendor's Repair skill. The player opens the Pip-Boy: UI.OpenMenu opens its menu without raising it and locks input (played 2026-10-23).}
   If F3NV_ConditionPlayer.Owned()

@@ -259,16 +259,28 @@ def get_first_ref(ctx, call) -> str:
                     f'actors only', value='None')
 
 
+def fallout_misc_stat(ctx, call, name: str) -> str:
+    """Get/ModPCMiscStat "<name>": Fallout 4's stat of that name or meaning (FALLOUT4_STAT_NAMES). Raising one it
+    does not track is a note: its IncrementStat only logs "is not a stat".
+    """
+    known = FALLOUT4_STAT_NAMES.get(name.lower())
+    if call.name == 'getpcmiscstat':
+        return f'Game.QueryStat({known or name})'
+    if not known:
+        return ctx.note(f'{call.raw_name} {name} - Fallout 4 tracks no such stat')
+    return f'Game.IncrementStat({known}, {call.arg(1, "1")})'
+
+
 @command('getpcmiscstat', 'modpcmiscstat')
 def pc_misc_stat(ctx, call) -> str:
     """Get/ModPCMiscStat <index> [amount] -- Skyrim names the stat instead of numbering it. FO3/FNV name it
-    already ("Locks Picked"), as Fallout 4's QueryStat does, one of them otherwise (FALLOUT4_STAT_NAMES).
+    already ("Locks Picked"; fallout_misc_stat).
 
     See: docs/commentary/script_convert.md#pc-misc-stat-names
     """
     src = call.source(0).strip()
-    if is_fallout4() and call.name == 'getpcmiscstat' and src.startswith('"'):
-        return f'Game.QueryStat({FALLOUT4_STAT_NAMES.get(src.lower(), src)})'
+    if is_fallout4() and src.startswith('"'):
+        return fallout_misc_stat(ctx, call, src)
     idx = int(src) if src.isdigit() else -1
     name = TES4_MISC_STAT_NAMES[idx] if 0 <= idx < len(TES4_MISC_STAT_NAMES) else ''
     if not name:
