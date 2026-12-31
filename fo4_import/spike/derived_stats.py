@@ -2,7 +2,8 @@
 
 - Melee damage: both engines add (Strength + fAVDMeleeDamageStrengthOffset) x fAVDMeleeDamageStrengthMult to a melee
   or thrown weapon's damage (FalloutNV.exe 0x644ce0); Fallout 4 multiplies instead, by 1 + fAVDMeleeDamageMult x
-  Strength, which combat_feel.SOURCE_RULES sets to 0. The combat rules perk adds FNV's term (Mod Weapon Attack Damage).
+  Strength, which combat_feel.SOURCE_RULES sets to 0. The combat rules perk adds FNV's term (Mod Weapon Attack Damage)
+  and MeleeDamage, the helper's value of what gear, abilities and scripts add to it (the engine's own, 0x2DE, multiplies).
 - Poison and radiation resistance: (Endurance + fAVD<Poison|Rad>ResistEnduranceOffset) x its Mult, Endurance 1 to
   10 (FalloutNV.exe 0x643e40); FO4 derives neither. An ability the combat rules perk lends every holder adds each a
   point of Endurance at a time.
@@ -91,12 +92,14 @@ class SourceStats:
         self.weight = WeightSpeed(builder, settings, game)
 
     def entries(self) -> list:
-        """[(DATA, tabs, parameters)]: melee damage + Strength's term; New Vegas: no weapon weight slowdown."""
+        """[(DATA, tabs, parameters)]: melee damage + MeleeDamage + Strength's term; New Vegas: no weapon weight
+        slowdown."""
         tabs = {WEAPON_TAB: any_keyword(C.FO4.index('HasKeyword'), anim_keywords(self.builder, MELEE_TYPES))}
         mult = self.settings.get('fAVDMeleeDamageStrengthMult', 0.0)
         offset = self.settings.get('fAVDMeleeDamageStrengthOffset', 0.0) * mult
-        strength = actor_value_form('Strength', self.helper_index)
-        out = [(bytes([WEAPON_DAMAGE, ADD_AV, DAMAGE_TABS]), tabs, av_param(strength, mult))] if mult else []
+        shares = (('MeleeDamage', 1.0), ('Strength', mult))
+        out = [(bytes([WEAPON_DAMAGE, ADD_AV, DAMAGE_TABS]), tabs, av_param(actor_value_form(name, self.helper_index), by))
+               for name, by in shares if by]
         out += [(bytes([WEAPON_DAMAGE, ADD_VALUE, DAMAGE_TABS]), tabs, float_param(offset))] if offset else []
         if self.game == 'falloutnv':
             out.append((bytes([WEIGHT_SPEED, SET_VALUE, OWNER_TABS]), {}, float_param(0.0)))

@@ -54,17 +54,17 @@ def test_the_helper_fatigue_defaults_to_an_average_npcs():
     assert defaults['TES4Fatigue'] == 200.0 and defaults['TES4Variable01'] == 0.0
 
 
-def test_night_eye_is_night_vision_and_melee_damage_is_dropped(fallout4):
-    """Cateye's SetAV NightEye goes to the polyfill; Rex's ModAV MeleeDamage (no Fallout 4 value) is dropped while
-    its UnarmedDamage stays; neither leaves an ActorValue property no build fills."""
-    src = ('scn T\nfloat x\nbegin OnLoad\n  player.setav nighteye 1\n  modav meleedamage 5\n  modav unarmeddamage 5\n'
-           '  set x to getav meleedamage\nend\n')
+def test_night_eye_is_night_vision_and_a_value_fallout_4_lacks_is_dropped(fallout4):
+    """Cateye's SetAV NightEye goes to the polyfill; EmpResist (no Fallout 4 value) is dropped while Rex's MeleeDamage
+    and UnarmedDamage stay; neither leaves an ActorValue property no build fills."""
+    src = ('scn T\nfloat x\nbegin OnLoad\n  player.setav nighteye 1\n  modav empresist 5\n  modav meleedamage 5\n  modav unarmeddamage 5\n'
+           '  set x to getav empresist\nend\n')
     out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T')
     assert 'TES4Polyfill.SetNightEye(Game.GetPlayer(), 1)' in out
     low = out.lower()
-    assert 'meleedamage has no fallout 4 equivalent -- write dropped' in low
-    assert 'modvalue(tes4av_unarmeddamage, 5)' in low
-    assert 'tes4av_meleedamage' not in low and 'tes4av_nighteye' not in low
+    assert 'empresist has no fallout 4 equivalent -- write dropped' in low
+    assert 'modvalue(tes4av_unarmeddamage, 5)' in low and 'modvalue(tes4av_meleedamage, 5)' in low
+    assert 'tes4av_empresist' not in low and 'tes4av_nighteye' not in low
 
 
 def test_a_value_both_games_name_alike_is_written(fallout4):

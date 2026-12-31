@@ -690,6 +690,18 @@ After the play test:
     and entry 35 (Mod Weapon Damage) Add Actor Value Mult Strength × 0.5 on
     a melee or thrown weapon (plus Add Value offset × mult when the offset
     is not 0).
+  - <a id="melee-bonus"></a>**Melee damage bonuses**
+    ([#900](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/900), not built or
+    played). What gear, abilities, food and scripts add to MeleeDamage was
+    dropped: Zeta's Samurai Armor +10, the Little Leaguer Cap +5 with a
+    bat, Motor-Runner +10, Rex's brains +5, the Weapon Binding
+    Ritual +10, 17 people and 2 outfits of Master Build. (New Vegas Bounties
+    lists a Melee Buff +50 on 57 fighters as a plain actor effect, which the
+    engine [never applies](fo4_perks.md#actor-abilities).)
+    Fallout4.exe has a MeleeDamage of its own (0x2DE, no record), but it
+    multiplies: (weapon + skill) × (1 + MeleeDamage) (0x6CA5C0), so +10 would
+    be eleven times the damage. The bonus is the helper plugin's
+    `TES4MeleeDamage` (0x847), which a second entry 35 adds × 1.
   - **Poison resistance.** (END + `fAVDPoisonResistEnduranceOffset` −1) ×
     `fAVDPoisonResistEnduranceMult` 5, the same in both exes. Built: the
     perk carries the ability `FNV_DerivedStats`, one PoisonResist +5 effect

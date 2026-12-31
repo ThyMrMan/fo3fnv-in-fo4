@@ -113,17 +113,19 @@ def test_an_alchs_flags_name_its_keywords():
 
 
 def test_melee_adds_strength_times_half_and_new_vegas_turns_off_weapon_weight_slowdown():
-    """Mod Weapon Attack Damage + Strength x 0.5 on a Melee1Hand, Melee2Hand or Thrown weapon (ORed); FNV also Set
-    Value 0 on Mod Drawn Weapon Weight Speed Effect, which FO3 keeps.
+    """Mod Weapon Attack Damage + the helper's MeleeDamage (Samurai Armor 10) and + Strength x 0.5 on a Melee1Hand,
+    Melee2Hand or Thrown weapon (ORed); FNV also Set Value 0 on Mod Drawn Weapon Weight Speed Effect, which FO3 keeps.
     See: docs/fork/fo4_combat_feel.md#derived-stats
     """
     builder = _builder()
-    (melee, tabs, params), (weight, weight_tabs, weight_params) = D.SourceStats(builder, FNV, 'falloutnv', 1).entries()
+    bonus, (melee, tabs, params), (weight, weight_tabs, weight_params) = D.SourceStats(
+        builder, FNV, 'falloutnv', 1).entries()
     assert melee == bytes([35, 5, 3]) and struct.unpack('<If', params[1][1]) == (actor_value_form('Strength', 1), 0.5)
+    assert bonus[:2] == (melee, tabs) and struct.unpack('<If', bonus[2][1][1]) == (0x01000847, 1.0)
     ops = [op for op, *_ in _ctdas(tabs[1])]
     assert ops == [1, 1, 0] and {'FNV_WeaponAnimMelee1Hand', 'FNV_WeaponAnimThrown'} <= set(builder.names)
     assert weight == bytes([97, 1, 1]) and weight_tabs == {} and struct.unpack('<f', weight_params[1][1]) == (0.0,)
-    assert len(D.SourceStats(_builder(), FNV, 'fallout3', 1).entries()) == 1
+    assert len(D.SourceStats(_builder(), FNV, 'fallout3', 1).entries()) == 2
 
 
 def test_poison_resistance_adds_five_per_endurance_point_above_one():
