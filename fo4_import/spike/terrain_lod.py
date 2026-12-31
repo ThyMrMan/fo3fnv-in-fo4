@@ -108,13 +108,14 @@ def tiles(export_dir: Path, world: str) -> list:
 
 def lod_settings(found: list) -> bytes:
     """The LODSettings file of tiles `found` (tiles()): south-west cell, size in cells (a power-of-two count of
-    top-level tiles across, as every vanilla grid), lowest and highest level.
-    See: docs/fork/fo4_pipeline.md#terrain-lod
+    top-level tiles across, as every vanilla grid, and never one lowest-level tile), lowest and highest level.
+    See: docs/fork/fo4_pipeline.md#lone-tile
     """
     top = max(level for level, *_ in found)
     xs, ys = [x for level, x, _, _ in found if level == top], [y for level, _, y, _ in found if level == top]
     across = (max(max(xs) - min(xs), max(ys) - min(ys)) + top) // top
-    return struct.pack('<hhIII', min(xs), min(ys), top * (1 << (across - 1).bit_length()), MIN_LEVEL, top)
+    size = max(top * (1 << (across - 1).bit_length()), 2 * MIN_LEVEL)
+    return struct.pack('<hhIII', min(xs), min(ys), size, MIN_LEVEL, top)
 
 
 def read_tile(path: Path):

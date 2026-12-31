@@ -12061,6 +12061,18 @@ Project Mojave:
   8, 3 across, and crashed the game in `BGSBtrDB` `FlushReleases` on
   load; `lod_settings` rounds up (Freeside to 32), confirmed in game
   2026-11-01.
+  <a id="lone-tile"></a>*A grid is never one level-4 tile* (#295). The game
+  shows a node of the lowest level by itself; a higher node only when the
+  player is far outside its square, else its four children. A node with no
+  loaded node above it is queued as a `BGSQueuedTerrainInitialLoad`, whose
+  check (Fallout4.exe 1.11.240, RVA `7DE8A0`) reads the parent node with no
+  test for none. A grid of one level-4 tile is that node with no parent, so
+  every entry crashes (`+07DE8A8`, from `TES::LeaveInterior`). Two of the 61
+  grids of the 2026-12-30 bake were 4 cells at levels 4 to 4: `CitadelWorld`
+  and `DLC03CitadelWorld`, the Citadel's courtyard. They get 8 cells, as the
+  Oasis grove, Mama Dolce's and the Higgs village have. The three grids of
+  one level-16 tile, and Diamond City's one level-32 tile, are safe: the
+  player stands inside them.
 - The WRLD record needs nothing for it: Mojave's has no field ours lacks
   but `MHDT` and `ICON`.
 
