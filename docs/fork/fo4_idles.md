@@ -86,8 +86,7 @@ one track per FO4 bone (`anim_fo4.write_fo4_animation`).
   reader with rotation error under 1e-7 (vanilla `Hancock_PlayingKnife`
   and `IdleSitFemaleReactingToViolence`).
 - **Not covered yet:** a prop's motion below its chain and its visibility
-  keys ([converted props](#converted-props)), creature clips (18 of the 115 line
-  idles) and female-only clips.
+  keys ([converted props](#converted-props)) and female-only clips.
 
 ### <a id="travel"></a>Travel (2026-11-30, not built)
 
@@ -240,13 +239,109 @@ Not converted: a prop whose `Prn` is missing. Benny's two
 On every sampled frame, each one's world turn matches FNV's
 (`tests/test_fo4_idle_props.py`). None has been played in game.
 
-<a id="dog-idles"></a>**Dog idles a script plays (#683, 2026-12-28, not
-built).** FNV's dogs wear Dogmeat's skeleton, on which none of their own clips
-play, so a script's `PlayIdle` got None: Rex and the NCR's dog did not bark at
-the Legion's assassins at Kimball's speech, and Cheyenne did not growl.
-`idles.DOG_IDLES` gives those two idles Fallout4.esm's `Dogmeat_Bark_Alert` and
-`Dogmeat_Growl_Warning`, which 47 of its own lines use the like of. The dogs'
-spoken lines keep to their recordings and name no idle.
+### <a id="creatures"></a>Creatures on Fallout 4's skeletons (#861, 2026-12-31, not built)
+
+**Code:** `spike/stand_ins.py` (the creatures: bones, graph, events, sizes),
+`spike/creature_furniture.py` (`convert`, `moved_clip`), `idles.Idles._played`.
+
+Most of our creatures play as Fallout 4's own (`creatures.routes`): the super
+mutants, ghouls, deathclaws, behemoths, dogs, protectrons and Mister Gutsies.
+An idle converted only for a person, for a creature on [a rig of our
+own](fo4_own_rig.md#idles) or for Liberty Prime, so the script, line, package or
+marker asking for any of theirs got nothing and the creature stood still. Now
+the clip is moved onto the skeleton the creature has, and plays on that
+creature's graph by the events its vanilla idles use:
+
+| FNV folder | Fallout 4's | Once, looped | Legs over FNV's | Off, mean / worst |
+|---|---|---|---|---|
+| `smspinebreaker` | `SuperMutantRace` | `dyn_Activation`, `dyn_ActivationLoop` | 0.967 | 0.5–2.9° / 27° |
+| `ghoul` | `FeralGhoulRace` | `DynamicAnim`, `dynamicAnimLooping` | 1.030 | 0.2° / 2° |
+| `deathclaw` | `DeathclawRace` | `dyn_Activation` | 1.083 | 0.6–0.9° / 14° |
+| `smbehemoth` | `SupermutantBehemothRace` | `DynamicAnim`, `dynamicAnimLooping` | 1.212 | 1.2° / 13° |
+| `dog` | `DogmeatRace` | `dynamicIdle`, `dynamicIdleLoop` | 1 | 4.1–6.2° / 26° |
+| `protectron` | `ProtectronRace` | `dyn_Flavor`, `dyn_FlavorLooping` | 1.226 | 0.4–0.8° / 5° |
+| `mistergutsy` | `HandyRace` | `dynamicIdle_AnimDriven`, `dynamicIdle_Looping_MidArm` | - | 0–1.2° / 22° |
+
+"Off" is the angle between each part's direction and FNV's over the whole clip,
+36 idles measured on the written files. The worst is a shin where the legs are
+solved for the feet, or a neck. Two single parts are farther off: an eye stalk
+of the Gutsy at the purifier (45°; FNV's has one more joint) and the tip of the
+dog's tongue (66°).
+
+- **Pose.** As a person's clip ([retarget](#clips)), with three things a
+  creature needs. A limb is also *rolled* until its elbow and thumb lie as
+  FNV's (`Joints.sides`): without it palms were 21° (ghoul) to 67° (behemoth)
+  off. Head and feet turn from rest by as much as FNV's do, so soles lie flat.
+  And FNV's clip and skeleton are scaled to the stand-in's legs, its hips and
+  ankles then put where FNV's are.
+- **Height.** The toes start within 2 units of the stand-in's own rest. FNV's
+  rest poses are not all on the floor, so the height is taken from its standing
+  idle (`sunk`). A dog has four feet; each ankle rests as high as Dogmeat's
+  (`footed`), and the body stands 17.5 units back, where his feet are.
+- **Bones a clip leaves alone** hold FNV's standing idle (`mtidle.kf`), which
+  FNV plays below the idle. Without it a clip of one arm bent the body to the
+  skeleton's rest.
+- **Loops.** A counted loop is played out in the clip, as a person's is. A
+  forever one plays on the graph's looping event and lasts a minute
+  ([forever hold](#forever-hold)). The deathclaw's and Prime's graphs have no
+  loop out of combat: their forever idles play the minute once.
+- **Travel** is root motion, as a person's ([travel](#travel)): Dog steps up to
+  his victim (99 units), a deathclaw leaves its cage (152). The protectron's
+  flavor event is not animation driven, and none of its idles travels.
+- **Ending a loop.** Fallout 4 loops until `ActionIdleStop`; FNV ends an idle
+  when the actor's package changes. A script's `PlayIdle` of a forever idle of
+  these creatures is `TES4Polyfill.PlayLoopIdle`, which waits for that
+  ([loop release](#loop-release)). In 45 exports it changes 12 lines: `Devour`
+  7 times and `DogRockingIdle` in Dead Money, `DogSitLooping` in Old World
+  Blues, and 3 in the Unofficial Patch copy of the script Dog runs.
+- **Reach** (idles something asks for, the plugin's own records):
+
+| Plugin | FNV's clip | Fallout 4's own idle | Left out |
+|---|---|---|---|
+| FalloutNV.esm | 22 | 8 | 0 |
+| Fallout3.esm | 15 | 8 | 1 |
+| Dead Money | 6 | 0 | 0 |
+| Broken Steel | 5 | 4 | 0 |
+| Old World Blues | 2 | 2 | 1 |
+| Point Lookout | 3 | 1 | 0 |
+
+  Before, only Liberty Prime's (1 in Fallout 3, 7 in Broken Steel, not counted
+  above) and the bark and growl scripts play were given.
+- **Left out.** `MWarning`, one Fallout 3 mirelurk's: FNV's mirelurk stands on
+  two legs of three joints, Fallout 4's on four of four. `ScorpSleep`, Old World
+  Blues' giant roboscorpion: the radscorpion has no table yet. Brahmin and yao
+  guai have none either; no script, line or package asks for an idle of theirs,
+  and their markers are vanilla's ([own markers](#own-markers)).
+- **Checked** on rendered frames beside FNV's, by eye. Known: the switched-off
+  Gutsy's claw is 20 units in the floor in `DLC03MisterGutsyWaitsPurity`, and the
+  deathclaw picking its teeth points at its jaw, its arm being shorter.
+- **Not checked in the game:** all of it, and whether a looping idle a *package*
+  lists ends when its dog must leave (Dogmeat's graph sets `bForceIdleStop`
+  while it loops).
+
+#### <a id="dog-idles"></a>Dogs
+
+FNV's dogs are on Dogmeat's skeleton, and Fallout 4's own dog lines name his
+idles too: about 50 lines, 18 idles, "(alert bark)" on `Dogmeat_Bark_Alert`. The
+clip makes the sound there; the recording is silent filler. So an idle Dogmeat
+has is his (`idles.DOG_IDLES`), and the rest are FNV's clips on his skeleton:
+
+| FNV | Plays |
+|---|---|
+| `LooseDogBarkSingle` | `Dogmeat_Bark_Neutral` |
+| `LooseDogBarkSingleHighPriority`, `LooseDogBarkDouble`, `LooseDogBarkTriple` | `Dogmeat_Bark_Alert` |
+| `LooseDogBarkHappy` | `Dogmeat_Bark_Playful` |
+| `LooseDogAroo` | `Dogmeat_Curious` |
+| `LooseDogWhimper` | `Dogmeat_Whimper_Sad` |
+| `LooseDogGrowl` | `Dogmeat_Growl_Warning` |
+| `DogSearch` | `Dogmeat_Idle_Sniff1` (FNV's loops walk 1,864 units) |
+| sit, scratch, look left and right, `DogBark`, pant, hanging tongue | FNV's own clip |
+
+- Fallout 3's Dogmeat has no recordings, so without an idle his lines were
+  silent. Rex has them; FNV's clips bark as well, so he does both, as in FNV.
+- Dogmeat's barks are 0.5 to 1.3 s on the head alone, over whatever he does.
+- An idle a line names for its *listener* is left out for these creatures: the
+  listener is the player. Four Fallout 3 lines name one.
 
 <a id="clip-cache"></a>**The clip cache (2026-11-15).** Every build converted
 the 113 idle clips again (`idles.write`, about 70 s of the closing-records
@@ -403,9 +498,10 @@ on FNV's own FormID (a new record; nothing already built moves).
   In use: `PickIdle` twice in one New Vegas script (the Legate's camp, as combat starts, where FO4 gets the
   legionary up by itself), `StopIdle` 56 times in mods.
 - **Left out:** an idle whose clip is missing (2 of Doc's) or is neither a
-  human clip nor in an own rig's folder. A rig's idles play on that rig's
-  graph with vanilla creatures' `dynamicAnim` events
-  ([rig idles](fo4_own_rig.md#idles), built 2026-11-06).
+  human clip, nor in an own rig's folder, nor a [creature's](#creatures) on
+  Fallout 4's skeleton. A rig's idles play on that rig's graph with vanilla
+  creatures' `dynamicAnim` events ([rig idles](fo4_own_rig.md#idles), built
+  2026-11-06).
 - **Idle trees:** only the ambient one is built ([trees](#trees)).
 
 ## <a id="trees"></a>Ambient idle tree (built 2026-11-06, not played)
@@ -526,6 +622,13 @@ Broken Steel 14/10, 6/0; Point Lookout 15/6, 9/53; The Pitt 17/14, 9/23.
 Examples: watering plants (18 refs), Mesmetron daze, picking up from the
 ground, Anchorage's power armor and freezing idles, Dunwich's preacher.
 Markers with a `PLAYS`/`MARKERS` stand-in are unchanged.
+
+Since 2026-12-31 (#861, not built) the protectrons' and Mister Gutsies' markers
+play their own [converted idles](#creatures): `DefaultRobotIdleMarker` (55 placed
+in New Vegas, 11 in Fallout 3) and `SSHQMrJanitorWorkingIdleMarker` (15). Those
+of mirelurks, yao guai, brahmin and behemoths are `PatrolIdleMarker`, as the
+ghouls' are, on which each plays its race's flavor idles: 94 placed in Fallout 3,
+35 in Point Lookout, all empty before.
 
 ## <a id="furniture"></a>3. Seated idles (Doc's chair)
 

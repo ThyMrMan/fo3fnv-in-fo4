@@ -70,7 +70,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Melee and unarmed play FO4's moves | FNV's clips and unarmed special moves built, not played ([clips](fo4_combat_feel.md#attack-clips)); swings on the move are FO4's in third person | [G7](#g7), [G9](#g9) |
 | Weapon-out ambient idles | not converted | [G7](#g7) |
 | Super mutants wear FNV's armor over FO4's body | FO4's | [G7](#g7), last |
-| 7 creature idle markers empty (protectrons, Mr. Gutsy) | not converted | [G6](#g6) with robot rigs |
+| 7 creature idle markers empty (protectrons, Mr. Gutsy) | converted 2026-12-31, not built ([creatures](fo4_idles.md#creatures)) | [G6](#g6) with robot rigs |
 | Robots' corpse poses (19) | not converted | left as drift |
 | 13 armors on other slots and 2 with no FNV worn model keep FO4's worn model; 24 keep FO4's ground model | FNV's, built 2026-11-30, not played; the 11 pieces with no worn model keep FO4's | [G8](#g8) |
 | 10 aid items are Fallout4.esm's own (Stimpak, Med-X, Rad-X, blood pack, Cram, Pork n' Beans, Sugar Bombs, bobby pin, Vault 21 suit, one more) | 8 FNV's, built 2026-11-30, not played; the bobby pin and Pip-Boy stay FO4's | [G8](#g8) |

@@ -4588,9 +4588,9 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   values are unset (2), so the rest state comes from the sequence: whole
   cake shown, cut cake hidden. FO4 has no NiGeomMorpherController (0 of
   34,995), so the cake's morph wobble stays dropped.
-  Andy's `CutCake` idle (`Creatures\MisterGutsy\IdleAnims`) is still left
-  out. Andy is on FO4's own Mister Gutsy rig (`encMrGutsy01Template`), and a
-  creature idle converts only into one of our own rigs.
+  Andy's `CutCake` idle (`Creatures\MisterGutsy\IdleAnims`) plays on FO4's own
+  Mister Gutsy rig (`encMrGutsy01Template`) since 2026-12-31
+  ([creatures](fo4_idles.md#creatures), not built).
 - <a id="slide-strips"></a>**Projector slide strips (2026-11-21; sandbox and
   laptop runs, not yet played by hand).** FO3's G.O.A.T. projector
   (`vprojectorgoatslides01.nif`, played by `CG03GoatSlidesSCRIPT` as Brotch
@@ -5029,7 +5029,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       of an additive race on `LibertyPrimeRace` playing `SingleAnimFurniture`'s
       one clip (`creature_furniture.py`).
     - *Clip.* FO3's, retargeted onto FO4's skeleton by a bone table
-      (`CREATURES`). The legs are solved so each ankle is FO3's, less the 8.9
+      (`stand_ins.CREATURES`). The legs are solved so each ankle is FO3's, less the 8.9
       FO3's rests higher, as the clip's travel (2,540 ahead and 832 down the
       cliff, in the body; the actor stays at the marker) is over real ground.
       Prime's pistons point at their other half, as in vanilla's clips (0.1 to
@@ -5052,7 +5052,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
         do, and the planted feet stay where FO3's are (0.1 over all frames).
       - *Loop.* Brace loops forever in FO3. Prime's graph has no looping event
         and none of vanilla's 102 `dyn_Activation` idles writes loop counts, so
-        it plays once (8.4 seconds; the script disables Prime after about 2).
+        it plays once: 8.4 seconds, and since 2026-12-31 its loop for a minute
+        (the script disables Prime after about 2 seconds).
+      - *Other creatures* on Fallout 4's skeletons follow the same way since
+        2026-12-31 ([creatures](fo4_idles.md#creatures)).
       - *Scan.* FO3 hangs a scan fan (ANIO) from the head; FO4's Prime has its
         own scan grid on the same bone (`LibertyPrimeAnimObject`), shown
         through the clip with vanilla's events.
@@ -10721,7 +10724,8 @@ building and dialogue are above ([ledger](#formid-ledger),
   FO4 has nothing for don't vote, a tie goes to the first idle, and a marker
   with no idles becomes `EmptyIdleMarker`. Weapon-ready idles and ghoul,
   deathclaw and super mutant idles take `PatrolIdleMarker` (which holds
-  flavor idles for all three); general fidgets `NPCStandingExamineIdleMarker`;
+  flavor idles for all three; since 2026-12-31 also mirelurk, yao guai, brahmin
+  and behemoth ones); general fidgets `NPCStandingExamineIdleMarker`;
   smoking, hand warming, sweeping, cowering, dogs, bar tending, reading,
   terminals, healing, repairs, bench work, welding and drinking the marker
   or marker furniture vanilla places most for it. Two earlier choices stay by

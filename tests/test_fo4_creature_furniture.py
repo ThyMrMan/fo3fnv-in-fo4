@@ -133,7 +133,7 @@ def test_the_scan_shows_fo4s_own_scan_grid(poses, tmp_path):
 
 @needs_data
 def test_an_idle_looped_forever_on_a_graph_without_a_loop_is_held_in_its_clip(poses, tmp_path):
-    """Prime's graph has no looping event: the brace writes no loop counts, and its clip holds it a minute."""
+    """The brace writes no loop counts; its clip holds it a minute."""
     record, clip = _built(poses, BRACE_IDLE, tmp_path)
     assert first_sub(record, b'ENAM') == b'dyn_Activation\0' and first_sub(record, b'DATA')[:3] == b'\x00\x00\x01'
     assert parse_fo4_animation(clip.read_bytes()).duration >= HOLD_SECONDS
