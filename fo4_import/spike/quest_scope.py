@@ -23,6 +23,7 @@ See: docs/fork/fo4_pipeline.md#disguises
 """
 
 import collections
+import functools
 import re
 import struct
 from pathlib import Path
@@ -169,6 +170,28 @@ class QuestScope:
         listed = self.form_lists.get(cond['p1'])
         return listed if listed is not None else frozenset() if cond['func'] == IN_LIST else frozenset({cond['p1']})
 
+    def heirs(self, bases: set) -> set:
+        """FNV actor `bases`, the leveled lists holding them and the actors templated on any of these, which may take
+        their script and packages."""
+        users = collections.defaultdict(list)
+        for fid, rec in self.actors.items():
+            users[int(rec.get('TPLT.Template', '0') or '0', 16)].append(fid)
+        for fid, entries in self.leveled.items():
+            for entry in entries:
+                users[entry].append(fid)
+        out, todo = set(bases), list(bases)
+        while todo:
+            fresh = set(users[todo.pop()]) - out
+            out |= fresh
+            todo += fresh
+        return out
+
+    def says(self, line: dict, bases: set) -> bool:
+        """Whether an actor of FNV `bases` passes `line`'s tests of who speaks."""
+        conds = [C.parse(raw) for raw in raws(line)]
+        return any(C.simplify(conds, functools.partial(self._settle, known=dict(facts))) is not None
+                   for base in bases for facts in self.speakers(base))
+
     def speakers(self, base: int, seen: frozenset = frozenset()) -> list:
         """Who a placed actor of FNV base `base` may be: one facts tuple ((function, forms), ...) per actor its
         leveled lists and templates can give, its traits and factions from where its template flags take them."""
@@ -201,10 +224,19 @@ class QuestScope:
         if template in seen:
             return []
         if template in self.leveled:
-            return [s for entry in self.leveled[template] if entry in self.actors and entry not in seen
+            return [s for entry in self._listed(template) if entry in self.actors and entry not in seen
                     for s in self._sources(self.actors[entry], flag, seen | {template, entry})]
         nxt = self.actors.get(template)
         return self._sources(nxt, flag, seen | {template}) if nxt else []
+
+    def _listed(self, start: int) -> list:
+        """What leveled actor list `start` gives, through the lists in it, in order."""
+        out, todo = {}, [start]
+        while todo:
+            fresh = [e for e in self.leveled.get(todo.pop(), ()) if e not in out]
+            out.update(dict.fromkeys(fresh))
+            todo += fresh
+        return list(out)
 
     def _actor(self, rec: dict) -> set:
         """Quests an FNV actor base names: its script, its packages' result scripts and conditions."""

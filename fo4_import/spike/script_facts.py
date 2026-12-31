@@ -20,25 +20,23 @@ from fo4_import.pipeline.export_index import Layered
 from fo4_import.spike.script import PROPERTY, STAGE, declared_properties
 
 #: A converted Say: TES4Polyfill.SayWhenFree(speaker, Topic, target).
-SAY_FREE = re.compile(r'SayWhenFree\([^,]+,\s*(\w+)\s*,')
-#: A converted Say GREETING by a named reference: the reference.
-SAY_GREETING = re.compile(r'SayWhenFree\((\w+),\s*greeting\s*,', re.I)
+SAY_FREE = re.compile(r'SayWhenFree\(\s*([^,]+?)\s*,\s*(\w+)\s*,')
 #: A converted call starting or advancing a quest, or writing its variable (TES4Add_<variable>, assignment).
 STARTS = re.compile(r'\b(?:TES4Start|TES4SetStage|StartForObjective|TES4Polyfill\.SetStage)\(\s*\(?(\w+)'
                     r'|\b(\w+)\.(?:SetStage\(|Start\(|TES4Add_\w+\(|\w+\s*=(?!=))')
 #: build_inputs question kind: the facts of a master's converted scripts (said_now answers it again).
 SAID = 'master spoken lines in'
 
-#: Topics said when free, who says GREETING (both lower), properties [(type, name)], names a call starts or writes.
-Facts = collections.namedtuple('Facts', 'said greeters properties starts')
+#: Topics said when free, [(speaker, topic)] of them (lower), properties [(type, name)], names a call starts or writes.
+Facts = collections.namedtuple('Facts', 'said sayers properties starts')
 #: What facts() looks for, in the summary's name: a changed pattern reads every script again.
-RULES = '\0'.join([*Facts._fields, *(f'{p.flags} {p.pattern}' for p in (SAY_FREE, SAY_GREETING, STARTS, PROPERTY))])
+RULES = '\0'.join([*Facts._fields, *(f'{p.flags} {p.pattern}' for p in (SAY_FREE, STARTS, PROPERTY))])
 
 
 def facts(text: str) -> Facts:
     """The Facts of converted script `text`."""
-    return Facts(sorted({m.group(1).lower() for m in SAY_FREE.finditer(text)}),
-                 sorted({m.group(1).lower() for m in SAY_GREETING.finditer(text)}),
+    sayers = sorted({(m.group(1).lower(), m.group(2).lower()) for m in SAY_FREE.finditer(text)})
+    return Facts(sorted({topic for _, topic in sayers}), sayers,
                  sorted(set(declared_properties(text))),
                  sorted({name for m in STARTS.finditer(text) for name in m.groups() if name}))
 

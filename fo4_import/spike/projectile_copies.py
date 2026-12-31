@@ -8,7 +8,8 @@ model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights an
 model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
 weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer, else the table's for one FNV sets off another
 way: C4's detonator) when the stand-in has one; when FNV's projectile has no explosion (a spear: the thrown object
-itself), none, and its pick-up and pinning flags. FormIDs are hashed from FNV's (SITES).
+itself), none, and its pick-up and pinning flags. A copy breaks when shot as FNV's does (its destruction data).
+FormIDs are hashed from FNV's (SITES).
 
 See: docs/fork/fo4_pipeline.md#projectile-copies
 See: docs/fork/fo4_pipeline.md#projectile-looks
@@ -22,6 +23,7 @@ from fo4_import.nif.outfit import fnv_nif
 from fo4_import.nif.scene_nodes import beam_ends
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.attack_spells import AttackSpells
+from fo4_import.spike.destruction import DEST_TAGS
 from fo4_import.spike.explosive_kills import ExplosiveKills
 from fo4_import.spike.impacts import Impacts
 from record_convert.base.plugin_reader import subrecords, walk
@@ -90,6 +92,15 @@ def with_model(subs: list, path: str, bounds) -> list:
     """`subs` on model `path`: MODL and OBND replaced in place, MODEL_TAGS dropped."""
     new = {b'MODL': f'{path}\0'.encode(), **({b'OBND': struct.pack('<6h', *bounds)} if bounds else {})}
     return [(tag, new.get(tag, data)) for tag, data in subs if tag not in MODEL_TAGS]
+
+
+def breakable(subs: list, dest: bytes) -> list:
+    """PROJ `subs` with destruction subrecords `dest` (b'': none) in place of their own, before DATA and DNAM.
+    See: docs/fork/fo4_pipeline.md#shot-projectiles
+    """
+    kept = [(tag, data) for tag, data in subs if tag not in DEST_TAGS]
+    at = next(i for i, (tag, _) in enumerate(kept) if tag in (b'DATA', b'DNAM'))
+    return kept[:at] + list(subrecords(dest)) + kept[at:]
 
 
 def blast(data: bytes, rec: dict) -> bytes:
@@ -198,7 +209,7 @@ class ProjectileCopies:
             fid = self.made[cache_key] = self.builder.writer.derive_formid(SITES['PROJ'], form_key)
             self._flash(dnam, rec)
             own = self.own_model(struct.unpack_from('<H', dnam, TYPE_AT)[0], rec)
-            subs = self._modelled(subs, rec) if own else subs
+            subs = breakable(self._modelled(subs, rec) if own else subs, self.builder.destruction.of(fnv))
             self.builder.counts['PROJ copies on ' + ("FNV's model" if own else "FO4's model")] += 1
             named = {**rec, 'EditorID': f'{rec["EditorID"]}_Speed{speed_scale:g}'} if scaled else rec
             body = _with(subs, named, b'DNAM', bytes(dnam))
@@ -208,7 +219,7 @@ class ProjectileCopies:
 
     def _explode(self, dnam: bytearray, rec: dict) -> None:
         """Give PROJ DNAM `dnam` FNV PROJ `rec`'s explosion(): on the stand-in's when it explodes, on BULLET_BLAST
-        (and the flag) when it names none and FNV's explodes; else unchanged.
+        (and the flag) when it names none and FNV's explodes; none where FNV's names none; else unchanged.
         See: docs/fork/fo4_pipeline.md#exploding-beams
         """
         fnv, own = int(rec.get('DATA.Explosion') or '0', 16), struct.unpack_from('<I', dnam, EXPLOSION_AT)[0]
@@ -217,8 +228,8 @@ class ProjectileCopies:
             own, flags = BULLET_BLAST, flags | EXPLODES
             self.builder.counts['PROJ copies given an explosion'] += 1
         if flags & EXPLODES:
-            struct.pack_into('<H', dnam, FLAGS_AT, flags)
-            struct.pack_into('<I', dnam, EXPLOSION_AT, self.explosion(own, fnv))
+            struct.pack_into('<H', dnam, FLAGS_AT, flags if fnv else flags & ~EXPLODES)
+            struct.pack_into('<I', dnam, EXPLOSION_AT, self.explosion(own, fnv) if fnv else 0)
 
     def explosion(self, stand_in: int, fnv: int) -> int:
         """The copy of Fallout4.esm explosion `stand_in` with FNV explosion `fnv`'s numbers, enchantment, model,

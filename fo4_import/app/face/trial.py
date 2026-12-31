@@ -178,7 +178,7 @@ class Workshop:
         facegen_skin.patch(plugin, {0x01000000 | face.form_id: facegen_skin.slider_edit(rows, weights)})
         state['src'] = facegeom.Sources(plugin, [folder])
         kinds = facegen_own.drawn_kinds(not face.own)
-        files = facegen_own.face_files(state['src'], PLUGIN, face.form_id, kinds)
+        files = facegen_own.face_files(state['src'], PLUGIN, face.form_id, kinds, brows=False)
         for look, under in LOOKS:
             state['data'] = folder / under
             for rel, data in files.items():

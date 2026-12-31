@@ -20,7 +20,8 @@ from fo4_import.base.source import plugin_stem
 from fo4_import.base.support_records import pack_script_quest
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import SCRIPT_FIELDS, export_records, own_records
-from fo4_import.spike.say_topics import SCRIPTED_BASES, parsed
+from fo4_import.spike.say_topics import parsed
+from fo4_import.spike.sayers import SCRIPTED_BASES
 from script_convert.constants import safe_property_name
 from script_convert.source import nodes as N
 from script_convert.source.parser import Mode, parse

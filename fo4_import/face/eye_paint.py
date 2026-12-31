@@ -25,14 +25,20 @@ PAINTED_ROWS = 3
 BESIDE = ((0, 1), (0, -1), (1, 0), (-1, 0))
 
 
-def eye_rows(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
-    """Per triangle, whether it is in the PAINTED_ROWS round an eye hole: an open loop on one side of the face."""
+def eye_holes(points: np.ndarray, tris: np.ndarray) -> tuple:
+    """(per vertex its welded group, [the groups round each eye hole: an open loop on one side of the face])."""
     weld, loops = open_loops(points, tris)
     across = np.zeros(weld.max() + 1)
     across[weld] = points[:, 0]
-    near = np.zeros(len(across), bool)
-    for loop in loops:
-        near[loop] = across[loop].min() > 0 or across[loop].max() < 0
+    return weld, [loop for loop in loops if across[loop].min() > 0 or across[loop].max() < 0]
+
+
+def eye_rows(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
+    """Per triangle, whether it is in the PAINTED_ROWS round an eye hole."""
+    weld, holes = eye_holes(points, tris)
+    near = np.zeros(weld.max() + 1, bool)
+    for hole in holes:
+        near[hole] = True
     corners, rows = weld[tris], np.zeros(len(tris), bool)
     for _ in range(PAINTED_ROWS):
         rows = near[corners].any(1)

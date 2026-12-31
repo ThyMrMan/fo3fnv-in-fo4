@@ -279,14 +279,16 @@ class Conversations:
         return bool(infos)
 
     def _speakers_lines(self, infos: list, topic: str) -> list:
-        """This quest's lines `infos` of chat `topic`, and another quest's line of it whose GetIsID names an actor
-        running such a chat (Packages.chat_speakers); highest quest priority first; none: [].
+        """This quest's lines `infos` of chat `topic`, and every other quest's line of it, one of GREETING or an
+        engine topic only if its GetIsID names an actor running such a chat (Packages.chat_speakers); highest quest
+        priority first; none: [].
         See: docs/fork/fo4_pipeline.md#chat-quests
         """
         packages = getattr(self.say.builder, 'packages', None)
         speakers = packages.chat_speakers(topic) if packages and infos else set()
         dial = self.lines[infos[0]]['ParentDIAL'].upper() if infos else None
-        kept = [key for _, key in self.hub.by_topic.get(dial, ()) if key in infos or any(
+        whole = dial != GREETING and dial not in self.say.engine
+        kept = [key for _, key in self.hub.by_topic.get(dial, ()) if whole or key in infos or any(
             c['func'] == 'GetIsID' and c['p1'] in speakers for c in parsed(self.hub.lines[key]))]
         return sorted(kept, key=lambda key: -self._priority(self.hub.lines[key]))
 
