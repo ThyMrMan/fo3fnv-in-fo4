@@ -3,6 +3,7 @@ case VMS24
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00116C1A
 unless GetQuestRunning FNV_VMS24 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS24 start: talk 1 with The King
 unless GetQuestRunning FNV_VMS24 == 1 | check wait 5 | FNV_VMS24 start: talk 1 with The King
@@ -104,6 +105,7 @@ check errors | FNV_VMS24 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00116C1A
 unless GetQuestRunning FNV_VMS24 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS24 start: talk 1 with The King
 unless GetQuestRunning FNV_VMS24 == 1 | check wait 5 | FNV_VMS24 start: talk 1 with The King

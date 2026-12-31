@@ -3,6 +3,7 @@ case VMS52
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014F37C
 unless GetQuestRunning FNV_VMS52 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
 unless GetQuestRunning FNV_VMS52 == 1 | check wait 5 | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
@@ -192,6 +193,7 @@ check errors | FNV_VMS52 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014F37C
 unless GetQuestRunning FNV_VMS52 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
 unless GetQuestRunning FNV_VMS52 == 1 | check wait 5 | FNV_VMS52 start: talk 1 with Tech Sergeant Reyes
@@ -218,9 +220,11 @@ check errors | FNV_VMS52 stages set again
 unless GetStageDone FNV_VMS52 110 == 1 | unless GetStageDone FNV_VMS52 60 == 1 | check run setstage FNV_VMS52 60 | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check run player.moveto {FalloutNV.esm:00106D79} | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check settle 5 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00106D79}.setghost 0 | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00106D79}.kill | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check run player.moveto {FalloutNV.esm:00120DDA} | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check settle 5 | FNV_VMS52 stage 110: the route
+unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00120DDA}.setghost 0 | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check run {FalloutNV.esm:00120DDA}.kill | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | check until 10 GetStageDone FNV_VMS52 110 == 1 | FNV_VMS52 stage 110: the route
 unless GetStageDone FNV_VMS52 110 == 1 | run setstage FNV_VMS52 110

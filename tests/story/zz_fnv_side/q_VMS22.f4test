@@ -3,6 +3,7 @@ case VMS22
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
 check until 10 GetQuestRunning FNV_VMS22 == 1 | FNV_VMS22 start
@@ -85,6 +86,7 @@ check errors | FNV_VMS22 stage 70
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS22 == 1 | run startquest FNV_VMS22
 check until 10 GetQuestRunning FNV_VMS22 == 1 | FNV_VMS22 start
@@ -99,6 +101,7 @@ check errors | FNV_VMS22 stages set again
 # stage 80 route kill: object script VMS22MichaelAngeloScript
 unless GetStageDone FNV_VMS22 80 == 1 | check run player.moveto {FalloutNV.esm:0011253F} | FNV_VMS22 stage 80: the route
 unless GetStageDone FNV_VMS22 80 == 1 | check settle 5 | FNV_VMS22 stage 80: the route
+unless GetStageDone FNV_VMS22 80 == 1 | check run {FalloutNV.esm:0011253F}.setghost 0 | FNV_VMS22 stage 80: the route
 unless GetStageDone FNV_VMS22 80 == 1 | check run {FalloutNV.esm:0011253F}.kill | FNV_VMS22 stage 80: the route
 unless GetStageDone FNV_VMS22 80 == 1 | check until 10 GetStageDone FNV_VMS22 80 == 1 | FNV_VMS22 stage 80: the route
 unless GetStageDone FNV_VMS22 80 == 1 | run setstage FNV_VMS22 80

@@ -3,6 +3,7 @@ case VNellisInfestation
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 0 route kill: object script NellisRaquelSCRIPT
 # stage 0 else wait: quest script VMS15Script
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | unless {FalloutNV.esm:000FF57C}.GetDisabled == 0 | check run {FalloutNV.esm:000FF57C}.enable | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
@@ -15,6 +16,7 @@ unless GetStageDone FNV_VNellisInfestation 0 == 1 | check heard 60 Boomer Guard 
 check bye | FNV_VNellisInfestation stage 0: talk 1 with Boomer Guard
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VNellisInfestation stage 0: the route
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | check settle 5 | FNV_VNellisInfestation stage 0: the route
+unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run {FalloutNV.esm:000FF269}.setghost 0 | FNV_VNellisInfestation stage 0: the route
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | check run {FalloutNV.esm:000FF269}.kill | FNV_VNellisInfestation stage 0: the route
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | check until 60 GetStageDone FNV_VNellisInfestation 0 == 1 | FNV_VNellisInfestation stage 0: the route
 unless GetStageDone FNV_VNellisInfestation 0 == 1 | run setstage FNV_VNellisInfestation 0
@@ -24,6 +26,7 @@ check errors | FNV_VNellisInfestation stage 0
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 20 route talk: info 001050ED
 unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless player.GetItemCount {FalloutNV.esm:0010417F} >= 1 | check run player.additem {FalloutNV.esm:0010417F} 1 | FNV_VNellisInfestation stage 20: the route
 unless GetStageDone FNV_VNellisInfestation 20 == 1 | unless GetGlobalValue TES4ObjDone_VNellisInfestation_15 == 1 | check run player.moveto {FalloutNV.esm:00104158} | FNV_VNellisInfestation stage 20: the route

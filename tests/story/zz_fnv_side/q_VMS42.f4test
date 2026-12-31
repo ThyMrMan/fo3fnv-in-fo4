@@ -3,6 +3,7 @@ case VMS42
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
 check until 10 GetQuestRunning FNV_VMS42 == 1 | FNV_VMS42 start
@@ -39,21 +40,27 @@ check errors | FNV_VMS42 stage 20
 # stage 30 else kill: object script VMS42QuestFailScript
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC01} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC01}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run player.moveto {FalloutNV.esm:0013EC00} | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check settle 5 | FNV_VMS42 stage 30: the route
+unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.setghost 0 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check run {FalloutNV.esm:0013EC00}.kill | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | check until 10 GetStageDone FNV_VMS42 30 == 1 | FNV_VMS42 stage 30: the route
 unless GetStageDone FNV_VMS42 30 == 1 | run setstage FNV_VMS42 30
@@ -63,6 +70,7 @@ check errors | FNV_VMS42 stage 30
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS42 == 1 | run startquest FNV_VMS42
 check until 10 GetQuestRunning FNV_VMS42 == 1 | FNV_VMS42 start

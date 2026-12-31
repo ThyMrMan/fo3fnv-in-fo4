@@ -3,6 +3,7 @@ case VMS31
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
@@ -77,6 +78,7 @@ check errors | FNV_VMS31 stage 70
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
@@ -122,6 +124,7 @@ check errors | FNV_VMS31 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
@@ -163,6 +166,7 @@ check errors | FNV_VMS31 stage 125
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS31 == 1 | run startquest FNV_VMS31
 check until 10 GetQuestRunning FNV_VMS31 == 1 | FNV_VMS31 start
@@ -205,12 +209,15 @@ check errors | FNV_VMS31 stage 130
 unless GetStageDone FNV_VMS31 210 == 1 | unless GetStage FNV_VMS31 >= 20 | check run setstage FNV_VMS31 20 | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00123CC7} | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00123CC7}.setghost 0 | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00123CC7}.kill | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00120DD9} | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00120DD9}.setghost 0 | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00120DD9}.kill | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run player.moveto {FalloutNV.esm:00121001} | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check settle 5 | FNV_VMS31 stage 210: the route
+unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00121001}.setghost 0 | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check run {FalloutNV.esm:00121001}.kill | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | check until 10 GetStageDone FNV_VMS31 210 == 1 | FNV_VMS31 stage 210: the route
 unless GetStageDone FNV_VMS31 210 == 1 | run setstage FNV_VMS31 210

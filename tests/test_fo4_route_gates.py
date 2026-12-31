@@ -150,9 +150,10 @@ def test_a_body_count_kills_its_carriers_before_the_console_sets_it(tmp_path):
     held = 'unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | '
     first = held + 'unless {Fallout3.esm:0009AF53}.GetDead == 1 | check '
     steps = G.set_up('Fallout3.esm', [gate], 'MQ05', 27)
-    assert steps[:3] == [first + 'run player.moveto {Fallout3.esm:0009AF53}', first + 'settle 5',
+    assert steps[:4] == [first + 'run player.moveto {Fallout3.esm:0009AF53}', first + 'settle 5',
+                         first + 'run {Fallout3.esm:0009AF53}.setghost 0',
                          first + 'run {Fallout3.esm:0009AF53}.kill']
-    assert len(steps) == 8 and steps[-1] == held + 'check run set TES4QVar_MQ03_bodyCount to 14'
+    assert len(steps) == 10 and steps[-1] == held + 'check run set TES4QVar_MQ03_bodyCount to 14'
 
 
 def test_a_body_count_spares_someone_the_block_talks_to():

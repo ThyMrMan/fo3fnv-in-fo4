@@ -3,6 +3,7 @@ case vDialogueEDE
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_vDialogueEDE == 1 | run startquest FNV_vDialogueEDE
 check until 10 GetQuestRunning FNV_vDialogueEDE == 1 | FNV_vDialogueEDE start
@@ -56,6 +57,7 @@ check errors | FNV_vDialogueEDE stage 20
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | unless GetStageDone FNV_VMS24 20 == 1 | check run setstage FNV_VMS24 20 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:0013E513} | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:0013E513}.setghost 0 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:0013E513}.kill | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | unless {FalloutNV.esm:00136A1F}.GetDisabled == 0 | check run {FalloutNV.esm:001411AF}.enable | FNV_vDialogueEDE stage 100: talk 1 with Antony
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:00136A1F} | FNV_vDialogueEDE stage 100: talk 1 with Antony
@@ -68,12 +70,15 @@ unless GetStageDone FNV_vDialogueEDE 100 == 1 | check heard 60 Antony 00136B54,0
 check bye | FNV_vDialogueEDE stage 100: talk 1 with Antony
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732D0} | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D0}.setghost 0 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D0}.kill | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732CF} | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732CF}.setghost 0 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732CF}.kill | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run player.moveto {FalloutNV.esm:001732D1} | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check settle 5 | FNV_vDialogueEDE stage 100: the route
+unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D1}.setghost 0 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check run {FalloutNV.esm:001732D1}.kill | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | check until 60 GetStageDone FNV_vDialogueEDE 100 == 1 | FNV_vDialogueEDE stage 100: the route
 unless GetStageDone FNV_vDialogueEDE 100 == 1 | run setstage FNV_vDialogueEDE 100

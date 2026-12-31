@@ -3,6 +3,7 @@ case VMS15
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 20 route talk: info 001050FD
 unless GetStageDone FNV_VMS15 20 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 20: talk 1 with Pearl
 unless GetStageDone FNV_VMS15 20 == 1 | check wait 5 | FNV_VMS15 stage 20: talk 1 with Pearl
@@ -63,6 +64,7 @@ check errors | FNV_VMS15 stage 110
 # stage 112 else wait: quest script VMS15Script
 unless GetStageDone FNV_VMS15 112 == 1 | check run player.moveto {FalloutNV.esm:000FF26B} | FNV_VMS15 stage 112: the route
 unless GetStageDone FNV_VMS15 112 == 1 | check settle 5 | FNV_VMS15 stage 112: the route
+unless GetStageDone FNV_VMS15 112 == 1 | check run {FalloutNV.esm:000FF26B}.setghost 0 | FNV_VMS15 stage 112: the route
 unless GetStageDone FNV_VMS15 112 == 1 | check run {FalloutNV.esm:000FF26B}.kill | FNV_VMS15 stage 112: the route
 unless GetStageDone FNV_VMS15 112 == 1 | check until 60 GetStageDone FNV_VMS15 112 == 1 | FNV_VMS15 stage 112: the route
 unless GetStageDone FNV_VMS15 112 == 1 | run setstage FNV_VMS15 112
@@ -72,6 +74,7 @@ check errors | FNV_VMS15 stage 112
 # stage 114 else wait: quest script VMS15Script
 unless GetStageDone FNV_VMS15 114 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_VMS15 stage 114: the route
 unless GetStageDone FNV_VMS15 114 == 1 | check settle 5 | FNV_VMS15 stage 114: the route
+unless GetStageDone FNV_VMS15 114 == 1 | check run {FalloutNV.esm:000FF26A}.setghost 0 | FNV_VMS15 stage 114: the route
 unless GetStageDone FNV_VMS15 114 == 1 | check run {FalloutNV.esm:000FF26A}.kill | FNV_VMS15 stage 114: the route
 unless GetStageDone FNV_VMS15 114 == 1 | check until 60 GetStageDone FNV_VMS15 114 == 1 | FNV_VMS15 stage 114: the route
 unless GetStageDone FNV_VMS15 114 == 1 | run setstage FNV_VMS15 114
@@ -81,6 +84,7 @@ check errors | FNV_VMS15 stage 114
 # stage 116 else wait: quest script VMS15Script
 unless GetStageDone FNV_VMS15 116 == 1 | check run player.moveto {FalloutNV.esm:000FF267} | FNV_VMS15 stage 116: the route
 unless GetStageDone FNV_VMS15 116 == 1 | check settle 5 | FNV_VMS15 stage 116: the route
+unless GetStageDone FNV_VMS15 116 == 1 | check run {FalloutNV.esm:000FF267}.setghost 0 | FNV_VMS15 stage 116: the route
 unless GetStageDone FNV_VMS15 116 == 1 | check run {FalloutNV.esm:000FF267}.kill | FNV_VMS15 stage 116: the route
 unless GetStageDone FNV_VMS15 116 == 1 | check until 60 GetStageDone FNV_VMS15 116 == 1 | FNV_VMS15 stage 116: the route
 unless GetStageDone FNV_VMS15 116 == 1 | run setstage FNV_VMS15 116
@@ -98,6 +102,7 @@ unless GetStageDone FNV_VMS15 118 == 1 | check heard 60 Boomer Guard 000FF7F9 | 
 check bye | FNV_VMS15 stage 118: talk 1 with Boomer Guard
 unless GetStageDone FNV_VMS15 118 == 1 | check run player.moveto {FalloutNV.esm:000FF269} | FNV_VMS15 stage 118: the route
 unless GetStageDone FNV_VMS15 118 == 1 | check settle 5 | FNV_VMS15 stage 118: the route
+unless GetStageDone FNV_VMS15 118 == 1 | check run {FalloutNV.esm:000FF269}.setghost 0 | FNV_VMS15 stage 118: the route
 unless GetStageDone FNV_VMS15 118 == 1 | check run {FalloutNV.esm:000FF269}.kill | FNV_VMS15 stage 118: the route
 unless GetStageDone FNV_VMS15 118 == 1 | check until 60 GetStageDone FNV_VMS15 118 == 1 | FNV_VMS15 stage 118: the route
 unless GetStageDone FNV_VMS15 118 == 1 | run setstage FNV_VMS15 118
@@ -107,6 +112,7 @@ check errors | FNV_VMS15 stage 118
 # stage 120 else wait: quest script VMS15Script
 unless GetStageDone FNV_VMS15 120 == 1 | check run player.moveto {FalloutNV.esm:000FF268} | FNV_VMS15 stage 120: the route
 unless GetStageDone FNV_VMS15 120 == 1 | check settle 5 | FNV_VMS15 stage 120: the route
+unless GetStageDone FNV_VMS15 120 == 1 | check run {FalloutNV.esm:000FF268}.setghost 0 | FNV_VMS15 stage 120: the route
 unless GetStageDone FNV_VMS15 120 == 1 | check run {FalloutNV.esm:000FF268}.kill | FNV_VMS15 stage 120: the route
 unless GetStageDone FNV_VMS15 120 == 1 | check until 60 GetStageDone FNV_VMS15 120 == 1 | FNV_VMS15 stage 120: the route
 unless GetStageDone FNV_VMS15 120 == 1 | run setstage FNV_VMS15 120

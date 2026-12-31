@@ -873,6 +873,15 @@ menu's own function, then reads the menu's own answer:
   the one picked. It acts only while the topics are shown (`eDialogState`
   2).
 
+<a id="failed-check-rows"></a>**Rows whose skill check fails are in another layer (2026-12-31).**
+The menu draws a row whose check fails in the Negative holder
+(`FadeHolder_mc.Negative.0`, under the row's same name), so the game tints it
+apart. Read from the list alone, such a row is a missing object (`E_NOPATH`),
+which the steps take as "no list yet": a list with one failed check read as
+empty, `choose` and `steer` found nothing, and `bye` never pressed Tab. Cass's
+"Are you sure?" list did this in all four talks that reached it. A row missing
+from the list is now read from that layer.
+
 <a id="goodsprings"></a>**Goodsprings, VCG02 (2026-12-02).**
 `tests/story/fnv_goodsprings` follows the opening in one file for both games:
 Doc Mitchell's farewell, Sunny's bottles and the first well's geckos, then
@@ -1008,7 +1017,7 @@ all in the FNV profile:
 | `zz_fnv_yesman` | FalloutNV.esm | VMQYesMan01, 01a, 02, 03, Failsafe, VHDIndependentBattle, chained | 18 | `f3nvtest_invited_male` |
 | `zz_fnv_side` | FalloutNV.esm | 69 side quests, each on its own | 413 | each loads `f3nvtest_vcg02_trudy_male` |
 | `zz_fnv_deadmoney` | DeadMoney.esm | NVDLC01MQ00–MQ03c, chained | 55 | `f3nvtest_vcg02_trudy_male` |
-| `zz_fnv_honesthearts` | HonestHearts.esm | NVDLC02MQ00–MQ04, MS01–MS04, MQ07, chained | 51 | `f3nvtest_vcg02_trudy_male` |
+| `zz_fnv_honesthearts` | HonestHearts.esm | NVDLC02MQ00–MQ03c, MS01–MS04, MQ03d, MQ04, MQ07, chained | 51 | `f3nvtest_vcg02_trudy_male` |
 | `zz_fnv_hh_flight` | HonestHearts.esm | the other ending: NVDLC02MQ05, MQ05a, MQ05b, chained | 12 | `f3nvtest_vcg02_trudy_male` |
 | `zz_fnv_oldworldblues` | OldWorldBlues.esm | NVDLC03MQ00–MQ05 and the Think Tank's, chained | 61 | `f3nvtest_vcg02_trudy_male` |
 | `zz_fnv_lonesomeroad` | LonesomeRoad.esm | NVDLC04MQ00–MQ04, chained | 38 | `f3nvtest_vcg02_trudy_male` |
@@ -1018,6 +1027,15 @@ all in the FNV profile:
   back with its options. The Legion's run goes on from it; in the others' first run
   (2026-12-30) it held every talk after it, so they load the save made once he is
   answered. That run's House, NCR and Yes Man results are void.
+- <a id="fnv-openings"></a>**Lines after every load** (`fo4_stage_sweep --opening`, 2026-12-31). The first
+  run lost checks to two things its cases never set up:
+  - `run stopquest FNV_VCG04`, in every run from `f3nvtest_vcg02_trudy_male`: past
+    Goodsprings' border `VCG04` offers to revise the character, Enter picks "Edit
+    Name" and the box comes back. 323 of the side quests' 749 failed checks followed it.
+  - `run set FNV_NVDLC01Collars to 0`, Dead Money: the bomb collars' authored off
+    switch. A collar killed the player twice at a radio during a talk.
+- Honest Hearts plays MS01–MS04 before MQ03d: MQ03d's last stage starts the escape,
+  which switches off Daniel, Waking Cloud, White Bird and Follows-Chalk.
 - Left out: side quests whose only routed stages fail them (VMS08, VMS18, VMS39, VMS49,
   VMS53, VCG03); Vault 74 (`VT74`), which our build does not have; Honest Hearts' third
   ending (`NVDLC02MQ06`, begun when its leaders are dead); and the background quests

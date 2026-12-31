@@ -396,6 +396,28 @@ def test_a_chain_turns_fighting_on_once_right_after_its_load(tmp_path):
     assert '# controls' not in (tmp_path / 'q_02_B.f4test').read_text(encoding='utf-8')
 
 
+def test_opening_lines_follow_every_load(tmp_path):
+    """New Vegas's side quests stop VCG04 first, whose box comes up on leaving Goodsprings; again at each new load."""
+    entry = quest({10: [], 20: []}) | {'source': 'A', 'fo4': 'FNV_A'}
+    entry['stages'][0]['stops'] = True
+    W.write_sweep({'game': 'FalloutNV.esm', 'quests': [entry]}, tmp_path, 'f3nvtest_start', ['a'], False, True,
+                  opening=('run stopquest FNV_VCG04',))
+    lines = (tmp_path / 'q_A.f4test').read_text(encoding='utf-8').splitlines()
+    loads = [i for i, line in enumerate(lines) if line.startswith('load ')]
+    assert len(loads) == 2 and all(lines[i + 3] == 'run stopquest FNV_VCG04' for i in loads)
+
+
+def test_an_enabling_step_of_a_guarded_talk_keeps_its_own_condition():
+    """Walter Phebus (VMS25 29): `check unless ...` is no step, so he stayed off and nobody was there to talk to."""
+    talk = {'ref': '00000061', 'name': 'Walter', 'cell': '', 'near': [], 'intros': [], 'greeted': True, 'infos': [],
+            'needs': '', 'skip': 'GetStage FNV_Q >= 5', 'enable': S.enabling('FalloutNV.esm', {'refs': ['00000061'],
+                                                                                            'enable': '00000061'})}
+    steps = S.conversation_steps('FalloutNV.esm', talk)
+    on = '{FalloutNV.esm:00000061}.GetDisabled == 0'
+    assert steps[0] == 'unless GetStage FNV_Q >= 5 | unless %s | check run {FalloutNV.esm:00000061}.enable' % on
+    assert steps[1] == 'unless GetStage FNV_Q >= 5 | check run player.moveto {FalloutNV.esm:00000061}'
+
+
 def test_a_temporary_targets_cell_is_loaded_before_its_step():
     """The bottles (not persistent, cell -17,1 of WastelandNV): cow there, wait for the load, walk near, shoot."""
     route = {'step': 'shoot', 'refs': ['00000071'], 'goto': {'world': 'FNV_WastelandNV', 'x': -17, 'y': 1}}
@@ -484,8 +506,8 @@ def test_a_kill_route_kills_every_carrier():
     setter = {'kind': 'object script', 'route': {'step': 'kill', 'refs': ['00000071', '00000072']}}
     one, two = '{FalloutNV.esm:00000071}', '{FalloutNV.esm:00000072}'
     assert S.route_steps('FalloutNV.esm', 'kill', setter) == [
-        'run player.moveto ' + one, 'settle 5', 'run %s.kill' % one,
-        'run player.moveto ' + two, 'settle 5', 'run %s.kill' % two]
+        'run player.moveto ' + one, 'settle 5', 'run %s.setghost 0' % one, 'run %s.kill' % one,
+        'run player.moveto ' + two, 'settle 5', 'run %s.setghost 0' % two, 'run %s.kill' % two]
 
 
 def test_a_talks_need_is_never_met_by_a_kill():

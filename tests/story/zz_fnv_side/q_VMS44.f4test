@@ -3,6 +3,7 @@ case VMS44
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
@@ -62,6 +63,7 @@ check errors | FNV_VMS44 stage 45
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
@@ -74,12 +76,15 @@ check errors | FNV_VMS44 stages set again
 # stage 55 else kill: object script LoganDeadScript
 unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.setghost 0 | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.setghost 0 | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check settle 5 | FNV_VMS44 stage 55: the route
+unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.setghost 0 | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | check until 10 GetStageDone FNV_VMS44 55 == 1 | FNV_VMS44 stage 55: the route
 unless GetStageDone FNV_VMS44 55 == 1 | run setstage FNV_VMS44 55
@@ -89,6 +94,7 @@ check errors | FNV_VMS44 stage 55
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS44 == 1 | run startquest FNV_VMS44
 check until 10 GetQuestRunning FNV_VMS44 == 1 | FNV_VMS44 start
@@ -98,12 +104,15 @@ check errors | FNV_VMS44 start
 # stage 60 else kill: object script LoganDeadScript
 unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:00134973} | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:00134973}.setghost 0 | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:00134973}.kill | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.setghost 0 | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check run player.moveto {FalloutNV.esm:0013FE8A} | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check settle 5 | FNV_VMS44 stage 60: the route
+unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.setghost 0 | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check run {FalloutNV.esm:0013FE8A}.kill | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | check until 10 GetStageDone FNV_VMS44 60 == 1 | FNV_VMS44 stage 60: the route
 unless GetStageDone FNV_VMS44 60 == 1 | run setstage FNV_VMS44 60

@@ -3,6 +3,7 @@ case VMS41
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00145CF0
 unless GetQuestRunning FNV_VMS41 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_HenryMentionedExperiment == 1 | check run player.moveto {FalloutNV.esm:001791A4} | FNV_VMS41 start: talk 1 with Doctor Henry
 unless GetQuestRunning FNV_VMS41 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_HenryMentionedExperiment == 1 | check wait 5 | FNV_VMS41 start: talk 1 with Doctor Henry
@@ -150,6 +151,7 @@ check errors | FNV_VMS41 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00145CF0
 unless GetQuestRunning FNV_VMS41 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_HenryMentionedExperiment == 1 | check run player.moveto {FalloutNV.esm:001791A4} | FNV_VMS41 start: talk 1 with Doctor Henry
 unless GetQuestRunning FNV_VMS41 == 1 | unless GetGlobalValue TES4QVar_vDialogueJacobstown_HenryMentionedExperiment == 1 | check wait 5 | FNV_VMS41 start: talk 1 with Doctor Henry
@@ -188,12 +190,15 @@ check errors | FNV_VMS41 stages set again
 # stage 110 else kill: object script JacobstownCalamityScript
 unless GetStageDone FNV_VMS41 110 == 1 | check run player.moveto {FalloutNV.esm:0013F70E} | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check settle 5 | FNV_VMS41 stage 110: the route
+unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013F70E}.setghost 0 | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013F70E}.kill | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check settle 5 | FNV_VMS41 stage 110: the route
+unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013AFDE}.setghost 0 | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013AFDE}.kill | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check run player.moveto {FalloutNV.esm:0013D832} | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check settle 5 | FNV_VMS41 stage 110: the route
+unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013D832}.setghost 0 | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check run {FalloutNV.esm:0013D832}.kill | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | check until 10 GetStageDone FNV_VMS41 110 == 1 | FNV_VMS41 stage 110: the route
 unless GetStageDone FNV_VMS41 110 == 1 | run setstage FNV_VMS41 110

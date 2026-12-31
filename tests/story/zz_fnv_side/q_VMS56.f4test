@@ -3,6 +3,7 @@ case VMS56
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 0015E454
 # stage 10 else talk: info 0015E455
 unless GetStageDone FNV_VMS56 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformMcCarran3_bGorobetsRape == 1 | check run player.moveto {FalloutNV.esm:000F5711} | FNV_VMS56 stage 10: talk 1 with Lieutenant Gorobets
@@ -160,6 +161,7 @@ check errors | FNV_VMS56 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS56 10
 run setstage FNV_VMS56 20
 run setstage FNV_VMS56 30
@@ -171,12 +173,15 @@ check errors | FNV_VMS56 stages set again
 # stage 110 else kill: object script TenOfSpadesScript
 unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F570D} | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570D}.setghost 0 | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570D}.kill | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F570E} | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570E}.setghost 0 | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F570E}.kill | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check run player.moveto {FalloutNV.esm:000F5710} | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check settle 5 | FNV_VMS56 stage 110: the route
+unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F5710}.setghost 0 | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check run {FalloutNV.esm:000F5710}.kill | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | check until 10 GetStageDone FNV_VMS56 110 == 1 | FNV_VMS56 stage 110: the route
 unless GetStageDone FNV_VMS56 110 == 1 | run setstage FNV_VMS56 110

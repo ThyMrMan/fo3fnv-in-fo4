@@ -3,9 +3,11 @@ case vCCEyeforaneye
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 0 route kill: object script AstorDeadScript
 unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | check run player.moveto {FalloutNV.esm:0013FEAB} | FNV_vCCEyeforaneye stage 0: the route
 unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | check settle 5 | FNV_vCCEyeforaneye stage 0: the route
+unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | check run {FalloutNV.esm:0013FEAB}.setghost 0 | FNV_vCCEyeforaneye stage 0: the route
 unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | check run {FalloutNV.esm:0013FEAB}.kill | FNV_vCCEyeforaneye stage 0: the route
 unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | check until 10 GetStageDone FNV_vCCEyeforaneye 0 == 1 | FNV_vCCEyeforaneye stage 0: the route
 unless GetStageDone FNV_vCCEyeforaneye 0 == 1 | run setstage FNV_vCCEyeforaneye 0

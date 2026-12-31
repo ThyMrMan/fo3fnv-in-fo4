@@ -225,11 +225,12 @@ def source_ref(game: str, fid: str) -> str:
 
 
 def kill_steps(game: str, refs: list) -> list:
-    """Steps killing placed `refs` (hex) in turn, the player beside each.
+    """Steps killing placed `refs` (hex) in turn, the player beside each; a ghost, which `kill` leaves alone, no more one.
     See: docs/fork/fo4_test_layers_plan.md#kill-near
     """
     return [step for target in (source_ref(game, fid) for fid in refs)
-            for step in ('run player.moveto %s' % target, 'settle %d' % ARRIVE_SECONDS, 'run %s.kill' % target)]
+            for step in ('run player.moveto %s' % target, 'settle %d' % ARRIVE_SECONDS,
+                         'run %s.setghost 0' % target, 'run %s.kill' % target)]
 
 
 def raising(game: str, gate: dict) -> tuple:

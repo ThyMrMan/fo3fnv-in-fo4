@@ -28,7 +28,7 @@ check errors | FNV_NVDLC04MQ01a stage 20
 # stage 30 else talk: info 0100B6F4
 unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4QVar_NVDLC04DialogueEDE_bEDEHired == 0 | check run player.moveto {LonesomeRoad.esm:0100C6B2} | FNV_NVDLC04MQ01a stage 30: the route
 unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4QVar_NVDLC04DialogueEDE_bEDEHired == 0 | check walk 30 {LonesomeRoad.esm:0100C6B2} | FNV_NVDLC04MQ01a stage 30: the route
-unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4ObjDone_NVDLC04MQ03a_20 == 1 | check unless {LonesomeRoad.esm:01004D16}.GetDisabled == 0 | check run {LonesomeRoad.esm:01004D16}.enable | FNV_NVDLC04MQ01a stage 30: talk 1 with ED-E
+unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4ObjDone_NVDLC04MQ03a_20 == 1 | unless {LonesomeRoad.esm:01004D16}.GetDisabled == 0 | check run {LonesomeRoad.esm:01004D16}.enable | FNV_NVDLC04MQ01a stage 30: talk 1 with ED-E
 unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4ObjDone_NVDLC04MQ03a_20 == 1 | check run player.moveto {LonesomeRoad.esm:01004D16} | FNV_NVDLC04MQ01a stage 30: talk 1 with ED-E
 unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4ObjDone_NVDLC04MQ03a_20 == 1 | check wait 5 | FNV_NVDLC04MQ01a stage 30: talk 1 with ED-E
 unless GetStageDone FNV_NVDLC04MQ01a 30 == 1 | unless GetGlobalValue TES4ObjDone_NVDLC04MQ03a_20 == 1 | check look {LonesomeRoad.esm:01004D16} | FNV_NVDLC04MQ01a stage 30: talk 1 with ED-E

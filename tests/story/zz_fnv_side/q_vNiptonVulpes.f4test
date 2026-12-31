@@ -3,6 +3,7 @@ case vNiptonVulpes
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_vNiptonVulpes == 1 | run startquest FNV_vNiptonVulpes
 check until 10 GetQuestRunning FNV_vNiptonVulpes == 1 | FNV_vNiptonVulpes start
@@ -58,12 +59,15 @@ unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check heard 60 Benny 00147816,00
 check bye | FNV_vNiptonVulpes stage 66: talk 2 with Benny
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run player.moveto {FalloutNV.esm:0013BF5B} | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check settle 5 | FNV_vNiptonVulpes stage 66: the route
+unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:0013BF5B}.setghost 0 | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:0013BF5B}.kill | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run player.moveto {FalloutNV.esm:00131F78} | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check settle 5 | FNV_vNiptonVulpes stage 66: the route
+unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:00131F78}.setghost 0 | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:00131F78}.kill | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run player.moveto {FalloutNV.esm:001370C9} | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check settle 5 | FNV_vNiptonVulpes stage 66: the route
+unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:001370C9}.setghost 0 | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check run {FalloutNV.esm:001370C9}.kill | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | check until 10 GetStageDone FNV_vNiptonVulpes 66 == 1 | FNV_vNiptonVulpes stage 66: the route
 unless GetStageDone FNV_vNiptonVulpes 66 == 1 | run setstage FNV_vNiptonVulpes 66
@@ -73,6 +77,7 @@ check errors | FNV_vNiptonVulpes stage 66
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_vNiptonVulpes == 1 | run startquest FNV_vNiptonVulpes
 check until 10 GetQuestRunning FNV_vNiptonVulpes == 1 | FNV_vNiptonVulpes start

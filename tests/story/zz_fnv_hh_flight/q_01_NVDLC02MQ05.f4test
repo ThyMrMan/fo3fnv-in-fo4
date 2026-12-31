@@ -3,6 +3,7 @@ case NVDLC02MQ05
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 010093AA
 unless GetQuestRunning FNV_NVDLC02MQ05 == 1 | unless GetStage FNV_NVDLC02MQ03d >= 20 | check run setstage FNV_NVDLC02MQ03d 20 | FNV_NVDLC02MQ05 start: the route
 unless GetQuestRunning FNV_NVDLC02MQ05 == 1 | check run player.moveto {HonestHearts.esm:010093C2} | FNV_NVDLC02MQ05 start: talk 1 with Daniel

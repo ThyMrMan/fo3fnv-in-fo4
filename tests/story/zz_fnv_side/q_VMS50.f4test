@@ -3,6 +3,7 @@ case VMS50
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0015EECE
 # start else talk: info 00148A0D
 # start else kill: object script JacobstownMercenaryScript
@@ -43,18 +44,23 @@ unless GetQuestRunning FNV_VMS50 == 1 | check heard 60 Marcus 0015EECE,00148A0D 
 check bye | FNV_VMS50 start: talk 2 with Marcus
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2D} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2C} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2B} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2A} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | run startquest FNV_VMS50
@@ -84,7 +90,7 @@ check errors | FNV_VMS50 stage 20
 # stage 40 else talk: info 00148A11
 unless GetStageDone FNV_VMS50 40 == 1 | unless player.GetItemCount 0000000F >= 2500 | check run player.additem 0000000F 2500 | FNV_VMS50 stage 40: the route
 unless GetStageDone FNV_VMS50 40 == 1 | check run player.setav TES4Speech 65 | FNV_VMS50 stage 40: the route
-unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check unless {FalloutNV.esm:00148A33}.GetDisabled == 0 | check run {FalloutNV.esm:00148A2E}.enable | FNV_VMS50 stage 40: talk 1 with Norton
+unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | unless {FalloutNV.esm:00148A33}.GetDisabled == 0 | check run {FalloutNV.esm:00148A2E}.enable | FNV_VMS50 stage 40: talk 1 with Norton
 unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 1 with Norton
 unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check wait 5 | FNV_VMS50 stage 40: talk 1 with Norton
 unless GetStageDone FNV_VMS50 40 == 1 | unless GetGlobalValue TES4QVar_VMS50_NortonBuyout == 1 | check look {FalloutNV.esm:00148A33} | FNV_VMS50 stage 40: talk 1 with Norton
@@ -134,6 +140,7 @@ check errors | FNV_VMS50 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0015EECE
 # start else talk: info 00148A0D
 # start else kill: object script JacobstownMercenaryScript
@@ -174,18 +181,23 @@ unless GetQuestRunning FNV_VMS50 == 1 | check heard 60 Marcus 0015EECE,00148A0D 
 check bye | FNV_VMS50 start: talk 2 with Marcus
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A33} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A33}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2D} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2D}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2C} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2C}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2B} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2B}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run player.moveto {FalloutNV.esm:00148A2A} | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check settle 5 | FNV_VMS50 start: the route
+unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.setghost 0 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check run {FalloutNV.esm:00148A2A}.kill | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | check until 10 GetQuestRunning FNV_VMS50 == 1 | FNV_VMS50 start: the route
 unless GetQuestRunning FNV_VMS50 == 1 | run startquest FNV_VMS50
@@ -199,6 +211,7 @@ check errors | FNV_VMS50 stages set again
 # stage 110 else wait: quest script VMS50QuestScript
 unless GetStageDone FNV_VMS50 110 == 1 | check run player.moveto {FalloutNV.esm:0013AFDE} | FNV_VMS50 stage 110: the route
 unless GetStageDone FNV_VMS50 110 == 1 | check settle 5 | FNV_VMS50 stage 110: the route
+unless GetStageDone FNV_VMS50 110 == 1 | check run {FalloutNV.esm:0013AFDE}.setghost 0 | FNV_VMS50 stage 110: the route
 unless GetStageDone FNV_VMS50 110 == 1 | check run {FalloutNV.esm:0013AFDE}.kill | FNV_VMS50 stage 110: the route
 unless GetStageDone FNV_VMS50 110 == 1 | check until 60 GetStageDone FNV_VMS50 110 == 1 | FNV_VMS50 stage 110: the route
 unless GetStageDone FNV_VMS50 110 == 1 | run setstage FNV_VMS50 110

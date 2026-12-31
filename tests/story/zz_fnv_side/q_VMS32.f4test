@@ -3,6 +3,7 @@ case VMS32
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 001267A6
 unless GetQuestRunning FNV_VMS32 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
 unless GetQuestRunning FNV_VMS32 == 1 | check wait 5 | FNV_VMS32 start: talk 1 with Lucius
@@ -65,6 +66,7 @@ check errors | FNV_VMS32 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 001267A6
 unless GetQuestRunning FNV_VMS32 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 start: talk 1 with Lucius
 unless GetQuestRunning FNV_VMS32 == 1 | check wait 5 | FNV_VMS32 start: talk 1 with Lucius
@@ -86,6 +88,7 @@ check errors | FNV_VMS32 stages set again
 # stage 110 route kill: object script FortLuciusScript
 unless GetStageDone FNV_VMS32 110 == 1 | check run player.moveto {FalloutNV.esm:0011FC9E} | FNV_VMS32 stage 110: the route
 unless GetStageDone FNV_VMS32 110 == 1 | check settle 5 | FNV_VMS32 stage 110: the route
+unless GetStageDone FNV_VMS32 110 == 1 | check run {FalloutNV.esm:0011FC9E}.setghost 0 | FNV_VMS32 stage 110: the route
 unless GetStageDone FNV_VMS32 110 == 1 | check run {FalloutNV.esm:0011FC9E}.kill | FNV_VMS32 stage 110: the route
 unless GetStageDone FNV_VMS32 110 == 1 | check until 10 GetStageDone FNV_VMS32 110 == 1 | FNV_VMS32 stage 110: the route
 unless GetStageDone FNV_VMS32 110 == 1 | run setstage FNV_VMS32 110

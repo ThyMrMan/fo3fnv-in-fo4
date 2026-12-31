@@ -3,6 +3,7 @@ case VMS16b
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00106A78
 # start else talk: info 0015ED52
 unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
@@ -63,6 +64,7 @@ check errors | FNV_VMS16b stage 10
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00106A78
 # start else talk: info 0015ED52
 unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
@@ -211,6 +213,7 @@ check errors | FNV_VMS16b stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 00106A78
 # start else talk: info 0015ED52
 unless GetQuestRunning FNV_VMS16b == 1 | unless {FalloutNV.esm:00104C68}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16b start: talk 1 with Sunny Smiles
@@ -269,6 +272,7 @@ unless GetStageDone FNV_VMS16b 110 == 1 | check heard 60 Sunny Smiles 0015F8B6 |
 check bye | FNV_VMS16b stage 110: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16b 110 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16b stage 110: the route
 unless GetStageDone FNV_VMS16b 110 == 1 | check settle 5 | FNV_VMS16b stage 110: the route
+unless GetStageDone FNV_VMS16b 110 == 1 | check run {FalloutNV.esm:00104C68}.setghost 0 | FNV_VMS16b stage 110: the route
 unless GetStageDone FNV_VMS16b 110 == 1 | check run {FalloutNV.esm:00104C68}.kill | FNV_VMS16b stage 110: the route
 unless GetStageDone FNV_VMS16b 110 == 1 | check until 10 GetStageDone FNV_VMS16b 110 == 1 | FNV_VMS16b stage 110: the route
 unless GetStageDone FNV_VMS16b 110 == 1 | run setstage FNV_VMS16b 110

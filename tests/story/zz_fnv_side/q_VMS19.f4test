@@ -3,6 +3,7 @@ case VMS19
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 00113630
 unless GetStageDone FNV_VMS19 10 == 1 | unmet expect GetGlobalValue TES4QVar_VFreeformFreeside_HeardKingRumor == 1 | FNV_VMS19 stage 10: the route
 unless GetStageDone FNV_VMS19 10 == 1 | unless GetGlobalValue TES4QVar_VFreeformFreeside_HeardKingRumor == 1 | check run setpqv FNV_VFreeformFreeside HeardKingRumor 1 | FNV_VMS19 stage 10: the route
@@ -116,6 +117,7 @@ check errors | FNV_VMS19 stage 101
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS19 10
 run setstage FNV_VMS19 30
 run setstage FNV_VMS19 40
@@ -126,12 +128,15 @@ check errors | FNV_VMS19 stages set again
 # stage 102 else kill: object script VFSLocalVictim02Script
 unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0010E0CE} | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010E0CE}.setghost 0 | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010E0CE}.kill | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0010D8E0} | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010D8E0}.setghost 0 | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0010D8E0}.kill | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check run player.moveto {FalloutNV.esm:0011365E} | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check settle 5 | FNV_VMS19 stage 102: the route
+unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0011365E}.setghost 0 | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check run {FalloutNV.esm:0011365E}.kill | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | check until 10 GetStageDone FNV_VMS19 102 == 1 | FNV_VMS19 stage 102: the route
 unless GetStageDone FNV_VMS19 102 == 1 | run setstage FNV_VMS19 102

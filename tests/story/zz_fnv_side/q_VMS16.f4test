@@ -3,6 +3,7 @@ case VMS16
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 5 route talk: info 00104C54
 unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00104E85} | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16 5 == 1 | unless {FalloutNV.esm:00104C6D}.GetDisabled == 0 | check wait 5 | FNV_VMS16 stage 5: talk 1 with Sunny Smiles
@@ -144,24 +145,31 @@ unless GetStageDone FNV_VMS16 100 == 1 | check heard 60 Sunny Smiles 0015F8B6 | 
 check bye | FNV_VMS16 stage 100: talk 1 with Sunny Smiles
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104DF2} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104DF2}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104DF2}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C77} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C77}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C77}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C75} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C75}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C75}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C72} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C72}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C72}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C73} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C73}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C73}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C70} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C70}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C70}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run player.moveto {FalloutNV.esm:00104C68} | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check settle 5 | FNV_VMS16 stage 100: the route
+unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C68}.setghost 0 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check run {FalloutNV.esm:00104C68}.kill | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | check until 60 GetStageDone FNV_VMS16 100 == 1 | FNV_VMS16 stage 100: the route
 unless GetStageDone FNV_VMS16 100 == 1 | run setstage FNV_VMS16 100
@@ -171,6 +179,7 @@ check errors | FNV_VMS16 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS16 5
 run setstage FNV_VMS16 10
 run setstage FNV_VMS16 50

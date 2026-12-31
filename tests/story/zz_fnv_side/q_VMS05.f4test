@@ -3,6 +3,7 @@ case VMS05
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014D25D
 unless GetQuestRunning FNV_VMS05 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS05 start: talk 1 with Alice McLafferty
 unless GetQuestRunning FNV_VMS05 == 1 | check wait 5 | FNV_VMS05 start: talk 1 with Alice McLafferty
@@ -97,9 +98,9 @@ unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VNPCFoll
 unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VNPCFollowers_bHumanoidInParty == 0 | check look {FalloutNV.esm:000E32A9} | FNV_VMS05 stage 100: talk 2 with Veronica
 unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VNPCFollowers_bHumanoidInParty == 0 | check heard 60 Veronica 0015C23C | FNV_VMS05 stage 100: talk 2 with Veronica
 check bye | FNV_VMS05 stage 100: talk 2 with Veronica
-unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check run setstage FNV_VMS05 30 | FNV_VMS05 stage 100: talk 3 with Henry Jamison
-unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check wait 2 | FNV_VMS05 stage 100: talk 3 with Henry Jamison
-unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check run {FalloutNV.esm:000FF1B9}.enable | FNV_VMS05 stage 100: talk 3 with Henry Jamison
+unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check run setstage FNV_VMS05 30 | FNV_VMS05 stage 100: talk 3 with Henry Jamison
+unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check wait 2 | FNV_VMS05 stage 100: talk 3 with Henry Jamison
+unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | unless {FalloutNV.esm:000FF1B9}.GetDisabled == 0 | check run {FalloutNV.esm:000FF1B9}.enable | FNV_VMS05 stage 100: talk 3 with Henry Jamison
 unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check run player.moveto {FalloutNV.esm:000FF1B9} | FNV_VMS05 stage 100: talk 3 with Henry Jamison
 unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check wait 5 | FNV_VMS05 stage 100: talk 3 with Henry Jamison
 unless GetStageDone FNV_VMS05 100 == 1 | unless GetGlobalValue TES4QVar_VMS05_bNoDealWithHenry == 1 | check look {FalloutNV.esm:000FF1B9} | FNV_VMS05 stage 100: talk 3 with Henry Jamison
@@ -133,6 +134,7 @@ check errors | FNV_VMS05 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route talk: info 0014D25D
 unless GetQuestRunning FNV_VMS05 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS05 start: talk 1 with Alice McLafferty
 unless GetQuestRunning FNV_VMS05 == 1 | check wait 5 | FNV_VMS05 start: talk 1 with Alice McLafferty
@@ -155,9 +157,11 @@ check errors | FNV_VMS05 stages set again
 # stage 110 else kill: object script AliceMcLaffertyScript
 unless GetStageDone FNV_VMS05 110 == 1 | check run player.moveto {FalloutNV.esm:000E8F67} | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check settle 5 | FNV_VMS05 stage 110: the route
+unless GetStageDone FNV_VMS05 110 == 1 | check run {FalloutNV.esm:000E8F67}.setghost 0 | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check run {FalloutNV.esm:000E8F67}.kill | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check run player.moveto {FalloutNV.esm:000EC7B8} | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check settle 5 | FNV_VMS05 stage 110: the route
+unless GetStageDone FNV_VMS05 110 == 1 | check run {FalloutNV.esm:000EC7B8}.setghost 0 | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check run {FalloutNV.esm:000EC7B8}.kill | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | check until 10 GetStageDone FNV_VMS05 110 == 1 | FNV_VMS05 stage 110: the route
 unless GetStageDone FNV_VMS05 110 == 1 | run setstage FNV_VMS05 110

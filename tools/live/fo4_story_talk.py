@@ -17,6 +17,8 @@ from tools.live.game_bridge import Bridge, BridgeError
 #: The menu's list box (in its Question holder) and its rows (crui ScrollList: count, top; fields named 0, 1...).
 LIST = 'FadeHolder_mc.Question.0'
 ROWS = LIST + '.0'
+#: The layer the menu draws a row in, by its same name, when its skill check fails (tinted apart from the list).
+FAILED_ROWS = 'FadeHolder_mc.Negative.0'
 #: The rows the list shows at once (DialogueMenu.ROWS), each picked by its number key from the top shown.
 ROW_KEYS = 5
 #: Bridge errors while the menu is closed, loading, or not yet built its list: choose keeps waiting.
@@ -33,6 +35,8 @@ LEAVE_SECONDS = 20
 ANSWERS = 3
 #: The menu of a message box, which pauses the game (and a talk under it) until it is accepted.
 BOX = 'MessageBoxMenu'
+#: New Vegas's companion wheel, which a teammate opens in place of a talk, and the key of its Talk To button.
+WHEEL, WHEEL_TALK = 'f3nv_companionwheel', '5'
 #: Our level-up menu, which opens on a level gained once no conversation is open, and holds the player still.
 LEVEL_UP = 'CRUI_LevelUp'
 #: Seconds the level-up menu gets before each Back: one just opened ignores it.
@@ -107,7 +111,19 @@ def options(bridge: Bridge) -> list:
     if not read(bridge, LIST + '.visible'):
         return []
     shown = int(read(bridge, ROWS + '.count')) - int(read(bridge, ROWS + '.top'))
-    return [str(read(bridge, '%s.%d.text' % (ROWS, i))) for i in range(min(shown, ROW_KEYS))]
+    return [row_text(bridge, i) for i in range(min(shown, ROW_KEYS))]
+
+
+def row_text(bridge: Bridge, row: int) -> str:
+    """Shown `row`'s text, from the list or, for one whose skill check fails, from FAILED_ROWS.
+    See: docs/fork/fo4_story_tests.md#failed-check-rows
+    """
+    try:
+        return str(read(bridge, '%s.%d.text' % (ROWS, row)))
+    except BridgeError as err:
+        if err.code != 'E_NOPATH':
+            raise
+        return str(read(bridge, '%s.%d.text' % (FAILED_ROWS, row)))
 
 
 def matching(listed: list, wanted: str) -> int:
@@ -214,14 +230,24 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
 
 
 def await_menu(bridge: Bridge, front) -> None:
-    """Waits TALK_RETRY seconds for the dialogue menu after an E; a message box that comes up instead, pausing the
-    game, is accepted and the wait starts over: the talk that E asked for opens once the box is gone.
+    """Waits TALK_RETRY seconds for the dialogue menu after an E. When a message box comes up instead it is accepted,
+    and a teammate's companion wheel gets its Talk To key; then the wait starts over.
     See: docs/fork/fo4_test_layers_plan.md#presses
     """
-    if 'DialogueMenu' not in wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'] or BOX in s['menus'],
-                                         TALK_RETRY)['menus']:
-        accept_boxes(bridge, front)
-        wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'], TALK_RETRY)
+    menus = wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'] or BOX in s['menus'] or wheel_up(s['menus']),
+                        TALK_RETRY)['menus']
+    if 'DialogueMenu' in menus:
+        return
+    if wheel_up(menus):
+        front()
+        hidden_launch.tap_key(hidden_launch.SCANCODES[WHEEL_TALK], tick=getattr(bridge, 'status', None))
+    accept_boxes(bridge, front)
+    wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'], TALK_RETRY)
+
+
+def wheel_up(menus: list) -> bool:
+    """Whether the companion wheel is open, in whatever case the game names it."""
+    return WHEEL in map(str.lower, menus)
 
 
 def close_stray(bridge: Bridge) -> None:

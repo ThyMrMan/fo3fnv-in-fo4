@@ -3,6 +3,7 @@ case VMS25
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -40,6 +41,7 @@ unless GetStageDone FNV_VMS25 15 == 1 | check run player.moveto {FalloutNV.esm:0
 unless GetStageDone FNV_VMS25 15 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 15: the route
 unless GetStageDone FNV_VMS25 15 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 15: the route
 unless GetStageDone FNV_VMS25 15 == 1 | check settle 5 | FNV_VMS25 stage 15: the route
+unless GetStageDone FNV_VMS25 15 == 1 | check run {FalloutNV.esm:0010D4EF}.setghost 0 | FNV_VMS25 stage 15: the route
 unless GetStageDone FNV_VMS25 15 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 15: the route
 unless GetStageDone FNV_VMS25 15 == 1 | check until 10 GetStageDone FNV_VMS25 15 == 1 | FNV_VMS25 stage 15: the route
 unless GetStageDone FNV_VMS25 15 == 1 | run setstage FNV_VMS25 15
@@ -49,6 +51,7 @@ check errors | FNV_VMS25 stage 15
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -69,7 +72,7 @@ unless GetStageDone FNV_VMS25 20 == 1 | run setstage FNV_VMS25 20
 check until 10 GetStageDone FNV_VMS25 20 == 1 | FNV_VMS25 stage 20
 check errors | FNV_VMS25 stage 20
 # stage 29 route talk: info 00120681
-unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 29: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 29: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check wait 5 | FNV_VMS25 stage 29: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 29 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterHiresYou == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 29: talk 1 with Walter Phebus
@@ -111,7 +114,7 @@ check errors | FNV_VMS25 stage 29
 # stage 30 route talk: info 00123920
 # stage 30 else talk: info 0012391B
 unless GetStageDone FNV_VMS25 30 == 1 | check run player.setav TES4Barter 80 | FNV_VMS25 stage 30: the route
-unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 30: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 30: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 30: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 30 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 30: talk 1 with Walter Phebus
@@ -157,6 +160,7 @@ check errors | FNV_VMS25 stage 30
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -168,7 +172,7 @@ check errors | FNV_VMS25 stages set again
 # stage 40 route talk: info 00123929
 # stage 40 else talk: info 00123924
 unless GetStageDone FNV_VMS25 40 == 1 | check run player.setav TES4Barter 90 | FNV_VMS25 stage 40: the route
-unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 40: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 40: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 40: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 40 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 40: talk 1 with Walter Phebus
@@ -214,6 +218,7 @@ check errors | FNV_VMS25 stage 40
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -223,7 +228,7 @@ run setstage FNV_VMS25 20
 run setstage FNV_VMS25 29
 check errors | FNV_VMS25 stages set again
 # stage 50 route talk: info 0012391F
-unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 50: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 50: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 50: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 50 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 50: talk 1 with Walter Phebus
@@ -269,6 +274,7 @@ check errors | FNV_VMS25 stage 50
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -291,6 +297,7 @@ unless GetStageDone FNV_VMS25 60 == 1 | check heard 60 Heck Gunderson 0010FB10 |
 check bye | FNV_VMS25 stage 60: talk 1 with Heck Gunderson
 unless GetStageDone FNV_VMS25 60 == 1 | check run player.moveto {FalloutNV.esm:0010D4F0} | FNV_VMS25 stage 60: the route
 unless GetStageDone FNV_VMS25 60 == 1 | check settle 5 | FNV_VMS25 stage 60: the route
+unless GetStageDone FNV_VMS25 60 == 1 | check run {FalloutNV.esm:0010D4F0}.setghost 0 | FNV_VMS25 stage 60: the route
 unless GetStageDone FNV_VMS25 60 == 1 | check run {FalloutNV.esm:0010D4F0}.kill | FNV_VMS25 stage 60: the route
 unless GetStageDone FNV_VMS25 60 == 1 | check until 10 GetStageDone FNV_VMS25 60 == 1 | FNV_VMS25 stage 60: the route
 unless GetStageDone FNV_VMS25 60 == 1 | run setstage FNV_VMS25 60
@@ -306,6 +313,7 @@ unless GetStageDone FNV_VMS25 70 == 1 | check run player.moveto {FalloutNV.esm:0
 unless GetStageDone FNV_VMS25 70 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 70: the route
 unless GetStageDone FNV_VMS25 70 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 70: the route
 unless GetStageDone FNV_VMS25 70 == 1 | check settle 5 | FNV_VMS25 stage 70: the route
+unless GetStageDone FNV_VMS25 70 == 1 | check run {FalloutNV.esm:0010D4EF}.setghost 0 | FNV_VMS25 stage 70: the route
 unless GetStageDone FNV_VMS25 70 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 70: the route
 unless GetStageDone FNV_VMS25 70 == 1 | check until 10 GetStageDone FNV_VMS25 70 == 1 | FNV_VMS25 stage 70: the route
 unless GetStageDone FNV_VMS25 70 == 1 | run setstage FNV_VMS25 70
@@ -315,6 +323,7 @@ check errors | FNV_VMS25 stage 70
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -347,9 +356,11 @@ unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0
 unless GetStageDone FNV_VMS25 80 == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0010D4EF} | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check settle 5 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4EF}.setghost 0 | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4EF}.kill | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check run player.moveto {FalloutNV.esm:0010D4F0} | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check settle 5 | FNV_VMS25 stage 80: the route
+unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4F0}.setghost 0 | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check run {FalloutNV.esm:0010D4F0}.kill | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | check until 10 GetStageDone FNV_VMS25 80 == 1 | FNV_VMS25 stage 80: the route
 unless GetStageDone FNV_VMS25 80 == 1 | run setstage FNV_VMS25 80
@@ -358,6 +369,7 @@ check errors | FNV_VMS25 stage 80
 # stage 100 route kill: object script VMS25WalterSCRIPT
 unless GetStageDone FNV_VMS25 100 == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 100: the route
 unless GetStageDone FNV_VMS25 100 == 1 | check settle 5 | FNV_VMS25 stage 100: the route
+unless GetStageDone FNV_VMS25 100 == 1 | check run {FalloutNV.esm:0011E6B9}.setghost 0 | FNV_VMS25 stage 100: the route
 unless GetStageDone FNV_VMS25 100 == 1 | check run {FalloutNV.esm:0011E6B9}.kill | FNV_VMS25 stage 100: the route
 unless GetStageDone FNV_VMS25 100 == 1 | check until 10 GetStageDone FNV_VMS25 100 == 1 | FNV_VMS25 stage 100: the route
 unless GetStageDone FNV_VMS25 100 == 1 | run setstage FNV_VMS25 100
@@ -366,6 +378,7 @@ check errors | FNV_VMS25 stage 100
 # stage 110 route kill: object script VMS25EthelSCRIPT
 unless GetStageDone FNV_VMS25 110 == 1 | check run player.moveto {FalloutNV.esm:0011EB8E} | FNV_VMS25 stage 110: the route
 unless GetStageDone FNV_VMS25 110 == 1 | check settle 5 | FNV_VMS25 stage 110: the route
+unless GetStageDone FNV_VMS25 110 == 1 | check run {FalloutNV.esm:0011EB8E}.setghost 0 | FNV_VMS25 stage 110: the route
 unless GetStageDone FNV_VMS25 110 == 1 | check run {FalloutNV.esm:0011EB8E}.kill | FNV_VMS25 stage 110: the route
 unless GetStageDone FNV_VMS25 110 == 1 | check until 10 GetStageDone FNV_VMS25 110 == 1 | FNV_VMS25 stage 110: the route
 unless GetStageDone FNV_VMS25 110 == 1 | run setstage FNV_VMS25 110
@@ -375,6 +388,7 @@ check errors | FNV_VMS25 stage 110
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -397,7 +411,7 @@ unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_He
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check ready 120 | FNV_VMS25 stage 120: the route
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 120: the route
-unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 120: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 120: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 120: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 120 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 120: talk 1 with Walter Phebus
@@ -449,6 +463,7 @@ check errors | FNV_VMS25 stage 120
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -484,6 +499,7 @@ check errors | FNV_VMS25 stage 125
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -500,7 +516,7 @@ unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_Ta
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check ready 120 | FNV_VMS25 stage 127: the route
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 127: the route
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_TargetDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 127: the route
-unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 127: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 127: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 127: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 127 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 127: talk 1 with Walter Phebus
@@ -552,6 +568,7 @@ check errors | FNV_VMS25 stage 127
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS25 == 1 | run startquest FNV_VMS25
 check until 10 GetQuestRunning FNV_VMS25 == 1 | FNV_VMS25 start
@@ -574,7 +591,7 @@ unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_He
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check ready 120 | FNV_VMS25 stage 130: the route
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check run player.moveto {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_HeckDead == 1 | check walk 30 {FalloutNV.esm:001299AD} | FNV_VMS25 stage 130: the route
-unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 130: talk 1 with Walter Phebus
+unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | unless {FalloutNV.esm:0011E6B9}.GetDisabled == 0 | check run {FalloutNV.esm:0011E6B9}.enable | FNV_VMS25 stage 130: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check run player.moveto {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check wait 5 | FNV_VMS25 stage 130: talk 1 with Walter Phebus
 unless GetStageDone FNV_VMS25 130 == 1 | unless GetGlobalValue TES4QVar_VMS25_WalterLearnsOfTed == 1 | check look {FalloutNV.esm:0011E6B9} | FNV_VMS25 stage 130: talk 1 with Walter Phebus

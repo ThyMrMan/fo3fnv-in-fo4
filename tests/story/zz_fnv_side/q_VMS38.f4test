@@ -3,6 +3,7 @@ case VMS38
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # start route gap: no route
 unless GetQuestRunning FNV_VMS38 == 1 | run startquest FNV_VMS38
 check until 10 GetQuestRunning FNV_VMS38 == 1 | FNV_VMS38 start
@@ -82,6 +83,7 @@ check errors | FNV_VMS38 stage 120
 # stage 140 route kill: object script VMS38RedLucyScript
 unless GetStageDone FNV_VMS38 140 == 1 | check run player.moveto {FalloutNV.esm:00134830} | FNV_VMS38 stage 140: the route
 unless GetStageDone FNV_VMS38 140 == 1 | check settle 5 | FNV_VMS38 stage 140: the route
+unless GetStageDone FNV_VMS38 140 == 1 | check run {FalloutNV.esm:00134830}.setghost 0 | FNV_VMS38 stage 140: the route
 unless GetStageDone FNV_VMS38 140 == 1 | check run {FalloutNV.esm:00134830}.kill | FNV_VMS38 stage 140: the route
 unless GetStageDone FNV_VMS38 140 == 1 | check until 10 GetStageDone FNV_VMS38 140 == 1 | FNV_VMS38 stage 140: the route
 unless GetStageDone FNV_VMS38 140 == 1 | run setstage FNV_VMS38 140

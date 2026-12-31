@@ -3,6 +3,7 @@ case VMS13
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 000F95AD
 # stage 10 else talk: info 000FB0E3
 unless GetStageDone FNV_VMS13 10 == 1 | check run player.moveto {FalloutNV.esm:000F83A3} | FNV_VMS13 stage 10: talk 1 with Captain Parker
@@ -64,9 +65,11 @@ check errors | FNV_VMS13 stage 50
 unless GetStageDone FNV_VMS13 60 == 1 | unless GetStageDone FNV_VMS13 20 == 1 | check run setstage FNV_VMS13 20 | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check run player.moveto {FalloutNV.esm:000F889D} | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check settle 5 | FNV_VMS13 stage 60: the route
+unless GetStageDone FNV_VMS13 60 == 1 | check run {FalloutNV.esm:000F889D}.setghost 0 | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check run {FalloutNV.esm:000F889D}.kill | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check run player.moveto {FalloutNV.esm:000F889C} | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check settle 5 | FNV_VMS13 stage 60: the route
+unless GetStageDone FNV_VMS13 60 == 1 | check run {FalloutNV.esm:000F889C}.setghost 0 | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check run {FalloutNV.esm:000F889C}.kill | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | check until 10 GetStageDone FNV_VMS13 60 == 1 | FNV_VMS13 stage 60: the route
 unless GetStageDone FNV_VMS13 60 == 1 | run setstage FNV_VMS13 60
@@ -108,6 +111,7 @@ check errors | FNV_VMS13 stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS13 10
 run setstage FNV_VMS13 20
 run setstage FNV_VMS13 40
@@ -119,12 +123,15 @@ check errors | FNV_VMS13 stages set again
 # stage 110 else kill: object script VMS13DermotScript
 unless GetStageDone FNV_VMS13 110 == 1 | check run player.moveto {FalloutNV.esm:000F83A3} | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check settle 5 | FNV_VMS13 stage 110: the route
+unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F83A3}.setghost 0 | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F83A3}.kill | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check run player.moveto {FalloutNV.esm:000F889D} | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check settle 5 | FNV_VMS13 stage 110: the route
+unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F889D}.setghost 0 | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F889D}.kill | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check run player.moveto {FalloutNV.esm:000F889C} | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check settle 5 | FNV_VMS13 stage 110: the route
+unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F889C}.setghost 0 | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check run {FalloutNV.esm:000F889C}.kill | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | check until 10 GetStageDone FNV_VMS13 110 == 1 | FNV_VMS13 stage 110: the route
 unless GetStageDone FNV_VMS13 110 == 1 | run setstage FNV_VMS13 110

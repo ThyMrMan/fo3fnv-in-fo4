@@ -36,6 +36,7 @@ check errors | FNV_NVDLC01MQ03c stage 20
 # stage 30 else wait: quest script NVDLC01MQ03cSCRIPT
 unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | check run player.moveto {DeadMoney.esm:01001307} | FNV_NVDLC01MQ03c stage 30: the route
 unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | check settle 5 | FNV_NVDLC01MQ03c stage 30: the route
+unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | check run {DeadMoney.esm:01001307}.setghost 0 | FNV_NVDLC01MQ03c stage 30: the route
 unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | check run {DeadMoney.esm:01001307}.kill | FNV_NVDLC01MQ03c stage 30: the route
 unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | check until 60 GetStageDone FNV_NVDLC01MQ03c 30 == 1 | FNV_NVDLC01MQ03c stage 30: the route
 unless GetStageDone FNV_NVDLC01MQ03c 30 == 1 | run setstage FNV_NVDLC01MQ03c 30

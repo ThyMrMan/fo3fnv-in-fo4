@@ -133,6 +133,7 @@ check errors | FNV_VMQ02 stage 10
 # stage 15 route kill: object script NVCRMrHouseSCRIPT
 unless GetStageDone FNV_VMQ02 15 == 1 | check run player.moveto {FalloutNV.esm:0014B095} | FNV_VMQ02 stage 15: the route
 unless GetStageDone FNV_VMQ02 15 == 1 | check settle 5 | FNV_VMQ02 stage 15: the route
+unless GetStageDone FNV_VMQ02 15 == 1 | check run {FalloutNV.esm:0014B095}.setghost 0 | FNV_VMQ02 stage 15: the route
 unless GetStageDone FNV_VMQ02 15 == 1 | check run {FalloutNV.esm:0014B095}.kill | FNV_VMQ02 stage 15: the route
 unless GetStageDone FNV_VMQ02 15 == 1 | check until 10 GetStageDone FNV_VMQ02 15 == 1 | FNV_VMQ02 stage 15: the route
 unless GetStageDone FNV_VMQ02 15 == 1 | run setstage FNV_VMQ02 15

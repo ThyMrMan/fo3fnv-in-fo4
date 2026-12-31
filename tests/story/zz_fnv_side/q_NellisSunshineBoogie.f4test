@@ -3,9 +3,11 @@ case NellisSunshineBoogie
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 0 route kill: object script NellisLoyalScript
 unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check run player.moveto {FalloutNV.esm:000FF26A} | FNV_NellisSunshineBoogie stage 0: the route
 unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check settle 5 | FNV_NellisSunshineBoogie stage 0: the route
+unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check run {FalloutNV.esm:000FF26A}.setghost 0 | FNV_NellisSunshineBoogie stage 0: the route
 unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check run {FalloutNV.esm:000FF26A}.kill | FNV_NellisSunshineBoogie stage 0: the route
 unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | check until 10 GetStageDone FNV_NellisSunshineBoogie 0 == 1 | FNV_NellisSunshineBoogie stage 0: the route
 unless GetStageDone FNV_NellisSunshineBoogie 0 == 1 | run setstage FNV_NellisSunshineBoogie 0
@@ -15,6 +17,7 @@ check errors | FNV_NellisSunshineBoogie stage 0
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 100 route talk: info 00107487
 # stage 100 else talk: info 0015ECC2
 # stage 100 else talk: info 0010A1BF

@@ -3,6 +3,7 @@ case VMS55b
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 10 route talk: info 001638DB
 unless GetStageDone FNV_VMS55b 10 == 1 | unless GetStage FNV_VMS55 >= 100 | check run setstage FNV_VMS55 100 | FNV_VMS55b stage 10: the route
 unless GetStageDone FNV_VMS55b 10 == 1 | unmet expect GetGlobalValue TES4QVar_VDialogueHiddenValley_LockdownLifted == 1 | FNV_VMS55b stage 10: the route
@@ -44,6 +45,7 @@ check errors | FNV_VMS55b stage 100
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 run setstage FNV_VMS55b 10
 run setstage FNV_VMS55b 20
 check errors | FNV_VMS55b stages set again

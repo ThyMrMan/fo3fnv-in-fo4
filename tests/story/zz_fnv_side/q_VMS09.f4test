@@ -3,6 +3,7 @@ case VMS09
 load f3nvtest_vcg02_trudy_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
+run stopquest FNV_VCG04
 # stage 20 route talk: info 00105939
 unless GetStageDone FNV_VMS09 20 == 1 | check run player.moveto {FalloutNV.esm:00104893} | FNV_VMS09 stage 20: talk 1 with Festus
 unless GetStageDone FNV_VMS09 20 == 1 | check wait 5 | FNV_VMS09 stage 20: talk 1 with Festus
