@@ -10684,8 +10684,37 @@ The data:
   On that build's armors: 160 carry FNV's effects (155 of them in place of
   a vanilla bonus), 153 now carry none. New FormIDs: one ENCH per armor with
   FNV effects and no DR (site `FNV armor effect`); an armor with DR keeps its
-  `FNV armor DR` id. Effects FO4 has no constant counterpart for (script
-  effects such as `MS13CollarEffect`) are counted, `armor effect left out`.
+  `FNV armor DR` id. Effects FO4 has no constant counterpart for are counted,
+  `armor effect left out`: since the next two points, only the ones that do
+  nothing in FNV either (`Dummy…`, text for the Pip-Boy) and Melee Damage.
+- <a id="effect-own-value"></a>**The actor value of an effect (not built).**
+  Both the magic effect and the item that uses it name one. FNV's
+  `ValueModifierEffect` constructor (0x0082BA60) takes the magic effect's and
+  reads the item's only when it has none. The converter read only the item's
+  for abilities, armor and attacks, so an effect whose item leaves it blank
+  (87 in the 12 ESMs) was dropped: -1 Charisma of the Enclave and Tesla
+  helmets, +5 Lockpick of the Vault utility suits, Tenpenny's and Eulogy
+  Jones's Guns, Fawkes's and the Family's Damage Resistance, Lonesome Road's
+  Thought You Died health, the Tunnelers' leg damage. Five items name another
+  value than their effect (General Chase's Overcoat: Energy Weapons for a
+  Charisma effect). `consumable_effects.Effects.actor_value` picks as FNV does,
+  for all of them.
+- <a id="worn-scripts"></a>**Scripts on worn armor (not built).** An armor's
+  script effect was left out, so nothing it does ever ran. It now becomes a
+  constant script effect (`Equipment._worn_effect`,
+  `ScriptEffects.effect`), its conditions kept. It is written with the
+  enchantments, after the quests, so the script's properties find them:
+  - Fallout 3's slave collar, which sends the enslaved person to Paradise Falls
+    and tells "Strictly Business" they arrived;
+  - Old World Blues' two orbiting helmets, which heal;
+  - its Hazmat Darklight Cowl and Lonesome Road's riot helmets: night vision
+    while sneaking;
+  - the short shimmer of Anchorage's stealth armor as it hides and shows the
+    wearer.
+
+  The collar's script also asks whether its wearer is in Paradise Falls. A bare
+  `GetInWorldspace` was read as the player's; it is the script's own reference
+  now, as every bare call is.
 - Ammo DT effects were already FO4's entry 37; FNV's attacker DT perks
   (58: Piercing Strike 15, Shotgun Surgeon 10, the companion suite 10) now
   are too, FNV's Set Value x as Add Value -x.

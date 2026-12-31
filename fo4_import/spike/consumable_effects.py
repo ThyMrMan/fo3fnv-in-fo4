@@ -191,7 +191,7 @@ class Effects:
             if only and edid not in only:
                 continue
             fo4 = self.targets(edid, av, magnitude, food)
-            gathered.get(av if av >= 0 else self._fnv_value(edid)[1], set()).update(fid for fid, _ in fo4)
+            gathered.get(self.actor_value(edid, av), set()).update(fid for fid, _ in fo4)
             if not fo4:
                 self.builder.counts[f'effect dropped ({edid}: {self.drop_reason(edid)})'] += 1
             tests = self._hardcore_tests(hardcore)
@@ -271,8 +271,9 @@ class Effects:
         return float(getattr(getattr(self.builder, 'combat', None), 'settings', {}).get(*NO_PART))
 
     def _fo4(self, edid: str, av: int) -> list:
-        """FormIDs of the FO4 effects for FNV effect `edid` (on FNV actor value index `av`): a mapped, retargeted or
-        skill effect, its converted script as a script effect, by_value's or a _marker; [] with none."""
+        """FormIDs of the FO4 effects for FNV effect `edid` (its item's actor value index `av`): a mapped, retargeted
+        or skill effect, its converted script as a script effect, by_value's or a _marker; [] with none."""
+        av = self.actor_value(edid, av)
         if edid in EFFECTS:
             return [self.vanilla[e][0] for e in EFFECTS[edid]]
         if edid in RETARGETED:
@@ -313,6 +314,13 @@ class Effects:
         """(archetype, actor value, flags) of FNV effect `edid`; (None, -1, 0) for none."""
         return self._fnv_values().get(edid, (None, -1, 0))
 
+    def actor_value(self, edid: str, av: int) -> int:
+        """The actor value FNV effect `edid` changes: its own, else its item's `av`.
+        See: docs/fork/fo4_pipeline.md#effect-own-value
+        """
+        own = self._fnv_value(edid)[1]
+        return own if own >= 0 else av
+
     def paralyzes(self, edid: str) -> bool:
         """Whether FNV effect `edid` is of the Paralysis archetype."""
         return self._fnv_value(edid)[0] == PARALYSIS
@@ -334,15 +342,14 @@ class Effects:
         return self.copies[PARALYZE_SELF]
 
     def by_value(self, edid: str, av: int) -> list:
-        """[FO4 effect] of FNV Value Modifier effect `edid` on its actor value (the effect item's `av`, else its own),
+        """[FO4 effect] of FNV Value Modifier effect `edid` on its actor value `av` (actor_value()),
         of its kind (lowers, recovers): Fallout4.esm's plain one, else a VALUE_TEMPLATES copy, its own when a script
         tests it (_tested); paralyze_self() for a paralysis; [] for another archetype or an actor value FO4 lacks.
         See: docs/fork/fo4_pipeline.md#effects-by-actor-value
         """
         if self.paralyzes(edid):
             return [self.paralyze_self()]
-        archetype, own, flags = self._fnv_value(edid)
-        av = av if av >= 0 else own
+        archetype, _, flags = self._fnv_value(edid)
         valued = archetype in (VALUE_MODIFIER, VALUE_AND_PARTS)
         name = C.fnv_av_name(av) if valued and 0 <= av < len(C.FNV_AV_NAMES) else ''
         fo4_av = actor_value_form(name, self.helper_index) if name else None

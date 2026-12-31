@@ -1,0 +1,31 @@
+# Issue #890: an armor whose item leaves the actor value blank and names it on the magic effect did nothing, and neither did
+# a script effect on an armor. The Remnants Tesla Helmet (ArmorRemnantsTeslaHelm) takes 1 Charisma; Old World Blues\x27
+# Atomic-Valence Tri-Radii-Oscillator (NVDLC03OrbittingHelmet3Loop) heals 1 Health every 5 s with its script.
+case nv_worn_effects
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.unequipall
+wait 2
+run player.setav Charisma 5
+run player.setav healrate 0
+run player.setav healratemult 0
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 100
+wait 10
+check expect player.GetAV Charisma == 5 | #890 control: Charisma 5 with nothing on
+check expect player.GetAV Health <= 901 | #890 control: no healing with nothing on
+run player.additem {OldWorldBlues.esm:00ADBD} 1
+run player.equipitem {OldWorldBlues.esm:00ADBD}
+check until 15 player.GetEquipped {OldWorldBlues.esm:00ADBD} == 1 | #890 control: the oscillator is on
+wait 30
+check expect player.GetAV Health >= 903 | #890 the oscillator heals (6 in 30 s)
+check expect player.GetAV Health <= 915 | #890 and no faster than New Vegas does
+run player.unequipitem {OldWorldBlues.esm:00ADBD}
+run player.additem {FalloutNV.esm:134094} 1
+run player.equipitem {FalloutNV.esm:134094}
+check until 15 player.GetEquipped {FalloutNV.esm:134094} == 1 | #890 control: the Tesla helmet is on
+check until 10 player.GetAV Charisma == 4 | #890 the Tesla helmet takes 1 Charisma
+check errors | #890 worn effects
+end

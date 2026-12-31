@@ -1,0 +1,25 @@
+# Issue #890: an armor whose item leaves the actor value blank and names it on the magic effect did nothing. The Enclave
+# Power Helmet (ArmorEnclaveHelmet) takes 1 Charisma, the Vault 101 Utility Jumpsuit (VaultSuit101Utility) gives 5 Lockpick.
+case fo3_worn_effects
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run player.unequipall
+wait 2
+run player.setav Charisma 5
+run player.setav TES4Lockpick 40
+wait 1
+check expect player.GetAV Charisma == 5 | #890 control: Charisma 5 with nothing on
+check expect player.GetAV TES4Lockpick == 40 | #890 control: Lockpick 40 with nothing on
+run player.additem {Fallout3.esm:04443F} 1
+run player.equipitem {Fallout3.esm:04443F}
+check until 15 player.GetEquipped {Fallout3.esm:04443F} == 1 | #890 control: the helmet is on
+check until 10 player.GetAV Charisma == 4 | #890 the Enclave helmet takes 1 Charisma
+run player.unequipitem {Fallout3.esm:04443F}
+check until 10 player.GetAV Charisma == 5 | #890 and gives it back when it comes off
+run player.additem {Fallout3.esm:0425BA} 1
+run player.equipitem {Fallout3.esm:0425BA}
+check until 15 player.GetEquipped {Fallout3.esm:0425BA} == 1 | #890 control: the jumpsuit is on
+check until 10 player.GetAV TES4Lockpick == 45 | #890 the utility jumpsuit gives 5 Lockpick
+check errors | #890 worn effects
+end

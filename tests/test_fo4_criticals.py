@@ -230,14 +230,16 @@ def _enchanting_equipment(written: list) -> 'EQ.Equipment':
     """An Equipment whose perks raise FalloutDamageResist (0xCCC) and give _LUCKY's first effect, condition 'C'."""
     perks = SimpleNamespace(raising={'FalloutDamageResist': 0xCCC}.get,
                             constant_target=lambda spell, key: 0xDDD if key == 'Effect[0]' else None,
-                            constant_effect=lambda spell, key: (CE.effect_pair(0xDDD, 1.0, 0, 0), b'C')
-                            if key == 'Effect[0]' else None)
+                            constant_effect=lambda spell, key, target: (CE.effect_pair(target, 1.0, 0, 0), b'C')
+                            if target else None)
     equipment = EQ.Equipment.__new__(EQ.Equipment)
     equipment.fnv = {1: {'resist': 3.0}, 2: {'resist': 0.0}, 3: {'resist': 0.0, 'ench': 0x77}}
     equipment.enchantments, equipment.unwritten, equipment.hits, equipment.perks_written = {0x77: _LUCKY}, [], [], False
     equipment.weight_speed = DS.WeightSpeed(None, {}, 'falloutnv')
     equipment.builder = SimpleNamespace(
-        counts=Counter(), perks=perks,
+        counts=Counter(), perks=perks, scripts=SimpleNamespace(effects=SimpleNamespace(
+            runs=lambda edid: edid == 'Regen',
+            effect=lambda edid, cast, delivery: 0xEE1 if (edid, cast, delivery) == ('Regen', 0, 0) else None)),
         writer=SimpleNamespace(derive_formid=lambda site, key: {EQ.RESIST_SITE: 0x300, EQ.EFFECT_SITE: 0x400}[site],
                                add_record=lambda sig, data: written.append((sig, dict(subrecords(data[24:]))))))
     return equipment
@@ -272,6 +274,18 @@ def test_a_stand_in_drops_fo4s_clothing_bonus_and_carries_fnvs_own_effects():
     assert ench[b'EFID'] == struct.pack('<I', 0xDDD) and ench[b'EDID'] == b'FNV_LuckyShadesEnch\0'
     assert equipment.builder.counts['armor effect left out (WaterBreathing)'] == 1
     assert equipment.builder.counts['ARMO template enchantment dropped'] == 2
+
+
+def test_an_armors_script_effect_is_held_by_its_wearer():
+    """An enchantment of one script effect (Old World Blues' healing helmets) is a constant effect on the wearer.
+    See: docs/fork/fo4_pipeline.md#worn-scripts
+    """
+    written = []
+    equipment = _enchanting_equipment(written)
+    equipment.enchantments[0x77] = {'EffectCount': '1', 'Effect[0].EFID': 'Regen'}
+    out = equipment._enchant(3, {'EditorID': 'Oscillator'}, _ARMOR_SUBS)
+    equipment.write_enchantments()
+    assert dict(out)[b'EITM'] == struct.pack('<I', 0x400) and written[0][1][b'EFID'] == struct.pack('<I', 0xEE1)
 
 
 def test_a_fo3_armors_weight_slows_its_wearer_from_its_enchantment():

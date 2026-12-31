@@ -49,9 +49,20 @@ def test_an_unlisted_value_effect_is_fo4s_of_its_actor_value_and_kind_else_a_cop
     """FNV's damage of Health is Fallout4.esm's; a damage of a skill FO4 has no effect on copies DamageHealth."""
     effects = _effects(monkeypatch, {'Tremble': (CE.VALUE_MODIFIER, HEALTH, CE.DETRIMENTAL | 0x71),
                                      'DamageSkillGuns': (CE.VALUE_MODIFIER, GUNS, CE.DETRIMENTAL)})
-    assert effects.by_value('Tremble', HEALTH) == [0x55] and effects.by_value('Tremble', -1) == [0x55]
+    assert effects.by_value('Tremble', HEALTH) == [0x55]
     assert effects.by_value('DamageSkillGuns', GUNS) == [0x77]
     assert effects.made == [('DamageHealth', 'Guns', 'copy', 'DamageHealth Guns', 'FNV_DamageHealth_Guns')]
+
+
+def test_an_effects_own_actor_value_wins_over_its_items(monkeypatch):
+    """The magic effect's, whatever the item says or leaves blank; the item's for an effect that has none.
+    See: docs/fork/fo4_pipeline.md#effect-own-value
+    """
+    effects = _effects(monkeypatch, {'Tremble': (CE.VALUE_MODIFIER, HEALTH, CE.DETRIMENTAL), 'Any': (0, -1, 0)})
+    effects.builder.scripts = SimpleNamespace(effects=SimpleNamespace(consumed=lambda edid: None))
+    assert [effects.actor_value('Tremble', av) for av in (-1, HEALTH, GUNS)] == [HEALTH] * 3
+    assert effects.actor_value('Any', GUNS) == effects.actor_value('Gone', GUNS) == GUNS
+    assert effects._fo4('Tremble', -1) == effects._fo4('Tremble', GUNS) == [0x55]
 
 
 def test_a_script_test_finds_what_the_effect_became(monkeypatch):

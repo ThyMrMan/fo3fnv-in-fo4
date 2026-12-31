@@ -225,6 +225,7 @@ def _ability_perks(flags: int) -> P.Perks:
              'Effect[0].ActorValue': str(C.FNV_AV_NAMES.index('Health')), 'Effect[0].Magnitude': '10'}
     copies = []
     effects = SimpleNamespace(copy=lambda template, *rest: copies.append(template) or 0x77,
+                              actor_value=lambda edid, av: C.FNV_AV_NAMES.index('Health') if edid == 'E' else av,
                               paralyzes=lambda edid: edid == 'Paralysis')
     perks = _perks(spells={0xAB0: spell}, fnv_effects={'E': {'DATA.Flags': str(flags)}}, pending=set(),
                    effects=effects, helper_index=0xFE, constants={(0x2D4, False, True): 0x55})
@@ -237,6 +238,13 @@ def test_an_ability_effect_keeps_fnvs_recover_kind():
     assert _ability_perks(P.RECOVER).constant_target(_ability_perks(0).spells[0xAB0], 'Effect[0]') == 0x55
     healing = _ability_perks(0)
     assert healing.constant_target(healing.spells[0xAB0], 'Effect[0]') == 0x77 and healing.copies == [P.RESTORE]
+
+
+def test_an_ability_effect_whose_item_names_no_actor_value_has_its_effects():
+    """The Enclave helmets' Charisma: blank (-1) on the item, on the effect itself."""
+    perks = _ability_perks(P.RECOVER)
+    blank = {**perks.spells[0xAB0], 'Effect[0].ActorValue': '-1'}
+    assert perks.constant_target(blank, 'Effect[0]') == 0x55
 
 
 def test_an_actors_effect_a_script_casts_is_not_written_again():

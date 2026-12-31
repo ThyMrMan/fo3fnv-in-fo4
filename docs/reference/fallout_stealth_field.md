@@ -61,7 +61,7 @@ the legendary Chameleon armor 20 while still and sneaking ✔.
 | Stealth Boy | `ChameleonEffectStealthBoy` at FNV's 75 and 120 / 240 s (`consumable_effects.py:54`), Stealth Girl as HasPerk, Sneak as `FNV_FortifySneak`, `StealthField` as `StopCombatAlarm()` | ✔ |
 | Cloak spells, armor | `AssaultronStealthEFFECT` at FNV's magnitude (`perks.CONSTANT_EFFECTS`), conditions kept | ✔ |
 | Shaders | a shader played beside adding or removing a hiding spell → FO4 `StealthBoyInvisibilityEffect` (`effect_shaders.py:43–66`); `NightkinCloakFXShader` mapped | ✔ |
-| Anchorage armor shader effect | `armor effect left out (DLC02StealthArmorEnchantmentEffect)` | ✔ |
+| Anchorage armor shader effect | `DLC02StealthArmorEnchantmentSCRIPT` as a [worn script effect](../fork/fo4_pipeline.md#worn-scripts) (not built): it plays and stops the shader as the cloak starts and ends | ✔ |
 
 ## Summary for the run session
 
@@ -70,9 +70,11 @@ the legendary Chameleon armor 20 while still and sneaking ✔.
    Stealth Boy leaves 25 % (vanilla 99 leaves 1 %), FNV's cloak spell 5 %,
    FO3's 25 %, and Anchorage's stealth armor **95 %**. Lever: write **100**
    wherever FNV's magnitude is above 0 (99 is not full hiding).
-2. Our Stealth Boy lacks FO4's player image-space effect (the transition
-   effect).
-3. Anchorage stealth armor loses its shimmer (effect left out).
+2. Neither source game changes the screen while hidden (no image space
+   modifier for it in any ESM, no script). Ours shows FO4's:
+   `ChameleonEffectStealthBoy` applies `StealthBoyImod00` itself. Only FO4's
+   short transition on top of it is left out.
+3. Anchorage stealth armor's shimmer: converted, not built.
 4. The cloak survives attacks in both games: FO4 breaks only archetype 11
    Invisibility (on activation, melee hits, spell casts, starting dialogue
    with the player), and every cloak of
