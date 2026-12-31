@@ -9,6 +9,7 @@ from fo4_import.spike import consumable_effects as CE
 from fo4_import.spike import consumables as CS
 from fo4_import.spike import script_effects as SE
 from record_convert.base.plugin_reader import subrecords, walk
+from script_convert.constants import FALLOUT4_OWN_EFFECTS
 
 #: FO4 AVIF FormIDs the tests' actor values resolve to.
 FO4_AVS = {'Health': 0x2D4, 'Guns': 0x0B000900}
@@ -65,6 +66,11 @@ def test_a_script_test_finds_what_the_effect_became(monkeypatch):
     assert effects.named('restorehealth') == 0x99 and effects.named('Tremble') == 0x55
     assert effects.named('AddictRedAGTurbo') == effects.named('addictionEFFECT') == 0x1EB997
     assert effects.named('MorphineEffect') is None and effects.named('Gone') is None
+
+
+def test_a_scripted_effect_asked_for_as_fallout_4s_own_becomes_one():
+    """FALLOUT4_OWN_EFFECTS' names are EFFECTS', so named() answers each."""
+    assert FALLOUT4_OWN_EFFECTS <= {name.lower() for name in CE.EFFECTS}
 
 
 def test_an_effect_a_script_tests_is_told_from_every_other(monkeypatch):

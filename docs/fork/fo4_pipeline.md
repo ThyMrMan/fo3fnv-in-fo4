@@ -5885,6 +5885,13 @@ spell's first effect) ask one of two things:
 - **An effect that runs a script** (its associated item is one,
   `CrossRefGraph.runs_script`): its `TES4FX_<effect>` family keyword, which
   every copy of a script effect carries.
+  - Four run a script and still become Fallout 4's own effects, which carry no
+    such keyword: `PsychoMagicEffect`, `NukaColaAddCap`,
+    `SunsetSarsparillaAddCap` and `RestoreAllLimbs`
+    (`constants.FALLOUT4_OWN_EFFECTS`,
+    [#831](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/831)). They are
+    asked for as any other effect is. Those are all four in the two games and
+    their DLC; only our own probe tests one.
 - **Any other effect**: the Fallout 4 effect it becomes, a
   `TES4Effect_<effect>` property (`consumable_effects.Effects.named`).
   - `RestoreHealth` is `RestoreHealthFood`, `ChemIncDmgResistPsycho` (Med-X)
