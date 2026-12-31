@@ -409,8 +409,8 @@ Repair skill (asked for with a screenshot). Ours:
     removed.
 - FNV's rule now lives only in the plugin: `RepairResult`, the better plus
   5, plus 0.15 per Repair point, plus 0.05 of the worse, capped at 100.
-  - The Repair hotkey calls the same native: `F3NV_ConditionCalls.RepairWithSpare`
-    → `F3NV_Condition.RepairWith`, on the worst copy of the first spare item.
+  - The Repair hotkey calls the same native, `CRUI_Condition.RepairWith`, on the
+    spare the list would start on.
   - `TrackRepair` gives the plugin the repair lists and the Repair skill.
 - Played: the fade dimmed the card too, so G looked like a pop-up that never
   came. While the list is open, the card is now lifted above the fade
@@ -423,6 +423,20 @@ Repair skill (asked for with a screenshot). Ours:
   ([framework](swf_framework.md#pipboy)); the card is no longer replaced or
   lifted, and "Not needed" / "No spare" come through `PipboyCardLines`. The
   keys, the spares and the repair are unchanged.
+
+<a id="repair-cap"></a>**Fallout 3's repair cap (2026-12-31, not played).** Fallout 3 stops the
+player's own repairs at the condition a vendor of that skill reaches,
+`fRepairSkillBase + (fRepairSkillMax - fRepairSkillBase) x Repair / 100` tenths
+(40% plus 0.6% a point); New Vegas computes it and leaves it out for the player.
+- Sources: `Fallout3.exe` 0x584860, which its repair menu (0x671C30) calls with
+  the player's Repair skill. The wiki's repairers follow the same numbers (70
+  reaches 82%, 65 reaches 79%).
+- A spare that raises nothing past the better of the two items is refused, and the
+  menu shows the skill it takes: `(better + 1% - 40%) / 0.6%`. A spare better than
+  the cap is refused too, so a good copy can't be wasted.
+- Ours: `CRUI_Condition.SetRepairCap` (Cleanroom UI's framework 19), called with
+  `CapsRepair`, true for a plugin of Fallout 3. The repair list says "NEEDS REPAIR
+  SKILL 52" in place of ENTER) REPAIR, and the hotkey that the skill is too low.
 
 <a id="ammo-list"></a>**The ammo list (built 2026-10-23, not yet played).** FNV picks a gun's
 ammo in the Pip-Boy. Asked for: the same on the inventory page, opened the

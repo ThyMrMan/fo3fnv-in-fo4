@@ -32,6 +32,8 @@ Float Property RepairSkillBase = 4.0 Auto Const
 Float Property RepairSkillMax = 10.0 Auto Const
 Float Property RepairCostMult = 2.0 Auto Const
 {FNV's vendor repair: fRepairSkillBase, fRepairSkillMax (tenths of condition at Repair 0 and 100), fItemRepairCostMult.}
+Bool Property CapsRepair = False Auto Const
+{Whether the player's own repairs stop at that condition too (FO3); FNV's go to 100%.}
 Int Property RepairKey = 34 Auto Const
 {G: repairs the item highlighted in the Pip-Boy (its REPAIR button hint). The Pip-Boy's T is Grid View.}
 
@@ -88,6 +90,7 @@ Function ListenPipboy()
     k += 1
   EndWhile
   CRUI_Condition.SetServiceRules(RepairSkillBase, RepairSkillMax, RepairCostMult)
+  CRUI_Condition.SetRepairCap(CapsRepair)
   TellJuryRigging()
   RegisterForMenuOpenCloseEvent("PipboyMenu")
   RegisterForExternalEvent("CRUI_ConditionRepair", "OnPipboyRepair")
@@ -124,6 +127,8 @@ Function OnPipboyRepair()
   If item && health >= 0.0
     CountRepair()
     Refresh(item)
+  ElseIf item && health < -2.5
+    Debug.MessageBox("Your Repair skill is too low to repair " + item.GetName() + " further.")
   ElseIf item && health < -1.5
     Debug.MessageBox("You don't have enough caps.")
   ElseIf item
@@ -167,15 +172,20 @@ Function RepairFromHotkey()
 EndFunction
 
 Function RepairItem(Form akItem, Int aiStack)
-  {Repair stack aiStack of akItem from a spare and put its condition mod on, naming the result (the Repair hotkey).}
+  {Repair stack aiStack of akItem from the spare the Pip-Boy's list starts on and put its condition mod on, naming the result (the Repair hotkey).}
   Actor player = GetActorReference()
   If F3NV_ConditionCalls.Whole(CRUI_Condition.GetStackHealth(player, akItem, aiStack)) >= 1.0
     Debug.Notification(akItem.GetName() + " needs no repair.")
-  ElseIf F3NV_ConditionCalls.RepairWithSpare(player, akItem, aiStack)
+    Return
+  EndIf
+  Float health = CRUI_Condition.RepairWith(player, akItem, aiStack, None, -1)
+  If health >= 0.0
     CountRepair()
     Refresh(akItem)
     Int percent = Math.Floor(F3NV_ConditionCalls.Whole(CRUI_Condition.GetStackHealth(player, akItem, aiStack)) * 100.0 + 0.5)
     Debug.Notification(akItem.GetName() + " repaired: " + percent + "%")
+  ElseIf health < -2.5
+    Debug.Notification("Your Repair skill is too low to repair " + akItem.GetName() + " further.")
   Else
     Debug.Notification("No spare to repair " + akItem.GetName() + " with.")
   EndIf

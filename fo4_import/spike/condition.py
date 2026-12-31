@@ -33,7 +33,7 @@ from fo4_import.base.support_records import pack_mesg, pack_script_quest
 from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import records as R
 from fo4_import.spike.ammo_mods import (ADD, ATTACK_DAMAGE, CONDITION, INT, MULTIPLY_OP, members, omod_data, prop,
                                         scaled, with_point)
@@ -271,12 +271,14 @@ class Condition:
         writer.add_record('QUST', pack_script_quest(fid, f'FNV_Condition_{plugin_stem(self.builder.export_dir)}', vmad))
 
     def _values(self) -> dict:
-        """F3NV_ConditionPlayer's value properties: the game's wear settings, jam chances and weapon tiers."""
+        """F3NV_ConditionPlayer's value properties: the game's wear settings, jam chances and weapon tiers, and
+        whether its player's repairs stop at the skill's cap. See: docs/fork/fo4_condition.md#repair-cap"""
         wanted = {edid for edid, _ in SETTINGS.values()} | {f'{RELOAD_JAM}{i}' for i in range(1, 11)}
         gmst = {r['EditorID']: float(r['DATA.Value']) for r in export_records(self.builder.export_dir, 'GMST')
                 if r.get('EditorID') in wanted}
         out = {name: ('float', gmst.get(edid, default)) for name, (edid, default) in SETTINGS.items()}
         out['MaxAbsorb'] = ('float', out['MaxAbsorb'][1] / 100.0)
+        out['CapsRepair'] = ('bool', source_game(self.builder.export_dir) == 'fo3')
         out['JamChances'] = ('floats', [gmst.get(f'{RELOAD_JAM}{i}', chance)
                                         for i, chance in enumerate(RELOAD_JAM_DEFAULTS, start=1)])
         out['Tiers'] = ('objects', [self._tier(t) for t in range(TENTHS + 1)])

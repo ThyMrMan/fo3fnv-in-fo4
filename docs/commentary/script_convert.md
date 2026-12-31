@@ -2552,7 +2552,14 @@ read as 0 with a note.
 FO3 and FNV name their stats. Fallout 4 tracks every one their scripts read
 under the same name but `Bobbleheads Found`, its `Bobbleheads Collected`
 (`FALLOUT4_STAT_NAMES`): Fallout 3's achievement script asked for the old name
-every 5 s, one Papyrus error each time.
+every 5 s, one Papyrus error each time. Their scripts raise stats too, and those
+convert when Fallout 4 has the stat: Fallout 3's 20 bobbleheads (its engine
+never raises "Bobbleheads Collected" itself, so it stayed at 0) and one
+"Creatures Killed", and the mods' "Stimpaks Taken" and "Chems Taken". The list
+is fixed: `IncrementStat` on any other name logs "Misc stat … is not a stat"
+(`Fallout4.exe` 0x1123210). So Fallout 3's "Weapons Created" (7 schematic
+weapons), "People Mezzed" and "Captives Rescued" are counted nowhere; their only
+use was the Pip-Boy's list of stats.
 
 **A write converts only for the stats Oblivion's own content writes**
 (`TES4_SCRIPT_OWNED_MISC_STATS`: Horses Owned 14, Houses Owned 15, Stores

@@ -1772,8 +1772,9 @@ reaches the message, up to nine, plain or button menu (21 calls pass four;
 [ShowMessage numbers](../commentary/script_convert.md#showmessage-numbers));
 the closing-drift doc already says FO3's workbench stays its scripted menu.
 
-Open: FO3's repair cap (one unconfirmed source), the Items Crafted / Weapons
-Created stats
+2026-12-31 ([#500](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/500)): FO3's
+[repair cap](fo4_condition.md#repair-cap) is built, not played. Weapons Created
+stays out: Fallout 4 has no such stat.
 
 **Mechanism and levers:** `--scripts-only` (FO3, FNV and their DLCs)
 

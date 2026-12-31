@@ -1,0 +1,20 @@
+# Issue #500: Fallout 3 stops the player's own repairs at 40% plus 0.6% per Repair point. Two Chinese assault rifles at
+# 60%: with Repair 10 (cap 46%) one cannot mend the other, so both stay; with 100 (cap 100%) one is used up.
+case fo3_repair_cap
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run player.removeitem {Fallout3.esm:00080B} 99
+run cgf "F3NV_ConditionCalls.AddWithHealth" player {Fallout3.esm:00080B} 2 0.6 1
+wait 2
+check expect player.GetItemCount {Fallout3.esm:00080B} == 2 | #500 control: two rifles
+run player.setav TES4Repair 10
+run cgf "CRUI_Condition.RepairWith" player {Fallout3.esm:00080B} -1 {Fallout3.esm:00080B} -1
+wait 2
+check expect player.GetItemCount {Fallout3.esm:00080B} == 2 | #500 Repair 10 cannot mend a rifle at 60%, and keeps the spare
+run player.setav TES4Repair 100
+run cgf "CRUI_Condition.RepairWith" player {Fallout3.esm:00080B} -1 {Fallout3.esm:00080B} -1
+wait 2
+check expect player.GetItemCount {Fallout3.esm:00080B} == 1 | #500 Repair 100 mends it with the spare
+check errors | #500 repair cap
+end
