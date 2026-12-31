@@ -4,10 +4,13 @@ See: docs/fork/fo4_tool_audit.md#formids
 """
 
 import struct
+from collections import Counter
+from types import SimpleNamespace
 
 import pytest
 
-from fo4_import.spike import quest as Q
+from fo4_import.spike import conditions as C, quest as Q
+from fo4_import.spike.say_topics import NEVER_SHOWN
 from script_convert.quest_var_mirrors import Mirror
 
 #: Two objectives: the first targets A then B, the second B again then C.
@@ -31,6 +34,33 @@ def test_a_target_carries_its_own_conditions():
     seen = []
     goals, _ = Q.objectives(QUEST, {'0000000A': 1}, conditions=lambda at: seen.append(at) or b'C')
     assert seen == ['Objective[0].Target[0].'] and goals[0][2] == [(0, 0, b'C')]
+
+
+@pytest.mark.parametrize('func, forms, shown, counted', [
+    ('GetItemCount', {0x22643: 0x02022643}, 0x02022643, []),
+    ('GetHasNote', {0x22643: 0x02022643}, 0x02022643, []),
+    ('GetItemCount', {}, None, ['quest marker shown always: GetItemCount (MS12)']),
+    ('GetStage', {}, 'never', [])])
+def test_a_marker_shows_only_while_its_conditions_pass(func, forms, shown, counted):
+    """An item's or note's count converts; one that cannot convert is counted; one of a missing quest never shows.
+
+    See: docs/fork/fo4_pipeline.md#objective-targets
+    """
+    raw = struct.pack('<B3xfIIIII', 0, 1.0, C.FNV.index(func), 0x22643, 0, 0, 0).hex()
+    builder = SimpleNamespace(forms=forms, script_vars={}, counts=Counter())
+    got = Q._target_conditions({'EditorID': 'MS12', 'Objective[0].Target[0].Condition[0].Raw': raw},
+                               'Objective[0].Target[0].', builder)
+    assert list(builder.counts) == counted
+    if isinstance(shown, int):
+        assert struct.unpack_from('<H2xI', got, 6 + 8) == (C.FO4.index('GetItemCount'), shown)
+    else:
+        assert got == (NEVER_SHOWN if shown else b'')
+
+
+def test_a_target_without_conditions_always_shows():
+    """No test is written for it and nothing is counted."""
+    builder = SimpleNamespace(forms={}, script_vars={}, counts=Counter())
+    assert Q._target_conditions(QUEST, 'Objective[0].Target[0].', builder) == b'' and not builder.counts
 
 
 def test_a_target_keeps_compass_marker_ignores_locks():

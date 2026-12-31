@@ -4612,8 +4612,19 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   present stage (21, 23, 20) is not done. FO4's QUST takes conditions after
   each target's QSTA (xEdit `wbDefinitionsFO4`), but `quest.objectives`
   wrote the QSTA alone, so every marker stayed up. Each target's
-  conditions are now converted (`say_topics.conditions_of`). A target
-  whose conditions cannot convert is written without them, as before.
+  conditions are now converted. A target whose conditions could not
+  convert was written without them and not counted, so its marker showed
+  as long as its objective did: 129 markers in ten built plugins
+  ([#905](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/905): Old World
+  Blues 67 of 130, Dead Money 17 of 62, Fallout 3 12 of 174, Honest Hearts
+  7, FalloutNV 4, Point Lookout 3, Lonesome Road 2, The Pitt 1; the
+  Unofficial Fallout 3 Patch 16 and YUP 15 of their own copies). Each
+  tested an item, note or actor nothing else in the plugin tests, so the
+  form map lacked it. Since 2026-12-31 (not built, not played) quests' tests join
+  that map ([part tests](#effect-condition-forms)), and a marker converts
+  as a message button does (`say_topics.shown_when`): hidden when its
+  conditions never pass in this build, shown always and counted as
+  `quest marker shown always: <function> (<quest>)` when one cannot convert.
   A target's Compass Marker Ignores Locks flag (bit 0 of FNV's target
   Flags) is also bit 0 of FO4's QSTA flags, so it is kept; other bits are
   dropped. FalloutNV.esm's build keeps it on 105 targets.
@@ -7471,7 +7482,7 @@ there, and a mod could not see its masters' record of it. All ten attack effects
 of BLTC's dart guns and needles test `GetItemCount AnimationRestrictedArmors == 0`
 (Fallout3.esm's list) and were dropped, so a sedative dart did not knock anyone
 out. `condition_forms.part_tests` now hands every ENCH, SPEL and PERK condition
-(and since 2026-12-31 every message button's and terminal option's) to `master_forms`
+(and since 2026-12-31 every message button's, terminal option's and quest's) to `master_forms`
 and `condition_map` as well. Of the exports, 1 to 27 such forms
 per record type in 18 plugins, among them the lists Cowboy, Grunt, Demolition
 Expert and Pyromaniac test, and the power armor exceptions of the EMP weapons.

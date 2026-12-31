@@ -30,7 +30,7 @@ from fo4_import.spike.quest import QVAR_SITE, objective_key
 from fo4_import.spike.readables import Readables
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under, never_true, settled_by
+from fo4_import.spike.say_topics import conditions_under, shown_when
 from script_convert.quest_var_mirrors import PREFIX as QVAR_PREFIX
 from script_convert.player_health_fallout4 import HEALTH_GAP
 from fo4_import.spike.combat_feel import PlayerRules
@@ -60,8 +60,6 @@ PLAYER = ('Player', 0x14)
 TALK_PREFIXES = (FALLOUT4_TALK_PREFIX, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX)
 #: MESG DNAM Message Box, the one flag FNV and FO4 share (FNV bit 1 is Auto Display, FO4's Delay Initial Display).
 MESSAGE_BOX = 0x1
-#: A message button's test that never passes: the player is not the player's base (FO4 Player 0x7).
-NEVER_SHOWN = R.pack_ctda(0, 0.0, C.FO4.index('GetIsID'), 0x7, run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: Name prefixes of the dialogue globals converted lines set: AddTopic unlocks and Follow Up marks.
 DIALOGUE_GLOBALS = ('TES4Unlock_', 'TES4FollowUpFrom_', 'TES4FollowUpSaid_')
 #: derive_formid site of the dialogue globals (key: the global's name).
@@ -136,11 +134,6 @@ def _is_reference_type(kind: str) -> bool:
 def _first(names: tuple, find) -> 'int | None':
     """The first form `find` gives for one of `names`; None."""
     return next(filter(None, map(find, names)), None)
-
-
-def _kept(_cond: dict) -> None:
-    """No test settled up front: each converts or blocks."""
-    return None
 
 
 class ObjectScripts:
@@ -508,12 +501,8 @@ class ObjectScripts:
         self._write_message(edid, [self._gate(edid, gate, forms, script_vars) for gate in gates])
 
     def _gate(self, edid: str, gate: dict, known: dict, script_vars: dict) -> bytes:
-        """One button's FO4 CTDAs: NEVER_SHOWN when its conditions never pass (a form the build lacks), b'' to show
-        it always when they cannot convert (counted, with message `edid`)."""
-        settled = settled_by(gate, _kept)
-        if settled is None or never_true(settled, known):
-            return NEVER_SHOWN
-        show = conditions_of(settled, known, script_vars)
-        if show is None:
-            self.builder.counts[f'message button not gated: {blocker(settled, known, script_vars)} ({edid})'] += 1
-        return show or b''
+        """One button's FO4 CTDAs (shown_when), message `edid` counted when they cannot convert."""
+        show, stopped = shown_when(gate, known, script_vars)
+        if stopped:
+            self.builder.counts[f'message button not gated: {stopped} ({edid})'] += 1
+        return show
