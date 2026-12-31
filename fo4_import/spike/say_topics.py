@@ -243,8 +243,9 @@ class Said:
 
 class SayTopics:
     """FO4 Custom topics for FNV quests' Conversation topics; `voiced` lists [(FO4 INFO, FNV INFO)], `silent`
-    [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs); `tags` the lines' KNAM tags,
-    `challenges` {challenge FormID: its failure lines, in source order} (failure_plan), `moved` moved_lines."""
+    [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs), `ways_on` [(FO4 INFO, its topic's
+    others)] (voice.way_on_jobs); `tags` the lines' KNAM tags, `challenges` {challenge FormID: its failure lines, in
+    source order} (failure_plan), `moved` moved_lines."""
 
     def __init__(self, builder, export_dir: Path):
         """Index FNV topics and lines (a DLC's: only dlc_lines, its masters' kept apart in `outside`), each line
@@ -253,7 +254,7 @@ class SayTopics:
         INFO, FO4 actor value, number needed)] are the menus' links file rows (fo4_import.dialogue_menu)."""
         self.builder, self.export_dir, self.voiced = builder, export_dir, []
         self.once, self.daily = SayOnce(builder.writer, builder.built), SayDaily(builder.writer)
-        self.silent, self.outside, self.links, self.checks, self.left = [], [], [], [], set()
+        self.silent, self.ways_on, self.outside, self.links, self.checks, self.left = [], [], [], [], [], set()
         self.dials, self.theirs = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}, {}
         self.quest_conditions = quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
         self.infos, own, by_id, self.by_topic = {}, dlc_lines(export_dir), {}, {}

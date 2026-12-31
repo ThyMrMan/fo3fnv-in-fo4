@@ -53,7 +53,7 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
                               scripts=SimpleNamespace(speech_chance=lambda name: name), writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
-                          silent=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS)
+                          silent=[], ways_on=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS)
 
     def info(rec, form_map, scene=(0, ''), flags=0, forced=None, prompt='', place='', **_unused):
         """The line as a packed INFO."""
@@ -245,14 +245,91 @@ def test_a_step_two_lines_lead_to_starts_its_own_scene():
     infos = {'Q1': [follow('A', 'B'), follow('B', 'C'), _line('C', '00000001', 'Q1')], 'Q2': [follow('D', 'C')]}
     ids = {}
     say = SimpleNamespace(challenges={}, infos=infos, dials={}, script_vars={}, once=SayOnce(), silent=[],
-                          builder=SimpleNamespace(counts=Counter(),
-                                                  new_id=lambda owner, key=None: ids.setdefault(key or owner, len(ids) + 1)))
+                          ways_on=[], builder=SimpleNamespace(counts=Counter(),
+                                                              new_id=lambda owner, key=None: ids.setdefault(key or owner, len(ids) + 1)))
     say.info = lambda rec, form_map, *args, **kwargs: b''
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     talk = Conversations(say, quest, 1, FORMS, hub(say, [quest], {'One': 1}, set()))
     assert talk.hub.joins == {('line', ('C',))}
     scene = talk.scene(('line', ('A',)))[0]
     assert talk.hub.placed[('line', ('B',))][0] == scene != talk.hub.placed[('line', ('C',))][0]
+
+
+def _follow(fid: str, *ids: str, **more) -> dict:
+    """An FNV line of Q1 whose Follow Ups are lines `ids`."""
+    return _said(fid, '0A1', '', FollowUpCount=str(len(ids)), **{f'FollowUp[{i}]': k for i, k in enumerate(ids)}, **more)
+
+
+def _last(talk: Conversations, step: tuple) -> dict:
+    """The subrecords of the last INFO of `step`'s built topic."""
+    fid = talk.say.builder.new_id(f'DIAL {talk._key(step)}')
+    return next(_records(blob)[-1][2] for blob in talk.topics if _records(blob)[0][1] == fid)
+
+
+def test_a_talk_goes_on_when_no_follow_up_passes():
+    """A follows up with B or C, B with D: each Follow Ups topic ends in a silent line that always passes, leaving for
+    the topic list while B still runs on to D in the same scene; its voices are those of the topic's lines."""
+    lines = [_follow('A', 'B', 'C'), _follow('B', 'D'), _follow('C', 'D'), _said('D', '0A1', '')]
+    say = _say(lines, {'0A1': {'EditorID': 'Talk', 'DATA.Type': '0', 'DATA.Flags': '2'}})
+    talk = _quest(say)
+    first, then, topics = ('line', ('B', 'C')), ('line', ('D',)), ('menu', ('0A1',))
+    talk.scene(first)
+    way_on = _last(talk, first)
+    assert not {'CTDA', 'ALFA'} & set(way_on) and way_on['NAM1'] == b'\0'
+    assert struct.unpack('<I', way_on['ENAM'])[0] == R.INFO_START_ON_END
+    assert struct.unpack('<I', way_on['TSCE'])[0] == talk.hub.placed[topics][0]
+    said = [say.builder.new_id(f"INFO {line} at {talk._key(first)}") for line in 'BC']
+    assert dict(say.ways_on)[say.builder.new_id(f'INFO way on {first!r}')] == said
+    assert len(say.ways_on) == 2 and talk.hub.placed[then][0] != talk.hub.placed[topics][0]
+
+
+def test_the_way_on_shows_the_choices_beside_the_follow_ups():
+    """A line with Follow Ups and Choices: when no Follow Up passes, its Choices follow. With neither Choices nor a
+    topic list the talk ends."""
+    dials = {'0A1': {'EditorID': 'Talk'}, '0A2': {'EditorID': 'Ask'}}
+    lines = [_follow('A', 'B', ChoiceCount='1', **{'Choice[0]': '0A2'}), _said('B', '0A1', ''), _said('C', '0A2', 'Ask.')]
+    talk, plain = _quest(_say(lines, dials)), _quest(_say([_follow('A', 'B'), _said('B', '0A1', '')], dials))
+    for quest in (talk, plain):
+        quest.scene(('line', ('B',)))
+    assert talk.hub.beside == {('line', ('B',)): ('menu', ('0A2',))} and plain.hub.beside == {}
+    shown = _last(talk, ('line', ('B',)))
+    assert struct.unpack('<I', shown['TSCE'])[0] == talk.hub.placed[('menu', ('0A2',))][0]
+    ended = _last(plain, ('line', ('B',)))
+    assert 'TSCE' not in ended and struct.unpack('<I', ended['ENAM'])[0] == R.INFO_END_SCENE
+
+
+def test_a_way_on_takes_no_step_of_the_scene_it_leaves():
+    """A follows up with B, its Choices T2 beside it; B and T2's answer both lead to C. The menu the way on opens is
+    built after B's scene has placed its own steps, so B still runs on to C there."""
+    dials = {'0A1': {'EditorID': 'Talk'}, '0A2': {'EditorID': 'Ask'}}
+    ask = _follow('Q', 'C', ParentDIAL='0A2')
+    lines = [_follow('A', 'B', ChoiceCount='1', **{'Choice[0]': '0A2'}), _follow('B', 'C'), _said('C', '0A1', ''), ask]
+    talk = _quest(_say(lines, dials))
+    talk.hub.joins = frozenset()
+    scene = talk.scene(('line', ('B',)))[0]
+    assert talk.hub.placed[('line', ('C',))] == (scene, 'Phase1', 1)
+
+
+def test_only_a_players_follow_ups_get_a_way_on():
+    """A talk's or greeting's opening lines and a chat's steps end as before: no silent line is added."""
+    say = _say([_follow('A', 'B'), _said('B', '0A1', '')], {'0A1': {'EditorID': 'Talk'}})
+    talk = _quest(say)
+    talk.labels[('line', ('A',))] = 'talk talk'
+    assert talk._way_on(('line', ('A',)), None, []) == talk._way_on(('chat', SPEAKER_ALIAS, ('line', ('B',))), None, []) == []
+
+
+def test_a_force_greets_package_test_stays_in_the_greeting():
+    """L1 is the topic a force greet opens and a Follow Up later in its talk: the greeting's copy waits for the package
+    (GetIsCurrentPackage), the Follow Up's does not, for the package has ended by then."""
+    say = _say([_follow('L1', 'L2'), _follow('L2', 'L1')], {'0A1': {'EditorID': 'Talk'}, GREETING: {'EditorID': 'GREETING'}})
+    say.builder.packages, extras = SimpleNamespace(once=None), {}
+    plain = say.info
+    say.info = lambda rec, form_map, *args, extra=b'', place='', **more: (
+        extras.update({(rec['FormID'], place): extra}) or plain(rec, form_map, *args, place=place, **more))
+    talk = _quest(say)
+    talk.greeting([0x0A000F00], {'0A1': 0x0A000F00})
+    asked = {key for key, extra in extras.items() if (C.FO4.index('GetIsCurrentPackage'), 0x0A000F00) in _ctdas_in(extra)}
+    assert asked == {('L1', 'Q1 greeting'), ('L2', 'Q1 greeting')} < set(extras)
 
 
 def test_a_players_prompt_is_written_as_authored():

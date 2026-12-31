@@ -1499,6 +1499,40 @@ begins, the script stops the GREETING scene if it is playing, then calls
 alias and starts the scene, as the intercom's path does. A greeting step
 placed past a scene's first phase keeps TSCE. Not yet played.
 
+*A force greet's package test stays in the greeting (2026-12-30, not yet built).*
+The lines of a topic a force greet names also test that its package runs
+(`GetIsCurrentPackage`). The test used to follow the line wherever it was
+said. Two of Ulysses's lines are Follow Ups later in the same talk, after the
+package has ended, so neither passed and the talk stopped (137 s and 216 s on
+the test machine). Four lines had it outside a greeting: his two and two of
+FalloutNV's. `Conversations.packaged` is now keyed by the step too.
+
+<a id="way-on"></a>**A talk goes on when no Follow Up passes (2026-12-30, not yet built).**
+After a line FNV plays the first of its Follow Ups that passes. When none does,
+`DialogMenu` calls `UpdateTopicList` instead: the line's own Choices, else the
+topic list, and the talk closes when there is nothing to show. Our Follow Ups
+step held only the Follow Ups, and Fallout 4 waits on a dialogue action whose
+topic has no passing line: Jed Masterson stood silent for 57 s and 147 s, until
+the player walked off. Lists whose lines can all fail (each has a condition
+beside its speaker, or is said once): FalloutNV 185 of 472, Dead Money 25 of
+146, Honest Hearts 8 of 12, Old World Blues 53 of 235, Lonesome Road 26 of 73;
+FO3 has no Follow Ups.
+- Each Follow Ups topic of a player's talk now ends in a silent line without
+  conditions (`Conversations._way_on`). It goes to the Choices beside those
+  Follow Ups (`Hub.beside`, ten lists in FalloutNV; where the lines naming a list
+  differ, two of them, the Choices most of them have), else the topic list, else
+  ends the talk.
+- The lines beside it still run on to the next phase of their scene. Vanilla
+  does this: 76 of Fallout4.esm's lines leave the middle of a scene for another
+  one while others of their topic run on.
+- A scene's steps are all placed before any of its lines is built
+  (`Conversations.scene`). Built one by one, a way on's menu took later steps of
+  the scene it was leaving: `00160723`'s scene fell from 10 phases to 2.
+- It has no voice of its own, so it gets the short silent recording
+  ([silent lines](fo4_spikes.md#silent-line)) in the voices that record one of
+  its topic's lines (`voice.way_on_jobs`), not in every voice.
+- Chats between two NPCs are left alone: one hung this way in 1,025 test logs.
+
 *Force greets a quest script names (2026-11-02; in the 2026-11-05 build, not played).*
 The greeting takes the force greets' topics (`Packages.topics`) when it is
 built, but a Dialogue package that only a quest script or stage fragment

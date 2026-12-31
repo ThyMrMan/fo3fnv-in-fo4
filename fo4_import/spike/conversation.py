@@ -2,7 +2,8 @@
 
 FNV's StartConversation opens the speaker's GREETING (or a named topic): the
 first passing line plays, then its Follow Ups (more of the speaker's lines,
-first passing) or its Choices (topics the player picks from). On FO4 a script
+first passing; none: the Choices or the topic list) or its Choices (topics the
+player picks from). On FO4 a script
 starts the topic's scene (`TES4Talk_<topic>`; TES4Polyfill.StartConversation
 puts the speaker in the quest's Speaker alias). Each step is a scene phase:
 lines a Dialogue action saying a topic of them, Choices a menu of ours
@@ -93,6 +94,7 @@ class Hub:
     topic: [(position in `lines`, INFO)] in that order}; `joins` the steps more than one FNV line leads to
     (joined_steps); `authored` the FNV topics with a line of their own or shared, in any quest; `outside` and
     `outside_topics` the masters' lines the build does not write, as `lines` and `by_topic` (outside_lines);
+    `beside` {Follow Ups step: the menu shown when none passes} (choices_beside);
     `placed` {player step: (scene, phase, index)} and `scene_quests` {scene: FO4 quest} of the steps built,
     `answers` {FNV topic, or (topic, menu) for a menu's own: its answer topic, 0 for none}, `home` the start-game
     quest's Conversations that builds them all (Conversations); `first_menus` (first_menus); `masters` the steps a
@@ -108,6 +110,7 @@ class Hub:
     authored: frozenset = frozenset()
     outside: dict = field(default_factory=dict)
     outside_topics: dict = field(default_factory=dict)
+    beside: dict = field(default_factory=dict)
     placed: dict = field(default_factory=dict)
     scene_quests: dict = field(default_factory=dict)
     answers: dict = field(default_factory=dict)
@@ -164,7 +167,21 @@ def hub(say, quests: list, quest_fids: dict, added: set) -> Hub:
     authored = {r['ParentDIAL'].upper() for found in say.infos.values() for r in found}
     authored |= {d.upper() for d, rec in say.dials.items() if int(rec.get('SharedInfoCount', 0) or 0)}
     return Hub(lines, tuple(topics), {}, owners, by_topic, joins=joined_steps(say.infos), authored=frozenset(authored),
-               first_menus=first_menus(lines, tuple(topics)))
+               first_menus=first_menus(lines, tuple(topics)), beside=choices_beside(lines))
+
+
+def choices_beside(lines: dict) -> dict:
+    """{Follow Ups step: Choices menu} for the steps most of whose Hub `lines` have the same Choices beside their
+    Follow Ups: what FNV offers when no Follow Up passes.
+    See: docs/fork/fo4_pipeline.md#way-on
+    """
+    found = collections.defaultdict(collections.Counter)
+    for rec in lines.values():
+        step = _next(rec)
+        if step and step[0] == 'line':
+            found[step][tuple(dict.fromkeys(fids(rec, 'Choice')))] += 1
+    most = {step: choices.most_common(1)[0][0] for step, choices in found.items()}
+    return {step: ('menu', choices) for step, choices in most.items() if choices}
 
 
 def first_menus(lines: dict, topics: tuple) -> dict:
@@ -275,7 +292,7 @@ class Conversations:
         """
         fid = self.say.builder.new_id(f'QUST chat {self.quest["FormID"]} {topic}')
         child = Conversations(self.say, self.quest, fid, self.form_map, self.hub)
-        child.own, child.labels, child.packaged, child.legacy = self.own, self.labels, self.packaged, self.legacy
+        child.own, child.labels, child.legacy = self.own, self.labels, self.legacy
         child.barred = self.barred
         self.chats.append((fid, f'{self.quest["EditorID"]}_Chat_{topic}', child))
         return child
@@ -318,8 +335,8 @@ class Conversations:
 
         A scene starts at `step` and runs on, a phase per step, while every line of a step leads to the
         same next step not yet placed and not _starts_own; a menu ends it. A loop back to the step repeats it;
-        one to an earlier step ends the scene (_line). A step any quest reaches is in Hub.home, a master's
-        in the master (_theirs).
+        one to an earlier step ends the scene (_line). All are placed before a line is made. A step any quest
+        reaches is in Hub.home, a master's in the master (_theirs).
         See: docs/fork/fo4_pipeline.md#scene-loops
         """
         shared = self._placed(step) is self.hub.placed
@@ -330,7 +347,7 @@ class Conversations:
         fid, first = fid or self._owned('SCEN', step), step
         owner = 'Shared' if shared else self.quest['EditorID']
         edid, (phases, actions, ends) = f'FNV_{owner}_Scene{len(self._placed(step))}', self._walk_phase(step)
-        locked, outer, self.building = False, self.building, fid
+        locked, outer, self.building, run = False, self.building, fid, []
         self.hub.scene_quests[fid] = self.fid
         while step is not None and step not in self._placed(step):
             self._placed(step)[step] = (fid, f'Phase{len(phases)}', len(phases))
@@ -338,9 +355,10 @@ class Conversations:
             nxt = None if step[0] == 'menu' else self._joined(step)
             loops = nxt == step
             continues = loops or (nxt not in (None, MIXED) and nxt not in self._placed(nxt) and not self._starts_own(nxt))
-            actions.append(self._action(step, (len(actions) + 1, len(phases) - 1), edid, nxt if continues else None, loops))
+            run.append((step, (len(phases), len(phases) - 1), edid, nxt if continues else None, loops))
             locked |= step[0] == 'menu' and not self._leaves(step)
             step = nxt if continues and not loops else None
+        actions += [self._action(*step) for step in run]
         self.building = outer
         listener = LISTENER_ALIAS if first[0] == 'chat' else None
         self.scenes.append(R.pack_scen(fid, edid, self.fid, SPEAKER_ALIAS, actions, 0, tuple(phases),
@@ -455,8 +473,12 @@ class Conversations:
             return None
         if back or nxt is not None:
             return back or nxt
-        listed = self.hub.topics or self._master_place(('menu', self.hub.topics))
-        return ('menu', self.hub.topics) if listed and not int(rec.get('DATA.Flags', 0) or 0) & GOODBYE else None
+        return None if int(rec.get('DATA.Flags', 0) or 0) & GOODBYE else self._topic_list()
+
+    def _topic_list(self) -> 'tuple | None':
+        """The Hub's topic list as a step; None when no plugin has one."""
+        step = 'menu', self.hub.topics
+        return step if self.hub.topics or self._master_place(step) else None
 
     def _after(self, step: tuple, said: str) -> 'tuple | None':
         """Chat menu `step` said after a line of FNV topic `said`, without the lines that may not follow it
@@ -523,11 +545,27 @@ class Conversations:
         alias, owner = _chat_alias(step), self._key(step)
         members = self._members(step, self._whole(step))
         lines = [line for line in (self._line(r, runs_on, alias, owner) for r in members) if line]
+        lines += self._way_on(step, runs_on, lines)
         topic = self._owned('DIAL', step)
         self.topics.append(pack_topic(R.pack_dial(topic, name, self.fid, R.TOPIC_SCENE, len(lines)), topic, lines))
         if alias is None:
             return R.pack_dialogue_action(place[0], SPEAKER_ALIAS, topic, place[1], looping=looping)
         return R.pack_dialogue_action(place[0], alias, topic, place[1], _other(alias), looping)
+
+    def _way_on(self, step: tuple, runs_on: 'tuple | None', lines: list) -> list:
+        """The silent line said when none of the `lines` of a player conversation's Follow Ups `step` passes, going on
+        as FNV does: to the Choices beside them (Hub.beside), the topic list, or the end. [] for another step, or one
+        a master plays. Without it the scene waits for ever.
+        See: docs/fork/fo4_pipeline.md#way-on
+        """
+        if step[0] != 'line' or step in self.labels or self._master_place(step) is not None:
+            return []
+        nxt, fid = self.hub.beside.get(step) or self._topic_list(), self.say.builder.new_id(f'INFO way on {self._key(step)}')
+        self.say.ways_on.append((fid, [struct.unpack_from('<I', line, 12)[0] for line in lines]))
+        on = self._runs_on(nxt, runs_on) is not None
+        flags, (scene, phase, *index), forced = (0, (0, ''), None) if on else self._onward(nxt)
+        return [R.pack_info(fid, flags, (R.SILENT_LINE,), scene=scene, phase=phase, phase_index=index[0] if index else 0,
+                            notes='FNV no Follow Up passes', forced_alias=forced, vmad=CHOICE_VMAD)]
 
     def _menu(self, step: tuple, place: tuple, name: str) -> bytes:
         """The Player Dialogue action of menu `step` at `place`: an option per FNV topic it offers (_choice), then
@@ -681,7 +719,7 @@ class Conversations:
         answer (`prompt`, played from `menu`) always starts what follows, its speaker forced into the Speaker
         alias, as is a line starting another quest's scene. `helpers` are more scripts on it."""
         extra, target = self._running(rec), None if alias is None else _other(alias)
-        package = self.packaged.get(hub_key(rec)) if rec.get(PART, 1) == 1 and not prompt else None
+        package = self.packaged.get((place, hub_key(rec)))
         extra += R.pack_ctda(0, 1.0, CURRENT_PACKAGE, package) if package else b''
         said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt,
                 'helpers': helpers}
@@ -689,12 +727,17 @@ class Conversations:
         on = self._runs_on(nxt, runs_on)
         if on is not None:
             return self.say.info(rec, self.form_map, **on, **said)
-        if nxt is None or (not prompt and self._back(nxt)):
-            return self.say.info(rec, self.form_map, flags=R.INFO_END_SCENE, **said)
-        scene = self.scene(nxt)
+        flags, scene, forced = self._onward(nxt, alias, prompt)
+        return self.say.info(rec, self.form_map, scene=scene, flags=flags, forced=forced, **said)
+
+    def _onward(self, step: 'tuple | None', alias: 'int | None' = None, prompt: str = '') -> tuple:
+        """(INFO flags, scene place started, alias its speaker is forced into) of a line (_line) leaving its scene for
+        `step`: the end for None or a way back."""
+        if step is None or (not prompt and self._back(step)):
+            return R.INFO_END_SCENE, (0, ''), None
+        scene = self.scene(step)
         moves = alias is None and (prompt or self.hub.scene_quests.get(scene[0]) != self.fid)
-        return self.say.info(rec, self.form_map, scene, flags=R.INFO_START_ON_END,
-                             forced=SPEAKER_ALIAS if moves else None, **said)
+        return R.INFO_START_ON_END, scene, SPEAKER_ALIAS if moves else None
 
     def _runs_on(self, step: 'tuple | None', runs_on: 'tuple | None') -> 'dict | None':
         """What a line leading to `step` is given when its scene runs on, else None."""
@@ -710,19 +753,21 @@ class Conversations:
                  home: 'tuple | None' = None) -> bytes:
         """The Greeting topic (b'' with no lines or speakers) of quest `home` (FormID, key, EditorID, forms a
         master's opener names; default this one) whose silent line starts the GREETING scene on activation or force
-        greets `greets`. The scene's lines: the topics force greets name (`topics`, {FNV topic: FO4 package}), then
-        _greetings(). The silent line needs a speaker the lines name or a talker in its talking-as list.
+        greets `greets`. The scene's lines: the topics force greets name (`topics`, {FNV topic: FO4 package}), each while
+        its package runs (`packaged`, this step's alone), then _greetings(). The silent line needs a speaker the lines
+        name or a talker in its talking-as list.
         See: docs/fork/fo4_pipeline.md#greeting-scene
         """
         quest, key, edid, skip = home or (self.fid, self.quest['FormID'], self.quest['EditorID'], frozenset())
-        self.packaged = {i: (topics or {})[r['ParentDIAL'].upper()] for i, r in self.hub.lines.items()
-                         if r['ParentDIAL'].upper() in (topics or {})}
-        infos = list(self.packaged) + self._greetings()
+        greeted = {i: (topics or {})[r['ParentDIAL'].upper()] for i, r in self.hub.lines.items()
+                   if r['ParentDIAL'].upper() in (topics or {})}
+        infos = list(greeted) + self._greetings()
         if not infos:
             return b''
         step = ('line', tuple(infos))
         if step not in self.labels:
             self.labels[step], self.legacy[step] = 'greeting', repr(step)
+        self.packaged = {(self._key(step), i): package for i, package in greeted.items()}
         scene, phase, index = self.scene(step)
         named = {c['p1'] for i in infos for c in parsed(self.hub.lines[i]) if c['func'] == SPEAKER_TEST}
         speakers = sorted({self.form_map[p] for p in named if p in self.form_map} - skip)

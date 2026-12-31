@@ -202,6 +202,16 @@ def test_a_silent_line_plays_a_short_silent_recording(tmp_path):
         assert recording.getnframes() == round(V.SILENT_SECONDS * V.SILENT_RATE) and jobs[0][2] is None
 
 
+def test_a_way_on_is_silent_in_the_voices_of_the_lines_it_stands_in_for(tmp_path):
+    """way_on_jobs() gives the line a silent .xwm in each voice that records one of its topic's lines, in no other."""
+    root = tmp_path / 'Sound' / 'Voice' / 'Spike.esp'
+    spoken = [(Path('a.ogg'), root / 'FNV_A' / '00000900_1.fuz', ''), (Path('b.ogg'), root / 'FNV_B' / '00000901_2.fuz', ''),
+              (Path('c.ogg'), root / 'FNV_C' / '00000777_1.fuz', '')]
+    jobs = V.way_on_jobs([(0x02000902, [0x02000900, 0x02000901]), (0x02000903, [])], spoken)
+    assert [job[1] for job in jobs] == [root / 'FNV_A' / '00000902_1.xwm', root / 'FNV_B' / '00000902_1.xwm']
+    assert all(job[0] == V.silent_recording() and job[2] is None for job in jobs)
+
+
 def test_imad_moves_fnv_contrast_to_fo4_and_resets_hdr_slots():
     """FNV contrast (pair 18) is FO4's pair 19 with its key count; FNV's skin dimmer (pair 2) becomes FO4's identity."""
     keys = struct.pack('<6f', 0.0, 1.0, 0.5, 2.0, 1.0, 1.0)
