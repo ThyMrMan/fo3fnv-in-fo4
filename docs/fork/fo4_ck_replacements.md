@@ -124,6 +124,29 @@ any other setup rather than guess a size XAudio2 may reject.
   gives each thread its own name and keeps the other writer's copy
   (`tests/test_fo4_work_cache.py`).
 
+<a id="xwma-stereo"></a>**Stereo music (2026-12-31).** A second setup: 48 kHz stereo at 48
+kbps, in packets of 1,008 bytes, xWMAEncode's for it and the only one
+Fallout 4's own 48 kHz stereo music has. On FNV songs ours scores 24.0 dB SNR against
+xWMAEncode's 19.1, with no delay.
+
+<a id="xwma-packet-edge"></a>**A blank frame at a packet's edge (found and fixed 2026-12-31, not
+played).** Two faults, in the mono files too:
+
+- **A frame that ended exactly at the end of a packet** made Microsoft's
+  decoder put out an empty frame after it, about 46 ms, so everything
+  later came that much late. Such a frame is now written at another length,
+  so none ends there.
+- **More than 14 quiet frames in one packet** are more than the packet's
+  header can count, so `dpds` said the file was shorter than it is. A frame now has a
+  smallest size that keeps a packet to 14.
+
+On FNV's own recordings, the old encoder put a blank frame in 3 of 700 voice
+lines, 22 of 48 songs and 5 of 150 ambience sounds, and gave too short a
+length for none, 34 and 21 of them. The new one does neither, and its files are about 1% larger.
+Checked by decoding with Microsoft's decoder and comparing with
+the source frame by frame. `VOICE_VERSION` went to 3, so new files come from the
+new encoder; ones already staged stay until they are made again.
+
 ## <a id="ba2"></a>1. The texture BA2 is ours (built 2026-11-11, in every build since)
 
 `base/ba2_textures.write_textures` replaced Archive2 in

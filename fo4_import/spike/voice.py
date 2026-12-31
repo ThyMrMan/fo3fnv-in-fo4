@@ -55,7 +55,7 @@ LIP_FALLBACK = 'loudness-1'
 #: Sample rate a recording is decoded at for its loudness lip.
 LOUDNESS_RATE = 16000
 #: Work-cache site of converted voice files, and its version: bump it when a converted file's bytes change.
-VOICE_SITE, VOICE_VERSION = 'voice_file', 2
+VOICE_SITE, VOICE_VERSION = 'voice_file', 3
 #: Recordings one ffmpeg run decodes at most; its command line's length bound (Windows: 32,767); seconds it may take.
 DECODE_BATCH, COMMAND_CHARS, DECODE_TIMEOUT = 32, 24000, 600
 #: Command-line characters one recording's decode needs beyond its paths (its -i, -map and output options).
