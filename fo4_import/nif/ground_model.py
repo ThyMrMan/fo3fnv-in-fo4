@@ -20,11 +20,13 @@ from fo4_import.nif.blocks import NONE
 from fo4_import.nif.collision import convex_collision
 from fo4_import.nif.convert_static import BSX_ARTICULATED, BSX_DYNAMIC, BSX_HAVOK, NifFormat
 from fo4_import.nif.elric import without_havok, without_shapes
-from fo4_import.nif.outfit import PIPBOY_ON, fnv_nif, is_cap, is_skin
+from fo4_import.nif.outfit import PIPBOY_ON, fnv_nif, fnv_skin, is_cap, is_skin
 from fo4_import.nif.terminal import placed_bounds
 
 #: The FNV and FO3 ground mesh whose body settings a made one takes.
 BODY_TEMPLATE = Path('armor') / 'raiderarmor04' / 'hatgo.nif'
+#: An FNV body's waist and chest heights and half its width: skin inside them is a bare torso.
+WAIST, CHEST, HALF_WIDTH = 78.0, 92.0, 9.0
 #: A dropped item's BSXFlags.
 BSX = BSX_HAVOK | BSX_DYNAMIC | BSX_ARTICULATED
 
@@ -42,6 +44,15 @@ def not_worn(path: Path, skin: bool = True) -> frozenset:
     bare = {g.name for g in geoms if skin and is_skin(g)}
     kept = {g.name for g in geoms} - caps - bare
     return frozenset(name.decode('cp1252') for name in (caps | bare if kept else caps))
+
+
+def bares_torso(path: Path) -> bool:
+    """Whether the FNV worn mesh at `path` shows skin between the waist and the chest (WAIST, CHEST, HALF_WIDTH)."""
+    root = fnv_nif(path)
+    skins = [fnv_skin(g, root)[0] for g in root.tree()
+             if isinstance(g, NifFormat.NiTriBasedGeom) and is_skin(g) and not is_cap(g)]
+    across, _, up = np.vstack([np.empty((0, 3)), *skins]).T
+    return bool(((np.abs(across) < HALF_WIDTH) & (up > WAIST) & (up < CHEST)).any())
 
 
 def ground(static_bytes: bytes, names: frozenset, template) -> 'tuple | None':

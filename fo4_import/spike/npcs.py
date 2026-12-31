@@ -775,13 +775,14 @@ class Npcs:
         return with_inventory(outfit, carried, keep=bool(child_race))
 
     def _child_worn(self, dressed: set, race: int) -> set:
-        """The armor of `dressed` whose FO4 copy draws on `race` (Equipment.draws_on), or none when none of it
-        clothes the body: the child body's own outfit stays then. A leveled list is never drawn.
+        """The items of `dressed` whose every armor's FO4 copy draws on `race` (Equipment.draws_on), or none when
+        none of it clothes the body: the child body's own outfit stays then.
         See: docs/fork/fo4_pipeline.md#child-bodies
         """
-        records, equipment = self.builder.items.records, self.builder.equipment
-        drawn = {i for i in dressed if records[i][0] == 'ARMO' and equipment.draws_on(records[i][1], race)}
-        body = any(int(records[i][1].get('BMDT.BipedFlags', 0) or 0) & UPPER_BODY for i in drawn)
+        items, draws_on = self.builder.items, self.builder.equipment.draws_on
+        armor = {i: [items.records[leaf][1] for leaf in items.leaves(i)] for i in dressed}
+        drawn = {i for i, recs in armor.items() if all(draws_on(rec, race) for rec in recs)}
+        body = any(all(int(rec.get('BMDT.BipedFlags', 0) or 0) & UPPER_BODY for rec in armor[i]) for i in drawn)
         self.builder.counts['child NPC in child clothes' if body else 'child NPC on the child body outfit'] += 1
         return drawn if body else set()
 

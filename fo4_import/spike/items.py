@@ -151,13 +151,15 @@ class Items:
             self.builder.writer.add_record('FLST', R.pack_flst(self.type_list(name), name, sorted(forms - {None})))
         self.builder.counts['item type lists'] = len(self.type_lists)
 
-    def wearable(self, fnv_fid: int, seen: tuple = ()) -> bool:
-        """Whether an FNV item is worn: armor, or a leveled list of worn items only."""
+    def leaves(self, fnv_fid: int, seen: tuple = ()) -> list:
+        """What an FNV item may give: a leveled list's entries at every depth, or itself."""
         sig, rec = self.records.get(fnv_fid, (None, None))
-        if sig != 'LVLI' or fnv_fid in seen:
-            return sig == 'ARMO'
-        entries = _list(rec, 'Entry', ('FormID',))
-        return bool(entries) and all(self.wearable(entry, seen + (fnv_fid,)) for (entry,) in entries)
+        entries = _list(rec, 'Entry', ('FormID',)) if sig == 'LVLI' and fnv_fid not in seen else []
+        return [leaf for (entry,) in entries for leaf in self.leaves(entry, seen + (fnv_fid,))] or [fnv_fid]
+
+    def wearable(self, fnv_fid: int) -> bool:
+        """Whether an FNV item is worn: armor, or a leveled list of armor only."""
+        return all(self.records.get(leaf, (None,))[0] == 'ARMO' for leaf in self.leaves(fnv_fid))
 
     def given(self, fnv_fid: int, count: int, condition: 'float | None', seen: tuple = ()) -> list:
         """[(FNV item, count, condition)] an inventory entry gives: a Use All list with no chance none as its

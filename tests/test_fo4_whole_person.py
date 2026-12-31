@@ -28,7 +28,8 @@ def test_an_outfit_covers_the_head_slots_fnv_gives_it_and_hands_only_with_the_he
 def _outfit(flags: int) -> tuple:
     """(armor subrecords, the addon's BOD2, own_hands asked of the mesh) of an outfit of FNV `flags`."""
     eq, taken = E.Equipment.__new__(E.Equipment), {}
-    eq.meshes = SimpleNamespace(outfit=lambda rec: (None, dict.fromkeys(E.SEXES, 'suit.nif')))
+    eq.meshes = SimpleNamespace(outfit=lambda rec: (None, dict.fromkeys(E.SEXES, 'suit.nif')),
+                                for_child=lambda rec: False)
     eq._body_worn = lambda model, sex, own: taken.update(own=own) or ('third.nif', 'first.nif')
     eq._worn_swaps = lambda fnv, rec, models: [None, None]
     eq.addons = {9: [(b'BOD2', CLOTHES)]}
