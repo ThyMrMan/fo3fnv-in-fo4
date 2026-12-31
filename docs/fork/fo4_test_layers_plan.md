@@ -856,6 +856,15 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   not the first one placed). Of a `take` route's bases only what can be
   carried counts, the placed ones first: MS17 50's script sits on the violin
   (MISC `000033FF`) and on an unplaced activator.
+- <a id="marked-speakers"></a>**The right copy of a speaker (2026-12-30).** A
+  person can be placed more than once. The talk goes to the copies quest
+  objectives' markers point at, most marked first, and to the first one placed
+  only when none is marked. Mr. House's first copy (`00171B46`) and Yes Man's
+  (`00171B45`) are tiny ones hidden in the Lucky 38's basement, and every talk
+  of the House and Yes Man endings failed there; the marked ones are
+  `001264C5` (31 markers) and `0016A21E` (25, starts disabled). Two more people
+  change, both New Vegas's: Fantastic (`VMS03`) and Clanden (`VMS21`). None in
+  Fallout 3 or the DLC.
 - <a id="kill-near"></a>**A kill goes to its target.** The route moves the
   player to the target and takes up any open box before `.kill`. Killed from
   another cell, an actor's OnDeath did not run (MS02 stage 90,

@@ -1,7 +1,7 @@
 # FNV_VMQYesMan01a (source VMQYesMan01a): 2 stages
 case VMQYesMan01a
-# stage 100 route talk: info 001588E6
-# stage 100 else talk: info 0015825E
+# stage 100 route talk: info 0015825E
+# stage 100 else talk: info 001588E6
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless player.GetItemCount {FalloutNV.esm:001164FB} >= 1 | check run player.additem {FalloutNV.esm:001164FB} 1 | FNV_VMQYesMan01a stage 100: the route
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 1 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check wait 5 | FNV_VMQYesMan01a stage 100: talk 1 with Yes Man
@@ -14,27 +14,28 @@ check bye | FNV_VMQYesMan01a stage 100: talk 1 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check until 10 GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | FNV_VMQYesMan01a stage 100: the route
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run setpqv FNV_VMQYesMan01 YesManL38 1 | FNV_VMQYesMan01a stage 100: the route
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run set TES4QVar_VMQYesMan01_YesManL38 to 1 | FNV_VMQYesMan01a stage 100: the route
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check run player.moveto {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check wait 5 | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check talk 30 {FalloutNV.esm:00171B45} Yes Man | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check heard 60 Yes Man 001588E6 | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check steer 20 {FalloutNV.esm:001164FA} I used the Chip to put an entire army of Securitrons on standby at the Fort. >> Say Mr. House was going to suffer an accident. How would that happen? || Mr. House is out of the picture already. || If something happens to Mr. House, I may be in touch. || I don't have the Platinum Chip. Maybe it's on Benny's corpse. || Benny seems to have run off with the Platinum Chip. || Where is the Platinum Chip? || I have the Platinum Chip, remember? || You set me up. Now you die. || I'm serious. || What do you know about the courier Benny shot? || Mr. House has dared me to visit him at the Lucky 38... so he can kill me. || I've been inside the Lucky 38... but Mr. House and I didn't get along. || I've been invited to visit the Lucky 38. || I've been inside the Lucky 38. || I'm the courier Benny shot. || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || Send power to the Fort. || I want this dam out of operation. | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check heard 60 Yes Man 0015825E | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
 check bye | FNV_VMQYesMan01a stage 100: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | unless {FalloutNV.esm:0016A21E}.GetDisabled == 0 | check run {FalloutNV.esm:0016A21E}.enable | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check run player.moveto {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check wait 5 | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check steer 20 {FalloutNV.esm:001164FA} I used the Chip to put an entire army of Securitrons on standby at the Fort. >> Say Mr. House was going to suffer an accident. How would that happen? || Mr. House is out of the picture already. || If something happens to Mr. House, I may be in touch. || I don't have the Platinum Chip. Maybe it's on Benny's corpse. || Benny seems to have run off with the Platinum Chip. || Where is the Platinum Chip? || I have the Platinum Chip, remember? || You set me up. Now you die. || I'm serious. || What do you know about the courier Benny shot? || Mr. House has dared me to visit him at the Lucky 38... so he can kill me. || I've been inside the Lucky 38... but Mr. House and I didn't get along. || I've been invited to visit the Lucky 38. || I've been inside the Lucky 38. || I'm the courier Benny shot. || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || Send power to the Fort. || I want this dam out of operation. | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check heard 60 Yes Man 0015825E | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check talk 30 {FalloutNV.esm:0016A21E} Yes Man | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check look {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check heard 60 Yes Man 001588E6 | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
 check bye | FNV_VMQYesMan01a stage 100: talk 3 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | check until 10 GetStageDone FNV_VMQYesMan01a 100 == 1 | FNV_VMQYesMan01a stage 100: the route
 unless GetStageDone FNV_VMQYesMan01a 100 == 1 | run setstage FNV_VMQYesMan01a 100
 check until 10 GetStageDone FNV_VMQYesMan01a 100 == 1 | FNV_VMQYesMan01a stage 100
 check errors | FNV_VMQYesMan01a stage 100
-# stage 110 route talk: info 001588E5
-# stage 110 else talk: info 00158259
+# stage 110 route talk: info 00158259
+# stage 110 else talk: info 001588E5
 # stage 110 else wait: timer SecuritronVaultExplodeQuestScript
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | unless player.GetItemCount {FalloutNV.esm:001164FB} >= 1 | check run player.additem {FalloutNV.esm:001164FB} 1 | FNV_VMQYesMan01a stage 110: the route
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 1 with Yes Man
@@ -48,20 +49,21 @@ check bye | FNV_VMQYesMan01a stage 110: talk 1 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check until 10 GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | FNV_VMQYesMan01a stage 110: the route
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run setpqv FNV_VMQYesMan01 YesManL38 1 | FNV_VMQYesMan01a stage 110: the route
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | unless GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | check run set TES4QVar_VMQYesMan01_YesManL38 to 1 | FNV_VMQYesMan01a stage 110: the route
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check run player.moveto {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check wait 5 | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check talk 30 {FalloutNV.esm:00171B45} Yes Man | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:00171B45} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check heard 60 Yes Man 001588E5 | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check steer 20 {FalloutNV.esm:001164FA} The Chip was supposed to activate an army of Securitrons at the Fort, but I blew it up. >> Say Mr. House was going to suffer an accident. How would that happen? || Mr. House is out of the picture already. || If something happens to Mr. House, I may be in touch. || I don't have the Platinum Chip. Maybe it's on Benny's corpse. || Benny seems to have run off with the Platinum Chip. || Where is the Platinum Chip? || I have the Platinum Chip, remember? || You set me up. Now you die. || I'm serious. || What do you know about the courier Benny shot? || Mr. House has dared me to visit him at the Lucky 38... so he can kill me. || I've been inside the Lucky 38... but Mr. House and I didn't get along. || I've been invited to visit the Lucky 38. || I've been inside the Lucky 38. || I'm the courier Benny shot. || Is there anything else I should do before the battle? || I'm ready to go to the dam. || Why did Mr. House want Kimball kept alive? || {good NCR rep}I'm on good terms with the NCR. They'll let me help protect him. || {Terrible NCR rep}The NCR hates me. They won't let me within 1000 feet of Kimball. || I don't care what happens to Kimball. || What will the override module let you do? || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || I've already made arrangements with the Followers. I'm ready to fight at the dam. || Just tell me what to do. || Is this because I didn't upgrade that army of Securitrons under Caesar's Fort? || What are you talking about? || The dam is too valuable to destroy! || You want me to destroy Hoover Dam? || Send power to the Fort. || I want this dam out of operation. || I have a few things to take care of before the battle at Hoover Dam. || Okay, I'll get it done. || I'll be on my way. || All right, I'll go talk to the Followers. || What sort of options? || What do I do? | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check heard 60 Yes Man 00158259 | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
 check bye | FNV_VMQYesMan01a stage 110: talk 2 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | unless {FalloutNV.esm:0016A21E}.GetDisabled == 0 | check run {FalloutNV.esm:0016A21E}.enable | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check run player.moveto {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check wait 5 | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check steer 20 {FalloutNV.esm:001164FA} The Chip was supposed to activate an army of Securitrons at the Fort, but I blew it up. >> Say Mr. House was going to suffer an accident. How would that happen? || Mr. House is out of the picture already. || If something happens to Mr. House, I may be in touch. || I don't have the Platinum Chip. Maybe it's on Benny's corpse. || Benny seems to have run off with the Platinum Chip. || Where is the Platinum Chip? || I have the Platinum Chip, remember? || You set me up. Now you die. || I'm serious. || What do you know about the courier Benny shot? || Mr. House has dared me to visit him at the Lucky 38... so he can kill me. || I've been inside the Lucky 38... but Mr. House and I didn't get along. || I've been invited to visit the Lucky 38. || I've been inside the Lucky 38. || I'm the courier Benny shot. || Is there anything else I should do before the battle? || I'm ready to go to the dam. || Why did Mr. House want Kimball kept alive? || {good NCR rep}I'm on good terms with the NCR. They'll let me help protect him. || {Terrible NCR rep}The NCR hates me. They won't let me within 1000 feet of Kimball. || I don't care what happens to Kimball. || What will the override module let you do? || I thought you were dead. || Guess I owe you an apology for wrecking you the last time we talked. || I've already made arrangements with the Followers. I'm ready to fight at the dam. || Just tell me what to do. || Is this because I didn't upgrade that army of Securitrons under Caesar's Fort? || What are you talking about? || The dam is too valuable to destroy! || You want me to destroy Hoover Dam? || Send power to the Fort. || I want this dam out of operation. || I have a few things to take care of before the battle at Hoover Dam. || Okay, I'll get it done. || I'll be on my way. || All right, I'll go talk to the Followers. || What sort of options? || What do I do? | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
-unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check heard 60 Yes Man 00158259 | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check talk 30 {FalloutNV.esm:0016A21E} Yes Man | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check look {FalloutNV.esm:0016A21E} | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
+unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check heard 60 Yes Man 001588E5 | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
 check bye | FNV_VMQYesMan01a stage 110: talk 3 with Yes Man
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | check until 60 GetStageDone FNV_VMQYesMan01a 110 == 1 | FNV_VMQYesMan01a stage 110: the route
 unless GetStageDone FNV_VMQYesMan01a 110 == 1 | run setstage FNV_VMQYesMan01a 110

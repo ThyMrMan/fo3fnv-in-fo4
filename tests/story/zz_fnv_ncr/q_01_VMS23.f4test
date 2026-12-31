@@ -1,6 +1,6 @@
 # FNV_VMS23 (source VMS23): 5 stages
 case VMS23
-load f3nvtest_tops_male
+load f3nvtest_invited_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # stage 1 route trigger: object script VMS23StartTrigSCRIPT
@@ -27,7 +27,7 @@ unless GetStageDone FNV_VMS23 5 == 1 | run setstage FNV_VMS23 5
 check until 10 GetStageDone FNV_VMS23 5 == 1 | FNV_VMS23 stage 5
 check errors | FNV_VMS23 stage 5
 # stage 10 excludes 5: from the start save again
-load f3nvtest_tops_male
+load f3nvtest_invited_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run setstage FNV_VMS23 1

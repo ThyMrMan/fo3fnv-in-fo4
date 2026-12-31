@@ -1,5 +1,5 @@
-# The save the four endings' walk-throughs begin from (zz_fnv_house, zz_fnv_ncr, zz_fnv_legion, zz_fnv_yesman): Benny's
-# quest is over and none of the four has begun. It saves by itself, so a failure earlier in the run does not keep it.
+# The save the Legion's walk-through begins from (zz_fnv_legion): Benny's quest is over and Vulpes is talking to the
+# player, not answered yet. It saves by itself, so a failure earlier in the run does not keep it.
 case after_the_tops
 settle 10
 ready 120

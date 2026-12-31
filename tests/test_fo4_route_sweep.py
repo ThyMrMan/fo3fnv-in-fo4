@@ -3,6 +3,7 @@
 See: docs/fork/fo4_test_layers_plan.md#l2
 """
 import struct
+from collections import Counter
 from types import SimpleNamespace
 
 from tools.live import fo4_quest_routes as R
@@ -20,7 +21,8 @@ SUNNY, SUNNY_REF = 0x50, 0x51
 
 def stub(**fields) -> SimpleNamespace:
     """A source model of `fields`, with SourceGame's `switch`."""
-    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, 'space_ids': {}, **fields})
+    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, 'space_ids': {}, 'marked': Counter(),
+                                **fields})
     source.switch = lambda ref: SourceGame.switch(source, ref)
     return source
 
@@ -256,6 +258,20 @@ def test_a_speaker_that_starts_off_is_switched_on_before_the_talk():
     on = 'unless {FalloutNV.esm:00000051}.GetDisabled == 0 | '
     assert steps[:4] == [on + 'check run setstage FNV_MS08 4', on + 'check wait %d' % S.SETTLE_SECONDS,
                          on + 'check run {FalloutNV.esm:00000072}.enable', 'run player.moveto {FalloutNV.esm:00000051}']
+
+
+def test_a_talk_goes_to_the_copy_of_a_speaker_quest_markers_point_at(monkeypatch):
+    """Yes Man's first copy is a tiny one under the Lucky 38; 25 markers point at the one that starts off.
+    See: docs/fork/fo4_test_layers_plan.md#marked-speakers
+    """
+    found = routes(monkeypatch)
+    found.source.placed[SUNNY], found.source.disabled = [0x52, SUNNY_REF, 0x53], {0x53}
+    assert found.line_route('00000003')['refs'] == ['00000052', '00000051', '00000053']
+    found.source.marked.update({0x53: 25, SUNNY_REF: 1})
+    assert found.line_route('00000003')['refs'] == ['00000053', '00000051']
+    del found.source.marked[SUNNY_REF]
+    route = found.line_route('00000003')
+    assert (route['refs'], route['disabled'], route['enable']) == (['00000053'], True, '00000053')
 
 
 def test_a_topic_named_as_its_editor_id_is_never_picked(monkeypatch):

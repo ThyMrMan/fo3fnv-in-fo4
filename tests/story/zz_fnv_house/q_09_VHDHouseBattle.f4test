@@ -5,11 +5,11 @@ unless GetStageDone FNV_VHDHouseBattle 10 == 1 | run setstage FNV_VHDHouseBattle
 check until 10 GetStageDone FNV_VHDHouseBattle 10 == 1 | FNV_VHDHouseBattle stage 10
 check errors | FNV_VHDHouseBattle stage 10
 # stage 20 route talk: info 001554D8
-unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check run player.moveto {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check run player.moveto {FalloutNV.esm:001264C5} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
 unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check wait 5 | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
-unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
-unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check talk 30 {FalloutNV.esm:00171B46} Mr. House | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
-unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:00171B46} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check talk 30 {FalloutNV.esm:001264C5} Mr. House | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
+unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check look {FalloutNV.esm:001264C5} | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
 unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check heard 60 Mr. House 001554D8 | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
 check bye | FNV_VHDHouseBattle stage 20: talk 1 with Mr. House
 unless GetStageDone FNV_VHDHouseBattle 20 == 1 | check until 10 GetStageDone FNV_VHDHouseBattle 20 == 1 | FNV_VHDHouseBattle stage 20: the route
