@@ -126,8 +126,8 @@ def build_xref(export_dir: str) -> CrossRefGraph:
     scpt_path = os.path.join(export_dir, 'SCPT.txt')
     if os.path.exists(scpt_path):
         xref.build_ref_as_int_map(scpt_path)
-        if xref.ref_as_int:
-            print(f'    {len(xref.ref_as_int)} ref variables detected as '
+        if xref.ref_numbers:
+            print(f'    {len(xref.ref_numbers)} ref variables detected as '
                   f'integer-only (cross-script)')
     return xref
 

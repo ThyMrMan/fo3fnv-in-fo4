@@ -182,15 +182,13 @@ def _load_symbols(conv, tree, editor_id: str) -> None:
         sc.local_vars.add(safe.lower())
 
         ptype = variable_type(vtype)
-        # A `ref` the export proved is used as an integer is an Int here: TES4
-        # let a script store either in the same slot.
         # BOTH spellings: the graph keys on the AUTHORED name while the
         # declaration carries the Papyrus-safe one, and a renamed variable
         # (`ref faction` -> `myFaction`) matched neither table under one alone.
         keys = {(edid_low, safe.lower()), (edid_low, vname.lower())}
         if ptype == 'ObjectReference' and edid_low and conv.xref:
-            if keys & conv.xref.ref_as_int:
-                ptype = 'Int'
+            if numeric := keys & conv.xref.ref_numbers.keys():
+                ptype = conv.xref.ref_numbers[next(iter(numeric))]
             elif keys & conv.xref.ref_as_base_form:
                 # ANOTHER script assigns a base record into this `ref`, which
                 # the local pass cannot see -- it reads only this body.  Form

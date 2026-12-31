@@ -109,21 +109,20 @@ def command_return_type(name: str) -> str:
     low = name.lower()
     if is_fallout4() and low in _fo4_rows.BOOL_VALUED:
         return 'Bool'
+    if low in AXIS_COMMANDS:
+        return RETURN_TYPES.get(AXIS_COMMANDS[low] + 'x', '')
     return RETURN_TYPES.get(low) or RETURN_TYPES.get(_papyrus_name(low), '')
 
 
 def _call_type(node, lookup) -> str:
-    """A call's return type: command_return_type, the axis folded in (`GetAngle Z` is Papyrus `GetAngleZ`),
-    Float for a global's read (`GetGlobalValue <g>` is `<g>.GetValue()`), or a user function's own (`lookup`)."""
+    """A call's return type: command_return_type, Float for a global's read (`GetGlobalValue <g>` is `<g>.GetValue()`),
+    or a user function's own (`lookup`)."""
     low = node.name.lower()
     if low == 'eval' and len(node.args) == 1:
         return type_of_expr(node.args[0], lookup)
     if low == 'call':
         return lookup(f'{_bare(node.args[0])}.TES4Call') or '' if node.args else ''
     hit = _equipped_type(node) or _setting_type(node) or command_return_type(low)
-    axis = _bare(node.args[0]).strip().lower() if not hit and low in AXIS_COMMANDS and node.args else ''
-    if axis in ('x', 'y', 'z'):
-        return RETURN_TYPES.get(AXIS_COMMANDS[low] + axis, '')
     if not hit and low in ('getglobalvalue', 'getglobal'):
         return 'Float'
     return hit or ''
