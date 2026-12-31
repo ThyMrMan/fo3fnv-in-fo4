@@ -168,6 +168,19 @@ def test_a_degenerate_hull_keeps_every_point():
     assert len(verts) == 10 and len(loops) == 7
 
 
+def test_a_ramp_the_vertex_pass_flattens_keeps_its_corners():
+    """A stair helper of Rivet City's hull: a slab 0.057 thick whose top and bottom corners would meet in a sheet.
+
+    See: docs/fork/fo4_hknp_writer.md#flattened
+    """
+    foot, top = (52.89736, 3.2471051, 3.1899624), (52.418602, 3.8815682, 3.8244252)
+    ramp = np.array([(x, y, z) for y, *heights in (foot, top) for x in (-27.85884, -29.598463) for z in heights])
+    snapped = hknp_hull.snap(ramp)
+    assert hknp_hull.planar(hknp_hull.snap(hknp_hull.collapse(snapped, hknp_hull.TOLERANCE)))
+    verts, loops, planes = hknp_convex.corners(ramp)
+    assert len(verts) == 8 and len(loops) == 6 and hknp_convex.closed(planes)
+
+
 def _box_nif(*extra) -> bytes:
     """A pre-Elric NIF: a root node owning one dynamic box body, then `extra` (kind, bytes) blocks."""
     nif = NifFile()

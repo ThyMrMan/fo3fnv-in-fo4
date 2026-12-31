@@ -829,7 +829,7 @@ def test_still_collision_gets_both_sides_once_and_moving_collision_keeps_one():
     soup = ([(a, b, c), (a, c, b), (b, c, (1, 1, 0))], [1, 2, 3])
     tris, mats = CO.both_sides(soup, SimpleNamespace(motion_system=7))
     assert len(tris) == 4 and tris[3] == (b, (1, 1, 0), c) and mats == [1, 2, 3, 3]
-    assert CO.both_sides(soup, SimpleNamespace(motion_system=1)) == soup
+    assert CO.both_sides(soup, SimpleNamespace(motion_system=4)) == soup
 
 
 def test_a_water_phantom_is_left_out_of_the_collision():

@@ -60,7 +60,7 @@ STAIRS = {0: 2519395573, 2: 1340314491, 3: 2534329404, 4: 2926148967, 5: 3236651
 #: FO4 stairs material of each FO4 base material that has one (FNV's stairs pairs).
 STAIRS_OF = {MATERIALS[base]: pair for base, pair in STAIRS.items()}
 #: FNV motion systems as Havok 2014's, which Elric reads; keyframed is fixed unless its node keeps its animation.
-MOTIONS = {0: 0, 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 6: 5, 7: 5, 8: 6, 9: 7}
+MOTIONS = {2: 2, 3: 2, 4: 3, 5: 3, 6: 5, 7: 5, 8: 6, 9: 7}
 #: FNV's keyframed motion system and Havok 2014's, for a body on a node that keeps its animation; FNV's fixed one.
 FNV_KEYFRAMED, KEYFRAMED, FNV_FIXED = 6, 4, 7
 #: Havok 2014's fixed motion; FNV's collision layer that collides with nothing (NONCOLLIDABLE).
@@ -141,7 +141,7 @@ def triangle_materials(shape, n: int) -> list:
 
 
 def motion_system(body) -> 'int | None':
-    """FNV `body`'s motion system, an undefined one fixed; None: a phantom.
+    """FNV `body`'s motion system, one MOTIONS lacks fixed; None: a phantom.
     See: docs/fork/fo4_pipeline.md#undefined-motion
     """
     motion = getattr(body, 'motion_system', None)

@@ -296,13 +296,15 @@ def merge(points: np.ndarray, tolerance: float) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def simplify(points: np.ndarray) -> tuple:
-    """(face planes (n, d), the points they were taken from, whether Havok keeps those points' hull as it is) of
-    `points` as Havok simplifies them before a polytope: snapped to the grid; then, unless the hull is
-    degenerate (kept), the vertex pass, the grid again and the plane pass (under 4 planes left: kept)."""
-    pts = snap(points)
-    if degenerate(pts):
-        return face_planes(convex_hull(pts))[1], pts, True
-    pts = snap(collapse(pts, TOLERANCE))
+    """(face planes (n, d), the points they were taken from, whether those points' hull is kept as it is) of
+    `points` as Havok simplifies them before a polytope: snapped to the grid; then, unless the hull is degenerate
+    or the vertex pass flattens it (kept), that pass, the grid again and the plane pass (under 4 planes left: kept).
+    See: docs/fork/fo4_hknp_writer.md#flattened
+    """
+    snapped = snap(points)
+    pts = None if degenerate(snapped) else snap(collapse(snapped, TOLERANCE))
+    if pts is None or planar(pts):
+        return face_planes(convex_hull(snapped))[1], snapped, True
     planes = merge(pts, TOLERANCE)
     return planes, pts, len(planes) < KEPT_UNDER
 
