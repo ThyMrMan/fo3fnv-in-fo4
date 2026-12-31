@@ -13,6 +13,7 @@ depth of field: FNV's rooms are sharp to the far wall.
 See: docs/fork/fo4_look.md#route-tone
 """
 
+import re
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.pipeline.export_index import export_records, script_texts
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -30,6 +32,8 @@ DEFAULT_INTERIOR = '00000160'
 LUT_SIZE = 16
 #: Header size of an uncompressed DDS (magic and DDS_HEADER).
 DDS_HEADER = 128
+#: A script giving a cell an imagespace: the imagespace's name.
+GIVEN = re.compile(r'(?i)\bsetcellimagespace[ \t]+\w+[ \t,]+(\w+)')
 #: FNV's cinematic luminance weights (its shader's dot product).
 FNV_LUMA = np.array([0.299, 0.587, 0.114])
 SATURATION, TINT = 1, 4
@@ -143,6 +147,14 @@ def fixed_exposure(tonemap_e: float, middle_grey: float) -> float:
     scene = np.linspace(0.0, FO4_WHITE / 2, CURVE_SAMPLES)
     exposed = np.interp(middle_grey ** (1 / DISPLAY_GAMMA), fo4_display(scene, tonemap_e), scene)
     return float(exposed) / middle_grey
+
+
+def scripted(export_dir) -> list:
+    """FormIDs of the FNV imagespaces scripts give a cell; often no cell's own.
+    See: docs/fork/fo4_pipeline.md#place-commands
+    """
+    names = {name.lower() for text in script_texts(export_dir) for name in GIVEN.findall(text)}
+    return [r['FormID'] for r in export_records(export_dir, 'IMGS') if r.get('EditorID', '').lower() in names]
 
 
 def pack_imgs(fid: int, edid: str, base_body: bytes, lut: str, blur: bool = True) -> bytes:

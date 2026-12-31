@@ -532,6 +532,14 @@ Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
 Bool Function SetPerkTrait(Form akPerk, Int aiTrait, Int aiValue) Global Native
 {Writes BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
 
+Function SetCellImageSpace(Cell akCell, String asImageSpace) Global Native
+{Gives akCell the image space of that FO3/FNV name, kept in the save.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
+Function SetZoneRespawns(EncounterZone akZone, Bool abRespawns) Global Native
+{Whether akZone's cells may reset, kept in the save.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
 Function SetMerchantChest(Actor akVendor, ObjectReference akChest) Global Native
 {Makes akChest the merchant chest of akVendor's vendor faction, kept in the save.
 See: docs/fork/fo4_pipeline.md#merchant-chests}

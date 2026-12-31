@@ -199,6 +199,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | ClearDestruction | 2 | 1 | **Built:** `ObjectReference.ClearDestruction` |
 | SetItemValue | 2 | 1 | **Built:** `Form.SetGoldValue` (F4SE) on the reference's base, as FNV changes the base |
 | ShowBarberMenu | 2 | 1 | **Built:** `F3NV_PlayerControls.ShowBarberMenu`: the looks menu in mode 2, as FO4's barbers open it |
+| ShowPlasticSurgeonMenu | 0 (FO3 2, OWB 2) | - | **Built 2026-12-31, not played ([#916](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/916)):** `F3NV_PlayerControls.ShowPlasticSurgeonMenu`: the same menu in mode 3, as FO4's surgeons open it. Pinkerton in Rivet City, the Auto-Docs |
 | CreateDetectionEvent | 1 | 1 | **Built:** `ObjectReference.CreateDetectionEvent` |
 | ExitGame | 1 | 1 | **Built:** `Game.QuitToMainMenu` |
 | GetXPForNextLevel | 1 | 1 | **Built:** `Game.GetXPForLevel(level + 1)` |

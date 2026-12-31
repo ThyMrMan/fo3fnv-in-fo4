@@ -112,7 +112,7 @@ TESForm *Find(const std::string &name, const std::string &asking) {
 }
 
 TESForm *FormNamed(StaticFunctionTag *, BSFixedString name, BSFixedString asking) {
-    return Find(name.c_str() ? name.c_str() : "", asking.c_str() ? asking.c_str() : "");
+    return FormByName(name.c_str(), asking.c_str());
 }
 
 // EditorIDToFormID and GetFormFromMod of a record the converter found: the one named `name` of `plugin` alone, which
@@ -149,6 +149,10 @@ BSFixedString EditorIDOf(StaticFunctionTag *, TESForm *form) {
 }
 
 }  // namespace
+
+TESForm *FormByName(const char *name, const char *asking) {
+    return Find(name ? name : "", asking ? asking : "");
+}
 
 void RegisterNames(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, TESForm *, BSFixedString, BSFixedString>(

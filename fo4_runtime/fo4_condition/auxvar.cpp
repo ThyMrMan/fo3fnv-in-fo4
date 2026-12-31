@@ -32,6 +32,7 @@ const UInt32 CHUNK_REFMAP = 'JPRM';
 const UInt32 CHUNK_QUEST_ITEMS = 'QITM';
 const UInt32 CHUNK_STARTED = 'STRT';
 const UInt32 CHUNK_CHESTS = 'MCHT';
+const UInt32 CHUNK_SPACES = 'CIMS';
 const UInt32 SERIAL_VERSION = 1;
 const UInt32 PLAYER_FORM_ID = 0x14;
 const char *PUBLIC_NS = "*";
@@ -175,6 +176,7 @@ void ClearSaved() {
 void RevertAuxVars(const F4SESerializationInterface *) {
     RevertQuestItems();
     RevertMerchantChests();
+    RevertImageSpaces();
     RevertStarted();
     std::lock_guard<std::mutex> hold(g_auxLock);
     ClearSaved();
@@ -184,6 +186,7 @@ void SaveAuxVars(const F4SESerializationInterface *ser) {
     SaveQuestItems(ser, CHUNK_QUEST_ITEMS, SERIAL_VERSION);
     SaveStarted(ser, CHUNK_STARTED, SERIAL_VERSION);
     SaveMerchantChests(ser, CHUNK_CHESTS, SERIAL_VERSION);
+    SaveImageSpaces(ser, CHUNK_SPACES, SERIAL_VERSION);
     std::lock_guard<std::mutex> hold(g_auxLock);
     if (!g_aux[0].empty() && ser->OpenRecord(CHUNK_AUXVAR, SERIAL_VERSION)) {
         UInt32 nMods = static_cast<UInt32>(g_aux[0].size());
@@ -292,6 +295,8 @@ void LoadAuxVars(const F4SESerializationInterface *ser) {
             LoadStarted(ser, length);
         else if (type == CHUNK_CHESTS)
             LoadMerchantChests(ser, length);
+        else if (type == CHUNK_SPACES)
+            LoadImageSpaces(ser, length);
     }
 }
 

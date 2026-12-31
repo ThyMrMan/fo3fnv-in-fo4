@@ -9392,12 +9392,30 @@ name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is
   hotfix refuses such scripts ([why](fo4_hotfix.md#needs-a-build)). The cells of `GetInCellParam` are new properties too.
 - **Without the new `F3NV.dll`** a check answers 0, `InZone` asks Papyrus and `InCritStage` says none, which is what an
   actor in no such state would get.
+- `GetRestrained` ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917)) goes the same way: ED-E in Lonesome Road
+  let go when hired, The Pitt's beaten slave, Nipton's crucified men. It was always read as "no".
 - `IsIdlePlaying` stays 0: Fallout 4's own always answers 0. `GetCauseOfDeath` does too (one line, Dead Money's Dog):
   its numbers in Fallout 4 are unread.
 
 Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel 6, Point Lookout 2, Zeta 3, FalloutNV 25,
 Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,
 Goodies 6, Master Build 39. All compile but Master Build's `TFDCController`, which misses a type of its own.
+
+## <a id="place-commands"></a>Image spaces and respawns a script sets ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), 2026-12-31, not built, not played)
+
+Fallout 4 kept `SetCellImageSpace` and `SetZoneRespawns` for its console alone. `F3NV_Extender` (`places.cpp`) does what
+their handlers do; the scripts' way to them is `TES4Polyfill`.
+
+- **`SetCellImageSpace`** gives a player house the light of its theme (Fallout 3's `HD01QuestScript` and `HD02QuestScript`,
+  14 lines; the Unofficial Fallout 3 Patch 12) and turns Old World Blues' Think Tank red (2 lines, YUP 1).
+  - Papyrus has no type for an image space, so the script gives its name and the DLL finds the record: in the plugin the
+    cell is from, its masters, then any other ([name tables](nvse_script_language.md#name-tables)).
+  - The game keeps a cell's image space in its extra data (type 0x56) and does not save it. F3NV's co-save does.
+  - A build writes the image spaces scripts name (`imagespace.scripted`), besides those its cells have. Fallout 3's
+    `UrbanImageSpace01` and `LoveHouseTheme` were in no build, as no cell uses them.
+- **`SetZoneRespawns`** sets the Never Resets flag of an encounter zone, which the game saves: Shalebridge's ants, Fort
+  Bannister (Fallout 3 1 line, Broken Steel 3, Goodies 2, the Unofficial Fallout 3 Patch 1).
+- Without the new `F3NV.dll` nothing changes, as before.
 
 ## <a id="reference-fields"></a>Item counts, open doors, occlusion planes, decals (built 2026-10-19, played 2026-10-21)
 

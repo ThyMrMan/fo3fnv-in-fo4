@@ -140,6 +140,7 @@ bool Register(VirtualMachine *vm) {
     RegisterWater(vm);
     RegisterChecks(vm);
     RegisterBarter(vm);
+    RegisterPlaces(vm);
     RegisterSounds(vm);
     _MESSAGE("registered F3NV's natives");
     return true;

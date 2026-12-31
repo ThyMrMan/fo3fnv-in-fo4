@@ -297,6 +297,17 @@ bool HookCurrencyBarter();
 // through g_branchTrampoline (set up); false when not.
 bool HookVendorRestock();
 
+// The converted record named `name` (its EditorID in FO3/FNV) of plugin `asking`, of its masters, then of any loaded one.
+TESForm *FormByName(const char *name, const char *asking);
+
+// Register F3NV_Extender's natives SetCellImageSpace and SetZoneRespawns (places.cpp).
+void RegisterPlaces(VirtualMachine *vm);
+
+// The co-save callbacks of the image spaces scripts gave cells, through auxvar.cpp's.
+void RevertImageSpaces();
+void SaveImageSpaces(const F4SESerializationInterface *ser, UInt32 chunk, UInt32 version);
+void LoadImageSpaces(const F4SESerializationInterface *ser, UInt32 length);
+
 // Register F3NV_Extender's native SetMerchantChest (barter.cpp).
 void RegisterBarter(VirtualMachine *vm);
 
