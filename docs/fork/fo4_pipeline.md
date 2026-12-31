@@ -513,6 +513,44 @@ the original says nothing either: `RCMotion`, `RCVote1`, `RCVote2`,
 `vDialogueMrHouseRoomBreach`, and Dead Money's `NVDLC01ElijahAct1Intro`,
 `NVDLC01ElijahAct2Intro`, `NVDLC01ElijahBarkDetonateCollar`.
 
+<a id="shared-said"></a>**A topic several quests share
+([#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683), built
+2026-12-31, not yet played).** An FNV topic holds the lines of every quest that
+has some, and a script's `Say` plays the first that passes, the highest quest
+priority first, skipping a stopped quest. FO4's topic belongs to one quest, so
+the build makes one per quest, and a script's property named the last of them:
+a `Say` played that quest's lines or nothing. Yes Man's death said none of his
+own `Assault` lines (22 quests have some), Fallout 3's doctors had either
+Church's or the others', a bear trap's victim one quest's cries, and the
+Legion's sniffers no "Imposter!".
+- `sayers.Sayers` finds who says a topic: a named reference's base, the bases
+  carrying the script (`Self`), the actors listing the package (`akSpeakerRef`),
+  the player. Any other speaker is known only in play. A script nobody carries,
+  or a package nobody lists or a script adds, never says anything.
+- `sayers.shared_lines` keeps the lines one of those bases, or an actor
+  templated on it, could say (`QuestScope.says`: voice, race, class, faction,
+  GetIsID); every line when a speaker is known only in play.
+- Left with one quest's lines, the script gets that quest's own topic. Else
+  they are copied into one Custom topic, `FNV_<topic>_Said`, in the Greetings
+  quest, as `Say GREETING`'s are ([said-greeting](#said-greeting)). Each copy,
+  a greeting's too, also tests that its own quest runs.
+- `QuestScope` read a leveled actor list inside another as empty: 230 of New
+  Vegas's 5,394 actors and 267 of Fallout 3's 2,180 had no voice or faction to
+  test. It follows them now.
+
+| Plugin | Shared topics scripts say | Lines the scripts reach now |
+|---|---|---|
+| FalloutNV | 11 | 236 (`Hit` 156, `HELLO` 51) |
+| Fallout3 | 6 | 489 (`Hit` 208, `IdleChatter` 177, `Attack` 48) |
+| Broken Steel | 3 | 229 (`Hit` 211) |
+| Zeta, Honest Hearts | 1 each | 246, 193 (`Hit`) |
+| Dead Money | 2 | 167 (`Hit` 160) |
+| The Pitt | 1 | 36 (`HELLO`) |
+| Old World Blues | 2 | 18 |
+| Point Lookout | 2 | 4 (the Brain's) |
+| Lonesome Road | 1 | 1 |
+| Anchorage | 0 | 0 |
+
 <a id="say-target"></a>**A scripted line's Target (2026-11-16, not yet played).**
 FO3/FNV's `SayTo <target> <topic>` let a line test the one it is said to
 (Run On Target): Fallout 3's birth has Dad's "It's a girl!" / "It's a boy!"
@@ -7686,7 +7724,7 @@ and the only such caller found in both games and their DLC. FO3 plays nothing at
 12 speakers in 5 FO3 scripts) had no topic, so the `Greeting` property
 stayed empty and FO4 raised "cannot speak a None topic info". The build
 now copies the GREETING lines whose `GetIsID == 1` names a speaker such a
-`Say` names (`say_topics.said_greetings`) into one Custom topic,
+`Say` names (`sayers.said_greetings`) into one Custom topic,
 `FNV_GREETING_Said`, in the generated Greetings quest, and fills
 `GREETING` with it. It copies only those lines, not the whole topic (the
 earlier objection: [said topics](#said-topics)). A generic greeting
@@ -7700,7 +7738,7 @@ GREETING lines names them (907 stay possible once their base, voice and
 factions are settled), so their property stays empty and they stay
 silent where New Vegas plays a generic greeting.
 - **In a package's script** (#513) the speaker is every actor listing the
-  package (`package_greeters`): The Pitt's John-John, 4 lines over his
+  package (`Sayers`): The Pitt's John-John, 4 lines over his
   brother's body, and North Vegas's Mrs. Hostetler.
 - **In a mod's own script** the speaker's lines may be the game's. They are
   copied too, in the game's order: Goodies for Fallout 3 has a script of

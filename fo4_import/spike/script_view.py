@@ -2,7 +2,7 @@
 
 The scripts part (script conversion and compile) can run again without the records (part_replay) only when every
 converted script still shows the record stages what it showed the build: the same names, and for each script its
-first line, properties, stage fragments, the topics it says when free, the quests it starts or writes and
+first line, properties, stage fragments, who it has say which topic, the quests it starts or writes and
 whether it finds records by name. A record stage that reads a converted script's text takes only what view() holds; READERS lists those modules, and
 tests/test_fo4_part_replay.py fails when another module reads a .psc.
 
@@ -28,7 +28,7 @@ def view(text: str) -> list:
     """What the record stages read from a script; its name look-ups only if any."""
     found = facts(text)
     return [text.split('\n', 1)[0].strip(), declared_properties(text), stage_fragments(text),
-            found.said, found.greeters, found.starts, *([called] if (called := lookups(text)) else [])]
+            found.sayers, found.starts, *([called] if (called := lookups(text)) else [])]
 
 
 def _digest(path: Path) -> str:
@@ -41,7 +41,7 @@ def folder_digest(folder: Path) -> str:
     script's view is kept between runs by file stamp."""
     if not Path(folder).is_dir():
         return ''
-    stamps = Stamps(STAGE / f'views2_{hashlib.sha1(str(Path(folder).resolve()).lower().encode()).hexdigest()[:12]}.json')
+    stamps = Stamps(STAGE / f'views3_{hashlib.sha1(str(Path(folder).resolve()).lower().encode()).hexdigest()[:12]}.json')
     whole = hashlib.sha1()
     for path in sorted(Path(folder).glob('*.psc'), key=lambda p: p.name.lower()):
         whole.update(f'{path.name.lower()}={stamps.value(path, _digest)};'.encode())
@@ -50,5 +50,5 @@ def folder_digest(folder: Path) -> str:
 
 
 def digests(folders: list) -> dict:
-    """{folder: folder_digest} of `folders` (a build's converted scripts, then its masters')."""
+    """{folder: folder_digest} of `folders` (a build's scripts, then its masters')."""
     return {str(folder): folder_digest(Path(folder)) for folder in folders}

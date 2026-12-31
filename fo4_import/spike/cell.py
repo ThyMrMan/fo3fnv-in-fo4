@@ -93,6 +93,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike import voice
 from fo4_import.spike.dialogue import CELL_FO4
 from fo4_import.spike.dialogue_trace import register as register_trace
+from fo4_import.spike.sayers import shared_lines
 from fo4_import.spike.say_topics import SayTopics, conditions_of, script_vars
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS, objective_globals, quest_record, quest_var_globals
 from fo4_import.base.vmad import quest_fragments
@@ -869,7 +870,6 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     for rec in recs:
         fid = quests[rec['EditorID']]
         topics = {dial: builder.new_id(f'DIAL {rec["FormID"]} {dial}') for dial in say.topics(rec)}
-        builder.scripts.named.update({say.dials[d]['EditorID']: t for d, t in topics.items()})
         builder.companion_wheel.saw(topics, say.dials)
         branch, blobs = say.build(rec, fid, topics, form_map) if topics else (None, [])
         talks = Conversations(say, rec, fid, form_map, shared)
@@ -1073,8 +1073,8 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     held = {int(r['FormID'], 16) for r in own_records(export_dir, 'QUST')} if builder.built else self_starting(export_dir)
     contents = {int(r['FormID'], 16) for sig in held_types(export_dir) if builder.built
                 for r in own_records(export_dir, sig)}
-    quest_recs = QuestScope(export_dir, builder.scripts.facts).included(builder.bases, refs, placed_actors, held,
-                                                                        contents)
+    scope = QuestScope(export_dir, builder.scripts.facts)
+    quest_recs = scope.included(builder.bases, refs, placed_actors, held, contents)
     builder.counts['QUST in the build'] = len(quest_recs)
     quests = {r['EditorID']: builder.fnv_id(r['FormID']) for r in quest_recs}
     converts = builder.bases.keys() | {int(r['FormID'], 16) for sig in placed_types('item')
@@ -1095,7 +1095,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     builder.companion_wheel = CompanionWheel(builder, export_dir)
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
-    topics.update(say.copy_topics(topics))
+    topics.update(say.copy_topics(topics, shared_lines(say, scope, quest_recs)))
     builder.scripts.named.update({**cells, **placed, **_actors_by_id(builder), **actors, **builder.faction_names, **topics, **quests})
     builder.scripts.unique_actors = _unique_actors(builder, export_dir)
     builder.objectives = objective_globals(builder, quest_recs)
