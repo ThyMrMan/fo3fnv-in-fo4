@@ -446,12 +446,17 @@ class Equipment:
             pair = effect_pair(scripts.effects.vmad_effect(key, scripts.vmad(int(rec['SCRI'], 16)), DELIVERY['Touch']),
                                0.0, 0, 0)
         ench = self.builder.writer.derive_formid(HIT_SITE, rec['EditorID'])
-        self.hits.append((ench, key, pair, spell))
-        if self.perks_written:
-            self.write_enchantments()
+        self.enchant(ench, key, pair, spell, ENIT_WEAPON)
+        self.builder.counts['weapon on-hit enchantment'] += 1
         subs = [(sig, body) for sig, body in subs if sig != b'EITM']
         at = next((i for i, (sig, _) in enumerate(subs) if sig in (b'ETYP', b'DNAM')), len(subs))
         return subs[:at] + [(b'EITM', struct.pack('<I', ench))] + subs[at:]
+
+    def enchant(self, ench: int, edid: str, pairs: bytes, spell: 'dict | None', enit: bytes) -> None:
+        """Have write_enchantments write `ench`: `pairs`, then FNV `spell`'s."""
+        self.hits.append((ench, edid, pairs, spell, enit))
+        if self.perks_written:
+            self.write_enchantments()
 
     def _attack_spells(self) -> AttackSpells:
         """The AttackSpells weapon enchantments convert through, made on first use."""
@@ -798,14 +803,13 @@ class Equipment:
         return self.scripted[edid.lower()]
 
     def write_enchantments(self) -> None:
-        """Write the armor and weapon enchantments _enchant and _hit_effect named, and from now on each as it is
-        named; after perks.write, whose form map the effects' conditions read (perks.effect_conditions)."""
+        """Write the armor, weapon and explosion enchantments _armor_ench and enchant named, and from now on each as it
+        is named; after perks.write, whose form map the effects' conditions read (perks.effect_conditions)."""
         perks, self.perks_written = self.builder.perks, True
-        for ench, edid, pair, spell in self.hits:
+        hits, self.hits = self.hits, []
+        for ench, edid, pairs, spell, enit in hits:
             made = self._attack_spells().effect_pairs(spell, False, True, perks.effect_conditions) if spell else b''
-            self.builder.writer.add_record('ENCH', pack_explosion_ench(ench, edid, pair + made, ENIT_WEAPON))
-            self.builder.counts['weapon on-hit enchantment'] += 1
-        self.hits.clear()
+            self.builder.writer.add_record('ENCH', pack_explosion_ench(ench, edid, pairs + made, enit))
         for ench, edid, resist, spell, weight in self.unwritten:
             pairs = effect_pair(perks.raising(FNV_DR), resist, 0, 0) if resist else b''
             pairs += self.weight_speed.armor_pairs(weight)

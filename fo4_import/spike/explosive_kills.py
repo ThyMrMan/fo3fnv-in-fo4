@@ -2,8 +2,8 @@
 
 FNV's kill challenges name the weapon that killed. Fallout 4's OnKill names none, its GetKillerObject crashes
 on an explosion kill, and the weapon held is not the grenade thrown. So every explosion copy some FNV weapon's
-projectile sets off carries an object effect (EITM, as Fallout4.esm's 24 explosion effects do): its stand-in's
-or FNV's own effects plus a script effect (SCRIPT) that hands F3NV_Challenges each actor caught and the form list
+projectile sets off carries an object effect (EITM, as Fallout4.esm's 24 explosion effects do): FNV's own
+effects plus a script effect (SCRIPT) that hands F3NV_Challenges each actor caught and the form list
 of those weapons. A player's kill of that actor within seconds is credited to them.
 
 See: docs/fork/fo4_pipeline.md#challenges-explosives
@@ -13,12 +13,10 @@ import struct
 
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
-from fo4_import.spike.attack_spells import ENIT_EXPLOSION, pack_explosion_ench
+from fo4_import.spike.attack_spells import ENIT_EXPLOSION
 from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.script_effects import DELIVERY
-from record_convert.base.plugin_reader import subrecords, walk
-from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of this module's records (key: the FNV explosion's FormID and what the record is).
 SITE = 'FNV explosive kill'
@@ -48,26 +46,22 @@ class ExplosiveKills:
     def __init__(self, builder):
         """FNV's explosions and the weapons setting each off, for `builder`'s plugin."""
         self.builder, self.weapons = builder, explosion_weapons(builder.export_dir)
-        self.lists, self.effects, self.enchantments, self.vanilla = {}, {}, {}, None
+        self.lists, self.effects, self.enchantments = {}, {}, {}
 
-    def marked(self, subs: list, rec: dict, fnv_pairs) -> 'list | None':
-        """Explosion copy `subs` of FNV EXPL `rec` with an object effect marking the actors caught: the stand-in's
-        effect, else `fnv_pairs()` (FNV's, converted), plus the mark; None when no weapon sets `rec` off."""
+    def marked(self, rec: dict, ench: 'dict | None', own: bytes) -> 'int | None':
+        """The object effect of FNV EXPL `rec`'s copy: the mark on the actors caught, then FNV enchantment `ench`'s
+        effects (Equipment.enchant), written once; None when no weapon sets `rec` off. `own`, the stand-in's EITM
+        data, is only part of its key."""
         fnv = int(rec['FormID'], 16)
         if fnv not in self.weapons:
             return None
-        own = dict(subs).get(b'EITM', b'')
         key = f'{fnv:08X} {own.hex()}'
         if key not in self.enchantments:
-            enit, pairs = self._vanilla(struct.unpack('<I', own)[0]) if own else (ENIT_EXPLOSION, fnv_pairs())
             fid = self.enchantments[key] = self.builder.writer.derive_formid(SITE, key)
             mark = effect_pair(self._effect(fnv, rec['EditorID']), 0.0, 0, SECONDS)
-            self.builder.writer.add_record('ENCH', pack_explosion_ench(fid, f'FNV_{rec["EditorID"]}Hit',
-                                                                       pairs + mark, enit))
+            self.builder.equipment.enchant(fid, f'FNV_{rec["EditorID"]}Hit', mark, ench, ENIT_EXPLOSION)
             self.builder.counts['ENCH (explosive kill mark)'] += 1
-        subs = [(tag, data) for tag, data in subs if tag != b'EITM']
-        at = next(i for i, (tag, _) in enumerate(subs) if tag in (b'MNAM', b'DATA'))
-        return subs[:at] + [(b'EITM', struct.pack('<I', self.enchantments[key]))] + subs[at:]
+        return self.enchantments[key]
 
     def _effect(self, fnv: int, edid: str) -> int:
         """The script effect marking actors caught by FNV explosion `fnv` for its weapons' list, written once."""
@@ -78,16 +72,6 @@ class ExplosiveKills:
             self.effects[fnv] = self.builder.scripts.effects.vmad_effect(f'FNV_{edid}Hit', vmad, DELIVERY['Touch'],
                                                                          flags=NO_DEATH_DISPEL)
         return self.effects[fnv]
-
-    def _vanilla(self, fid: int) -> tuple:
-        """(ENIT, its other subrecords packed) of Fallout4.esm enchantment `fid`, past its EditorID and bounds."""
-        if self.vanilla is None:
-            self.vanilla = {rec.form_id: list(subrecords(rec.body)) for rec, _ in walk(self.builder.fo4, b'ENCH')}
-        subs = self.vanilla.get(fid, [])
-        enit = dict(subs).get(b'ENIT', ENIT_EXPLOSION)
-        rest = b''.join(pack_subrecord(tag.decode(), data) for tag, data in subs
-                        if tag not in (b'EDID', b'OBND', b'FULL', b'ENIT'))
-        return enit, rest
 
     def write(self, made) -> None:
         """Write each marked explosion's weapon list: the FO4 forms `made(fnv)` gives its FNV weapons (None: none)."""

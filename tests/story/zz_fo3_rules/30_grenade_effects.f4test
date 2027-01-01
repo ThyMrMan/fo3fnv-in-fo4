@@ -1,0 +1,36 @@
+# Issue #1053: an explosion carries Fallout 3's own effects, not the 150 energy damage Fallout 4's pulse grenade adds
+# (docs/fork/fo4_thrown_weapons.md#own-effects). The built copy 967CE4 (FNV_GrenadePulseExplosion) is set off at
+# Kimba, a person, and at Deputy Weld, a robot, in QASmoke. Each has 5,000 health: 10 damage, 200 more to a robot.
+case fo3_grenade_effects
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:027F3D}.enable
+run {Fallout3.esm:027F3D}.moveto player 0 1000 0
+wait 4
+run {Fallout3.esm:027F3D}.removeallitems
+run {Fallout3.esm:027F3D}.setav health 5000
+wait 2
+check expect {Fallout3.esm:027F3D}.GetAV Health >= 5000 | #1053 control: Kimba has 5,000 health
+run {Fallout3.esm:027F3D}.placeatme {Fallout3.esm:967CE4} 1
+wait 4
+check expect {Fallout3.esm:027F3D}.GetAV Health < 5000 | #1053 control: the pulse blast reached Kimba
+check expect {Fallout3.esm:027F3D}.GetAV Health >= 4985 | #1053 a pulse grenade does a person 10 damage
+run {Fallout3.esm:027F3D}.disable
+run {Fallout3.esm:01FB3A}.enable
+run {Fallout3.esm:01FB3A}.moveto player 0 1000 0
+wait 4
+run {Fallout3.esm:01FB3A}.setav health 5000
+wait 2
+check expect {Fallout3.esm:01FB3A}.GetAV Health >= 5000 | #1053 control: Deputy Weld has 5,000 health
+run {Fallout3.esm:01FB3A}.placeatme {Fallout3.esm:967CE4} 1
+wait 4
+check expect {Fallout3.esm:01FB3A}.GetAV Health < 4810 | #1053 a pulse grenade does a robot 200 more
+check expect {Fallout3.esm:01FB3A}.GetAV Health >= 4780 | #1053 and no more than that
+check errors | #1053 grenades' effects
+end
