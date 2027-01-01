@@ -45,13 +45,13 @@ def part_move(joint, end, fo4_joint, fo4_end) -> tuple:
 
 
 def bone_moves(rig: Rig, fnv_joints: dict, fnv_parents: dict, fo4_joints: dict) -> dict:
-    """{FNV bone: (L, c)} for every FNV skeleton bone (the module notes)."""
+    """{FNV bone: (L, c)} for every FNV skeleton bone (the module notes); a part either skeleton lacks is left out."""
     moves = {rig.root: (np.eye(3), np.asarray(fo4_joints[rig.bones[rig.root]]) - fnv_joints[rig.root])}
     for bone, end in rig.ends.items():
-        moves[bone] = part_move(fnv_joints[bone], fnv_joints[end], fo4_joints[rig.bones[bone]],
-                                fo4_joints[rig.bones[end]])
-    for bone, leader in rig.follow.items():
-        moves[bone] = moves[leader]
+        if {bone, end} <= fnv_joints.keys() and {rig.bones[bone], rig.bones[end]} <= fo4_joints.keys():
+            moves[bone] = part_move(fnv_joints[bone], fnv_joints[end], fo4_joints[rig.bones[bone]],
+                                    fo4_joints[rig.bones[end]])
+    moves.update({bone: moves[leader] for bone, leader in rig.follow.items() if leader in moves})
     for bone in fnv_parents:
         up = bone
         while up not in moves and up in fnv_parents:
@@ -61,16 +61,16 @@ def bone_moves(rig: Rig, fnv_joints: dict, fnv_parents: dict, fo4_joints: dict) 
 
 
 def bone_targets(rig: Rig, parents: dict, bones: list) -> dict:
-    """{FNV bone: index in FO4 body `bones`} of its rig bone or its nearest ancestor's, by name or as that bone's
-    `_skin` helper."""
+    """{FNV bone: index in FO4 body `bones`} of its rig bone or its nearest ancestor's with one there, by name or as
+    that bone's `_skin` helper."""
     index = {b.lower(): i for i, b in enumerate(bones)}
+    at = {fnv: index.get(fo4.lower(), index.get(fo4.lower() + '_skin')) for fnv, fo4 in rig.bones.items()}
     out = {}
     for bone in [rig.root, *parents]:
         up = bone
-        while up not in rig.bones and up in parents:
+        while at.get(up) is None and up in parents:
             up = parents[up]
-        name = rig.bones.get(up, rig.bones[rig.root]).lower()
-        out[bone] = index.get(name, index.get(name + '_skin'))
+        out[bone] = at[rig.root] if at.get(up) is None else at[up]
     return out
 
 

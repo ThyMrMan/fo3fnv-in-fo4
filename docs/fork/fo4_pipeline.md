@@ -7409,6 +7409,38 @@ clank. Ours were silent over Fallout 4's normal steps.
 - **Differs:** the sound comes on the footfall; New Vegas's cloth keys lie between two steps. An outfit on a
   Fallout 4 template's mesh stays silent.
 
+### <a id="outfit-parts"></a>Gloves, backpacks and decals an outfit brings (2027-01-01, not built or played)
+
+An FNV armor can name a list of armor addons (`BIPL`, a form list of `ARMA`)
+worn with it: both gloves as a rule, a power armor's backpack and decal, a
+badge or medals, two helmets. 115 armors in FalloutNV have one, 75 in
+Fallout 3, 56 in the DLC. Until then it was read for fist weapons alone, so
+power armor had bare hands and no backpack, and leather armor, the raiders',
+mercenaries' and rangers' outfits no gloves.
+
+- **Ours** (`spike/outfit_parts.py`): an `ARMA` per source addon
+  (`FNV_AA_Part_<EditorID>`), its mesh moved onto FO4's body as the outfit's
+  own is, its fingers on [FO4's fingers](fo4_spikes.md#outfit-fingers), with its
+  own alternate textures. The outfit lists it after its own addon. Only gloves
+  show in first person.
+- **Full or fingerless.** FNV's mesh says which: a fingerless glove holds the bare
+  fingers as a skin shape, a full one doesn't and stands in for the hand. Outfits
+  come in pairs (FalloutNV: 51 full, 51 fingerless). A fingerless glove is drawn
+  over FO4's hand, pushed out of it. A pair of full gloves is drawn whole in the
+  hands' own slots 34 and 35 and the outfit covers both, so no skin shows through.
+  FO4 draws both bare hands as one addon and takes it off when an armor covers
+  either slot (0x3597E0), so a lone full glove (one child's outfit per game) is
+  drawn over the hand.
+- **Slots.** Two addons can't share a biped slot (the first keeps it), so a piece
+  takes an under slot and the outfit's own addon leaves it, as it leaves 36 to
+  its [movement sounds](#armor-foley): left fingerless glove 37, right 38, backpack 39, decal or
+  badge 40. The body stays in 33. A helmet takes the head slots headgear does, and
+  the outfit covers them too.
+- **Left out.** A "glove" that is the bare hand mesh alone (`BaseFemaleGlove`, 8
+  armors): FO4 draws the hands. A hand with no male model (`DismemberHandL`, four
+  dead NCR troopers) is a hand cut off: with both gone the outfit takes both hands'
+  slots and nothing draws there; the one trooper missing only the right keeps both.
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose

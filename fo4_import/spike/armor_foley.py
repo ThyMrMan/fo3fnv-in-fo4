@@ -43,9 +43,9 @@ def sounds_of(armors: dict, fnv: int) -> tuple:
     return owner, found
 
 
-def without_slot(bod2: bytes) -> bytes:
-    """`bod2` leaving SLOT to the foley addon."""
-    return struct.pack('<I', struct.unpack('<I', bod2)[0] & ~SLOT)
+def without_slot(bod2: bytes, taken: int = SLOT) -> bytes:
+    """`bod2` leaving the biped bits `taken` to another addon."""
+    return struct.pack('<I', struct.unpack('<I', bod2)[0] & ~taken)
 
 
 def default_steps(bod2: bytes) -> list:

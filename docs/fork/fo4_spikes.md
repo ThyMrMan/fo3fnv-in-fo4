@@ -3563,6 +3563,17 @@ nodes `_add_hands` adds are copies of FO4's hands NIF nodes (skeleton
 space), not inverted bind data (skin space, 122 units lower).
 `OUTFIT_VERSION` 6 remakes every worn outfit. Not yet played.
 
+<a id="outfit-fingers"></a>**Fingers (2027-01-01, not played).** Until version
+16 no finger was in the bone map: a hand moved stiffly with its forearm, and a
+glove's fingers were then pulled to the nearest skin. FO4's rest pose has the
+hand bent down and the fingers curled, so a full glove's fingers came out
+splayed and squashed and were skinned to the hand bone alone (T-45d glove: 11
+bones, no finger). Both skeletons have five fingers of three joints
+(`Bip01 L Thumb1`/`Finger1`-`Finger4` and FO4's `LArm_Finger1x`-`5x`), so each
+finger part now turns onto its own, the last joint following the one before, and
+the hand runs from the wrist to the middle knuckle. The same glove has 23 bones,
+lies 0.27 units (median) off FO4's bare hand and looks like a gloved hand.
+
 ### <a id="spike-4-guns"></a>Guns on FNV's own meshes (played twice 2026-10-08, parked; superseded by [FNV's own gun clips](#spike-4-gun-clips))
 
 The 9mm SMG and BB gun show FNV's meshes on their templates' animations

@@ -140,7 +140,7 @@ def _add_rig_bones(body, rig: Rig, frames: dict, shift: np.ndarray, fit: tuple) 
     `frames` moved by `shift`."""
     bones, nodes, bind = fit
     have = {b.lower() for b in bones}
-    for name in sorted(n for n in set(rig.bones.values()) if not {n.lower(), n.lower() + '_skin'} & have):
+    for name in sorted(n for n in frames.keys() & rig.bones.values() if not {n.lower(), n.lower() + '_skin'} & have):
         rot, pos = frames[name]
         at = pos + shift
         body.blocks.append(('NiNode', {'name': body.string(name), 'extra': [], 'controller': NONE, 'flags': 0xE,

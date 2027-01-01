@@ -366,16 +366,19 @@ def test_part_move_turns_and_stretches_a_bone_onto_fo4s():
 
 
 def test_bone_moves_follow_their_part_and_fall_back_to_a_mapped_ancestor():
-    """A twist bone takes its upper arm's move; a finger (unmapped) its hand's; the pelvis only shifts."""
+    """A twist bone takes its upper arm's move, a last finger joint the one before's, an unmapped bone its
+    ancestor's, a hand with no finger its forearm's; the pelvis only shifts."""
     fnv = {b: np.zeros(3) for b in O.BONES}
     fo4 = {b: np.zeros(3) for b in O.BONES.values()}
     for i, bone in enumerate(O.BONES):
         fnv[bone] = np.array([i, 1.0 + i * i, 2.0 * i])
         fo4[O.BONES[bone]] = fnv[bone] + (0.0, 0.5 * i, 1.0)
-    parents = {'Bip01 L Finger0': 'Bip01 L Hand', 'Bip01 L Hand': 'Bip01 L Forearm'}
+    parents = {'Weapon': 'Bip01 R Hand', 'Bip01 R Hand': 'Bip01 R Forearm', 'Bip01 L Hand': 'Bip01 L Forearm'}
+    del fnv['Bip01 L Finger2']
     moves = RT.bone_moves(O.HUMAN, fnv, parents, fo4)
     assert moves['Bip01 LUpArmTwistBone'] is moves['Bip01 L UpperArm']
-    assert moves['Bip01 L Finger0'] is moves['Bip01 L Forearm']
+    assert moves['Weapon'] is moves['Bip01 R Hand'] and moves['Bip01 R Finger12'] is moves['Bip01 R Finger11']
+    assert moves['Bip01 L Hand'] is moves['Bip01 L Forearm'] and moves['Bip01 R Hand'] is not moves['Bip01 R Forearm']
     assert np.allclose(moves['Bip01 Pelvis'][0], np.eye(3))
     assert np.allclose(moves['Bip01 Pelvis'][0] @ fnv['Bip01 Pelvis'] + moves['Bip01 Pelvis'][1], fo4['Pelvis'])
 

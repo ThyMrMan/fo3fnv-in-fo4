@@ -50,6 +50,7 @@ from fo4_import.pipeline.mesh_cache import files_of
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
+from fo4_import.spike.outfit_parts import OutfitParts, addon_subs
 from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, WHOLE, ItemMeshes, accessory_slots,
                                           biped_flags, model_sexes, runner, worn_models)
 from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
@@ -131,8 +132,8 @@ NPC_AMMO = b'LNAM'
 ADDON_KEPT = (b'RNAM', b'DNAM')
 #: _own_models()'s key of an armor's child addon, and that addon's derive_formid key.
 CHILD_ADDON, CHILD_KEY = 'child addon', '{:08X} child'
-#: _own_models()'s key of an outfit's addon of movement sounds (armor_foley).
-FOLEY_ADDON = 'foley addon'
+#: _own_models()'s keys of an outfit's addon of movement sounds (armor_foley) and of its pieces' (outfit_parts).
+FOLEY_ADDON, PART_ADDONS = 'foley addon', 'part addons'
 #: FNV biped bits of the hands (shown in first person too).
 HANDS = 0x8 | 0x10
 #: FO4 armor addon model subrecords: third person male, female; first person male, female.
@@ -194,7 +195,7 @@ def _dropped(own: 'dict | None', subs: dict) -> tuple:
 
 def _bod2(slots: tuple) -> bytes:
     """BOD2: the FO4 biped slots (30 and up) as flag bits."""
-    return struct.pack('<I', sum(1 << (slot - 30) for slot in slots))
+    return struct.pack('<I', sum(1 << (slot - 30) for slot in set(slots)))
 
 
 def _with_slots(bod2: bytes, slots: tuple) -> bytes:
@@ -211,7 +212,7 @@ def _fnv_fields() -> dict:
     """
     lists = {rec.form_id: first_sub(rec.body, b'LNAM') for rec, _ in source_walk(b'FLST')}
     out = {}
-    for rec, _ in source_walk(b'WEAP', b'ARMO'):
+    for rec, _ in source_walk(b'WEAP', b'ARMO', b'ARMA'):
         ammo, data, dnam = (first_sub(rec.body, t) for t in (b'NAM0', b'DATA', b'DNAM'))
         if rec.sig == b'WEAP':
             fid = struct.unpack('<I', ammo)[0] if ammo else None
@@ -230,10 +231,16 @@ def _fnv_fields() -> dict:
                                 'class': body_armor_keyword(struct.unpack_from('<I', bmdt)[0], bmdt[BMDT_GENERAL_AT]),
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
                                 **record_flags(rec), 'unfitted': unfitted(rec),
-                                'alternates': {sig: look(first_sub(rec.body, sig), texture_sets())
-                                               for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values())
-                                               if first_sub(rec.body, sig)}}
+                                'alternates': alternates(rec)}
+        elif rec.sig == b'ARMA' and (found := alternates(rec)):
+            out[rec.form_id] = {'alternates': found}
     return out
+
+
+def alternates(rec) -> dict:
+    """{subrecord: its look} of FNV ARMO or ARMA source `rec`'s alternate textures."""
+    return {sig: look(first_sub(rec.body, sig), texture_sets())
+            for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values()) if first_sub(rec.body, sig)}
 
 
 def unfitted(rec) -> set:
@@ -316,6 +323,7 @@ class Equipment:
         self.builder, self.fnv, self.strings, self.table = builder, _fnv_fields(), strings.fallout4(), builder.table
         hung = frozenset().union(*(fields.get('unfitted', ()) for fields in self.fnv.values()))
         self.meshes = ItemMeshes(builder.export_dir, player_body.files(), hung)
+        self.pieces = OutfitParts(builder.counts, self.meshes, self._write_piece)
         self.statics, self.poses, self.worn_paths = {}, {}, {}
         self.ahead, self.gear, self.theirs = set(), CreatureGear(self._write_gear), {}
         self.guns = Guns(builder, self.strings)
@@ -472,7 +480,9 @@ class Equipment:
     def _armor_jobs(self) -> list:
         """The plugin's own armors written on their FNV meshes, as ItemMeshes.prepare jobs."""
         entries = ((rec, self._entry(rec)) for rec in own_records(self.builder.export_dir, 'ARMO'))
-        return [(ARMOR, rec) for rec, entry in entries if entry is not None and entry.mode == 'fnv']
+        own = [rec for rec, entry in entries if entry is not None and entry.mode == 'fnv']
+        pieces = {job: None for rec in own for job in self.pieces.jobs(int(rec['FormID'], 16))}
+        return [*((ARMOR, rec) for rec in own), *pieces]
 
     def _weapon_jobs(self) -> list:
         """The plugin's own weapons written on their FNV meshes, as ItemMeshes.prepare jobs, one per mesh and pose: the
@@ -724,7 +734,7 @@ class Equipment:
         own = self._own_models(fnv, rec, template) if self._entry(rec).mode == 'fnv' else None
         subs.update(own or {})
         copy = self._enchant(fnv, rec, self._copy(rec, subs, None if own is None else [], _dropped(own, subs)))
-        for more in (own[key] for key in (CHILD_ADDON, FOLEY_ADDON) if own and own.get(key)):
+        for more in [own[key] for key in (CHILD_ADDON, FOLEY_ADDON) if own.get(key)] + own.get(PART_ADDONS, []) if own else ():
             copy = with_addon(copy, more)
         slots = self.builder.type_keywords.slots(int(rec.get('BMDT.BipedFlags', 0)))
         slots += [self.builder.type_keywords.keyword(fields['class'])] if fields.get('class') else []
@@ -911,14 +921,16 @@ class Equipment:
                                                                    self._worn_swaps(fnv, rec, sexes))
                  for sig in (third, first) if swap and sig in kept}
         vanilla, foley = struct.unpack('<I', template[b'MODL'])[0], 0 if neck else self.foley.addon(fnv)
-        more = headgear.outfit_slots(flags)
+        pieces = {} if neck else {PART_ADDONS: self.pieces.addons(fnv)}
+        more = headgear.outfit_slots(flags) + (() if neck else self.pieces.hidden_hands(fnv))
         bod2 = _bod2(neck) if neck else _with_slots(dict(self.addons[vanilla])[b'BOD2'], more)
-        bod2 = without_slot(bod2) if foley else bod2
+        bod2 = without_slot(without_slot(bod2) if foley else bod2, 0 if neck else self.pieces.taken(fnv))
         child = self.meshes.for_child(rec) and self._child_addon(fnv, rec, vanilla, bod2, models[THIRD_PERSON[0]], swaps)
-        world = {CHILD_ADDON: child, FOLEY_ADDON: foley,
+        world = {CHILD_ADDON: child, FOLEY_ADDON: foley, **pieces,
                  **self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))}
         if neck:
             return {b'BOD2': bod2, **world}
+        more += self.pieces.head_slots(fnv)
         return {b'BOD2': _with_slots(template[b'BOD2'], more), **world} if more else world
 
     def _swap(self, fnv: int, rec: dict, sig: bytes, static: bytes, model: str) -> 'int | None':
@@ -957,6 +969,21 @@ class Equipment:
             out.append(name)
         self.worn_paths[model, sex, own_hands] = tuple(out)
         return self.worn_paths[model, sex, own_hands]
+
+    def _write_piece(self, part, worn: dict, whole: bool) -> int:
+        """The ARMA of outfit piece `part` on its `worn` {sex: FNV model}, moved onto FO4's body or its head; `whole`:
+        in place of the hand."""
+        models, slots = {}, part.head_slots
+        swaps = dict(zip(SEXES, self._worn_swaps(part.fnv, part.rec, worn_models(part.rec))))
+        for sex, third, first in zip(SEXES, THIRD_PERSON, FIRST_PERSON):
+            if sex not in worn:
+                continue
+            head = slots and self.meshes.on_head(worn[sex], sex)[0]
+            paths = (self._worn(worn[sex], sex, slots),) if head else self._body_worn(worn[sex], sex, whole)
+            for sig, path in zip((third, first) if part.on_hand else (third,), paths):
+                models[sig] = (path + '\0').encode()
+                models.update({SWAP_OF[sig]: struct.pack('<I', swaps[sex])} if swaps[sex] else {})
+        return self._write('ARMA', part.fnv, addon_subs(part, models, whole))
 
     def _child_addon(self, fnv: int, rec: dict, template: int, bod2: bytes, model: str, swaps: dict) -> int:
         """The addon showing FNV `rec` on a child of either sex: male mesh `model` with the male one of `swaps`.
