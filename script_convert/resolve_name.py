@@ -103,7 +103,7 @@ BARE_READINGS = {
 BARE_INERT = frozenset({
     'istimepassing',
     'getcurrentaipackage',
-    'getiscurrentpackage', 'isidleplaying', 'getbookread',
+    'getiscurrentpackage', 'getbookread',
     'getcrimeknown', 'getstartingpos', 'getisplayerbirthsign',
     'hasbeenpickedup', 'hasvariable', 'getownership',
     'isonguard', 'isindangerouswater', 'isspelltarget',
@@ -121,6 +121,7 @@ BARE_COMMANDS = frozenset({
     'isonground', 'isthirdperson', 'isplayerinjail', 'getpcinfamy',
     'getrestrained', 'ispcamurderer', 'getcrimegold', 'getpcfame',
     'gettalkedtopc', 'payfine', 'getdayofweek', 'getdayoftheweek', 'getpcmovedcell',
+    'isidleplaying',
 })
 
 

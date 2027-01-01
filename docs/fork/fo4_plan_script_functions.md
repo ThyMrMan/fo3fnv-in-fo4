@@ -180,7 +180,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetRumble | 10 | 1 | **Built:** `Game.ShakeController`; FNV's motor strengths are 0–1, as FO4's |
 | SetCellPublicFlag, SetPublic | 10, 2 | 1 | **Built:** `Cell.SetPublic` |
 | PlayMusic | 9 | 1 | **Built 2026-11-30:** `MusicType.Add` on a music type of the record's shipped files ([G17](fo4_plan_closing_drift.md#g17)) |
-| GetFurnitureMarkerID | 8 | 1 | `Actor.GetFurnitureReference` against the furniture the index stood for; to confirm |
+| GetFurnitureMarkerID | 8 | 1 | **Built**: [the sit and sleep states](script_markers.md#getfurnituremarkerid) |
 | TriggerScreenSplatter | 8 | 1 | `Game.TriggerScreenBlood` takes one droplet count; which of FNV's four arguments (`100 12 3.0 2.0`) is a count is documented nowhere offline, so not built |
 | UseWeapon | 8 | 1 | **Built 2026-11-29:** a UseWeapon package aimed at the target ([script UseWeapon](fo4_pipeline.md#script-use-weapon)) |
 | SetCriticalStage | 6 | 1 | **Built:** `Actor.SetCriticalStage(CritStage_<name>)`; FO4's constants use FNV's names |
@@ -214,7 +214,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IsPlayerGrabbedRef | 3 | 2 | **Built 2026-11-30:** `Game.GetPlayerGrabbedRef()` |
 | PipBoyRadio, PipBoyRadioOff | 3, 1 | 2 | A switch on the [F3NV radio](fo4_radio.md) helper |
 | GetFriendHit | 2 | 2 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
-| IsIdlePlaying | 1 | 2 | Phase 5's PlayGroup record, as IsAnimPlaying |
+| IsIdlePlaying | 1 | 3 | **Built**: [the engine's own flag](fo4_pipeline.md#engine-checks) |
 | ResetInventory | 17 | 3 | `RemoveAllItems`, then a build-written list of the base's inventory |
 | SetActorFullName | 17 | 1 | **Built:** F4SE's `Form.SetName` on the reference's base with the message's title (`GetName`); FNV renames the base too |
 | SetQuestObject | 7 | 3 | Built: the item's own flag, through `F3NV.dll` ([quest items](fo4_pipeline.md#quest-items)) |

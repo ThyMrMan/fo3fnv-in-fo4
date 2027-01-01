@@ -378,6 +378,9 @@ _EXTENDER = {
 _CHECKS = {
     'getinzone': Cmd('TES4Polyfill.InZone({ref}, {p0})', OBJREF, types={0: 'EncounterZone'}, flags='bare_bool cmp_bool',
                      max_args=1),
+    'isidleplaying': Cmd('F3NV_Extender.IdlePlaying({ref})', ACTOR, flags='actor_only bare_bool cmp_bool zero_arg'),
+    #: Only ever compared with 0, no marker in use. See: docs/fork/script_markers.md#getfurnituremarkerid
+    'getfurnituremarkerid': Cmd('({ref}.GetSitState() + {ref}.GetSleepState())', ACTOR, flags='actor_only zero_arg'),
     'getshouldattack': Cmd('TES4Polyfill.EngineCheck({ref}, "GetShouldAttack", {a0})', OBJREF, max_args=1),
     'isincriticalstage': Cmd('TES4Polyfill.InCritStage({ref}, {ref}.CritStage_{s0})', ACTOR,
                              flags='actor_only bare_bool cmp_bool', max_args=1),

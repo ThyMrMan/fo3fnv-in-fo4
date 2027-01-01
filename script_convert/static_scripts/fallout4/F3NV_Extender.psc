@@ -561,6 +561,10 @@ Float[] Function Ask(String asCheck, ObjectReference akRef, Form akForm, Int aiV
 cannot be asked.
 See: docs/fork/fo4_pipeline.md#engine-checks}
 
+Bool Function IdlePlaying(Actor akActor) Global Native
+{FO3/FNV IsIdlePlaying: whether an idle runs on akActor, whoever started it. The game's own condition always says no.
+See: docs/fork/fo4_pipeline.md#engine-checks}
+
 Function ForceSneak(Actor akActor, Bool abSneak) Global Native
 {FO3/FNV SetForceSneak: whether akActor sneaks whatever its package says, until told otherwise.
 See: docs/fork/script_markers.md#setforcesneak}

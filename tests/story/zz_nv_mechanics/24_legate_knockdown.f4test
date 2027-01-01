@@ -1,0 +1,27 @@
+# Issue #948: Legate Lanius's sword knocks people down, 16 hits in 100 (LegateKnockdownScript2 on WeapNVLegateSword
+# 13E4DE). Its test of a running idle was written as never true (docs/fork/fo4_pipeline.md#engine-checks).
+# Chet (104C79) stands still with plenty of health; 40 hits without a knockdown is a chance of 1 in 1,000.
+case nv_legate_knockdown
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C79}.moveto player 0 400 0
+wait 1
+run {FalloutNV.esm:104C79}.setav speedmult 0
+run {FalloutNV.esm:104C79}.modav carryweight 1
+run {FalloutNV.esm:104C79}.modav carryweight -1
+run {FalloutNV.esm:104C79}.modav health 100000
+run {FalloutNV.esm:137A9D}.enable
+run {FalloutNV.esm:137A9D}.moveto {FalloutNV.esm:104C79} 0 150 0
+wait 3
+check expect {FalloutNV.esm:137A9D}.GetEquipped {FalloutNV.esm:13E4DE} == 1 | #948 control: Lanius holds his sword
+check expect {FalloutNV.esm:104C79}.GetKnockStateEnum == 0 | #948 control: Chet stands before the fight
+run {FalloutNV.esm:137A9D}.startcombat {FalloutNV.esm:104C79}
+check until 180 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | #948 one of his hits knocks Chet down
+unmet expect {FalloutNV.esm:104C79}.GetAV Health < -9999 | diagnostic: #948 Chet's health left, to count the hits by
+check errors | #948 Lanius
+end
