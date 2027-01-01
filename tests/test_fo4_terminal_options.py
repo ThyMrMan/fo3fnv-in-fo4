@@ -8,6 +8,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
+from fo4_import.spike import terminals as T
 from fo4_import.spike.terminals import Terminals
 from record_convert.base.plugin_reader import subrecords
 
@@ -54,6 +55,24 @@ def test_a_terminal_made_before_the_forms_are_known_is_written_once_they_are():
     assert [struct.unpack('<H', data)[0] for tag, data in subs if tag == b'ITID'] == [1, 2]
     tests = [struct.unpack_from('<H2xI', data, 8) for tag, data in subs if tag == b'CTDA']
     assert tests == [(C.FO4.index('GetGlobalValue'), OBJECTIVE_GLOBAL), (C.FO4.index('GetItemCount'), 0x01000000 | KEYCARD)]
+
+
+def test_an_option_shows_its_notes_text_or_picture(monkeypatch):
+    """A picture is copied and named in VNAM; a voice note shows nothing, as in FNV."""
+    terms, written, counts = _terminals(_forms())
+    terms.builder.export_dir, terms.builder.data_dir, copied = 'export', 'data', []
+    monkeypatch.setattr(T, 'copy_texture', lambda export, data, source: copied.append((export, data, source)))
+    terms.notes = {0x10: {'DATA.Type': '1', 'TNAM.Text': 'Log'}, 0x12: {'DATA.Type': '3'},
+                   0x11: {'DATA.Type': '2', 'XNAM': 'Interface\\Notes\\Before.dds'}}
+    terms.records[1] = {'FormID': '00000001', 'EditorID': 'Lab', 'ItemCount': '3', 'Item[0].Note': '00000010',
+                        'Item[1].Note': '00000011', 'Item[2].Note': '00000012'}
+    terms.term(1)
+    subs = subrecords(written[0][1][24:])
+    assert [data[0] for tag, data in subs if tag == b'ANAM'] == [8, 16, 8]
+    assert [(tag, data) for tag, data in subs if tag in (b'UNAM', b'VNAM')] == [
+        (b'UNAM', b'Log\0'), (b'VNAM', b'fnv\\interface\\notes\\before.dds\0')]
+    assert copied == [('export', 'data', 'textures\\interface\\notes\\before.dds')]
+    assert counts['terminal note shown left out (no text or picture)'] == 1
 
 
 def test_a_lost_option_is_counted_under_the_test_that_stops_it():

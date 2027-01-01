@@ -3,7 +3,7 @@
 Each FNV terminal keeps its FormID. Its welcome text (DESC) is the body
 text (BTXT); each menu item keeps its text (ITXT), result text (RNAM) and
 conditions, and takes FO4's item type: a sub-menu opens that TERM (4), a
-displayed note shows the note's text (8, UNAM), ForceTerminalBack returns
+displayed note shows its text (8, UNAM) or picture (16, VNAM), ForceTerminalBack returns
 to the top level (5), Force Redraw redraws (6), anything else shows its
 result (8). An item's script runs as the TERM's fragment
 (script_convert.terminal_fragments). The mesh is FNV's with its screen made
@@ -28,10 +28,11 @@ import numpy as np
 from fo4_import.base.source_fault import without_fault
 from fo4_import.base.vmad import object_scripts, terminal_fragments
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.nif.convert_static import fo4_texture, texture_source
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under
 from fo4_import.spike.script import TERMINAL, record_name
-from fo4_import.spike.statics import terminal_assets
+from fo4_import.spike.statics import copy_texture, terminal_assets
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 from script_convert.terminal_fragments import fragment_items, fragment_name
@@ -42,14 +43,14 @@ TEMPLATE, KEPT = 0x1F2B69, (b'KSIZ', b'KWDA', b'PNAM', b'FNAM', b'MNAM', b'WBDT'
 REACH, BELOW = 55.2, 79.3
 #: A marker's entry sides and their 3 unused bytes, as all 777 vanilla terminal markers.
 ENTRY = b'\xff' * 4
-#: FO4 menu item types (ANAM): sub-menu, return to top level, force redraw, display text.
-SUBMENU, TOP_LEVEL, REDRAW, DISPLAY = 4, 5, 6, 8
+#: FO4 menu item types (ANAM): sub-menu, return to top level, force redraw, display text, display image.
+SUBMENU, TOP_LEVEL, REDRAW, DISPLAY, PICTURE = 4, 5, 6, 8, 16
 #: FNV item flag Force Redraw; TERM DNAM flags Leveled and Unlocked; difficulty Requires Key.
 FORCE_REDRAW, LEVELED, UNLOCKED, REQUIRES_KEY = 0x2, 0x1, 0x2, 5
 #: FO4 XLOC: lock level per FNV difficulty step (0 to 100, as vanilla's), the level only a key opens, Leveled.
 LOCK_STEP, KEY_ONLY, LEVELED_LOCK = 25, 255, 0x4
-#: FNV NOTE DATA type of a text note.
-TEXT_NOTE = 1
+#: FNV NOTE DATA types of a text and an image note.
+TEXT_NOTE, IMAGE_NOTE = 1, 2
 _BACK = re.compile(r'^\s*forceterminalback\b', re.I | re.M)
 
 
@@ -64,12 +65,12 @@ def marker(screen: 'tuple | None') -> bytes:
     return pack_subrecord('SNAM', struct.pack('<4fI', *spot, math.atan2(-fx, -fy) % math.tau, 0) + ENTRY)
 
 
-def item_type(rec: dict, item: int, shown: bool) -> int:
-    """FO4 ANAM of FNV item `item` of `rec`; `shown`: it displays a note's text."""
+def item_type(rec: dict, item: int, shown: int) -> int:
+    """FO4 ANAM of FNV item `item` of `rec`; `shown`: that of the note it displays, 0 without one."""
     if rec.get(f'Item[{item}].SubMenu'):
         return SUBMENU
     if shown:
-        return DISPLAY
+        return shown
     if _BACK.search(rec.get(f'Item[{item}].Script') or ''):
         return TOP_LEVEL
     return REDRAW if int(rec.get(f'Item[{item}].Flags') or 0) & FORCE_REDRAW else DISPLAY
@@ -78,6 +79,16 @@ def item_type(rec: dict, item: int, shown: bool) -> int:
 def _zstr(sig: str, text: str) -> bytes:
     """A null-terminated string subrecord."""
     return pack_string_subrecord(sig, text)
+
+
+def note_picture(builder, rec: dict) -> str:
+    """The FO4 texture path of FNV image note `rec`'s picture, copied into the data folder; '' for a note authored
+    with none (Honest Hearts' Grand Staircase note)."""
+    if not rec.get('XNAM'):
+        return ''
+    source = texture_source(rec['XNAM'])
+    copy_texture(builder.export_dir, builder.data_dir, source)
+    return fo4_texture(source)
 
 
 class Terminals:
@@ -160,24 +171,29 @@ class Terminals:
         if conditions is None:
             self.builder.counts[f'terminal item left out: {blocker(tests, *known)} ({rec["EditorID"]})'] += 1
             return None
-        prefix, shown = f'Item[{item}].', self._shown(rec.get(f'Item[{item}].Note', ''))
-        kind = item_type(rec, item, shown is not None)
+        prefix, (note, shown) = f'Item[{item}].', self._shown(rec.get(f'Item[{item}].Note', ''))
+        kind = item_type(rec, item, note)
         out = _zstr('ITXT', rec.get(prefix + 'Text', ''))
         out += _zstr('RNAM', rec[prefix + 'Result']) if rec.get(prefix + 'Result') else b''
         out += pack_subrecord('ANAM', bytes([kind])) + pack_subrecord('ITID', struct.pack('<H', item + 1))
-        out += _zstr('UNAM', shown) if kind == DISPLAY and shown else b''
+        out += _zstr('VNAM' if kind == PICTURE else 'UNAM', shown) if kind == note and shown else b''
         sub = self.term(int(rec[prefix + 'SubMenu'], 16)) if kind == SUBMENU else None
         return out + (pack_subrecord('TNAM', struct.pack('<I', sub)) if sub else b'') + conditions
 
-    def _shown(self, note: str) -> 'str | None':
-        """The text a displayed FNV note shows on the terminal; None for no note, or one of another type (counted)."""
+    def _shown(self, note: str) -> tuple:
+        """(FO4 item type, text or picture path) a displayed FNV note shows on the terminal; (0, '') for no note, or
+        one with neither (counted).
+        See: docs/fork/fo4_pipeline.md#terminal-pictures
+        """
         rec = self.notes.get(int(note, 16)) if note else None
         if rec is None:
-            return None
-        if int(rec.get('DATA.Type', -1)) != TEXT_NOTE:
-            self.builder.counts['terminal note shown left out (not text)'] += 1
-            return None
-        return rec.get('TNAM.Text', '')
+            return 0, ''
+        kind = int(rec.get('DATA.Type', -1))
+        if kind == TEXT_NOTE:
+            return DISPLAY, rec.get('TNAM.Text', '')
+        picture = note_picture(self.builder, rec) if kind == IMAGE_NOTE else ''
+        self.builder.counts['terminal note shown left out (no text or picture)'] += not picture
+        return (PICTURE, picture) if picture else (0, '')
 
     def _vmad(self, rec: dict) -> bytes:
         """The VMAD attaching FNV terminal `rec`'s own script and binding its converted item scripts as its

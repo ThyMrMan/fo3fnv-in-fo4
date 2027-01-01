@@ -2141,8 +2141,8 @@ happens mid-dialogue in a run
 **What differs:** Fail Quest is dropped: 126 FNV log entries (96 quests, e.g.
 VCG02, VCG03, NellisSunshineBoogie) and 16 FO3 (12 quests, MQ02, MS01, MS03)
 never fail their quest, so it stays active in the Pip-Boy. Next Quest is not
-exported (`fo3fnv_export` skips QUST NAM0), so a follow-on quest never starts
-that way (count not measured). A stopped quest started again forgot its stages
+exported, which loses nothing: [neither source game acts on
+it](../reference/fallout_quests.md#next-quest). A stopped quest started again forgot its stages
 in ours; [now it keeps them](../reference/fallout_quests.md#started-again)
 (#253, in code, not played).
 
@@ -2157,11 +2157,9 @@ Repeated Conversation Topics (94 FNV, 96 FO3 quests) has no FO4 flag
 **Status on 2026-12-13:** Fail fixed and built (plugin checked 2026-12-08: FNV
 125 of 126, one quest not in the scoped build, FO3 12 of 12;
 `quest.stage_flags`: every unconditioned entry's Fail on the stage's QSDT;
-[pipeline](fo4_pipeline.md#stage-fail)); Next Quest open. The 4 conditioned
-FO3 Fails and the unguarded conditioned Complete are [fixed in
-code](fo4_pipeline.md#conditioned-endings) since 2027-01-01
-
-**Mechanism and levers:** Levers: NAM0 needs `--export-only` first
+[pipeline](fo4_pipeline.md#stage-fail)). The 4 conditioned FO3 Fails and the
+unguarded conditioned Complete are [fixed in
+code](fo4_pipeline.md#conditioned-endings) since 2027-01-01, not played
 
 ### <a id="d49"></a>D49: Creatures open doors and swim
 
