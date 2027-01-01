@@ -5052,6 +5052,13 @@ class TestGetInCellSplitsInteriorFromExterior:
         assert 'WorldSpace Property TES4Tamriel' in out
         assert 'TES4_gx == 17' in helpers and 'TES4_gy == -12' in helpers
 
+    def test_a_reference_with_no_cell_is_in_no_interior(self):
+        """A dummy cell our build leaves out is None, as the cell of a far-off reference is."""
+        conv = ScriptConverter(self._xref())
+        conv.convert_standalone('T', 'scn T\nbegin GameMode\n  if player.GetInCell Bravil\n  endif\nend\n', 'Quest', 'T')
+        helpers = '\n'.join(conv.get_cell_family_helpers())
+        assert 'If TES4_parentCell && TES4_parentCell == BravilCastleBarracks' in helpers
+
 
 class TestWeatherFunctions:
     """Scripted weather drives the REAL converted records now.

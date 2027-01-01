@@ -610,6 +610,15 @@ list such a package: FNV 227 packages, 715 actors linked and 2,420 not (1,961
 of them DefaultPatrolCasual; for 2,288 it is the first package); FO3 53
 packages, 761 linked and 1,029 not.
 
+<a id="far-off-lines"></a>**A far-off speaker's line is waited for with four
+checks, not forty.** Fallout 4 picks the packages of unloaded actors again about
+every 1.2 s, rolling their random chance each time (New Vegas does so on each
+background pass). REPCONN's nightkin, whose package opens with a line, so asked
+for about 100 lines a minute all through a New Vegas run, wherever the player
+was (6,501 in the 58 minutes of Dead Money's route). None can begin while its
+speaker is unloaded, and `SayWhenFree` looked every 0.05 s for 2 s each time; it
+now looks every 0.5 s. The ask itself stays, as a speaker may load meanwhile.
+
 <a id="says-settled"></a>**A line's end result waits for scripts still
 saying lines (2026-11-16, not yet played).** FO3/FNV's `Say` returned
 before any line could end, so the rest of a script's block always ran
