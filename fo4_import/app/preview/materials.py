@@ -54,9 +54,13 @@ class Surface:
 class Materials:
     """Surfaces of parts, each file read and each texture decoded once, through `files`."""
 
-    def __init__(self, files):
-        """Read materials and textures through `files` (fo4_import.app.files.Files)."""
-        self.files, self.images, self.materials = files, {}, {}
+    def __init__(self, files, largest: int = MAX_SIZE):
+        """Read through `files` (app.files.Files), no texture side over `largest`."""
+        self.files, self.largest, self.images, self.materials = files, largest, {}, {}
+
+    def diffuse_path(self, part) -> str:
+        """The Data path of a scene Part's color texture."""
+        return texture_path(self._sources(part)[0][0])
 
     def surface(self, part) -> Surface:
         """The Surface of a scene Part."""
@@ -105,10 +109,15 @@ class Materials:
         missing or unreadable."""
         if not path:
             return None
-        wanted = key(path) if key(path).startswith('textures\\') else f'textures\\{key(path)}'
+        wanted = texture_path(path)
         if wanted not in self.images:
-            self.images[wanted] = decode(self.files.read(wanted), whole)
+            self.images[wanted] = decode(self.files.read(wanted), whole, self.largest)
         return self.images[wanted]
+
+
+def texture_path(path: str) -> str:
+    """The Data path of texture `path`, given with or without `textures\\`."""
+    return key(path) if key(path).startswith('textures\\') else f'textures\\{key(path)}'
 
 
 def skin(texture: Texture, tint: tuple) -> Texture:
@@ -129,8 +138,8 @@ def _parsed(name: str, raw: 'bytes | None') -> 'dict | None':
         return None
 
 
-def decode(raw: 'bytes | None', whole: bool = False) -> 'Texture | None':
-    """A DDS (or any image Pillow reads) as an RGBA Texture, no larger than MAX_SIZE unless `whole`; None if it does
+def decode(raw: 'bytes | None', whole: bool = False, largest: int = MAX_SIZE) -> 'Texture | None':
+    """A DDS (or any image Pillow reads) as an RGBA Texture, no side over `largest` unless `whole`; None if it does
     not decode."""
     if not raw:
         return None
@@ -141,5 +150,5 @@ def decode(raw: 'bytes | None', whole: bool = False) -> 'Texture | None':
         return None
     image = image.convert('RGBA')
     if not whole:
-        image.thumbnail((MAX_SIZE, MAX_SIZE))
+        image.thumbnail((largest, largest))
     return Texture(image.width, image.height, image.tobytes())
