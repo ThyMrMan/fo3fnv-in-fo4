@@ -71,16 +71,26 @@ def weapon_prefix(name: str) -> str:
 
 
 @functools.cache
-def clip_groups(root: Path) -> dict:
-    """{FNV animation group: [its .kf files in `root` and its GROUP_FOLDERS, sorted]}; {} without the folder.
+def clip_groups(*roots: Path) -> dict:
+    """{FNV animation group: [its .kf files in `roots` and their GROUP_FOLDERS, sorted]}, a file of several roots the
+    first's; {} without the folders.
     See: docs/fork/fo4_auto_rig_plan.md#groups
     """
-    out = {}
-    for kf in sorted(root.rglob('*.kf')) if root.is_dir() else ():
-        if str(kf.parent.relative_to(root)).lower() in GROUP_FOLDERS:
-            for name in _sequences(kf):
-                out.setdefault(group_name(name), []).append(kf)
+    found, out = {}, {}
+    for root in reversed(roots):
+        found.update({str(kf.relative_to(root)).lower(): kf for kf in root.rglob('*.kf')
+                      if str(kf.parent.relative_to(root)).lower() in GROUP_FOLDERS} if root.is_dir() else {})
+    for _, kf in sorted(found.items()):
+        for name in _sequences(kf):
+            out.setdefault(group_name(name), []).append(kf)
     return out
+
+
+def folder_clips(export_dir: Path, folder: str) -> dict:
+    """clip_groups() of `folder` in every export layer, as FNV merges its archives.
+    See: docs/fork/fo4_pipeline.md#creature-clips
+    """
+    return clip_groups(*asset_root(export_dir, 'meshes', folder).paths()) if folder else {}
 
 
 def _sequences(kf: Path) -> list:
@@ -92,8 +102,8 @@ def _sequences(kf: Path) -> list:
 
 
 def fnv_groups(export_dir: Path, folder: str) -> frozenset:
-    """The animation groups of skeleton folder `folder`'s .kf files (clip_groups)."""
-    return frozenset(clip_groups(Path(asset_root(export_dir, 'meshes', folder))))
+    """The animation groups of skeleton folder `folder`'s .kf files (folder_clips)."""
+    return frozenset(folder_clips(export_dir, folder))
 
 
 def power_directions(groups: frozenset, style: dict) -> frozenset:

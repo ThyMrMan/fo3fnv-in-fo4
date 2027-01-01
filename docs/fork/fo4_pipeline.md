@@ -4575,6 +4575,14 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     (`npcs._packages`, `source` reading creature records): FNV's template
     flags left Jacobstown's nightstalker its own sandbox package (349, no
     Use AI Packages), which the creature path dropped.
+- <a id="creature-clips"></a>**A creature's clips lie in several archives
+  (#1034; not played).** Which attacks a creature keeps and how fast it runs
+  are read from the `.kf` files of its skeleton folder. A DLC that ships one
+  mesh or clip there has the folder in its export too, and FNV sees both
+  archives' files as one folder, so the two are merged, a file of both the
+  DLC's (`creature_attacks.folder_clips`). Taking only the DLC's left Broken
+  Steel's and Point Lookout's feral ghoul reavers with 5 clips and no attack
+  group: 0 of their 21 attacks could be picked.
 - <a id="creature-speed"></a>**Creature speed (built 2026-10-25; in the
   2026-11-05 build, not played).** `spike/creature_speed.py`: a converted
   creature's own SpeedMult (PRPS, AVIF 0x2DA; 3,015 vanilla NPCs list it)

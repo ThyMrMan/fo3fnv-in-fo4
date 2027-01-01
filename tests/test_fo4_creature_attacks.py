@@ -7,6 +7,7 @@ import struct
 
 import pytest
 
+from fo4_import.pipeline.export_index import Layered
 from fo4_import.spike import creature_attacks as CA
 from fo4_import.spike.attack_races import fnv_attacks, needs_pacing
 from record_convert.base.plugin_reader import subrecords
@@ -110,3 +111,19 @@ def test_groups_come_from_the_folders_fnv_plays_them_from(tmp_path, monkeypatch)
     monkeypatch.setattr(CA, '_sequences', lambda kf: ['Forward'])
     found = [kf.parent.relative_to(tmp_path).as_posix() for kf in CA.clip_groups(tmp_path)['forward']]
     assert sorted(found) == ['.', 'Locomotion', 'SpecialAnims']
+
+
+def test_a_dlc_s_creature_folder_adds_to_its_master_s(tmp_path, monkeypatch):
+    """Broken Steel's ghoul folder holds 5 clips, none an attack: the reaver keeps Fallout3.esm's; a clip of both is
+    the DLC's."""
+    dlc, game = tmp_path / 'dlc', tmp_path / 'game'
+    for root, names in ((dlc, ('mtidle', 'Forward')), (game, ('forward', 'attackright', 'fastforward'))):
+        (root / 'meshes/creatures/ghoul').mkdir(parents=True)
+        for name in names:
+            (root / 'meshes/creatures/ghoul' / f'{name}.kf').write_bytes(b'kf')
+    monkeypatch.setattr(CA, '_sequences', lambda kf: [kf.stem])
+    monkeypatch.setattr(CA, 'asset_root', lambda export, *parts: Layered((dlc, game), *parts))
+    clips = CA.folder_clips(dlc, 'creatures/ghoul')
+    assert CA.fnv_groups(dlc, 'creatures/ghoul') == {'mtidle', 'forward', 'attackright', 'fastforward'}
+    assert [kf.is_relative_to(dlc) for kf in clips['forward']] == [True]
+    assert CA.fnv_groups(dlc, '') == frozenset()

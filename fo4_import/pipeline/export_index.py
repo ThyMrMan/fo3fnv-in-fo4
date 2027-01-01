@@ -307,9 +307,13 @@ class Layered:
         """`name` beside this path, in whichever folder has it."""
         return Layered(self.folders, Path(*self.parts).with_name(name))
 
+    def paths(self) -> tuple:
+        """Every folder's path, in order: what lists a folder looks in each."""
+        return tuple(Path(f).joinpath(*self.parts) for f in self.folders)
+
     def path(self) -> Path:
         """The first folder's path that exists, else the first folder's."""
-        paths = [Path(f).joinpath(*self.parts) for f in self.folders]
+        paths = self.paths()
         return next((p for p in paths if p.exists()), paths[0])
 
     def __fspath__(self) -> str:
