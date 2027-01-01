@@ -1148,16 +1148,23 @@ unconditioned ...), 9 FNV.
   names from `CrossRefGraph.script_vars`), a global as its name, Run On
   Reference as `ref.`. A condition it cannot write (an actor value, Run On
   Subject or Target, an unknown form) makes the guard `0`: the item does
-  not run. Journal text,
-  Complete Quest and objective lines are not guarded.
+  not run. Journal text and objective lines are not guarded.
+- <a id="conditioned-endings"></a>A conditioned item's Complete and Fail
+  Quest are written as the commands they stand for (`CompleteQuest`,
+  `FailQuest`, [F3NV.dll's](nvse_script_language.md#quest-failed)) inside the
+  item's guard, before its script (`flag_commands`, 2027-01-01,
+  [#1024](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1024), not
+  played). Before, its Complete ran whatever the conditions said and its Fail
+  was dropped. Strictly Business (MS13) completed with all four targets dead,
+  which fails it in FO3 (stage 200), and stayed open in the Pip-Boy when
+  Grouse (240) or every target (250) died early; Big Trouble in Big Town
+  (MS01 180) stayed open too. Those are the only conditioned Fails. 13
+  entries have a conditioned Complete: FO3 1, FNV 10, Point Lookout 2.
 - <a id="stage-fail"></a>Fail Quest (2026-12-04, not built;
-  [D48](fo4_found_differences.md#d48)): Papyrus cannot fail a quest (no
-  native in `Quest.psc`), so the stage's one entry carries it as QSDT 0x02,
+  [D48](fo4_found_differences.md#d48)): the stage's one entry carries it as QSDT 0x02,
   the same bit as FNV's (xEdit both games). An unconditioned item always
   runs, so its Fail and Complete join the entry's flags wherever it sits
-  (`quest.stage_flags`): FNV 126 entries (96 quests), FO3 12, DLCs 53. A
-  conditioned Fail cannot be expressed on that entry and is counted
-  (`QUST stage Fail Quest dropped (conditioned)`: FO3 4, e.g. MS13 200).
+  (`quest.stage_flags`): FNV 126 entries (96 quests), FO3 12, DLCs 53.
 
 <a id="stage-hold"></a>**A quest's poll waits for its own stage fragment
 (2026-12-02, found by the source recording diff; built, not played).**

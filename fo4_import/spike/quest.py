@@ -31,9 +31,7 @@ QVAR_SITE = 'FNV qvar GLOB'
 #: FNV QUST DATA flag Start Game Enabled.
 START_GAME = 0x01
 #: A stage log entry's Complete Quest and Fail Quest flags, the same bits in FNV, FO3 and FO4 (QSDT).
-LOG_FLAGS, FAIL = 0x03, 0x02
-#: Count of conditioned Fail Quest log entries, which the stage's one FO4 entry cannot carry (Papyrus cannot fail).
-CONDITIONED_FAIL = 'QUST stage Fail Quest dropped (conditioned)'
+LOG_FLAGS = 0x03
 #: An objective target's Compass Marker Ignores Locks, the same bit in FNV's target flags and FO4's QSTA.
 IGNORES_LOCKS = 0x01
 
@@ -82,18 +80,15 @@ def _target_conditions(rec: dict, prefix: str, builder) -> bytes:
     return show
 
 
-def stage_flags(rec: dict, stage: int, counts) -> int:
+def stage_flags(rec: dict, stage: int) -> int:
     """The Complete/Fail flags of FNV stage `stage`'s log entries without conditions (each always applies); a
-    conditioned Fail cannot be a flag of the stage's one FO4 entry, and is counted.
-    See: docs/fork/fo4_pipeline.md#stage-items
+    conditioned entry's are its fragment's.
+    See: docs/fork/fo4_pipeline.md#conditioned-endings
     """
     flags = 0
     for key in _numbered_keys(rec, f'Stage[{stage}].Log', 'Flags'):
-        value = int(rec[key]) & LOG_FLAGS
-        if conditions_under(rec, key[:-len('Flags')]):
-            counts[CONDITIONED_FAIL] += bool(value & FAIL)
-        else:
-            flags |= value
+        if not conditions_under(rec, key[:-len('Flags')]):
+            flags |= int(rec[key]) & LOG_FLAGS
     return flags
 
 
@@ -178,8 +173,7 @@ def quest_record(fid: int, rec: dict, scripts, ref_ids: dict, speaker: bool = Fa
     FNV's start game enabled flag; `more` aliases (pack_fnv_quest's) follow;
     `attach` scripts [(script, object props, value props)] join its own.
     """
-    counts = scripts.builder.counts
-    stages = [(int(rec[f'Stage[{i}].Index']), stage_flags(rec, i, counts)) for i in _numbered(rec, 'Stage')]
+    stages = [(int(rec[f'Stage[{i}].Index']), stage_flags(rec, i)) for i in _numbered(rec, 'Stage')]
     fragments_script = f'{prefix(QUEST)}{rec["EditorID"]}'
     fragments = []
     if scripts.dir and (scripts.dir / f'{fragments_script}.psc').exists():
