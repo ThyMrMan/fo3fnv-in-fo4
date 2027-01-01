@@ -1456,8 +1456,29 @@ MenuMode list; Oblivion's ids mean other menus, so Skyrim output is unchanged:
 | FNV id | Fallout 4 menu | FNV blocks |
 |---|---|---|
 | 1 (the Pip-Boy) | `PipboyMenu` | 2: CGTutorial's and VCGTutorial's "open your Pip-Boy" stages (52, 212), unreachable while commented |
+| 1007 (loading) | `LoadingMenu` | 8, all in Dead Money, Honest Hearts and Old World Blues, and 5 in YUP ([below](#loading-menu-blocks)) |
 | 1008 (container) | `ContainerMenu` | 3: Boone's beret and Veronica's dress reactions, the Mojave Express box |
 | 1012 (sleep/wait) | `SleepWaitMenu` | 6: wait-timer bookkeeping (Lily's medicine, Kimball's speech); runs after the wait, not during it |
+| 1027 (level up) | `LevelUpMenu` | 1, YUP's: how many levels are left, and whether every S.P.E.C.I.A.L. is 10 |
+| 1053 (barter) | `BarterMenu` | 1, YUP's: bulk ammunition parts bought from a vendor |
+| 1057 (terminal) | `TerminalMenu` | 1, the Unofficial Fallout 3 Patch's: the Overseer's terminal |
+
+Still comments: 1048 (Lonesome Road, an autosave), 1058 (YUP's refund of Raul's repairs) and Master Build's
+1002, 1013, 1076 and 1083.
+
+#### <a id="loading-menu-blocks"></a>`begin MenuMode 1007` runs after each loading screen
+
+The add-ons use the block to play a glow again: it marks "just loaded", and the next GameMode pass calls
+`PlayMagicShaderVisuals` once more (the holograms of Dead Money and Old World Blues, the Ghost of She, the
+Legendary Bloatfly). YUP uses it as "once a load": `VMS46SCRIPT` sets the globals that say what Jack and Diane
+sell, `YUPFormListIncrementalSCRIPT` starts the quests that fill its weapon lists and mend Thump-Thump,
+`VAutomaticDoorCloseScript` shuts a door the player left behind. Until
+[#943](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/943) none of them ran.
+
+Playing a glow again is safe on Fallout 4, which saves running effects. `ShaderReferenceEffect` is stackable:
+on one target the newer effect suspends the older (1.11.240: the match at 0xb98ea0, `Pop` at 0xb98d90), so two
+never show at once, and an effect ends when its target has no mesh (`Update`, 0xb97d00).
+`EffectShader.Stop` ends every one of that shader on the target (0xdb5110).
 
 A script's mapped blocks share **one** listener with an arm per menu
 (`If TES4_MenuName == "..."`): two `OnMenuClose` events in one script do not

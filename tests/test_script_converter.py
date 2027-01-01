@@ -2762,6 +2762,16 @@ End
         assert 'If TES4_MenuName == "PipboyMenu"' in result and 'If TES4_MenuName == "VATSMenu"' in result
         assert 'RegisterForMenuOpenCloseEvent("PipboyMenu")' in result and ';  stage = 52' not in result
 
+    @pytest.mark.parametrize('number,menu', [('1007', 'LoadingMenu'), ('1027', 'LevelUpMenu'),
+                                             ('1053', 'BarterMenu'), ('1057', 'TerminalMenu')])
+    def test_fallout4_menu_numbers_run_as_their_menu_closes(self, converter, monkeypatch, number, menu):
+        """Blocks for the loading screen, level up, barter and terminals."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        src = f'scn TestMenus\nshort b\nbegin MenuMode {number}\n  set b to 1\nend\n'
+        result = converter.convert_standalone('TestMenus', src, 'Quest', 'TestMenus')
+        assert f'RegisterForMenuOpenCloseEvent("{menu}")' in result
+        assert f'If TES4_MenuName == "{menu}"' in result and ';  b = 1' not in result
+
     def test_non_sleep_bare_menumode_stays_commented(self, converter):
         src = ('Scriptname TestNoSleep\n\nshort x\n\n'
                'begin gamemode\nset x to 1\nend\n\n'

@@ -767,7 +767,9 @@ MENU_ID_NAMES = {
 }
 
 #: FO3/FNV `begin MenuMode <id>` -> Fallout 4 menu (GECK MenuMode): 1 the Pip-Boy, 1008 a container, 1012 sleep/wait.
-FALLOUT4_MENU_ID_NAMES = {'1': 'PipboyMenu', '1008': 'ContainerMenu', '1012': 'SleepWaitMenu'}
+FALLOUT4_MENU_ID_NAMES = {'1': 'PipboyMenu', '1007': 'LoadingMenu', '1008': 'ContainerMenu',
+                          '1012': 'SleepWaitMenu', '1027': 'LevelUpMenu', '1053': 'BarterMenu',
+                          '1057': 'TerminalMenu'}
 
 #: `begin MenuMode 1012`, the sleep and wait menu; docs/commentary/script_convert.md#menumode-fates
 SLEEP_MENU_ID = '1012'
