@@ -6095,6 +6095,13 @@ spell's first effect) ask one of two things:
   - It replaces the item's whole object effect, so an armor with Damage
     Threshold would lose it with the old one; the two suits have none.
 
+- <a id="form-messages"></a>**A message in a `Form` property**
+  ([#1004](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1004), not built):
+  a command that takes any form (JIP's `GetFormDescription`) holds its argument
+  as a `Form`, and the message is made for that too, as for a `Message`
+  property. Goodies takes an objective's new text from one; unfilled, it
+  blanked "Report back to Eddie with information on the NCR's planned attack".
+
 Before, only the Stealth Boy's test asked for the effect. The addictions read
 the keyword `AddictionEffect`, which was always true: 13 of Fallout4.esm's
 effects carry it, and our radiation sickness, an ability of every player's, is

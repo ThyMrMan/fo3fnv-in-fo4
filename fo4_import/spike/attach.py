@@ -205,7 +205,9 @@ class ObjectScripts:
 
     def _made(self, kind: str, prop: str) -> 'int | None':
         """A property's form the spike converts on demand (PREFIXED_MAKERS, TYPED_MAKERS, NAMED_MAKERS), a
-        master-built quest, or a Form-typed/item property's item (a note: paper or holotape)."""
+        master-built quest, or a Form-typed/item property's item (a note: paper or holotape), or its message.
+        See: docs/fork/fo4_pipeline.md#form-messages
+        """
         maker = next((m for (k, prefix), m in PREFIXED_MAKERS.items() if k == kind and prop.startswith(prefix)),
                      None) or TYPED_MAKERS.get(kind)
         if maker:
@@ -222,7 +224,8 @@ class ObjectScripts:
         item = self.builder.items.by_name(prop) if kind in ITEM_TYPES or kind == 'Form' else None
         return (item or (self._base(prop) if kind in BASE_TYPES else None)
                 or (self._explosion(prop) if kind in EXPLOSION_TYPES else None)
-                or (self._master_quest(prop) if kind == 'Form' else None))
+                or (self._master_quest(prop) if kind == 'Form' else None)
+                or (self.message(prop) if kind == 'Form' and prop in self.messages else None))
 
     def by_name(self, name: str) -> 'int | None':
         """The record of the item, base, quest, sound or actor `name`, made if need be."""

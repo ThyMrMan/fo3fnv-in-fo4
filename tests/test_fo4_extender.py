@@ -612,6 +612,9 @@ def test_attach_resolves_master_built_quest_script_properties():
     assert scripts._made('Form', 'VMS42') == 0x0113E5AF
     assert scripts._made('Quest', 'UnbuiltQuest') is None
     assert scripts._made('Quest', 'OwnQuest') is None
+    scripts.messages, scripts.message = {'NewTextMESG': {}}, {'NewTextMESG': 0x01005EE8}.get
+    assert scripts._made('Form', 'NewTextMESG') == 0x01005EE8, 'GetFormDescription takes any form, a message too'
+    assert scripts._made('Form', 'NoSuchForm') is None
 
 
 def test_slice5_fo3_and_fnv_commands(fo4_convert):
