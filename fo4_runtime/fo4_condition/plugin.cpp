@@ -195,7 +195,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
         HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions(), HookQuestItems(), HookStatChange();
         HookThingLines(g_tasks), HookActivation(g_tasks), HookSounds(), HookButtons(), TraceChats();
-        HookBattleMusic(), HookKillPush();
+        HookBattleMusic(), HookKillPush(), HookHitPush();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

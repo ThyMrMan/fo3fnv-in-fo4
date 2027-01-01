@@ -268,6 +268,23 @@ def test_a_killed_body_flies_at_the_source_games_speed():
     assert (out['fDeathForceMassBase'], out['fDeathForceMassMult']) == (1.0, 0.0)
 
 
+def test_bullets_explosions_and_hits_push_as_hard_as_the_source_games_do():
+    """In game units a second: a bullet's impulse is a speed of 7 units there and 70 here, an explosion's is divided by
+    that unit first; a hit's push and the trap factor carry as they are.
+    See: docs/reference/fallout_hit_reactions.md#push-units
+    """
+    def speeds(settings: dict, unit: int) -> tuple:
+        """A bullet's and an explosion's push at force 20 and 100."""
+        blast = min(settings['fGameplayImpulseScale'] * 100, settings['fExplosionMaxImpulse']) / unit
+        return settings['fGameplayImpulseScale'] * 20 * unit, blast * settings['fExplosionForceMultLinear'] * unit
+    source = fnv_settings(Path('missing_export'))
+    out = F.fo4_settings(source)
+    assert speeds(out, 70) == pytest.approx(speeds(source, 7)) == (21000.0, 8000.0)
+    assert 'fExplosionForceMultAngular' not in out and out['fProjectileLOSForceMult'] == 5.0
+    push = ('fKnockbackForceMax', 'fKnockbackDamageMult', 'fKnockbackTime', 'fGameplayImpulseMultTrap')
+    assert [out[name] for name in push] == [512.0, 10.0, 1.0, pytest.approx(0.15)]
+
+
 def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
     """The 20 live settings for hit barks, social chatter, death force damage, auto-aim and combat music carry the
     source game's values; dead and incompatible settings stay out."""

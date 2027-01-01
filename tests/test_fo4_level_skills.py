@@ -105,7 +105,7 @@ def people(records, leveled=None):
     npcs = object.__new__(N.Npcs)
     npcs.records, npcs.lists, npcs.creatures = records, {}, SimpleNamespace(records={})
     npcs._leveled = lambda fnv: leveled
-    npcs._pose_words = npcs._no_knockdowns = lambda fnv: []
+    npcs._pose_words = npcs._push_words = lambda fnv: []
     npcs.builder = SimpleNamespace(perks=SimpleNamespace(actor_abilities=lambda rec: [7] if rec.get('SpellCount') else []))
     return npcs
 

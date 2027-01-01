@@ -35,7 +35,7 @@ keywords for conditions (`spike/type_tests.py`) ✔.
 | Flies | 77 (48 robots, cazadors, blowflies, ravens) | dropped; FO4 sets it only on VertibirdRace, the cazador is a ground actor held in the air | ✔ / ◇ harmless |
 | Allow PC Dialogue | 170 | carried to the rig race | ✔ |
 | Immobile | 50 | root speed 0 ([fo4_own_rig](../fork/fo4_own_rig.md)) | ✔ |
-| Not Pushable / No Knockdowns / No VATS Melee | 25 / 7 / 10 | dropped (copied creatures keep only Essential, Respawn, PC Level Mult, Is Ghost, Invulnerable: `spike/actor_data.py`) | ✔ |
+| Not Pushable / No Knockdowns / No VATS Melee | 25 / 7 / 10 | the first two as keywords `F3NV.dll` reads ([hit reactions](fallout_hit_reactions.md#ours)); No VATS Melee dropped (copied creatures keep only Essential, Respawn, PC Level Mult, Is Ghost, Invulnerable: `spike/actor_data.py`) | ✔ |
 
 **Rig race flags** (`creatures.rig_race_flags`). FO4 keeps these on the race, FO3/FNV on each creature, and one rig
 race carries every creature whose model (its Model/Animation template's) is in the rig's folder. Each flag is
@@ -81,5 +81,4 @@ renumbered.
    and securitrons keep their majority; the few that disagree are listed.
 3. Rushing is dropped by design; the centaur (100) and securitron (20× rush
    distance) lose the most.
-4. Not Pushable (11 spore plants) and No Knockdowns are dropped; Flies has no
-   FO4 counterpart.
+4. Flies and No VATS Melee have no FO4 counterpart.

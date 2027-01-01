@@ -85,15 +85,15 @@ def test_every_shipped_override_matches_its_shared_block():
 
 
 def test_a_scripted_push_uses_fnvs_force_from_the_targets_agility():
-    """FNV's `PushActorAway ref n` pushes with (1 - 0.08 x Agility) x (50 + 10n), uncapped; Fallout 4's native takes
-    the force as given, so the polyfill computes it from the pushed actor's Agility.
-    See: docs/reference/fallout_hit_reactions.md#fnv
+    """FNV's `PushActorAway ref n` pushes with (1 - 0.08 x Agility) x (50 + 10n), uncapped; the polyfill computes a
+    tenth of it from the pushed actor's Agility, as Fallout 4's physics unit is ten of FNV's.
+    See: docs/reference/fallout_hit_reactions.md#push-units
     """
     with open('script_convert/static_scripts/TES4Polyfill.psc', encoding='utf-8') as src:
         out = H.fallout4_helper('TES4Polyfill', src.read())
     force = out.split('Float Function PushForce(', 1)[1].split('EndFunction', 1)[0]
     assert 'akTarget.GetValue(AV("Agility"))' in force
-    assert 'Return (1.0 - 0.08 * agility) * (50.0 + 10.0 * (afForce as Int))' in force
+    assert 'Return (1.0 - 0.08 * agility) * (5.0 + (afForce as Int))' in force
     push = out.split('Function PushActorAway(', 1)[1].split('EndFunction', 1)[0]
     assert 'akSource.PushActorAway(akTarget, force)' in push and 'PushForce(akTarget, afForce)' in push
 

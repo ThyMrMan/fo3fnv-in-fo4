@@ -50,10 +50,10 @@ from fo4_import.spike.attack_races import AttackRaces
 from fo4_import.spike.type_tests import keywords_edit
 from fo4_import.spike.voice_types import with_voice
 from fo4_import.spike.void_actors import VOID_FOLDER, VoidActors
-from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, BASE_DATA_FLAGS, HEALTH, NO_KNOCKDOWNS,
-                                         NO_KNOCKDOWNS_KEYWORD, NPC_FLAGS, PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE,
-                                         UNIQUE, StatTables, added_health, fist_damage, hit_proof, race_unarmed,
-                                         starts_dead, with_actor_data, with_spells)
+from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, BASE_DATA_FLAGS, HEALTH, NPC_FLAGS,
+                                         PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE, UNIQUE, StatTables, added_health,
+                                         fist_damage, hit_proof, push_words, race_unarmed, starts_dead,
+                                         with_actor_data, with_spells)
 from fo4_import.spike.ragdoll_pose import Poses, ragdolls
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -562,19 +562,16 @@ class Npcs:
         flags &= ~(USE_SPELLS if leveled and leveled.ability else 0)
         if not flags & USE_TRAITS:
             return flags
-        own = creature and not self._traits(rec)[1] or self._pose_words(fnv) or self._no_knockdowns(fnv)
+        own = creature and not self._traits(rec)[1] or self._pose_words(fnv) or self._push_words(fnv)
         return flags | USE_ATTACKS | (0 if own else USE_KEYWORDS)
 
-    def _no_knockdowns(self, fnv: int) -> list:
-        """[FNV_NoKnockdowns] when actor `fnv`'s base-data source sets ACBS No Knockdowns (bit 26)."""
-        rec = self.source(fnv, USE_BASE_DATA) or {}
-        if int(rec.get('ACBS.Flags', 0) or 0) & NO_KNOCKDOWNS:
-            return [self.builder.type_keywords.keyword(NO_KNOCKDOWNS_KEYWORD)]
-        return []
+    def _push_words(self, fnv: int) -> list:
+        """actor_data.push_words of FNV actor `fnv`."""
+        return push_words(self.source(fnv, USE_BASE_DATA) or {}, self.builder)
 
     def _own_words(self, fnv: int) -> list:
-        """FNV actor `fnv`'s own keywords: _pose_words, _no_knockdowns and its alignment's."""
-        return self._pose_words(fnv) + self._no_knockdowns(fnv) + self.builder.alignments.of(fnv)
+        """FNV actor `fnv`'s own keywords: _pose_words, _push_words and its alignment's."""
+        return self._pose_words(fnv) + self._push_words(fnv) + self.builder.alignments.of(fnv)
 
     def _pose_words(self, fnv: int) -> list:
         """FurniturePoses.actor_words of FNV actor `fnv` with its factions."""

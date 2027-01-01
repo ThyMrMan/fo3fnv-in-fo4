@@ -71,7 +71,7 @@ wait 2
 check expect {FalloutNV.esm:104C80}.GetDistance player <= 160 | issue 54 control: Easy Pete within 160 units
 run cgf "TES4Polyfill.PushActorAway" player {FalloutNV.esm:104C80} 10
 wait 3
-check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | issue 54 control: normal NPC is thrown by PushActorAway
+check expect {FalloutNV.esm:104C80}.GetDistance player > 160 | issue 54 control: normal NPC is thrown by PushActorAway
 # Subject: FortCaesar (121FF0, ACBS No Knockdowns bit 26 -> FNV_NoKnockdowns) stays upright, not ragdolled.
 run {FalloutNV.esm:121FF0}.enable
 run {FalloutNV.esm:121FF0}.moveto player 0 100 0
