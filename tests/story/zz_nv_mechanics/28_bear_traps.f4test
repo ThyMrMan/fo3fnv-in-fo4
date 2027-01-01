@@ -1,0 +1,27 @@
+# Issue #962 (docs/fork/fo4_pipeline.md#place-commands). Around General Oliver a ranger re-arms twelve bear traps with
+# Reset3DState. Trap 1 (VHDOliverRangerBearTrap01REF) is sprung, then reset by the command itself: the two pictures must
+# differ, the second as open as the first was. Needs F3NV.dll with Reset3DState.
+case nv_bear_trap_reset
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_HooverDamIntOliverArea
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0014B844} 0 -90 40
+wait 3
+ready 60
+look {FalloutNV.esm:0014B844}
+wait 2
+shot nv_trap_open
+run {FalloutNV.esm:0014B844}.cf "ObjectReference.PlayGamebryoAnimation" Forward 1
+wait 3
+shot nv_trap_sprung
+run cgf "F3NV_Extender.Reset3DState" {FalloutNV.esm:0014B844}
+wait 2
+shot nv_trap_reset
+check expect {FalloutNV.esm:0014B844}.GetDisabled == 0 | #962 control: the trap is still there
+check errors | #962 the re-armed trap
+end

@@ -20,7 +20,8 @@ RUNTIME = ROOT / 'fo4_runtime/fo4_condition'
 #: (FormID, EditorID, signature) for the fixture's records.
 RECORDS = (('00000001', 'FortZone', 'ECZN'), ('00000002', 'PlayerHouse', 'CELL'), ('00000003', 'LoveTheme', 'IMGS'),
            ('00000004', 'NamedCell', 'MESG'), ('00000005', 'StealthBoy', 'ALCH'), ('00000006', 'KnifePoison', 'ENCH'),
-           ('00000007', 'RadScorpionPoison', 'SPEL'))
+           ('00000007', 'RadScorpionPoison', 'SPEL'), ('00000008', 'GarageDoorREF', 'REFR'),
+           ('00000009', 'BearTrapREF', 'REFR'))
 
 
 @pytest.fixture
@@ -69,6 +70,17 @@ def test_a_chem_is_dispelled_too(converted, item, kind, call):
     """A spell by Papyrus's own native, a chem by F3NV.dll's."""
     text = converted(f'Player.Dispel {item}')
     assert call in text and re.search(rf'^{kind} Property {item} Auto', text, re.M)
+
+
+@pytest.mark.parametrize(('line', 'call'), [
+    ('BearTrapREF.Reset3DState', 'F3NV_Extender.Reset3DState(BearTrapREF)'),
+    ('GarageDoorREF.SetMinimalUse 0', 'F3NV_Extender.SetMinimalUse(GarageDoorREF, false)'),
+    ('SetLastExtDoorActivated GarageDoorREF', 'TES4Polyfill.SetLastExteriorDoor(GarageDoorREF)')])
+def test_a_references_commands(converted, line, call):
+    """A trap's reset, a door paths avoid, the player's place on the map."""
+    text = converted(line)
+    assert call in text and 'MoveTo' not in text
+    assert re.search(r'^ObjectReference Property (BearTrap|GarageDoor)REF Auto', text, re.M)
 
 
 def test_an_enchantments_dispel_stays_a_note(converted):

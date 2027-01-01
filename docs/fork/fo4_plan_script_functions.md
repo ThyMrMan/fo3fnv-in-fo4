@@ -219,7 +219,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetActorFullName | 17 | 1 | **Built:** F4SE's `Form.SetName` on the reference's base with the message's title (`GetName`); FNV renames the base too |
 | SetQuestObject | 7 | 3 | Built: the item's own flag, through `F3NV.dll` ([quest items](fo4_pipeline.md#quest-items)) |
 | ShowRecipeMenu | 5 | 3 | **Built (compiled, not played):** `TES4RecipeMenu.Show(<category keyword>)` opens our own recipe menu (`F3NV_RecipeMenu`; [recipe menu](fo4_crafting_plan.md#built)) |
-| sgtm, SetGlobalTimeMultiplier | 5, 2 | 3 | A build-made slow-time spell cast on the player (sgtm is the short name) |
+| sgtm, SetGlobalTimeMultiplier | 5, 2 | 3 | Nothing to do in either game: the Silver Rush sets 1.0, `VCG00` is the cut opening. Master Build has 110 lines; Fallout 4's own handler (0x5D3770) still works |
 | AddAchievement | 111 | 4 | No FNV achievements on Fallout 4 |
 | ForceTerminalBack | 30 | 4 | Fallout 4 terminals have no Papyrus page control; the player backs out |
 | SetObjectiveDisplayed, SetObjectiveCompleted | 26, 21 | 4 | All 47 name an objective their quest never authors |
@@ -236,7 +236,8 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IsInCriticalStage | 4 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | PlaceAtReticle | 3 | Done | `F3NV.dll` finds the spot ([crosshair](nvse_script_language.md#crosshair)) |
 | SetAllVisible, SetAllReachable, SetSceneIsComplex | 3, 2, 2 | 4 | Console and PS3 scene helpers |
-| SetNoAvoidance, SetMinimalUse | 3, 1 | 4 | No Papyrus counterpart; the AI's own choice |
+| SetMinimalUse, SetLastExtDoorActivated | 1, 3 | Done | `F3NV.dll` ([place commands](fo4_pipeline.md#place-commands)) |
+| SetNoAvoidance | 3 | 4 | No Papyrus counterpart; the AI's own choice |
 | SetPCSleepHours | 3 | Done | [`Game.PassTime` and a bed's healing](script_markers.md#setpcsleephours) |
 | WakeUpPC | 3 | 4 | No Papyrus sleep control; its one script, `WaitWhackScript`, is on nothing |
 | AgeRace | 2 | 4 | Character creation is the [character system](character.md)'s |

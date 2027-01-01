@@ -10,6 +10,8 @@
 //   the `telemetry` pipe command.
 #include "telemetry.h"
 
+#include <dxgi1_4.h>
+#include <psapi.h>
 #include <shlobj.h>
 #include <windows.h>
 
@@ -323,6 +325,32 @@ namespace telemetry
             g_presentHooked.store(true, std::memory_order_release);
             REX::INFO("telemetry: hooked IDXGISwapChain::Present ({}x{}, vsync={}, presentInterval={})",
                       g_displayWidth, g_displayHeight, g_displayVsync, g_presentInterval);
+        }
+
+        // Adds the game's memory in MB: its own RAM, and its video memory with what Windows lets it use (the budget).
+        void SetMemory(JValue& obj)
+        {
+            PROCESS_MEMORY_COUNTERS_EX ram{};
+            if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&ram), sizeof(ram)))
+                obj.set("ram_mb", JValue(static_cast<double>(ram.PrivateUsage >> 20)));
+            auto* rd = RE::BSGraphics::GetRendererData();
+            auto* device = rd ? reinterpret_cast<::IUnknown*>(rd->device) : nullptr;
+            ::IDXGIDevice* dxgi = nullptr;
+            ::IDXGIAdapter* adapter = nullptr;
+            ::IDXGIAdapter3* memory = nullptr;
+            if (device && SUCCEEDED(device->QueryInterface(__uuidof(::IDXGIDevice), reinterpret_cast<void**>(&dxgi))) &&
+                SUCCEEDED(dxgi->GetAdapter(&adapter)) &&
+                SUCCEEDED(adapter->QueryInterface(__uuidof(::IDXGIAdapter3), reinterpret_cast<void**>(&memory)))) {
+                ::DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+                if (SUCCEEDED(memory->QueryVideoMemoryInfo(0, ::DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) {
+                    obj.set("vram_mb", JValue(static_cast<double>(info.CurrentUsage >> 20)));
+                    obj.set("vram_budget_mb", JValue(static_cast<double>(info.Budget >> 20)));
+                }
+            }
+            for (::IUnknown* held : { static_cast<::IUnknown*>(memory), static_cast<::IUnknown*>(adapter),
+                                      static_cast<::IUnknown*>(dxgi) })
+                if (held)
+                    held->Release();
         }
 
         JValue BuildFrameStats(const std::vector<float>& rawMs, double wallElapsedS)
@@ -721,6 +749,7 @@ namespace telemetry
                 return err;
             }
             JValue stats = BuildFrameStats(frames, wallS);
+            SetMemory(stats);
             stats.set("label", JValue(label));
             stats.set("width", JValue(static_cast<double>(g_displayWidth)));
             stats.set("height", JValue(static_cast<double>(g_displayHeight)));

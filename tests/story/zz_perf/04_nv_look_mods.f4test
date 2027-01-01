@@ -1,0 +1,96 @@
+# Issue #954: what larger textures and swapped models cost on a small graphics card. The same case runs under profiles
+# that differ in one thing: FNV (as it is), FNV_Variety (the swap add-on) and FNV_NVTUP (the NVTUP textures). Each spot
+# is visited twice, so the second round is free of first loads. Run with --size 1920x1080 --uncap; read the `fps` lines
+# (frames, video memory, RAM) and `ready after` (the load).
+case perf_nv_look_mods
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run fov 75 75
+run tm
+
+# Camp Golf resort, inside: most picked models and swapped objects together
+run coc FNV_2CCampGolfResort
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps golf_1 12 pan
+
+# the cell with the most picked models (452)
+run coc FNV_SSHQ01
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps sshq_1 12 pan
+
+# Nellis: most swapped objects outside (26)
+run cow FNV_WastelandNV 22 11
+wait 1
+ready 180
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setangle x 5
+wait 8
+fps nellis_1 16 pan
+
+# open Mojave: 137 picked models
+run cow FNV_WastelandNV -9 -7
+wait 1
+ready 180
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setangle x 5
+wait 8
+fps mojave_1 16 pan
+
+# the Strip: the heaviest textures
+run cow FNV_TheStripWorldNew 0 1
+wait 1
+ready 180
+run fw {FalloutNV.esm:173564} 1
+run player.setangle x 5
+wait 8
+fps strip_1 16 pan
+run coc FNV_2CCampGolfResort
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps golf_2 12 pan
+shot look_golf
+run coc FNV_SSHQ01
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps sshq_2 12 pan
+shot look_sshq
+run cow FNV_WastelandNV 22 11
+wait 1
+ready 180
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setangle x 5
+wait 8
+fps nellis_2 16 pan
+shot look_nellis
+run cow FNV_WastelandNV -9 -7
+wait 1
+ready 180
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setangle x 5
+wait 8
+fps mojave_2 16 pan
+shot look_mojave
+run cow FNV_TheStripWorldNew 0 1
+wait 1
+ready 180
+run fw {FalloutNV.esm:173564} 1
+run player.setangle x 5
+wait 8
+fps strip_2 16 pan
+shot look_strip
+end
