@@ -284,7 +284,7 @@ class CellBuilder:
         self.world_imagespace, self.weather_imagespaces, self.built_worlds, self.queued_weathers = 0, {}, frozenset(), set()
         self.hazards, self.music, self.decals, self.perks, self.water_spells, self.forms = *[None] * 5, {}
         self.radio, self.land_textures, self.region_watch, self.master_held, self.leveling = None, {}, None, None, None
-        self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
+        self.type_keywords, self.package_types = TypeKeywords(self.writer, export_dir), PackageTypes(self)
         self.alignments = Alignments(self.type_keywords, export_dir)
         self.started, self.fo4 = time.time(), fallout4_esm()
         self.idle_markers = IdleMarkers(self.fo4, export_dir)

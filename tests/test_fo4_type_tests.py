@@ -4,7 +4,10 @@ See: docs/fork/fo4_perks.md#type-tests
 """
 
 import struct
+from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import type_tests as T
@@ -136,15 +139,35 @@ def test_weapon_fields_name_animation_and_skill():
     assert T.weapon_names({b'DNAM': bytes(dnam)})[0] == 'FNV_FixedCone'
 
 
+@pytest.mark.parametrize('version, marks', [('1.34', ('FNV_KillImpulse_45',)), ('0.94', ())])
+def test_a_new_vegas_weapon_names_its_kill_impulse(tmp_path, monkeypatch, version, marks):
+    """DNAM 180 at 45 names FNV_KillImpulse_45, a short DNAM 0; a Fallout 3 plugin's weapon names none, and pushes by
+    its damage. F3NV.dll reads the same prefix.
+    See: docs/reference/fallout_hit_reactions.md#kill-push
+    """
+    dnam = bytearray(204)
+    struct.pack_into('<I', dnam, T.DNAM_ANIM, 99)
+    struct.pack_into('<i', dnam, T.DNAM_SKILL, -1)
+    struct.pack_into('<f', dnam, 180, 45.0)
+    weapon = SimpleNamespace(sig=b'WEAP', form_id=0x801, body=pack_subrecord('DNAM', bytes(dnam)))
+    monkeypatch.setattr(T, 'source_walk', lambda *sigs: [(weapon, None)])
+    (tmp_path / '_HEADER.txt').write_text(f'HEDR.Version={version}\n', encoding='utf-8')
+    assert T.TypeKeywords(None, tmp_path)._fields() == {0x801: marks}
+    assert T.impulse_names(bytes(136)) == ('FNV_KillImpulse_0',)
+    dll = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition' / 'kill_push.cpp'
+    assert f'"{T.KILL_IMPULSE}"' in dll.read_text(encoding='utf-8')
+
+
 def _sourced(fid: int, anim: int) -> SimpleNamespace:
     """A source weapon `fid` of animation type `anim`."""
-    return SimpleNamespace(form_id=fid, sig=b"WEAP", body=pack_subrecord("DNAM", struct.pack("<I", anim) + bytes(136)))
+    return SimpleNamespace(form_id=fid, sig=b'WEAP', body=pack_subrecord('DNAM', struct.pack('<I', anim) + bytes(136)))
 
 
-def test_a_dlc_weapon_is_marked_by_its_own_fields(monkeypatch):
+def test_a_dlc_weapon_is_marked_by_its_own_fields(tmp_path, monkeypatch):
     """Weapon 0x123 of a DLC and of its master each carry their own animation type; an unknown id none."""
-    monkeypatch.setattr(T, "source_walk", lambda *_: [(_sourced(0x01000123, 5), ()), (_sourced(0x123, 1), ())])
-    marks, kw = T.TypeKeywords(SimpleNamespace(add_record=lambda *_: None)), _Keywords()
+    monkeypatch.setattr(T, 'source_walk', lambda *_: [(_sourced(0x01000123, 5), ()), (_sourced(0x123, 1), ())])
+    (tmp_path / '_HEADER.txt').write_text('HEDR.Version=0.94', encoding='utf-8')
+    marks, kw = T.TypeKeywords(None, tmp_path), _Keywords()
     marks.keyword = kw.keyword
     own, masters = marks.of(0x01000123), marks.of(0x123)
     assert kw.ids[T.anim_keyword(5)] in own and kw.ids[T.anim_keyword(1)] in masters

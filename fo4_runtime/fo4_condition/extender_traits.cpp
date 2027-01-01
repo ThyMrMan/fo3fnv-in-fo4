@@ -191,15 +191,15 @@ const char *FNV_WEAPON_TYPES[] = {
 int FnvWeaponType(const TESObjectWEAP *weapon) {
     int type = 0;
     for (const char *keyword : FNV_WEAPON_TYPES) {
-        if (WeaponCarries(weapon, keyword)) return type;
+        if (WeaponKeyword(weapon, keyword)) return type;
         ++type;
     }
     UInt8 anim = weapon->weapData.unk137;
     if (anim == 0) return 0;
     if (anim <= 6) return anim <= 4 ? 1 : 2;
     if (anim == 10 || anim == 11) return anim;
-    if (WeaponCarries(weapon, "WeaponTypePistol")) return 3;
-    if (WeaponCarries(weapon, "WeaponTypeHeavyGun")) return 8;
+    if (WeaponKeyword(weapon, "WeaponTypePistol")) return 3;
+    if (WeaponKeyword(weapon, "WeaponTypeHeavyGun")) return 8;
     return weapon->weapData.flags & TESObjectWEAP::InstanceData::kFlag_Automatic ? 6 : 5;
 }
 

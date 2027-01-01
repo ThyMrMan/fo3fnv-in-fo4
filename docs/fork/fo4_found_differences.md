@@ -2371,7 +2371,8 @@ hits; FO3 the same), so FNV's `PushActorAway ref 5` (60 at AGI 5) pushes with 5
 in ours (`TES4Polyfill.psc:129–143`).
 
 Super Slam (entry 52) is not built (D39); No Knockdowns (11 actors) is dropped;
-Kill Impulse (65 weapons) is lost
+Kill Impulse (65 weapons) was lost until
+[#502](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/502) ([kill push](../reference/fallout_hit_reactions.md#kill-push))
 
 **Evidence:** [hit reactions](../reference/fallout_hit_reactions.md#ours)
 
@@ -2425,7 +2426,7 @@ masterless plugin. Run: the Legate fight or Mean Sonofabitch on an NPC, and a
 melee fight for staggers.
 
 Open: FO4 has No Knockdowns only on RACE (no NPC flag or keyword;
-`IgnoreExplosionKnockdown` covers explosions only) and no Kill Impulse field;
+`IgnoreExplosionKnockdown` covers explosions only);
 whether FNV's and FO4's impulse units agree is not measured
 
 ### <a id="d54"></a>D54: Stealth Boys and cloaks hide the player
@@ -4011,7 +4012,8 @@ weight and trespass warnings. Original → FO4, Fallout 3's values, as measured:
   (FO4 gives it through a perk).
 - **Injury and gore:** dismember 50 → 20, explode 75 → 0 (D11), torso explode
   10 → 25, player limb damage 0.5 → 1 (D12).
-- **Death and knockback:** death force 20–60 → 4–12, min damage 0.1 → 1;
+- **Death and knockback:** death force 20–60 → 4–12, min damage 0.1 → 1
+  ([kill push](../reference/fallout_hit_reactions.md#kill-push));
   knockback max 512 → 128; impulse on bodies 0.04 → 0.6 and props 0.1 → 1.
 - **Action points:** base 65 → 60, per Agility 2 → 10 (D15); New Vegas also
   its restore rate.

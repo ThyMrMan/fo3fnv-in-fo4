@@ -160,9 +160,12 @@ After the play test:
     [light](../reference/fallout_detection.md#light));
   - kills (D18, built 2026-12-09, not played): `fXPDeathRewardHealthThreshold`
     0.25 → 0.40 from `iXPDeathRewardHealthThreshold` 40 (a percent,
-    `PERCENT_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV
+    `SCALED_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV
     give no XP per Intelligence); the rewards are a perk's
     ([kill XP](../reference/fallout_leveling.md#kill-xp));
+  - the push of a kill (`fDeathForce*`): the damage bounds as they are, the
+    forces × 0.1, no mass division
+    ([kill push](../reference/fallout_hit_reactions.md#kill-push));
   - barter (D20, fixed in code, not built): not carried but set,
     `fBarterMin`/`fBarterMax`/`fBarterBuyMax`/`fBarterSellMax` all 1, so the
     combat rules perk carries the source's Barter prices

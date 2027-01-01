@@ -20,7 +20,6 @@
 #include "f4se_common/BranchTrampoline.h"
 
 #include <algorithm>
-#include <cstring>
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -120,13 +119,8 @@ std::vector<TESObjectREFR *> ChestsUsed(TESForm *faction) {
 // Whether `item` is a converted FNV casino chip or Caravan money MISC record.
 bool IsCurrency(const TESForm *item) {
     if (!item || item->formType != kFormType_MISC) return false;
-    const auto &list = static_cast<const TESObjectMISC *>(item)->keywordForm;
-    for (UInt32 i = 0; list.keywords && i < list.numKeywords; ++i) {
-        const BGSKeyword *kw = list.keywords[i];
-        const char *name = kw ? kw->keyword.c_str() : nullptr;
-        if (name && (!std::strcmp(name, CHIP_KEYWORD) || !std::strcmp(name, MONEY_KEYWORD))) return true;
-    }
-    return false;
+    const auto *list = &static_cast<const TESObjectMISC *>(item)->keywordForm;
+    return KeywordNamed(list, CHIP_KEYWORD) || KeywordNamed(list, MONEY_KEYWORD);
 }
 
 // FO4's barter-and-condition price call: currency trades at 1.0x base value; everything else uses FO4's call.

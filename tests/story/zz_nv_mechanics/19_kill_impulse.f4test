@@ -1,0 +1,53 @@
+# Issue #502: New Vegas throws a killed body by the weapon, not by the damage. The anti-materiel rifle (08F21C) has Kill
+# Impulse 45, the varmint rifle (07EA24) 0: one kill each, at 240 units along the clear line of QASmoke (story tests
+# #damage-cases), and how far the bodies lie from the player after. Two convicts of the NCRCF are the targets, Scrambler
+# (0D7037) and Hannigan (0D71B7), each at 1 Health, so any hit kills. Both lengths are estimates until a first run: 45 is
+# about 800 units a second, so 200 units more or a wall; 0 falls where it stood, give or take the height of a body.
+case nv_kill_impulse
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:07EA24} 1
+run player.additem {FalloutNV.esm:004240} 50
+run player.additem {FalloutNV.esm:08F21C} 1
+run player.additem {FalloutNV.esm:08ECFF} 50
+run {FalloutNV.esm:0D71B7}.moveto player
+wait 3
+run {FalloutNV.esm:0D71B7}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0D71B7}.setpos x -2500
+run {FalloutNV.esm:0D71B7}.setpos y -3300
+run {FalloutNV.esm:0D71B7}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:0D71B7}
+wait 2
+run {FalloutNV.esm:0D71B7}.setpos x -2515
+run {FalloutNV.esm:0D71B7}.setpos y -3060
+run {FalloutNV.esm:0D71B7}.setpos z 8
+run {FalloutNV.esm:0D71B7}.setav health 1
+run player.equipitem {FalloutNV.esm:07EA24}
+wait 2
+check expect {FalloutNV.esm:0D71B7}.GetDistance player < 300 | #502 control: Hannigan stands 240 units away
+check shoot dead {FalloutNV.esm:0D71B7} {FalloutNV.esm:07EA24} from 240 | #502 the varmint rifle kills Hannigan
+wait 4
+unmet expect {FalloutNV.esm:0D71B7}.GetDistance player < -1 | diagnostic: #502 how far the varmint rifle body lies
+check expect {FalloutNV.esm:0D71B7}.GetDistance player < 380 | #502 Kill Impulse 0: the body drops where it stood
+run {FalloutNV.esm:0D71B7}.disable
+run {FalloutNV.esm:0D7037}.moveto player
+wait 3
+run {FalloutNV.esm:0D7037}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0D7037}.setpos x -2515
+run {FalloutNV.esm:0D7037}.setpos y -3060
+run {FalloutNV.esm:0D7037}.setpos z 8
+run {FalloutNV.esm:0D7037}.setav health 1
+run player.equipitem {FalloutNV.esm:08F21C}
+wait 2
+check shoot dead {FalloutNV.esm:0D7037} {FalloutNV.esm:08F21C} from 240 | #502 the anti-materiel rifle kills Scrambler
+wait 4
+unmet expect {FalloutNV.esm:0D7037}.GetDistance player < -1 | diagnostic: #502 how far the anti-materiel rifle body lies
+check expect {FalloutNV.esm:0D7037}.GetDistance player > 440 | #502 Kill Impulse 45: the body is thrown
+check errors | #502 kill impulse
+end

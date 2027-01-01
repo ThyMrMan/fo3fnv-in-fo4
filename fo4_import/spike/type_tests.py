@@ -22,6 +22,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.gun_spread import FIXED_CONE, FLAGS2, gun_spread
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
+from record_convert.character_data_falloutnv import game_of
 
 SKILL, ANIM, CREATURE = 'IsWeaponSkillType', 'GetWeaponAnimType', 'GetIsCreatureType'
 RADIATION = 'GetRadiationLevel'
@@ -51,6 +52,8 @@ FACTORED, FACTOR_PREFIX = 'FNV_CritFactored', 'FNV_CritFactor_'
 DNAM_STRENGTH_REQ, DNAM_SKILL_REQ, STRENGTH_REQ, SKILL_REQ = 168, 200, 'FNV_StrengthReq_', 'FNV_SkillReq_'
 #: FNV WEAP DNAM Flags2 Minor Crime (an assault with it angers only the victim), and the keyword marking it.
 FNV_MINOR_CRIME, MINOR_CRIME = 0x10, 'FNV_MinorCrime'
+#: New Vegas's WEAP DNAM offset of the kill impulse (float), and its keywords' prefix (F3NV.dll's kill_push.cpp).
+DNAM_KILL_IMPULSE, KILL_IMPULSE = 180, 'FNV_KillImpulse_'
 #: derive_formid site of the keywords (key: EditorID); vanilla WeaponType*/ActorType* keywords' TNAM.
 SITE, KIND = 'FNV type keyword', 0
 #: form_map key of the build's TypeKeywords (say_topics.conditions_of).
@@ -65,9 +68,9 @@ EQUAL, COMPARE = 0x00, 0xE0
 class TypeKeywords:
     """The keywords standing for FNV's types, each written once on first use, and the FNV records they mark."""
 
-    def __init__(self, writer):
-        """Keywords written through `writer`, marking the source plugin's records."""
-        self.writer, self.written, self.fields = writer, set(), None
+    def __init__(self, writer, export_dir):
+        """Keywords written through `writer`, marking the records of the source plugin `export_dir` is of."""
+        self.writer, self.export_dir, self.written, self.fields = writer, export_dir, set(), None
 
     def keyword(self, edid: str) -> int:
         """The FormID of keyword `edid`, written the first time."""
@@ -80,10 +83,12 @@ class TypeKeywords:
     def _fields(self) -> dict:
         """{FNV FormID: keyword EditorIDs} of the source plugin's weapons and creatures, read once."""
         if self.fields is None:
-            self.fields = {}
+            self.fields, pushes = {}, game_of(str(self.export_dir)) == 'falloutnv'
             for rec, _ in source_walk(b'WEAP', b'CREA'):
                 subs = dict(subrecords(rec.body))
-                self.fields[rec.form_id] = weapon_names(subs) if rec.sig == b'WEAP' else creature_names(subs)
+                weapon = rec.sig == b'WEAP'
+                names = weapon_names(subs) if weapon else creature_names(subs)
+                self.fields[rec.form_id] = names + (impulse_names(subs.get(b'DNAM', b'')) if weapon and pushes else ())
         return self.fields
 
     def slots(self, flags: int) -> list:
@@ -109,6 +114,14 @@ def weapon_names(subs: dict) -> tuple:
     minor = (MINOR_CRIME,) if flags2 & FNV_MINOR_CRIME else ()
     return fixed + out + ((skill_keyword(skill),) if 0 <= skill < len(C.FNV_AV_NAMES) else ()) + (
         (FACTORED, found[0]) if found else ()) + requirement_names(dnam) + minor
+
+
+def impulse_names(dnam: bytes) -> tuple:
+    """Keyword EditorID of a New Vegas weapon's kill impulse: 0, no push, where `dnam` ends before it.
+    See: docs/reference/fallout_hit_reactions.md#kill-push
+    """
+    impulse = struct.unpack_from('<f', dnam, DNAM_KILL_IMPULSE)[0] if len(dnam) >= DNAM_KILL_IMPULSE + 4 else 0.0
+    return (f'{KILL_IMPULSE}{impulse:g}',)
 
 
 def requirements(dnam: bytes) -> tuple:

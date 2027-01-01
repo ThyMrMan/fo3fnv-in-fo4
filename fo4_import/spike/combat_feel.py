@@ -69,8 +69,8 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoE
                                        'fAISocialchanceForConversation', 'fAISocialTimerForConversationsMin',
                                        'fAISocialTimerForConversationsMax', 'fAISocialRadiusToTriggerConversation',
                                        'fAISocialRadiusToTriggerConversationInterior', 'fCommentOnPlayerActionsTimer',
-                                       'fDeathForceForceMin', 'fDeathForceForceMax',
                                        'fDeathForceDamageMin', 'fDeathForceDamageMax',
+                                       'fDeathForceRangedDamageMin', 'fDeathForceRangedDamageMax',
                                        'fGameplayImpulseMultBiped', 'fGameplayImpulseMultProp',
                                        'fAutoAimMaxDegrees', 'fAutoAimMaxDistance', 'fAutoAimScreenPercentage',
                                        'fCombatMusicPlayerTargetedThreatRatio', 'fCombatMusicNearCombatInnerRadius',
@@ -96,8 +96,10 @@ SAME_IN_BOTH = {'iXPBase': 200}
 HOURS_CARRIED = {'iCrimeEnemyCoolDownTimer': 'iCoolDownTimerSetting'}
 #: FO4 setting <- 1 - the source's: a drawn weapon's weight slowdown (derived_stats.WeightSpeed, Fallout 3 only).
 COMPLEMENT_CARRIED = {'fMoveWeightFactorSpeedPercentageMin': 'fMoveEncumEffect'}
-#: FO4 setting <- the source's percent read alike (docs/reference/fallout_leveling.md#where-xp-comes-from).
-PERCENT_CARRIED = {'fXPDeathRewardHealthThreshold': 'iXPDeathRewardHealthThreshold'}
+#: FO4 setting <- (the source's, factor): a percent as a share; a killed body's speed, 1/7 a unit there, 1/70 here.
+SCALED_CARRIED = {'fXPDeathRewardHealthThreshold': ('iXPDeathRewardHealthThreshold', 0.01),
+                  **{f'fDeathForce{end}': (f'fDeathForce{end}', 0.1)
+                     for end in ('ForceMin', 'ForceMax', 'RangedForceMin', 'RangedForceMax')}}
 #: FO4's least dose let through <- the source's percent cap on resistance.
 PERCENT_LEFT = {'fRadsMinDamageReduction': 'fPlayerMaxResistance',
                 'fPoisonMinDamageReduction': 'fPlayerMaxResistance'}
@@ -111,9 +113,11 @@ POISON_PERCENT = {'fPoisonDamageFactor': 0.0, 'fPoisonDamageBase': 100.0, 'fPois
 WATER_DEPTH = {'fFeetUnderwaterThreshold': 0.01}
 #: FO4's share of a voice's reach (3,000 units) a combat line is said within; the source games test no distance.
 LINE_REACH = {f'fCombatDialogue{kind}DistanceMult': 1.0 for kind in ('Attack', 'PowerAttack', 'Hit', 'Bleedout', 'Taunt')}
+#: FO4's divisor of a killed body's speed, base + mult x the body's Mass; the source games have none.
+NO_MASS = {'fDeathForceMassBase': 1.0, 'fDeathForceMassMult': 0.0}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
 SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
-                'fAVDMeleeDamageMult': 0.0, **LINE_REACH, **WATER_DEPTH, **RAD_PERCENT, **POISON_PERCENT, **LIGHT_LEVEL}
+                'fAVDMeleeDamageMult': 0.0, **NO_MASS, **LINE_REACH, **WATER_DEPTH, **RAD_PERCENT, **POISON_PERCENT, **LIGHT_LEVEL}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor value Health; the least gap the ability carries.
@@ -135,7 +139,7 @@ def fo4_settings(fnv: dict) -> dict:
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
     carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
     carried.update({name: int(fnv[name]) for name, value in SAME_IN_BOTH.items() if fnv.get(name, value) != value})
-    carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
+    carried.update({fo4: float(fnv[name]) * factor for fo4, (name, factor) in SCALED_CARRIED.items() if name in fnv})
     carried.update({fo4: 1.0 - float(fnv[name]) for fo4, name in COMPLEMENT_CARRIED.items() if name in fnv})
     carried.update({fo4: 1.0 - float(fnv[name]) / 100.0 for fo4, name in PERCENT_LEFT.items() if name in fnv})
     carried.update({fo4: int(fnv[name]) * 24 for fo4, name in HOURS_CARRIED.items() if name in fnv})

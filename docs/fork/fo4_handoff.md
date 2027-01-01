@@ -194,7 +194,7 @@ the fixes are confirmed in game; unlink their junctions before removing
 them. Still open in these rows: D20's Caravan money and stolen goods;
 D39's
 Mysterious Stranger, Meltdown, Super Slam, Pack Rat; D53's No Knockdowns
-and Kill Impulse (no FO4 field) and the player's own power-attack stagger;
+and the player's own power-attack stagger;
 D4's dropped-then-retaken item. D81 and D82 are open for investigation.
 
 ## Status of the 2026-12-06 batch

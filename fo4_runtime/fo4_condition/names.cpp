@@ -16,6 +16,7 @@
 #include <windows.h>
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -152,6 +153,15 @@ BSFixedString EditorIDOf(StaticFunctionTag *, TESForm *form) {
 
 TESForm *FormByName(const char *name, const char *asking) {
     return Find(name ? name : "", asking ? asking : "");
+}
+
+const char *KeywordNamed(const BGSKeywordForm *list, const char *name, bool start) {
+    size_t size = std::strlen(name) + !start;
+    for (UInt32 i = 0; list && list->keywords && i < list->numKeywords; ++i) {
+        const char *edid = list->keywords[i] ? list->keywords[i]->keyword.c_str() : nullptr;
+        if (edid && std::strncmp(edid, name, size) == 0) return edid;
+    }
+    return nullptr;
 }
 
 TESForm *HelperForm(UInt32 id, UInt8 formType) {
