@@ -6929,18 +6929,23 @@ each limb by 100).
   helper plugin's skill; was Rad-X's dual-value boost) and Hydra's limb
   restore over time (`RestoreHealthFood` on each limb condition: FO4's own
   limb restores take no duration).
-- Effect conditions: IsHardcore reads FNV's Hardcore global, so both variants of an effect are kept
-  ([Hardcore](fo4_hardcore.md#built)). HasPerk is written as FO4's on
-  the effect, on the perk's first rank (2026-10-21: 129 tests in the region;
-  a perk the build lacks counts as not held). See
-  [perks](fo4_perks.md#hasperk). GetActorValue is written as FO4's
-  GetValue of the same-named actor value (2026-11-19). Before that it was
-  dropped, so Fallout3.esm's `PlayerConcussed` (Perception -4 while
-  `PerceptionCondition <= 0`, a crippled head), which GenericScript casts
-  on the player, cost every FO3 player 4 Perception for good. A value FO4
-  lacks, or one compared to a global, is still dropped and counted
-  (`effect test dropped`), as are the other functions (FO3 food's
-  GetItemCount: 41 items, FNV's GetEquipped on enchantments).
+- <a id="effect-conditions"></a>Effect conditions (#983, 2027-01-01, not built) are converted as a perk ability's are
+  (`Perks.effect_conditions`), so every test FO4 can ask is kept: IsHardcore as FNV's Hardcore global, which
+  keeps both variants of an effect ([Hardcore](fo4_hardcore.md#built)), HasPerk on the perk's first rank
+  ([perks](fo4_perks.md#hasperk)), GetActorValue as GetValue, and quests, items and actors. An effect whose
+  test never passes in the build, or cannot be asked, is left out and counted (`effect left out (its
+  condition: …)`). The tests name forms the build knows only once its quests are made, so a consumable, a
+  drinking spell and a spell a script casts are written then (`Effects.when_ready`, `write_waiting`).
+  - Before, only the first three kinds were kept and every other test was ignored, so its effect was always
+    given. Broken Steel's Aqua Pura cost Strength 2, 2 and 1, Intelligence 1 and gave the FEV effect whether or
+    not Project Purity was poisoned (`GetStageDone MQ11 100`, `GetQuestVariable`). 41 of Fallout3.esm's foods
+    and drinks gave the Food Sanitizer's extra healing without it (`GetItemCount`). Whiskey gave Cass's Damage
+    Threshold to anyone.
+  - Checked by making the real consumables of Fallout3.esm (71, 61 tests), BrokenSteel.esm (74, 83),
+    FalloutNV.esm (189) and OldWorldBlues.esm (199) in scratch folders and reading their conditions.
+  - <a id="consumables-without-model"></a>A consumable without a model is made without one. The only one in the
+    two games and their DLC is Old World Blues' `NVDLC03ImplantGRX`, which its perk's quest puts in the
+    inventory; it was skipped, so the perk did nothing. Fallout4.esm has 29 of them.
 - An item left with no effect carries `FortifyHealth` at magnitude 0 and
   duration 0, as vanilla's `VRWorkshopShared_MutfruitFake` (and
   `HC_SippableWater`, `DamageRadiationChem` at 0). xEdit requires one
@@ -9061,7 +9066,9 @@ FO4's rads run 0 to 1000 as FNV's do, and its contact spell's magnitude is
 rads a second (10 in the Commonwealth's water). Each FNV spell becomes a copy
 of vanilla's clean or irradiated drinking spell with FNV's health and rads
 and its Hardcore thirst (200, or 30 with the perk, on FNV's own tests; FO4's
-drinking effect restored none), and a copy of `WaterRadiationHazard` at its
+drinking effect restored none), its other effects as a consumable's (only
+Broken Steel's poisoned Tidal Basin has any, [#983](#effect-conditions)),
+and a copy of `WaterRadiationHazard` at its
 rads × the wading setting (Bad water 1 rad a second; the 10 written before
 2026-12-04 was 10× FNV's, [D35](fo4_found_differences.md#d35)). FO4 has
 one contact spell for wading and swimming; both settings are 0.1, so one

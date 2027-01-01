@@ -14,6 +14,9 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import consumable_effects as CE
 from fo4_import.spike import hardcore as H
+from fo4_import.spike import perks as P
+from fo4_import.spike.say_topics import HARDCORE_KEY
+from record_convert.base.plugin_reader import subrecords
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV, fallout4_actor_values
@@ -67,29 +70,55 @@ def _rec(*effects) -> dict:
     return rec
 
 
-def test_hardcore_variants_are_kept_with_their_test():
-    """Both of the stimpak's variants are kept, each with its IsHardcore test."""
+def _tests(rec: dict, forms: dict, variables: 'dict | None' = None) -> list:
+    """[(FO4 effect, [(operator, value, function, parameter 1)])] of `rec`'s effects on a build of `forms`."""
+    perks = P.Perks.__new__(P.Perks)
+    perks.forms, perks.script_vars = forms, variables or {}
+    vanilla = {name: (fid, {}) for fid, name in enumerate((n for names in CE.EFFECTS.values() for n in names), 0x100)}
+    effects = CE.Effects(SimpleNamespace(counts=Counter(), perks=perks), 1, vanilla)
+    effects.fnv_values, out = {}, []
+    for tag, data in subrecords(effects.tests(rec, effects.pairs(rec))):
+        if tag == b'EFID':
+            out.append((next(n for n, (fid, _) in vanilla.items() if fid == struct.unpack('<I', data)[0]), []))
+        elif tag == b'CTDA':
+            out[-1][1].append(struct.unpack_from('<B3xfH2xI', data))
+    return out
+
+
+def test_hardcore_variants_are_kept_each_reading_the_hardcore_global():
+    """Both of the stimpak's variants are kept, each with its IsHardcore test on the Hardcore global."""
     rec = _rec(('RestoreHealth', 5, [IS_HARDCORE]), ('RestoreHealthStimpak', 30, [NOT_HARDCORE]))
-    effects = CE.fnv_effects(rec)
-    assert [e[0] for e in effects] == ['RestoreHealth', 'RestoreHealthStimpak']
-    assert [[C.compare(c, 1.0) for c in e[6]] for e in effects] == [[True], [False]]
+    reads = C.FO4.index('GetGlobalValue'), GLOBAL
+    assert _tests(rec, {HARDCORE_KEY: GLOBAL}) == [('RestoreHealthFood', [(0, 1.0, *reads)]),
+                                                   ('RestoreHealthGeneric', [(0, 0.0, *reads)])]
 
 
-def test_an_actor_value_test_is_kept_as_fo4_s_get_value():
-    """Fallout3.esm's PlayerConcussed: Perception -4 only while PerceptionCondition <= 0 (a crippled head)."""
-    rec = _rec(('ReducePerception', 4, ['A0000000000000000E00000019000000000000000000000000000000']))
-    builder = SimpleNamespace(counts=Counter(), perks=SimpleNamespace(form_map=dict))
-    out = CE.Effects(builder, 1, {'ReducePerception': (0x47666, {})}).pairs(rec)
-    op, value, func, p1 = struct.unpack_from('<B3xfH2xI', out, out.index(b'CTDA') + 6)
-    assert (op, value, func, p1) == (0xA0, 0.0, CE.GET_VALUE, actor_value_form('PerceptionCondition', 1))
+def test_an_effects_tests_are_converted_as_a_perk_abilitys():
+    """Fallout3.esm's PlayerConcussed (PerceptionCondition <= 0), its food (the Food Sanitizer held) and Broken
+    Steel's Aqua Pura (a poisoned purifier) keep their tests; with no Food Sanitizer in the build its effect goes.
+    See: docs/fork/fo4_pipeline.md#effect-conditions
+    """
+    concussed = _rec(('ReducePerception', 4, ['A0000000000000000E00000019000000000000000000000000000000']))
+    brain = actor_value_form('PerceptionCondition', 1)
+    forms = {('av', 25): brain, 0x2D3A5: 0x0102D3A5, 0x1000801: 0x0200801}
+    assert _tests(concussed, forms) == [('ReducePerception', [(0xA0, 0.0, C.FO4.index('GetValue'), brain)])]
+    food = _rec(('RestoreHealth', 5, []), ('RestoreHealth', 1, ['000000000000803F2F000000A5D30200000000000000000000000000']))
+    held = 0, 1.0, C.FO4.index('GetItemCount'), 0x0102D3A5
+    assert _tests(food, forms) == [('RestoreHealthFood', []), ('RestoreHealthFood', [held])]
+    assert _tests(food, {C.UNMADE: 0, (C.UNMADE, 0x2D3A5): 0}) == [('RestoreHealthFood', [])]
+    water = _rec(('ReduceStrength', 2, ['00000000000000404F00000001080001050000000000000000000000']))
+    (_, [(_, value, _, quest)]), = _tests(water, forms, {0x1000801: ('Water', {5: 'state'})})
+    assert (value, quest) == (2.0, 0x0200801)
 
 
-def test_an_isHardcore_test_reads_the_global():
-    """The test is FO4's GetGlobalValue on the Hardcore global, its comparison kept."""
-    hardcore = SimpleNamespace(on=GLOBAL)
-    ctda = H.Hardcore.test(hardcore, C.parse(IS_HARDCORE))
-    op, value, func, p1 = struct.unpack_from('<B3xfH2xI', ctda, 6)
-    assert (op, value, func, p1) == (0x00, 1.0, C.FO4.index('GetGlobalValue'), GLOBAL)
+def test_a_record_of_tested_effects_waits_for_the_forms_they_name():
+    """One made before write_waiting() is written by it, a later one at once."""
+    effects, written = CE.Effects(SimpleNamespace(), 1, {}), []
+    effects.when_ready(lambda: written.append('chem'))
+    assert written == []
+    effects.write_waiting()
+    effects.when_ready(lambda: written.append('late'))
+    assert written == ['chem', 'late']
 
 
 def _hardcore(monkeypatch) -> tuple:

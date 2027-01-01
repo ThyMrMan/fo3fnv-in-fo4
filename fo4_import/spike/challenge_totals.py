@@ -7,32 +7,33 @@ See: docs/fork/fo4_pipeline.md#challenges-totals
 """
 
 from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike import conditions as C
 from fo4_import.spike.consumable_effects import fnv_effects
+from fo4_import.spike.say_topics import HARDCORE
 
 #: FNV's Health actor value.
 HEALTH = 16
 #: ENIT.Flags bits: food counts as Health From Food, medicine as Health From Stimpaks.
 FOOD, MEDICINE = 0x2, 0x4
-#: CTDA operator (high three bits): equal.
-EQUAL = 0x00
+#: The effect tests any player passes: GetIsReference of the player, GetIsID of the player's base.
+THE_PLAYER = frozenset({('GetIsReference', 0x14), ('GetIsID', 0x7)})
 
 
 def healing(rec: dict) -> tuple:
-    """(health FNV consumable `rec` gives outside Hardcore, in it), its effects a held perk changes left out; an
-    instant effect gives its magnitude."""
+    """(health FNV consumable `rec` gives outside Hardcore, in it) a player with no perk and no item its effects ask
+    for; an instant effect gives its magnitude."""
     totals = [0.0, 0.0]
-    for _, magnitude, _, duration, av, perks, hardcore, _ in fnv_effects(rec):
-        if av != HEALTH or magnitude <= 0 or any(_passes(c, 1.0) for c in perks):
-            continue
-        for mode in (0, 1):
-            if all(_passes(c, float(mode)) for c in hardcore):
+    for _, magnitude, _, duration, av, conditions in fnv_effects(rec):
+        for mode in (0, 1) if av == HEALTH and magnitude > 0 else ():
+            if all(_passes(c, mode) for c in conditions):
                 totals[mode] += magnitude * max(duration, 1)
     return tuple(round(t) for t in totals)
 
 
-def _passes(cond: dict, value: float) -> bool:
-    """Whether `==` condition `cond` passes on `value`."""
-    return cond['op_flags'] & 0xE0 == EQUAL and cond['value'] == value
+def _passes(cond: dict, hardcore: int) -> bool:
+    """Whether FNV `cond` passes on a bare player with Hardcore mode at `hardcore`."""
+    asked = cond['func'], cond['p1']
+    return C.compare(cond, float(hardcore if cond['func'] == HARDCORE else asked in THE_PLAYER))
 
 
 def heal_values(builder, export_dir) -> dict:

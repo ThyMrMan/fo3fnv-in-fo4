@@ -7,8 +7,9 @@ fSwimRadiationDamageMult; 0.1 both in FNV and FO3) in rads a second
 FO4's water names two: drinking (XNAM) and contact (YNAM), both raising the
 same 0 to 1000 rads; FO4 applies the contact spell's magnitude every second.
 Each FNV spell becomes a drinking spell copied from vanilla's clean or
-irradiated one, its health and rads FNV's, its thirst FNV's (Hardcore), and,
-when it irradiates, a contact spell at its rads × the wading setting.
+irradiated one, its health and rads FNV's, its other effects a consumable's
+(the Hardcore thirst, Broken Steel's poisoned basin), and, when it irradiates,
+a contact spell at its rads × the wading setting.
 
 See: docs/fork/fo4_pipeline.md#water-spells
 """
@@ -18,7 +19,6 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import NEEDS
 from fo4_import.spike.derived_stats import PLAYER
 from fo4_import.spike.radiation import named, spell_at
 from record_convert.base.writer import pack_subrecord
@@ -87,11 +87,13 @@ class WaterSpells:
         return self.contacts[fnv]
 
     def _drink(self, fnv: int, spell: dict) -> int:
-        """Write the drinking spell of FNV `spell`; its FormID."""
-        rads = magnitude(spell, RADIATION)
-        thirst = self.builder.consumables.effects.pairs(spell, only=NEEDS)
+        """The drinking spell of FNV `spell`, written when its effects' tests can be; its FormID."""
+        rads, effects = magnitude(spell, RADIATION), self.builder.consumables.effects
+        more = effects.pairs(spell, but=(HEALTH, RADIATION))
         fits = [magnitude(spell, HEALTH), rads, (0.0, 0)]
-        return self._write(DRINK_SITE, fnv, IRRADIATED if rads[0] else CLEAN, f'FNV_{spell["EditorID"]}', fits, thirst)
+        effects.when_ready(lambda: self._write(DRINK_SITE, fnv, IRRADIATED if rads[0] else CLEAN,
+                                               f'FNV_{spell["EditorID"]}', fits, effects.tests(spell, more)))
+        return self.builder.writer.derive_formid(DRINK_SITE, f'{fnv:08X}')
 
     def _write(self, site: str, fnv: int, template: str, edid: str, fits: list, more: bytes = b'') -> int:
         """Write a copy of `template` as `edid` with effects at `fits`, then effects `more`; its FormID."""

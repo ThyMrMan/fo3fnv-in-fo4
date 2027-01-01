@@ -69,7 +69,7 @@ def test_water_spells_take_the_fnv_spells_own_numbers(monkeypatch):
     """Rads irradiate and give a contact spell at rads × the wading setting; no rads gives clean water, no contact."""
     monkeypatch.setattr(WS, 'setting', lambda export_dir, name, default: 0.5 if name == WS.WADE_SETTING[0] else None)
     spells = object.__new__(WS.WaterSpells)
-    effects = SimpleNamespace(pairs=lambda rec, only=None: b'')
+    effects = SimpleNamespace(pairs=lambda rec, but: [], tests=lambda rec, pairs: b'', when_ready=lambda write: write())
     spells.builder = stub(consumables=SimpleNamespace(effects=effects), export_dir='x')
     spells.drinks, spells.contacts = {}, {}
 

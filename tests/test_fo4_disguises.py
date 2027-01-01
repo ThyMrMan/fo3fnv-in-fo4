@@ -260,8 +260,9 @@ def test_a_cloak_does_not_claim_a_legacy_key_still_used_by_a_non_cloak():
 def test_a_spell_with_another_effect_converts_as_a_consumables_unless_an_ability():
     """An ability with any other effect is left out; a plain spell takes its effects as a consumable's (fire and
     forget, on self); one none of whose effects converts is counted, not made."""
-    written, pairs = [], {'RestoreHealth': b'EFIDheal'}
-    effects = SimpleNamespace(pairs=lambda rec: pairs.get(rec['EditorID'], b''))
+    written, pairs = [], {'RestoreHealth': [b'EFIDheal']}
+    effects = SimpleNamespace(pairs=lambda rec: pairs.get(rec['EditorID'], []), when_ready=lambda write: write(),
+                              subs=lambda rec, pairs: b''.join(pairs))
     builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written), consumables=SimpleNamespace(
         effects=effects), scripts=SimpleNamespace(name=lambda scpt: 'X'), fnv_id=lambda fid: 0x02000000 | int(fid, 16))
     fx = _effects(builder)

@@ -199,16 +199,6 @@ def test_level_up_offers_playable_perks_by_level_not_traits_or_hidden():
     assert perks.playable() == [0x0B000003, 0x0B000002, 0x0B000001]
 
 
-def test_consumable_effect_carries_its_perk_test_and_an_unknown_perk_counts_as_not_held():
-    """An effect needing a known perk gets FO4 HasPerk; one needing a perk the build lacks never runs."""
-    effects = CE.Effects.__new__(CE.Effects)
-    effects.builder = SimpleNamespace(perks=SimpleNamespace(form_map=lambda: {0x1234: 0x0B001234}), counts=Counter())
-    ctda = effects._perk_tests([_has_perk(0x1234)])
-    assert struct.unpack_from('<HxxI', ctda, 14) == (C.FO4.index('HasPerk'), 0x0B001234)
-    assert effects._perk_tests([_has_perk(0x9999)]) is None
-    assert effects._perk_tests([_has_perk(0x9999, 0.0)]) == b''
-
-
 def test_skill_gates_set_each_minigame_gate_by_its_skill_with_the_higher_tier_later():
     """Lockpick and Science each set their FO4 gate (62, 98) to 1, 2, 3 at 50, 75, 100, priority rising with tier."""
     raw = P.gate_effects(1)
