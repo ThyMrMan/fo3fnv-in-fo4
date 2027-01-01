@@ -35,7 +35,7 @@ from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
 from fo4_import.spike.weapon_speeds import AGILITY, SPEED_VALUES, agility_speed, special_pairs
-from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, owner_tabs, split
+from fo4_import.spike.weapon_stats import ADD_DT, ATTACK_SPEED, ATTACKER_WEAPON_TAB, owner_tabs, split, tests_attacker
 from script_convert.perk_fragments import activate_effects, fragment_name
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
@@ -45,10 +45,12 @@ from record_convert.character_data_falloutnv import game_of
 MOVE_SPREAD, CONE_OF_FIRE = 54, 134
 #: FO4's Activate entry point, and EPFT of an activate choice (spell, label, flags) and of a leveled list.
 FO4_ACTIVATE, CHOICE_PARAM, LEVELED_PARAM = 14, 4, 3
+#: FO4's Mod Incoming Battery Damage, which F3NV's FalloutDamage reads for a DT bonus on attackers (#dt-attacker).
+AGAINST_ATTACKER = 118
 #: FNV entry point -> the FO4 entry point of the same meaning (fo4_perks.md#census).
 ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 17: 8, 21: 9, 23: 11, 25: 13,
                 27: FO4_ACTIVATE, 31: 15, 32: 16, 34: 134, 36: 17, 40: 79, MOVE_SPREAD: CONE_OF_FIRE, 58: 37, 59: 103,
-                72: 100}
+                72: 100, ADD_DT: AGAINST_ATTACKER}
 #: FNV's Weapon Strength Req (Weapon Handling), which requirement_spread reads (strength_help).
 STRENGTH_REQ = 53
 #: FNV entry points other parts of the build stand for, or that do nothing in FNV (fo4_perks.md#elsewhere): not counted.
@@ -56,7 +58,7 @@ ELSEWHERE = frozenset({3, 41, 47, 48, STRENGTH_REQ, 57, 64, 68})
 #: FO4's Mod Ricochet Damage, which F3NV's FalloutDamage reads for FNV's multipliers after DT (fo4_pipeline.md).
 AFTER_THRESHOLD = 45
 #: Tab counts of FO4 entry points, read in Fallout4.exe, for when no Fallout4.esm perk shows one (fo4_perks.md#activate).
-ENGINE_TABS = {9: 2, AFTER_THRESHOLD: 3}
+ENGINE_TABS = {9: 2, 17: 3, AFTER_THRESHOLD: 3}
 #: FNV's Calculate Weapon Damage, which also writes a copy on AFTER_THRESHOLD for FNV's armor step.
 CALCULATE_DAMAGE = 0
 #: FNV entry point -> its item tab, which FO4's counterpart gives the vendor (Mod Buy Prices: owner, vendor).
@@ -336,7 +338,8 @@ class Perks:
                 continue
             kind = EFFECT_TYPES.get(rec.get(f'{key}.Type'))
             ep = int(rec.get(f'{key}.EntryPoint', -1)) if kind == ENTRY_POINT else -1
-            as_ability = ep in STAT_ENTRIES or ep in perk_specials.ABILITY_ENTRIES
+            as_ability = ep in perk_specials.ABILITY_ENTRIES or ep in STAT_ENTRIES and not tests_attacker(
+                ep, _tabs(rec, key))
             kind = ABILITY if as_ability else kind
             if gate and kind != ENTRY_POINT and not as_ability:
                 self.builder.counts['companion perk effect left out (not an entry point)'] += 1
@@ -377,11 +380,10 @@ class Perks:
         See: docs/fork/fo4_perks.md#stat-abilities
         """
         ep, function = int(rec[f'{key}.EntryPoint']), int(rec[f'{key}.Function'])
-        owner_raws, names, weapons = split(ep, _tabs(rec, key), STAT_ENTRIES[ep][0])
+        owner_raws, names = split(ep, _tabs(rec, key), STAT_ENTRIES[ep][0])
         conds = conditions_of(owner_raws, self.forms, self.script_vars) if owner_raws else b''
-        held = self.builder.items.item(weapons) if weapons else 0
         allowed = (SET_VALUE,) if ep in SET_STATS else (ADD_VALUE,) if ep in ADD_STATS else (ADD_VALUE, MULTIPLY)
-        if conds is None or held is None or not names or function not in allowed:
+        if conds is None or not names or function not in allowed:
             self.builder.counts['perk effect left out (stat entry: another tab or condition)'] += 1
             return None
         value = struct.unpack('<f', bytes.fromhex(rec[f'{key}.Value']))[0]
@@ -392,7 +394,7 @@ class Perks:
             self.builder.counts['perk effect left out (stat entry: no FO4 effect)'] += 1
             return None
         fid = self.builder.new_id(f'SPEL {owner} stat')
-        tests = off + conds + (in_list(held) if held else b'')
+        tests = off + conds
         first, step = self.agility if ep in SPEED_VALUES else (1.0, 0.0)
         body = b''.join(special_pairs(effect, AGILITY, magnitude * first, magnitude * step, tests) for effect in effects)
         self.builder.writer.add_record('SPEL', pack_spell(fid, f'FNV_{owner.split()[0]}Stat{owner.split()[-1]}', '',
@@ -605,8 +607,8 @@ def fnv_item_tabs(defs: str) -> dict:
             for ep, kind in enumerate(points)}
 
 
-#: {FNV entry point: tabs whose subject is an item} (fnv_item_tabs).
-FNV_ITEM_TABS = fnv_item_tabs(C.FNV_DEFS.read_text(errors='replace'))
+#: {FNV entry point: tabs whose subject is an item} (fnv_item_tabs); ADD_DT's as the engine calls it (#dt-attacker).
+FNV_ITEM_TABS = {**fnv_item_tabs(C.FNV_DEFS.read_text(errors='replace')), ADD_DT: frozenset({ATTACKER_WEAPON_TAB})}
 
 
 def _ranks(rec: dict) -> int:

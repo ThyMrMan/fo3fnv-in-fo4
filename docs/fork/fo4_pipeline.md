@@ -10916,7 +10916,21 @@ and claws; two creature weapons carry it beside Melee Weapons).
 `F3NV_Damage.SetBonuses` gives it the keywords beside the actor values each
 session. A hit with no weapon (a fall, a trap) gets no bonus, as in FNV. Dead Money's two
 In Shining Armor effects test IsWeaponSkillType of an actor value that is no
-skill (2) and stay left out.
+skill (2), on the attacker's tab ([below](#dt-attacker)): never true, in FNV or here.
+
+<a id="dt-attacker"></a>**DT against some attackers
+([#1036](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1036); not yet
+played).** FNV calls entry 56 with the target, the attacker, its weapon
+(`blk_009a0000_od.cpp:8819`), the bonus starting at 0: tab 1 is the attacker
+and tab 2 its weapon, where xEdit's FNV definitions name them the other way
+round. So Honest Hearts' Fight the Power! and Lonesome Road's Marked, which
+test the attacker's armor and race on tab 2, give no DT in FNV. YUP moves the
+tests to tab 1, and adds a Stonewall effect for a creature's own attacks. An
+effect with such a test goes on FO4's Mod Incoming Battery Damage (118), whose
+three tabs are the same (owner, attacker, weapon; `+0x2F07140`) and which
+Fallout4.esm uses for a power armor frame's core alone. `FalloutDamage`
+evaluates it for the target from 0, as FNV does, and adds the result to the
+threshold. Marked multiplies, so it stays 0 in both.
 
 <a id="per-pellet-dt"></a>**Per-pellet DT (built 2026-11-08, not yet played).** FO4 resists a
 projectile hit's whole shot, then splits it: its projectile hit
