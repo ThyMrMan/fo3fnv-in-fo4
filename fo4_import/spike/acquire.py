@@ -55,8 +55,8 @@ FLEE_VIA_INPUTS = (('Location', 'PLDT', struct.pack('<iIiI', 12, 0, 500, 0), 'Fl
                    ('Bool', 'CNAM', b'\1', 'bTrue'), ('Bool', 'CNAM', b'\0', 'bFalse'))
 #: Its tree: one Flee from the ref to the location (vanilla FleeFrom's slots, FleeTo's second and fourth); never done.
 FLEE_VIA_TREE = ('Sequence', 1), ('Flee', 0, (1, 0, 5, 3, 3, 2, 5, 4, 4, 4, 255))
-#: FNV object types of actors (NPCs, creatures, actors: xEdit wbObjectTypeEnum) as FO4's Actors: Any.
-ACTOR_TYPES = {'14': 25, '15': 25, '29': 25}
+#: FNV object types of actors (NPCs, creatures, any: 28 in FNV, 29 in FO3, xEdit wbObjectTypeEnum) as FO4's Actors: Any.
+ACTOR_TYPES = {'14': 25, '15': 25, '28': 25, '29': 25}
 #: The Find-then-Follow package's inputs: where to look, whom, the found list, Follow's radii and Bools.
 FOLLOW_INPUTS = (INPUTS[0], INPUTS[1], ('ObjectList', 'CNAM', bytes(4), 'FoundActors'),
                  ('Float', 'CNAM', struct.pack('<f', 300.0), 'Min Radius'),
