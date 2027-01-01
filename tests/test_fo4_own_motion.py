@@ -120,6 +120,13 @@ def test_bounds_count_a_shape_where_its_node_puts_it():
     assert mesh_bounds(nif) == (0, 0, 100, 1, 2, 103)
 
 
+def test_bounds_pass_over_a_worn_shape():
+    """A creature body's skinned shapes are packed bytes, without bounds."""
+    nif = F.NifFile()
+    nif.blocks += [_fo4_node(nif, 'root', [1]), ('BSSubIndexTriShape', b'packed')]
+    assert mesh_bounds(nif) is None
+
+
 @NEEDS_EXPORT
 def test_a_fan_wall_turns_its_blades():
     """The blades hang under the node that turns, in a mesh marked animated."""
