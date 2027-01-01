@@ -15,12 +15,13 @@ def _matrix(block: dict) -> np.ndarray:
 
 
 def placements(nif) -> dict:
-    """{block index: 4x4 transform into the root's space} of every node and shape under the root."""
+    """{block index: 4x4 transform into the root's space} of every node and shape under the root, without the
+    packed ones (bytes, as a worn body's skinned shapes are)."""
     out, todo = {0: _matrix(nif.blocks[0][1])}, [0]
     while todo:
         parent = todo.pop()
         for child in nif.blocks[parent][1].get('children', []):
-            if child >= 0 and child not in out:
+            if child >= 0 and child not in out and isinstance(nif.blocks[child][1], dict):
                 out[child] = out[parent] @ _matrix(nif.blocks[child][1])
                 todo.append(child)
     return out
