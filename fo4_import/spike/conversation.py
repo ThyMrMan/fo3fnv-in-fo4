@@ -664,6 +664,7 @@ class Conversations:
                  or self.say.left_out(rec, self.form_map)]
         fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else (
             theirs or 0)
+        self.say.answers[fid] = dial
         infos = [info for info in (self._answer(rec, dial, menu, start) for rec in lines) if info]
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
         edid += f'_{sum(isinstance(k, tuple) and k[0] == dial for k in self.hub.answers)}' if own else ''

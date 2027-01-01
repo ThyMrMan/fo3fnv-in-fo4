@@ -55,7 +55,7 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
                               scripts=SimpleNamespace(speech_chance=lambda name: name), writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
-                          silent=[], ways_on=[], links=[], checks=[], moved=frozenset(), builder=builder, tags=TAGS,
+                          silent=[], ways_on=[], links=[], checks=[], answers={}, moved=frozenset(), builder=builder, tags=TAGS,
                           engine=SAY.ENGINE_TOPICS)
 
     def info(rec, form_map, scene=(0, ''), flags=0, forced=None, prompt='', place='', **_unused):

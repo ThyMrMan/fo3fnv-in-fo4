@@ -45,18 +45,18 @@ def player_topics(index) -> set:
 
 
 def read_links(path: Path, names: list) -> tuple:
-    """([(option, answer)], [(INFO, actor value or global)]) of the links file `path`, as FormIDs in the load order
-    `names` (lower case); a FormID whose plugin is not in `names` is None."""
+    """([(option, answer)], [(INFO, actor value or global)], [(answer, actor value)] of the dim wordings) of the
+    links file `path`, as FormIDs in the load order `names` (lower case); None for a plugin not in `names`."""
     def fid(plugin: str, oid: str) -> 'int | None':
         """FormID of `plugin`'s object id `oid` (hex)."""
         return names.index(plugin.lower()) << 24 | int(oid, 16) if plugin.lower() in names else None
-    links, checks = [], []
+    links, checks, wordings = [], [], []
     for line in path.read_text(encoding='utf-8').splitlines() if path.is_file() else ():
         f = line.split('\t')
         if line.startswith('#') or len(f) < 4:
             continue
-        (checks if len(f) == 5 else links).append((fid(f[0], f[1]), fid(f[2], f[3])))
-    return links, checks
+        {5: checks, 6: wordings}.get(len(f), links).append((fid(f[0], f[1]), fid(f[2], f[3])))
+    return links, checks, wordings
 
 
 class Records:
@@ -110,7 +110,7 @@ class Records:
         return self.counts[self.index.masters[dial >> 24].lower()][local] if master else 0
 
 
-def link_rows(records: Records, options: set, links: list, checks: list) -> dict:
+def link_rows(records: Records, options: set, links: list, checks: list, wordings: list) -> dict:
     """{kind: rows} of the links file's faults against the plugin's menu `options`."""
     linked, kind = {option for option, _ in links}, records.is_a
     return {'option without a link': [f'{o:08X}' for o in sorted(options - linked)],
@@ -120,7 +120,9 @@ def link_rows(records: Records, options: set, links: list, checks: list) -> dict
             'answer topic with no line': sorted({f'{a:08X}' for o, a in links if kind(a, 'DIAL')
                                                  and not records.lines(a)}),
             'skill check on a missing form': [f'{i}, {v}' for i, v in checks
-                                              if not kind(i, 'INFO') or not (kind(v, 'AVIF') or kind(v, 'GLOB'))]}
+                                              if not kind(i, 'INFO') or not (kind(v, 'AVIF') or kind(v, 'GLOB'))],
+            'dim wording on a missing form': [f'{a}, {v}' for a, v in wordings
+                                              if not kind(a, 'DIAL') or not kind(v, 'AVIF')]}
 
 
 def links_path(plugin: Path) -> Path:

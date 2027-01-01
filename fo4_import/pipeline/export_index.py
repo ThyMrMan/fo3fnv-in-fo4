@@ -12,6 +12,7 @@ See: docs/fork/fo4_plugin_layout.md#dlc
 import functools
 import os
 import re
+import struct
 from pathlib import Path
 
 from asset_convert import paths as data_paths
@@ -34,12 +35,39 @@ DRAWN = data_paths.FO4_CACHE / 'object_lod' / 'billboards'
 #: Export type -> the end of each field name holding FO3/FNV script text (stage, terminal item, package, perk entry).
 SCRIPT_FIELDS = {'SCPT': ('SCTX',), 'INFO': ('ResultScript', 'ResultScriptEnd'), 'QUST': ('ResultScript',),
                  'PACK': ('.Script',), 'TERM': ('.Script',), 'PERK': ('.ScriptText',)}
+#: FNV INFO DATA.Flags2 bits: said only to a listener of low Intelligence, only to one of high.
+LOW_INTELLIGENCE, HIGH_INTELLIGENCE = 0x10, 0x20
+#: The GMST holding the highest low Intelligence, and the program's own value of it.
+LOW_SETTING, LOW_DEFAULT = 'iDialogueDummySpeakThisIntOrBelow', 4
+#: CTDA type bytes `<=` and `>`; function GetActorValue; its Intelligence; run on a reference, the player.
+AT_MOST, ABOVE, GET_ACTOR_VALUE, INTELLIGENCE, ON_REFERENCE, PLAYER = 0xA0, 0x40, 14, 9, 2, 0x14
 
 
 @functools.cache
 def _parsed(path: str) -> tuple:
-    """Every record in the export file at `path` (() for none), parsed once."""
-    return tuple(parse_export_file(path))
+    """Every record in the export file at `path` (() for none), parsed once; a line with its Intelligence test."""
+    recs = tuple(parse_export_file(path))
+    if Path(path).name != 'INFO.txt' or not any(map(_intelligence_bits, recs)):
+        return recs
+    most = setting(Path(path).parent, LOW_SETTING, LOW_DEFAULT)
+    return tuple(intelligence_tested(rec, most) if _intelligence_bits(rec) else rec for rec in recs)
+
+
+def _intelligence_bits(rec: dict) -> int:
+    """The Intelligence bits of FNV line `rec`'s flags."""
+    return int(rec.get('DATA.Flags2', 0) or 0) & (LOW_INTELLIGENCE | HIGH_INTELLIGENCE)
+
+
+def intelligence_tested(rec: dict, most: float) -> dict:
+    """A copy of flagged line `rec` whose first condition is its flag's: the player's Intelligence at most `most`
+    (low) or above it (high).
+    See: docs/fork/fo4_pipeline.md#intelligence-lines
+    """
+    conds = [value for key, value in rec.items() if key.startswith('Condition[')]
+    conds[:0] = [struct.pack('<B3xf5I', kind, most, GET_ACTOR_VALUE, INTELLIGENCE, 0, ON_REFERENCE, PLAYER).hex()
+                 for bit, kind in ((LOW_INTELLIGENCE, AT_MOST), (HIGH_INTELLIGENCE, ABOVE)) if _intelligence_bits(rec) & bit]
+    rest = {key: value for key, value in rec.items() if not key.startswith('Condition[')}
+    return {**rest, **{f'Condition[{i}].Raw': raw for i, raw in enumerate(conds)}, 'ConditionCount': str(len(conds))}
 
 
 @functools.cache
