@@ -110,6 +110,7 @@ here, so a later patch can close the gap. Content is never dropped. How each ope
 | Casino chips during play | Settled when you leave the table, with the item message | Settled silently after each round (a crash can't lose a win); no message | [slots](fo4_casino_plan.md#slots-built) |
 | Caravan collection | Two lists on the player, cards never in the inventory | Two FormLists the save keeps; a picked-up card appears in the inventory for a moment before FNV's own script removes it | [records](fo4_casino_plan.md#records-built) |
 | Quest items | `RemoveAllItems` unequips the ones the player wears and leaves them | They stay with the player, worn ones still worn | [quest items](fo4_pipeline.md#quest-items) |
+| Dad's looks (Fallout 3) | At the birth Dad gets the player's race, and his face moves half-way to the player's | He keeps his own default skin and face (#1008, open) | [Dad's looks](fo4_fo3_child_player.md#dads-looks) |
 
 ## <a id="candidates"></a>Systems: FO4's or FNV's (decided 2026-10-08)
 

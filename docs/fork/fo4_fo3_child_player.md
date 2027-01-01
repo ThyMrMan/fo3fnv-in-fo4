@@ -173,9 +173,20 @@ Built only after one in-game check, since the crash is a community report:
    writes RACE `ONAM`/`YNAM`; until then the polyfill knows the one pair.
    A change to `static_scripts` rebuilds every masterless plugin's scripts
    ([rule](../../CLAUDE.md#static-scripts-rebuild-all)).
-5. **`MatchRace`.** `CGnnDadREF.MatchRace player` at the birth matches
-   the Dads to the player's race; on FO4 every human is `HumanRace`, so it
-   stays a no-op.
+5. <a id="dads-looks"></a>**`MatchRace` and `MatchFaceGeometry`
+   ([#1008](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1008)).** At
+   the birth (CG00 stage 15, MQDad later, the boss of Vault 106's visions)
+   FO3 gives the Dads the player's race and moves their faces half-way to
+   the player's (`CGMatchFace` = 50). Both stay no-ops, so Dad keeps his
+   own default skin and face whatever the player looks like. Fallout 4
+   still has both commands, but neither helps:
+   - `MatchRace` (0x5D69F0) only changes the race record, and every human
+     is `HumanRace`, where skin color is part of a person's face;
+   - `MatchFaceGeometry` (0x5D6730) queues command 0x11DE, and the queue's
+     runner (0xC4D320) skips every number above 0x89.
+
+   It would take work in `F3NV.dll`: put the player's skin tone and part of
+   the face shape on Dad and have the engine build his head again.
 
 The [in-game test](#spike-test) comes first.
 

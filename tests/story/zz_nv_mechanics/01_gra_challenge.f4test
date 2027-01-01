@@ -46,6 +46,7 @@ ready 120
 wait 3
 run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false   # his script ghosts him on load (setghost 1); a ghost did not die on 2026-12-08
 run {FalloutNV.esm:14B095}.cf "Actor.SetRestrained" false   # ghost off alone left him alive (GetDead 0, 2026-12-09)
+wait 1
 run {FalloutNV.esm:14B095}.kill player
 check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D59 Mr. House dies (else the challenge check below says nothing)
 check until 30 player.GetAV FNV_NVDLC05ChallengeASlaveObeysProgress == 1 | D59 A Slave Obeys counts Mr. House killed with the 9 Iron
