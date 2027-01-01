@@ -8,6 +8,7 @@ import pytest
 
 from asset_convert.havok.clip_retarget import quat_wxyz_to_mat
 from fo4_import.havok import gun_layers as L
+from fo4_import.nif.shader_anim import hermite
 from fo4_import.spike.creature_gear import CreatureGear
 from fo4_import.spike import aim_models as A
 from fo4_import.spike import equipment as EQ
@@ -98,8 +99,8 @@ def test_hermite_passes_through_its_keys_and_holds_outside():
     """Segment-scaled tangents: a straight line stays one; one key holds."""
     key = lambda t, v, d: SimpleNamespace(time=t, value=v, forward=d, backward=d)
     line = [key(0.0, 0.0, 1.0), key(2.0, 1.0, 1.0)]
-    assert L.hermite(line, np.array([-1.0, 0.5, 1.0, 2.0, 3.0])).tolist() == pytest.approx([0, 0.25, 0.5, 1, 1])
-    assert L.hermite(line[:1], np.array([1.0])).tolist() == [0.0]
+    assert hermite(line, np.array([-1.0, 0.5, 1.0, 2.0, 3.0])).tolist() == pytest.approx([0, 0.25, 0.5, 1, 1])
+    assert hermite(line[:1], np.array([1.0])).tolist() == [0.0]
 
 
 def test_the_sway_turns_com_and_camera_alike_in_the_world(monkeypatch):

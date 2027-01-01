@@ -1,0 +1,61 @@
+# #1014 (docs/fork/fo4_pipeline.md#morphs): shapes that bend by morphs in Fallout 3, here by sliding bones.
+# Pictures to read, each set 1.5 to 3 seconds apart:
+#   trip_0 / trip_1 to 3   a metro tripwire: taut, then its two halves fall and lie on the floor.
+#   flag_*    the Citadel's flag in the A Ring, from both sides: the cloth waves, no corner torn off.
+#   holo_*    the cryo lab's hologram on Mothership Zeta: it ripples.
+case morphs
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tcai
+run tcl
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run coc FNV_MetroCenter04
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:093934} 0 -160 0
+wait 2
+look {Fallout3.esm:093934}
+wait 1
+shot trip_0
+run {Fallout3.esm:093934}.cf "ObjectReference.PlayGamebryoAnimation" "Forward" 1
+wait 0.2
+shot trip_1
+wait 0.3
+shot trip_2
+wait 2
+shot trip_3
+run coc FNV_CitadelARing
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:0AD2F2} 300 0 -120
+wait 2
+look {Fallout3.esm:0AD2F2}
+wait 1
+shot flag_east_1
+wait 1.5
+shot flag_east_2
+run player.moveto {Fallout3.esm:0AD2F2} -300 0 -120
+wait 2
+look {Fallout3.esm:0AD2F2}
+wait 1
+shot flag_west_1
+wait 1.5
+shot flag_west_2
+run coc FNV_DLC05CryoLab01
+wait 2
+ready 120
+run player.moveto {Zeta.esm:00D6CB} 0 -80 -100
+wait 2
+look {Zeta.esm:00D6CB}
+wait 1
+shot holo_1
+wait 1.5
+shot holo_2
+wait 1.5
+shot holo_3
+end
