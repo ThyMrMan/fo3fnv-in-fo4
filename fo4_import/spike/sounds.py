@@ -36,6 +36,10 @@ from record_convert.base.writer import pack_subrecord
 
 #: FNV SOUN SNDD flags: the pitch varies, Loop, 2D (both ears, any distance), 2D Radius (both ears, fading with it).
 VARIES, LOOP, FLAT, FLAT_RADIUS = 0x1, 0x10, 0x40, 0x800
+#: The flag of a sound whose file repeats its middle while it plays, and FO4's playback flags (LNAM) for one.
+HELD, HELD_PLAYBACK = 0x200, bytes((0, 0x10, 0, 0))
+#: A .wav's form tag for plain samples, and the offset of its loop count in its "smpl" chunk.
+PCM, LOOPS_AT = 1, 28
 #: Vanilla descriptors the converted ones copy: a looping one, and a one-shot (doors, containers, the rest).
 LOOP_TEMPLATE, ONE_SHOT_TEMPLATE = 'AMBSteamVaultPipeA', 'DRSWoodSingleLightLoadAOpen'
 #: The vanilla radio song descriptor a station's songs copy (Diamond City Radio's).
@@ -121,6 +125,20 @@ def hours(rec: dict) -> bytes:
     return within(*(_number(rec, end) % MIDNIGHT * HOUR_STEP for end in ('StartTime', 'StopTime')))
 
 
+def repeats(path: Path) -> bool:
+    """Whether `path` is a .wav of plain samples naming a part to repeat.
+    See: docs/fork/fo4_spikes.md#gun-hums
+    """
+    raw = path.read_bytes() if path.suffix.lower() == '.wav' else b''
+    at, form, loops = 12, 0, 0
+    while at + 8 <= len(raw):
+        tag, size = raw[at:at + 4], int.from_bytes(raw[at + 4:at + 8], 'little')
+        form = int.from_bytes(raw[at + 8:at + 10], 'little') if tag == b'fmt ' else form
+        loops = int.from_bytes(raw[at + 8 + LOOPS_AT:at + 12 + LOOPS_AT], 'little') if tag == b'smpl' else loops
+        at += 8 + size + (size & 1)
+    return form == PCM and loops > 0
+
+
 class Sounds:
     """FNV SOUNs made into FO4 SNDRs and sound markers once each; `jobs` are the audio conversions to run."""
 
@@ -167,6 +185,18 @@ class Sounds:
         """Whether FNV SOUN `sound`, a FormID or an EditorID, loops."""
         fnv = self._named(sound) if isinstance(sound, str) else sound
         return bool(_number(self.records.get(fnv, {}), 'Flags') & LOOP)
+
+    @functools.cached_property
+    def hums(self) -> set:
+        """The SOUNs a weapon names as its idle sound."""
+        return {int(rec['UNAM'], 16) for rec in export_records(self.export_dir, 'WEAP') if rec.get('UNAM')}
+
+    def held(self, fnv: int, files: list) -> bool:
+        """Whether SOUN `fnv` is a drawn gun's hum FO4 holds on its own `files`.
+        See: docs/fork/fo4_spikes.md#gun-hums
+        """
+        return bool(_number(self.records[fnv], 'Flags') & HELD) and fnv in self.hums and all(
+            repeats(export_file(self.export_dir, 'sound', name)) for name in files)
 
     def descriptor(self, fnv: int) -> int:
         """The FO4 SNDR of FNV SOUN `fnv`, made once; 0 when it is not an FNV SOUN or has no sound file."""
@@ -285,10 +315,12 @@ class Sounds:
         subs = pack_subrecord('EDID', edid.encode() + b'\0')
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[:2] if k in template)
         both_ears = int.from_bytes(template.get(b'ONAM', b''), 'little') in self.stereo_models
+        held = self.held(fnv, files)
+        template = {**template, b'LNAM': HELD_PLAYBACK} if held else template
         for name in files:
             stem = str(Path(name).with_suffix('')).replace('/', '\\')
             subs += pack_subrecord('ANAM', f'data\\Sound\\FX\\{FOLDER}\\{stem}.wav'.encode('cp1252') + b'\0')
-            target = sound_root(self.builder.data_dir) / 'Sound' / 'FX' / FOLDER / f'{stem}.xwm'
+            target = sound_root(self.builder.data_dir) / 'Sound' / 'FX' / FOLDER / f'{stem}{".wav" if held else ".xwm"}'
             self.jobs.append((export_file(self.export_dir, 'sound', name), target, None))
             self.stereo |= {target} if both_ears else set()
         subs += b''.join(pack_subrecord(k.decode(), template[k]) for k in KEPT[2:3] if k in template) + hours(rec) + conditions

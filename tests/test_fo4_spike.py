@@ -467,6 +467,20 @@ def test_an_older_sound_record_is_read_like_the_others(monkeypatch):
     assert sounds.loops(0x123) and not sounds.loops(0x124) and SO.hours(sounds.records[0x123]) == b''
 
 
+@pytest.mark.parametrize('flags, form, loops, held', [(SO.HELD, 1, 1, True), (0, 1, 1, False), (SO.HELD, 1, 0, False),
+                                                      (SO.HELD, 17, 1, False)])
+def test_a_drawn_guns_hum_is_held_on_its_own_file(tmp_path, monkeypatch, flags, form, loops, held):
+    """Only a held sound of a plain .wav with a loop is; the same sound no gun names as its hum is not."""
+    chunk = lambda tag, body: tag + struct.pack('<I', len(body)) + body
+    (tmp_path / 'hum.wav').write_bytes(b'RIFF\0\0\0\0WAVE' + chunk(b'fmt ', struct.pack('<H', form) + b'\0' * 14)
+                                       + chunk(b'data', b'\0' * 3) + b'\0' + chunk(b'smpl', b'\0' * 28 + struct.pack('<I', loops)))
+    monkeypatch.setattr(SO, 'export_file', lambda folder, kind, name: tmp_path / name)
+    monkeypatch.setattr(SO, 'export_records', lambda folder, sig: [{'UNAM': '00000123'}])
+    sounds = object.__new__(SO.Sounds)
+    sounds.export_dir, sounds.records = tmp_path, dict.fromkeys((0x123, 0x124), {'SNDD.Flags': str(flags)})
+    assert sounds.held(0x123, ['hum.wav']) is held and not sounds.held(0x124, ['hum.wav'])
+
+
 @pytest.mark.parametrize('flags, reach, model', [(SO.FLAT, 4, 0xE), (SO.FLAT, 0, 0xE), (SO.FLAT_RADIUS, 4, 0xD),
                                                  (SO.FLAT | SO.FLAT_RADIUS, 4, 0xD), (SO.LOOP, 4, 0xB)])
 def test_a_2d_sound_plays_in_both_ears_and_fades_only_with_a_radius(flags, reach, model):

@@ -3731,6 +3731,25 @@ foley; a DLC gun naming a master's SOUN gets no descriptor (counted as `gun
 clip sound with no FNV SOUN`). `GUN_CLIPS_VERSION` 5: every gun's clips
 rebuild.
 
+### <a id="gun-hums"></a>A drawn gun's hum is held (2027-01-01, not built or played)
+
+Plasma rifles, flamers and the incinerator hum while drawn (WEAP `UNAM`). Their
+SOUN has flag 0x200: the recording starts, repeats its middle for as long as it
+plays (the loop points in the `.wav`'s `smpl` chunk), then ends. Converted to
+.xwm the loop points were lost, so the hum played once, for a second or two
+([#1066](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1066)).
+
+Fallout 4 has the same kind: 283 of its descriptors have 0x10 in `LNAM`'s second
+byte (an ordinary loop has 0x08), every one on a PCM `.wav` with one loop in its
+`smpl` chunk, 7 of them a gun's idle. So a held sound a WEAP names as `UNAM`, its
+files PCM `.wav` with a loop, keeps its `.wav` as it is and gets that byte
+(`Sounds.held`, `build_finish._sounds`). Vanilla ships other `.wav` files at 8 to
+32 kHz, so New Vegas's 22 and 32 kHz ones should play.
+
+Every other held sound still plays once. An attack loop (`NAM7`) is not read: Fallout 4
+plays shots by keyword ([above](#gun-sounds)). A creature's movement loop has no
+Fallout 4 slot, and a mesh or a clip that starts one could not be sure to end it.
+
 ### <a id="centered-sights"></a>Sighted clips on the camera's axis (built 2026-11-24 in commit 52d2121a; in the builds since, not played)
 
 No FO3 gun mesh has a `##SightingNode` (0 of Fallout3.esm's 68 guns with a model;

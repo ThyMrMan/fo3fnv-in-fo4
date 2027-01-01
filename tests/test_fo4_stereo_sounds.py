@@ -63,9 +63,14 @@ def test_only_a_two_channel_recording_of_a_stereo_sound_is_made_in_stereo(tmp_pa
     for name, count in (('song', 2), ('click', 1), ('door', 2)):
         write_recording(tmp_path / f'{name}.wav', count)
         jobs.append((tmp_path / f'{name}.wav', tmp_path / f'{name}.xwm', ''))
+    write_recording(tmp_path / 'hum.wav', 1)
+    (tmp_path / 'made').mkdir()
+    (tmp_path / 'made/hum.xwm').write_bytes(b'older')
+    jobs.append((tmp_path / 'hum.wav', tmp_path / 'made/hum.wav', None))
     sounds = SimpleNamespace(jobs=jobs, stereo={jobs[0][1], jobs[1][1]})
     BF._sounds(SimpleNamespace(sounds=sounds, counts=Counter()), tmp_path, tmp_path, 'A.esm')
     assert made == {'stereo': ['song'], 'voice': ['click', 'door']}
+    assert [p.name for p in (tmp_path / 'made').iterdir()] == ['hum.wav']
 
 
 def test_the_game_folders_loose_songs_reach_the_export(tmp_path, monkeypatch):
