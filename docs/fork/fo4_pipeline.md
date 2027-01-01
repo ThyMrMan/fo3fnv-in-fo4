@@ -10410,6 +10410,26 @@ object (0x1181020). Counted over every converted plugin: the three steps of
 Broken Steel, and 47 scripts of Master Build that turn and fire from one object;
 Liberty Prime and Point Lookout's muck launcher never fire with a turn to make.
 
+<a id="projectile-sounds"></a>**A projectile's own sounds (#1108, not played).** A
+projectile names three: the one it makes in flight, the one its timer makes and
+the one of disarming it. Ours kept the stand-in's, so a thrown spear, a 40 mm
+grenade and a gauss round whizzed as FO4's bullets do (FNV's make no sound), a
+Mesmetron's or plasma rifle's bolt did not hum, and lit dynamite made no sound
+at all. A copy now takes FNV's three, and none where FNV has none (the export
+drops the last two, so `projectile_copies.timer_sounds` reads the source).
+
+- **In flight.** Both engines move the sound along with a flying projectile.
+  For a bullet, the GECK's Supersonic flag plays it at the point of the path
+  closest to the listener; FO4 does that for every hitscan projectile, the
+  player's own aside (`Projectile::ProcessTargetPick`), and reads no such flag.
+- **Timer.** FNV starts the countdown sound again only once the last one has
+  ended (FalloutNV.exe 0x9C4EC0). FO4 starts it anew at every tick
+  (`CheckExplosion`), at most `fMinesBlinkSlow` = 0.25 s apart. `WPNMineTick`
+  lasts 0.09 s, the same either way; `WPNDynamiteFuse` (both dynamites, Honest
+  Hearts' firebomb) lasts 3.1 s and would pile up twelve deep. A countdown
+  sound longer than a tick therefore plays as the flight sound, on a looping
+  copy of its descriptor: FO4 stops it when the projectile goes.
+
 <a id="projectile-looks"></a>**Projectile and explosion looks (built
 2026-11-30, not played).** Until then models, lights, sounds and impacts
 stayed the stand-in's. A copy now takes FNV's:
@@ -10419,7 +10439,7 @@ stayed the stand-in's. A copy now takes FNV's:
   FO4 but missiles in FNV, keep FO4's tracer; flamers keep FO4's stream
   (FNV's is a `BSStripParticleSystem`, which the converter does not write).
   FNV's light, muzzle flash light and impact force go in too. FO4's muzzle
-  flash model and flight sounds stay.
+  flash model stays; the [sounds](#projectile-sounds) are FNV's.
 - **Beams.** Fallout4.exe (RVA 0xE1FFB0, 1.11.240) finds the node named
   exactly `BeamEnd` and scales the beam along Y by distance over that node's
   Y; a beam without one is not stretched. Vanilla's plain mesh beams
