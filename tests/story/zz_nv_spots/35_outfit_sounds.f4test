@@ -1,0 +1,40 @@
+# Issue #1086 (docs/fork/fo4_pipeline.md#armor-foley): an outfit is heard as its wearer moves, over the normal steps.
+# Judge by ear; four runs of five seconds on the same ground, with a second of silence between them:
+#   1 merc clothes (cloth rustles), 2 leather armor, 3 metal armor (clanks), 4 radiation suit (plastic crackles).
+# Every run must also have plain footsteps.
+case nv_outfit_sounds
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+detection off
+
+run player.additem {FalloutNV.esm:034122} 1
+run player.additem {FalloutNV.esm:020423} 1
+run player.additem {FalloutNV.esm:03307F} 1
+run player.additem {FalloutNV.esm:033078} 1
+run player.equipitem {FalloutNV.esm:034122}
+wait 3
+down w
+wait 5
+up w
+wait 1
+run player.equipitem {FalloutNV.esm:020423}
+wait 3
+down w
+wait 5
+up w
+wait 1
+run player.equipitem {FalloutNV.esm:03307F}
+wait 3
+down w
+wait 5
+up w
+wait 1
+run player.equipitem {FalloutNV.esm:033078}
+wait 3
+down w
+wait 5
+up w
+check errors | issue 1086 outfit sounds
+end

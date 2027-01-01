@@ -59,6 +59,7 @@ from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear,
 from fo4_import.spike.creature_gear import ROUTE as GEAR_ROUTE, CreatureGear
 from fo4_import.spike.master_weapons import MasterWeapons
 from fo4_import.spike.aim_models import AimModels
+from fo4_import.spike.armor_foley import ArmorFoley, default_steps, without_slot
 from fo4_import.spike.weapon_vats import WeaponVats
 from fo4_import.spike.fists import Fists
 from fo4_import.spike.guns import AMMO_PROPERTIES, PROP_OVERRIDE_PROJECTILE, Guns
@@ -130,6 +131,8 @@ NPC_AMMO = b'LNAM'
 ADDON_KEPT = (b'RNAM', b'DNAM')
 #: _own_models()'s key of an armor's child addon, and that addon's derive_formid key.
 CHILD_ADDON, CHILD_KEY = 'child addon', '{:08X} child'
+#: _own_models()'s key of an outfit's addon of movement sounds (armor_foley).
+FOLEY_ADDON = 'foley addon'
 #: FNV biped bits of the hands (shown in first person too).
 HANDS = 0x8 | 0x10
 #: FO4 armor addon model subrecords: third person male, female; first person male, female.
@@ -339,7 +342,7 @@ class Equipment:
                 self.vanilla[_edid(subs)], self.gear.names[rec.form_id] = subs, _edid(subs)
         self.ammo_mods = AmmoMods(builder)
         self.condition = Condition(builder, self.weapon_mods.condition_marks, self.weapon_mods.regen_marks)
-        self.vats, self.aims = WeaponVats(builder), AimModels(builder)
+        self.vats, self.aims, self.foley = WeaponVats(builder), AimModels(builder), ArmorFoley(builder)
         self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
         self.unwritten, self.hits, self.spells, self.perks_written, self.scripted = [], [], None, False, {}
@@ -721,7 +724,8 @@ class Equipment:
         own = self._own_models(fnv, rec, template) if self._entry(rec).mode == 'fnv' else None
         subs.update(own or {})
         copy = self._enchant(fnv, rec, self._copy(rec, subs, None if own is None else [], _dropped(own, subs)))
-        copy = with_addon(copy, own[CHILD_ADDON]) if own and own.get(CHILD_ADDON) else copy
+        for more in (own[key] for key in (CHILD_ADDON, FOLEY_ADDON) if own and own.get(key)):
+            copy = with_addon(copy, more)
         slots = self.builder.type_keywords.slots(int(rec.get('BMDT.BipedFlags', 0)))
         slots += [self.builder.type_keywords.keyword(fields['class'])] if fields.get('class') else []
         return self._write('ARMO', fnv, with_keywords(copy, slots, ARMO_KEYWORDS_AFTER))
@@ -906,11 +910,13 @@ class Equipment:
         swaps = {SWAP_OF[sig]: swap for third, first, swap in zip(THIRD_PERSON, FIRST_PERSON,
                                                                    self._worn_swaps(fnv, rec, sexes))
                  for sig in (third, first) if swap and sig in kept}
-        vanilla = struct.unpack('<I', template[b'MODL'])[0]
+        vanilla, foley = struct.unpack('<I', template[b'MODL'])[0], 0 if neck else self.foley.addon(fnv)
         more = headgear.outfit_slots(flags)
         bod2 = _bod2(neck) if neck else _with_slots(dict(self.addons[vanilla])[b'BOD2'], more)
+        bod2 = without_slot(bod2) if foley else bod2
         child = self.meshes.for_child(rec) and self._child_addon(fnv, rec, vanilla, bod2, models[THIRD_PERSON[0]], swaps)
-        world = {CHILD_ADDON: child, **self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))}
+        world = {CHILD_ADDON: child, FOLEY_ADDON: foley,
+                 **self._world(fnv, rec, self._addon(fnv, rec, vanilla, bod2, models, swaps))}
         if neck:
             return {b'BOD2': bod2, **world}
         return {b'BOD2': _with_slots(template[b'BOD2'], more), **world} if more else world
@@ -971,7 +977,7 @@ class Equipment:
             subs.append((sig, (models[sig] + '\0').encode()))
             if SWAP_OF[sig] in (swaps or {}):
                 subs.append((SWAP_OF[sig], struct.pack('<I', swaps[SWAP_OF[sig]])))
-        subs += [(sig, body) for sig, body in vanilla if sig == b'MODL']
+        subs += [(sig, body) for sig, body in vanilla if sig == b'MODL'] + default_steps(bod2)
         return self._write('ARMA', fnv, subs, CHILD_KEY.format(fnv) if child else None)
 
     def test_items(self, rounds: int) -> list:
