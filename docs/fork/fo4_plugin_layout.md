@@ -313,6 +313,17 @@ built. The cell argument is the DLC's own interior.
   plugins with listed topics, only Butch Overhaul lost topics of its own
   this way: 10, its whole hire conversation. The list's options and answers
   are keyed as before, so no record moves.
+- <a id="dlc-master-scenes"></a>**A mod starts a game topic the game never
+  starts itself** (#994). Each topic a script or a walk-up package starts
+  needs a scene. The game's build makes one per topic its own scripts start,
+  a mod's build one per topic its own quests have lines for, so a topic only
+  the mod starts and only the game has lines for got neither. Such a scene is
+  now built in the mod's greeting quest from the masters' lines
+  (`quest_talks`, `Conversations._masters_lines`). Of every built plugin
+  three scenes: Goodies' two packages for Arcade about ED-E and YUP's
+  `VFSCalebMcCafferyEnd`. Not for GREETING or an engine topic, which every
+  quest answers. `RaulPvtEdwards`, `ArcadeAboutAnderson`, `BMTabithaThanksYou`
+  (FNV) and `LLKnickKnackConv1` (FO3) have no line in the source either.
 - <a id="dlc-master-topics"></a>**A DLC script fills a game topic from the
   game build.** A DLC build names only the topics of its own lines, so a
   DLC script naming a game topic stayed empty: Broken Steel's `MQ11Script`

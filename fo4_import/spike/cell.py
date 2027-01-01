@@ -885,7 +885,7 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
                             rec['EditorID'] not in HAND_STARTED, radio[0], radio[3])
                for fid, rec, _branches, _blobs, talks, radio in done]
     built, pending = _greetings(builder, say, form_map, shared)
-    quest_talks(builder, [item[4] for item in done], built)
+    quest_talks(builder, [item[4] for item in done], built, shared.home)
     for item, record in zip(done, records):
         _write_quest(builder, item, record)
     ActorDialogue(builder, say, form_map, shared).write()
@@ -910,11 +910,12 @@ def _write_marks(builder, say) -> None:
     builder.counts['Say Once a Day lines'] = len(say.daily.rests)
 
 
-def quest_talks(builder, quests: list, built: set) -> None:
+def quest_talks(builder, quests: list, built: set, home) -> None:
     """Build the scenes the scripts name (scripts.talks, {property: scene}) not in `built`, each in the first of the
-    Conversations `quests` with its lines; again until no built scene's scripts name another. Those no quest has
-    lines for are counted.
+    Conversations `quests` with its lines, one no master made and only masters have lines for in `home` (Hub.home);
+    again until no built scene's scripts name another. Those no quest has lines for are counted.
     See: docs/fork/fo4_pipeline.md#talk-order
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-scenes
     """
     found, built, tried, before = builder.scripts.talks, set(built), set(), -1
     while len(tried) > before:
@@ -924,6 +925,10 @@ def quest_talks(builder, quests: list, built: set) -> None:
                 if prop not in built and (place, prop) not in tried:
                     tried.add((place, prop))
                     built |= {prop} if talks.talk(prop, scene) else set()
+        for prop, scene in list(found.items()) if len(tried) == before else ():
+            if prop not in built and (-1, prop) not in tried and scene not in (builder.in_masters or ()):
+                tried.add((-1, prop))
+                built |= {prop} if home.talk(prop, scene, True) else set()
     for prop in set(found) - built:
         builder.counts[f'{prop}: no lines in the cell quests'] += 1
 
