@@ -382,7 +382,7 @@ def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, exp
     rig = (fit, nodes, {b.name: i for i, b in enumerate(bones)}, (segments_of, sections(fnv_parts)))
     statics, summary = [], {}
     for part in fnv_parts:
-        static = CS.convert(str(part), export_dir)
+        static = CS.convert(str(part), export_dir, animated=False)
         for name, texture in (textures or {}).items():
             retextured(static, name, texture)
         statics.append(static)

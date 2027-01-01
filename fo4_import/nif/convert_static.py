@@ -38,6 +38,7 @@ from pyffi.formats.nif import NifFormat
 from asset_convert.collision.collision_falloutnv import latch_source
 from fo4_import.nif.animation import add_nodes, animatable, controllers, kept_nodes, manager_of, skin, with_parents
 from fo4_import.nif.mesh_light import add_light
+from fo4_import.nif.own_motion import movers, run as run_movers
 from fo4_import.nif.particles import add_system, systems as particle_systems, wanted_nodes
 from fo4_import.nif.glow_scale import fo4_glow
 from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
@@ -1180,7 +1181,8 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     kept = kept_nodes(root, manager) if animate else []
     joined = any(isinstance(b, NifFormat.bhkConstraint) for b in data.blocks)
     found = particle_systems(root)
-    bones = _bones(root, _skeleton_nodes(root, kept, joined, every_bone), found)
+    moving = movers(root) if animated and not every_bone else []
+    bones = _bones(root, _skeleton_nodes(root, kept, joined, every_bone), found, moving)
     nodes = add_nodes(nif, bones, root, NODE_FLAGS) if bones else {id(root): 0}
     placed = placed_nodes(nif, root, nodes, NODE_FLAGS, animated and not every_bone)
     out.animatable = manager is not None and animatable(manager)
@@ -1190,7 +1192,8 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     free = [f for f in free_controllers(root) if (f[0], f[2]) not in driven]
     running = free_running(nif, free, texel_peaks(root, texture_root)) if free else 0
     added = _addon_nodes(nif, root, addons or {}, placed)
-    bsx = _bsx(data, added, joined, animate or made or found or running)
+    running += run_movers(nif, moving, {**placed, **added})
+    bsx = _bsx(data, bool(added), joined, animate or made or found or running)
     if bsx:
         nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': bsx}))
         node['extra'].append(len(nif.blocks) - 1)
@@ -1221,13 +1224,15 @@ def _bsx(data, added: bool, joined: bool, animated) -> int:
     return bsx | (BSX_ANIMATED if animated else 0)
 
 
-def _bones(root, bones: list, found: list) -> list:
-    """`bones` and the nodes FNV particle systems `found` hang under or name, with their parents, parents first;
-    when any is kept, every skinned shape's bones too, as _shapes skins to them.
+def _bones(root, bones: list, found: list, moving: list) -> list:
+    """`bones`, the nodes FNV particle systems `found` hang under or name and own_motion.movers() `moving` (an
+    add-on node is written as its own block), with their parents, parents first; when any is kept, every skinned
+    shape's bones too, as _shapes skins to them.
     See: docs/fork/fo4_pipeline.md#skin-bones-kept
     """
     given = {id(n) for n in bones}
     keep = given | (wanted_nodes(root, found) if found else set())
+    keep |= {id(node) for node, _ in moving if type(node).__name__ != 'BSValueNode'}
     keep |= {id(b) for g in _visible_shapes(root) if g.skin_instance for b in g.skin_instance.bones} if keep else set()
     return bones if keep == given else with_parents(root, lambda node: id(node) in keep)
 
@@ -1247,15 +1252,15 @@ def _particles(nif: NifFile, root, found: list, nodes: dict, out: Converted, tex
     return made
 
 
-def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> bool:
+def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> dict:
     """FNV `root`'s shown add-on nodes as FO4 BSValueNodes, each under its nearest `placed` ancestor (a kept or
     range node: a damage stage shows it once damaged; else the root) in that one's space, its ADDN index mapped by
-    `addons` and named for it as vanilla's (AddOnNode04, a repeat AddOnNode04@#0); whether any was written.
+    `addons` and named for it as vanilla's (AddOnNode04, a repeat AddOnNode04@#0); {id(FNV node): FO4 index}.
 
     One under a hidden node other than a range node is left out.
     See: docs/fork/fo4_pipeline.md#addons
     """
-    parents = fnv_file.parent_map(root)
+    parents, written = fnv_file.parent_map(root), {}
     seen = collections.Counter()
     for node in root.tree():
         chain, at = [], node
@@ -1275,8 +1280,9 @@ def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> bool:
             'name': nif.string(name), 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS,
             'translation': translation, 'rotation': rotation, 'scale': scale, 'collision': NONE, 'children': [],
             'value': index, 'value_flags': 0}))
-        nif.blocks[placed[id(under)]][1]['children'].append(len(nif.blocks) - 1)
-    return bool(seen)
+        written[id(node)] = len(nif.blocks) - 1
+        nif.blocks[placed[id(under)]][1]['children'].append(written[id(node)])
+    return written
 
 
 def _skeleton_nodes(root, kept: list, joined: bool, every_bone: bool) -> list:

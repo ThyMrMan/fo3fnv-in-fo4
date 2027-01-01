@@ -113,6 +113,11 @@ def pack_transform_interpolator(b: dict) -> bytes:
     return struct.pack('<3f4ffi', *b['translation'], *b['rotation'], b['scale'], b['data'])
 
 
+#: NiPathInterpolator's fields.
+_PATH = 'Hiffhii'
+_PATH_KEYS = ('flags', 'bank_direction', 'bank_angle', 'smoothing', 'follow_axis', 'path', 'percent')
+
+
 def _key_size(width: int, kind: int) -> int:
     """Floats per key of `width` values: time, value, tangents (quadratic) or TBC."""
     return 1 + width + (2 * width if kind == QUADRATIC else 3 if kind == TBC else 0)
@@ -154,6 +159,16 @@ def pack_transform_data(b: dict) -> bytes:
         out += b''.join(_pack_group(g) for g in b['xyz']) if b['rotation_kind'] == XYZ_ROTATION else b''.join(
             struct.pack(f'<{len(k)}f', *k) for k in b['rotations'])
     return out + _pack_group(b['translations']) + _pack_group(b['scales'])
+
+
+def read_path_interpolator(r: Reader) -> dict:
+    """NiPathInterpolator: how it follows, its path, how far along it is."""
+    return dict(zip(_PATH_KEYS, r.take(_PATH)))
+
+
+def pack_path_interpolator(b: dict) -> bytes:
+    """NiPathInterpolator's bytes."""
+    return struct.pack('<' + _PATH, *(b[k] for k in _PATH_KEYS))
 
 
 def read_value_interpolator(width: int):
@@ -258,6 +273,7 @@ ANIM_BLOCKS = {
     'NiControllerSequence': (read_sequence, pack_sequence),
     'NiTransformInterpolator': (read_transform_interpolator, pack_transform_interpolator),
     'NiTransformData': (read_transform_data, pack_transform_data),
+    'NiPathInterpolator': (read_path_interpolator, pack_path_interpolator),
     'NiTextKeyExtraData': (read_text_keys, pack_text_keys),
     'NiDefaultAVObjectPalette': (read_palette, pack_palette),
     'NiFloatInterpolator': (read_value_interpolator(1), pack_value_interpolator),

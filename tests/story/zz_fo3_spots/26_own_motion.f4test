@@ -1,0 +1,59 @@
+# #1011 (docs/fork/fo4_pipeline.md#own-motion): parts of a mesh that move by their own controllers.
+# Pictures to read, each set 2 to 4 seconds apart; the parts named differ between them:
+#   rays_*    MegatonFanLtRays01 in Moriarty's Saloon: the fan's light shafts go round (each follows a path).
+#   vent_*    RCIntCeilingVents on Rivet City's lower deck: the vent's fan turns.
+#   jars_*    DLC04BrainJar01 to 03 on the Duchess Gambit: the brains bob in their jars.
+#   line_*    DLC05AssmbLnANIM03robot on Zeta's assembly line, switched on here: the robots ride along the belt's path.
+case own_motion
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run coc FNV_MegatonMoriartysSaloon
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:01EE93} 0 -250 0
+wait 2
+look {Fallout3.esm:01EE93}
+wait 1
+shot rays_1
+wait 2
+shot rays_2
+run coc FNV_RCLowerDeck
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:05E065} 0 -250 -150
+wait 2
+look {Fallout3.esm:05E065}
+wait 1
+shot vent_1
+wait 2
+shot vent_2
+run coc FNV_DLC04SteamboatInt01
+wait 2
+ready 120
+run player.moveto {PointLookout.esm:00CC59} 0 150 -60
+wait 2
+look {PointLookout.esm:00CC59}
+wait 1
+shot jars_1
+wait 2
+shot jars_2
+run coc FNV_DLC05RobotAssembly
+wait 2
+ready 120
+run {Zeta.esm:00A8F1}.enable
+run player.moveto {Zeta.esm:00A8F1} 0 -500 0
+wait 2
+look {Zeta.esm:00A8F1}
+wait 1
+shot line_1
+wait 4
+shot line_2
+wait 4
+shot line_3
+end

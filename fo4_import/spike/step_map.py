@@ -30,7 +30,7 @@ from fo4_import.pipeline.elric_cache import finish
 from fo4_import.nif.file import NifFile
 from fo4_import.spike import records as R
 from fo4_import.spike.dialogue import vanilla_cell
-from fo4_import.pipeline.mesh_cache import mesh_bounds
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.pipeline.export_index import export_file
 from pyffi.formats.nif import NifFormat
 from record_convert.base.plugin_reader import subrecords

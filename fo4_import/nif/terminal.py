@@ -16,7 +16,6 @@ See: docs/fork/fo4_pipeline.md#terminals
 import copy
 import math
 import struct
-from types import SimpleNamespace
 
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -24,7 +23,7 @@ from scipy.sparse.csgraph import connected_components
 
 from fo4_import.nif.blocks import NONE, sphere_bound
 from fo4_import.nif.convert_static import DESC_PLAIN, IDENTITY, WHITE, lighting_shader, vertices
-from fo4_import.pipeline.mesh_cache import mesh_bounds
+from fo4_import.nif.placement import placed_points, placements
 
 SCREEN = 'Screen:0'
 #: The child node a root's own collision moves to, so it turns with the rest of the mesh.
@@ -40,39 +39,6 @@ SCREEN_SHADER = {'shader_type': 1, 'flags1': 0x80400081, 'flags2': 0x21, 'smooth
 UP = np.array([0.0, 0.0, 1.0])
 #: The direction a terminal's screen faces in its mesh: FO4 offers a terminal only from its -Y side.
 FACING = (0.0, -1.0, 0.0)
-
-
-def _matrix(block: dict) -> np.ndarray:
-    """A node's or shape's local transform as a 4x4 matrix (rotation rows, then translation and scale)."""
-    out = np.eye(4)
-    out[:3, :3] = np.array(block['rotation']).reshape(3, 3) * block['scale']
-    out[:3, 3] = block['translation']
-    return out
-
-
-def _placements(nif) -> dict:
-    """{block index: 4x4 transform into the root's space} of every node and shape under the root."""
-    out, todo = {0: _matrix(nif.blocks[0][1])}, [0]
-    while todo:
-        parent = todo.pop()
-        for child in nif.blocks[parent][1].get('children', []):
-            if child >= 0 and child not in out:
-                out[child] = out[parent] @ _matrix(nif.blocks[child][1])
-                todo.append(child)
-    return out
-
-
-def _placed_points(block: dict, placement: np.ndarray) -> np.ndarray:
-    """Shape `block`'s vertices moved by 4x4 `placement` (_placements)."""
-    return np.array([v['position'] for v in block['vertices']], dtype=float) @ placement[:3, :3].T + placement[:3, 3]
-
-
-def placed_bounds(nif) -> 'tuple | None':
-    """mesh_bounds() of every shape where its nodes put it."""
-    placed = _placements(nif)
-    shapes = [('BSTriShape', {'vertices': [{'position': p} for p in _placed_points(b, placed[i])]})
-              for i, (kind, b) in enumerate(nif.blocks) if kind == 'BSTriShape' and i in placed and b['vertices']]
-    return mesh_bounds(SimpleNamespace(blocks=shapes))
 
 
 def _unlit(nif, block: dict) -> bool:
@@ -104,11 +70,11 @@ def _screen(nif) -> 'tuple | None':
     """(shape index, mask of its triangles) of the largest island of an unlit textured shape; the lowest of equals.
     See: docs/fork/fo4_pipeline.md#terminal-one-screen
     """
-    placed, best = _placements(nif), None
+    placed, best = placements(nif), None
     for index, (kind, block) in enumerate(nif.blocks):
         if kind != 'BSTriShape' or index not in placed or not block['vertices'] or not _unlit(nif, block):
             continue
-        points = _placed_points(block, placed[index])
+        points = placed_points(block, placed[index])
         tris = np.array(block['triangles'], dtype=np.int64).reshape(-1, 3)
         for mask in islands(points, tris):
             key = (round(_area(points, tris[mask]), 1), -points[tris[mask]][..., 2].mean())
@@ -141,9 +107,9 @@ def _split(nif, index: int, mask: np.ndarray) -> int:
 
 def _placed_frame(nif, index: int) -> tuple:
     """(root-space points, root-space normals) of shape `index`."""
-    placement, block = _placements(nif)[index], nif.blocks[index][1]
+    placement, block = placements(nif)[index], nif.blocks[index][1]
     normals = np.array([v['normal'] for v in block['vertices']], dtype=float) / 127.5 - 1.0
-    return _placed_points(block, placement), normals @ placement[:3, :3].T
+    return placed_points(block, placement), normals @ placement[:3, :3].T
 
 
 def screen_uv(points: np.ndarray, facing: np.ndarray) -> np.ndarray:

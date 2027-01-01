@@ -13654,6 +13654,42 @@ Blast radius over the 14,909 FNV meshes:
   hide), plus `terminal01.nif` and `mainframe01.nif` (keyed at 1 over an
   opaque texture, so they look the same) and four effects.
 
+<a id="own-motion"></a>**Nodes that move by their own controllers (2027-01-01, #1011; not built).**
+The same kind of controller also sits on nodes: a `NiTransformController`
+(moves, turns or scales it) or a `NiVisController` (shows and hides it). The
+static conversion dropped both, so these parts stood still. `nif/own_motion.py`
+now keeps such a node, hangs its shapes under it, and carries the controller
+over with its keys, flags and timing.
+- Vanilla runs them the same way: 97 of its meshes loop a `NiNode` with FNV's
+  flags 72, 33 start one with the effect (69), 30 hold a visibility controller
+  that starts with it.
+- Flags: 0x48 loops, 0x4A goes back and forth, 0x4C plays once, 0x45 plays once
+  from the moment an effect appears (the engine starts it, so its active bit
+  0x8 is unset). A mesh whose `BSXFlags` lack the animated bit runs none.
+- A play-once controller without the 0x1 bit is a leftover of the modeling
+  tool (crate lids, leaves, weapon parts, bones of dropped clothes) and is left
+  out. Nearly all end where the node rests. A few would do harm: the ghoul
+  grenade's hides it, the end of its throw. One is unclear: the light frame of
+  `ecvvertihangar01.nif` (3 placed) ends 512 units above its rest. Left out
+  too: a node with nothing drawn under it.
+- A creature's body part converts without animation, since a shape under a kept
+  node is not on the root and drops out of the body: the glow plane of Mister
+  Gutsy's plasma gun was missing that way (556 creature meshes compared: 8
+  differ, all by gaining shapes). Held guns and a talking machine keep their
+  own code.
+- <a id="paths"></a>A `NiPathInterpolator` moves its node along a curve. Fallout
+  4 reads the same block (five vanilla meshes: the swimming whale runs one by
+  itself, the artillery strike and the vault door in their sequences), so it
+  carries over as it is, for a controller of its own and for a sequence. In
+  the source: lake and river fish, Megaton's fan light rays and Zeta's robot
+  assembly lines by themselves; in sequences the artillery shells, dust
+  whirlwinds, Zeta's mothership and camera eyes, and Anchorage's bombers.
+- Counted over both games and their DLC, looping ones: 1,092 lake plants, about
+  100 fish, 591 gas fires, 32 fan walls, 109 dust and snow tubes, 21 vultures,
+  51 brain jars, about 110 of Zeta's holograms: about 2,300 placed. Also 60
+  effect meshes, among them the burst of nearly every bullet, blade and energy
+  impact, which grows from nothing.
+
 <a id="unlit-emissive"></a>**An unlit shape's animated emissive colour (built 2026-11-02, not yet
 played).** FNV draws a no-lighting shape at its emissive colour times its
 emittance multiplier. A securitron's face is 0.051 × 30 ≈ 1.5, and Yes Man's
