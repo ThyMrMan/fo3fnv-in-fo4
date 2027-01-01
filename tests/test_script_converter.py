@@ -2706,6 +2706,28 @@ End
         # body is executable (not commented out)
         assert ';  If (TES4_PCSleeping' not in result
 
+    @pytest.mark.parametrize('block,reads', [('MenuMode 1012', 'IsPCSleeping == 1'), ('MenuMode', 'GetPCSleepHours > 0')])
+    def test_a_sleep_menu_block_runs_on_the_sleep_events(self, converter, monkeypatch, block, reads):
+        """See: docs/commentary/script_convert.md#menumode-fates"""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        source = f'scn TestSleep\nshort slept\nbegin {block}\n  if {reads}\n    set slept to 1\n  endif\nend\n'
+        result = converter.convert_standalone('TestSleep', source, 'Quest', 'TestSleep')
+        assert f'If TES4_PCSleeping {reads.split(" ", 1)[1]}' in result
+        assert 'Event OnPlayerSleepStop(' in result and 'RegisterForPlayerSleep()' in result
+        assert 'SleepWaitMenu' not in result
+
+    def test_a_sleep_menu_block_that_asks_nothing_keeps_its_menu(self, converter, monkeypatch):
+        """Kimball's wait timer (VMQ03aTimerSCRIPT)."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        source = 'scn TestWait\nshort waited\nbegin MenuMode 1012\n  set waited to 1\nend\n'
+        result = converter.convert_standalone('TestWait', source, 'Quest', 'TestWait')
+        assert 'If TES4_MenuName == "SleepWaitMenu"' in result and 'OnPlayerSleepStop' not in result
+
+    def test_sleeping_elsewhere_asks_fallout_4s_states(self, converter, monkeypatch):
+        """3 is asleep, 4 asleep and about to wake."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        assert conv_expr(converter, 'IsPCSleeping == 1') == '((Game.GetPlayer().GetSleepState() >= 3) as Int) == 1'
+
     def test_menu_id_block_stays_commented(self, converter):
         """1014 is UNMAPPED: running MQ01Script's `setstage MQ01 70` on any
         lockpick close still blows the tutorial's stage machine."""

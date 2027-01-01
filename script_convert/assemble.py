@@ -18,7 +18,7 @@ from script_convert.blocks import (BLOCK_MAP, WEAPON_FIRE, block_filter_guard, b
 from script_convert.call_types import call_return_type
 from script_convert.constants import (
     DIALOGUE_MENU_ID, FALLOUT4_MENU_ID_NAMES, FALLOUT4_UDF_HOST_PREFIX, LAST_ACTIVATOR_VAR, MENU_ID_NAMES,
-    MESSAGE_BOX_MENU_ID, UDF_CALLER_PARAM, UDF_RESULT_VAR,
+    MESSAGE_BOX_MENU_ID, SLEEP_MENU_ID, UDF_CALLER_PARAM, UDF_RESULT_VAR,
     POLL_BLOCKS, REF_SPECIFICITY, is_generated_script_type,
     safe_property_name, papyrus_script_name
 )
@@ -331,8 +331,7 @@ def _load_time_facts(sc, tree, called: set, btypes: set) -> None:
 
 def _reads_sleep_state(body) -> bool:
     """Does this block body test the player's sleep state?"""
-    return any(e.called in ('getpcissleeping', 'ispcsleeping',
-                            'isplayersleeping')
+    return any(e.called in ('getpcissleeping', 'ispcsleeping', 'isplayersleeping', 'getpcsleephours')
                for e in N.walk_exprs_in(body) if e.called)
 
 
@@ -1518,34 +1517,14 @@ def _guarded(conv, block, body: list) -> list:
 # ---------------------------------------------------------------------------
 
 def _menumode_kind(block) -> str:
-    """Which of the three MenuMode fates this block takes.
+    """A MenuMode block's fate: 'sleep' (on the sleep events), 'menu' (as its menu closes) or 'poll' (with GameMode).
 
-    `begin MenuMode <id>` fires ONLY while that specific menu is open (1014 =
-    lockpicking, 1030 = class, 1002 = inventory).  Skyrim has no per-menu
-    equivalent -- Utility.IsInMenuMode() is only "some menu is open" -- so
-    there is nothing to convert the trigger to.  Merging those into the
-    GameMode poll ran them on the first tick as if every menu were open at
-    once: MQ01Script's 1014 and 1030 blocks `setstage MQ01 70`/`84`
-    unconditionally, so the tutorial blew through its whole stage machine on a
-    new game and hit stage 100's `stopquest MQ01`.
-
-    A BARE block reading isPCSleeping is the SLEEP idiom: in Oblivion the only
-    frames where isPCSleeping is 1 are sleep-menu frames, so those bodies are
-    self-gated and exist purely to observe sleep (Rufio's murder, vampirism
-    onset, MG04's inn ambush).  Skyrim's native equivalent is
-    RegisterForSleep().
-
-    A bare block that does NOT read it is time-and-inventory bookkeeping that
-    Oblivion ran on the frames GameMode did not -- wait/sleep and inventory
-    frames.  Censused over the corpus, not one bare block is a menu-specific
-    trigger, and dropping them silently deletes logic: MelisandeScript's body
-    holds the ONLY `set MS40.cureready to 1` in the plugin.  Merging them into
-    the poll reproduces the union of frames rather than half of it; they are
-    all idempotent state machines guarded by their own doonce variables.
+    See: docs/commentary/script_convert.md#menumode-fates
     """
-    if str(block.filter or '').strip():
-        return 'menu'
-    return 'sleep' if _reads_sleep_state(block.body) else 'poll'
+    menu = str(block.filter or '').strip()
+    if menu in ('', SLEEP_MENU_ID) and _reads_sleep_state(block.body):
+        return 'sleep'
+    return 'menu' if menu else 'poll'
 
 
 def sleep_listener(conv, tree, extends: str) -> list:

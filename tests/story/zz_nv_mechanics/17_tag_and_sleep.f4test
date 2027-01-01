@@ -23,6 +23,11 @@ run player.moveto {FalloutNV.esm:104C0F}
 wait 2
 ready 120
 detection off
+# Issue #941: with Irradiated Beauty (00C255) a sleep takes all radiation off; its script asks whether the player sleeps.
+run player.addperk {LonesomeRoad.esm:00C255}
+run player.setav rads 0
+run player.setav rads 200
+check until 10 player.GetAV Rads == 200 | #941 control: 200 rads before the sleep
 run player.additem {LonesomeRoad.esm:00CD51} 1
 answer 15 OK
 run player.equipitem {LonesomeRoad.esm:00CD51}
@@ -33,6 +38,7 @@ check invoke 10 SleepWaitMenu ModifyHours -24 | #919 control: the hours cleared
 check invoke 10 SleepWaitMenu ModifyHours 1 | #919 control: one hour
 check call 10 SleepWaitMenu Accept | #919 control: the sleep starts
 check closed 60 SleepWaitMenu | #919 and ends
+check until 30 player.GetAV Rads == 0 | #941 Irradiated Beauty takes the rads off
 check expect player.GetItemCount {LonesomeRoad.esm:00CD51} == 1 | #919 the kit is still there
 check errors | #919 the bedroll
 end

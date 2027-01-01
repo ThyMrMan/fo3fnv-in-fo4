@@ -769,6 +769,9 @@ MENU_ID_NAMES = {
 #: FO3/FNV `begin MenuMode <id>` -> Fallout 4 menu (GECK MenuMode): 1 the Pip-Boy, 1008 a container, 1012 sleep/wait.
 FALLOUT4_MENU_ID_NAMES = {'1': 'PipboyMenu', '1008': 'ContainerMenu', '1012': 'SleepWaitMenu'}
 
+#: `begin MenuMode 1012`, the sleep and wait menu; docs/commentary/script_convert.md#menumode-fates
+SLEEP_MENU_ID = '1012'
+
 #: `begin MenuMode 1001`, the script's own message box; docs/commentary/script_convert.md#menumode-message-box
 MESSAGE_BOX_MENU_ID = '1001'
 #: `begin MenuMode 1009`, the dialogue menu: run in the poll's dialogue gate; script_convert.md#menumode-dialogue
