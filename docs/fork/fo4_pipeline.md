@@ -6110,6 +6110,19 @@ which takes all of it; `F3NV.dll` stops that
 ([crippled head](../reference/fallout_injury.md#head-perception)). With that DLL
 both games pass.
 
+<a id="empty-lists"></a>**Lists that are empty in the source (not built, #987).**
+`Items._leveled` and `Items._form_list` make no record when a list has entries
+and none converts, but one that is empty in the source is made empty.
+`NVDLC03SinkMainComputerSCRIPT` fills `NVDLC03SinkModList`, which the Sink's
+shop chest holds, with each upgrade handed in, so the shop has it again after a
+restock; without the record an upgrade not bought by then was gone. It is the
+only empty list a script fills (20 others that scripts add to have entries).
+The rest, 46 in FalloutNV.esm, 8 in Fallout3.esm, 1 in YUP and 6 in Master
+Build, are emptied vendor, death and weapon lists. As an entry of a list that
+picks one, such a list can be the pick and gives nothing
+(`TESLeveledList::SelectLeveledObject` 0x487d00 picks first, then looks inside);
+ours used to skip it. Fallout4.esm has 7 empty lists.
+
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,
 the record it rides on; so do the slasher knife, the slasher mask and the

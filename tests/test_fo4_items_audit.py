@@ -159,6 +159,18 @@ def test_an_npc_wears_the_armor_of_a_use_all_list_and_carries_the_rest(monkeypat
     assert taken == {'o': [0x03000010], 'c': [(0x03000011, 1, None)]}
 
 
+def test_a_leveled_list_empty_in_its_source_is_made_empty_and_one_whose_every_entry_drops_is_not():
+    """NVDLC03SinkModList, which a script fills; a list that picks one keeps an empty list among its picks.
+    See: docs/fork/fo4_pipeline.md#empty-lists"""
+    builder = _list_builder()
+    records = {0x10: ('WEAP', {'FormID': '00000010'}), 0x20: _leveled(0x20, I.USE_ALL, 0),
+               0x21: _leveled(0x21, 0, 0, (0x99, 1)), 0x22: _leveled(0x22, 0, 0, (0x10, 1), (0x20, 1))}
+    items = I.Items(builder, records, {}, {'WEAP': lambda fid, rec: 0x03000000 | fid})
+    assert items.item(0x20) == 0x03000020 and items.item(0x21) is None and items.item(0x22) == 0x03000022
+    counts = [sum(1 for tag, _ in subrecords(rec[24:]) if tag == b'LVLO') for rec in builder.written]
+    assert counts == [0, 2]
+
+
 def test_a_form_list_whose_every_entry_drops_is_not_made_but_an_authored_empty_one_is():
     """Every entry unbuilt: no record, None (a property naming it stays unfilled), counted; FNV's empty list
     (scripts fill it) is written empty."""

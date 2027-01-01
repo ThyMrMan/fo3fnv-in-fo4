@@ -254,9 +254,13 @@ class Items:
         return self.builder.scripts.vmad(int(rec['SCRI'], 16)) if 'SCRI' in rec else b''
 
     def _leveled(self, rec: dict) -> 'int | None':
-        """A leveled item with the entries whose items convert; None when none do."""
+        """A leveled item with the entries whose items convert; None when it has some and none do.
+        See: docs/fork/fo4_pipeline.md#empty-lists
+        """
         entries = self._entries(rec, self.item)
-        return self._write('LVLI', lambda fid: self._pack_leveled(rec, fid, '', entries), rec) if entries else None
+        if not entries and _list(rec, 'Entry', ()):
+            return None
+        return self._write('LVLI', lambda fid: self._pack_leveled(rec, fid, '', entries), rec)
 
     def _entries(self, rec: dict, item) -> list:
         """FNV leveled list `rec`'s entries, items made by `item` (None: left out)."""
