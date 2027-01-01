@@ -114,6 +114,21 @@ Function GlideAxis(ObjectReference akRef, Int aiAxis, Float afValue, ObjectRefer
 EndFunction
 
 ; fallout4: new
+Function FireAimed(Weapon akWeapon, ObjectReference akSource, ObjectReference[] akRefs, Float[] afGoals) Global
+  {FireWeapon in a pass that glides things: a source with more than 5 degrees still to turn takes its goal's angle first, as FNV's SetAngle did at once. See docs/fork/fo4_pipeline.md#aimed-fire}
+  Int b = akRefs.Find(akSource) * 12
+  If akSource != None && b >= 0
+    Float x = NearAngle(afGoals[b + 9], afGoals[b + 3]) - afGoals[b + 9]
+    Float z = NearAngle(afGoals[b + 11], afGoals[b + 5]) - afGoals[b + 11]
+    If Math.abs(x) > 5.0 || Math.abs(z) > 5.0
+      akSource.StopTranslation()
+      akSource.SetAngle(afGoals[b + 3], afGoals[b + 4], afGoals[b + 5])
+    EndIf
+  EndIf
+  akWeapon.Fire(akSource)
+EndFunction
+
+; fallout4: new
 Faction Function _PlayerEnemyFaction() Global
   {FalloutHelpers.esl's F3NV_PlayerFoe (0xC04): its sole relation is Enemy of F3NV_PlayerSide (_PlayerSideFaction), which only the player joins. Not Fallout4.esm's PlayerEnemyFaction, an Enemy of all PlayerFaction, which FO3/FNV NPCs share with the player (Andy, the Vault 101 family). Skyrim's WIPlayerEnemyFaction in the shared helpers. See docs/fork/fo4_pipeline.md#fight-ends}
   Return Game.GetFormFromFile(0x00000C04, "FalloutHelpers.esl") as Faction
