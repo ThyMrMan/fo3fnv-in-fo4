@@ -11,8 +11,11 @@ See: docs/fork/fo4_pipeline.md#find-items
 See: docs/fork/fo4_pipeline.md#follow-found
 """
 
+import functools
 import struct
 
+from fo4_import.base.install import source_walk
+from record_convert.base.plugin_reader import first_sub
 from record_convert.base.writer import pack_subrecord
 
 #: FNV object type codes of carried things as FO4's (xEdit wbObjectTypeEnum of each game; the same in FO3 and FNV).
@@ -79,6 +82,8 @@ ESCORT_INPUTS = (('Location', 'PLDT', struct.pack('<iIiI', 12, 0, 500, 0), 'Dest
                                                                           (728.0, 'FollowMaxDist'))),
                  ('Bool', 'CNAM', b'\1', 'bTrue'), ('Bool', 'CNAM', b'\0', 'bFalse'),
                  ('Float', 'CNAM', bytes(4), 'FloatZero'))
+#: FIND_ESCORT's value slot (CNAM order) of EscortWaitDist, and the least distance FNV's Escort waits at.
+ESCORT_WAIT_SLOT, LEAST_WAIT = 2, 200
 #: Its tree: find the escorted near the escort, then lead them (DNPrime_EscortPlayerMasterPackageTemplate's slots).
 ESCORT_TREE = ('Sequence', 2), ('Simultaneous', 2), ('Find', 0, (2, 1, 3, 9, 9)), ('Sequence', 2), \
     ('Travel', 0, (2, 255, 255, 255, 255)), ('Sandbox', 0, (2, 8, 8, 8, 8, 8, 8, *[255] * 7)), \
@@ -118,6 +123,20 @@ def find_escort() -> bytes:
     See: docs/fork/fo4_pipeline.md#escort-found
     """
     return _authored('FindEscort', ESCORT_INPUTS, ESCORT_TREE)
+
+
+@functools.cache
+def escort_distances() -> dict:
+    """{FNV package FormID: its escort distance (PKE2)}."""
+    found = ((rec.form_id, first_sub(rec.body, b'PKE2')) for rec, _ in source_walk(b'PACK'))
+    return {fid: struct.unpack('<I', data)[0] for fid, data in found if data}
+
+
+def escort_wait(rec: dict) -> bytes:
+    """How far FNV Escort `rec` lets the one it leads fall behind, a Float.
+    See: docs/fork/fo4_pipeline.md#escort-distance
+    """
+    return struct.pack('<f', max(LEAST_WAIT, escort_distances().get(int(rec['FormID'], 16), 0)))
 
 
 def _authored(edid: str, inputs: tuple, tree: tuple) -> bytes:

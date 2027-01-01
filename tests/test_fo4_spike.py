@@ -1642,9 +1642,10 @@ def test_a_travel_to_a_linked_seat_sits_in_it():
     assert packages._plan({**rec, 'FormID': '00000500'}, {}, 0) == ('Travel', struct.pack('<iIi', 6, 0, 0))
 
 
-def test_an_escort_leads_its_built_target_to_its_location():
-    """Orris's VFSOrrisLeadPlayerPackage: EscortPlayer to its marker, the player as Target to Escort, its count as
-    the wait distance; an unbuilt target leaves it out."""
+def test_an_escort_leads_its_built_target_to_its_location(monkeypatch):
+    """Orris's VFSOrrisLeadPlayerPackage: EscortPlayer to its marker, the player as Target to Escort, its escort
+    distance and not its count as the wait distance, 200 at least; an unbuilt target leaves it out."""
+    monkeypatch.setattr(AQ, 'escort_distances', lambda: {0x11BEE1: 600, 0x63BF2: 150})
     packages = PK.Packages.__new__(PK.Packages)
     packages.furniture, packages.slots = set(), {'EscortPlayer': {'Distance to Wait for Followers': 1}}
     rec = {'FormID': '0011BEE1', 'PKDT.Type': PK.FNV_ESCORT, 'PLDT.Type': '0', 'PLDT.Location': '0011BEDE',
@@ -1653,8 +1654,11 @@ def test_an_escort_leads_its_built_target_to_its_location():
     assert packages._plan(rec, forms, 0) == ('EscortPlayer', struct.pack('<iIi', 0, 0x55, 0))
     assert packages._plan(rec, {0x11BEDE: 0x55}, 0) == 'escort target not built'
     assert packages._escorted(rec, forms) == {PK.ESCORTED_INPUT: struct.pack('<iIi', 0, 0x14, 0)}
-    assert packages._values(rec, 'EscortPlayer') == {1: struct.pack('<f', 256)}
-    assert packages._values({**rec, 'PTDT.Count': '0'}, 'EscortPlayer') == {}
+    assert packages._values(rec, 'EscortPlayer') == {1: struct.pack('<f', 600)}
+    assert packages._values({**rec, 'FormID': '00063BF2'}, 'EscortPlayer') == {1: struct.pack('<f', 200)}
+    cnams = [name for _, tag, _, name in AQ.ESCORT_INPUTS if tag == 'CNAM']
+    assert packages._values({**rec, 'FormID': '0002F56A'}, PK.FIND_ESCORT) == {
+        cnams.index('EscortWaitDist'): struct.pack('<f', 200)}
 
 
 def test_a_packages_target_tests_run_on_its_target_reference():

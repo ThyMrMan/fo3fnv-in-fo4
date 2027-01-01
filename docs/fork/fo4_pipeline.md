@@ -3780,12 +3780,19 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   follows the actor's aggression, not only its faction's reaction.
 - <a id="escort"></a>**Escort (built 2026-11-09, not played).** FNV's
   Escort (type 2: lead the PTDT target to the PLDT location, waiting when
-  it falls behind by the PTDT count) is a copy of Fallout4.esm's
+  it falls behind by the escort distance) is a copy of Fallout4.esm's
   `RRM01LowRoadEscortPackage01`, an `EscortPlayer` instance with the
   template's defaults and no conditions or scripts (38 vanilla instances
   use that template). The location is Destination, the target Target to
-  Escort (`ESCORTED_INPUT`), the count Distance to Wait for Followers
-  (`_escort_wait`). An Escort whose target is not a built reference is left
+  Escort (`ESCORTED_INPUT`), the distance Distance to Wait for Followers
+  (`acquire.escort_wait`). <a id="escort-distance"></a>That distance is the
+  package's `PKE2`, which the engine reads for an Escort alone (0x6784C0,
+  used at 0x8DF1E0: at least 200, 200 without one); the target's count is a
+  leftover it does not use, and we wrote that until #1090. The export drops
+  `PKE2`, so it is read from the source plugins. All 42 Escorts of the two
+  games and the 11 of their DLC have one, and 40 differ from their count (30
+  counts are 0, which left the template distance): Orris
+  waits at 600, not 256. An Escort whose target is not a built reference is left
   out (`escort target not built`). The 4 FNV ones are Orris's
   (`VFSOrris*Package`, The Strip).
 - <a id="find-furniture"></a>**Find a seat (built 2026-11-18).** `Packages._find`.
