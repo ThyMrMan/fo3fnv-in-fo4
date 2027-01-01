@@ -73,7 +73,7 @@ def _new_scan_out() -> dict:
         'global_types': {}, 'global_values': {},
         'pack_type': {}, 'pack_item': {}, 'actor_packages': {},
         'actor_speed': {}, 'actor_karma': {}, 'move_gmsts': {},
-        'record_model': {},
+        'record_model': {}, 'imod_sounds': {},
         # CELL geometry, for GetInCell: {formid: (is_interior, wrld_fid, x, y)}.
         # An EXTERIOR cell cannot back a Papyrus `Cell` property (see
         # get_cell_family), so its membership test is made from these instead.
@@ -132,7 +132,7 @@ def _rekey_scan(out: dict, remap: dict) -> dict:
 
     for name in _FID_KEYED:
         out[name] = {fid(key): value for key, value in out[name].items()}
-    for name in ('edid_to_formid', 'record_scri', 'record_base', 'mgef_items', 'pack_item'):
+    for name in ('edid_to_formid', 'record_scri', 'record_base', 'mgef_items', 'pack_item', 'imod_sounds'):
         out[name] = {key: fid(value) for key, value in out[name].items()}
     for name in ('npc_formids', 'enchanted_books', 'voice_notes', 'trigger_bases', 'enable_children'):
         out[name] = {fid(value) for value in out[name]}
@@ -207,6 +207,7 @@ def index_record_details(tables: dict, sig: str, formid: str, edid: str,
     elif sig == 'GLOB' and low:
         _index_global(tables, low, rec)
     _index_retyped(tables, sig, formid, rec)
+    _index_imod(tables, sig, low, rec)
     _index_move_speed(tables, sig, formid, low, rec)
 
 
@@ -216,6 +217,12 @@ def _index_retyped(tables: dict, sig: str, formid: str, rec: dict) -> None:
         tables['enchanted_books'].add(formid)
     if sig == 'NOTE' and (rec.get('DATA.Type') or '').strip() == VOICE_NOTE:
         tables['voice_notes'].add(formid)
+
+
+def _index_imod(tables: dict, sig: str, low: str, rec: dict) -> None:
+    """An IMAD's first sound into `tables`."""
+    if sig == 'IMAD' and rec.get('RDSD.IntroSound'):
+        tables['imod_sounds'][low] = rec['RDSD.IntroSound']
 
 
 #: The GMSTs of TES4's walk-speed formula: walk = Min + (Max - Min) * Speed / 100.
@@ -603,11 +610,17 @@ class CrossRefGraph:
         self.actor_packages.update(out['actor_packages'])
         self.actor_speed.update(out['actor_speed'])
         self.actor_karma.update(out['actor_karma'])
+        self.imod_sounds.update(out['imod_sounds'])
         self.move_gmsts.update(out['move_gmsts'])
 
     @functools.cached_property
     def actor_karma(self) -> dict:
         """{FO3/FNV NPC_ or CREA FormID: its record's karma}, filled by _merge_scan."""
+        return {}
+
+    @functools.cached_property
+    def imod_sounds(self) -> dict:
+        """{FNV IMAD EditorID (lower): the SOUN it starts with}, filled by _merge_scan."""
         return {}
 
     @functools.cached_property

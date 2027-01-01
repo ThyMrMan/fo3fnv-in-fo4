@@ -8088,6 +8088,31 @@ The radio's topics are left out: their sounds are songs, which the station's
 playlist plays ([radio](fo4_radio.md)). `response_sounds.py` reads the field
 for both.
 
+## <a id="imod-sounds"></a>A screen effect's own sound (#1113, not played)
+
+An FNV imagespace modifier can name a sound (IMAD `RDSD`), and the engine plays
+it, all around the player, each time a script applies the modifier
+(`ImageSpaceModifierInstanceForm::Trigger`, 0x5299A0). A second one (`RDSI`) plays
+when it is removed. Fallout 4's IMAD has no field for either.
+
+The exporter dumps both, and `imod`/`ApplyImageSpaceModifier` of a modifier with
+a first sound converts to the modifier's `Apply` and the sound's `Play`. Who has
+one and is applied by a script:
+
+| Plugin | Modifier | Sound |
+|---|---|---|
+| FalloutNV | `BarkScorpionPoisonISFX` (nightstalkers', geckos' and datura's poison too) | a sting |
+| | `NVCaveEnteringISFX`, `NVCaveExitISFX` | cave wind |
+| | `CGCameraFlashISFX` (the thermite in Ring-a-Ding-Ding) | a blast |
+| Honest Hearts | `NVDLC02SacredDaturaPoisonIS`, `NVDLC02SacredDaturaPoisonISFX` | the same sting |
+| Old World Blues | `NVDLC03RadarConcussionISFX`, `NVDLC03PlayerRezInISFX` (the Big MT fence) | its shock and the way back |
+| | `NVDLC03StealthSuitONISFX`, `NVDLC03StealthSuitOFFISFX` | the radio's found and lost beeps |
+| | `NVDLC03RedMistISFX` (Battle Brew), `NVDLC03X8ExperimentFX` | a heartbeat, a robot forge |
+
+Six more in FalloutNV.esm belong to weathers, which the engine blends in without
+that call, so their sounds are never heard. None of the sounds loops. Only Battle Brew's other modifier has
+a second sound, and no script applies that one. Fallout 3 has none.
+
 ## <a id="faces-shown"></a>The faces people show (2027-01-01, not built or played)
 
 Every response of an FNV line names an emotion (TRDT: neutral, anger, disgust,
