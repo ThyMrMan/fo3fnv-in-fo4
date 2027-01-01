@@ -59,8 +59,9 @@ class Materials:
         self.files, self.largest, self.images, self.materials = files, largest, {}, {}
 
     def diffuse_path(self, part) -> str:
-        """The Data path of a scene Part's color texture."""
-        return texture_path(self._sources(part)[0][0])
+        """The Data path of a scene Part's color texture, '' for none."""
+        named = self._sources(part)[0][0]
+        return named and texture_path(named)
 
     def surface(self, part) -> Surface:
         """The Surface of a scene Part."""

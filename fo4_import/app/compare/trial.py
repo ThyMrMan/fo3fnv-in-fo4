@@ -83,7 +83,8 @@ def shown(out: Path, version: Version) -> Shown:
 
 def _size(files: Loose, materials: Materials, part) -> tuple:
     """(width, height) of `part`'s color texture as it is on disk; (0, 0) without one."""
-    raw = files.read(materials.diffuse_path(part)) or b''
+    path = materials.diffuse_path(part)
+    raw = path and files.read(path) or b''
     return (int.from_bytes(raw[16:20], 'little'), int.from_bytes(raw[12:16], 'little')) if raw[:4] == b'DDS ' else (0, 0)
 
 

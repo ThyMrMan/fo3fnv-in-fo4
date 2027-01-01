@@ -13,8 +13,8 @@ import pytest
 from fo4_import.app.compare import library, window
 from fo4_import.app.compare.measure import Difference, Studio, apart
 from fo4_import.app.compare.split import draw_split
-from fo4_import.app.compare.trial import texture_detail
-from fo4_import.app.preview.materials import Surface
+from fo4_import.app.compare.trial import Loose, texture_detail
+from fo4_import.app.preview.materials import Materials, Surface
 from fo4_import.app.preview.render import Camera
 from fo4_import.app.preview.scene import Part
 
@@ -104,6 +104,12 @@ def test_glass_has_an_outline():
     found = studio.difference(one, other)
     studio.ctx.release()
     assert found.outline == 1
+
+
+def test_part_without_a_texture(tmp_path):
+    """A part that names no color texture has no path, not a folder's."""
+    bare = Part('bare', np.zeros((3, 3)), np.zeros((3, 3)), np.zeros((3, 2)), np.zeros((1, 3), np.uint32))
+    assert not Materials(Loose(tmp_path)).diffuse_path(bare)
 
 
 def test_texture_detail():
