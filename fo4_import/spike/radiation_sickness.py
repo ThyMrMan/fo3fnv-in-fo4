@@ -17,10 +17,10 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records, own_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.derived_stats import PLAYER, float_param
+from fo4_import.spike.derived_stats import PLAYER
 from fo4_import.spike.hardcore import range_tests
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
-from fo4_import.spike.weapon_skills import EQUAL
+from fo4_import.spike.weapon_skills import EQUAL, float_param
 from record_convert.base.plugin_reader import first_sub
 
 #: FO4 entry point Mod Rads for Rad Health Max, function Set Value, its one (owner) tab; CTDA less-than.

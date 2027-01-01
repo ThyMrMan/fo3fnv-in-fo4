@@ -9,24 +9,17 @@ perks carry a copy there (spike.perks), each damage round one here, on the keywo
 See: docs/fork/fo4_pipeline.md#after-threshold
 """
 
-import struct
-
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import source_game
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.ammo_mods import DAMAGE
-from fo4_import.spike.perks import AFTER_THRESHOLD, FLOAT_PARAM, MULTIPLY, OWNER_TABS, SET_VALUE
+from fo4_import.spike.perks import AFTER_THRESHOLD, MULTIPLY, OWNER_TABS, SET_VALUE
 from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
-from fo4_import.spike.weapon_skills import DAMAGE_TABS, EQUAL, WEAPON_TAB
+from fo4_import.spike.weapon_skills import DAMAGE_TABS, EQUAL, WEAPON_TAB, float_param
 
 #: FO4's Mod Percent Blocked (one tab, the blocker's).
 PERCENT_BLOCKED = 39
-
-
-def float_param(value: float) -> list:
-    """A float entry point parameter."""
-    return [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', value))]
 
 
 class ArmorStep:

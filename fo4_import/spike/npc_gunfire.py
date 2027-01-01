@@ -15,11 +15,11 @@ import struct
 from asset_convert.havok.gun_vocabulary_falloutnv import FNV_AUTOMATIC
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.derived_stats import float_param
 from fo4_import.spike.gun_choice import GUN_TYPES
 from fo4_import.spike.gun_spread import WOBBLE
 from fo4_import.spike.type_tests import anim_keyword
-from fo4_import.spike.weapon_skills import EQUAL, MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, not_fixed, not_player
+from fo4_import.spike.weapon_skills import (EQUAL, MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, float_param, not_fixed,
+                                                not_player)
 from record_convert.base.plugin_reader import first_sub
 
 #: FNV settings: an automatic's burst and pause (FalloutNV.exe 0x9d0a30), an NPC's wobble at S = 1 (0x523150).

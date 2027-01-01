@@ -59,6 +59,8 @@ DNAM_STRENGTH_REQ, DNAM_SKILL_REQ, STRENGTH_REQ, SKILL_REQ = 168, 200, 'FNV_Stre
 FNV_MINOR_CRIME, MINOR_CRIME = 0x10, 'FNV_MinorCrime'
 #: New Vegas's WEAP DNAM offset of the kill impulse (float), and its keywords' prefix (F3NV.dll's kill_push.cpp).
 DNAM_KILL_IMPULSE, KILL_IMPULSE = 180, 'FNV_KillImpulse_'
+#: FNV WEAP DNAM offset of the limb damage multiplier (float), and its keywords' prefix.
+DNAM_LIMB_MULT, LIMB_MULT = 116, 'FNV_LimbDamage_'
 #: derive_formid site of the keywords (key: EditorID); vanilla WeaponType*/ActorType* keywords' TNAM.
 SITE, KIND = 'FNV type keyword', 0
 #: form_map key of the build's TypeKeywords (say_topics.conditions_of).
@@ -109,7 +111,8 @@ class TypeKeywords:
 
 def weapon_names(subs: dict) -> tuple:
     """Keyword EditorIDs of an FNV weapon: its animation type and skill (DNAM), its critical factor (crit_factor),
-    its requirements, FIXED_CONE for a gun of several projectiles, and MINOR_CRIME for a Minor Crime weapon."""
+    its requirements, its limb damage multiplier, FIXED_CONE for a gun of several projectiles, and MINOR_CRIME for a
+    Minor Crime weapon."""
     dnam = subs.get(b'DNAM', b'')
     if len(dnam) < DNAM_SKILL + 4:
         return ()
@@ -119,8 +122,9 @@ def weapon_names(subs: dict) -> tuple:
     fixed = (FIXED_CONE,) if spread and spread.wobble and spread.fixed else ()
     flags2 = struct.unpack_from('<I', dnam, FLAGS2)[0] if len(dnam) >= FLAGS2 + 4 else 0
     minor = (MINOR_CRIME,) if flags2 & FNV_MINOR_CRIME else ()
+    limbs = (f'{LIMB_MULT}{limb_mult(dnam):g}',) if limb_mult(dnam) != 1.0 else ()
     return fixed + out + ((skill_keyword(skill),) if 0 <= skill < len(C.FNV_AV_NAMES) else ()) + (
-        (FACTORED, found[0]) if found else ()) + requirement_names(dnam) + minor
+        (FACTORED, found[0]) if found else ()) + requirement_names(dnam) + limbs + minor
 
 
 def impulse_names(dnam: bytes) -> tuple:
@@ -129,6 +133,11 @@ def impulse_names(dnam: bytes) -> tuple:
     """
     impulse = struct.unpack_from('<f', dnam, DNAM_KILL_IMPULSE)[0] if len(dnam) >= DNAM_KILL_IMPULSE + 4 else 0.0
     return (f'{KILL_IMPULSE}{impulse:g}',)
+
+
+def limb_mult(dnam: bytes) -> float:
+    """What FNV WEAP `dnam` multiplies limb damage by; 1 when short."""
+    return struct.unpack_from('<f', dnam, DNAM_LIMB_MULT)[0] if len(dnam) >= DNAM_LIMB_MULT + 4 else 1.0
 
 
 def requirements(dnam: bytes) -> tuple:

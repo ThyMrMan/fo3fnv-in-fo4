@@ -54,13 +54,17 @@ def av_param(av: int, value: float) -> list:
     return [(b'EPFT', bytes([AV_PARAM])), (b'EPFD', struct.pack('<If', av, value))]
 
 
+def float_param(value: float) -> list:
+    """A float parameter (EPFT 1)."""
+    return [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', value))]
+
+
 def scaled(point: int, tab_count: int, tabs: dict, av: int, base: float, mult: float) -> list:
     """[(DATA, tabs, parameters)] multiplying entry `point` by `base` + actor value `av` x `mult` / 100: Multiply
     Value `base` (left out at 1), then Multiply 1 + Actor Value Mult; Multiply Actor Value Mult at `base` 0."""
     if not base:
         return [(bytes([point, MULTIPLY_AV, tab_count]), tabs, av_param(av, mult / 100))]
-    first = [] if base == 1.0 else [(bytes([point, MULTIPLY, tab_count]), tabs,
-                                     [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', base))])]
+    first = [] if base == 1.0 else [(bytes([point, MULTIPLY, tab_count]), tabs, float_param(base))]
     return first + [(bytes([point, MULTIPLY_ONE_PLUS_AV, tab_count]), tabs, av_param(av, mult / (100 * base)))]
 
 
@@ -125,8 +129,7 @@ def sway_entries(av: int, worn: bytes, wobble: float) -> list:
             stance = (R.pack_ctda(EQUAL, 0.0 if standing else 1.0, C.FO4.index('IsSneaking'))
                       + R.pack_ctda(EQUAL, float(walking), C.FO4.index('IsMoving')))
             novice, master = (1.0 - aimed_sum(standing, walking, s) for s in (1.0, 1.0 - wobble))
-            value = [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', novice / stability))]
-            out += [(bytes([SWAY, MULTIPLY, VATS_TABS]), {0: worn + stance}, value),
+            out += [(bytes([SWAY, MULTIPLY, VATS_TABS]), {0: worn + stance}, float_param(novice / stability)),
                     (bytes([SWAY, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), {0: worn + stance},
                      av_param(av, (master / novice - 1.0) / 100.0))]
     return out
