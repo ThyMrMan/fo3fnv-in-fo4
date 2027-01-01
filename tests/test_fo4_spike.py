@@ -2447,7 +2447,7 @@ def test_a_silent_radio_line_is_kept_for_its_result_script_or_the_topic_it_leads
     program.speakers = SimpleNamespace(station_voice=7, of=lambda voice: 0x0500)
     program.builder = SimpleNamespace(scripts=SimpleNamespace(dir=tmp_path), counts=collections.Counter(),
                                       say=SimpleNamespace(info=lambda *a, **k: b'INFO'))
-    monkeypatch.setattr(RP, 'song_sounds', lambda skip=0: {})
+    monkeypatch.setattr(RP, 'response_sounds', lambda skip=0: {})
     program.topics = {RP.RADIO_HELLO: [], '00058CC3': []}
     bye = {'FormID': '00087288', 'ParentDIAL': '00058CC3', 'DATA.Flags': '1'}
     assert program._line(bye, {}) == b'INFO'

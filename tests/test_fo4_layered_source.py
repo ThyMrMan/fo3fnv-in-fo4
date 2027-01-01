@@ -14,6 +14,7 @@ from fo4_import.spike import radio as RA
 from fo4_import.spike.conversation import Conversations, Hub
 from fo4_import.spike import radio_program as RP
 from fo4_import.spike.conditions import raws
+from fo4_import.spike.response_sounds import RADIO_TOPIC
 from fo4_import.spike.say_topics import SayTopics, blocker, dlc_lines, with_quest
 from record_convert.base.writer import pack_group, pack_subrecord
 from tools.validate.export_master_refs import check
@@ -97,7 +98,7 @@ def test_a_dlc_program_on_its_games_station_reads_the_games_lines_and_keeps_its_
     view = X.export_records(tmp_path / 'Dlc.esm', 'INFO')
     say = SayTopics.__new__(SayTopics)
     say.export_dir = tmp_path / 'Dlc.esm'
-    say.dials = {d: {'DATA.Type': RP.RADIO_TOPIC} for d in (hello, news, sports, extra)}
+    say.dials = {d: {'DATA.Type': RADIO_TOPIC} for d in (hello, news, sports, extra)}
     say.infos = {'00000100': [r for r in view if r['FormID'] in ('01000A10', '00000A02', '01000A11')]}
     say.theirs = {'00000100': [r for r in view if r['FormID'] in ('00000A01', '00000A03')]}
     test = (bytes(8) + struct.pack('<II', 72, 7) + bytes(12)).hex()
@@ -155,7 +156,7 @@ def test_broken_steels_galaxy_news_program_hears_the_games_station_and_keeps_the
     form_map = {**{int(q['FormID'], 16): 1 for q in X.export_records(BROKEN_STEEL, 'QUST')}, **radio.form_map()}
     assert station in form_map and not [r for r in lines if blocker(r, form_map, {}).startswith('GetIsID')]
     game = [r for r in X.export_records(FALLOUT3, 'INFO') if r.get('QSTI.Quest') == gnr
-            and say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RP.RADIO_TOPIC]
+            and say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC]
     assert [[r['FormID'] for r in view] for view in older] == [[r['FormID'] for r in game]]
     built, ours = RP.steps(RP.by_topic(game)), RP.views(older, lines)[-1][1]
     assert ours[:len(built)] == built and len(ours) > len(built)

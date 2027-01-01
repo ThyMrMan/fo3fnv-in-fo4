@@ -80,7 +80,7 @@ def _tests(conds: list) -> bytes:
 def _converted(rec: dict, _form_map: dict, _marked: bool, **_where) -> Said:
     """SayTopics.converted without a build: a line's texts and _tests."""
     texts = tuple(rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0))))
-    return Said(texts, (), _tests(raws(rec)), b'', (), 0, line_faces(rec))
+    return Said(texts, (), _tests(raws(rec)), b'', (), 0, line_faces(rec), ())
 
 
 def _tag(rec: dict) -> 'Tag | None':

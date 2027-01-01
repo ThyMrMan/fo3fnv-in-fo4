@@ -8057,6 +8057,37 @@ named guards (1.02 to 1.05), the Followers' guards 1.05, the Fort's greeter
 Dead Money's Christine is 0.92. Weight (NAM7) only shows in the original's face
 menu and is not carried.
 
+## <a id="response-sounds"></a>Lines that are a sound (#1111, not played)
+
+Dogmeat, ED-E and a few others have no recordings. Each of their responses
+names a sound record instead (TRDT +16; the export drops it): `<bark!>` plays
+`VOCDogmeatTactics00096B771`, `{Happy Beep}` a file of `fx\npc\ed_e\happy`.
+Until now ours wrote none, so all of these showed their text in silence.
+
+Fallout 4 has the same field (TRDA, a sound descriptor) and uses it alike: 151
+responses of Fallout4.esm (Dogmeat's bark, brahmin, robots' pain), 50 in the
+DLC. Its engine plays the sound in place of the recording, and the line lasts as
+long as the sound (Fallout4.exe's decompile, `Actor` speaking a response).
+
+Lines outside the radio that name a sound, with no recording or a stub of
+silence:
+
+| Who | Lines | What |
+|---|---|---|
+| Dogmeat | Fallout 3, Broken Steel | barks, whines, growls, pants |
+| ED-E | New Vegas, Lonesome Road | beeps, his battle tune, his laugh |
+| Liberty Prime | Fallout 3, Broken Steel | combat and door lines, mixed to carry far |
+| Creatures and robots hit or dying | both | cries, `Bzzt.` |
+| Snuffles of Sloan, Cheyenne | New Vegas | snuffles, a sniff |
+| The Pitt's arena crowd, Point Lookout's ghost child | DLC | cheers, giggles |
+
+A Behemoth's eight roars stay out: nothing is recorded in its voice type, so it
+keeps the one of the Fallout 4 body it stands on, with that body's roars.
+
+The radio's topics are left out: their sounds are songs, which the station's
+playlist plays ([radio](fo4_radio.md)). `response_sounds.py` reads the field
+for both.
+
 ## <a id="faces-shown"></a>The faces people show (2027-01-01, not built or played)
 
 Every response of an FNV line names an emotion (TRDT: neutral, anger, disgust,

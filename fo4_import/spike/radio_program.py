@@ -25,28 +25,24 @@ See: docs/fork/fo4_radio.md#steps-model
 """
 
 import functools
-import struct
 from collections import Counter, deque
 from pathlib import Path, PurePosixPath
 
-from fo4_import.base.install import source_walk
 from fo4_import.base.support_records import pack_mesg
 from fo4_import.base.vmad import scene_fragments
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.holotapes import TOPIC, pack_scene, speaker_npc
+from fo4_import.spike.response_sounds import on_radio, response_sounds
 from fo4_import.spike.say_topics import OR, VM_QUEST_VARIABLE, fids, follows, line_script
 from fo4_import.spike.voice import fnv_folders, index_recordings
 from fo4_import.spike.voice_types import fnv_voice_types
 from fo4_import.pipeline.export_index import export_file, master_views
-from record_convert.base.plugin_reader import first_sub
 from record_convert.base.writer import pack_string_subrecord
 
 #: FNV's radio topic every station's program starts at (RadioHello).
 RADIO_HELLO = '00000126'
-#: FNV topic type Radio.
-RADIO_TOPIC = '7'
 #: FNV INFO flag Goodbye: the line ends its station's run.
 GOODBYE = 0x01
 #: FNV voice type MaleAdult01Default, for a station whose lines all play sounds (Fallout 3's distress signals).
@@ -58,8 +54,6 @@ PLAYLIST_SCRIPT, LINE_SCRIPT, SCENE_SCRIPT, SCENE_END = 'F3NV_RadioPlaylist', 'F
     'Fragment_End'
 #: The playlist's conditional properties, as GetVMQuestVariable names them.
 CURRENT_SONG, SAID, LAST_TOPIC = '::CurrentSong_var', '::Said_var', '::LastTopic_var'
-#: Byte offset of a response's sound in FNV TRDT.
-TRDT_SOUND = 16
 #: A song's file as FNV ships it when its sound names another: .ogg for the .mp3 named, its mono copy for 3D.
 SONG_FILES = ('.ogg', '_mono.ogg')
 
@@ -85,19 +79,6 @@ def song_file(export_dir: Path, name: str) -> 'str | None':
     return next((r.as_posix() for r in tried if export_file(export_dir, 'sound', r).is_file()), None)
 
 
-@functools.cache
-def song_sounds(skip: int = 0) -> dict:
-    """{FNV INFO FormID: its first response's sound (TRDT Sound)} of the source's lines playing one, as the source
-    stack after its first `skip` plugins reads them (source_walk)."""
-    out = {}
-    for rec, _ in source_walk(b'DIAL', b'INFO', bodies=(b'INFO',), skip=skip):
-        trdt = first_sub(rec.body, b'TRDT') if rec.sig == b'INFO' else None
-        sound = struct.unpack_from('<I', trdt, TRDT_SOUND)[0] if trdt and len(trdt) >= TRDT_SOUND + 4 else 0
-        if sound:
-            out[rec.form_id] = sound
-    return out
-
-
 def quest_var(quest: int, variable: str, value: int, flags: int = 0) -> bytes:
     """A condition: the playlist property `variable` (CIS2) equals `value`."""
     return R.pack_ctda(flags, float(value), C.FO4.index(VM_QUEST_VARIABLE), quest) + pack_string_subrecord('CIS2', variable)
@@ -121,7 +102,7 @@ def step_files(files: list) -> dict:
 def radio_lines(say, rec: dict) -> list:
     """FNV quest `rec`'s Radio lines, its masters' too (`say`: with_masters)."""
     return [r for r in say.with_masters(rec['FormID'])
-            if say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC]
+            if on_radio(say.dials, r)]
 
 
 def older_lines(say, rec: dict) -> list:
@@ -131,7 +112,7 @@ def older_lines(say, rec: dict) -> list:
     """
     quest = rec['FormID'].upper()
     return list(master_views(say.export_dir, 'INFO', lambda r: r.get('QSTI.Quest', '').upper() == quest
-                             and say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC))
+                             and on_radio(say.dials, r)))
 
 
 def by_topic(lines: list) -> dict:
@@ -343,8 +324,8 @@ class Program:
         return 0 if self.on_demand and ends_run(line) else self.steps.index(choices(line, self.topics)) + 1
 
     def _song_file(self, line: dict, skip: int = 0) -> tuple:
-        """(SOUN, export file) of `line`'s song (song_sounds); file None for none."""
-        soun = song_sounds(skip).get(int(line['FormID'], 16), 0)
+        """(SOUN, file) of `line`'s song, its first response's sound; file None for none."""
+        soun = response_sounds(skip).get(int(line['FormID'], 16), [(1, 0)])[0][1]
         return soun, song_file(self.radio.export_dir, self.radio.sounds.get(soun, ''))
 
     def _song(self, line: dict, soun: int, path: Path) -> int:
