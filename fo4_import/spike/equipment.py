@@ -33,6 +33,7 @@ See: docs/fork/fo4_spikes.md#spike-4-headgear
 See: docs/fork/fo4_spikes.md#spike-4-outfits
 """
 
+import functools
 import struct
 
 from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords, without_keyword
@@ -45,6 +46,7 @@ from fo4_import.base.source_fault import SourceFault, count, without_fault
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import headgear, outfit, weapon
 from fo4_import.pipeline.elric_cache import mesh_bytes, write_new
+from fo4_import.pipeline.mesh_cache import files_of
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
@@ -72,7 +74,8 @@ from script_convert.weapon_hits import EFFECT
 from fo4_import.spike.weapon_mods import WeaponMods
 from fo4_import.spike.replacements import Replacement, Rules
 from fo4_import.spike import records as R
-from fo4_import.spike.statics import swapped_material, write_static
+from fo4_import.spike.alternates import look, placed_looks, texture_sets
+from fo4_import.spike.statics import stage_files, write_static
 from fo4_import.pipeline.export_index import export_records, own_records
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
@@ -194,18 +197,6 @@ def _with_slots(bod2: bytes, slots: tuple) -> bytes:
     return struct.pack('<I', struct.unpack('<I', bod2)[0] | struct.unpack('<I', _bod2(slots))[0])
 
 
-def _alternates(body: bytes, sets: dict) -> list:
-    """[(shape index, (diffuse, normal))] of an FNV alternate-texture subrecord, by texture set (`sets`)."""
-    n, pos, out = struct.unpack_from('<I', body)[0], 4, []
-    for _ in range(n):
-        size = struct.unpack_from('<I', body, pos)[0]
-        txst, index = struct.unpack_from('<Ii', body, pos + 4 + size)
-        if txst in sets:
-            out.append((index, sets[txst]))
-        pos += 4 + size + 8
-    return out
-
-
 def _fnv_fields() -> dict:
     """{FNV FormID: fields the export drops}, read from FalloutNV.esm: a weapon's ammo (NAM0) and min/max range; an armor's
     value, health, weight (DATA), its DNAM's DT (dt; FO3's DNAM has none: 0) and DR (resist), its game's armor rating
@@ -214,8 +205,6 @@ def _fnv_fields() -> dict:
     See: docs/fork/fo4_pipeline.md#fo3-armor-dr
     """
     lists = {rec.form_id: first_sub(rec.body, b'LNAM') for rec, _ in source_walk(b'FLST')}
-    sets = {rec.form_id: tuple((first_sub(rec.body, t) or b'').rstrip(b'\0').decode('cp1252')
-                               for t in (b'TX00', b'TX01')) for rec, _ in source_walk(b'TXST')}
     out = {}
     for rec, _ in source_walk(b'WEAP', b'ARMO'):
         ammo, data, dnam = (first_sub(rec.body, t) for t in (b'NAM0', b'DATA', b'DNAM'))
@@ -235,7 +224,7 @@ def _fnv_fields() -> dict:
                                 'class': body_armor_keyword(struct.unpack_from('<I', bmdt)[0], bmdt[BMDT_GENERAL_AT]),
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
                                 **record_flags(rec), 'unfitted': unfitted(rec),
-                                'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
+                                'alternates': {sig: look(first_sub(rec.body, sig), texture_sets())
                                                for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values())
                                                if first_sub(rec.body, sig)}}
     return out
@@ -692,7 +681,8 @@ class Equipment:
         if kind == weapon.FIST:
             parts = without_fault(self.fists.parts, fnv, rec)
             return self.builder.fist_mesh(self.fists.make, *parts) if parts else None
-        return self.builder.weapon_mesh(rec['Model.MODL'], self._pose(rec)) if 'Model.MODL' in rec else None
+        return self.builder.weapon_mesh(rec['Model.MODL'], self._pose(rec), placed_looks().get(fnv, ())) \
+            if 'Model.MODL' in rec else None
 
     def _pose(self, rec: dict) -> dict:
         """The pose FNV melee or thrown WEAP `rec`'s mesh is converted in (weapon.mesh_pose)."""
@@ -923,16 +913,19 @@ class Equipment:
 
     def _swap(self, fnv: int, rec: dict, sig: bytes, static: bytes, model: str) -> 'int | None':
         """The MSWP (written once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
-        static NIF `static`): each listed shape's material to a copy with the texture set's maps; None without."""
+        static NIF `static`): each listed shape's material to the one it has converted in that look; None without."""
         alternates = self.fnv.get(fnv, {}).get('alternates', {}).get(sig)
+        if not alternates:
+            return None
         fnv_path = self.meshes.path(model)
-        materials = cached('shape_materials', 'fo4_import.nif.outfit', (static, fnv_path.read_bytes()),
-                           lambda: outfit.shape_materials(static, fnv_path)) if alternates else {}
-        pairs = sorted({(materials[i], swapped_material(self.builder.export_dir, self.builder.data_dir, materials[i],
-                                                        textures)) for i, textures in alternates or () if i in materials})
-        pairs = [(a[len('materials\\'):], b[len('materials\\'):]) for a, b in pairs if a != b]
+        files = files_of(fnv_path, self.builder.export_dir, None, False, alternates)
+        own, shown = (cached('shape_materials', 'fo4_import.nif.outfit', (nif, fnv_path.read_bytes()),
+                             functools.partial(outfit.shape_materials, nif, fnv_path)) for nif in (static, files.nif))
+        pairs = sorted({(own[i], shown[i]) for i, _ in alternates if i in own and i in shown and own[i] != shown[i]})
+        pairs = [(a[len('materials\\'):], b[len('materials\\'):]) for a, b in pairs]
         if not pairs:
             return None
+        stage_files(self.builder.export_dir, files, self.builder.data_dir)
         fid = self.builder.writer.derive_formid(SITES['MSWP'], f'{fnv:08X} {sig.decode()}')
         if fid not in self.swaps:
             self.swaps.add(fid)

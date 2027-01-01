@@ -1,0 +1,77 @@
+# Issue #1074 (docs/fork/fo4_pipeline.md#texture-looks): placed objects whose record swaps textures on the mesh's shapes.
+# Judge by eye, each object where Fallout 3 has it:
+#   f3_plain_door_*  an office door in the metro: no restroom sign (both were drawn on top of each other).
+#   f3_sign_door_*   the sky bridge's: one restroom sign.
+#   f3_hall          the Statesman Hotel's hall.
+#   f3_rubble, f3_rocks  Taft tunnel's rubble and Shalebridge cavern's rocks, in canyon rock and not in gray concrete.
+# Run with --size 1920x1080.
+case fo3_texture_looks
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run tm
+
+run coc FNV_MetroCenter07
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:053933} 160 0 0
+wait 2
+look {Fallout3.esm:053933}
+wait 1
+shot f3_plain_door_1
+run player.moveto {Fallout3.esm:053933} -160 0 0
+wait 2
+look {Fallout3.esm:053933}
+wait 1
+shot f3_plain_door_2
+
+run coc FNV_zMq11skybridgeAccess
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:04E8C6} 160 0 0
+wait 2
+look {Fallout3.esm:04E8C6}
+wait 1
+shot f3_sign_door_1
+run player.moveto {Fallout3.esm:04E8C6} -160 0 0
+wait 2
+look {Fallout3.esm:04E8C6}
+wait 1
+shot f3_sign_door_2
+
+run coc FNV_StatesmanHotel03
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:064C41} 0 0 16
+wait 2
+look {Fallout3.esm:064C40}
+wait 1
+shot f3_hall
+
+run coc FNV_TaftTunnel02
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:06A936} 0 0 150
+wait 2
+look {Fallout3.esm:06A933}
+wait 1
+shot f3_rubble
+
+run coc FNV_ShalebridgeCavern01
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:02DC91} 0 -400 150
+wait 2
+look {Fallout3.esm:02DC91}
+wait 1
+shot f3_rocks
+check errors | issue 1074 objects with their own textures
+end

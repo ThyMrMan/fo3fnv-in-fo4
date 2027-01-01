@@ -92,10 +92,10 @@ def mesh_files(converted: Converted) -> MeshFiles:
                      converted.glow_maps, converted.animatable, blocks.CLAMPED['uv'] - before)
 
 
-def _key(source: bytes, pose: 'dict | None', animated: bool, addons: dict) -> str:
+def _key(source: bytes, pose: 'dict | None', animated: bool, addons: dict, look: tuple = ()) -> str:
     """The cache key of one convert() call (the module notes)."""
     parts = (repr(sorted((pose or {}).items())), str(animated), os.environ.get(WINDING_FIX_ENV_VAR, ''),
-             repr(sorted(addons.items())))
+             repr(sorted(addons.items())), *((repr(look),) if look else ()))
     return hashlib.sha1(source + '\0'.join(parts).encode()).hexdigest()
 
 
@@ -114,16 +114,16 @@ def _stamps(converted: 'Converted | MeshFiles', texture_root) -> dict:
     return out
 
 
-def _entry(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:
+def _entry(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None', look: tuple) -> tuple:
     """(cache file, ADDN mapping used) of a convert() call; faults a missing model."""
     addons = (addon_map(str(texture_root)) if texture_root else {}) if addons is None else addons
-    key = _key(Path(needed(path)).read_bytes(), pose, animated, addons)
+    key = _key(Path(needed(path)).read_bytes(), pose, animated, addons, look)
     return CACHE / key[:2] / f'{key}.pkl', addons
 
 
-def cached_files(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
+def cached_files(path, texture_root=None, pose: dict = None, animated: bool = True, look: tuple = ()) -> MeshFiles:
     """files_of() a mesh the build writes: its clamped vertices counted (CLAMPED)."""
-    return written(path, files_of(path, texture_root, pose, animated))
+    return written(path, files_of(path, texture_root, pose, animated, look))
 
 
 def written(path, files: MeshFiles) -> MeshFiles:
@@ -139,16 +139,16 @@ def note_sounds(model: str, files: MeshFiles) -> None:
         SOUNDS[model] = played
 
 
-def files_of(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
+def files_of(path, texture_root=None, pose: dict = None, animated: bool = True, look: tuple = ()) -> MeshFiles:
     """_files_kept()'s MeshFiles."""
-    return _files_kept(path, texture_root, pose, animated, None)[1]
+    return _files_kept(path, texture_root, pose, animated, None, look)[1]
 
 
-def _files_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:
-    """(the mesh's cache file, mesh_files() of _convert_kept(path, texture_root, pose, animated, addons)), kept in
+def _files_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None', look: tuple = ()) -> tuple:
+    """(the mesh's cache file, mesh_files() of _convert_kept()'s mesh of the same arguments), kept in
     the work cache under the mesh key with its texture stamps; a current one marks its mesh entry used, so prune()
     keeps the Converted too."""
-    entry, addons = _entry(path, texture_root, pose, animated, addons)
+    entry, addons = _entry(path, texture_root, pose, animated, addons, look)
     place = entry
     for _ in range(TRIES):
         made_by = current_ran(place)
@@ -162,7 +162,7 @@ def _files_kept(path, texture_root, pose: 'dict | None', animated: bool, addons:
             count_makers(place, made_by)
             return place, kept[1]
         place = _spare(entry, now)
-    (place, converted), ran = ran_while(lambda: _convert_kept(path, texture_root, pose, animated, addons))
+    (place, converted), ran = ran_while(lambda: _convert_kept(path, texture_root, pose, animated, addons, look))
     files, wrote = ran_while(lambda: mesh_files(converted))
     made_by = current_ran(place)
     count_makers(place, made_by)
@@ -193,33 +193,34 @@ def _standing(entry: Path, texture_root) -> tuple:
     return place, None
 
 
-def cached_convert(path, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None) -> Converted:
+def cached_convert(path, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None,
+                   look: tuple = ()) -> Converted:
     """_convert_kept()'s Converted, its makers counted (count_makers)."""
-    place, converted = _convert_kept(path, texture_root, pose, animated, addons)
+    place, converted = _convert_kept(path, texture_root, pose, animated, addons, look)
     count_makers(place, current_ran(place))
     return converted
 
 
-def _convert_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:
-    """(the cache file keeping it, convert(path, texture_root, pose, animated) with `texture_root`'s ADDN mapping,
+def _convert_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None', look: tuple) -> tuple:
+    """(the cache file keeping it, convert() of these arguments, `addons` texture_root's ADDN mapping,
     addon_map() unless given), from the cache when its entry and the code that made it are current (module notes)."""
     if _same(path) in TOO_LARGE:
         raise SourceFault(path, f'mesh too large to convert (over {worker_memory() / 2 ** 30:.1f} GB)')
-    entry, addons = _entry(path, texture_root, pose, animated, addons)
+    entry, addons = _entry(path, texture_root, pose, animated, addons, look)
     entry, converted = _standing(entry, texture_root)
     if converted is not None:
         return entry, converted
-    converted, ran = ran_while(lambda: _convert(path, texture_root, pose, animated, addons))
+    converted, ran = ran_while(lambda: _convert(path, texture_root, pose, animated, addons, look))
     entry.parent.mkdir(parents=True, exist_ok=True)
     if replace_with(entry, pickle.dumps((_stamps(converted, texture_root), converted))):
         write_ran(entry, ran)
     return entry, converted
 
 
-def _convert(path, texture_root, pose: 'dict | None', animated: bool, addons: dict) -> Converted:
+def _convert(path, texture_root, pose: 'dict | None', animated: bool, addons: dict, look: tuple) -> Converted:
     """convert(path, ...); a SourceFault it raises names `path`."""
     try:
-        return convert(str(path), texture_root, pose, animated, addons)
+        return convert(str(path), texture_root, pose, animated, addons, look=look)
     except SourceFault as fault:
         raise fault.at(path) from None
 

@@ -46,7 +46,9 @@ from fo4_import.spike.scol import PART_SITE, SWITCH, Parts, compose
 from fo4_import.spike.emittance import Emittance
 from fo4_import.spike.lighting_template import resolved
 from fo4_import.spike.imagespace import BASE_IMAGESPACE, DEFAULT_INTERIOR, DISPLAY_GAMMA, cinematic, pack_imgs, scripted, write_lut
+from fo4_import.nif.texture_look import look_tag
 from fo4_import.spike.activators import Activators
+from fo4_import.spike.alternates import placed_looks
 from fo4_import.spike.actor_dialogue import ActorDialogue
 from fo4_import.spike.companion_wheel import CompanionWheel
 from fo4_import.spike.crafting import Crafting
@@ -364,17 +366,23 @@ class CellBuilder:
         return self._asset(model, write_assets, self.export_dir, model, self.data_dir)
 
     def base_mesh(self, rec: dict) -> tuple:
-        """mesh() of FNV base `rec`'s model, its unshadowed copy for one of unshadowed_bases(); ('', None) without."""
+        """mesh() of FNV base `rec`'s model in its look (placed_looks), its unshadowed copy for one of
+        unshadowed_bases(); ('', None) without."""
         model = world_model(rec)
-        if not model or int(rec['FormID'], 16) not in unshadowed_bases(self.export_dir):
-            return self.mesh(model) if model else ('', None)
-        return self._asset(f'{model}#unshadowed', write_assets, self.export_dir, model, self.data_dir, shadows=False)
+        if not model:
+            return '', None
+        fnv_fid = int(rec['FormID'], 16)
+        look, shadows = placed_looks().get(fnv_fid, ()), fnv_fid not in unshadowed_bases(self.export_dir)
+        if shadows and not look:
+            return self.mesh(model)
+        return self._asset(f'{model}#{look_tag(look)}{"" if shadows else "unshadowed"}', write_assets, self.export_dir, model,
+                           self.data_dir, shadows=shadows, look=look)
 
-    def weapon_mesh(self, model: str, pose: dict) -> tuple:
-        """mesh() of an FNV weapon model in its held `pose` as its own `<name>_weapon.nif`, dressed as a weapon after
-        its physics (nif.weapon); the model placed as a static keeps its own file."""
-        made = self._asset(f'{model}#weapon', write_assets, self.export_dir, model, self.data_dir, pose,
-                           animated=False, suffix='_weapon')
+    def weapon_mesh(self, model: str, pose: dict, look: tuple = ()) -> tuple:
+        """mesh() of an FNV weapon model in its held `pose` and `look` as its own `<name>_weapon.nif`, dressed as a
+        weapon after its physics (nif.weapon); the model placed as a static keeps its own file."""
+        made = self._asset(f'{model}#{look_tag(look)}weapon', write_assets, self.export_dir, model, self.data_dir, pose,
+                           animated=False, suffix='_weapon', look=look)
         self.weapons.update({made[0]} - {''})
         return made
 
@@ -570,11 +578,12 @@ class CellBuilder:
             return self.load_doors[fnv_fid]
         plain = self.base(fnv_fid)
         sig, rec = self.bases.get(fnv_fid, (None, None))
-        made = write_assets(self.export_dir, world_model(rec), self.data_dir, load=True) \
+        look = placed_looks().get(fnv_fid, ())
+        made = write_assets(self.export_dir, world_model(rec), self.data_dir, load=True, look=look) \
             if sig == 'DOOR' and plain is not None else None
         self.load_doors[fnv_fid] = plain
         if made is not None:
-            self.meshes[f'{world_model(rec)}#load'] = made
+            self.meshes[f'{world_model(rec)}#{look_tag(look)}load'] = made
             fid = self.load_doors[fnv_fid] = self.writer.derive_formid(LOAD_DOOR_SITE, f'{fnv_fid:08X}')
             self.writer.add_record('DOOR', self._door(fid, f'FNV_{rec["EditorID"]}Load', rec, made))
             self.counts['load doors made static'] += 1

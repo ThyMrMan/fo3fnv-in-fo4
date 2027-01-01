@@ -29,7 +29,9 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.base.vmad import object_scripts, terminal_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif.convert_static import fo4_texture, texture_source
+from fo4_import.nif.texture_look import look_tag
 from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike.alternates import placed_looks
 from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under
 from fo4_import.spike.script import TERMINAL, record_name
 from fo4_import.spike.statics import copy_texture, terminal_assets
@@ -124,24 +126,29 @@ class Terminals:
 
     def move(self, ref: dict) -> 'np.ndarray | None':
         """The 4x4 `ref`'s terminal mesh was moved by (nif.terminal), or None."""
-        rec = self.records.get(int(ref['NAME'], 16), {})
-        screen = self.looks.get(rec.get('Model.MODL', ''), (None, None))[1]
+        rec = self.records.get(int(ref['NAME'], 16))
+        screen = self.looks.get(self._key(rec), (None, None))[1] if rec else None
         return screen[2] if screen else None
 
-    def _look(self, model: str) -> tuple:
-        """((FO4 model, bounds), screen) of FNV terminal mesh `model`, converted once; screen None without one. A
-        source fault falls to builder.mesh(), which leaves the terminal without the model (('', None))."""
-        if model not in self.looks:
-            made = without_fault(terminal_assets, self.export_dir, model, self.builder.data_dir)
+    @staticmethod
+    def _key(rec: dict) -> str:
+        """`looks`' key of FNV terminal `rec`: its model in its look."""
+        return rec.get('Model.MODL', '') + look_tag(placed_looks().get(int(rec['FormID'], 16), ()))
+
+    def _look(self, rec: dict) -> tuple:
+        """((FO4 model, bounds), screen) of FNV terminal `rec`'s mesh in its look (placed_looks), converted once;
+        screen None without one. A source fault falls to builder.base_mesh(), which leaves it without the model."""
+        key, model, look = self._key(rec), rec['Model.MODL'], placed_looks().get(int(rec['FormID'], 16), ())
+        if key not in self.looks:
+            made = without_fault(terminal_assets, self.export_dir, model, self.builder.data_dir, look)
             if made is not None:
-                self.builder.meshes[f'{model}#terminal'] = made[0]
-            self.looks[model] = made or (self.builder.mesh(model), None)
-        return self.looks[model]
+                self.builder.meshes[f'{key}#terminal'] = made[0]
+            self.looks[key] = made or (self.builder.base_mesh(rec), None)
+        return self.looks[key]
 
     def _head(self, rec: dict) -> bytes:
         """The FO4 TERM of FNV terminal `rec` up to its menu items."""
-        model = rec.get('Model.MODL', '')
-        (path, bounds), screen = self._look(model) if model else (('', None), None)
+        (path, bounds), screen = self._look(rec) if rec.get('Model.MODL') else (('', None), None)
         bounds = bounds or tuple(int(rec.get(f'OBND.{k}', 0)) for k in ('X1', 'Y1', 'Z1', 'X2', 'Y2', 'Z2'))
         subs = _zstr('EDID', f'FNV_{rec["EditorID"]}') + self._vmad(rec)
         subs += pack_subrecord('OBND', struct.pack('<6h', *bounds)) + _zstr('FULL', rec.get('FULL', ''))

@@ -86,7 +86,7 @@ class Consumables:
         (Effects.when_ready); one only ever put in an inventory has no model, as vanilla's survival effects.
         See: docs/fork/fo4_pipeline.md#consumable-scripts
         """
-        model, bounds = self.builder.mesh(rec['Model.MODL']) if 'Model.MODL' in rec else ('', None)
+        model, bounds = self.builder.base_mesh(rec)
         fnv_flags = int(rec.get('ENIT.Flags', 0))
         flags = (fnv_flags & 0x3) | (FO4_MEDICINE if fnv_flags & FNV_MEDICINE else 0)
         etyp, sound, withdrawal, chance = self.fnv.get(fnv, (None, '', '', 0.0))

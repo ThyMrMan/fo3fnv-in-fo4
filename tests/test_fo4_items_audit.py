@@ -394,8 +394,9 @@ def test_a_borrowed_model_brings_its_alternate_textures(own, sig, tmp_path, monk
     """
     written, model = [], tmp_path / 'x.nif'
     write_new(model, b'nif')
-    monkeypatch.setattr(E, 'cached', lambda *a: {0: 'materials\\plain.bgsm'})
-    monkeypatch.setattr(E, 'swapped_material', lambda *a: f'materials\\{a[3]}.bgsm')
+    monkeypatch.setattr(E, 'files_of', lambda path, root, pose, animated, look: SimpleNamespace(nif=look))
+    monkeypatch.setattr(E, 'cached', lambda site, code, key, make: {0: f'materials\\{key[0]}.bgsm'})
+    monkeypatch.setattr(E, 'stage_files', lambda *a: None)
     eq = E.Equipment.__new__(E.Equipment)
     eq.swaps, eq.fnv = set(), {1: {'alternates': {sig: [(0, 'outcast')]}}}
     eq.meshes, eq._static = SimpleNamespace(path=lambda m: model), lambda m: (m, b'static')

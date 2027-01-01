@@ -177,7 +177,7 @@ def test_the_mesh_key_covers_the_addon_mapping(tmp_path, monkeypatch):
     """The same NIF with another ADDN mapping converts again; a hit marks its entry used."""
     calls = []
     monkeypatch.setattr(MC, 'CACHE', tmp_path / 'cache')
-    monkeypatch.setattr(MC, 'convert', lambda *a: calls.append(a) or C.Converted(NifFile()))
+    monkeypatch.setattr(MC, 'convert', lambda *a, **_: calls.append(a) or C.Converted(NifFile()))
     nif = tmp_path / 'a.nif'
     nif.write_bytes(b'nif bytes')
     MC.cached_convert(nif, addons={14: 4})
@@ -478,7 +478,7 @@ def test_a_current_mesh_is_written_from_its_kept_files_and_a_file_holding_its_by
     for module in (MC, WC):
         monkeypatch.setattr(module, 'CACHE', tmp_path / module.__name__)
     calls, real = [], (F.write, MC.cached_convert)
-    monkeypatch.setattr(MC, 'convert', lambda *a: calls.append(a) or _cup())
+    monkeypatch.setattr(MC, 'convert', lambda *a, **_: calls.append(a) or _cup())
     export, data = tmp_path / 'export', tmp_path / 'data'
     for rel, payload in (('meshes/clutter/cup.nif', b'fnv nif'), ('textures/a.dds', b'dds')):
         (export / rel).parent.mkdir(parents=True, exist_ok=True)

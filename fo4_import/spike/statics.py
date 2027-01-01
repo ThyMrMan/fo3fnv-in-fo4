@@ -26,15 +26,15 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, ground_model
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.hair_mesh import CAST_SHADOWS
-from asset_convert.texture import spec_mask
 from asset_convert.texture.landscape_normals import SPECULAR_ALPHA
-from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, height_only, no_specular, retextured,
-                                           smoothness, spec_channel, spec_glossiness, spec_map_path, texture_source)
+from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, height_only, retextured,
+                                           smoothness, spec_channel, spec_glossiness, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import (MeshFiles, cached_convert, cached_files, files_of, mesh_files, note_sounds,
                                             written)
 from fo4_import.pipeline.work_cache import cached, glow_map, height_map, spec_height_map, spec_map
 from fo4_import.nif.terminal import with_screen
+from fo4_import.nif.texture_look import look_tag
 from fo4_import.nif.placement import mesh_bounds
 from fo4_import.nif.tree import tree_mesh
 from fo4_import.spike import records as R
@@ -52,17 +52,17 @@ UNSHADOWED = '_unshadowed'
 
 
 def write_assets(export_dir: Path, model: str, data_dir: Path, pose: dict = None, animated: bool = True,
-                 load: bool = False, suffix: str = '', shadows: bool = True) -> 'tuple | None':
-    """write_files() of FNV `model` converted (cached_files()) as `<name><suffix>.nif` (a posed weapon's
+                 load: bool = False, suffix: str = '', shadows: bool = True, look: tuple = ()) -> 'tuple | None':
+    """write_files() of FNV `model` in `look` (texture_look) converted (cached_files()) as `<name><suffix>.nif` (a posed weapon's
     `_weapon`); a `load` door's static, as `<name>load.nif` (vanilla load door meshes' naming), or None when the
     mesh has no animation (the plain one serves); without `shadows`, unshadowed() as `<name>_unshadowed.nif`."""
     rel = model.replace('/', '\\').lower()
-    files = cached_files(export_file(export_dir, 'meshes', rel), export_dir, pose, animated and not load)
+    files = cached_files(export_file(export_dir, 'meshes', rel), export_dir, pose, animated and not load, look)
     if load and not files.animatable:
         return None
     if not shadows:
         files, suffix = unshadowed(files), UNSHADOWED
-    return write_files(export_dir, files, rel[:-4] + ('load' if load else suffix) + '.nif', data_dir)
+    return write_files(export_dir, files, rel[:-4] + look_tag(look) + ('load' if load else suffix) + '.nif', data_dir)
 
 
 def unshadowed(files: MeshFiles) -> MeshFiles:
@@ -120,14 +120,14 @@ def write_static(export_dir: Path, model: str, files: MeshFiles, data_dir: Path)
     return write_files(export_dir, written(export_file(export_dir, 'meshes', rel), files), rel, data_dir)[0]
 
 
-def terminal_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
-    """((model path, OBND) of FNV terminal `model` written with its screen made FO4's, as `<name>terminal.nif`, the
-    screen (nif.terminal.with_screen)); None when the mesh has no screen."""
+def terminal_assets(export_dir: Path, model: str, data_dir: Path, look: tuple = ()) -> 'tuple | None':
+    """((model path, OBND) of FNV terminal `model` in `look` written with its screen made FO4's, as
+    `<name>terminal.nif`, the screen (nif.terminal.with_screen)); None when the mesh has no screen."""
     rel = model.replace('/', '\\').lower()
-    made = with_screen(cached_convert(export_file(export_dir, 'meshes', rel), export_dir))
+    made = with_screen(cached_convert(export_file(export_dir, 'meshes', rel), export_dir, look=look))
     if made is None:
         return None
-    path = write_converted(export_dir, made[0], rel[:-4] + 'terminal.nif', data_dir)[0]
+    path = write_converted(export_dir, made[0], rel[:-4] + look_tag(look) + 'terminal.nif', data_dir)[0]
     return (path, mesh_bounds(made[0].nif)), made[1]
 
 
@@ -231,55 +231,6 @@ def swap_material(export_dir: Path, model: str, node: str, texture: str, data_di
     out.write_bytes(bgsm.write(material))
     copy_texture(export_dir, data_dir, source)
     return path, new
-
-
-def swapped_material(export_dir: Path, data_dir: Path, material: str, textures: tuple) -> str:
-    """Material `material` (already in `data_dir`) showing FNV texture set `textures` (diffuse, normal or ''),
-    written with its textures beside it; its path (retextured(): named by its contents). A normal map no export
-    layer holds (a counted source fault) leaves the material's own.
-
-    The normal map's alpha becomes the specular map, at the glossiness of
-    the material's own map, as convert_static does; without a mask in it
-    specular is off.
-
-    See: docs/fork/fo4_spikes.md#spike-4-outfits
-    """
-    diffuse, normal = (texture_source(t) if t else '' for t in textures)
-    own = bgsm.read(_material_file(data_dir, material).read_bytes())
-    mat = copy.deepcopy(own)
-    mat['textures']['diffuse'] = fo4_texture(diffuse).replace('\\', '/')
-    copy_texture(export_dir, data_dir, diffuse)
-    if normal:
-        copy_texture(export_dir, data_dir, normal)
-    if normal and export_file(export_dir, normal.replace('\\', '/')).is_file():
-        mat['textures']['normal'] = fo4_texture(normal).replace('\\', '/')
-        _swapped_spec(export_dir, data_dir, mat, normal)
-    new = retextured(material, own, mat)
-    if new != material:
-        target = _material_file(data_dir, new)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(bgsm.write(mat))
-    return new
-
-
-def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> None:
-    """Point `mat`'s specular map at one made from FNV `normal`'s alpha, at the glossiness of its own."""
-    source = export_file(export_dir, normal.replace('\\', '/'))
-    mat.update(specular_mult=1.0, smoothness=1.0)
-    if not mat['specular'] or not _masked(source):
-        no_specular(mat)
-        mat['env_mapping'], mat['textures']['envmap'] = False, ''
-        return
-    glossiness = spec_glossiness(mat['textures']['smooth_spec'])
-    path = spec_map_path(normal, glossiness)
-    stage_spec(export_dir, data_dir, path, normal)
-    mat['textures']['smooth_spec'] = path.replace('\\', '/')
-
-
-@functools.cache
-def _masked(source: Path) -> bool:
-    """Whether FNV normal map `source` has a specular mask in its alpha."""
-    return spec_mask.has_mask(source.read_bytes())
 
 
 def _material_file(data_dir: Path, material: str) -> Path:
