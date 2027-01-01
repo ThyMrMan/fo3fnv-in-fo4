@@ -1,7 +1,7 @@
 # #1056 (docs/fork/fo4_pipeline.md#explosion-remains): the lightning of the Tesla Cannon jumps on. Its explosion (built
 # copy 71733B) places DLC03TeslaChainStep01 (00D42A), whose script fires at whoever stands within 250 units and over 100
 # away: 40 damage, and the next step where it hits. Moriarty (003B3C) stands 200 units beyond the step, the player 500
-# before it. First the step alone, so that no blast takes part.
+# before it. First the step alone, so that no blast takes part. It turns to him before it fires (#1059).
 case fo3_tesla_chain
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}

@@ -9924,6 +9924,20 @@ object and spawned projectile, and FNV's own two were dropped
   Point Lookout 2, Anchorage 1, Zeta 1. An exploding car: 50 rads over 10 s
   within 900 units (FO4's stand-in: 150 over 30 s within 512).
 
+<a id="aimed-fire"></a>**A scripted shot leaves where its source now faces
+([#1059](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1059), 2027-01-01, not
+built, not played).** FNV's `SetAngle` turns an object at once. In a pass that
+moves things ours is a glide over the pass (`TES4Polyfill.GlideAxis`), so
+`SetAngle X`, `SetAngle Z`, `FireWeapon` shot before the turn had begun: each
+step of the Tesla Cannon's lightning missed its target. `FireWeapon` in such a
+pass is now `TES4Polyfill.FireAimed`: a source with more than 5 degrees still
+to turn stops its glide and takes the angle first (`SetAngle` waits until it is
+applied; RVA 0x115cee0). A turret that follows its target turns less in a pass
+and keeps its smooth turn, since Fallout 4's `SetAngle` is a whole move of the
+object (0x1181020). Counted over every converted plugin: the three steps of
+Broken Steel, and 47 scripts of Master Build that turn and fire from one object;
+Liberty Prime and Point Lookout's muck launcher never fire with a turn to make.
+
 <a id="projectile-looks"></a>**Projectile and explosion looks (built
 2026-11-30, not played).** Until then models, lights, sounds and impacts
 stayed the stand-in's. A copy now takes FNV's:

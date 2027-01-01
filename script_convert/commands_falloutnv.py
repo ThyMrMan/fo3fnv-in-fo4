@@ -56,6 +56,8 @@ HARDCORE_REWARD = Cmd('F3NV_Hardcore.Reward(TES4Hardcore)', self_type=('TES4Hard
 #: Fallout 4's FNV `SetNPCRadio <flag> <station>`: the actor plays the station's program.
 NPC_RADIO = Cmd('TES4Polyfill.SetNPCRadio({ref}, {b0}, {p1})', ACTOR, types={1: 'ObjectReference'},
                 flags='actor_only')
+#: FireWeapon in a pass that moves things: its source may still have to turn.
+AIMED_FIRE = Cmd('TES4Polyfill.FireAimed({p0}, {ref}, TES4_GlideRefs, TES4_GlideGoals)', OBJREF, types={0: 'Weapon'})
 
 
 def faction_relation(ctx, call):
@@ -481,6 +483,15 @@ def npc_radio(ctx, call):
     return emit_row(ctx, NPC_RADIO, call.ref, call.raw_name, '', call.extends)
 
 
+def fire_weapon(ctx, call):
+    """FireWeapon on Fallout 4 in a pass that moves things: aimed first; declines elsewhere.
+    See: docs/fork/fo4_pipeline.md#aimed-fire
+    """
+    if not is_fallout4() or not ctx.sc.glide_secs:
+        return None
+    return emit_row(ctx, AIMED_FIRE, call.ref, call.raw_name, call.src, call.extends)
+
+
 def swap_texture(ctx, call):
     """FNV `SwapTexture <ref> "<node>" "<texture>"` on Fallout 4: TES4Polyfill.SwapMaterial (F4SE) with its MatSwap.
 
@@ -676,6 +687,7 @@ def add_item(ctx, call):
 
 
 FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
+                    'fireweapon': fire_weapon,
                     'additem': add_item,
                     'removealltypeditems': remove_all_typed_items,
                     'entertrigger': enter_trigger,

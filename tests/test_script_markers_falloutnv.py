@@ -50,6 +50,15 @@ def test_command_is_a_native_call(converter, source, papyrus):
     assert papyrus in out and ';NE:' not in out
 
 
+def test_a_shot_in_a_pass_that_turns_its_source_is_aimed_first(converter):
+    """Broken Steel's Tesla chain step: SetAngle is a glide here, so the shot takes its angle itself."""
+    turned = 'scn S\nfloat z\nbegin GameMode\nSetAngle Z z\nFireWeapon WeapGrenadeFrag\nend\n'
+    still = 'scn S\nbegin GameMode\nFireWeapon WeapGrenadeFrag\nend\n'
+    aimed = 'TES4Polyfill.FireAimed(WeapGrenadeFrag, Self, TES4_GlideRefs, TES4_GlideGoals)'
+    assert aimed in converter.convert_standalone('S', turned, 'ObjectReference', 'S')
+    assert 'WeapGrenadeFrag.Fire(Self)' in converter.convert_standalone('S', still, 'ObjectReference', 'S')
+
+
 @pytest.mark.parametrize('source, extends, papyrus', [
     ('LilyRef.SetCombatStyle FollowersCombatStyleMelee', 'Quest', 'LilyRef.SetCombatStyle(FollowersCombatStyleMelee)'),
     ('setCS DefaultCombatstyle', 'Actor', 'Self.SetCombatStyle(DefaultCombatstyle)'),
