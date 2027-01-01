@@ -28,6 +28,8 @@ from fo4_import.nif.particles import HIDDEN, carried_block, drives_particles
 from fo4_import.nif.shader_anim import channel, idle_blend, interpolator, key_group, shader_block, shapes_by_name, timing
 from fo4_import.nif.slide_strip import restack
 
+#: The interpolators that move a node, in both games.
+MOVING = ('NiTransformInterpolator', 'NiPathInterpolator')
 #: Bones a BSTriShape vertex is weighted to.
 VERTEX_BONES = 4
 #: How a text key playing a sound starts in both games (any case); the sound's EditorID, then a node's name follow.
@@ -43,8 +45,8 @@ def manager_of(root):
 
 
 def moves(cb) -> bool:
-    """Whether an FNV controlled block moves a node (a NiTransformInterpolator)."""
-    return type(cb.interpolator).__name__ == 'NiTransformInterpolator'
+    """Whether an FNV controlled block moves a node (MOVING)."""
+    return type(cb.interpolator).__name__ in MOVING
 
 
 def animatable(manager) -> bool:
@@ -244,10 +246,13 @@ def _shown_at_start(interp) -> bool:
 
 
 def transform_interpolator(nif: NifFile, interp) -> int:
-    """Append an FNV NiTransformInterpolator and its NiTransformData; its index (-1 for none)."""
+    """Append an FNV MOVING interpolator and its data; its index (-1 for none)."""
     if interp is None:
         return NONE
     index = len(nif.blocks)
+    if type(interp).__name__ == 'NiPathInterpolator':
+        nif.blocks += _path(interp, index)
+        return index
     nif.blocks.append(('NiTransformInterpolator', {
         'translation': (interp.translation.x, interp.translation.y, interp.translation.z),
         'rotation': (interp.rotation.w, interp.rotation.x, interp.rotation.y, interp.rotation.z), 'scale': interp.scale,
@@ -255,6 +260,18 @@ def transform_interpolator(nif: NifFile, interp) -> int:
     if interp.data is not None:
         nif.blocks.append(('NiTransformData', _data(interp.data)))
     return index
+
+
+def _path(interp, index: int) -> list:
+    """The blocks, from `index` on, of FNV NiPathInterpolator `interp`: itself, its path, how far along it is.
+    See: docs/fork/fo4_pipeline.md#paths
+    """
+    path, percent = interp.pos_data, interp.float_data
+    return [('NiPathInterpolator', {
+        'flags': interp.unknown_short, 'bank_direction': interp.unknown_int, 'bank_angle': interp.unknown_float_1,
+        'smoothing': interp.unknown_float_2, 'follow_axis': interp.unknown_short_2,
+        'path': index + 1, 'percent': index + 2}),
+        ('NiPosData', {'keys': key_group(path.data, 3)}), ('NiFloatData', {'keys': key_group(percent.data, 1)})]
 
 
 def _data(d) -> dict:

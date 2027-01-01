@@ -35,7 +35,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.nif.clip_motion import channels_of, hang, play
 from fo4_import.nif.convert_static import ATTACH, NifFormat, convert
 from fo4_import.nif.outfit import fnv_nif, prn_bone
-from fo4_import.nif.terminal import placed_bounds
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.pipeline.mesh_cache import cached_convert
 from fo4_import.spike import records as R
@@ -120,7 +120,7 @@ def speaker_assets(export_dir, part: tuple, rig: 'Rig | None', data_dir, heard=l
     converted = convert(str(path), export_dir, every_bone=True, driven=channels_of(rig.clips))
     hang(converted.nif, rig.skeleton, prn_bone(fnv))
     play(converted.nif, fnv, rig.clips, export_dir, heard)
-    return write_converted(export_dir, converted, rel, data_dir)[0], placed_bounds(converted.nif)
+    return write_converted(export_dir, converted, rel, data_dir)[0], mesh_bounds(converted.nif)
 
 
 class TalkingMachines:

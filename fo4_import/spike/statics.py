@@ -34,7 +34,8 @@ from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import (MeshFiles, cached_convert, cached_files, files_of, mesh_files, note_sounds,
                                             written)
 from fo4_import.pipeline.work_cache import cached, glow_map, height_map, spec_height_map, spec_map
-from fo4_import.nif.terminal import placed_bounds, with_screen
+from fo4_import.nif.terminal import with_screen
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.nif.tree import tree_mesh
 from fo4_import.spike import records as R
 from fo4_import.spike.dialogue import CELL_FO4, vanilla_cell
@@ -127,7 +128,7 @@ def terminal_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | No
     if made is None:
         return None
     path = write_converted(export_dir, made[0], rel[:-4] + 'terminal.nif', data_dir)[0]
-    return (path, placed_bounds(made[0].nif)), made[1]
+    return (path, mesh_bounds(made[0].nif)), made[1]
 
 
 def tree_assets(export_dir: Path, rec: dict, data_dir: Path) -> tuple:

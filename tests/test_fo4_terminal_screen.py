@@ -13,6 +13,7 @@ import numpy as np
 from fo4_import.nif import terminal as T
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.convert_static import IDENTITY, WHITE
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.spike.guns import turned
 from fo4_import.spike.scol import rotation
 from fo4_import.spike.terminals import BELOW, REACH
@@ -42,7 +43,7 @@ def test_an_off_origin_screen_is_moved_over_the_origin_and_offered_from_its_fron
     facing = np.array([1.0, 0.0, 0.0]) @ move[:3, :3]
     spot = centre + facing * REACH - (0.0, 0.0, BELOW)
     assert -spot[1] / math.hypot(*spot[:2]) >= 0.5
-    assert np.allclose(T.placed_bounds(nif), (-56, -17, 40, 56, 16, 151), atol=1)
+    assert np.allclose(mesh_bounds(nif), (-56, -17, 40, 56, 16, 151), atol=1)
 
 
 def test_a_moved_terminal_mesh_lands_where_fnv_placed_it():

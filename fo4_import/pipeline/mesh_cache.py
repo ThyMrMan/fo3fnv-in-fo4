@@ -38,6 +38,7 @@ from fo4_import.nif import height
 from fo4_import.nif.addons import addon_map
 from fo4_import.nif.animation import sounds_played
 from fo4_import.nif.convert_static import Converted, convert, texture_source
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
 from fo4_import.pipeline.work_cache import count_makers, current, current_ran, lookup, ran_path, store, write_ran
@@ -47,8 +48,6 @@ from asset_convert import paths as data_paths
 CACHE = data_paths.FO4_CACHE / 'meshes'
 #: The work-cache site of the bytes a mesh is written as (MeshFiles).
 FILES_SITE = 'mesh_files'
-#: OBND's range: six signed 16-bit coordinates.
-OBND_RANGE = (-32768, 32767)
 
 
 class MeshFiles(NamedTuple):
@@ -81,16 +80,6 @@ TRIES = 3
 NOT_KEPT = {'held': None, 'textures': None}
 #: Threads warm() checks kept entries in: the check waits on opening small files, not on the CPU.
 CHECK_THREADS = 16
-
-
-def mesh_bounds(nif) -> 'tuple | None':
-    """OBND: the integer box around every shape's vertices, held in OBND's signed 16-bit range; None for a mesh with
-    none."""
-    pts = np.array([v['position'] for kind, b in nif.blocks if kind == 'BSTriShape' for v in b['vertices']])
-    if not len(pts):
-        return None
-    lo, hi = np.floor(pts.min(axis=0)), np.ceil(pts.max(axis=0))
-    return tuple(int(v) for v in np.clip(np.concatenate([lo, hi]), *OBND_RANGE))
 
 
 def mesh_files(converted: Converted) -> MeshFiles:

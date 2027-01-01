@@ -21,7 +21,7 @@ from fo4_import.nif.collision import convex_collision
 from fo4_import.nif.convert_static import BSX_ARTICULATED, BSX_DYNAMIC, BSX_HAVOK, NifFormat
 from fo4_import.nif.elric import without_havok, without_shapes
 from fo4_import.nif.outfit import PIPBOY_ON, fnv_nif, fnv_skin, is_cap, is_skin
-from fo4_import.nif.terminal import placed_bounds
+from fo4_import.nif.placement import mesh_bounds
 
 #: The FNV and FO3 ground mesh whose body settings a made one takes.
 BODY_TEMPLATE = Path('armor') / 'raiderarmor04' / 'hatgo.nif'
@@ -60,7 +60,7 @@ def ground(static_bytes: bytes, names: frozenset, template) -> 'tuple | None':
     FNV collision object `template` its body's; None when nothing is left."""
     nif = without_havok(nif_file.read(static_bytes))
     without_shapes(nif, names)
-    root, box = nif.blocks[0][1], placed_bounds(nif)
+    root, box = nif.blocks[0][1], mesh_bounds(nif)
     if box is None:
         return None
     move = np.array([-(box[0] + box[3]) / 2, -(box[1] + box[4]) / 2, -box[2]])
@@ -73,7 +73,7 @@ def ground(static_bytes: bytes, names: frozenset, template) -> 'tuple | None':
         nif.blocks.append(('BSXFlags', flags[0]))
         root['extra'].append(len(nif.blocks) - 1)
     flags[0]['value'] |= BSX
-    box = placed_bounds(nif)
+    box = mesh_bounds(nif)
     corners = np.array(list(itertools.product(*zip(box[:3], box[3:]))), float)
     root['collision'] = convex_collision(nif, 0, corners, template)
     assert root['collision'] != NONE

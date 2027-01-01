@@ -28,7 +28,7 @@ from fo4_import.nif.elric import without_havok
 from fo4_import.nif.gun import node_worlds
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.nif.outfit import bone_data, copy_material, shape_bones
-from fo4_import.nif.terminal import placed_bounds
+from fo4_import.nif.placement import mesh_bounds
 from fo4_import.nif.weapon import FIST, hold_world
 
 #: The FO4 clip a fist is posed in, and the skeleton NIF its skins also need bones of.
@@ -143,7 +143,7 @@ def fist(worn: bytes, part: 'bytes | None', frames: dict, turn: np.ndarray, temp
             root['children'].append(len(nif.blocks))
             nif.blocks.append(('BSTriShape', dict(made, name=nif.string(source.strings[shape['name']]), shader=shader,
                                                   alpha_property=alpha)))
-    box = placed_bounds(nif)
+    box = mesh_bounds(nif)
     if box is None:
         return None
     nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': BSX}))
