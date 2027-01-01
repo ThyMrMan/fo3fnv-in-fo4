@@ -60,11 +60,15 @@ def invisible_race(builder, race_edid: str, site: str, name: str, flags: int = 0
     return race_fid, skin
 
 
+def race_flags(data: bytes) -> int:
+    """The flags of RACE DATA `data`."""
+    return struct.unpack_from('<I', data, RACE_FLAGS_AT)[0]
+
+
 def with_race_flags(data: bytes, flags: int, cleared: int = 0) -> bytes:
     """RACE DATA `data` with `flags` set and `cleared` cleared in its flags."""
     out = bytearray(data)
-    old = struct.unpack_from('<I', out, RACE_FLAGS_AT)[0]
-    struct.pack_into('<I', out, RACE_FLAGS_AT, (old | flags) & ~cleared & 0xFFFFFFFF)
+    struct.pack_into('<I', out, RACE_FLAGS_AT, (race_flags(data) | flags) & ~cleared & 0xFFFFFFFF)
     return bytes(out)
 
 
