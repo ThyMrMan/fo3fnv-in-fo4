@@ -248,7 +248,8 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetForceSneak 0 | 2 | 4 | **Built 2026-12-31:** the actor's own flag ([SetForceSneak](script_markers.md#setforcesneak)) |
 | SetScreenSplatterFade, ClearScreenSplatter | 2, 1 | 4 | Screen blood fades on its own |
 | DetonatePlacedExplosives | 1 | 4 | **Built 2027-01-01:** F3NV.dll sets off the C-4 the actor placed ([C-4](fo4_thrown_weapons.md#timers)) |
-| GetOwnerLastTarget | 1 | 4 | No Papyrus counterpart |
+| DisableAllMines | 2 | 3 | **Built 2027-01-01:** F3NV.dll disarms every mine laid ([mines](../reference/fallout_explosives.md#disarm-all)) |
+| GetOwnerLastTarget | 1 | 4 | What a weapon's own effect hits ([weapon hits](fo4_pipeline.md#weapon-hits)) |
 | GetHitLocation | 1 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
 | PreloadMagicEffect, PurgeCellBuffers, ResetPipBoyManager, ResetXP, TrapUpdate | 1 each | 4 | Engine housekeeping |
 | SetDisposition, SetPCCanUsePowerArmor | 1 each | 4 | Fallout 4 has no disposition or power armor training (since f3nv-0.10 a kept Disposition helper value backs `GetDisposition` and `ModDisposition`; `SetDisposition` has no row yet) |

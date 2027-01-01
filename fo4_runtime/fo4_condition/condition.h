@@ -236,7 +236,7 @@ bool HookPerkList();
 // when not.
 bool HookMineXP();
 
-// Register F3NV_Extender's native DetonatePlaced (mine_xp.cpp; docs/fork/fo4_thrown_weapons.md#timers).
+// Register F3NV_Extender's natives DetonatePlaced (mine_xp.cpp; docs/fork/fo4_thrown_weapons.md#timers) and DisarmMines.
 void RegisterMines(VirtualMachine *vm);
 
 // ---- A crippled head's Perception (head.cpp; docs/reference/fallout_injury.md#head-perception) ----
