@@ -633,10 +633,9 @@ class Packages:
             props.update({WALK_TRIGGER: form} if form else {})
             walk_prop = next((k for k in props if k.startswith(FALLOUT4_WALK_PREFIX)),
                              FALLOUT4_WALK_PREFIX + rec['FormID'].upper())
-            self.walk_packs[walk_prop] = rec['FormID'].upper()
+            self.walk_packs[walk_prop], scene = rec['FormID'].upper(), props.pop(walk_prop, 0)
             values = {WALK_DONE: ('int', number), WALK_PLACE: ('int', place), WALK_REACH: ('float', float(reach)),
-                      WALK_SCENE: ('int', props.pop(walk_prop, 0) & 0xFFFFFF),
-                      WALK_FILE: ('string', self.builder.plugin_file)}
+                      WALK_SCENE: ('int', scene & 0xFFFFFF), WALK_FILE: ('string', scripts.owner_file(scene))}
         return pack_subrecord('VMAD', package_fragments(name, flags, props, values))
 
     def _chat_inputs(self, rec: dict, form_map: dict) -> tuple:

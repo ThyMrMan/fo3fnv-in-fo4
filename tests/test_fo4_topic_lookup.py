@@ -9,8 +9,9 @@ from types import SimpleNamespace
 
 from fo4_import.base.vmad import info_fragments, object_scripts, read_entry
 from fo4_import.spike.attach import NameMap, ObjectScripts
+from fo4_import.spike.packages import Packages
 from fo4_import.spike.radio_program import PLAYLIST_SCRIPT, Program
-from fo4_import.spike.script import declared_properties
+from fo4_import.spike.script import PACKAGE, declared_properties, record_name
 from script_convert.package_events import WALK_FILE, WALK_SCENE
 from script_convert.symbols import form_property
 from script_convert.target import FALLOUT4, SKYRIM, TARGET_ENV
@@ -82,6 +83,25 @@ def test_the_audit_counts_a_walk_up_scene_and_skips_script_variables(tmp_path):
     plugin = SimpleNamespace(records={5: (b'PACK', 0, [(b'VMAD', vmad)])}, index=2, files={'fallout4.esm': 0},
                              edid=str, defined={0x0200359F}, unread=())
     assert check_properties(plugin, tmp_path) == ([('5', name, 'Missing')], [])
+
+
+def test_a_walk_up_names_the_plugin_that_holds_its_scene(tmp_path):
+    """YUP's LilyTabithaBark changes FalloutNV's package and keeps the scene FalloutNV's build made.
+    See: docs/fork/fo4_pipeline.md#say-to-packages
+    """
+    rec = {'FormID': '00161900', 'PKDT.Type': '15', 'PKDD.Type': 'SayTo', 'PTDT.Target': '00000014'}
+    (tmp_path / f'{record_name(PACKAGE, rec["FormID"])}.psc').write_text('', encoding='utf-8')
+    files, found = ('Fallout4.esm', 'FalloutNV.esm', 'YUP.esm'), []
+    for scene in (0x01E7A604, 0x02000801):
+        packages = Packages.__new__(Packages)
+        packages.hooks, packages.walk_packs = {rec['FormID']: {'OnBegin': []}}, {}
+        scripts = SimpleNamespace(dir=tmp_path, used=[], owner_file=lambda fid: files[fid >> 24],
+                                  properties=lambda name, scene=scene: {'TES4Walk_00161900': scene})
+        packages.builder = SimpleNamespace(scripts=scripts, counts=Counter())
+        plugin = SimpleNamespace(records={5: (b'PACK', 0, [(b'VMAD', packages._fragments(rec, {})[6:])])}, index=2,
+                                 files={name.lower(): n for n, name in enumerate(files)})
+        found += [objects for _, _, objects in attachments(plugin)]
+    assert found == [{'TES4Walk_': 0x01E7A604}, {'TES4Walk_': 0x02000801}]
 
 
 def test_a_hotfix_of_a_newly_looked_up_topic_is_refused(tmp_path, monkeypatch):
