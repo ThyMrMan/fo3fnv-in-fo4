@@ -9437,6 +9437,29 @@ Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel
 Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,
 Goodies 6, Master Build 39. All compile but Master Build's `TFDCController`, which misses a type of its own.
 
+## <a id="permanent-stats"></a>Base and permanent S.P.E.C.I.A.L. ([#939](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/939), 2026-12-31, not built, not played)
+
+FO3 and FNV keep three readings of an actor value, and so does Fallout 4:
+
+| Command | Counts | What scripts get |
+|---|---|---|
+| `GetAV` | everything | `GetValue` |
+| `GetPermanentActorValue` | the picked value and lasting changes (`ModAV`: bobbleheads, implants, perks) | `PermanentStat`: Fallout 4's `GetPermanentValue`, asked through [`EngineAnswer`](#engine-checks) |
+| `GetBaseActorValue` | the picked value alone | `BaseStat`: `GetBaseValue` |
+
+All three read `GetValue` for S.P.E.C.I.A.L. before, a remainder of the older converter, whose game lacked these stats.
+Who asks:
+
+- No Weaknesses and Almost Perfect (`DLC03CreatorQuest`, 14 reads, also in the Unofficial Fallout 3 Patch) raise each
+  stat to 5 and to 9 for good. With +1 from clothes they gave one point too few.
+- The seven S.P.E.C.I.A.L. bobbleheads give +1 below 10, and gave nothing to a 9 that clothes made 10.
+- The New Vegas Medical Clinic stops at one implant per point of base Endurance, tested with `==`. Lowered by thirst
+  or an addiction, the current value could be below the implants already in, and the limit was never met.
+- YUP's `GameSettingSCRIPT` (ten in every stat) and Master Build's quick start.
+
+Without the new `F3NV.dll` a permanent read counts everything, as before. Health reads go
+[their own way](fo4_combat_feel.md#set-health); no script asks a skill for its permanent value.
+
 ## <a id="place-commands"></a>Commands Fallout 4 kept for its console ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), [#919](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/919), 2026-12-31, not built, not played)
 
 Papyrus has none of these. `F3NV_Extender` (`places.cpp`, `wait_travel.cpp`) does what the game's own handlers do; the

@@ -22,7 +22,7 @@ from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolv
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES,
     FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_OWN_EFFECTS, FALLOUT4_SOUND_PREFIX,
-    FALLOUT4_STAT_NAMES, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
+    FALLOUT4_STAT_NAMES, FALLOUT4_STAT_READS, FALLOUT4_TALK_PREFIX, FORCE_GREET_QUEST,
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
@@ -1765,8 +1765,9 @@ def _attribute_call(ctx, call, raw: str) -> str:
     comment for a command the polyfill has no counterpart for.
 
     See: docs/commentary/character_rules.md#attributes
+    See: docs/fork/fo4_pipeline.md#permanent-stats
     """
-    fn = ATTRIBUTE_POLYFILL.get(_av_papyrus(call))
+    fn = is_fallout4() and FALLOUT4_STAT_READS.get(call.name) or ATTRIBUTE_POLYFILL.get(_av_papyrus(call))
     if not fn:
         return f';TES4 attribute {raw}: {call.name} is not kept -- dropped'
     args = [_av_actor(ctx, call), f'"{raw.capitalize()}"']

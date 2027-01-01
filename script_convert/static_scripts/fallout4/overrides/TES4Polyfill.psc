@@ -1142,11 +1142,33 @@ EndFunction
 Float Function EngineCheck(ObjectReference akRef, String asCheck, Form akForm = None, Int aiValue = 0) Global
   {What Fallout 4's condition function asCheck answers about akRef, which Papyrus has no call for; 0 without F3NV.dll.
   See: docs/fork/fo4_pipeline.md#engine-checks}
+  Return EngineAnswer(akRef, asCheck, akForm, aiValue, 0.0)
+EndFunction
+
+; fallout4: new
+Float Function EngineAnswer(ObjectReference akRef, String asCheck, Form akForm, Int aiValue, Float afWithout) Global
+  {EngineCheck's answer, or afWithout when F3NV.dll cannot ask.
+  See: docs/fork/fo4_pipeline.md#engine-checks}
   Float[] answer = F3NV_Extender.Ask(asCheck, akRef, akForm, aiValue)
   If answer && answer.Length > 0
     Return answer[0]
   EndIf
-  Return 0.0
+  Return afWithout
+EndFunction
+
+; fallout4: new
+Float Function BaseStat(Actor akActor, String asStat) Global
+  {FO3/FNV GetBaseActorValue on a S.P.E.C.I.A.L. stat: as it was picked, before perks, implants, clothes and chems.
+  See: docs/fork/fo4_pipeline.md#permanent-stats}
+  Return akActor.GetBaseValue(TES4Polyfill.AV(asStat))
+EndFunction
+
+; fallout4: new
+Float Function PermanentStat(Actor akActor, String asStat) Global
+  {FO3/FNV GetPermanentActorValue on a S.P.E.C.I.A.L. stat: without clothes, chems and the like. All in without F3NV.dll.
+  See: docs/fork/fo4_pipeline.md#permanent-stats}
+  ActorValue stat = TES4Polyfill.AV(asStat)
+  Return EngineAnswer(akActor, "GetPermanentValue", stat, 0, akActor.GetValue(stat))
 EndFunction
 
 ; fallout4: new
@@ -1154,11 +1176,8 @@ Bool Function InZone(ObjectReference akRef, EncounterZone akZone) Global
   {FO3/FNV GetInZone: whether akZone is the encounter zone of akRef's cell, or else of its worldspace. Without F3NV.dll
   Papyrus's own zone answers, which a zone set on akRef itself comes before.
   See: docs/fork/fo4_pipeline.md#engine-checks}
-  Float[] answer = F3NV_Extender.Ask("GetInZone", akRef, akZone, 0)
-  If answer && answer.Length > 0
-    Return answer[0] != 0.0
-  EndIf
-  Return akRef && akRef.GetEncounterZone() == akZone
+  Bool papyrusZone = akRef && akRef.GetEncounterZone() == akZone
+  Return EngineAnswer(akRef, "GetInZone", akZone, 0, papyrusZone as Float) != 0.0
 EndFunction
 
 ; fallout4: new

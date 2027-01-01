@@ -171,7 +171,7 @@ scripts) to 45 (37).
 | IsImagespaceActive | `0` | Only waited on the fade above, which no longer plays |
 | <a id="entertrigger"></a>*trigger*.EnterTrigger *actor* | `(trigger as <its script>).OnTriggerEnter(actor)` | Only when the trigger's script authors `OnTriggerEnter` and no `OnTrigger`. On Fallout 4 an `OnTrigger` body becomes a loop that runs until a leave event, which a forced entry never sends. The other 5 sites stay markers |
 | <a id="casino"></a>GetCasinoWinningsLevel | `0` | No casino game ran in the converted build then, so no comp was owed. The guard read `If 0 == 1 && SmallFry == 0`. That stopgap stays for other targets; on Fallout 4 the casino work replaced it with the casino's `GetLevel()` ([records](fo4_casino_plan.md#records-built)) |
-| <a id="permanent-av"></a>GetPermanentActorValue, GetPermAV | the AV handler's base read | S.P.E.C.I.A.L. reads through `TES4Polyfill.GetTES4ActorValue`, which on Fallout 4 is the actor value itself |
+| <a id="permanent-av"></a>GetPermanentActorValue, GetPermAV | the AV handler's base read | S.P.E.C.I.A.L. reads through [`TES4Polyfill.PermanentStat`](fo4_pipeline.md#permanent-stats), without clothes and chems |
 | AddFormToFormList *list* *form* | `list.AddForm(form)` | |
 | OpenTeammateContainer | `Actor.OpenInventory(True)` | On the speaker in a topic info |
 | RemoveFromAllFactions | `Actor.RemoveFromAllFactions()` | |

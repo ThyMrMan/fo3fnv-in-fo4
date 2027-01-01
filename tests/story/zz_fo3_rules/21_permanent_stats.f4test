@@ -1,0 +1,22 @@
+# Issue #939: No Weaknesses and Almost Perfect raise each S.P.E.C.I.A.L. stat for good, by what it lacks without clothes
+# and chems. The Enclave Power Helmet takes 1 Charisma while it is on, which counted as lacking.
+# DLC03CreatorQuest's stage 60 is Almost Perfect.
+case fo3_permanent_stats
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run player.unequipall
+wait 2
+run player.setav Charisma 5
+run player.setav Luck 6
+run player.additem {Fallout3.esm:04443F} 1
+run player.equipitem {Fallout3.esm:04443F}
+check until 15 player.GetEquipped {Fallout3.esm:04443F} == 1 | #939 control: the helmet is on
+check until 10 player.GetAV Charisma == 4 | #939 control: and takes 1 Charisma
+run setstage {BrokenSteel.esm:000801} 60
+check until 20 player.GetAV Luck == 9 | #939 control: Almost Perfect raises Luck to 9
+check until 10 player.GetAV Charisma == 8 | #939 it raises Charisma to 9, less the helmet
+run player.unequipitem {Fallout3.esm:04443F}
+check until 10 player.GetAV Charisma == 9 | #939 and 9 it is with the helmet off, not 10
+check errors | #939 permanent stats
+end

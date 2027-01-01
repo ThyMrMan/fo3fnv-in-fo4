@@ -161,10 +161,13 @@ def test_a_stored_reference_is_never_1(converter):
     assert _lines(converter, 'if Companion1REF != 1\nendif').startswith('If True')
 
 
-def test_permanent_special_reads_the_actor_value(converter):
-    """A bobblehead's `< 10` check reads the player's SPECIAL rather than going inert."""
-    out = _lines(converter, 'if Player.GetPermanentActorValue Strength < 10\nendif')
-    assert 'GetTES4ActorValue(Game.GetPlayer(), "Strength") < 10' in out
+@pytest.mark.parametrize('command,function', [
+    ('GetPermanentActorValue', 'PermanentStat'), ('GetPermAV', 'PermanentStat'),
+    ('GetBaseActorValue', 'BaseStat'), ('GetBaseAV', 'BaseStat'), ('GetAV', 'GetTES4ActorValue')])
+def test_each_special_read_has_its_own_function(converter, command, function):
+    """See: docs/fork/fo4_pipeline.md#permanent-stats"""
+    out = _lines(converter, f'if Player.{command} Strength < 10\nendif')
+    assert f'TES4Polyfill.{function}(Game.GetPlayer(), "Strength") < 10' in out
 
 
 def test_weapon_in_list_tests_the_equipped_weapon(converter):
