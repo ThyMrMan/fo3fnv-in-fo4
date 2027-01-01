@@ -13,9 +13,9 @@ import math
 import struct
 
 from fo4_import.base.vmad import package_fragments
-from fo4_import.spike.acquire import (ACTOR_TYPES, OBJECT_TYPES, acquire_values, activate_values, activated_selector,
-                                      find_acquire, find_activate, find_escort, find_follow, flee_via, follow_values,
-                                      selector)
+from fo4_import.spike.acquire import (ACTOR_TYPES, ESCORT_WAIT_SLOT, OBJECT_TYPES, acquire_values, activate_values,
+                                      activated_selector, escort_wait, find_acquire, find_activate, find_escort,
+                                      find_follow, flee_via, follow_values, selector)
 from fo4_import.spike.items import ITEM_TYPES
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_effects, condition_items
@@ -469,7 +469,7 @@ class Packages:
         """{value slot: CNAM} of `rec`'s `template` copy (door input, Allows, radii, firing)."""
         own = {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing, 'Eat': self._stay_seated,
                'Patrol': self._repeats, 'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
-               FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
+               FIND_FOLLOW: follow_values, FIND_ESCORT: lambda r: {ESCORT_WAIT_SLOT: escort_wait(r)}}.get(template, lambda _: {})(rec)
         return {**self._doors(rec, template), **own}
 
     def _doors(self, rec: dict, template: str) -> dict:
@@ -525,13 +525,8 @@ class Packages:
         return {ESCORTED_INPUT: struct.pack('<iIi', TARGET_REFERENCE, form_map[int(rec['PTDT.Target'], 16)], 0)}
 
     def _escort_wait(self, rec: dict) -> dict:
-        """{value slot: Float} of FNV Escort `rec`'s distance (PTDT count) as FO4's Distance to Wait for Followers;
-        none at 0, where the template's stays.
-        See: docs/fork/fo4_pipeline.md#escort
-        """
-        distance = int(rec.get('PTDT.Count', 0) or 0)
-        slot = self.slots['EscortPlayer']['Distance to Wait for Followers']
-        return {slot: struct.pack('<f', distance)} if distance else {}
+        """{value slot: Float} of how far Escort `rec` lets its follower fall behind."""
+        return {self.slots['EscortPlayer']['Distance to Wait for Followers']: escort_wait(rec)}
 
     def _allows(self, rec: dict) -> dict:
         """{value slot: Bool} of an FNV Sandbox or Wander `rec`'s copy: each FO4 Allow input from FNV's No flag;

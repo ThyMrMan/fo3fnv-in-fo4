@@ -1,0 +1,19 @@
+# Issue #1090: Orris leads the player through Freeside and lets them fall 600 units behind before he stops to wait; he
+# stopped at 256. Here he is hired and walks off while the player stands still: he must get past 400, then wait.
+case nv_orris_waits
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:115C60} 0 120 0
+wait 3
+ready 240
+settle 15
+run {FalloutNV.esm:115C60}.setpv Hired 1
+run {FalloutNV.esm:115C60}.evp
+check until 60 {FalloutNV.esm:115C60}.GetDistance player > 400 | issue 1090 he walks on with the player 400 behind
+wait 20
+check expect {FalloutNV.esm:115C60}.GetDistance player < 1000 | issue 1090 and waits for a player further back
+end
