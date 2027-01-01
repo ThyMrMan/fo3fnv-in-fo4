@@ -4508,9 +4508,9 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     the player fell through the ground (played 2026-10-27). FNV does not push
     with n: it pushes with (1 − 0.08 × Agility) × (50 + 10n) of the pushed
     actor, uncapped (60 for n 5 at Agility 5), while Fallout 4's native takes
-    the force as given, so an NPC is now pushed with FNV's force
-    (`TES4Polyfill.PushForce`, fixed in code 2026-12-08, not built;
-    [hit reactions](../reference/fallout_hit_reactions.md#ours)). Fallout 4 never
+    the force as given, so an NPC is pushed with a tenth of FNV's force, as
+    Fallout 4's physics unit is ten of FNV's (`TES4Polyfill.PushForce`;
+    [push units](../reference/fallout_hit_reactions.md#push-units)). Fallout 4 never
     pushes the player by script (every vanilla `PushActorAway` is the
     player's on an NPC; its heavy hits stagger the player), so a converted
     `PushActorAway` is `TES4Polyfill.PushActorAway`: the player is staggered

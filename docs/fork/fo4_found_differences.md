@@ -2370,7 +2370,9 @@ uses the force as given (read in Fallout4.exe), while FNV turns n into (1 −
 hits; FO3 the same), so FNV's `PushActorAway ref 5` (60 at AGI 5) pushes with 5
 in ours (`TES4Polyfill.psc:129–143`).
 
-Super Slam (entry 52) is not built (D39); No Knockdowns (11 actors) is dropped;
+Super Slam (entry 52) is not built (D39); No Knockdowns (11 actors) was dropped
+until #54 and Not Pushable until
+[#929](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/929);
 Kill Impulse (65 weapons) was lost until
 [#502](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/502) ([kill push](../reference/fallout_hit_reactions.md#kill-push))
 
@@ -2425,9 +2427,10 @@ Needs `--export-only`, then the import, and `--scripts-only` for every
 masterless plugin. Run: the Legate fight or Mean Sonofabitch on an NPC, and a
 melee fight for staggers.
 
-Open: FO4 has No Knockdowns only on RACE (no NPC flag or keyword;
-`IgnoreExplosionKnockdown` covers explosions only);
-whether FNV's and FO4's impulse units agree is not measured
+The impulse units differ: one of FO4's physics units is ten of FNV's, so the
+"about 12× weaker" push above was near right and the fix of 2026-12-08 ten
+times too hard. #929 corrects it, with the push of bullets, explosions and hits
+([push units](../reference/fallout_hit_reactions.md#push-units))
 
 ### <a id="d54"></a>D54: Stealth Boys and cloaks hide the player
 

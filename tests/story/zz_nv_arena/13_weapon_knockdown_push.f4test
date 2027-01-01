@@ -9,14 +9,16 @@ run coc QASmoke
 wait 2
 ready 120
 detection off
-# Part 1: Scripted PushActorAway throws Easy Pete (104C80) substantially farther than FO4's unscaled force.
+# Part 1: Scripted PushActorAway throws Easy Pete (104C80), by FNV's force in FO4's unit (issue 929): about 600 units
+# a second. Ten times that landed him 1,066 and 1,121 units away. Both bounds are estimates until a first run.
 run {FalloutNV.esm:104C80}.moveto player 0 100 0
 wait 2
 check expect {FalloutNV.esm:104C80}.GetDistance player <= 160 | D53 push control: target starts within 160 units
 run cgf "TES4Polyfill.PushActorAway" player {FalloutNV.esm:104C80} 10
 wait 3
 unmet expect {FalloutNV.esm:104C80}.GetDistance player < -9999 | diagnostic: D53 distance after PushActorAway force 10
-check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | D53 scripted PushActorAway throws target at FNV's scaled force
+check expect {FalloutNV.esm:104C80}.GetDistance player > 160 | D53 scripted PushActorAway throws target at FNV's scaled force
+check expect {FalloutNV.esm:104C80}.GetDistance player < 900 | issue 929 and not ten times as far
 # Wait for Easy Pete to get back up before weapon enchantment knockdown test.
 check until 20 {FalloutNV.esm:104C80}.GetKnockStateEnum == 0 | D53 control: target back on his feet
 # Part 2: Player armed with Mean Super Sledge (WeapSuperSledgeMeanie 13E540, EITM 13E53D -> MeanSonofabitchKnockdownScript:

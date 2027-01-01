@@ -39,7 +39,7 @@ run {Fallout3.esm:003B46}.moveto player 0 100 0
 wait 2
 run cgf "TES4Polyfill.PushActorAway" player {Fallout3.esm:003B46} 10
 wait 3
-check expect {Fallout3.esm:003B46}.GetDistance player >= 200 | issue 54 FO3 control: normal NPC is thrown
+check expect {Fallout3.esm:003B46}.GetDistance player > 160 | issue 54 FO3 control: normal NPC is thrown
 run {Fallout3.esm:01CCBA}.enable
 run {Fallout3.esm:01CCBA}.moveto player 0 100 0
 wait 2

@@ -148,7 +148,7 @@ EndFunction
 
 ; fallout4: new
 Function PushActorAway(ObjectReference akSource, Actor akTarget, Float afForce) Global
-  {FNV's PushActorAway. Fallout 4 never ragdolls the player by script (every vanilla push is the player's on an NPC) and its get-up can drop the player through the ground, so the player is staggered as Fallout4.esm's PerkStagger (0x1D33D6) does; anyone else is pushed with FNV's force for afForce. See docs/fork/fo4_pipeline.md#attack-spells}
+  {FNV's PushActorAway. Fallout 4 never ragdolls the player by script (every vanilla push is the player's on an NPC) and its get-up can drop the player through the ground, so the player is staggered as Fallout4.esm's PerkStagger (0x1D33D6) does; anyone else is pushed as FNV does for afForce. See docs/fork/fo4_pipeline.md#attack-spells}
   If akSource == None || akTarget == None
     Return
   EndIf
@@ -166,9 +166,9 @@ EndFunction
 
 ; fallout4: new
 Float Function PushForce(Actor akTarget, Float afForce) Global
-  {The impulse FO3/FNV's PushActorAway gives n = afForce: (fKnockbackAgilBase 1 + fKnockbackAgilMult -0.008 x Agility x 10) x (fKnockbackDamageBase 50 + fKnockbackDamageMult 10 x n), uncapped; Fallout 4's native takes the impulse as given. See docs/reference/fallout_hit_reactions.md#fnv}
+  {The push FO3/FNV's PushActorAway gives n = afForce, (fKnockbackAgilBase 1 + fKnockbackAgilMult -0.008 x Agility x 10) x (fKnockbackDamageBase 50 + fKnockbackDamageMult 10 x n), uncapped, in Fallout 4's physics unit, ten of theirs. See docs/reference/fallout_hit_reactions.md#push-units}
   Float agility = akTarget.GetValue(AV("Agility"))
-  Return (1.0 - 0.08 * agility) * (50.0 + 10.0 * (afForce as Int))
+  Return (1.0 - 0.08 * agility) * (5.0 + (afForce as Int))
 EndFunction
 
 ; fallout4: replaces ForceCombatNow 8c58cc5780a8af03fadc8b3d12810637906ad569

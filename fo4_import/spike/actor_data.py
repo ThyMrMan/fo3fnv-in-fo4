@@ -34,8 +34,8 @@ from record_convert.record_types.actors_falloutnv import aggro_radius, aidt_tier
 IS_GHOST, INVULNERABLE = 0x20000000, 0x80000000
 #: FNV creature ACBS Allow PC Dialogue (bit 21); FO4 keeps it on the race.
 ACBS_ALLOW_PC_DIALOGUE = 0x200000
-#: FNV/FO3 actor ACBS No Knockdowns (bit 26); carried as a keyword for F3NV.dll's CanBeKnockedDown hook.
-NO_KNOCKDOWNS, NO_KNOCKDOWNS_KEYWORD = 0x04000000, 'FNV_NoKnockdowns'
+#: FNV/FO3 actor ACBS flag (bits 26, 27), a race's in FO4 -> the keyword F3NV.dll reads it from (knockdown.cpp).
+PUSH_KEYWORDS = {0x04000000: 'FNV_NoKnockdowns', 0x08000000: 'FNV_NotPushable'}
 #: ACBS Auto-calc stats and PC Level Mult (the level is a multiplier of the player's), FNV's and FO4's alike.
 AUTO_CALC, PC_LEVEL_MULT = 0x10, 0x80
 #: FNV ACBS flags FO4 defines alike: an NPC's Female, Essential, Respawn, Auto-calc, PC Level Mult; a creature's 5.
@@ -105,6 +105,12 @@ def with_spells(spells: list):
         return b''.join(pack_subrecord(t.decode(), d) + (block if t == b'RNAM' else b'')
                         for t, d in found if t not in (b'SPCT', b'SPLO'))
     return edit
+
+
+def push_words(base_data: dict, builder) -> list:
+    """The PUSH_KEYWORDS of the actor whose base-data source is `base_data`."""
+    flags = int(base_data.get('ACBS.Flags', 0) or 0)
+    return [builder.type_keywords.keyword(name) for flag, name in PUSH_KEYWORDS.items() if flags & flag]
 
 
 @functools.cache

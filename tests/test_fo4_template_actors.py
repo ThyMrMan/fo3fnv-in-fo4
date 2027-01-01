@@ -595,9 +595,9 @@ def test_a_level_0_creature_keeps_its_health_against_fo4s_negative_level_bonus()
 
 def test_npc_actor_data_splits_base_data_traits_and_stats_flags():
     """Flagless NPCs take PC_LEVEL_MULT/AUTO_CALC from USE_STATS, FEMALE from USE_TRAITS, and BASE_DATA_FLAGS from
-    USE_BASE_DATA; ACBS bit 26 stamps FNV_NoKnockdowns."""
+    USE_BASE_DATA; ACBS bits 26 and 27 stamp FNV_NoKnockdowns and FNV_NotPushable."""
     npcs = N.Npcs.__new__(N.Npcs)
-    base_rec = {'FormID': '00000A01', 'ACBS.Flags': str(0x2 | A.NO_KNOCKDOWNS), 'ACBS.Level': '5'}
+    base_rec = {'FormID': '00000A01', 'ACBS.Flags': str(0x2 | 0x0C000000), 'ACBS.Level': '5'}
     stats_rec = {'FormID': '00000A02', 'ACBS.Flags': str(A.PC_LEVEL_MULT | A.AUTO_CALC), 'ACBS.Level': '1000',
                  'ACBS.CalcMin': '5', 'ACBS.CalcMax': '20'}
     traits_rec = {'FormID': '00000A03', 'ACBS.Flags': '1'}
@@ -606,7 +606,7 @@ def test_npc_actor_data_splits_base_data_traits_and_stats_flags():
     npcs.export_dir = None
     npcs.builder = SimpleNamespace(
         combat_styles=SimpleNamespace(settings=collections.defaultdict(float)),
-        type_keywords=SimpleNamespace(keyword=lambda k: 0x05000001 if k == A.NO_KNOCKDOWNS_KEYWORD else 0),
+        type_keywords=SimpleNamespace(keyword={'FNV_NoKnockdowns': 0x05000001, 'FNV_NotPushable': 0x05000002}.get),
         alignments=SimpleNamespace(of=lambda f: []), furniture_poses=SimpleNamespace(actor_words=lambda f, fac: []))
     npcs.source = lambda fnv, flag: {N.USE_BASE_DATA: base_rec, N.USE_STATS: stats_rec, N.USE_TRAITS: traits_rec,
                                      N.USE_AI_DATA: stats_rec, N.USE_FACTIONS: base_rec, N.USE_SCRIPT: base_rec}[flag]
@@ -615,4 +615,4 @@ def test_npc_actor_data_splits_base_data_traits_and_stats_flags():
         out = dict(subrecords(npcs._actor_data(0xA01)(body)))
     flags, _, level, cmin, cmax = struct.unpack_from('<IhHHH', out[b'ACBS'])
     assert flags == (0x1 | 0x2 | A.PC_LEVEL_MULT | A.AUTO_CALC) and (level, cmin, cmax) == (1000, 5, 20)
-    assert npcs._scaled(0xA01) and npcs._own_words(0xA01) == [0x05000001]
+    assert npcs._scaled(0xA01) and npcs._own_words(0xA01) == [0x05000001, 0x05000002]

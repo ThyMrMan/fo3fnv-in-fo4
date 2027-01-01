@@ -72,6 +72,8 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoE
                                        'fDeathForceDamageMin', 'fDeathForceDamageMax',
                                        'fDeathForceRangedDamageMin', 'fDeathForceRangedDamageMax',
                                        'fGameplayImpulseMultBiped', 'fGameplayImpulseMultProp',
+                                       'fGameplayImpulseMultTrap', 'fKnockbackForceMax', 'fKnockbackDamageMult',
+                                       'fKnockbackTime',
                                        'fAutoAimMaxDegrees', 'fAutoAimMaxDistance', 'fAutoAimScreenPercentage',
                                        'fCombatMusicPlayerTargetedThreatRatio', 'fCombatMusicNearCombatInnerRadius',
                                        'fCombatMusicNearCombatOuterRadius', 'fCombatMusicStopTime',
@@ -96,10 +98,14 @@ SAME_IN_BOTH = {'iXPBase': 200}
 HOURS_CARRIED = {'iCrimeEnemyCoolDownTimer': 'iCoolDownTimerSetting'}
 #: FO4 setting <- 1 - the source's: a drawn weapon's weight slowdown (derived_stats.WeightSpeed, Fallout 3 only).
 COMPLEMENT_CARRIED = {'fMoveWeightFactorSpeedPercentageMin': 'fMoveEncumEffect'}
-#: FO4 setting <- (the source's, factor): a percent as a share; a killed body's speed, 1/7 a unit there, 1/70 here.
+#: FO4 setting <- (the source's, factor): a percent as a share; pushes in FO4's physics unit, ten of the source's.
 SCALED_CARRIED = {'fXPDeathRewardHealthThreshold': ('iXPDeathRewardHealthThreshold', 0.01),
                   **{f'fDeathForce{end}': (f'fDeathForce{end}', 0.1)
-                     for end in ('ForceMin', 'ForceMax', 'RangedForceMin', 'RangedForceMax')}}
+                     for end in ('ForceMin', 'ForceMax', 'RangedForceMin', 'RangedForceMax')},
+                  **{name: (name, factor) for name, factor in (
+                      ('fGameplayImpulseScale', 0.1), ('fExplosionMaxImpulse', 0.1),
+                      ('fExplosionForceMultLinear', 10.0), ('fMagicExplosionIncorporealMult', 10.0),
+                      ('fMagicExplosionIncorporealTime', 10.0))}}
 #: FO4's least dose let through <- the source's percent cap on resistance.
 PERCENT_LEFT = {'fRadsMinDamageReduction': 'fPlayerMaxResistance',
                 'fPoisonMinDamageReduction': 'fPlayerMaxResistance'}
@@ -115,9 +121,12 @@ WATER_DEPTH = {'fFeetUnderwaterThreshold': 0.01}
 LINE_REACH = {f'fCombatDialogue{kind}DistanceMult': 1.0 for kind in ('Attack', 'PowerAttack', 'Hit', 'Bleedout', 'Taunt')}
 #: FO4's divisor of a killed body's speed, base + mult x the body's Mass; the source games have none.
 NO_MASS = {'fDeathForceMassBase': 1.0, 'fDeathForceMassMult': 0.0}
+#: How much of a shot's impulse clears an object from an NPC's line: FO4's 0.75 x 5 x 10 = ours x 15 x 0.5.
+SHOT_ASIDE = {'fProjectileLOSForceMult': 5.0}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
 SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
-                'fAVDMeleeDamageMult': 0.0, **NO_MASS, **LINE_REACH, **WATER_DEPTH, **RAD_PERCENT, **POISON_PERCENT, **LIGHT_LEVEL}
+                'fAVDMeleeDamageMult': 0.0, **NO_MASS, **SHOT_ASIDE, **LINE_REACH, **WATER_DEPTH, **RAD_PERCENT,
+                **POISON_PERCENT, **LIGHT_LEVEL}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor value Health; the least gap the ability carries.

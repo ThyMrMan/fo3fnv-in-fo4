@@ -451,10 +451,14 @@ void DrawWeapon(Actor *actor, bool drawn);
 // `actor`'s weapon state: 0 away, 1 waiting to draw, 2 drawing, 3 out, 4 waiting to put away, 5 putting away.
 UInt32 WeaponState(const Actor *actor);
 
-// ---- FO3/FNV per-actor ACBS No Knockdowns (knockdown.cpp; issue #54) ----
+// ---- FO3/FNV per-actor ACBS No Knockdowns and Not Pushable (knockdown.cpp; issues #54, #929) ----
 
 // Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
 bool HookKnockdowns();
+
+// Push whoever is hit back by their own Agility, and not at all one whose base carries FNV_NotPushable
+// (docs/reference/fallout_hit_reactions.md#hit-push); false when not hooked.
+bool HookHitPush();
 
 // ---- A killing hit's push (kill_push.cpp; docs/reference/fallout_hit_reactions.md#kill-push) ----
 

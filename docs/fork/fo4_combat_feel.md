@@ -166,6 +166,13 @@ After the play test:
   - the push of a kill (`fDeathForce*`): the damage bounds as they are, the
     forces × 0.1, no mass division
     ([kill push](../reference/fallout_hit_reactions.md#kill-push));
+  - the push of bullets and explosions (#929): `fGameplayImpulseScale` 5 →
+    15, `fGameplayImpulseMultTrap` 1 → 0.15, `fExplosionMaxImpulse` 8000 →
+    800, `fExplosionForceMultLinear` 1 → 10, and what follows from them
+    ([units](../reference/fallout_hit_reactions.md#push-units));
+  - the push of a hit on its victim (#929): `fKnockbackForceMax` 128 → 512,
+    `fKnockbackDamageMult` 5 → 10, `fKnockbackTime` 0.3 → 1
+    ([hit push](../reference/fallout_hit_reactions.md#hit-push));
   - barter (D20, fixed in code, not built): not carried but set,
     `fBarterMin`/`fBarterMax`/`fBarterBuyMax`/`fBarterSellMax` all 1, so the
     combat rules perk carries the source's Barter prices

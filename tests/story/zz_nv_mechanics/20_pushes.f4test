@@ -1,0 +1,55 @@
+# Issue #929: an explosion and a hit push as hard as New Vegas's do (docs/reference/fallout_hit_reactions.md#push-units,
+# #hit-push), on the clear line of QASmoke (story tests #damage-cases). Lengths are worked out, not measured, until a
+# first run: each is far above what the old settings gave and below what the source's sum gives.
+case nv_pushes
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+# An explosion on a body: Fallout 4's FakeForce500Explosion (02FC47: force 500, no damage, full force to 512 units) at
+# the player's feet, Hannigan (0D71B7) dead 240 units ahead. 15 x 0.04 x 500 x 10 is about 500 units a second for a
+# whole body; the old scale gave about 18.
+run {FalloutNV.esm:0D71B7}.moveto player
+wait 3
+run {FalloutNV.esm:0D71B7}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0D71B7}.setpos x -2500
+run {FalloutNV.esm:0D71B7}.setpos y -3300
+run {FalloutNV.esm:0D71B7}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:0D71B7}
+wait 2
+run {FalloutNV.esm:0D71B7}.setpos x -2515
+run {FalloutNV.esm:0D71B7}.setpos y -3060
+run {FalloutNV.esm:0D71B7}.setpos z 8
+wait 1
+run {FalloutNV.esm:0D71B7}.kill
+wait 4
+unmet expect {FalloutNV.esm:0D71B7}.GetDistance player < -1 | diagnostic: #929 where the body lies before the blast
+check expect {FalloutNV.esm:0D71B7}.GetDistance player < 330 | #929 control: the body lies where he stood
+run player.placeatme {Fallout4.esm:02FC47} 1
+wait 4
+unmet expect {FalloutNV.esm:0D71B7}.GetDistance player < -1 | diagnostic: #929 where the body lies after the blast
+check expect {FalloutNV.esm:0D71B7}.GetDistance player > 360 | #929 the blast throws the body
+run {FalloutNV.esm:0D71B7}.disable
+# A hit on someone alive: a super sledge (004352) on Chet (104C79), who cannot walk. (1 - 0.08 x Agility) x (50 + 10 x
+# damage), dying away over 1 s, is 150 units and more; Fallout 4's own cap of 128 over 0.3 s is 19.
+run player.additem {FalloutNV.esm:004352} 1
+run player.equipitem {FalloutNV.esm:004352}
+run {FalloutNV.esm:104C79}.moveto player 0 60 0
+wait 1
+run {FalloutNV.esm:104C79}.setav speedmult 0
+run {FalloutNV.esm:104C79}.modav carryweight 1
+run {FalloutNV.esm:104C79}.modav carryweight -1
+run {FalloutNV.esm:104C79}.setav health 2000
+run {FalloutNV.esm:104C79}.restoreav health 2000
+wait 1
+check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:004352} | #929 control: the super sledge hits Chet
+wait 2
+unmet expect {FalloutNV.esm:104C79}.GetDistance player < -1 | diagnostic: #929 how far the hit pushed Chet
+check expect {FalloutNV.esm:104C79}.GetDistance player > 160 | #929 a hit pushes its victim back
+check errors | #929 pushes
+end
