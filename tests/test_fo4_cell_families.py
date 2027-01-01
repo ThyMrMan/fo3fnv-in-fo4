@@ -99,14 +99,14 @@ def test_groups_are_built_from_the_named_anchors_and_the_exteriors_get_the_keywo
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(CF, 'export_records', lambda _, sig: records.get(sig, []))
         assert CF.cell_families(builder, None) == {(CF.FAMILY, BIG_TOWN): ((BIG_TOWN, CLINIC), KEYWORD)}
-    assert builder.family_cells == {NE: [KEYWORD]} and written == ['KYWD']
+    assert builder.place_keywords == {NE: [KEYWORD]} and written == ['KYWD']
 
 
 def test_a_group_member_exterior_gets_its_own_location_with_the_keyword():
     """BigTownNE's location is a child of its region's, with that name and marker and the group keyword; any other
     exterior keeps the region's."""
     written = []
-    builder = SimpleNamespace(family_cells={NE: [KEYWORD]}, counts=Counter(), writer=SimpleNamespace(
+    builder = SimpleNamespace(place_keywords={NE: [KEYWORD]}, counts=Counter(), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x0A000200, add_record=lambda sig, body: written.append(body)))
     locations = LO.Locations.__new__(LO.Locations)
     locations.builder, locations.root, locations.regions = builder, 0x0A000001, []

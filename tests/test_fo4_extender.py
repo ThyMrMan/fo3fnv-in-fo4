@@ -140,6 +140,13 @@ def test_every_mine_laid_is_disarmed(fo4_convert):
     assert 'F3NV_Extender.DisarmMines()' in out and ';NE:' not in out
 
 
+def test_a_script_hides_the_general_loading_screens(fo4_convert):
+    """SetLocationSpecificLoadScreensOnly sets the helper global the screens test."""
+    out = fo4_convert(_block('SetLocationSpecificLoadScreensOnly 1'))
+    assert {'TES4OwnLoadScreensOnly.SetValue(1 as Float)',
+            'GlobalVariable Property TES4OwnLoadScreensOnly Auto Const'} <= set(out), out
+
+
 def test_a_projectiles_weapon_and_shooter(fo4_convert):
     """GetProjectileRefWeapon is a form, GetProjectileRefSource a reference; both read the projectile in the world."""
     got = fo4_convert(_block('set r to GetLinkedRef\nset w to r.GetProjectileRefWeapon\nset s to r.GetProjectileRefSource\n'

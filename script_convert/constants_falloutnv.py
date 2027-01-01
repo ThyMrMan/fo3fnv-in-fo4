@@ -159,6 +159,7 @@ FALLOUT_COMMAND_ROWS = {
     'setlinkedreference': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'setlinkedref': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'setgamehour': dict(note='{f} {a} - no Papyrus equivalent'),
+    'setlocationspecificloadscreensonly': dict(note='{f} {a} - no Papyrus equivalent'),
     'setposex': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),
     'isspelltargetalt': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)', subj='ACTOR'),
     'failquest': dict(note='{f} {a} - no Papyrus equivalent'),

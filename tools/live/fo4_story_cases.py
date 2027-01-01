@@ -68,6 +68,8 @@ JUMPS = ('player.moveto', 'coc', 'cow', 'coe')
 TOGGLES = {'tdetect': 'AI Detection is', 'tgm': 'God Mode'}
 #: How often switch() sends its toggle.
 TOGGLE_TRIES = 5
+#: Seconds `shot <name> loading` waits for the loading screen, then for its picture to fade in.
+LOADING_SECONDS, FADE_IN_SECONDS = 30, 1
 #: Seconds a message box has to close after each key `answer` presses.
 PRESS_SECONDS = 3
 #: The keys `answer` accepts a box with, in turn: Fallout 4's Accept is Enter and E.
@@ -798,13 +800,18 @@ def alone(game: Game, rest: str) -> None:
 
 
 def shot(game: Game, rest: str) -> None:
-    """`shot <name>`: the game window as `<name>.png` in the run's evidence, judged by eye: it checks nothing.
+    """`shot <name> [loading]`: the game window (`loading`: once a loading screen is up) as `<name>.png` in the run's
+    evidence, judged by eye: it checks nothing.
     See: docs/fork/fo4_story_tests.md#cases
     """
-    if not re.fullmatch(r'\w+', rest):
+    name, _, when = rest.partition(' ')
+    if not re.fullmatch(r'\w+', name) or when not in ('', 'loading'):
         raise CaseFailed('a picture needs a name of letters, digits and _, got %r' % rest)
+    if when:
+        T.wait_status(game.bridge, lambda state: 'LoadingMenu' in state['menus'], LOADING_SECONDS)
+        time.sleep(FADE_IN_SECONDS)
     if game.picture:
-        game.picture(rest)
+        game.picture(name)
 
 
 def fps_record(bridge: Bridge, rest: str) -> dict:

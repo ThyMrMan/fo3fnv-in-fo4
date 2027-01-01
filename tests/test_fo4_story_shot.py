@@ -29,6 +29,15 @@ def test_shot_saves_the_window_under_its_name():
     assert taken == ['night_sky']
 
 
+def test_shot_loading_waits_for_the_loading_screen(monkeypatch):
+    """`shot door loading` takes its picture once the LoadingMenu is open."""
+    menus, taken = iter([[], ['LoadingMenu']]), []
+    monkeypatch.setattr(C.time, 'sleep', lambda seconds: None)
+    bridge = SimpleNamespace(status=lambda: {'menus': next(menus), 'cell': 'x'})
+    C.shot(C.Game(bridge, None, None, None, picture=taken.append), 'door loading')
+    assert taken == ['door'] and next(menus, None) is None
+
+
 def test_shot_needs_a_plain_name():
     """A name that is no plain file stem fails the step."""
     game = C.Game(None, None, None, SimpleNamespace(fill=lambda text: text), picture=print)

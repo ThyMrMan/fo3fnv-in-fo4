@@ -650,8 +650,8 @@ def export_LSCR(rec: Record) -> list:
             if len(lnam.data) >= 12:
                 lines.append(f"Location[{i}].Direct={get_formid_str(struct.unpack_from('<I', lnam.data, 0)[0])}")
                 lines.append(f"Location[{i}].Indirect={get_formid_str(struct.unpack_from('<I', lnam.data, 4)[0])}")
-                lines.append(f"Location[{i}].GridX={struct.unpack_from('<h', lnam.data, 8)[0]}")
-                lines.append(f"Location[{i}].GridY={struct.unpack_from('<h', lnam.data, 10)[0]}")
+                lines.append(f"Location[{i}].GridY={struct.unpack_from('<h', lnam.data, 8)[0]}")
+                lines.append(f"Location[{i}].GridX={struct.unpack_from('<h', lnam.data, 10)[0]}")
     return lines
 
 

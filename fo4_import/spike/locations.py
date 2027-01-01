@@ -26,7 +26,7 @@ from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of the generated locations (key: the FNV region's or worldspace's FormID).
 SITE = 'FNV LCTN'
-#: derive_formid site of a GetInCell group member's own location (key: the FNV exterior cell's FormID).
+#: derive_formid site of a cell's own location (own_location; key: the FNV cell's FormID).
 FAMILY_SITE = 'FNV LCTN cell family'
 #: Units per exterior grid cell.
 CELL_UNITS = 4096.0
@@ -72,6 +72,31 @@ def with_masters(builder, all_refs: list, interiors: list, places: dict) -> dict
     return {**through_doors(all_refs, starts, interiors, held), **places, **held}
 
 
+def own_location(builder, cell: dict, parent: int, shown: dict) -> int:
+    """FNV `cell`'s own location, written: a child of `parent` (0 for none) with its name and marker (`shown`
+    {location: (name, marker)}) and the keywords of builder.place_keywords.
+    See: docs/fork/fo4_pipeline.md#cell-families
+    """
+    fnv = int(cell['FormID'], 16)
+    fid, edid = builder.writer.derive_formid(FAMILY_SITE, fnv), cell.get('EditorID') or cell['FormID']
+    name, marker = shown.get(parent, (cell.get('FULL') or edid, 0))
+    builder.writer.add_record('LCTN', pack_lctn(fid, f'FNV_{edid}CellLocation', name, parent, marker,
+                                                tuple(sorted(builder.place_keywords[fnv]))))
+    builder.counts['LCTN (one cell)'] += 1
+    return fid
+
+
+def own_interiors(builder, interiors: list, shown: dict) -> None:
+    """Give each of `interiors` in builder.place_keywords its own_location in `builder.places`; a cell a built master
+    holds keeps that one's.
+    See: docs/fork/fo4_pipeline.md#loading-screens
+    """
+    for cell in interiors:
+        fid = cell['FormID']
+        if int(fid, 16) in builder.place_keywords and builder.fnv_id(fid) not in (builder.in_masters or ()):
+            builder.places[fid] = own_location(builder, cell, builder.places.get(fid, 0), shown)
+
+
 def map_regions(world: int) -> list:
     """[(FormID, EditorID, map name, [polygon])] of FalloutNV.esm's regions in `world` that have a map name."""
     out = []
@@ -103,32 +128,26 @@ class Locations:
         fnv, self.builder = int(world['FormID'], 16), builder
         self.root = builder.writer.derive_formid(SITE, fnv)
         self.shown = {self.root: (world.get('FULL', world['EditorID']), 0)}
+        keywords = tuple(builder.place_keywords.get(fnv, ()))
         builder.writer.add_record('LCTN', pack_lctn(self.root, f'FNV_{world["EditorID"]}Location',
-                                                    *self.shown[self.root], 0))
+                                                    *self.shown[self.root], 0, keywords))
         self.regions, self.by_region = [], {}
         for region, edid, name, polygons in map_regions(fnv):
             fid = builder.writer.derive_formid(SITE, region)
             self.shown[fid] = (name, markers.get(name, 0))
-            builder.writer.add_record('LCTN', pack_lctn(fid, f'FNV_{edid}Location', name, self.root, self.shown[fid][1]))
+            builder.writer.add_record('LCTN', pack_lctn(fid, f'FNV_{edid}Location', name, self.root, self.shown[fid][1],
+                                                        keywords))
             self.regions.append((fid, polygons))
             self.by_region[region] = fid
         builder.counts['LCTN'] += 1 + len(self.regions)
 
     def of_cell(self, cell: dict, grid: tuple) -> int:
-        """The location of FNV exterior cell `cell` at `grid`: of_grid's, or for a member of GetInCell groups
-        (builder.family_cells) its own child of that one, its name and marker, carrying the groups' keywords.
-        See: docs/fork/fo4_pipeline.md#cell-families
-        """
-        parent, fnv = self.of_grid(grid), int(cell['FormID'], 16)
-        keywords = self.builder.family_cells.get(fnv)
-        if not keywords:
+        """The location of FNV exterior cell `cell` at `grid`: of_grid's, or for one in builder.place_keywords its
+        own_location under that."""
+        parent = self.of_grid(grid)
+        if int(cell['FormID'], 16) not in self.builder.place_keywords:
             return parent
-        fid = self.builder.writer.derive_formid(FAMILY_SITE, fnv)
-        name, marker = self.shown[parent]
-        edid = f'FNV_{cell.get("EditorID") or cell["FormID"]}CellLocation'
-        self.builder.writer.add_record('LCTN', pack_lctn(fid, edid, name, parent, marker, tuple(sorted(keywords))))
-        self.builder.counts['LCTN (GetInCell group cell)'] += 1
-        return fid
+        return own_location(self.builder, cell, parent, self.shown)
 
     def at(self, x: float, y: float) -> int:
         """The first region (by FormID) holding point (x, y), else the root."""
