@@ -125,7 +125,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + QUEST_RESTART_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP + CHECKS_CPP
                             + BARTER_CPP + PLACES_CPP + WAIT_CPP + SNEAK_CPP + MINES_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 184
+    assert sorted(declared) == sorted(registered) and len(declared) == 187
 
 
 def test_the_detonator_sets_off_the_charges_its_user_placed(fo4_convert):

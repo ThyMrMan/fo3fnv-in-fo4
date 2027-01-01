@@ -1,0 +1,26 @@
+# Issue #968 (docs/fork/fo4_pipeline.md#place-commands). Inside, the world map shows the player at the door the script
+# names. The player goes into the Citadel's laboratory; the map is opened before and after the call, which names Smith
+# Casey's garage (SmithCaseyGarageExtDoor): the arrow moves west. Needs F3NV.dll with SetLastExteriorDoor.
+case fo3_map_place
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run coc FNV_CitadelLab
+wait 2
+ready 120
+press m
+menu 20 PipboyMenu
+wait 4
+shot fo3_map_before
+press Tab
+closed 20 PipboyMenu
+run cgf "TES4Polyfill.SetLastExteriorDoor" {Fallout3.esm:0005364D}
+wait 3
+press m
+menu 20 PipboyMenu
+wait 4
+shot fo3_map_garage
+press Tab
+closed 20 PipboyMenu
+check errors | #968 the player's place on the map
+end

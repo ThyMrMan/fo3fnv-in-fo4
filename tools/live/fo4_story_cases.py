@@ -665,8 +665,10 @@ def toggles_back(game, case: 'Case') -> None:
 
 
 def ready(bridge: Bridge, rest: str) -> None:
-    """Waits up to `[seconds]` (default 180) for a loaded cell with no loading menu."""
+    """Waits up to `[seconds]` (180) for a loaded cell with no loading menu."""
+    started = time.monotonic()
     T.wait_status(bridge, lambda s: s['cell'] and 'LoadingMenu' not in s['menus'], float(rest or 180))
+    print('    ready after %.1f s' % (time.monotonic() - started), flush=True)
 
 
 @dataclasses.dataclass
@@ -824,10 +826,12 @@ def fps_record(bridge: Bridge, rest: str) -> dict:
     frames = int(stats.get('frames', 0))
     if frames <= 0:
         raise CaseFailed('fps %s recorded 0 frames' % label)
-    print('    fps %s: avg %.1f | 1%% low %.1f | med %.1f ms | p99 %.1f ms | >33ms %d | >50ms %d | >100ms %d (N=%d)' % (
-        label, stats.get('avg_fps', 0.0), stats.get('low_1pct_fps', 0.0), stats.get('median_ms', 0.0),
-        stats.get('p99_ms', 0.0), int(stats.get('over_33ms', 0)), int(stats.get('over_50ms', 0)),
-        int(stats.get('over_100ms', 0)), frames), flush=True)
+    print('    fps %s: avg %.1f | 1%% low %.1f | med %.1f ms | p99 %.1f ms | >33ms %d | >50ms %d | >100ms %d (N=%d)'
+          ' | vram %d of %d MB | ram %d MB' % (
+              label, stats.get('avg_fps', 0.0), stats.get('low_1pct_fps', 0.0), stats.get('median_ms', 0.0),
+              stats.get('p99_ms', 0.0), int(stats.get('over_33ms', 0)), int(stats.get('over_50ms', 0)),
+              int(stats.get('over_100ms', 0)), frames, int(stats.get('vram_mb', 0)), int(stats.get('vram_budget_mb', 0)),
+              int(stats.get('ram_mb', 0))), flush=True)
     return stats
 
 

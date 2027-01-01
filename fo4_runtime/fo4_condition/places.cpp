@@ -7,6 +7,11 @@
 // - SetCellFullName (0x5D0640): a cell's name becomes a message's title, saved the same way.
 // - Dispel (0x5C2FB0): ends an actor's effects from one magic item. Papyrus's DispelSpell takes a spell; the engine's
 //   0xB89E90 as well a chem or an enchantment.
+// - Reset3DState (0x5D1DB0): stops a reference's animations, puts the first at its start and drops what the game saved
+//   of them. It keeps the model, so no OnLoad comes of it.
+// - SetMinimalUse (0x5D84A0): the Minimal Use flag of a door, then the player's path to its quest targets again.
+// - SetLastExtDoorActivated: Fallout 4's own sets something else (0x5C5D30, the door an actor is opening). Inside, its
+//   world map shows the player where they last were outside: a worldspace and a position on its topmost parent's map.
 #include "condition.h"
 
 #include "f4se/GameData.h"
@@ -31,12 +36,24 @@ const size_t EXTRA_FORM = 0x18, ZONE_FLAGS = 0x32, ADD_CHANGE_SLOT = 0x68 / size
 const UInt8 NEVER_RESETS = 1;
 const UInt32 CHANGE_ZONE_FLAGS = 2, CHANGE_CELL_NAME = 4;
 const size_t ACTOR_MAGIC_TARGET = 0x110;
+const size_t DOOR_FLAGS = 0x130, OUTSIDE_WORLD = 0x8B0, OUTSIDE_AT = 0x8B8;
+const UInt8 MINIMAL_USE = 8;
 
 using SetImageSpaceFn = void (*)(ExtraDataList *, TESForm *);
 using AddChangeFn = void (*)(TESForm *, UInt32 flags);
 using SetNameFn = void (*)(TESFullName *, const char *);
 using DispelFn = bool (*)(void *target, MagicItem *, const UInt32 *casterHandle, void *effect);
+using ResetFn = bool (*)(void *, void *, TESObjectREFR *);
+using RepathFn = void (*)(PlayerCharacter *, PlayerCharacter *);
+using WorldOfFn = TESWorldSpace *(*)(TESObjectREFR *);
+using ToParentMapFn = void (*)(TESWorldSpace *, NiPoint3 *, bool back);
+using ForgetMarkersFn = void (*)(PlayerCharacter *);
 RelocAddr<SetImageSpaceFn> SetImageSpace(0x28B980);
+RelocAddr<ResetFn> ResetAnimations(0x5D1DB0);
+RelocAddr<RepathFn> RepathQuestTargets(0xD60DA0);
+RelocAddr<WorldOfFn> WorldOf(0x5172E0);
+RelocAddr<ToParentMapFn> ToParentMap(0x574500);
+RelocAddr<ForgetMarkersFn> ForgetMapMarkers(0xD74B40);
 RelocAddr<SetNameFn> SetName(0x5E34B0);
 RelocAddr<DispelFn> DispelEffects(0xB89E90);
 RelocPtr<UInt32> g_anyCaster(0x30E5280);
@@ -102,6 +119,29 @@ bool DispelItem(StaticFunctionTag *, Actor *actor, TESForm *form) {
            DispelEffects(reinterpret_cast<UInt8 *>(actor) + ACTOR_MAGIC_TARGET, item, g_anyCaster, nullptr);
 }
 
+void Reset3DState(StaticFunctionTag *, TESObjectREFR *ref) {
+    if (ref) ResetAnimations(nullptr, nullptr, ref);
+}
+
+void SetMinimalUse(StaticFunctionTag *, TESObjectREFR *door, bool minimal) {
+    if (!door || !door->baseForm || door->baseForm->formType != kFormType_DOOR) return;
+    UInt8 &flags = reinterpret_cast<UInt8 *>(door->baseForm)[DOOR_FLAGS];
+    flags = minimal ? flags | MINIMAL_USE : flags & ~MINIMAL_USE;
+    RepathQuestTargets(*g_player, *g_player);
+}
+
+// The player's map markers are listed again for the new worldspace on the player's next update.
+void SetLastExteriorDoor(StaticFunctionTag *, TESObjectREFR *door) {
+    TESWorldSpace *world = door ? WorldOf(door) : nullptr;
+    if (!world) return;
+    auto *player = reinterpret_cast<UInt8 *>(*g_player);
+    auto &at = *reinterpret_cast<NiPoint3 *>(player + OUTSIDE_AT);
+    at = door->pos;
+    ToParentMap(world, &at, false);
+    *reinterpret_cast<TESWorldSpace **>(player + OUTSIDE_WORLD) = world;
+    ForgetMapMarkers(*g_player);
+}
+
 }  // namespace
 
 // ---- Co-save (through auxvar.cpp's callbacks) ----
@@ -141,6 +181,12 @@ void RegisterPlaces(VirtualMachine *vm) {
         "SetCellName", EXTENDER_SCRIPT, SetCellName, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, Actor *, TESForm *>(
         "DispelItem", EXTENDER_SCRIPT, DispelItem, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, TESObjectREFR *>(
+        "Reset3DState", EXTENDER_SCRIPT, Reset3DState, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, TESObjectREFR *, bool>(
+        "SetMinimalUse", EXTENDER_SCRIPT, SetMinimalUse, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, TESObjectREFR *>(
+        "SetLastExteriorDoor", EXTENDER_SCRIPT, SetLastExteriorDoor, vm));
 }
 
 }  // namespace condition

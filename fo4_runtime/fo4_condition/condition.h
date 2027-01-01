@@ -314,7 +314,8 @@ bool HookVendorRestock();
 // The converted record named `name` (its EditorID in FO3/FNV) of plugin `asking`, of its masters, then of any loaded one.
 TESForm *FormByName(const char *name, const char *asking);
 
-// Register F3NV_Extender's natives SetCellImageSpace, SetCellName, SetZoneRespawns and DispelItem (places.cpp).
+// Register F3NV_Extender's natives SetCellImageSpace, SetCellName, SetZoneRespawns, DispelItem, Reset3DState,
+// SetMinimalUse and SetLastExteriorDoor (places.cpp).
 void RegisterPlaces(VirtualMachine *vm);
 
 // The co-save callbacks of the image spaces scripts gave cells, through auxvar.cpp's.
