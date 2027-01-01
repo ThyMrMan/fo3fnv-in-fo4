@@ -1,0 +1,105 @@
+# Issue #976: lights at New Vegas's lamps, what they cost and how they look. The same case runs under two profiles that
+# differ in one mod: FNV (Fixture Lights, 188 lights) and FNV_Lamps (More Lamp Lights, 536). Each room is entered where
+# most added lights stand together: 17 added in Hoover Dam's power plant, 27 in Gomorrah, 32 in Vault 3, 21 in the
+# Sunset Sarsaparilla headquarters. Run with --size 1920x1080 --uncap; read the `fps` lines and lay the pictures of the
+# two runs side by side (light through walls or floors, rooms that lost their mood).
+case perf_nv_lamp_lights
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run tgm
+detection off
+run tcai
+run set timescale to 0
+run set gamehour to 12
+run fov 75 75
+run tm
+run coc FNV_HooverDamIntPowerPlant01b
+wait 1
+ready 180
+run player.setpos x 10798
+run player.setpos y 5209
+run player.setpos z 11668
+run player.setangle x 0
+run player.setangle z 0
+wait 8
+fps lamps_dam 12 pan
+run player.setangle z 0
+wait 2
+shot lamps_dam_0
+run player.setangle z 90
+wait 2
+shot lamps_dam_90
+run player.setangle z 180
+wait 2
+shot lamps_dam_180
+run player.setangle z 270
+wait 2
+shot lamps_dam_270
+run coc FNV_Gomorrah03
+wait 1
+ready 180
+run player.setpos x 6820
+run player.setpos y 1180
+run player.setpos z 6694
+run player.setangle x 0
+run player.setangle z 0
+wait 8
+fps lamps_gomorrah 12 pan
+run player.setangle z 0
+wait 2
+shot lamps_gomorrah_0
+run player.setangle z 90
+wait 2
+shot lamps_gomorrah_90
+run player.setangle z 180
+wait 2
+shot lamps_gomorrah_180
+run player.setangle z 270
+wait 2
+shot lamps_gomorrah_270
+run coc FNV_Vault3a
+wait 1
+ready 180
+run player.setpos x 1677
+run player.setpos y 4440
+run player.setpos z 6662
+run player.setangle x 0
+run player.setangle z 0
+wait 8
+fps lamps_vault3 12 pan
+run player.setangle z 0
+wait 2
+shot lamps_vault3_0
+run player.setangle z 90
+wait 2
+shot lamps_vault3_90
+run player.setangle z 180
+wait 2
+shot lamps_vault3_180
+run player.setangle z 270
+wait 2
+shot lamps_vault3_270
+run coc FNV_SSHQ01
+wait 1
+ready 180
+run player.setpos x -3600
+run player.setpos y -8200
+run player.setpos z 6662
+run player.setangle x 0
+run player.setangle z 0
+wait 8
+fps lamps_sshq 12 pan
+run player.setangle z 0
+wait 2
+shot lamps_sshq_0
+run player.setangle z 90
+wait 2
+shot lamps_sshq_90
+run player.setangle z 180
+wait 2
+shot lamps_sshq_180
+run player.setangle z 270
+wait 2
+shot lamps_sshq_270
+end
