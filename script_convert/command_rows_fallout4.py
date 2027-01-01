@@ -390,7 +390,7 @@ _CHECKS = {
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck({{ref}}, "{name}")', OBJREF, flags='zero_arg')
        for name in ('GetFriendHit', 'GetRestrained', 'IsInWater', 'IsMoving')},
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck(Game.GetPlayer(), "{name}")', flags='zero_arg')
-       for name in ('GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson', 'IsPlayerMovingIntoNewSpace', 'IsPleasant')},
+       for name in ('GetLastPlayerAction', 'GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson', 'IsPlayerMovingIntoNewSpace', 'IsPleasant')},
 }
 
 #: TES4 command -> its Fallout 4 row, then keyed by the Skyrim row it replaces.

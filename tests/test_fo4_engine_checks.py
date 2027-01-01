@@ -74,8 +74,8 @@ def test_an_actor_is_asked_about_itself(check, line, want):
     assert check(line) == want
 
 
-@pytest.mark.parametrize('name', ['GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson', 'IsPlayerMovingIntoNewSpace',
-                                  'IsPleasant'])
+@pytest.mark.parametrize('name', ['GetLastPlayerAction', 'GetVATSMode', 'IsGoreDisabled', 'IsPC1stPerson',
+                                  'IsPlayerMovingIntoNewSpace', 'IsPleasant'])
 def test_a_check_with_no_subject_is_asked_of_the_player(check, name):
     """`IsGoreDisabled == 0` was written `If false`, so its lines never ran."""
     assert check(f'if {name} == 0') == f'If TES4Polyfill.EngineCheck(Game.GetPlayer(), "{name}") == 0'

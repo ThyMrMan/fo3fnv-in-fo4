@@ -9417,11 +9417,13 @@ name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is
 | `GetShouldAttack`, `GetFriendHit` | the game's own | Ted Gunderson, Joe Cobb, the Omerta thugs |
 | `IsGoreDisabled`, `IsPC1stPerson`, `IsPlayerMovingIntoNewSpace`, `GetVATSMode`, `IsPleasant`, `IsMoving`, `IsInWater` | the game's own | the shock hammer's and Tesla effects (`IsGoreDisabled == 0`), Euclid's C-Finder, Master Build's vertibirds |
 | `IsPlayerActionActive` | the game's own, by its number | Big Town's mine lesson, Old World Blues' iron sights |
+| `GetLastPlayerAction` ([#963](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/963)) | the game's own | The Pitt's opening ambush: the raiders turn on a player who fires (`== 3`), not only on one who hits |
 
 - **The body part numbers differ.** Fallout 4 has an eye, a look-at and a grab part at 2 to 4, so everything from
   `Head2` on is three higher there. `HitPart` gives back FO3/FNV's number.
 - **So do the player's actions.** FO3/FNV's 4 is laying a mine, which Fallout 4 throws like a grenade (2); 5 to 10 are
-  its 4 to 9. An action known only at run time stays 0.
+  its 4 to 9. An action known only at run time stays 0. `GetLastPlayerAction` gives Fallout 4's number, which is
+  the same up to 3, the only one asked for.
 - **Papyrus's `GetEncounterZone` is not the same test.** It reads a zone set on the reference itself first (264 of
   Fallout 3's placed people and 117 creatures have one). It is only `InZone`'s answer without `F3NV.dll`.
 - **The zones need a plugin build.** They were plain object properties that no record filled; as `EncounterZone` a build
