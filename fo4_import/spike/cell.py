@@ -123,7 +123,7 @@ from fo4_import.pipeline.stage_timer import charged, timed
 from fo4_import.spike.build_finish import VOICE_CACHE, finish, script_folders
 from fo4_import.pipeline import master_copies
 from fo4_import.pipeline.light_choice import Choice
-from fo4_import.pipeline.converters import PLACED, base_records, placed_types
+from fo4_import.pipeline.converters import PLACED, base_index, placed_types
 from fo4_import.spike.edits_inside import Edits, remake
 from fo4_import.spike.held_keys import Holds
 from fo4_import.spike.line_edits import LineEdits
@@ -417,6 +417,13 @@ class CellBuilder:
         self.bases.setdefault(fnv_fid, (sig, rec))
         return self.base(fnv_fid)
 
+    def named_base(self, fnv_fid: int) -> 'int | None':
+        """base() of an FNV base another record names, placed or not; None for no base.
+        See: docs/fork/fo4_pipeline.md#named-bases
+        """
+        found = base_index(self.export_dir).get(fnv_fid)
+        return self.unplaced_base(fnv_fid, *found) if found else None
+
     def _item_base(self, fnv_fid: int) -> tuple:
         """(type, record) of an FNV item base items.item() makes; (None, None) if not."""
         found = self.items.records.get(fnv_fid, (None, None))
@@ -594,7 +601,7 @@ def find_cell(export_dir: Path, edid: str) -> dict:
 
 def placed_bases(export_dir: Path, used: set) -> dict:
     """{FNV FormID: (type, record)} of the `used` base_records."""
-    return {fid: (sig, rec) for fid, sig, rec in base_records(export_dir) if fid in used}
+    return {fid: found for fid, found in base_index(export_dir).items() if fid in used}
 
 
 def _linked(door_refs: list, ids: dict) -> dict:

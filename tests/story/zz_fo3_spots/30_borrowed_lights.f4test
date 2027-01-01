@@ -1,0 +1,31 @@
+# #1057 (docs/fork/fo4_pipeline.md#named-bases): a light no cell places, named by a placed thing for its glow color.
+# Pictures to read: Vault 101 (a ceiling lamp in VaultBlueBright and a glow) and Vault 92 (mist in Vault92FogLight).
+case fo3_borrowed_lights
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_Vault101d
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:02B58A} 0 250 -250
+wait 2
+look {Fallout3.esm:02B58A}
+wait 1
+shot vault_lamp
+run player.moveto {Fallout3.esm:04462B} 0 250 0
+wait 2
+look {Fallout3.esm:04462B}
+wait 1
+shot vault_glow
+run coc FNV_Vault92c
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:09A09A} 0 250 60
+wait 2
+look {Fallout3.esm:09A09A}
+wait 1
+shot vault92_mist
+check errors | #1057 borrowed lights
+end

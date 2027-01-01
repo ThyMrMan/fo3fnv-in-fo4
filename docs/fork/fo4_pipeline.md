@@ -5675,7 +5675,8 @@ graded under (`write_queued`). FNV has 4 such weathers across 7 scripts;
   - Vikki and Vance: all 25 (`NellisGeneratorFillWarm` and others).
   - FO4: vanilla uses it on 8,456 lights.
 - Dropping `XEMI` left those lights on their pale base colors. It now
-  points at the emittance light's FO4 LIGH.
+  points at the emittance light's FO4 LIGH, made when no cell places it
+  ([named bases](#named-bases)).
 - **Region emittance (daylight; built, not played).** FO4's 7,797 sunlight-region
   lights point at `FXLightRegionSunlightWhite` (or its bounce variant).
   That region has one weather, `FXWthrSunlightWhite`, which holds only a
@@ -9565,7 +9566,8 @@ played FNV's 1 rad a second at 10. Other plugins' XRAD references: FO3 508,
 Point Lookout 87, Lonesome Road 56, Old World Blues 41, The Pitt 38, Broken
 Steel 25, Anchorage 8, Zeta 4.
 
-Region: 6 hazards.
+Region: 6 hazards. An explosion's radiation is a hazard too, with a
+lifetime ([what an explosion leaves](#explosion-remains)).
 
 <a id="radiation-level"></a>**`GetRadiationLevel` asks whether an actor stands in radiation
 ([#907](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/907), 2026-12-31, not built, not played).** FNV's function
@@ -9885,9 +9887,42 @@ of EXPL DATA flags carry the same names in both games (xEdit): world
 orientation, knock down always, knock down by formula, ignore line of
 sight, push the source only, ignore image space swap. The copy now takes
 FNV's for those bits (`FNV_EXPL_FLAGS`) and keeps the stand-in's others
-(chain, vibration, placed object, underwater). Bit 0 differs (FNV's
+(chain, vibration, underwater). Bit 0 differs (FNV's
 Radius in BS Units) and stays the stand-in's. FalloutNV.esm's 154
 explosions: 48 knock down by formula, 14 always, 20 ignore line of sight.
+
+<a id="explosion-remains"></a>**What an explosion leaves behind
+([#1054](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1054),
+[#1056](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1056), 2027-01-01,
+not built, not played).** Until then a copy kept its stand-in's placed
+object and spawned projectile, and FNV's own two were dropped
+(`ProjectileCopies._left`):
+
+- **The stand-in's go.** Of FalloutNV.esm's copies 15 left something of
+  FO4's: a car, motorcycle or monorail `CarNukeActorForce` (a second push,
+  and 5 rads a second for 30 s within 512 units), a bus, howitzer shell,
+  the HELIOS dish and Lonesome Road's warheads the falling wreck and hull of
+  a vertibird, a bottlecap mine a pile of caps to pick up, an incendiary
+  grenade the Molotov's fire.
+- **FNV's placed object** (EXPL `INAM`) is FO4's Placed Object, kept for
+  good (flag 0x200, as FNV's `PlaceObjectReference` leaves it; without it
+  Explosion::Initialize, RVA 0xE25D00, makes the reference a temporary one).
+  Six explosions in use name one: four of Broken Steel's Tesla Cannon
+  (`DLC03TeslaChainStep01` to `04`, activators whose scripts shoot on at who
+  stands near and blow vertibirds up: the whole chain lightning), Point
+  Lookout's bio gas canister (`DLC04BioGasTrap01`, a cloud that burns when
+  lit) and Zeta's `DLC05ZetaDeathExplosion`.
+- **FNV's radiation** (EXPL DATA 36: level, dissipation time, radius; read
+  from the source plugin, as [XRAD](#radiation) is). FNV's explosion is a
+  radioactive reference while it lasts: each update (0x009b13a0) sets its
+  radiation to level x (1 - age / time) and it goes when the time is up. FO4's
+  way is a hazard with a lifetime (`RadiationHazardCarExplosion`, 30 s); none
+  fades. Ours is a copy of the [radiation hazards](#radiation)' template at
+  half FNV's level for FNV's time within FNV's radius: the same rads for who
+  stays. Explosions with radiation: FalloutNV.esm 24, Fallout3.esm 12, Gun
+  Runners' Arsenal 5, Old World Blues 5, Lonesome Road 7, Broken Steel 3,
+  Point Lookout 2, Anchorage 1, Zeta 1. An exploding car: 50 rads over 10 s
+  within 900 units (FO4's stand-in: 150 over 30 s within 512).
 
 <a id="projectile-looks"></a>**Projectile and explosion looks (built
 2026-11-30, not played).** Until then models, lights, sounds and impacts
@@ -14167,6 +14202,21 @@ points the line at the thing instead of the actor it is said as, so the End
 fragment (and `SayToDone`) runs on the thing, as the Begin does. It needs no
 script or record, so installed builds gain it with the DLL. A save loaded in
 the middle of such a line does not resume it.
+
+<a id="named-bases"></a>**A base only another record names
+([#1057](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1057), 2027-01-01, not
+built, not played).** `CellBuilder.bases` holds the bases some reference
+places, and `base()` makes no other, so what a record names but no cell
+places came out empty. Measured in the built plugins: an explosion's light
+(`Explosion768`) on 56 of FalloutNV.esm's 58 explosion copies that want one,
+36 of Fallout3.esm's 40 and 23 of Lonesome Road's 24, and the muzzle flash's
+light (`MuzzleFlashOrange352`, `MuzzleLaserRed300`) on 37 of 46, 16 of 20 and
+4 of 8 projectile copies, so gunfire and blasts lit nothing; and the `XEMI`
+color of 1,176 of FalloutNV.esm's references (light rays, fog and glass lit
+by `VaultAmbDark`, `Vault87FlickerAmb`…) and 488 of Fallout3.esm's.
+`CellBuilder.named_base` finds it in every base of the export
+(`converters.base_index`) and makes it, as a script's property already did
+([below](#base-properties)). Its FormID is its own FNV-derived one.
 
 <a id="base-properties"></a>**A script property naming a base (2026-11-07, built in 1107e).**
 Script properties were filled by name from placed references, actors,

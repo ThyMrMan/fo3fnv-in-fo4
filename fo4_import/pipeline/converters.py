@@ -8,6 +8,7 @@ a converter of its own; its route (record_routes) names where it belongs.
 See: docs/fork/fo4_pipeline.md#converters
 """
 
+import functools
 from collections.abc import Iterator
 
 from fo4_import.pipeline.export_index import export_records
@@ -34,3 +35,9 @@ def base_records(export_dir) -> Iterator:
     for sig in (s for s in placed_types() if PLACED[s] != 'item'):
         for rec in export_records(export_dir, sig):
             yield int(rec['FormID'], 16), sig, rec
+
+
+@functools.cache
+def base_index(export_dir) -> dict:
+    """{FNV FormID: (type, record)} of base_records."""
+    return {fid: (sig, rec) for fid, sig, rec in base_records(export_dir)}

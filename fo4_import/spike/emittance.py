@@ -55,10 +55,7 @@ class Emittance:
         if 'XEMI.Emittance' not in ref:
             return b''
         fnv = int(ref['XEMI.Emittance'], 16)
-        if self.builder.bases.get(fnv, ('',))[0] == 'LIGH':
-            target = self.builder.base(fnv)
-        else:
-            target = self.region(fnv)
+        target = self.builder.named_base(fnv) or self.region(fnv)
         self.builder.counts['emittance ' + ('converted' if target else 'left out')] += 1
         return pack_subrecord('XEMI', struct.pack('<I', target)) if target else b''
 

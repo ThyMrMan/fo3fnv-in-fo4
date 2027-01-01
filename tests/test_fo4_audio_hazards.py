@@ -65,6 +65,19 @@ def test_each_rate_and_radius_is_its_own_hazard_at_fnv_rate():
     assert struct.unpack_from('<f', small[b'DNAM'], RA.RADIUS_AT)[0] == 12.0
 
 
+def test_an_explosions_radiation_is_a_hazard_of_its_mean_rate_for_its_time(monkeypatch):
+    """10 rads a second fading over 10 s within 1024 units: 5 for 10 s over 48 feet; an explosion without none."""
+    monkeypatch.setattr(RA, 'blasts', lambda: {0x41: (10.0, 10.0, 1024.0)})
+    made = []
+    hazards = object.__new__(RA.Hazards)
+    hazards.builder, hazards.made = stub(), {}
+    hazards._write = lambda *key: made.append(key) or 0x900
+    assert (hazards.blast(0x41), hazards.blast(0x42), made) == (0x900, 0, [(5.0, 1024.0, 10.0)])
+    hazards._spell = lambda rate: 0x901
+    dnam = hazards._data(bytearray(struct.pack('<I2f', 0, 12.0, 0.0) + bytes(40)), *made[0])
+    assert struct.unpack_from('<2f', dnam, RA.RADIUS_AT) == (48.0, 10.0)
+
+
 def test_water_spells_take_the_fnv_spells_own_numbers(monkeypatch):
     """Rads irradiate and give a contact spell at rads × the wading setting; no rads gives clean water, no contact."""
     monkeypatch.setattr(WS, 'setting', lambda export_dir, name, default: 0.5 if name == WS.WADE_SETTING[0] else None)

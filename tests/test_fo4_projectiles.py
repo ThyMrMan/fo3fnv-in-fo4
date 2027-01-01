@@ -236,7 +236,8 @@ def _copies(made_mesh: list, written: 'dict | None' = None, dest: bytes = b'') -
     copies.builder = SimpleNamespace(writer=writer, counts=Counter(), export_dir=P.TABLE.parent,
                                      destruction=SimpleNamespace(of=lambda fnv: dest),
                                      mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None),
-                                     bases={0x71: ('LIGH', {})}, base=lambda fid: 0x1000 | fid,
+                                     named_base=lambda fid: fid and 0x1000 | fid,
+                                     hazards=SimpleNamespace(blast=lambda fnv: 0x4000 if fnv == 0x41 else 0),
                                      sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
     copies.made, copies.enchantments, copies.spells = {}, {}, None
     copies.kills = SimpleNamespace(marked=lambda *a: None)
@@ -246,7 +247,9 @@ def _copies(made_mesh: list, written: 'dict | None' = None, dest: bytes = b'') -
                       0x20: [(b'EDID', b'\0'), (b'MODL', b'blast.nif\0'), (b'DATA', bytes(64))]}
     copies.explosions = {0x40: {'EditorID': 'GrenadeFragExplosion', 'Model.MODL': 'blast_fnv.nif', 'DATA.Radius': '900',
                                 'DATA.Light': '00000071', 'DATA.Sound1': '00000072', 'DATA.Sound2': '00000073',
-                                'DATA.ImpactDataSet': '00000074'}}
+                                'DATA.ImpactDataSet': '00000074'},
+                         0x41: {'EditorID': 'SmallNukeExplosion'},
+                         0x42: {'EditorID': 'DLC03TeslaCannonExplosion', 'INAM': '00000075'}}
     return copies
 
 
@@ -329,6 +332,25 @@ def test_an_explosion_copy_shows_fnvs_model_light_sounds_and_impacts():
     copies.builder.mesh = lambda model: ('', None)
     copies.explosion(0x20, 0x40)
     assert written['EXPL'][b'MODL'] == b'blast.nif\0'
+
+
+def test_an_explosion_copy_leaves_what_fnvs_leaves():
+    """Its placed object for good, its radiation, or nothing; never the stand-in's object, projectile and fade.
+    See: docs/fork/fo4_pipeline.md#explosion-remains
+    """
+    for fnv, left in ((0x40, (0, 0x1)), (0x41, (0x4000, 0x1)), (0x42, (0x1075, 0x1 | C.PERSISTS))):
+        written = {}
+        copies = _copies([], written)
+        data = bytearray(84)
+        struct.pack_into('<2I', data, C.EXPL_LEFT_AT, 0x88, 0x89)
+        struct.pack_into('<I', data, C.EXPL_FLAGS_AT, 0x1 | C.PERSISTS)
+        struct.pack_into('<f', data, C.EXPL_FADE_AT, 500.0)
+        copies.vanilla[0x20][2] = (b'DATA', bytes(data))
+        copies.explosion(0x20, fnv)
+        out = written['EXPL'][b'DATA']
+        assert struct.unpack_from('<2I', out, C.EXPL_LEFT_AT) == (left[0], 0)
+        assert struct.unpack_from('<I', out, C.EXPL_FLAGS_AT)[0] == left[1]
+        assert struct.unpack_from('<f', out, C.EXPL_FADE_AT) == (0.0,)
 
 
 def _impacts(written: dict) -> I.Impacts:

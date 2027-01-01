@@ -1,0 +1,49 @@
+# #1056 (docs/fork/fo4_pipeline.md#explosion-remains): the lightning of the Tesla Cannon jumps on. Its explosion (built
+# copy 71733B) places DLC03TeslaChainStep01 (00D42A), whose script fires at whoever stands within 250 units and over 100
+# away: 40 damage, and the next step where it hits. Moriarty (003B3C) stands 200 units beyond the step, the player 500
+# before it. First the step alone, so that no blast takes part.
+case fo3_tesla_chain
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run {Fallout3.esm:003B3C}.enable
+run {Fallout3.esm:003B3C}.moveto player 0 700 0
+wait 3
+run {Fallout3.esm:003B3C}.setav SpeedMult 0
+run {Fallout3.esm:003B3C}.removeallitems
+run {Fallout3.esm:003B3C}.setav HealRate 0
+run {Fallout3.esm:003B3C}.setav HealRateMult 0
+run {Fallout3.esm:003B3C}.setav health 1000
+run {Fallout3.esm:003B3C}.restoreav health 1000
+wait 1
+run player.setangle z 0
+check expect {Fallout3.esm:003B3C}.GetAV Health >= 1000 | #1056 control: Moriarty at full health
+check expect {Fallout3.esm:003B3C}.GetDistance player > 650 | #1056 control: Moriarty stands 700 away
+check expect {Fallout3.esm:003B3C}.GetDistance player < 750 | #1056 control: and no further
+run player.placeatme {BrokenSteel.esm:00D42A} 1 500 0
+check logged 5 |trigger|[FALLOUT3_DLC03TeslaChainEffectVTw_6072 | #1056 control: the first step is there
+check until 5 {Fallout3.esm:003B3C}.GetAV Health <= 970 | #1056 the step shoots the man beside it
+check logged 5 |trigger|[FALLOUT3_DLC03TeslaChainEffectVTw_2A00 | #1056 the shot leaves the second step
+run {Fallout3.esm:003B3C}.restoreav health 1000
+wait 3
+run player.placeatme {BrokenSteel.esm:71733B} 1 500 0
+wait 0.3
+shot tesla_chain
+wait 3
+unmet expect {Fallout3.esm:003B3C}.GetAV Health < -9999 | diagnostic: his health after the blast of 80 and the chain
+check errors | #1056 the chain
+end
