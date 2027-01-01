@@ -655,7 +655,7 @@ def texture_alpha(texture: Path) -> 'np.ndarray | None':
         return None
 
 
-def _mostly_partial(alpha: np.ndarray, axis=None) -> np.ndarray:
+def mostly_partial(alpha: np.ndarray, axis=None) -> np.ndarray:
     """Whether most seen alpha values (along `axis`) are partly transparent."""
     seen = alpha >= SEEN_ALPHA
     partial = (seen & (alpha < SOLID_ALPHA)).sum(axis)
@@ -665,7 +665,7 @@ def _mostly_partial(alpha: np.ndarray, axis=None) -> np.ndarray:
 def translucent(texture: Path) -> bool:
     """True when most of a texture's seen texels are partly transparent."""
     alpha = texture_alpha(texture)
-    return alpha is not None and bool(_mostly_partial(alpha))
+    return alpha is not None and bool(mostly_partial(alpha))
 
 
 def translucent_triangles(texture: Path, uv: np.ndarray, tris: np.ndarray) -> np.ndarray:
@@ -676,7 +676,7 @@ def translucent_triangles(texture: Path, uv: np.ndarray, tris: np.ndarray) -> np
     h, w = alpha.shape
     points = np.einsum('sk,tkd->tsd', TRIANGLE_SAMPLES, uv[tris])
     texels = alpha[(points[..., 1] * h).astype(int) % h, (points[..., 0] * w).astype(int) % w]
-    return _mostly_partial(texels, axis=1)
+    return mostly_partial(texels, axis=1)
 
 
 def _translucent(fnv: list, alpha, two_sided: bool) -> ShapeMaterial:

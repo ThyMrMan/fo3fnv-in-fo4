@@ -763,7 +763,7 @@ way too: 147 of its hair shapes have slot 31 before 30, 12 the reverse.
 
 ### <a id="own-hair-edge"></a>The hairline fades into the skin (#415, 2026-12-26, not yet played)
 
-Code: `hair_mesh.on_edge`, `own_hair._hairline`.
+Code: `hair_mesh.halves`, `own_hair.OwnHair._half`.
 
 Moira's and Sunny Smiles' hair ended in a hard, colored edge at the forehead.
 FNV blends every hair (`NiAlphaProperty` 4333 or 4845, threshold 0). Its hair
@@ -775,9 +775,9 @@ Vanilla covers the same edge with a second head part, a blended decal: 95
 `*_hairline.nif` meshes. Ours is made from the hair itself.
 
 - **Which triangles:** those within 0.7 units of the skin of *FNV's* head with
-  more than 2% of their texels partly transparent. They leave the cut mesh, so
-  each triangle is drawn once. Loose locks stay cut: blended against the sky or
-  a wall they would be lit as if they were part of it.
+  more than 2% of their texels partly transparent. They leave the cut mesh, but
+  for [what of them stands off the skin](#loose-hair). Loose locks stay cut:
+  blended against the sky or a wall they would be lit as if they were part of it.
 - **Why FNV's head (#446, 2026-12-27, not yet played):** it was 0.35 units from
   ours. FNV's `HairDefault` has a second sheet at the nape, up to 0.62 off its
   skin and farther off FO4's thinner neck. Its middle stayed cut: a small dark
@@ -790,17 +790,69 @@ Vanilla covers the same edge with a second head part, a blended decal: 95
   (`alpha_blend`, `decal`, no alpha test, no shadow), with
   [an alpha of its own](#own-hair-blend). It keeps the hair's slots, so a hat
   hides what it hid before.
-- **Who:** every hair but the shaved ones, which were blended already. Beards
-  all were too.
+- **Who:** every hair and beard whose locks stand off the skin somewhere
+  ([below](#loose-hair)); hair that lies on the skin whole is blended whole.
 - **How many:** all 40 such hairs worn in New Vegas (1,640 people, placed or
-  not), 42 in FO3 (801) and the same 42 in The Pitt (884). The two halves
-  together have every triangle the hair had; the edge is 3% to 77% of them.
+  not), 42 in FO3 (801) and the same 42 in The Pitt (884). The edge is 3% to 77%
+  of a hair's triangles.
 - **Cost:** about half a second a hair the first time, none once kept.
 - **Ids:** the hairline is a new head part, keyed `<the hair's key> hairline`.
   No existing id moves.
 
 The face viewer had drawn FNV's hair cut as well, so the two looked alike. It
 now draws FNV's solid texels first and blends the rest over them.
+
+### <a id="loose-hair"></a>What stands off the skin is cut too (#1020, 2027-01-01, not yet played)
+
+Code: `hair_mesh.halves`, `hair_mesh._faded`, `own_hair.OwnHair._part`.
+
+A blended decal colors only what is behind it. On the skin that is the skin. In
+front of a wall the hair takes the wall's light and fog, and in front of the
+open sky it is not drawn at all, or leaves a smear. In the game's pictures
+Motor-Runner's spikes and a Great Khan's crest were there against a wall and
+gone against the fog, and the tip of Benny's forelock was smeared beside his
+forehead.
+
+Two things had let it happen:
+
+- **Shaved hair and beards were blended whole.** A mohawk is one mesh with its
+  shaved sides in FNV, a goatee one with its stubble. 7% to 32% of nine raider
+  hairs' surface stands more than 1 unit off the skin (`HairRaiderSpike` 7.7 at
+  the highest), and 9% to 61% of chin strips', goatees', full beards', choppers'
+  and mutton chops'.
+- **A hairline triangle only had to touch the skin.** Its other end could be 3
+  units up: 2% to 27% of messy, curly and tied-up hair.
+
+Now a hair or beard whose blended half rises off FNV's skin anywhere (`RISING`,
+0.5 units) has a cut copy of that half too, in the same mesh as its locks. The
+blended half still has every triangle it had.
+
+- **Near the skin only solid hair passes the cut.** The copy's vertices carry an
+  alpha, which the game multiplies into the texture's before the alpha test
+  ([beards](fo4_spikes.md#beard-shapes)). At the skin it lets through only texels
+  over 235 of 255 (`SURE`), which look alike cut or blended. It rises to 1 at 1
+  unit (`LOOSE`), and on every corner of a triangle that goes past that, where
+  everything over vanilla's 90 shows. 15 of vanilla's own alpha-tested hair
+  shapes have such a fading alpha (`FemaleHair25` to `27`, 106 to 255).
+- **Choosing whole triangles instead looked wrong.** Cutting those over 1 unit
+  left gaps between a skull and its crest and between a chin and its beard. With
+  the raised patch around them, the back of a full beard got a hard, ragged edge
+  on the cheek. With only the solid ones around them, crumbs of mustache hung in
+  the air.
+- **Hair on the skin whole stays one blended mesh:** `HairBase` (560 people in
+  New Vegas), balding and stubble.
+- **The cut keeps what showed.** Loose hair is nearly solid: cut at 90 it covers
+  97% to 134% of what it did blended. A shaved texture's alpha is [already
+  changed for blending](#own-hair-blend), so its cut is at 127, the same place.
+- **How many:** 26 shaved, raider, child and ghoul hairs in New Vegas (466
+  people) and 27 in FO3 (335) have a cut half for the first time, and 54 (1,393
+  people) and 45 (690) hairs of locks have more of theirs. So have 29 of the
+  beards, on 323 people in New Vegas and 175 in FO3.
+- **Ids:** the cut half keeps the hair's or beard's id. The blended one is keyed
+  `<its key> hairline`, as before. A beard part that is itself an extra hands
+  its own to the beard, as no vanilla extra part has one of its own.
+- **Seen only in the face viewer's drawing,** over a pale sky as the game would
+  show it, beside FNV's: 18 people of New Vegas, FO3 and The Pitt.
 
 ### <a id="own-hair-blend"></a>Blended hair as dense as FNV's (#421, 2026-12-27, not yet played)
 
@@ -818,9 +870,10 @@ light, for hair 0.3 times as bright as the skin. Half alpha becomes 0.66. Pale
 hair is off by little, as there is little to see: at 0.6 times, 0.77 of the
 skin's brightness for FNV's 0.80.
 
-- **What takes it:** the hairlines, on a second diffuse (`*_h.dds`), and the
-  shaved hair, stubble and beards that are blended whole, on their own.
-- **What doesn't:** the cut locks, whose alpha only says where they end.
+- **What takes it:** the hairlines, on a second diffuse (`*_h.dds`), and shaved
+  hair, stubble and beards, on their own.
+- **What doesn't:** the cut locks, whose alpha only says where they end. Those
+  of a shaved hair or a beard share its diffuse and are cut at the changed value.
 
 ### <a id="own-hair-ids"></a>Hair ids
 

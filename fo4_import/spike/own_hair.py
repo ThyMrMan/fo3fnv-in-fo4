@@ -5,16 +5,17 @@
   race's hair is made for the old head), with a chargen .tri so it
   follows the face sliders; a beard has an expression .tri too, so it moves
   with the jaw, as vanilla's do.
-- Material: one per FNV texture, vanilla hair's own (LOCKS, or PAINTED for a
-  texture mostly partly transparent: shaved hair, stubble), its diffuse the
-  texture in grey and its palette every hair colour of the plugin's people
-  on that texture (face.hair_palette).
-- Hairline: where locks lie on the skin and fade out, an extra part of the
-  hair, its triangles alone, blended (BLENDED), as vanilla's hairlines, on a
-  diffuse of its own (SOFT): blended hair's alpha is made for FO4's blending.
+- Halves: what stands off the skin is cut, what lies on it and fades out is
+  blended, an extra part of the first as vanilla's hairlines are; hair on the
+  skin whole (shaved, stubble) is the blended half alone (nif.hair_mesh.Edge).
+- Material: one per FNV texture and half, vanilla hair's own: LOCKS cut, LOCKS
+  as its hairlines are (BLENDED), or PAINTED for the blended half of a texture
+  mostly partly transparent. Its diffuse is the texture in grey (a hairline's
+  its own, SOFT: blended hair's alpha is made for FO4's blending) and its
+  palette every hair colour of the plugin's people on that texture
+  (face.hair_palette).
 - Colour: a hair colour form per HCLR, naming its row of the palettes.
-- A person's second beard part and on are extra parts of the first, as
-  vanilla's hairlines are of its beards.
+- A person's second beard part and on are extra parts of the first.
 
 Every plugin has its own of these (own_formid), as a palette's rows are its
 people's. See: docs/fork/fo4_facegen_plan.md#own-hair
@@ -45,8 +46,8 @@ PAINTED = 'materials/actors/character/humanhair/hairshaved_lgrad_8bit.bgsm'
 OURS = {'glowmap': False, 'hair': False, 'zbuffer_write': True}
 #: What a hairline's material has instead of its locks', as vanilla's: blended over the skin, not cut.
 BLENDED = {'alpha_blend': True, 'alpha_test': False, 'decal': True, 'cast_shadows': False}
-#: What a diffuse's name ends in, and a hairline's.
-DIFFUSE, SOFT = '_d', '_h'
+#: What a diffuse's name ends in, and a hairline's; what the key of the blended half of a part adds to the part's.
+DIFFUSE, SOFT, LINE = '_d', '_h', ' hairline'
 #: The slot of vanilla beards' triangles; the CLFM FNAM bit saying its CNAM is a palette row.
 BEARD_SLOT, REMAPPING_INDEX = 48, 2
 #: FNV's folder of heads, left out of the names of parts made for one; what of a path no name has.
@@ -66,7 +67,7 @@ class OwnHair:
     def __init__(self, heads):
         """Made through own_heads.OwnHeads `heads`."""
         self.heads, self.builder, self.export_dir = heads, heads.builder, heads.export_dir
-        self.held, self.materials = None, {}
+        self.held, self.materials, self.maps = None, {}, {}
 
     def rows(self, assets) -> hair_palette.Rows:
         """The palette rows of the hair colours of every person the plugin or its masters have."""
@@ -115,16 +116,21 @@ class OwnHair:
         parts, head = fnv_npc.facial_parts(self.export_dir, at), self._head(npc, female)
         named = [(f'{form_id:08X}', (edid, model, hair.fnv_shape(fnv_npc.asset(self.export_dir, 'meshes', model))[3]))
                  for form_id, edid, model in parts]
-        extras = [self._part(f'BEARD {fid} {head[0]} extra', part, head, assets, extra=True) for fid, part in named[1:]]
         if not named:
             return None
+        keys = {f'BEARD {fid} {head[0]} extra': part for fid, part in named[1:]}
+        for key, part in keys.items():
+            self._part(key, part, head, assets, extra=True)
+        extras = tuple(self.heads.made[k] for key in keys for k in (key, f'{key}{LINE}') if k in self.heads.made)
         return self._part(f'BEARD {"+".join(fid for fid, _ in named)} {head[0]}', named[0][1], head, assets,
-                          name='_'.join(part[0] for _, part in named), kind=hair.FACIAL_HAIR,
-                          extras=tuple(e for e in extras if e))
+                          name='_'.join(part[0] for _, part in named), kind=hair.FACIAL_HAIR, extras=extras)
 
     def _part(self, key: str, part: tuple, head: tuple, assets, name: str = '', **look) -> 'int | None':
         """Head part `key`, called `name` or the EditorID of FNV `part` = (EditorID, mesh, texture) on _head
-        `head`, made once; `look`: OwnHeads.head_part's."""
+        `head`, made once; `look`: OwnHeads.head_part's. Its blended half beside a cut one is key `key` LINE, its
+        extra part, unless it is one itself.
+        See: docs/fork/fo4_facegen_plan.md#loose-hair
+        """
         edid, model, texture = part
         mesh = fnv_npc.asset(self.export_dir, 'meshes', model)
         if key not in self.heads.made:
@@ -132,34 +138,32 @@ class OwnHair:
                 self.builder.counts['hair or beard left as FO4\'s nearest (no mesh or texture)'] += 1
                 return None
             on, beard = head[0], look.get('kind') != hair.HAIR
-            out = f'{self.folder()}{edid}_{on}.nif'
-            material, edge = self._material(mesh, texture, assets), None
-            if not beard and not material[1]['decal']:
-                edge = hair_mesh.Edge(self._texture(texture), False)
-                look['extras'] = self._hairline(key, part, head, assets)
-            nif = hair_mesh.head_part(mesh, head[1], material, BEARD_SLOT if beard else None, edge)
-            write_new(self.builder.data_dir / 'Meshes' / out, nif)
-            called = f'FNV_{name or edid}_{on}{"_Extra" if look.get("extra") else ""}'
-            self.heads.head_part(key, called, (out, nif), on.startswith('female'), assets, moves=beard, own=True, **look)
+            called, female = f'FNV_{name or edid}_{on}{"_Extra" if look.get("extra") else ""}', on.startswith('female')
+            cut, soft = (self._half(mesh, texture, head[1], BEARD_SLOT if beard else None, soft, assets)
+                         for soft in (False, True))
+            if cut and soft:
+                line = self.heads.head_part(f'{key}{LINE}', f'{called}_Hairline', self._mesh(f'{edid}_{on}_hairline', soft),
+                                            female, assets, extra=True, moves=beard, own=True)
+                if not look.get('extra'):
+                    look['extras'] = (*look.get('extras', ()), line)
+            self.heads.head_part(key, called, self._mesh(f'{edid}_{on}', cut or soft), female, assets, moves=beard,
+                                 own=True, **look)
         return self.heads.made[key]
 
-    def _hairline(self, key: str, part: tuple, head: tuple, assets) -> tuple:
-        """The extra head part, alone in a tuple, of the soft edge of the hair _part makes of the same; () without one.
-        See: docs/fork/fo4_facegen_plan.md#own-hair-edge
-        """
-        edid, model, texture = part
-        mesh = fnv_npc.asset(self.export_dir, 'meshes', model)
-        path, mat = self._material(mesh, texture, assets)
-        maps = {**mat['textures'], 'diffuse': mat['textures']['diffuse'].replace(f'{DIFFUSE}.dds', f'{SOFT}.dds')}
-        soft = f'{path[:-len(".bgsm")]}_hairline.bgsm', {**mat, **BLENDED, 'textures': maps}
-        nif = hair_mesh.head_part(mesh, head[1], soft, edge=hair_mesh.Edge(self._texture(texture), True))
-        if nif is None:
-            return ()
-        out = f'{self.folder()}{edid}_{head[0]}_hairline.nif'
-        write_new(self.builder.data_dir / soft[0], bgsm.write(soft[1]))
+    def _half(self, mesh: Path, texture: str, fit, slot: 'int | None', soft: bool, assets) -> 'bytes | None':
+        """The NIF of the blended (`soft`) or cut half of FNV hair `mesh` wearing `texture`, placed by `fit`, a beard's
+        in `slot`, its material written; None without that half."""
+        path, mat = self._material(mesh, texture, assets, soft)
+        nif = hair_mesh.head_part(mesh, fit, (path, mat), slot, hair_mesh.Edge(self._texture(texture), soft))
+        if nif:
+            write_new(self.builder.data_dir / path, bgsm.write(mat))
+        return nif
+
+    def _mesh(self, name: str, nif: bytes) -> tuple:
+        """(path under Meshes, NIF bytes) of `nif`, written as `name` in our folder."""
+        out = f'{self.folder()}{name}.nif'
         write_new(self.builder.data_dir / 'Meshes' / out, nif)
-        return (self.heads.head_part(f'{key} hairline', f'FNV_{edid}_{head[0]}_Hairline', (out, nif),
-                                     head[0].startswith('female'), assets, extra=True, own=True),)
+        return out, nif
 
     def folder(self) -> str:
         """The plugin's own folder under Meshes, Materials and Textures."""
@@ -169,20 +173,29 @@ class OwnHair:
         """The file of FNV texture `name`."""
         return fnv_npc.asset(self.export_dir, '', texture_source(name))
 
-    def _material(self, mesh: Path, texture: str, assets) -> tuple:
-        """(path, BGSM dict) of the material of FNV hair texture `texture` as `mesh` wears it, its maps written once."""
-        both = hair_mesh.two_sided(mesh)
-        if (texture.lower(), both) not in self.materials:
+    def _material(self, mesh: Path, texture: str, assets, soft: bool) -> tuple:
+        """(path, BGSM dict) of the material of FNV hair texture `texture` as `mesh`'s blended (`soft`) or cut half
+        wears it, made once, its maps written once. One mostly partly transparent is cut where its alpha, changed
+        for blending, is what the locks' is.
+        See: docs/fork/fo4_facegen_plan.md#loose-hair
+        """
+        key = texture.lower(), hair_mesh.two_sided(mesh), soft
+        if key not in self.materials:
             source = self._texture(texture)
-            stem = self.folder() + texture_source(texture)[len('textures\\'):-len('.dds')]
-            mat = bgsm.read(assets.archives.read(PAINTED if translucent(source) else LOCKS))
-            maps = self._maps(source, mesh, stem, assets)
+            stem, painted = self.folder() + texture_source(texture)[len('textures\\'):-len('.dds')], translucent(source)
+            if key[0] not in self.maps:
+                self.maps[key[0]] = self._maps(source, mesh, stem, assets)
+            mat, maps, kind = bgsm.read(assets.archives.read(PAINTED if painted and soft else LOCKS)), self.maps[key[0]], ''
+            if soft and not painted:
+                mat.update(BLENDED)
+                maps, kind = {**maps, 'diffuse': stem + SOFT}, '_hairline'
+            elif painted and not soft:
+                mat['alpha_test_ref'] = round(255 * float(hair_palette.linear_alpha(mat['alpha_test_ref'] / 255)))
+                kind = '_locks'
             mat['textures'].update(glow='', **{k: f'{v}.dds'.replace('\\', '/') for k, v in maps.items()})
-            mat.update(OURS, two_sided=both)
-            path = f'materials\\{stem}{"_2s" if both else ""}.bgsm'
-            write_new(self.builder.data_dir / path, bgsm.write(mat))
-            self.materials[texture.lower(), both] = path, mat
-        return self.materials[texture.lower(), both]
+            mat.update(OURS, two_sided=key[1])
+            self.materials[key] = f'materials\\{stem}{"_2s" if key[1] else ""}{kind}.bgsm', mat
+        return self.materials[key]
 
     def _maps(self, source: Path, mesh: Path, stem: str, assets) -> dict:
         """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its grey (its
