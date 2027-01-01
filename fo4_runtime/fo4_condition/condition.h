@@ -455,7 +455,8 @@ void RegisterCompass(VirtualMachine *vm);
 // (0xC65362 -> 0xD00E20); false when not both hooked.
 bool HookWater();
 
-// Note what each Papyrus Sound.Play starts (0x1188F39 -> 0x162DD50), for StopSound; false when not hooked.
+// Note what each Papyrus Sound.Play starts (0x1188F39 -> 0x162DD50), for StopSound, and keep a repeating sound marker
+// out of the player's reach quiet (0xBA70F3); false when not both hooked.
 bool HookSounds();
 
 // Ask `actor` to draw its weapon, or put it away (Actor::DrawWeaponMagicHands; on the game's own thread).
