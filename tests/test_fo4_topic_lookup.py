@@ -72,15 +72,16 @@ def test_the_audit_counts_a_looked_up_topic_as_its_property():
 
 
 def test_the_audit_counts_a_walk_up_scene_and_skips_script_variables(tmp_path):
-    """A package gives its walk-up scene as an id and a file; a property without Const is a variable. The form the
-    build left out is the one reported."""
-    vmad = object_scripts([('F3NV_Pack_Guard', {}, {WALK_SCENE: ('int', 0x359F), WALK_FILE: ('string', 'Own.esm')})])
-    (tmp_path / 'F3NV_Pack_Guard.psc').write_text(
-        'ScriptName F3NV_Pack_Guard\nScene Property TES4Walk_Guard Auto Const\nActor Property Follower Auto\n'
+    """A package gives its walk-up scene as an id and a file (an add-on's script name ends in its plugin's); a
+    property without Const is a variable. The form the build left out is the one reported."""
+    name = 'FALLOUTNV_PF__00A7BF_HonestHearts'
+    vmad = object_scripts([(name, {}, {WALK_SCENE: ('int', 0x359F), WALK_FILE: ('string', 'Own.esm')})])
+    (tmp_path / f'{name}.psc').write_text(
+        f'ScriptName {name}\nScene Property TES4Walk_0100A7BF Auto Const\nActor Property Follower Auto\n'
         'Faction Property Missing Auto Const\n', encoding='utf-8')
     plugin = SimpleNamespace(records={5: (b'PACK', 0, [(b'VMAD', vmad)])}, index=2, files={'fallout4.esm': 0},
                              edid=str, defined={0x0200359F}, unread=())
-    assert check_properties(plugin, tmp_path) == ([('5', 'F3NV_Pack_Guard', 'Missing')], [])
+    assert check_properties(plugin, tmp_path) == ([('5', name, 'Missing')], [])
 
 
 def test_a_hotfix_of_a_newly_looked_up_topic_is_refused(tmp_path, monkeypatch):
