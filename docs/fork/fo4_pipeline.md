@@ -1421,7 +1421,10 @@ fourth (2026-10-31):
   The Mesmetron's `MS13MesmetronEffectScript` casts `MS13MezzedSpell`,
   whose copy carries the keyword. Also from the same sweep:
   `GetBaseActorValue Karma` (MQ11's Sarah Lyons, 2 lines) reads the karma
-  global as `GetActorValue Karma` does (`KARMA_READS`); `IsWeaponInList`
+  global as `GetActorValue Karma` does (`KARMA_READS`), and since
+  2027-01-01 `GetPermanentActorValue Karma` too: James's two answers in
+  Autumn Leaves, one for good and one for bad karma, had no line without
+  it (not played; no other converted plugin uses it); `IsWeaponInList`
   makes its form list as `IsInList` does (`ITEM_TESTS`, 2 lines); and a
   form list entry that is an actor base FO3 never places is made on demand
   (`Items._built`, as [line-actors](#line-actors)), so Chesterbrook's
