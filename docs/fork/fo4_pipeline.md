@@ -7788,6 +7788,63 @@ way as `OnLoad` triggers run early. `Actor.Kill` does nothing to a Protected
 actor unless the player is the killer (`0xc5b410`), so any other killer takes
 that flag off first. The third argument (the cause) has no Fallout 4 use.
 
+## <a id="faces-shown"></a>The faces people show (2027-01-01, not built or played)
+
+Every response of an FNV line names an emotion (TRDT: neutral, anger, disgust,
+fear, sad, happy, surprise, pained) and its strength, 0-100, 50 by default.
+Every person has a mood (AIDT: neutral, afraid, annoyed, cocky, drugged,
+pleasant, angry, sad), the face under a neutral line and when nobody talks.
+Until now neither was converted, so everyone spoke with a blank face.
+
+Fallout 4 has both, as `AnimFaceArchetype...` keywords:
+
+- A response names one (TRDA, first field). 40,000 of Fallout4.esm's 75,000
+  responses do.
+- A line that names none (`FFFFFFFF`) shows the keyword on its speaker (NPC_),
+  as does an actor who is silent. 498 of Fallout4.esm's 3,015 NPCs have one;
+  the rest are `AnimFaceArchetypeNeutral` (`0xCA75B0`).
+- The engine sets `CombatAnger` and `...Afraid` itself when a person attacks or
+  flees, so those need nothing.
+- The keyword's name finds a pose in `Misc\FaceEmotions.bin` (54 morph
+  weights), a woman's first under `Female...`. The same file holds the mouth
+  shapes of speech, so a head that moves its lips shows these too. A speaker
+  without such a head (a robot) is skipped (`0xD3B140`).
+
+`expressions.py` gives each emotion and mood FO4's face of the same name:
+
+| FNV emotion | Fallout 4 | FNV mood | Fallout 4 |
+|---|---|---|---|
+| anger | Angry | afraid | Afraid |
+| disgust | Disgust | annoyed | Irritated |
+| fear | Afraid | cocky | Confident |
+| sad | Sad | drugged | Tired |
+| happy | Happy | pleasant | Friendly |
+| surprise | Surprised | angry | Angry |
+| pained | InPain | sad | Sad |
+
+**Strength.** FO4's faces have none, and they are bolder: measured on both
+games' own head shapes, a pose moves the face 1.5 to 6 times as far as FNV's
+emotion does at 100 (surprise and disgust less). So strength only decides
+whether a line has a face at all: under 25, half the default, it keeps the
+speaker's own. Dead Money's writers used 5 to 15 for most lines, which barely
+move a face in New Vegas either.
+
+Responses with a face: 13,302 of Fallout 3's 29,463, 4,767 of New Vegas's
+29,674, and 3,781 of the nine DLC's.
+
+An actor whose traits come from a leveled list takes the keywords of whoever
+the list draws, so its own mood isn't used.
+
+**The body donor's own character.** Every converted person is a copy of a
+Fallout 4 body (`_rules.body`). Doc Weathers, the men's, is
+`AnimArchetypeFriendly` and `AnimFaceArchetypeSarcastic`: 2,045 people of New
+Vegas's build and 993 of Fallout 3's, raiders and legionaries included, smirked
+and stood as its `MT\Friendly` clips do. The male ghoul's and the boy's donors
+are Friendly in both; the women's and girl's have none. `bodies()` now drops the
+donor's keywords. No idle, package or line in either game tests a mood, so a
+mood gives a face and no stance. Most of Fallout4.esm's NPCs (2,110 of 3,015)
+have no stance either.
+
 ## <a id="topic-lookup"></a>Topics are looked up when a line is said (2026-12-14, not yet played)
 
 Fallout 4 holds a quest's topics, lines and scenes only while the quest runs.

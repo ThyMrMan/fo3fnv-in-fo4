@@ -22,6 +22,7 @@ import mmap
 import os
 import struct
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from core.build_resources import pool_workers
@@ -32,6 +33,7 @@ from fo4_import.face import calibration, hair, presets, sculpt, tint
 from fo4_import.face.sculpt import FACE_FIELDS
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.pipeline.stage_timer import counted
+from fo4_import.spike.expressions import resting_face
 from fo4_import.spike.face_fits import FIT_SITES, basis_hash, fit_key, fitted, keep, kept, take
 from fo4_import.spike import records as R
 from fo4_import.spike.classes import Classes
@@ -355,14 +357,17 @@ def body_kind(ghoul: bool, female: bool, child: bool = False) -> str:
 
 
 def bodies(fo4: bytes, rules: dict) -> dict:
-    """{body kind: the Fallout4.esm NPC_ record} of the table's body `rules` {kind: Replacement}, by EditorID."""
+    """{body kind: the Fallout4.esm NPC_ record, without its keywords (the donor's own stance and face)} of the
+    table's body `rules` {kind: Replacement}, by EditorID.
+    See: docs/fork/fo4_pipeline.md#faces-shown
+    """
     wanted = {}
     for kind, entry in rules.items():
         wanted.setdefault(entry.edid.lower(), []).append(kind)
     found = {}
     for rec, _ in walk(fo4, b'NPC_'):
         edid = (dict(subrecords(rec.body)).get(b'EDID') or b'').rstrip(b'\0').decode('cp1252').lower()
-        found.update({kind: rec for kind in wanted.get(edid, ())})
+        found.update({kind: replace(rec, body=without_keywords(rec.body)) for kind in wanted.get(edid, ())})
     missing = sorted(set(rules) - set(found))
     if missing:
         raise ValueError(f'replacement bodies not in Fallout4.esm: {[rules[k].edid for k in missing]}')
@@ -521,8 +526,8 @@ class Npcs:
         armed, guns = (False, None) if fnv in self.records else self.creatures.own_guns(npc)
         parts = (self._factions(fnv), self._packages(fnv), self._inventory(fnv),
                  self._actor_data(fnv), self._skills(fnv), self._spells(fnv)) if fnv in self.records else (
-                     None if body else without_keywords, self.creatures.actor_data(npc, npc, npc),
-                     self._packages(fnv), *self.creatures.own_parts(npc, templated=True), guns,
+                     self.creatures.actor_data(npc, npc, npc), self._packages(fnv),
+                     *self.creatures.own_parts(npc, templated=True), guns,
                      self.creatures.inventory(npc, body or self.bodies[body_kind(False, False)],
                                               bool(body) and self.creatures.keeps_look(fnv), armed))
         parts += (self._template_style(npc), self._template_script(npc), keywords_edit(self._own_words(fnv)))
@@ -570,8 +575,9 @@ class Npcs:
         return push_words(self.source(fnv, USE_BASE_DATA) or {}, self.builder)
 
     def _own_words(self, fnv: int) -> list:
-        """FNV actor `fnv`'s own keywords: _pose_words, _push_words and its alignment's."""
-        return self._pose_words(fnv) + self._push_words(fnv) + self.builder.alignments.of(fnv)
+        """FNV actor `fnv`'s own keywords, a person's resting_face with them."""
+        face = resting_face(self.source(fnv, USE_AI_DATA) or {}) if fnv in self.records else []
+        return self._pose_words(fnv) + self._push_words(fnv) + self.builder.alignments.of(fnv) + face
 
     def _pose_words(self, fnv: int) -> list:
         """FurniturePoses.actor_words of FNV actor `fnv` with its factions."""

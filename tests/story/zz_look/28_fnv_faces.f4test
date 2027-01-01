@@ -1,0 +1,89 @@
+# Issue #1061: people show New Vegas's moods and emotions. Until then men smirked and women were blank, at rest and in every line.
+# At rest: Jessup is angry, Silus annoyed, Old Lady Gibson pleasant, Tommy Torini cocky, and Easy Pete (no mood) neutral.
+# Talking: Tommy Torini's greeting is happy at 100 ("Welcome back! Here for another fine entertainment experience?").
+# Judge by eye: the five faces differ, each as named, and Tommy smiles as he speaks. Run with --size 1920x1080.
+case fnv_faces
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 5
+ready 240
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run tm
+run fov 45 45
+
+# Jessup
+run {FalloutNV.esm:10C0BF}.enable
+run {FalloutNV.esm:10C0BF}.moveto player 0 90 0
+run {FalloutNV.esm:10C0BF}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:10C0BF}.setangle z 180
+wait 3
+check until 10 {FalloutNV.esm:10C0BF}.HasKeyword {Fallout4.esm:0FA84A} == 1 | issue 1061 Jessup's own face is the angry one
+look {FalloutNV.esm:10C0BF}
+wait 1
+shot nv_face_angry
+run {FalloutNV.esm:10C0BF}.disable
+
+# Silus
+run {FalloutNV.esm:0F2DEF}.enable
+run {FalloutNV.esm:0F2DEF}.moveto player 0 90 0
+run {FalloutNV.esm:0F2DEF}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:0F2DEF}.setangle z 180
+wait 3
+check until 10 {FalloutNV.esm:0F2DEF}.HasKeyword {Fallout4.esm:0C8670} == 1 | issue 1061 Silus's own face is the irritated one
+look {FalloutNV.esm:0F2DEF}
+wait 1
+shot nv_face_annoyed
+run {FalloutNV.esm:0F2DEF}.disable
+
+# Old Lady Gibson
+run {FalloutNV.esm:084207}.enable
+run {FalloutNV.esm:084207}.moveto player 0 90 0
+run {FalloutNV.esm:084207}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:084207}.setangle z 180
+wait 3
+check until 10 {FalloutNV.esm:084207}.HasKeyword {Fallout4.esm:0C866F} == 1 | issue 1061 Old Lady Gibson's own face is the friendly one
+look {FalloutNV.esm:084207}
+wait 1
+shot nv_face_pleasant
+run {FalloutNV.esm:084207}.disable
+
+# Easy Pete: no mood.
+run {FalloutNV.esm:104C80}.enable
+run {FalloutNV.esm:104C80}.moveto player 0 90 0
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C80}.setangle z 180
+wait 3
+check until 10 {FalloutNV.esm:104C80}.HasKeyword {Fallout4.esm:0FA84E} == 0 | issue 1061 Easy Pete does not smirk
+look {FalloutNV.esm:104C80}
+wait 1
+shot nv_face_neutral
+run {FalloutNV.esm:104C80}.disable
+
+# Tommy Torini, at rest and as he greets.
+run {FalloutNV.esm:16616E}.enable
+run {FalloutNV.esm:16616E}.moveto player 0 90 0
+run {FalloutNV.esm:16616E}.setangle z 180
+wait 3
+check until 10 {FalloutNV.esm:16616E}.HasKeyword {Fallout4.esm:0C866C} == 1 | issue 1061 Tommy Torini's own face is the confident one
+look {FalloutNV.esm:16616E}
+wait 1
+shot nv_face_cocky
+run {FalloutNV.esm:16616E}.activate player
+wait 1
+shot nv_face_happy_line_1
+shot nv_face_happy_line_2
+shot nv_face_happy_line_3
+check menu 30 DialogueMenu | issue 1061 control: Tommy Torini talks
+check errors | issue 1061 moods and emotions
+end

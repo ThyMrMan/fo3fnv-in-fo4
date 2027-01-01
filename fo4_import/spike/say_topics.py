@@ -27,6 +27,7 @@ from fo4_import.spike.companion_wheel import wheel_topics
 from fo4_import.spike import conditions as C
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.cell_families import in_families
+from fo4_import.spike.expressions import line_faces
 from fo4_import.spike import records as R
 from fo4_import.helpers_plugin import actor_value_form, form_id
 from fo4_import.spike.readiness import LINE, LINE_LEFT_OUT
@@ -195,8 +196,8 @@ def borrowed_lines(dials: dict, said: set, lines: dict) -> dict:
 
 @dataclass(frozen=True)
 class Said:
-    """What one FNV line is as an FO4 INFO, whatever scene it sits in: its response texts and idles, its own
-    `conditions` (CTDAs), those closing them (`tail`: unsaid, rested, a speech challenge), its helper scripts and flags."""
+    """What one FNV line is as an FO4 INFO, whatever scene it sits in: its response texts, idles and faces, its own
+    `conditions` (CTDAs), those closing them (`tail`: unsaid, rested, a speech challenge), its helper scripts, flags."""
 
     lines: tuple
     idles: tuple
@@ -204,6 +205,7 @@ class Said:
     tail: bytes
     scripts: tuple
     flags: int
+    faces: tuple
 
 
 class SayTopics:
@@ -437,7 +439,7 @@ class SayTopics:
         return R.pack_info(fid, flags | said.flags, said.lines, lead + said.conditions + extra + said.tail, scene=scene[0],
                            phase=scene[1], phase_index=scene[2] if len(scene) > 2 else 0,
                            stages=(stage, R.NO_STAGE), notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=said.idles,
-                           speaker=speaker, prompt=prompt, forced_alias=forced)
+                           speaker=speaker, prompt=prompt, forced_alias=forced, faces=said.faces)
 
     def converted(self, rec: dict, form_map: dict, marked: bool, **where) -> 'Said | None':
         """FNV line `rec` as Said, its Target tests run as `where` says (conditions_of's target and linked); `marked`:
@@ -453,7 +455,8 @@ class SayTopics:
         lines[:1] = [outcome(self.export_dir, rec) + text for text in lines[:1]] if first else lines[:1]
         flags = R.INFO_END_SCENE if opens_barter(rec, first, last) else 0
         flags |= int(rec.get('DATA.Flags', 0) or 0) & (R.INFO_SAY_ONCE | R.INFO_RANDOM) if first else 0
-        return Said(tuple(lines) or (R.SILENT_LINE,), idles, conditions, tail, tuple(scripts + held), flags)
+        return Said(tuple(lines) or (R.SILENT_LINE,), idles, conditions, tail, tuple(scripts + held), flags,
+                    line_faces(rec))
 
     def _marks(self, rec: dict) -> tuple:
         """(CTDAs, scripts) keeping FNV line `rec` said once, or once a day by its speaker; a failure copy keeps its
