@@ -1,0 +1,32 @@
+# Issue #1048: the thugs that ambush the player in Freeside find someone within 2,000 units and walk up to them. Their
+# package was left out and they stood where they appeared. One is placed 1,200 units in front of the player, at Easy
+# Pete's spot, as a new reference has no name of its own.
+# Pictures to read:
+#   nv_thug_far    the thug, far off.
+#   nv_thug_near   the same thug close to the player, or on the way.
+case nv_freeside_thugs
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 5
+ready 240
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+wait 1
+run {FalloutNV.esm:104C80}.enable
+run {FalloutNV.esm:104C80}.moveto player 0 1200 0
+wait 3
+check look {FalloutNV.esm:104C80} | issue 1048 control: Easy Pete stands in front of the player
+run {FalloutNV.esm:104C80}.placeatme {FalloutNV.esm:118A8E} 1
+run {FalloutNV.esm:104C80}.disable
+wait 1
+shot nv_thug_far
+wait 15
+shot nv_thug_near
+check errors | issue 1048 Freeside's thugs
+end

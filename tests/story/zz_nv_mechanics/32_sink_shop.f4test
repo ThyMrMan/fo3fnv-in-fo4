@@ -1,0 +1,30 @@
+# Issue #987: an upgrade handed in at the Sink's main computer goes on sale, and is on sale again after a restock. The
+# script adds it to the shop's leveled list, which is empty in the source and was not made.
+case nv_sink_shop
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_NVDLC03TheSink
+wait 5
+ready 240
+settle 10
+run player.additem {OldWorldBlues.esm:01634B} 1
+run {OldWorldBlues.esm:00E6F7}.activate player
+settle 8
+check until 20 player.GetItemCount {OldWorldBlues.esm:01634B} == 0 | issue 987 control: the computer took its module
+bye 10
+check expect {OldWorldBlues.esm:01543B}.GetItemCount {OldWorldBlues.esm:0155C2} == 0 | issue 987 control: no Mentat Chow on sale
+run player.additem {OldWorldBlues.esm:015617} 1
+run {OldWorldBlues.esm:00E6F7}.activate player
+settle 8
+check until 20 {OldWorldBlues.esm:01543B}.GetItemCount {OldWorldBlues.esm:0155C2} >= 1 | issue 987 control: the upgrade is on sale
+bye 10
+run {OldWorldBlues.esm:01543B}.removeitem {OldWorldBlues.esm:0155C2} 10
+check until 10 {OldWorldBlues.esm:01543B}.GetItemCount {OldWorldBlues.esm:0155C2} == 0 | issue 987 control: it was bought
+run {OldWorldBlues.esm:01543B}.cf "ObjectReference.Reset"
+check until 20 {OldWorldBlues.esm:01543B}.GetItemCount {OldWorldBlues.esm:0155C2} >= 1 | issue 987 a restock brings it back
+check errors | issue 987 the Sink's shop
+end

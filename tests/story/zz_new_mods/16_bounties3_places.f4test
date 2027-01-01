@@ -1,0 +1,18 @@
+# Issue #1002: New Vegas Bounties III places an ambush point in Freeside and one on the Strip, a mail bomber and his
+# trigger by the Embassy, and Bobby the jammer. A rebuilt plugin lacked all five. The last three start disabled.
+case mod_bounties3_places
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check expect {NewVegasBountiesIII.esp:0408082F}.GetPos x < -2523 | issue 1002 the ambush point in Freeside is there
+check expect {NewVegasBountiesIII.esp:0408082F}.GetPos x > -2526 | issue 1002 and in its place
+check expect {NewVegasBountiesIII.esp:04080832}.GetPos x < -20215 | issue 1002 the ambush point on the Strip is there
+check expect {NewVegasBountiesIII.esp:04080832}.GetPos x > -20217 | issue 1002 and in its place
+check expect {NewVegasBountiesIII.esp:0407EDD9}.GetDisabled == 1 | issue 1002 the Embassy's mail bomber waits
+check expect {NewVegasBountiesIII.esp:0407EDD5}.GetDisabled == 1 | issue 1002 his bomb's trigger waits
+check expect {NewVegasBountiesIII.esp:0408155B}.GetDisabled == 1 | issue 1002 Bobby the jammer waits
+end

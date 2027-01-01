@@ -1,0 +1,33 @@
+# Issue #1043: Operation: Anchorage. Stage 200 of DLC02OA2 sends General Chase to the map table, and his arrival lets
+# the player's step up to it begin the briefing. His walk was left out, so OA3Explain never became 2.
+# Issue #1028: Fawkes in Vault 87 has his sledgehammer.
+case fo3_chase_briefing
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_DLC02CommandTent
+wait 5
+ready 240
+settle 10
+run {Anchorage.esm:0019A7}.enable
+run setstage FNV_DLC02OA2 200
+check until 20 GetQuestRunning FNV_DLC02OA3 == 1 | issue 1043 control: Paving the Way began
+check until 10 GetGlobalValue TES4QVar_DLC02OA3_OA3Explain >= 1 | issue 1043 control: the briefing waits for Chase
+check until 90 GetGlobalValue TES4QVar_DLC02OA3_OA3Explain == 2 | issue 1043 General Chase reached the map table
+run player.setpos x 2207
+run player.setpos y -4820
+run player.setpos z 16970
+check until 20 GetGlobalValue TES4QVar_DLC02OA3_OA3Explain >= 3 | issue 1043 the player's step up to the map begins it
+check until 30 {Anchorage.esm:0019A7}.IsTalking == 1 | issue 1043 General Chase explains
+run player.moveto {Fallout3.esm:02D9CF}
+wait 3
+ready 240
+check until 20 {Fallout3.esm:02D9CF}.GetItemCount {Fallout3.esm:063FA2} >= 1 | issue 1028 Fawkes has his sledgehammer
+end

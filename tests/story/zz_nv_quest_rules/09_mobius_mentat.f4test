@@ -1,0 +1,59 @@
+# Issue #1045: Doctor Mobius offers the player a Mentat. Three answers ask what the player has had: nothing to drink
+# ("I'll save it for later."), alcohol, or a chem. None of the three showed. His greeting is said once, so each answer
+# has its own case.
+case nv_mobius_mentat
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {OldWorldBlues.esm:004034} 0 120 0
+wait 3
+ready 240
+settle 10
+check talk 60 {OldWorldBlues.esm:004034} | issue 1045 control: Doctor Mobius talks
+check choose 60 Is that better | issue 1045 control: he offers a Mentat
+check choose 60 I'll save it for later | issue 1045 a sober player can save it for later
+bye 20
+end
+
+case nv_mobius_mentat_drunk
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {OldWorldBlues.esm:004034} 0 120 0
+wait 3
+ready 240
+settle 10
+run player.additem {FalloutNV.esm:032C75} 1
+run player.equipitem {FalloutNV.esm:032C75}
+check until 15 player.GetItemCount {FalloutNV.esm:032C75} == 0 | issue 1045 control: the player drank the whiskey
+check talk 60 {OldWorldBlues.esm:004034} | issue 1045 control: Doctor Mobius talks
+check choose 60 Is that better | issue 1045 control: he offers a Mentat
+check choose 60 don't want to mix it with alcohol | issue 1045 a player who drank has the alcohol answer
+bye 20
+end
+
+case nv_mobius_mentat_chem
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {OldWorldBlues.esm:004034} 0 120 0
+wait 3
+ready 240
+settle 10
+run player.additem {FalloutNV.esm:015165} 1
+run player.equipitem {FalloutNV.esm:015165}
+check until 15 player.GetItemCount {FalloutNV.esm:015165} == 0 | issue 1045 control: the player took Mentats
+check talk 60 {OldWorldBlues.esm:004034} | issue 1045 control: Doctor Mobius talks
+check choose 60 Is that better | issue 1045 control: he offers a Mentat
+check choose 60 I'm tripping pretty hard | issue 1045 a player on a chem has the chem answer
+bye 20
+end
