@@ -739,7 +739,11 @@ not started) begins in the classroom. `WalkUp` quit on the None scene, the
 package never began again, and in CG04 Kendall never walked up, so stage 12
 never came. The fragment now also passes the scene's own id and the plugin's
 file name (`TES4WalkScene`, `TES4WalkFile`, filled by `Packages._fragments`
-from the scene property's FormID and `builder.plugin_file`), and `WalkUp`
+from the scene property's FormID and the plugin owning it: a mod that changes
+its master's package keeps the scene the master's build made, and naming the
+mod's own file left YUP's `LilyTabithaBark`, the Unofficial Fallout 3 Patch's
+`CherryFindPC` and `FantasiaFindPC` and Goodies' `MS08RailroadFindPlayer`
+waiting for good, #992), and `WalkUp`
 keeps waiting, while the package stays current, until
 `Game.GetFormFromFile` finds the scene. Played in the tutorial run: the walk-up
 waited from CG03 (71 s) to the player in his trigger (478 s), then set 12.
