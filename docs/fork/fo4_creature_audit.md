@@ -20,6 +20,7 @@ Counts are FalloutNV.esm's unless marked as the build's.
 - [Fixed this audit](#fixed)
 - [Mole rats and radscorpions don't burrow](#molerat-burrowing)
 - [Race abilities FNV's creatures lack (robots, deathclaws, behemoths, kings)](#race-abilities)
+- [Who the player may talk to](#may-talk)
 - [The leftover check](#leftover-check)
 - [Not measured](#open)
 
@@ -115,8 +116,8 @@ does not override stays on the creature.
 9. **FNV flags FO4 has at the same bit are dropped (R).** Invulnerable
    (bit 31, 10 records: Mr. House, Yes Man, ARCHIMEDES, the camp
    securitrons) and Is Ghost (bit 29). With no direct FO4 flag: No Low
-   Level Processing, Can't Open Doors (563), Allow PC Dialogue (170),
-   Immobile (50), No Knockdowns (7).
+   Level Processing, Can't Open Doors (563), Allow PC Dialogue (170,
+   [now carried](#may-talk)), Immobile (50), No Knockdowns (7).
 10. **Stand-in leftovers (R).** Stats and rig stand-ins keep their perks
     (PRKZ/PRKR); 71 creature template actors keep the human Citizen class
     where Stats is off. The combat override list (ECOR) the stand-ins keep is
@@ -688,6 +689,29 @@ car to flip.
 **Not yet seen in game:** a robot frenzy after crippling the inhibitor, no
 self-destruct after crippling both arms, no roar fear, no dirt throw, no
 slam explosion, no king blur.
+
+## <a id="may-talk"></a>Who the player may talk to (2027-01-01, not played)
+
+FO3 and FNV keep "Allow PC Dialogue" on each creature (ACBS bit 21).
+Fallout 4 keeps it on the race (RACE DATA `0x200000`), and
+`Actor.AllowPCDialogue` overrides it on one actor. The engine asks one
+function (0xC72960: the actor's override, else the race's flag) before an
+activation looks for a greeting; without it the press does nothing.
+
+- An own rig's race gets the flag when one of its creatures may talk
+  (`rig_race_flags`).
+- A stand-in stays on Fallout 4's own race. `EyeBotRace`, `MoleratRace`,
+  `BrahminRace` and the two feral ghoul races lack the flag, so such a
+  creature runs `F3NV_MayTalk`, which makes the call vanilla makes for its
+  talking dogs (`Creatures.may_talk`).
+
+Found in the Lonesome Road run
+([#998](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/998)): ED-E took six
+presses and never talked. In the built plugins, creatures FNV lets you talk to
+on a race that does not: FalloutNV 15 (ED-E's three forms, Snuffles at Sloan,
+the unplaced Sunset Sarsaparilla eyebot, 10 ferals), YUP 13, Broken Steel 4
+(two are the ghouls of Holy Water, who have greetings), Fallout 3 3, Goodies 2,
+Lonesome Road (ED-E), Honest Hearts and Point Lookout 1 each.
 
 ## <a id="leftover-check"></a>The leftover check
 

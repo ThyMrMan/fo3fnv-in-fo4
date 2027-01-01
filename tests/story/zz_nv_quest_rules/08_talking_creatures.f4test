@@ -1,0 +1,35 @@
+# Creatures the player may talk to on a Fallout 4 race that allows none (#998): Snuffles the mole rat at Sloan, whose
+# talk heals him, ED-E, and Lonesome Road's ED-E. Before, E on any of them did nothing. Needs a build of both plugins.
+case nv_talking_creatures
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:000E5E50}
+settle 10
+ready 120
+look {FalloutNV.esm:000E5E50}
+check talk 30 {FalloutNV.esm:000E5E50} Snuffles | Snuffles talks
+check steer 20 {FalloutNV.esm:000E5E50} < Medicine - 30 > >> Hmmm... your leg appears to be injured. | the way to heal Snuffles
+check bye | Snuffles
+run coc QASmoke
+settle 5
+ready 120
+detection off
+run {FalloutNV.esm:1732D1}.enable
+run {FalloutNV.esm:1732D1}.moveto player 0 150 0
+wait 5
+check until 15 {FalloutNV.esm:1732D1}.GetDisabled == 0 | control: ED-E is there
+look {FalloutNV.esm:1732D1}
+check talk 30 {FalloutNV.esm:1732D1} ED-E | ED-E talks
+check bye | ED-E
+run {FalloutNV.esm:1732D1}.disable
+run {LonesomeRoad.esm:01004D16}.enable
+run {LonesomeRoad.esm:01004D16}.moveto player 0 150 0
+wait 5
+check until 15 {LonesomeRoad.esm:01004D16}.GetDisabled == 0 | control: Lonesome Road's ED-E is there
+look {LonesomeRoad.esm:01004D16}
+check talk 30 {LonesomeRoad.esm:01004D16} ED-E | Lonesome Road's ED-E talks
+check bye | Lonesome Road's ED-E
+check errors 1 F3NV_MayTalk | the permission script
+end

@@ -65,7 +65,7 @@ from fo4_import.spike.stand_in_fields import checked
 from fo4_import.spike.statics import write_converted
 from fo4_import.spike.talking_machines import TalkingMachines
 from fo4_import.spike.voice import fnv_folders, recorded
-from fo4_import.spike.void_actors import copy_record
+from fo4_import.spike.void_actors import copy_record, race_flags
 from fo4_import.spike.voice_types import VoiceTypes, fnv_voice_types, with_voice
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records
 from fo4_import.pipeline.mesh_cache import cached_convert
@@ -111,6 +111,9 @@ FNV_FIRST_RANGED = 3
 #: FO3/FNV ACBS Swims, No Combat In Water, Can't Open Doors: (flag, its template part, RACE flag) (rig_race_flags).
 CARRIED_RACE_FLAGS = ((0x10, USE_MODEL, SWIMS), (0x40000, USE_MODEL, NO_COMBAT_IN_WATER),
                       (0x400000, USE_BASE_DATA, CANT_OPEN_DOORS))
+
+#: The script letting the player talk to an actor whose Fallout 4 race does not (Creatures.may_talk).
+TALK_SCRIPT = 'F3NV_MayTalk'
 
 
 def fnv_ranged(sig: 'str | None', rec: dict) -> bool:
@@ -547,7 +550,28 @@ class Creatures:
                 factions_edit(self.builder, self.source(rec, USE_FACTIONS), fnv),
                 with_death_item(self.builder.items, self.source(rec, USE_TRAITS)), self.sounds.edit(rec),
                 self._spells(self.source(rec, USE_SPELLS)),
-                with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT))))
+                with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT)), self.may_talk(rec)))
+
+    @functools.cached_property
+    def talking_races(self) -> frozenset:
+        """The Fallout4.esm races whose actors the player may talk to."""
+        return frozenset(rec.form_id for rec, _ in walk(self.builder.fo4, b'RACE')
+                         if race_flags(first_sub(rec.body, b'DATA')) & ALLOW_PC_DIALOGUE)
+
+    def may_talk(self, rec: dict) -> tuple:
+        """The VMAD entries (TALK_SCRIPT) letting the player talk to plain copy `rec`: none when FNV does not, or
+        the race it stands on already does.
+        See: docs/fork/fo4_creature_audit.md#may-talk
+        """
+        entry = self._entry(rec)[0]
+        allowed = acbs_flags(self.source(rec, USE_BASE_DATA)) & ACBS_ALLOW_PC_DIALOGUE
+        if not allowed or entry.mode not in ('stats', 'fnv') or _form(
+                self.npcs[entry.edid.lower()], b'RNAM') in self.talking_races:
+            return ()
+        used = self.builder.scripts.used
+        used += [TALK_SCRIPT] if TALK_SCRIPT not in used else []
+        self.builder.counts['creature allowed to talk (its race is not)'] += 1
+        return ((TALK_SCRIPT, {}, {}),)
 
     def _combat_skill(self, rec: dict):
         """FNV creature `rec`'s Combat Skill edit (npc_skills), with the level-term ability when its level follows

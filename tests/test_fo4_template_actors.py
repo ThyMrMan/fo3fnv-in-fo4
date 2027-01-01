@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 from fo4_import.nif.creature import HEAD_SLOT
 from fo4_import.spike import actor_data as A
 from fo4_import.spike import npcs as N
@@ -316,6 +318,30 @@ def test_a_stand_ins_ranged_gear_stays_only_with_a_ranged_fnv_creature():
         out = subrecords(creatures.inventory(rec, body, False)(body.body))
         kept[fnv] = [struct.unpack_from('<I', d)[0] for t, d in out if t == b'CNTO']
     assert kept == {0xC01: [0x7004], 0xC02: [0x7001, 0x7003, 0x7004]}
+
+
+def _race(fid: int, flags: int) -> SimpleNamespace:
+    """A RACE record whose DATA holds `flags`."""
+    return SimpleNamespace(form_id=fid, body=pack_subrecord('DATA', bytes(32) + struct.pack('<I', flags) + bytes(8)))
+
+
+@pytest.mark.parametrize('race, mode, flags, runs', [
+    (0xA1, 'stats', 0x200000, True), (0xA2, 'stats', 0x200000, False), (0xA1, 'stats', 0, False),
+    (0xA1, 'rig', 0x200000, False)])
+def test_a_talking_creature_on_a_race_that_allows_none_gets_the_permission(monkeypatch, race, mode, flags, runs):
+    """ED-E on EyeBotRace runs TALK_SCRIPT; a race that allows talk, a creature FNV keeps mute and an own rig don't.
+    See: docs/fork/fo4_creature_audit.md#may-talk
+    """
+    from fo4_import.spike import creatures as CR
+    monkeypatch.setattr(CR, 'walk', lambda fo4, *sigs: [(_race(0xA1, 0x100000), None), (_race(0xA2, 0x300000), None)])
+    creatures = CR.Creatures.__new__(CR.Creatures)
+    rec = {'FormID': '00000C01', 'ACBS.Flags': str(flags)}
+    creatures.records, creatures._entry = {0xC01: rec}, lambda r: (SimpleNamespace(mode=mode, edid='EncEyeBot'), '')
+    creatures.npcs = {'enceyebot': SimpleNamespace(body=pack_subrecord('RNAM', struct.pack('<I', race)))}
+    creatures.builder = SimpleNamespace(fo4=b'', counts=collections.Counter(), scripts=SimpleNamespace(used=[]))
+    for _ in range(2):
+        assert creatures.may_talk(rec) == (((CR.TALK_SCRIPT, {}, {}),) if runs else ())
+    assert creatures.builder.scripts.used == [CR.TALK_SCRIPT] * runs
 
 
 def test_an_armed_creature_keeps_its_fnv_gun_with_the_copys_ammo():
