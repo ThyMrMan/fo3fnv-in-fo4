@@ -89,6 +89,7 @@ _NATIVES = {
         'F3NV_Combat.ForceFlee({ref}, {p0}, {a1})', ACTOR, types={0: 'Cell'},
         defaults={0: 'None', 1: 'None'}, flags='actor_only zero_arg', max_args=2)),
     'detonateplacedexplosives': Cmd('F3NV_Extender.DetonatePlaced({ref})', ACTOR, flags='actor_only', max_args=0),
+    'disableallmines': Cmd('F3NV_Extender.DisarmMines()', max_args=0),
     'reset3dstate': Cmd('F3NV_Extender.Reset3DState({ref})', OBJREF, max_args=0),
     'setminimaluse': Cmd('F3NV_Extender.SetMinimalUse({ref}, {b0})', OBJREF),
     'setlastextdooractivated': Cmd('TES4Polyfill.SetLastExteriorDoor({p0})', types={0: 'ObjectReference'}),

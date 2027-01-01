@@ -61,6 +61,16 @@ converted plugin holds, the player's disarm pays `iMineDisarmExperience`
 (through the engine's reward, 0xca71b0, as `RewardPlayerXP` does) and is
 counted by the source's rule; vanilla's mines keep FO4's.
 
+<a id="disarm-all"></a>**`DisableAllMines` (`F3NV.dll`, 2027-01-01, not
+played; [#1016](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1016)).** FO3
+(0x5384d0) goes through every live projectile and silently disarms each mine
+that isn't disarmed yet. Fallout 3 calls it when the player opens the
+purifier's side door during Scientific Pursuits and as Dad's last scene
+begins, so a mine laid in the rotunda can't spoil it. FO4 has the same disarm
+(0xe471f0), which refuses a projectile without `Can Be Disabled` (flag 0x20)
+by itself; `F3NV_Extender.DisarmMines` calls it for each, with no one named, so
+nothing is counted or paid.
+
 <a id="vats-objects"></a>**Objects as V.A.T.S. targets are missing in FO4.** FO3
 (0x97ced0) sweeps the area for references whose destruction data is V.A.T.S.
 Targetable (DEST flags bit 0, flipped per reference by `SetVatsTarget`; the

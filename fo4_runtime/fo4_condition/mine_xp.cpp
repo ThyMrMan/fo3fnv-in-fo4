@@ -9,7 +9,8 @@
 //
 // Also New Vegas's detonator (docs/fork/fo4_thrown_weapons.md#timers, issue #965). C-4 is built as a mine whose trigger
 // distance is never met; DetonatePlaced sets the countdown of those an actor placed to 0, which the projectile's next
-// update (0xE50A40) turns into the explosion.
+// update (0xE50A40) turns into the explosion. And FO3's DisableAllMines (docs/reference/fallout_explosives.md#disarm-all):
+// DisarmMines.
 #include "condition.h"
 
 #include "f4se/GameHandle.h"
@@ -19,6 +20,7 @@
 #include "f4se_common/BranchTrampoline.h"
 
 #include <cfloat>
+#include <vector>
 
 namespace condition {
 
@@ -83,6 +85,15 @@ bool DisarmMine(TESObjectREFR *mine, TESObjectREFR *by, bool silent) {
     return done;
 }
 
+// Disarm every mine laid, without a sound, XP or a count; the engine's disarm refuses anything else.
+void DisarmMines(StaticFunctionTag *) {
+    std::vector<NiPointer<TESObjectREFR>> laid;
+    EachProjectile([&](TESObjectREFR *mine) { laid.emplace_back(mine); });
+    for (auto &mine : laid) {
+        if (mine->baseForm && mine->baseForm->formType == kFormType_PROJ) Disarm(mine.get(), nullptr, true);
+    }
+}
+
 }  // namespace
 
 bool HookMineXP() {
@@ -96,6 +107,7 @@ bool HookMineXP() {
 void RegisterMines(VirtualMachine *vm) {
     vm->RegisterFunction(
         new NativeFunction1<StaticFunctionTag, void, Actor *>("DetonatePlaced", EXTENDER_SCRIPT, DetonatePlaced, vm));
+    vm->RegisterFunction(new NativeFunction0<StaticFunctionTag, void>("DisarmMines", EXTENDER_SCRIPT, DisarmMines, vm));
 }
 
 }  // namespace condition

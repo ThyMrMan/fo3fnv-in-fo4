@@ -518,6 +518,7 @@ FALLOUT_COMMAND_ROWS = {
     'createdetectionevent': dict(note='{f} {a}'),
     'exitgame': dict(note='{f}'),
     'detonateplacedexplosives': dict(note='{f}', flags='actor_only'),
+    'disableallmines': dict(note='{f}'),
     'showallmapmarkers': dict(note='{f}'),
     'setminimaluse': dict(note='{f} {a}', subj='OBJREF'),
     'setlastextdooractivated': dict(note='{f} {a}'),
