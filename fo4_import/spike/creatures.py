@@ -102,6 +102,8 @@ GEAR, NON_PLAYABLE = frozenset({b'WEAP', b'AMMO', b'ARMO'}), 0x4
 ARMED_AMMO = 100
 #: FNV WEAP DNAM Flags1 Embedded Weapon (0x20) and Non-Playable (0x80); FNV AMMO DATA Non-Playable (0x2).
 FNV_WEAPON_GEAR, FNV_AMMO_NON_PLAYABLE = 0x20 | 0x80, 0x2
+#: The flags of a hidden weapon that is held in hand, with a mesh of its own (held_gear).
+FNV_HELD_GEAR = 0x80
 #: FO4 WEAP DNAM animation type byte and its first ranged type (Bow; then Staff, Gun, Grenade, Mine).
 FO4_ANIM_TYPE, FO4_FIRST_RANGED = 54, 7
 #: FNV WEAP DNAM animation type of its first ranged weapon (one-handed pistol; 0-2 are hand to hand and melee).
@@ -124,6 +126,12 @@ def fnv_gear(sig: 'str | None', rec: dict) -> bool:
     if sig == 'WEAP':
         return bool(int(rec.get('DNAM.Flags1', 0) or 0) & FNV_WEAPON_GEAR)
     return sig == 'AMMO' and bool(int(rec.get('DATA.Flags', 0) or 0) & FNV_AMMO_NON_PLAYABLE)
+
+
+def held_gear(sig: 'str | None', rec: dict) -> bool:
+    """Whether FNV item `rec` is a non-playable weapon held in hand."""
+    flags = int(rec.get('DNAM.Flags1', 0) or 0) & FNV_WEAPON_GEAR
+    return sig == 'WEAP' and flags == FNV_HELD_GEAR and bool(rec.get('Model.MODL'))
 
 
 def skeleton_folder(model: str) -> str:
@@ -185,8 +193,8 @@ class Creatures:
     def inventory(self, rec: dict, body, outfit: bool, armed: bool = False):
         """The inventory edit of FNV creature `rec` on clone `body`: the body's attack gear (its non-playable
         items; its ranged weapon and ammo only when `rec` has a ranged weapon of its own) and the playable items of
-        `rec`'s Inventory chain (its FNV guns too when `armed`: a ranged rig); the body's default outfit only when
-        `outfit` (stats mode, which keeps FO4's look).
+        `rec`'s Inventory chain (its FNV guns too when `armed`: a ranged rig; the hidden weapons it _holds); the
+        body's default outfit only when `outfit` (stats mode, which keeps FO4's look).
         See: docs/fork/fo4_creature_audit.md#inventory, docs/fork/fo4_creature_audit.md#deathclaws
         """
         found = list(subrecords(body.body))
@@ -195,7 +203,7 @@ class Creatures:
         gear = [(*struct.unpack_from('<Ii', d), None) for t, d in found
                 if t == b'CNTO' and struct.unpack_from('<I', d)[0] in self.gear - dropped]
         doft = next((struct.unpack('<I', d)[0] for t, d in found if t == b'DOFT'), 0)
-        return with_inventory(doft if outfit else 0, gear + self._carried(source, armed))
+        return with_inventory(doft if outfit else 0, gear + self._carried(source, armed, rec))
 
     @functools.cached_property
     def by_model(self) -> dict:
@@ -218,15 +226,24 @@ class Creatures:
         return any(fnv_ranged(*items.get(int(rec[f'Item[{i}].FormID'], 16), (None, {})))
                    for i in range(int(rec.get('ItemCount', 0) or 0)))
 
-    def _carried(self, rec: dict, armed: bool = False) -> list:
-        """[(FO4 item, count, condition)] of FNV creature `rec`'s items that convert, its attack gear (FNV's
-        non-playable weapons and ammo: fnv_gear) left out; when `armed`, its guns kept, each with its FO4 ammo
-        (_ammo), a creature gun copy left to its forced-inventory mod (_guns)."""
+    def _holds(self, rec: dict) -> bool:
+        """Whether FNV creature `rec` holds FNV's weapons in hand: it wears FNV's body on FO4's, or a list's.
+        See: docs/fork/fo4_creature_audit.md#held-gear
+        """
+        traits, left = template_source(self.records, rec, USE_TRAITS)
+        entry = None if left else self._entry(traits)[0]
+        return bool(left) or entry is not None and entry.mode == 'fnv'
+
+    def _carried(self, rec: dict, armed: bool = False, actor: 'dict | None' = None) -> list:
+        """[(FO4 item, count, condition)] of FNV creature `rec`'s items that convert, carried by `actor` (else `rec`), its attack
+        gear (FNV's non-playable weapons and ammo: fnv_gear) left out; when `armed`, its guns kept, else those
+        `actor` _holds, each with its FO4 ammo (_ammo), a creature gun copy left to its forced-inventory mod
+        (_guns)."""
         out, items = [], self.builder.items
         for i in range(int(rec.get('ItemCount', 0) or 0)):
             fnv = int(rec[f'Item[{i}].FormID'], 16)
             sig, item = items.records.get(fnv, (None, {}))
-            gun = armed and sig == 'WEAP'
+            gun = sig == 'WEAP' and (armed or held_gear(sig, item) and self._holds(actor or rec))
             made = None if fnv_gear(sig, item) and not gun else items.item(fnv)
             out += self._ammo(rec, fnv, item) if made and gun else []
             self.builder.counts['creature item' if made else 'creature item left out (gear or not converted)'] += 1

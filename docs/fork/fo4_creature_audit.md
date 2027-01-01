@@ -279,6 +279,19 @@ super mutants use FNV weapons, everything fights normally):
   FNV's weapons and loot lists in place of FO4's, and the Jacobstown
   nightkin its quest item `VMS41ChewedStealthBoy`; 15 items kept, 16 left
   out as gear.
+- <a id="held-gear"></a>**Hidden weapons held in hand (in code 2027-01-01,
+  [#1028](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1028), not
+  played).** A stand-in's own gear replaces a robot's or an animal's, but the
+  super mutant and human bodies FNV's own look is put on bring none. Their
+  non-playable weapons were left out all the same: Lily's blade and assault
+  carbine, the Mean Sonofabitch's super sledge, the sledgehammer of Fawkes in
+  Vault 87 (`MQ08Fawkes`), the gas bombs of Dead Money's Ghost Seekers. One
+  with a mesh of its own, not embedded (`held_gear`), is now kept on a creature
+  wearing FNV's body or taking its body from a list (`Creatures._holds`), a gun
+  with its ammo as on a ranged rig. Still left out: the behemoth's hydrant and
+  Liberty Prime's bomb, whose stand-ins have their own, and the gore the
+  Broken Steel and Point Lookout reavers throw (`DLC03GhoulGrenade`), as FO4's
+  ghoul throws nothing.
 
 **Built 2026-10-27, not played** (scratch builds of three interiors):
 

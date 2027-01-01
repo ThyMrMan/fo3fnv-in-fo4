@@ -298,6 +298,28 @@ def test_a_creature_keeps_its_stand_ins_attack_gear_and_carries_fnvs_loot():
         assert (b'DOFT' in dict(out)) is outfit
 
 
+@pytest.mark.parametrize('mode, kept', [('fnv', [0x03000F01]), ('stats', []), ('rig', [])])
+def test_a_hidden_weapon_with_a_mesh_stays_with_a_creature_in_its_own_body(mode, kept):
+    """Lily keeps her blade, not a weapon without a mesh or an embedded one; a behemoth's stand-in has its own.
+    See: docs/fork/fo4_creature_audit.md#held-gear
+    """
+    from fo4_import.spike import creatures as CR
+    creatures = CR.Creatures.__new__(CR.Creatures)
+    creatures.gear, creatures.ranged = set(), {}
+    creatures._entry = lambda rec: (SimpleNamespace(mode=mode), '')
+    lily = {'FormID': '00000C01', 'ItemCount': '3', **{f'Item[{i}].FormID': f'{0xF01 + i:08X}' for i in range(3)},
+            **{f'Item[{i}].Count': '1' for i in range(3)}}
+    creatures.records = {0xC01: lily}
+    weapons = {0xF01: {'DNAM.Flags1': '136', 'Model.MODL': 'Blade.nif'}, 0xF02: {'DNAM.Flags1': '136'},
+               0xF03: {'DNAM.Flags1': '168', 'Model.MODL': 'Arm.nif'}}
+    creatures.builder = SimpleNamespace(
+        counts=collections.Counter(), equipment=SimpleNamespace(weapon_ammo={}, creature_guns={}),
+        items=SimpleNamespace(records={f: ('WEAP', rec) for f, rec in weapons.items()}, item=lambda fnv: 0x03000000 | fnv))
+    body = SimpleNamespace(body=pack_subrecord('AIDT', bytes(24)))
+    out = subrecords(creatures.inventory(lily, body, False)(body.body))
+    assert [struct.unpack_from('<I', d)[0] for t, d in out if t == b'CNTO'] == kept
+
+
 def test_a_stand_ins_ranged_gear_stays_only_with_a_ranged_fnv_creature():
     """A deathclaw's dirt throw (ranged gear and its ammo) goes when FNV's creature has no ranged weapon; melee gear
     stays; an FNV creature with a ranged weapon (animation type 3+) keeps it all.
