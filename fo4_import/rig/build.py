@@ -8,7 +8,7 @@ import pickle
 from pathlib import Path
 
 from fo4_import.base.install import game_archives
-from fo4_import.base.source_fault import SourceFault, count
+from fo4_import.base.source_fault import needed, without_fault
 from fo4_import.havok import packfile_write
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file
@@ -297,8 +297,8 @@ def with_body(export_dir: Path, rig, rec: dict, members: list) -> 'dict | None':
     See: docs/fork/fo4_own_rig.md#missing-body
     """
     folder = asset_root(export_dir, 'meshes', rig.folder)
-    for gone in (n for n in part_names(rec) if not (folder / n).is_file()):
-        count(SourceFault(folder / gone, 'missing model (in no export layer)'))
+    for name in part_names(rec):
+        without_fault(needed, folder / name)
     held = ([n for n in part_names(r) if (folder / n).is_file()] for r in (rec, *members))
     names = next(filter(None, held), None)
     return names and {**rec, 'NIFZCount': str(len(names)), **{f'NIFZ[{i}]': n for i, n in enumerate(names)}}

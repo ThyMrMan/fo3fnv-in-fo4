@@ -37,7 +37,7 @@ from fo4_import.spike.type_tests import keywords_edit
 from script_convert.constants import FALLOUT4_HELPER_CREATURE_KEYWORD
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR, game_archives
-from fo4_import.base.source_fault import without_fault
+from fo4_import.base.source_fault import needed, without_fault
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parents, skin_texture
 from fo4_import.spike import records as R
@@ -732,6 +732,8 @@ class Creatures:
                       export_file(self.export_dir, 'meshes', folder, 'skeleton.nif').read_bytes(),
                       self.archives.read(pair.body), self.archives.read(pair.skeleton))
             body, bare = cached('creature_body', __name__, inputs, lambda: self._body(folder, parts))
+            if bare:
+                needed(export_file(self.export_dir, *bare.replace('\\', '/').split('/')), 'texture')
             self.meshes[rel] = write_converted(self.export_dir, body, rel, self.data_dir)[0], bare
         return self.meshes[rel]
 

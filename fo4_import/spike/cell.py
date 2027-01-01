@@ -447,9 +447,9 @@ class CellBuilder:
         """
         return acoustics_of(self).space(fnv_fid) or None
 
-    def water(self, fnv_fid: int, _sig, rec: dict) -> int:
-        """Converter: an FNV placeable water's FO4 tile activator (placeable_water)."""
-        return self.placeable_water.record(self.fnv_id(fnv_fid), rec)
+    def water(self, fnv_fid: int, _sig, rec: dict) -> 'int | None':
+        """Converter: an FNV placeable water's tile activator; None without its mesh."""
+        return without_fault(self.placeable_water.record, self.fnv_id(fnv_fid), rec)
 
     def decal(self, fnv_fid: int, _sig, rec: dict) -> int:
         """Converter: an FNV decal texture set (spike.decals)."""

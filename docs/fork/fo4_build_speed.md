@@ -185,7 +185,14 @@ fault"), `Guns.choose`, `Equipment._own_models`, `overlay.meshes`,
 creature keeps its target's skin, as a `stats` stand-in does),
 `TalkingMachines._part` (part left out, as a missing one is),
 `Terminals._look` (falls to `mesh()`), `Swaps._pair` (no swap, as for no
-such shape) and `ObjectLod._converted`/`_shipped` (no LOD mesh). A faulted mesh's collision finish is not stored in the work cache. `run`
+such shape) and `ObjectLod._converted`/`_shipped` (no LOD mesh). Since
+2027-01-01 also `CellBuilder.water` and its tiles (no water is placed), and a
+creature's bare skin no archive holds is its body's fault (`Creatures._mesh`);
+every missing file raises through `source_fault.needed`. Putting every record
+of both games through the converters showed the last two: FO3's
+`WaterPlaceableFootHillsPoolWater02` names a mesh, and FNV's leftover
+`DLC03CrSuperMutant4GunA` and `GatlingLaserA` a skin, that never shipped.
+Neither game places them; a mod that did ended its whole build. A faulted mesh's collision finish is not stored in the work cache. `run`
 and `overlay` print `source fault: <file>: <reason>` lines and write them to
 the stamp under `source faults`. Asset lookup (`export_index.asset_chain`,
 behind `export_file` and `asset_root`) adds the game's own plugins

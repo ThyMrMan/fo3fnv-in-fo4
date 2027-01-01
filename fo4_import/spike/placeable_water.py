@@ -24,6 +24,7 @@ import numpy as np
 from pyffi.formats.nif import NifFormat
 
 from fo4_import.base.install import source_walk
+from fo4_import.base.source_fault import needed, without_fault
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import asset_root
@@ -103,15 +104,16 @@ class PlaceableWater:
         self.types, self.shapes = {}, {}
 
     def shape(self, rec: dict) -> tuple:
-        """mesh_shape() of FNV PWAT `rec`'s mesh, read once."""
+        """mesh_shape() of FNV PWAT `rec`'s mesh, read once; SourceFault for one no export layer holds."""
         model = rec['Model.MODL'].replace('\\', '/').lower()
         if model not in self.shapes:
-            self.shapes[model] = mesh_shape(self.meshes / model)
+            self.shapes[model] = mesh_shape(needed(self.meshes / model))
         return self.shapes[model]
 
     def parts(self, fnv_fid: int, rec: dict) -> list:
-        """FNV PWAT `rec`'s tiles as scol parts [(its FormID, placement)]."""
-        return [(fnv_fid, tile) for tile in tiles(*self.shape(rec))]
+        """`rec`'s tiles as scol parts [(its FormID, placement)]; [] without its mesh."""
+        shape = without_fault(self.shape, rec)
+        return [(fnv_fid, tile) for tile in tiles(*shape)] if shape else []
 
     def record(self, fid: int, rec: dict) -> int:
         """Write FNV PWAT `rec` as an ACTI on `fid`: the round or square tile's vanilla activator, FNV's EditorID
