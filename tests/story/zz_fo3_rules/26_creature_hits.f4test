@@ -1,0 +1,33 @@
+# Issue #1015: a converted creature's hit does its own damage and effects, not those Fallout 4's creature of the same
+# race adds (docs/fork/fo4_creature_audit.md#stings): a mirelurk 15 rads, a feral ghoul 2 rads a second for 5 s.
+# QASmoke, Fallout 4's empty test cell, has no radiation of its own. The player has 100,000 health.
+case fo3_creature_hits
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run player.setav rads 0
+run coc QASmoke
+wait 2
+ready 120
+check expect player.GetAV Rads == 0 | #1015 control: no rads before the fight
+run player.placeatme {Fallout3.esm:0A6090} 2
+check until 60 player.GetAV Health < 99970 | #1015 control: the mirelurks hit the player
+wait 15
+check expect player.GetAV Rads == 0 | #1015 a Fallout 3 mirelurk's hits give no radiation
+run killall
+wait 3
+run player.restoreav health 100000
+wait 1
+run player.placeatme {Fallout3.esm:072B8A} 2
+check until 60 player.GetAV Health < 99970 | #1015 control: the feral ghouls hit the player
+wait 15
+check expect player.GetAV Rads == 0 | #1015 a Fallout 3 feral ghoul's hits give no radiation
+run killall
+check errors | #1015 creature hits
+end

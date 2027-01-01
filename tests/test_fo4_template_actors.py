@@ -578,8 +578,8 @@ def test_a_creature_on_fo4s_human_speaks_with_its_sound_sets_unrecorded_voice():
 
 
 def test_a_creature_standing_in_on_a_tunneling_race_never_tunnels():
-    """A mole rat stand-in (and its template actors) gets DisableTunnelingKeyword, a protectron the helper robot
-    keyword; a speaker or a brahmin neither.
+    """Every converted creature gets the helper creature keyword, a mole rat stand-in (and its template actors) also
+    DisableTunnelingKeyword; a speaker on that race does not tunnel.
     See: docs/fork/fo4_creature_audit.md#race-abilities
     """
     from fo4_import.spike import creatures as CR
@@ -603,9 +603,9 @@ def test_a_creature_standing_in_on_a_tunneling_race_never_tunnels():
     for fid, rec in creatures.records.items():
         kwda = dict(subrecords(creatures._keywords(rec)(pack_subrecord('KWDA', b''))))[b'KWDA']
         ids[fid] = struct.unpack(f'<{len(kwda) // 4}I', kwda)
-    robot = 2 << 24 | FALLOUT4_HELPER_CREATURE_KEYWORD
-    assert ids == {0xE01: (7, CR.DISABLE_TUNNELING), 0xE02: (7, CR.DISABLE_TUNNELING), 0xE03: (7,), 0xE04: (7,),
-                   0xE05: (7, robot)}
+    ours = 2 << 24 | FALLOUT4_HELPER_CREATURE_KEYWORD
+    assert ids == {0xE01: (7, ours, CR.DISABLE_TUNNELING), 0xE02: (7, ours, CR.DISABLE_TUNNELING), 0xE03: (7, ours),
+                   0xE04: (7, ours), 0xE05: (7, ours)}
 
 
 def test_a_level_0_creature_keeps_its_health_against_fo4s_negative_level_bonus():

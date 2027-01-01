@@ -1,4 +1,4 @@
-"""FalloutHelpers.esl's race ability gates: FNV creatures on Fallout 4's races drop FO4-only race behaviour.
+"""FalloutHelpers.esl's race gates: FNV creatures on Fallout 4's races drop FO4-only race behaviour.
 
 A converted creature is a copy of an FO4 creature on its race, so it runs
 that race's ability. Some abilities do what FNV's creature never did: the
@@ -13,15 +13,19 @@ on with the keyword, since the vanilla script is also what frenzies a robot
 with a crippled combat inhibitor, which FNV robots do. Vanilla creatures
 carry no such keyword.
 
-See: docs/fork/fo4_creature_audit.md#race-abilities
+What the races' unarmed weapons do besides damage (a ghoul's radiation) is
+off in the same way for an attacker with the keyword.
+
+See: docs/fork/fo4_creature_audit.md#race-abilities, docs/fork/fo4_creature_audit.md#stings
 """
 
 import struct
 
+from fo4_import.base.strings import as_text
 from fo4_import.base.vmad import object_scripts, read_entry
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.spike.records import pack_ctda, pack_kywd
-from record_convert.base.plugin_reader import subrecords, walk
+from fo4_import.spike.records import RUN_SUBJECT, RUN_TARGET, pack_ctda, pack_kywd
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 from script_convert.constants import FALLOUT4_HELPER_CREATURE_KEYWORD, FALLOUT4_HELPER_ROBOT_FRENZY
 
@@ -40,8 +44,8 @@ VMAD_HEADER = 6
 
 
 def race_records(fo4: bytes, own_id) -> list:
-    """[(signature, record)]: the keyword, the frenzy effect and the overridden race abilities, `own_id` giving a
-    helper object id's FormID."""
+    """[(signature, record)]: the keyword, the frenzy effect, the overridden race abilities and sting_records, `own_id`
+    giving a helper object id's FormID."""
     keyword, frenzy = own_id(FALLOUT4_HELPER_CREATURE_KEYWORD), own_id(FALLOUT4_HELPER_ROBOT_FRENZY)
     found, scripted = {}, set()
     for rec, _ in walk(fo4, b'SPEL', b'MGEF'):
@@ -52,8 +56,28 @@ def race_records(fo4: bytes, own_id) -> list:
         if edid in GATED_ABILITIES or edid == TEMPLATE_EFFECT:
             found[edid] = rec
     out = [('KYWD', pack_kywd(keyword, KEYWORD_EDID, 0)), ('MGEF', frenzy_effect(found[TEMPLATE_EFFECT], frenzy))]
-    return out + [('SPEL', gated_ability(found[edid], scripted, keyword, frenzy if robot else 0))
-                  for edid, robot in GATED_ABILITIES.items()]
+    out += [('SPEL', gated(found[edid], keyword, RUN_SUBJECT, scripted, frenzy if robot else 0))
+            for edid, robot in GATED_ABILITIES.items()]
+    return out + sting_records(fo4, keyword)
+
+
+def sting_records(fo4: bytes, keyword: int) -> list:
+    """[('ENCH', record)]: the object effects of the races' unarmed weapons, off when the attacker has `keyword`.
+    See: docs/fork/fo4_creature_audit.md#stings
+    """
+    found = {rec.form_id: rec for rec, _ in walk(fo4, b'RACE', b'WEAP', b'ENCH')}
+    stings = {}
+    for race in [rec for rec in found.values() if rec.sig == b'RACE']:
+        weapon = found.get(_link(race, b'UNWP'))
+        sting = found.get(_link(weapon, b'EITM')) if weapon else None
+        if sting:
+            stings[sting.form_id] = sting
+    return [('ENCH', gated(sting, keyword, RUN_TARGET)) for _, sting in sorted(stings.items())]
+
+
+def _link(rec, tag: bytes) -> int:
+    """The FormID `rec` holds under `tag`, 0 for none."""
+    return int.from_bytes(first_sub(rec.body, tag) or b'', 'little')
 
 
 def frenzy_effect(template, fid: int) -> bytes:
@@ -71,11 +95,13 @@ def frenzy_effect(template, fid: int) -> bytes:
     return pack_fo4_record('MGEF', fid, template.flags & ~COMPRESSED, subs)
 
 
-def gated_ability(ability, scripted: set, keyword: int, frenzy: int) -> bytes:
-    """Race ability `ability` with its scripted effects (MGEFs in `scripted`) off for `keyword`'s actors, its other
-    effects (Mister Handy's water walking) as they were, and `frenzy` (0: none) added, on for them."""
+def gated(rec, keyword: int, whose: int, only: 'set | None' = None, frenzy: int = 0) -> bytes:
+    """SPEL or ENCH `rec` with its effects (`only` the MGEFs given) off when the actor in the condition slot `whose`
+    has `keyword`, its other effects (Mister Handy's water walking) as they were, and `frenzy` (0: none) added, on
+    for it."""
     groups, head = [], b''
-    for tag, data in subrecords(ability.body):
+    for tag, data in subrecords(rec.body):
+        data = as_text(tag, data)
         if tag == b'EFID':
             groups.append([struct.unpack('<I', data)[0], pack_subrecord('EFID', data), b''])
         elif groups:
@@ -84,9 +110,9 @@ def gated_ability(ability, scripted: set, keyword: int, frenzy: int) -> bytes:
             head += pack_subrecord(tag.decode(), data)
     subs, effect = head, None
     for fid, item, conditions in groups:
-        gated = fid in scripted
-        effect = item[item.index(b'EFIT'):] if gated else effect
-        subs += item + (pack_ctda(0, 0.0, HAS_KEYWORD, keyword) if gated else b'') + conditions
+        off = only is None or fid in only
+        effect = item[item.index(b'EFIT'):] if off else effect
+        subs += item + (pack_ctda(0, 0.0, HAS_KEYWORD, keyword, run_on=whose) if off else b'') + conditions
     if frenzy:
         subs += pack_subrecord('EFID', struct.pack('<I', frenzy)) + effect + pack_ctda(0, 1.0, HAS_KEYWORD, keyword)
-    return pack_fo4_record('SPEL', ability.form_id, ability.flags & ~COMPRESSED, subs)
+    return pack_fo4_record(rec.sig.decode(), rec.form_id, rec.flags & ~COMPRESSED, subs)

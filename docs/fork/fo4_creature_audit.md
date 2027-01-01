@@ -663,12 +663,44 @@ its frenzy forms and no conditions). It overrides the six race abilities:
 
 `F3NV_RobotFrenzy` frenzies on the inhibitor's cripple and at combat start
 with it already at 0, as vanilla does. `Creatures._race_keywords` gives the
-keyword to every creature whose stand-in is on one of the six races
-(`GATED_RACES`). Vanilla creatures carry no such keyword and keep FO4's
+keyword to every converted creature (until 2027-01-01 only to those on the
+six races). Vanilla creatures carry no such keyword and keep FO4's
 behaviour. These are the plugins' only overrides of Fallout4.esm records
 apart from the game settings and the navmesh info map. Tests:
 `test_a_creature_standing_in_on_a_tunneling_race_never_tunnels`,
 `test_race_abilities_gate_fo4_only_effects_by_keyword`.
+
+### <a id="stings"></a>What a hit adds to its damage
+
+**(2027-01-01, [#1015](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1015),
+not built, not played.)** An unarmed hit is the race's unarmed weapon (RACE
+UNWP), and eleven of Fallout4.esm's carry an object effect of their own,
+which a converted creature on the race passed on:
+
+| Race | Per hit |
+|---|---|
+| Feral ghoul | 2 to 14 rads a second for 5 s, by the ghoul's kind; poison from some |
+| Glowing one | 35, 60 or 75 rads, by kind |
+| Mirelurk queen; mutant hound; mirelurk | 25; 25 and 15 from some kinds |
+| Radscorpion; radstag; radroach | 8; 5; 1 rads |
+| Mirelurk king | 6 to 8 poison a second for 5 s, by kind |
+| Bloodbug | 3 poison a second for 5 s |
+| Yao guai | a stagger |
+
+In the builds of 2026-12-31, 138 creature records of New Vegas and its DLC
+stand on such a race (30 of them Old World Blues' robo-scorpions)
+and 97 of Fallout 3's, The Pitt's trogs among them.
+
+FO3 and FNV creatures have none of it: theirs is the record's own attack
+effect ([attack spells](fo4_pipeline.md#attack-spells)), which stays. Seen on
+2027-01-01: 107 hits of two of Old World Blues' robo-scorpions killed a test
+player of 100,000 health by radiation.
+
+`helpers_races.sting_records` overrides every object effect a Fallout4.esm
+race's unarmed weapon has (found through the records, not listed), with
+`HasKeyword F3NV_FalloutCreature == 0` first on each of its effects. It asks
+the condition's Target, who is the attacker there: Fallout 4's own conditions
+on these effects tell the ghouls apart the same way.
 
 ### <a id="deathclaws"></a>Deathclaws' dirt throw
 
