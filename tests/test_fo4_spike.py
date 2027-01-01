@@ -970,11 +970,12 @@ def test_a_room_keeps_its_linked_rooms_by_fo4_id_sorted_and_counted(monkeypatch)
 
 
 def test_a_trigger_box_keeps_its_primitive_but_no_room_bound(monkeypatch):
-    """An activator's reference (a trigger box) is no room: no XMBO; a room marker's keeps it."""
+    """A trigger's or an acoustic space's box is no room: no XMBO; a room marker's keeps it."""
     monkeypatch.setattr(PL, '_activators', lambda: frozenset({0xACAC}))
-    trigger = [(b'NAME', struct.pack('<I', 0xACAC)), (b'XMBO', b'b' * 12), (b'XPRM', b'p' * 32)]
-    room = [(b'NAME', struct.pack('<I', 0x1F)), (b'XMBO', b'b' * 12), (b'XPRM', b'p' * 32)]
-    assert not PL._room_bound(trigger) and PL._room_bound(room)
+    monkeypatch.setattr(PL, '_spaces', lambda: frozenset({0xA5BC}))
+    trigger, space, room = ([(b'NAME', struct.pack('<I', base)), (b'XMBO', b'b' * 12), (b'XPRM', b'p' * 32)]
+                            for base in (0xACAC, 0xA5BC, 0x1F))
+    assert not PL._room_bound(trigger) and not PL._room_bound(space) and PL._room_bound(room)
 
 
 def test_a_trigger_box_is_on_the_trigger_layer(monkeypatch):

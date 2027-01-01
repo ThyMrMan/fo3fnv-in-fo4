@@ -441,6 +441,12 @@ class CellBuilder:
         """Converter: an FNV sound marker (spike.sounds)."""
         return self.sounds.marker(fnv_fid)
 
+    def ambience(self, fnv_fid: int, _sig, _rec) -> 'int | None':
+        """Converter: an FNV acoustic space, placed as a room's box.
+        See: docs/fork/fo4_pipeline.md#space-boxes
+        """
+        return acoustics_of(self).space(fnv_fid) or None
+
     def water(self, fnv_fid: int, _sig, rec: dict) -> int:
         """Converter: an FNV placeable water's FO4 tile activator (placeable_water)."""
         return self.placeable_water.record(self.fnv_id(fnv_fid), rec)

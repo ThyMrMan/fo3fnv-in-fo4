@@ -205,6 +205,15 @@ def test_every_placed_type_has_a_converter_and_a_route():
     assert set(CV.PLACED) <= set(ROUTES) and CV.STATIC_STAND_INS <= set(CV.PLACED)
 
 
+def test_a_placed_acoustic_space_is_the_one_its_cells_would_name():
+    """An ASPC base is the cells' converted space; one the source lacks, none."""
+    builder = object.__new__(CellBuilder)
+    builder.acoustics = SimpleNamespace(space={0x10: 0x01000010}.get)
+    assert getattr(builder, CV.PLACED['ASPC'])(0x10, 'ASPC', {}) == 0x01000010
+    builder.acoustics = SimpleNamespace(space=lambda fnv: 0)
+    assert builder.ambience(0x11, 'ASPC', {}) is None
+
+
 def test_a_region_is_its_two_corners_and_around_is_its_square():
     """--region in any corner order is (low, high); --around is its square."""
     region = SimpleNamespace(region=[-17, 1, -19, -1], around=(0, 0), radius=1, whole=False)

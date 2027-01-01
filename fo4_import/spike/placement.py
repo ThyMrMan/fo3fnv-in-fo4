@@ -9,7 +9,8 @@ object). Fallout 4 has them in the same layout, so they are copied from the
 plugin itself, read once per build; their rooms are renumbered as every
 reference is.
 A portal keeps no XMBO, as none of Fallout4.esm's 1,725 portals has one, and
-neither does a trigger box (an activator's primitive): none of its 5,335 do.
+neither does a trigger box (an activator's primitive) or an acoustic space's
+box: none of its 5,335 and 1,020 do.
 An owner (XOWN, FNV's 4 bytes in FO4's 12) is its converted faction or NPC;
 an owner not converted is dropped with its faction rank (XRNK).
 
@@ -57,23 +58,29 @@ def _activators() -> frozenset:
     return frozenset(rec.form_id for rec, _ in source_walk(b'ACTI', b'TACT'))
 
 
-def _on_activator(tags: dict) -> bool:
-    """Whether a reference's subrecords {tag: data} place an activator."""
-    return b'NAME' in tags and struct.unpack('<I', tags[b'NAME'])[0] in _activators()
+@functools.cache
+def _spaces() -> frozenset:
+    """FNV FormIDs of the acoustic spaces (ASPC)."""
+    return frozenset(rec.form_id for rec, _ in source_walk(b'ASPC'))
+
+
+def _base(tags: dict) -> 'int | None':
+    """The base a reference's subrecords {tag: data} place; None without one."""
+    return struct.unpack('<I', tags[b'NAME'])[0] if b'NAME' in tags else None
 
 
 def _room_bound(subs: list) -> bool:
-    """Whether a reference's subrecords hold an XMBO not on a trigger box.
+    """Whether a reference's subrecords hold a room's XMBO.
     See: docs/fork/fo4_pipeline.md#rooms
     """
     tags = dict(subs)
-    return b'XMBO' in tags and not _on_activator(tags)
+    return b'XMBO' in tags and _base(tags) not in _activators() and _base(tags) not in _spaces()
 
 
 def _trigger(subs: list) -> bool:
     """Whether a reference's subrecords place a primitive (XPRM) on an activator."""
     tags = dict(subs)
-    return b'XPRM' in tags and _on_activator(tags)
+    return b'XPRM' in tags and _base(tags) in _activators()
 
 
 def _layer(subs: list) -> 'bytes | None':
