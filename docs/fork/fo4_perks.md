@@ -386,7 +386,8 @@ value, under the effect's owner conditions (`STAT_ENTRIES` in
 | 56 defender Damage Threshold (Toughness, implants) | DamageResist (FNV DT) | Add Value as is |
 
 A weapon tab on 37, 38 or 43 is asked of the holder, about the weapon in
-hand: `GetIsID` of a weapon becomes `GetEquipped`.
+hand: `GetIsID` of a weapon becomes `GetEquipped`, `IsInList`
+`IsWeaponInList` (YUP's Old Vaquero asks two lists and a skill).
 
 An Add Value keeps its value. The AP-rate units are inferred: Action Boy's
 +25% writes 1.5, so FO4's base rate is taken as 6. The effect is
@@ -394,7 +395,8 @@ Fallout4.esm's own on that value when one exists (`AbFortifyReloadSpeedMult`,
 `AbFortifyActionPointRate`); a value with none, given by FormID, is left out
 and counted. A DT effect whose weapon tab names weapon skills (Stonewall,
 Hit the Deck) raises a helper value per skill
-([DT bonuses](fo4_pipeline.md#dt-bonuses)). A companion perk's stat effects
+([DT bonuses](fo4_pipeline.md#dt-bonuses)); one that tests the attacker goes
+on an entry of its own ([attackers](fo4_pipeline.md#dt-attacker)). A companion perk's stat effects
 convert too since 2026-11-30, gated like its entry points. The attacker's DT (58, Piercing
 Strike) becomes Mod Target Damage Resistance (37) Add −value, which the DT
 hook reads ([damage threshold](fo4_pipeline.md#damage-threshold)).
@@ -503,11 +505,15 @@ EditorID. A held test keeps HasPerk.
   same. `StartCannibal` already existed.
 - **Add Leveled List On Death (FNV 21 → FO4 9),** function 8, EPFT 3, EPFD
   the converted LVLI (left out, counted, when the list is not converted). No
-  FO4 master uses entry 9, so the tab count comes from Fallout4.exe: the
+  FO4 master uses entry 9 or 17, so the tab count comes from Fallout4.exe: the
   entry point table at 0x2F07200 (32-byte stride), filled by the initializer
   near 0x8A3B0, gives entry 9 the same 2-tab block (Perk Owner, Target) as
   entries 8 and 14; `ENGINE_TABS`. The +0x18 field is the function kind
-  (1 leveled list, 2 activate).
+  (1 leveled list, 2 activate). **The engine skips an entry whose count is not
+  its own** (`0x6234A0`): entry 17 was written with one tab, not three, until
+  [#1037](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1037), so the
+  perks against critical hits did nothing. Of 32 built plugins' perk entries no
+  other count was wrong.
 - **Buy price (FNV 17 → FO4 Mod Buy Prices 8),** Master Trader's ×0.75; FO4's
   barter reads entry 8 for the buy price.
 - **Educated (FNV 10)** → an ability raising the helper actor value

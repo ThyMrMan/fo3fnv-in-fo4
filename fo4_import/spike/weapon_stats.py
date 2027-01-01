@@ -3,12 +3,14 @@
 Two FNV entry points test the weapon of a hit or a swing, which an ability
 has no tab for. A Damage Threshold bonus against weapon skills (Stonewall,
 Hit the Deck) is one helper actor value per skill, which F3NV.dll adds to
-the target's DT when the hit's weapon carries that skill's keyword. A bonus
+the target's DT when the hit's weapon carries that skill's keyword; one against
+an attacker is an entry point of its own (tests_attacker). A bonus
 to attack, reload or equip speed is its actor value while its holder's
 equipped weapon passes the test. Three more have an FO4 entry point that tests its owner alone
 (owner_tabs): V.A.T.S. hit chance, a throw's speed and an explosion's damage.
 
 See: docs/fork/fo4_pipeline.md#dt-bonuses
+See: docs/fork/fo4_pipeline.md#dt-attacker
 See: docs/fork/fo4_perks.md#attack-speed
 See: docs/fork/fo4_perks.md#owner-only
 """
@@ -19,7 +21,6 @@ from fo4_import.base.install import source_walk
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
-from fo4_import.spike import records as R
 from fo4_import.spike.say_topics import settled_by
 from fo4_import.spike.type_tests import ANIM, ANIM_VALUES, DNAM_ANIM, DNAM_SKILL, SKILL, skill_mark
 from fo4_import.spike.weapon_speeds import SPEED_VALUES
@@ -32,44 +33,39 @@ ATTACK_SPEED, ADD_DT = 43, 56
 VATS_HIT, THROW_SPEED, EXPLOSION = 8, 59, 72
 #: FNV entry points on the speed of the weapon its holder has equipped.
 HELD_SPEEDS = frozenset({ATTACK_SPEED, *SPEED_VALUES})
-#: Where a raw FNV condition has its function, and the one asking a holder what GetIsID asks a weapon.
-FUNCTION_AT, IS_WEAPON, HAS_EQUIPPED = 8, 'GetIsID', C.FNV.index('GetEquipped')
-#: FNV's condition tabs of an entry point: its owner's, its weapon's.
-OWNER_TAB, WEAPON_TAB = 0, 1
+#: Where a raw FNV condition has its function; an FNV test of a weapon -> FNV's asking its holder the same.
+FUNCTION_AT, OF_HOLDER = 8, {'GetIsID': C.FNV.index('GetEquipped'), 'IsInList': C.FNV.index('IsWeaponInList')}
+#: FNV's condition tabs of an entry point: its owner's, its weapon's; ADD_DT's: the attacker's, its weapon's.
+OWNER_TAB, WEAPON_TAB, ATTACKER_TAB, ATTACKER_WEAPON_TAB = 0, 1, 1, 2
 #: GetWeaponAnimType of a thrown weapon, and the skill of the weapons that explode.
 THROWN, EXPLOSIVES = 9, C.FNV_AV_NAMES.index('Explosives')
 #: Prefix of the helper actor values holding a DT bonus against one skill's weapons.
 DT_PREFIX = 'DT'
-#: CTDA's OR-with-next bit; FNV's test of a weapon's form list, FO4's of the list holding an actor's weapon.
-OR, IS_IN_LIST, IS_WEAPON_IN_LIST = 0x01, 'IsInList', 'IsWeaponInList'
+#: CTDA's OR-with-next bit; FNV's test of a weapon's form list.
+OR, IS_IN_LIST = 0x01, 'IsInList'
+
+
+def tests_attacker(ep: int, tabs: dict) -> bool:
+    """Whether entry `ep` with condition `tabs` is a DT bonus on some attackers."""
+    return ep == ADD_DT and bool(tabs.get(ATTACKER_TAB))
 
 
 def split(ep: int, tabs: dict, name: str) -> tuple:
-    """(owner conditions {'Condition[j].Raw': raw}, actor values raised, FNV weapon list the holder's weapon must be
-    in or 0) of stat entry `ep` (its value `name`) with condition `tabs`; no actor values when a tab cannot be an
-    ability's test."""
-    owner, others = tabs.get(0, {}), [raws for tab, raws in tabs.items() if tab and raws]
+    """(owner conditions {'Condition[j].Raw': raw}, actor values raised) of stat entry `ep` (its value `name`) with
+    condition `tabs`; no actor values when a tab cannot be an ability's test."""
+    owner, others = tabs.get(OWNER_TAB, {}), {tab: raws for tab, raws in tabs.items() if tab != OWNER_TAB and raws}
     if not others:
-        return owner, [name], 0
-    if len(others) == 1 and ep == ADD_DT:
-        return owner, [DT_PREFIX + skill for skill in _skills(others[0])], 0
-    if len(others) == 1 and ep in HELD_SPEEDS:
-        conds = [C.parse(raw) for raw in others[0].values()]
-        listed = [c['p1'] for c in conds if c['func'] == IS_IN_LIST and _holds(c)]
-        if listed and len(conds) == 1:
-            return owner, [name], listed[0]
-        return _joined(owner, others[0]), [name] if not any(c['func'] == IS_IN_LIST for c in conds) else [], 0
-    return owner, [], 0
+        return owner, [name]
+    if ep == ADD_DT and list(others) == [ATTACKER_WEAPON_TAB]:
+        return owner, [DT_PREFIX + skill for skill in _skills(others[ATTACKER_WEAPON_TAB])]
+    if ep in HELD_SPEEDS and list(others) == [WEAPON_TAB]:
+        return _joined(owner, others[WEAPON_TAB]), [name]
+    return owner, []
 
 
 def _holds(cond: dict) -> bool:
     """Whether parsed `cond` asks its test to be true."""
     return C.compare(cond, 1.0) and not C.compare(cond, 0.0)
-
-
-def in_list(fo4_list: int) -> bytes:
-    """The condition that the subject's weapon is in FO4 form list `fo4_list`."""
-    return R.pack_ctda(0, 1.0, C.FO4.index(IS_WEAPON_IN_LIST), fo4_list)
 
 
 def _skills(raws: dict) -> list:
@@ -83,10 +79,10 @@ def _skills(raws: dict) -> list:
 
 
 def _of_holder(raw: str) -> str:
-    """Weapon condition `raw` as the weapon's holder is asked it: GetIsID is GetEquipped."""
-    data = bytearray.fromhex(raw)
-    if C.parse(raw)['func'] == IS_WEAPON:
-        struct.pack_into('<H', data, FUNCTION_AT, HAS_EQUIPPED)
+    """Weapon condition `raw` as the weapon's holder is asked it (OF_HOLDER)."""
+    data, func = bytearray.fromhex(raw), C.parse(raw)['func']
+    if func in OF_HOLDER:
+        struct.pack_into('<H', data, FUNCTION_AT, OF_HOLDER[func])
     return data.hex()
 
 

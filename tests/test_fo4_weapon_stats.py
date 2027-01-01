@@ -67,10 +67,10 @@ def test_stonewall_is_a_dt_value_per_weapon_skill():
 
 
 def test_a_dt_effect_testing_anything_else_is_left_out():
-    """A weapon tab of an actor value that is no skill (Dead Money's 2) or an attacker test stays left out."""
+    """A weapon tab of an actor value that is no skill, or of anything but a skill, stays left out."""
     for raw in (_raw(SKILL_TEST, 2), _raw(GET_IS_ID, 0x123)):
         perks = _perks([])
-        assert perks._stat_ability(_effect(56, 2, 2.0, {1: [raw]}), 'Effect[0]', b'', 'x 0') is None
+        assert perks._stat_ability(_effect(56, 2, 2.0, {2: [raw]}), 'Effect[0]', b'', 'x 0') is None
         assert perks.builder.counts['perk effect left out (stat entry: another tab or condition)'] == 1
 
 
@@ -78,12 +78,46 @@ def test_attack_speed_adds_to_weapon_speed_while_the_weapon_passes():
     """Entry 43 x1.3 on a weapon list: WeaponSpeedMult +0.3 under IsWeaponInList; a skill: WornHasKeyword."""
     written = []
     perks = _perks(written)
+    perks.forms[0x16B00E] = 0x0B00B00E
     assert perks._stat_ability(_effect(43, 3, 1.3, {1: [_raw(IN_LIST, 0x16B00E)]}), 'Effect[0]', b'', 'x 0')
     assert perks._stat_ability(_effect(43, 3, 1.3, {1: [_raw(SKILL_TEST, MELEE)]}), 'Effect[0]', b'', 'y 0')
     assert struct.unpack('<I', _subs(written[0], b'EFID')[0])[0] & 0xFFF == 0x312
     assert abs(struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] - 0.3) < 1e-6
     funcs = [struct.unpack_from('<HxxI', _subs(r, b'CTDA')[0], 8) for r in written]
     assert funcs == [(C.FO4.index('IsWeaponInList'), 0x0B00B00E), (C.FO4.index('WornHasKeyword'), 0x0B200000)]
+
+
+def test_attack_speed_asks_its_holder_two_lists_and_a_skill():
+    """YUP's Old Vaquero, (list OR list) AND skill, keeps its grouping on the holder."""
+    written, lists = [], (0x15D2BD, 0x138561)
+    perks = _perks(written)
+    perks.forms.update({fid: fid | 0x0B000000 for fid in lists})
+    tests = [_raw(IN_LIST, lists[0], True), _raw(IN_LIST, lists[1]), _raw(SKILL_TEST, MELEE)]
+    assert perks._stat_ability(_effect(43, 3, 1.3, {1: tests}), 'Effect[0]', b'', 'x 0')
+    made = [struct.unpack_from('<B7xH', d) for d in _subs(written[0], b'CTDA')]
+    listed = C.FO4.index('IsWeaponInList')
+    assert made == [(1, listed), (0, listed), (0, C.FO4.index('WornHasKeyword'))]
+
+
+def test_a_dt_bonus_against_an_attacker_is_an_entry_of_its_own():
+    """Entry 56 testing the attacker (YUP's Fight the Power): FO4's 118, the attacker on tab 1, its weapon on 2.
+    See: docs/fork/fo4_pipeline.md#dt-attacker
+    """
+    perks = _perks([])
+    perks.forms[0x123], perks.tabs = 0x0B000123, {118: 3}
+    rec = {'EffectCount': '1', 'Effect[0].Type': 'EntryPoint',
+           **_effect(56, 2, 2.0, {1: [_raw(C.FNV.index('GetEquipped'), 0x123)], 2: [_raw(SKILL_TEST, MELEE)]})}
+    made = dict.fromkeys(tag for tag, _ in subrecords(perks._effects(rec, 0, 0, 'FNV_Fight')))
+    data, tabs, _ = perks._entry_point(rec, 'Effect[0]')
+    tests = {tab: struct.unpack_from('<H', dict(subrecords(raw))[b'CTDA'], 8)[0] for tab, raw in tabs.items()}
+    assert b'PRKE' in made and data == bytes([118, 2, 3])
+    assert tests == {1: C.FO4.index('GetEquipped'), 2: C.FO4.index('HasKeyword')}
+
+
+def test_enemy_critical_chance_tests_the_attacker():
+    """Entry 36 on the target tab: FO4 17 has the three tabs of the engine."""
+    data, tabs, _ = _perks([])._entry_point(_effect(36, 3, 0.5, {2: [_raw(C.FNV.index('GetIsCreature'), 0)]}), 'Effect[0]')
+    assert data == bytes([17, 3, 3]) and list(tabs) == [2]
 
 
 @pytest.mark.parametrize('ep, value, first, step', [(37, 0x2D3, 0.15, 0.025), (38, 0x849, 0.15, 0.025)])

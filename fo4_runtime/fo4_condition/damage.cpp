@@ -14,7 +14,8 @@
 //
 // Every resistance call has the hit, so its weapon is known whoever resists it (a projectile, a swing, an explosion:
 // 0xE375B0 copies the explosion's weapon): a target's bonus DT against one weapon skill (Stonewall, Hit the Deck;
-// F3NV_Damage.SetBonuses) counts when the weapon carries that skill's keyword.
+// F3NV_Damage.SetBonuses) counts when the weapon carries that skill's keyword. A bonus against some attackers
+// (docs/fork/fo4_pipeline.md#dt-attacker) is a perk entry of the target's, AGAINST_ATTACKER.
 //
 // A projectile's hit (0xE37220) scales its damage up by the shot's projectile count, resists it, then divides it
 // again, so one DT would be shared by a shotgun's pellets. FNV takes DT off each pellet (only a split-beam mod shares
@@ -86,6 +87,8 @@ thread_local bool t_shot = false;
 using EntryFn = bool (*)(UInt32 entry, TESObjectREFR *owner, void *weapon, void *target, float *value);
 RelocAddr<EntryFn> HandleEntry(0x618860);
 const UInt32 AFTER_THRESHOLD = 0x2D;
+// Mod Incoming Battery Damage, which takes the attacker, then its weapon; the game's own is a power armor frame's.
+const UInt32 AGAINST_ATTACKER = 0x76;
 // 0xE39D20 skips Mod Weapon Attack Damage on a hit with this flag from a weapon of this type (its byte at +0x2CF).
 const UInt32 NO_ATTACK_PERKS = 1u << 0x12;
 const size_t WEAPON_KIND = 0x2CF;
@@ -149,6 +152,18 @@ float BonusThreshold(void *hit, TESObjectREFR *target) {
     for (const Bonus &bonus : g_bonuses)
         if (Carries(weapon, bonus.weapon)) return Value(target, bonus.threshold);
     return 0.0f;
+}
+
+// What the perks of `target` add to its DT against the attacker of `hit`, from 0 as FNV's entry 56 (0x9B5A30); 0
+// without an attacker.
+float AttackerThreshold(void *hit, TESObjectREFR *target) {
+    NiPointer<TESObjectREFR> held;
+    TESObjectREFR *attacker = HitRef(hit, HIT_AGGRESSOR, held);
+    if (!attacker || !target || target->formType != Actor::kTypeID) return 0.0f;
+    ObjectInstance from{attacker, nullptr};
+    float bonus = 0.0f;
+    HandleEntry(AGAINST_ATTACKER, target, &from, &HitField<UInt8>(hit, HIT_WEAPON), &bonus);
+    return bonus;
 }
 
 // FNV's animation type of `weapon`: the index of the first of its keywords SetArmorStep named; -1 for none (FO4's
@@ -229,7 +244,7 @@ float FalloutDamage(ActorValueInfo *av, float damage, float resist, void *hit) {
     float dealt = damage * AttackerBonus(hit, target), taken = CompanionBonus(target);
     float own = Value(target, g_rules.threshold);
     float threshold = (physical ? resist : own) + (taken - 1.0f) * std::max(own, 0.0f) + BonusThreshold(hit, target) +
-                      BlockThreshold(hit, target);
+                      AttackerThreshold(hit, target) + BlockThreshold(hit, target);
     float scale = physical ? AfterThreshold(hit, target) : 1.0f;
     float dr = std::min(std::max(Value(target, g_rules.resist) / 100.0f, 0.0f) * taken, g_rules.maxResist);
     float through = dealt * (1.0f - dr) - std::max(threshold, 0.0f) * t_pellets * scale;
