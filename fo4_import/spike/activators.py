@@ -17,6 +17,7 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.base.vmad import object_scripts, read_entry
 from fo4_import.pipeline.mesh_cache import cached_convert
 from fo4_import.spike import records as R
+from fo4_import.spike.prompts import base_prompts
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike.water_spells import water_spells_of
 from record_convert.base.plugin_reader import first_sub, walk
@@ -64,9 +65,10 @@ class Activators:
     def record(self, fid: int, rec: dict, model: str, bounds: tuple, dest: bytes = b'') -> bytes:
         """The FO4 ACTI of FNV activator `rec` with converted `model` ('' for a trigger), `bounds` and destruction
         subrecords `dest`."""
-        fnv_fid, vmad, prompt = int(rec['FormID'], 16), b'', ''
+        fnv_fid, vmad = int(rec['FormID'], 16), b''
+        prompt = base_prompts().get(fnv_fid, DRINK_PROMPT if fnv_fid in self.water else '')
         if fnv_fid in self.water:
-            vmad, prompt = self._drink(self.water[fnv_fid]), DRINK_PROMPT
+            vmad = self._drink(self.water[fnv_fid])
         elif 'SCRI' in rec:
             vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16))
         record = R.pack_acti(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds, vmad, prompt,

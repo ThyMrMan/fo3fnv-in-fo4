@@ -56,6 +56,7 @@ from fo4_import.rig.records import ALLOW_PC_DIALOGUE, CANT_OPEN_DOORS, NO_COMBAT
 from fo4_import.rig.gun_mods import GunMods
 from fo4_import.spike.creature_routes import TARGETS, Routes
 from fo4_import.spike.creature_speed import Fo4Speeds, fnv_run_speed, heights, with_height, with_speed_mult
+from fo4_import.spike.prompts import actor_prompt
 from fo4_import.spike.replacements import CREATURE_TYPES, creature_entry, targets
 from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_PACKAGES, USE_SCRIPT,
                                    USE_SPELLS, USE_STATS, USE_TRAITS, composed, factions_edit, script_of, template_source,
@@ -564,7 +565,7 @@ class Creatures:
         return (with_stats(stats, self.stat_tables), self._combat_skill(stats), self._level_health(rec, stats),
                 factions_edit(self.builder, self.source(rec, USE_FACTIONS), fnv),
                 with_death_item(self.builder.items, self.source(rec, USE_TRAITS)), self.sounds.edit(rec),
-                self._spells(self.source(rec, USE_SPELLS)),
+                self._spells(self.source(rec, USE_SPELLS)), actor_prompt(fnv),
                 with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT)), self.may_talk(rec)))
 
     @functools.cached_property

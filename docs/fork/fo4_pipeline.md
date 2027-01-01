@@ -7285,6 +7285,36 @@ card table had the mesh's plain textures.
   used: our guns show the world mesh in both views.
 - **A distant mesh** keeps the plain textures, as FNV's own LOD meshes do.
 
+### <a id="activation-prompts"></a>Activation prompts (2027-01-01, not built or played)
+
+[#1076](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1076). A New Vegas activator or
+placed reference can name what using it does (`XATO`): "Pick Barrel Cactus", "Play Slots",
+"Take Elevator to Tops Casino Main Floor". The export drops it, and ours all said Activate
+or Open. Fallout 3 has none.
+
+| | Activators | References |
+|---|---|---|
+| FalloutNV | 59 | 160: 149 doors, 5 activators, 4 people, 2 talking activators |
+| Dead Money | 6 | 16 |
+| Honest Hearts | 5 | 34 |
+| Old World Blues | 17 | 15 |
+| Lonesome Road | 4 | 32 |
+
+- **New Vegas's rule** (`HUDMainMenu`): a reference's own prompt, else its activator's, stands
+  in place of the verb, and the object's name is not shown.
+- **Fallout 4's** (`GetActivateText`: reference 0x5138C0, activator 0x45B810, door 0x46A690,
+  person 0x656D60): the name, then the text below it. The text is an activator's or a
+  person's `ATTX`, or a door's `ONAM` (closed) and `CNAM` (open); a load door's name is its
+  destination's and its lock is still shown. A reference's own text exists only as what Papyrus'
+  `SetActivateTextOverride` leaves in a save.
+- **Ours** (`spike/prompts.py`): an activator's prompt is its `ATTX`. A door or activator
+  whose reference has another is placed on a copy of its base with that text, FormID keyed by the
+  base's EditorID and the text. A person or creature takes its reference's prompt itself, as
+  each is placed once (Forlorn Hope's injured troopers, the broken ED-E).
+- **Left:** containers (Dead Money's and Lonesome Road's corpses, "Search Corpse") and talking
+  activators (three), whose records have no such text in Fallout 4, and Honest Hearts' three
+  statics ("Plant Explosive").
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
