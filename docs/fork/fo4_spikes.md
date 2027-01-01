@@ -2561,7 +2561,8 @@ or a folder (one file picked at random) with attenuation and flags
   copies into the template's BNAM. FO4 keeps reach in the output model
   (SOPM ATTN, minimum and maximum distance as floats at bytes 8 and 12):
   the vanilla `SOMMono<distance>` model (26, 250 to 40,960 units) nearest
-  FNV's maximum distance; FNV's 0 (484 sounds) keeps the template's. FNV's
+  FNV's maximum distance; FNV's 0 is 6,000 units
+  ([what the engines read](fo4_pipeline.md#sound-records)). FNV's
   2D sounds take [stereo models](fo4_pipeline.md#sounds-all-around).
   Played 2026-10-19 before this: the Vikki and Vance casino hum drowned
   everything. The template (AMBSteamVaultPipeA) is 18.9 dB over 80-800

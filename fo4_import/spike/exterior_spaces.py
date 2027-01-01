@@ -23,11 +23,11 @@ import struct
 
 from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.spike.acoustics import PERIODS, acoustics_of, within
+from fo4_import.spike.acoustics import PERIODS, acoustics_of
 from fo4_import.spike.music import CELL_UNITS, SOUND
 from fo4_import.spike.records import pack_u32
 from fo4_import.spike.regions import regions_of, sound_entry
-from fo4_import.spike.sounds import ONE_SHOT_TEMPLATE
+from fo4_import.spike.sounds import ONE_SHOT_TEMPLATE, within
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 

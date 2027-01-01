@@ -19,10 +19,10 @@ import struct
 
 from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.spike import conditions as C
-from fo4_import.spike.records import pack_ctda, pack_u32
+from fo4_import.spike.records import pack_u32
 from fo4_import.spike.reverbs import Reverbs
 from fo4_import.spike.regions import regions_of
+from fo4_import.spike.sounds import within
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
@@ -30,8 +30,6 @@ from record_convert.base.writer import pack_subrecord
 PERIODS = (6.0, 8.0, 18.0, 20.0)
 #: ledger site of a space's compound of loops (key: the FNV ASPC).
 BEDS_SITE = 'FNV acoustic beds'
-#: Condition operators: at least, less than, and the OR flag.
-AT_LEAST, LESS, OR = 0x60, 0x80, 0x01
 #: FNV environment type (ASPC ANAM) -> the Fallout4.esm REVB whose class its own takes; outdoor types have none.
 REVERBS = {
     1: 'DefaultReverb', 2: 'IntGenericAReverb', 3: 'IntFakeWoodSmall', 4: 'IntRoomWoodMediumReverb',
@@ -59,14 +57,6 @@ def spans(loops: list) -> list:
         else:
             out.append((full[i], PERIODS[i], ends))
     return [span for span in out if span[0]]
-
-
-def within(first: float, last: float) -> bytes:
-    """CTDAs passing from hour `first` to `last`, across midnight when `last` is the smaller; b'' for all day."""
-    if first == last:
-        return b''
-    flag, time = OR if last < first else 0, C.FO4.index('GetCurrentTime')
-    return pack_ctda(AT_LEAST | flag, first, time) + pack_ctda(LESS | flag, last, time)
 
 
 def acoustics_of(builder) -> 'AcousticSpaces':
