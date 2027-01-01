@@ -6121,7 +6121,8 @@ The rest, 46 in FalloutNV.esm, 8 in Fallout3.esm, 1 in YUP and 6 in Master
 Build, are emptied vendor, death and weapon lists. As an entry of a list that
 picks one, such a list can be the pick and gives nothing
 (`TESLeveledList::SelectLeveledObject` 0x487d00 picks first, then looks inside);
-ours used to skip it. Fallout4.esm has 7 empty lists.
+ours used to skip it. Fallout4.esm has 7 empty lists, all without an entry
+count (LLCT); ours have none either.
 
 <a id="item-own-script"></a>**An item's script naming the item
 (2026-11-19, not played).** `MQ04RollingPinScript` names `MQ04RollingPin`,
@@ -6138,7 +6139,7 @@ and got None: 28 of FalloutNV.esm's 36 outfits lacked at least their own
 faction's list. `IsEquipped(None)` is false, so changing from one outfit of a
 faction to another dropped the disguise. `Items._form_list` now marks the list
 before its entries. A weapon whose script runs on what it hits is marked too.
-Two more cases were still None in the builds of 2026-12-31 (fixed, not built):
+Three more cases were still None in the builds of 2026-12-31 (fixed, not built):
 - a weapon with no script of its own, named by its enchantment's: the Mean
   Sonofabitch's knockdown asks who carries `WeapSuperSledgeMeanie`, so it
   never knocked anyone down. One with an enchantment is marked now, but not a
@@ -6146,7 +6147,12 @@ Two more cases were still None in the builds of 2026-12-31 (fixed, not built):
 - a spell named by its own effect's script. `DLC05TeleportSpell` (Zeta) takes
   itself off its bearer, who kept it for good, its script failing ten times a
   second; `DLC05TeleportOutSpell` and the Mesmetron's `MS13MezzedSpell` dispel
-  themselves. `ScriptEffects.spell` marks the spell.
+  themselves. `ScriptEffects.spell` marks the spell;
+- a Caravan card (#989). `NVDLC01CardAddToPlayerScript` rides on Dead Money's
+  five Dead Man's Hand cards and asks which of them it is on. `Items._casino`
+  read the script before the card was marked, so no card knew itself and the
+  challenge never counted one.
+
   A census of the magic effects of the 12 built game files finds no other a
   script uses, but one idle with no converted clip (`d3rdPHitHead`).
 

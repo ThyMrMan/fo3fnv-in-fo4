@@ -243,11 +243,10 @@ class Items:
         model, bounds = self.builder.mesh(text(b'MODL')) if b'MODL' in subs else ('', None)
         data, script = subs.get(b'DATA', b''), subs.get(b'SCRI')
         value = struct.unpack_from('<I', data)[0] if len(data) >= 4 else 0
-        vmad = self.builder.scripts.vmad(struct.unpack('<I', script)[0]) if script else b''
         keyword = self.builder.type_keywords.keyword(CASINO_ITEMS[rec['Signature']])
         return self._write('MISC', lambda fid: R.pack_misc(
             fid, f'FNV_{rec["EditorID"]}', text(b'FULL'), model, bounds or struct.unpack('<6h', subs[b'OBND']), value,
-            0.0, vmad, (keyword,)), rec)
+            0.0, self.builder.scripts.vmad(struct.unpack('<I', script)[0]) if script else b'', (keyword,)), rec)
 
     def _vmad(self, rec: dict) -> bytes:
         """The VMAD attaching FNV item `rec`'s converted script; b'' without one."""
