@@ -925,12 +925,13 @@ class ScriptConverter:
         `_packages_of_type` and its actor resolution; R4 moves the whole rule
         onto the node instead.
         """
-        if op not in ('==', '!='):
-            return None
         cand = comparand.strip().strip('()').strip()
         actor = self._resolve_self_ref(recv, extends, actor_func=True)
         if actor == 'Self' and extends not in ('Actor',):
             actor = self_as_actor()
+        test = _package_types.type_test(self, actor, op, int(cand)) if cand.isdigit() else None
+        if test is not None or op not in ('==', '!='):
+            return test
 
         # A PACK EditorID compares exactly: vanilla Papyrus has
         # Actor.GetCurrentPackage(), so the test converts one-for-one.
@@ -949,9 +950,6 @@ class ScriptConverter:
         # needs the actor, which is why an unresolvable one falls through to
         # the caller's ordinary emission rather than inventing a constant.
         if cand.isdigit():
-            test = _package_types.type_test(self, actor, op, int(cand))
-            if test is not None:
-                return test
             packs = self._packages_of_type(recv, int(cand))
             if not packs:
                 return None
