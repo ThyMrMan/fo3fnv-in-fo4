@@ -138,7 +138,7 @@ def test_a_shared_info_answers_the_player_topic_borrowing_it():
     assert hub_key(shared.lines['A2 via T1']) == 'A2 via T1' and hub_key(infos['Q1'][1]) == 'A2'
 
 
-def test_a_shared_copy_takes_its_own_formid_owner():
+def test_a_shared_copy_takes_its_own_formid_owner(monkeypatch):
     """A shared info's copy is keyed 'INFO <line> 1 via <topic>', so its count never meets the line's own copies."""
     keys = []
     say = SAY.SayTopics.__new__(SAY.SayTopics)
@@ -149,7 +149,8 @@ def test_a_shared_copy_takes_its_own_formid_owner():
                                                         switch=lambda rec, topic: (0, 0)),
                                   creatures=SimpleNamespace(talking=SimpleNamespace(line=lambda rec: [])),
                                   scripts=SimpleNamespace(dir=None, used=[]))
-    say.script_vars, say.voiced, say.once, say.by_topic = {}, [], SayOnce(), {}
+    say.script_vars, say.voiced, say.once, say.by_topic, say.dials = {}, [], SayOnce(), {}, {}
+    monkeypatch.setattr('fo4_import.spike.say_topics.line_sounds', lambda builder, dials, rec: ())
     say.info({**_line('00000A02', 'T1', 'Q1'), SAY.SHARED: 'T1'}, {}, place='P')
     assert keys == [('INFO 00000A02 1 via T1', 'INFO 00000A02 1 via T1 at P')]
 
