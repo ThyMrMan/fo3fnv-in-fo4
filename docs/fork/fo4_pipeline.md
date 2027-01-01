@@ -10488,6 +10488,13 @@ short (two owner conditions, under and at least), whose weapon tab also
 tests the weapon's skill keyword. That is 176 bands on FalloutNV.esm, each with
 an NPC, an aiming player and a hip-firing player entry. They commute with the skill's multiply.
 
+Weapon Handling (entry point 53, Weapon Strength Req) adds 2 to its holder's
+Strength in that sum and nowhere else but the weapon card (New Vegas starts at 0
+and adds the perk's value, so FalloutNV.esm's Set Value and YUP's Add Value give
+the same). Since 2026-12-31 each Strength band asks for `Strength == n` without
+the perk or `Strength == n - 2` with it, as two OR pairs (`Perks.strength_help`);
+until then the perk did nothing. Not played.
+
 <a id="sneak-attacks"></a>**Sneak attacks (built 2026-10-29, not yet played).**
 FalloutNV.exe flags a hit a sneak attack (0x400) when the attacker sneaks
 and the living target has not detected it (0x9B7060), then:
@@ -10644,8 +10651,10 @@ need no wrapper of their own. The target comes from the hit's handle
 (`+0xE375B0` copies the explosion's, +0x5B0). Each such perk becomes an
 ability raising one helper actor value per skill (`DTExplosives`,
 `DTMeleeWeapons`, `DTUnarmed`, `DTGuns`, `DTEnergyWeapons`, 0x840-0x844),
-and `FalloutDamage` adds to the threshold the target's value for each skill
-keyword (`FNV_WeaponSkill...`) the hit's weapon carries.
+and `FalloutDamage` adds to the threshold the target's value for the first skill
+keyword the hit's weapon carries (`FNV_WeaponSkill...`, for Unarmed FO4's own
+[`WeaponTypeUnarmed`](fo4_perks.md#bare-hands), so Stonewall counts against fists
+and claws; two creature weapons carry it beside Melee Weapons).
 `F3NV_Damage.SetBonuses` gives it the keywords beside the actor values each
 session. A hit with no weapon (a fall, a trap) gets no bonus, as in FNV. Dead Money's two
 In Shining Armor effects test IsWeaponSkillType of an actor value that is no

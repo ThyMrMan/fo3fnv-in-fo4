@@ -336,7 +336,8 @@ def test_a_requirement_shortfall_multiplies_the_cone_per_band(monkeypatch):
     player in the sights; a third of the addition for the player at the hip."""
     monkeypatch.setattr(RS, 'actor_value_form', lambda name, index: 0x2C2 if name == 'Strength' else 0x0100081A)
     req = RS.RequirementSpread.__new__(RS.RequirementSpread)
-    req.builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda e: 0x100))
+    req.builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda e: 0x100),
+                                  perks=SimpleNamespace(strength_help=lambda: None))
     req.helper_index, req.step, req.strengths, req.skills = 1, 0.25, [3], [(41, 25)]
     entries = req.entries()
     values = [round(struct.unpack('<f', dict(p)[b'EPFD'])[0], 4) for _, _, p in entries]
@@ -344,6 +345,21 @@ def test_a_requirement_shortfall_multiplies_the_cone_per_band(monkeypatch):
     assert values[2::3] == [1.0833, 1.1667, 1.0833, 1.1667, 1.25]
     assert len(entries[6][1][0]) == 3 * 38 and len(entries[6][1][1]) == 2 * 38 and len(entries[0][1][0]) == 2 * 38
     assert [len(e[1][0]) // 38 for e in entries[:3]] == [2, 5, 3] and [len(e[1][1]) // 38 for e in entries[:3]] == [1, 2, 2]
+
+
+def test_weapon_handling_lowers_its_holders_strength_bands(monkeypatch):
+    """Requirement 3 under Weapon Handling's 2 points: 1 short is Strength 2 without the perk or 0 with it.
+    See: docs/fork/fo4_pipeline.md#requirement-spread
+    """
+    monkeypatch.setattr(RS, 'actor_value_form', lambda *_: 0x2C2)
+    req = RS.RequirementSpread.__new__(RS.RequirementSpread)
+    req.builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda e: 0x100),
+                                  perks=SimpleNamespace(strength_help=lambda: (0x0B000097, 2.0)))
+    req.helper_index, req.step, req.strengths, req.skills = 1, 0.25, [3], []
+    owner = req.entries()[0][1][0]
+    tests = [struct.unpack_from('<B3xfH2xI', d) for _, d in subrecords(owner)][-4:]
+    value, holds = RS.C.FO4.index('GetValue'), RS.C.FO4.index('HasPerk')
+    assert tests == [(1, 2.0, value, 0x2C2), (0, 1.0, holds, 0x0B000097), (1, 0.0, value, 0x2C2), (0, 0.0, holds, 0x0B000097)]
 
 
 def test_scoped_sway_is_fnvs_sum_per_stance_at_skill_0_and_100():

@@ -6,7 +6,8 @@ creature's type (GetIsCreatureType). The build stamps a keyword for each on
 the weapons and creatures it converts, from FNV's own fields, and a test
 becomes HasKeyword on a weapon subject (a perk's weapon tab) or a creature,
 and WornHasKeyword on an actor holding the weapon, as vanilla's perks, idles
-and lines test WeaponType* and ActorType*. GetRadiationLevel, the radiation
+and lines test WeaponType* and ActorType*. An actor's unarmed weapon, its bare
+hands too, is FO4's own GetWeaponAnimType 0. GetRadiationLevel, the radiation
 where an actor stands, tests the keywords of the effects radiation gives.
 
 See: docs/fork/fo4_perks.md#type-tests
@@ -36,6 +37,10 @@ ANIM_TYPES = ('HandToHand', 'Melee1Hand', 'Melee2Hand', 'PistolBallistic', 'Pist
 ANIM_VALUES = (1, 2, 3, 4, 4, 5, 6, 5, 7, 8, 9, 10, 11, 9)
 CREATURE_TYPES = ('Animal', 'MutatedAnimal', 'MutatedInsect', 'Abomination', 'SuperMutant', 'FeralGhoul', 'Robot',
                   'Giant')
+#: The first ANIM_TYPES are weapons in hand; FO4 keeps a grenade or mine in a slot of its own, never in hand.
+IN_HAND = 10
+#: Fallout4.esm's WeaponTypeUnarmed, on its bare hands and every unarmed weapon; FNV's Unarmed skill.
+UNARMED_KEYWORD, UNARMED = 0x5240E, C.FNV_AV_NAMES.index('Unarmed')
 #: EditorID prefix of the creature type keywords (also the converted scripts' property names).
 CREATURE_TYPE_PREFIX = 'FNV_CreatureType'
 #: EditorID prefix of the keywords marking an armor's FNV biped slots (BMDT flags 0-19), and FO4 ARMO's tag before KSIZ.
@@ -62,7 +67,9 @@ FORM_KEY = 'type keywords'
 NPC_KEYWORDS_AFTER = (b'AIDT', b'PKID')
 #: FO4 condition functions: a keyword on the subject itself, and on what an actor wears or holds.
 HAS, WORN = 'HasKeyword', 'WornHasKeyword'
-EQUAL, COMPARE = 0x00, 0xE0
+EQUAL, DIFFERS, COMPARE = 0x00, 0x20, 0xE0
+#: FO4's GetWeaponAnimType of an unarmed weapon held or of nothing held; fists are no item WornHasKeyword finds.
+BARE_HANDS = 0.0
 
 
 class TypeKeywords:
@@ -168,6 +175,18 @@ def skill_keyword(skill: int) -> str:
     return 'FNV_WeaponSkill' + C.FNV_AV_NAMES[skill].replace(' ', '')
 
 
+def skill_mark(keywords: TypeKeywords, skill: int) -> int:
+    """The keyword a test of FNV `skill` asks for: FO4's own for Unarmed.
+    See: docs/fork/fo4_perks.md#bare-hands
+    """
+    return UNARMED_KEYWORD if skill == UNARMED else keywords.keyword(skill_keyword(skill))
+
+
+def anim_mark(keywords: TypeKeywords, anim: int) -> int:
+    """The keyword a test of type `anim` asks for: FO4's own for hand to hand."""
+    return keywords.keyword(anim_keyword(anim)) if anim else UNARMED_KEYWORD
+
+
 def equipped_slot(arg: str) -> 'int | None':
     """The FNV biped slot `arg` names; None for a variable or out of range."""
     text = arg.strip()
@@ -215,8 +234,9 @@ def keywords_edit(keywords: list):
 
 def translated(conds: list, keywords: 'TypeKeywords | None', item: bool) -> 'list | None':
     """Parsed FNV conditions with each type test as keyword tests (HasKeyword on a weapon subject when `item` or a
-    creature, WornHasKeyword on an actor, an effect's for radiation); None when one cannot be (no keywords, a
-    global, a test that settles to a constant, or several negated keywords inside an OR group)."""
+    creature, WornHasKeyword on an actor or BARE_HANDS, an effect's for radiation); None when one cannot be (no
+    keywords, a global, a type FNV lacks, or several negated keywords inside an OR group). conditions.absent has
+    settled the tests that always or never hold."""
     out = []
     for i, cond in enumerate(conds):
         if cond['func'] not in TESTS:
@@ -224,39 +244,33 @@ def translated(conds: list, keywords: 'TypeKeywords | None', item: bool) -> 'lis
             continue
         radiation = cond['func'] == RADIATION
         lacks = keywords is None and not radiation or cond['op_flags'] & C.USE_GLOBAL
-        names = None if lacks else _keywords_held(cond)
-        if names is None:
+        asked = None if lacks else _keywords_held(cond, keywords)
+        if asked is None:
             return None
-        found, held = names
+        found, held = asked
         grouped = cond['op_flags'] & C.OR_NEXT or (i and conds[i - 1]['op_flags'] & C.OR_NEXT)
         if not held and len(found) > 1 and grouped:
             return None
         func = C.EFFECT_KEYWORD if radiation else HAS if item or cond['func'] == CREATURE else WORN
-        for j, keyword in enumerate(found if radiation else map(keywords.keyword, found)):
+        for j, keyword in enumerate(found):
             last = j == len(found) - 1
             joined = cond['op_flags'] & C.OR_NEXT if last else (C.OR_NEXT if held else 0)
-            flags = cond['op_flags'] & ~(COMPARE | C.OR_NEXT | C.USE_GLOBAL) | EQUAL | joined
-            out.append({**cond, 'func': func, 'p1': keyword, 'p2': 0, 'op_flags': flags,
-                        'value': 1.0 if held else 0.0})
+            flags = cond['op_flags'] & ~(COMPARE | C.OR_NEXT | C.USE_GLOBAL) | joined
+            bare = func == WORN and keyword == UNARMED_KEYWORD
+            test = (ANIM, 0, DIFFERS * (not held), BARE_HANDS) if bare else (func, keyword, EQUAL, float(held))
+            out.append({**cond, 'func': test[0], 'p1': test[1], 'p2': 0, 'op_flags': flags | test[2], 'value': test[3]})
     return out
 
 
-def _keywords_held(cond: dict) -> 'tuple | None':
-    """(keyword EditorIDs, or IRRADIATED, whether the test holds when one is present) of one FNV type test; None
-    when it settles to a constant."""
+def _keywords_held(cond: dict, keywords: 'TypeKeywords | None') -> 'tuple | None':
+    """(keywords, whether the test holds when one is present) of one FNV type test; None for a type FNV lacks."""
     if cond['func'] == RADIATION:
-        inside, outside = C.compare(cond, math.inf), C.compare(cond, 0.0)
-        return None if inside == outside else (IRRADIATED, inside)
+        return IRRADIATED, C.compare(cond, math.inf)
     if cond['func'] == ANIM:
-        holds = [t for t in range(len(ANIM_TYPES)) if C.compare(cond, float(ANIM_VALUES[t]))]
-        if not holds or len(holds) == len(ANIM_TYPES):
-            return None
-        if len(holds) <= len(ANIM_TYPES) // 2:
-            return [anim_keyword(t) for t in holds], True
-        return [anim_keyword(t) for t in range(len(ANIM_TYPES)) if t not in holds], False
-    kinds = C.FNV_AV_NAMES if cond['func'] == SKILL else CREATURE_TYPES
-    present, absent = C.compare(cond, 1.0), C.compare(cond, 0.0)
-    if present == absent or not 0 <= cond['p1'] < len(kinds):
+        holds = [t for t in range(IN_HAND) if C.compare(cond, float(ANIM_VALUES[t]))]
+        held = len(holds) <= IN_HAND // 2
+        return [anim_mark(keywords, t) for t in range(IN_HAND) if (t in holds) == held], held
+    if not 0 <= cond['p1'] < len(C.FNV_AV_NAMES if cond['func'] == SKILL else CREATURE_TYPES):
         return None
-    name = skill_keyword(cond['p1']) if cond['func'] == SKILL else creature_keyword(cond['p1'])
-    return [name], present
+    mark = skill_mark(keywords, cond['p1']) if cond['func'] == SKILL else keywords.keyword(creature_keyword(cond['p1']))
+    return [mark], C.compare(cond, 1.0)

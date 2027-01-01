@@ -1,0 +1,46 @@
+# Issue #931: New Vegas's unarmed perks count bare fists, which Fallout 4 keeps out of the worn items its keyword test
+# reads (docs/fork/fo4_perks.md#bare-hands), on the clear line of QASmoke (story tests #damage-cases).
+case unarmed_perks
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.unequipall
+wait 2
+# Slayer (165446): melee and unarmed attacks 30% faster, so the weapon speed reads 1.3 with fists and 1 with a gun.
+check expect player.GetAV WeaponSpeedMult < 1.05 | #931 control: fists swing at the plain speed without the perk
+run player.addperk {FalloutNV.esm:165446}
+check until 10 player.GetAV WeaponSpeedMult > 1.25 | #931 Slayer speeds up bare fists
+run player.additem {FalloutNV.esm:00434F} 1
+run player.equipitem {FalloutNV.esm:00434F}
+check until 10 player.GetAV WeaponSpeedMult < 1.05 | #931 Slayer leaves a 10mm Pistol alone
+run player.unequipitem {FalloutNV.esm:00434F}
+check until 10 player.GetAV WeaponSpeedMult > 1.25 | #931 Slayer is back once the pistol is put away
+# Heavy Handed (135EC5) makes the same punch hit 1.2 times as hard. Chet (104C79) traces his hits; no criticals.
+run player.setav TES4CritChance -100
+run player.setav Luck 0
+run player.setav TES4Unarmed 100
+run {FalloutNV.esm:104C79}.moveto player 0 60 0
+wait 1
+run {FalloutNV.esm:104C79}.removeallitems
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C79}.setav HealRate 0
+run {FalloutNV.esm:104C79}.setav HealRateMult 0
+run {FalloutNV.esm:104C79}.setav health 1000
+run {FalloutNV.esm:104C79}.restoreav health 1000
+wait 1
+check swing 1 {FalloutNV.esm:104C79} | #931 control: a punch lands without Heavy Handed
+wait 1
+unmet expect {FalloutNV.esm:104C79}.GetAV Health < -9999 | diagnostic: #931 Chet's health after a plain punch (from 1000)
+run {FalloutNV.esm:104C79}.restoreav health 1000
+run player.addperk {FalloutNV.esm:135EC5}
+wait 1
+check swing 1 {FalloutNV.esm:104C79} | #931 control: a punch lands with Heavy Handed
+wait 1
+unmet expect {FalloutNV.esm:104C79}.GetAV Health < -9999 | diagnostic: #931 Chet's health after a Heavy Handed punch (1.2 times the loss)
+check errors | #931 unarmed perks
+end

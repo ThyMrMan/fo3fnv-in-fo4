@@ -33,7 +33,7 @@ from fo4_import.spike import perk_specials
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
-from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
+from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, owner_tabs, split
 from script_convert.perk_fragments import activate_effects, fragment_name
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
@@ -46,6 +46,10 @@ FO4_ACTIVATE, CHOICE_PARAM, LEVELED_PARAM = 14, 4, 3
 ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 17: 8, 21: 9, 23: 11, 25: 13,
                 27: FO4_ACTIVATE, 31: 15, 32: 16, 34: 134, 36: 17, 40: 79, MOVE_SPREAD: CONE_OF_FIRE, 58: 37, 59: 103,
                 72: 100}
+#: FNV's Weapon Strength Req (Weapon Handling), which requirement_spread reads (strength_help).
+STRENGTH_REQ = 53
+#: FNV entry points other parts of the build stand for, or that do nothing in FNV (fo4_perks.md#elsewhere): not counted.
+ELSEWHERE = frozenset({3, 41, 47, 48, STRENGTH_REQ, 57, 64, 68})
 #: FO4's Mod Ricochet Damage, which F3NV's FalloutDamage reads for FNV's multipliers after DT (fo4_pipeline.md).
 AFTER_THRESHOLD = 45
 #: Tab counts of FO4 entry points, read in Fallout4.exe, for when no Fallout4.esm perk shows one (fo4_perks.md#activate).
@@ -185,6 +189,17 @@ class Perks:
     def form_map(self) -> dict:
         """{FNV perk FormID: first-rank FO4 perk}, held at any rank."""
         return self.first
+
+    def strength_help(self) -> 'tuple | None':
+        """(FO4 perk, points) of the first FNV perk easing weapons' Strength requirements; None without one.
+        See: docs/fork/fo4_pipeline.md#requirement-spread
+        """
+        for rec in self.records:
+            for i in range(int(rec.get('EffectCount', 0) or 0)):
+                if int(rec.get(f'Effect[{i}].EntryPoint', -1)) == STRENGTH_REQ:
+                    points = struct.unpack('<f', bytes.fromhex(rec[f'Effect[{i}].Value']))[0]
+                    return self.first[int(rec['FormID'], 16)], points
+        return None
 
     def held_marker(self, fnv: int) -> 'int | None':
         """The hidden effect FNV perk `fnv`'s holder carries, for a "not held" test without HasPerk; None for no
@@ -401,18 +416,14 @@ class Perks:
         if ep in perk_specials.HIT_ENTRIES:
             return perk_specials.special_entry(self, rec, key, _tabs)
         if ep not in ENTRY_POINTS or value_type not in VALUE_TYPES:
-            self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
+            if ep not in ELSEWHERE:
+                self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
             return None
-        fo4, tabs = ENTRY_POINTS[ep], {}
+        fo4 = ENTRY_POINTS[ep]
         count = self.tabs.get(fo4) or ENGINE_TABS.get(fo4, OWNER_TABS)
-        items = FNV_ITEM_TABS.get(ep, frozenset())
-        for tab, raws in _tabs(rec, key).items():
-            lacks = tab >= count or VENDOR_TABS.get(ep) == tab
-            conds = None if lacks else conditions_of(raws, self.forms, self.script_vars, item=tab in items)
-            if conds is None:
-                self.builder.counts['perk effect left out (' + ('tab FO4 lacks)' if lacks else 'condition)')] += 1
-                return None
-            tabs[tab] = conds
+        tabs = self._entry_tabs(ep, _tabs(rec, key), count)
+        if tabs is None:
+            return None
         value = bytes.fromhex(rec.get(f'{key}.Value', ''))
         function = int(rec[f'{key}.Function'])
         if ep == CRIT_CHANCE and function == MULTIPLY and value_type == FLOAT_PARAM:
@@ -425,6 +436,18 @@ class Perks:
         if params is None:
             return None
         return self._with_copies(ep, (bytes([fo4, function, count]), tabs, params))
+
+    def _entry_tabs(self, ep: int, tabs: dict, count: int) -> 'dict | None':
+        """{tab: FO4 conditions} of FNV entry point `ep`'s `tabs` on an FO4 one of `count` tabs (owner_tabs); None,
+        counted, when a condition cannot convert or it tests a tab FO4's entry point lacks."""
+        out, items = {}, FNV_ITEM_TABS.get(ep, frozenset())
+        for tab, raws in owner_tabs(ep, tabs, self.builder).items():
+            lacks = tab >= count or VENDOR_TABS.get(ep) == tab
+            out[tab] = None if lacks else conditions_of(raws, self.forms, self.script_vars, item=tab in items)
+            if out[tab] is None:
+                self.builder.counts['perk effect left out (' + ('tab FO4 lacks)' if lacks else 'condition)')] += 1
+                return None
+        return out
 
     def _with_copies(self, ep: int, made: tuple) -> 'tuple | list':
         """`made` (DATA, tabs, parameters) of FNV entry point `ep`, and its copies: on AFTER_THRESHOLD for an FNV
@@ -652,10 +675,10 @@ def gate_effects(helper_index: int) -> bytes:
 
 
 def pack_effect(kind: int, data: bytes, tabs: dict, params: list, priority: int = 0) -> bytes:
-    """One FO4 perk effect: PRKE (rank 0, the chain holding ranks; `priority`), DATA, its tabs, parameters and end
-    marker."""
+    """One FO4 perk effect: PRKE (rank 0, the chain holding ranks; `priority`), DATA, its tabs with a condition,
+    parameters and end marker."""
     out = pack_subrecord('PRKE', bytes([kind, 0, priority])) + pack_subrecord('DATA', data)
-    for tab in sorted(tabs):
+    for tab in sorted(tab for tab in tabs if tabs[tab]):
         out += pack_subrecord('PRKC', struct.pack('<b', tab)) + tabs[tab]
     return out + b''.join(pack_subrecord(t.decode(), d) for t, d in params) + pack_subrecord('PRKF', b'')
 
