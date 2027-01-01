@@ -91,8 +91,6 @@ SANDBOX = 0x107AEA
 TUNNELING_RACES = frozenset({0x1D810, 0x636AB, 0x64C60})
 #: Fallout4.esm DisableTunnelingKeyword (default object KeywordDisableTunneling_DO), as on LvlMoleratBomb.
 DISABLE_TUNNELING = 0x22FC80
-#: Fallout4.esm Protectron, Handy, SentryBot, Deathclaw, SupermutantBehemoth, MirelurkKing races (helpers_races).
-GATED_RACES = frozenset({0xDFB33, 0x359F4, 0xAE0B7, 0x1DB4A, 0xBB7D9, 0xB7F91})
 SITE = 'FNV CREA'
 #: A model's texture hash lists (MODT and the addon's MO2T-MO5T), which name the vanilla model's textures.
 MODEL_TEXTURES = frozenset({b'MODT', b'MO2T', b'MO3T', b'MO4T', b'MO5T'})
@@ -486,8 +484,8 @@ class Creatures:
         return push_words(self.source(rec, USE_BASE_DATA), self.builder)
 
     def _race_keywords(self, rec: dict) -> list:
-        """The keywords turning FO4-only race behaviour off for `rec`'s traits creature: DisableTunnelingKeyword on
-        a tunneling race, the helper creature keyword on a race whose ability helpers_races gates.
+        """The keywords turning FO4-only race behaviour off for `rec`'s traits creature: the helper creature keyword
+        (helpers_races), and DisableTunnelingKeyword on a tunneling race.
         See: docs/fork/fo4_creature_audit.md#molerat-burrowing, docs/fork/fo4_creature_audit.md#race-abilities
         """
         entry = self._entry(self.source(rec, USE_TRAITS))[0]
@@ -495,7 +493,7 @@ class Creatures:
         found = dict(subrecords(npc.body)) if npc is not None else {}
         race = struct.unpack('<I', found[b'RNAM'])[0] if b'RNAM' in found else 0
         gated = form_id(FALLOUT4_HELPER_CREATURE_KEYWORD, self.builder.scripts.helper_index)
-        return [DISABLE_TUNNELING] if race in TUNNELING_RACES else [gated] if race in GATED_RACES else []
+        return [gated] + ([DISABLE_TUNNELING] if race in TUNNELING_RACES else [])
 
     def label(self, fnv: int) -> str:
         """FNV creature `fnv`'s skeleton folder, else its EditorID."""

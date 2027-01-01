@@ -1,0 +1,32 @@
+# Issue #1015: a converted creature's hit does its own damage and effects, not those Fallout 4's creature of the same
+# race adds (docs/fork/fo4_creature_audit.md#stings): a feral ghoul 2 rads a second for 5 s, a radscorpion 8 rads.
+# QASmoke, Fallout 4's empty test cell, has no radiation of its own. The player has 100,000 health.
+case nv_creature_hits
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.setav rads 0
+run coc QASmoke
+wait 2
+ready 120
+check expect player.GetAV Rads == 0 | #1015 control: no rads before the fight
+run player.placeatme {FalloutNV.esm:167EDC} 2
+check until 60 player.GetAV Health < 99970 | #1015 control: the feral ghouls hit the player
+wait 15
+check expect player.GetAV Rads == 0 | #1015 a New Vegas feral ghoul's hits give no radiation
+run killall
+wait 3
+run player.restoreav health 100000
+wait 1
+run player.placeatme {FalloutNV.esm:167E8B} 2
+check until 60 player.GetAV Health < 99970 | #1015 control: the radscorpions hit the player
+wait 15
+check expect player.GetAV Rads == 0 | #1015 a New Vegas radscorpion's hits give no radiation
+run killall
+wait 3
+run player.placeatme {Fallout4.esm:0636AA} 2
+check until 90 player.GetAV Rads > 0 | #1015 control: Fallout 4's own radscorpion still irradiates
+run killall
+check errors | #1015 creature hits
+end

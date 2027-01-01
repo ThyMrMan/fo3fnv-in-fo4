@@ -46,7 +46,7 @@ def test_plugin_is_a_light_master_with_every_record(tmp_path):
     assert (b'KYWD', FALLOUT4_HELPER_SAY_TARGET_KEYWORD) in got
     assert (b'FACT', FALLOUT4_HELPER_RALLIED_FACTION) in got
     assert {(b'RACE', FALLOUT4_HELPER_CHILD_RACE), (b'ARMA', FALLOUT4_HELPER_CHILD_PIPBOY), (b'ARMO', 0x21B3B)} <= got
-    own = {(sig, fid) for sig, fid in got if fid >= 0x800 and sig != b'SPEL'}
+    own = {(sig, fid) for sig, fid in got if fid >= 0x800 and sig not in (b'SPEL', b'ENCH')}
     assert len(own) == (len(FALLOUT4_HELPER_AVS) + len(FALLOUT4_HELPER_QUESTS) + len(FALLOUT4_HELPER_GLOBALS)
                         + len(FALLOUT4_HELPER_MESSAGES) + 10 + CHILD_ADDONS)
     assert sum(sig == b'SPEL' for sig, _ in got) == len(HR.GATED_ABILITIES)
@@ -84,6 +84,23 @@ def test_race_abilities_gate_fo4_only_effects_by_keyword():
         robots += robot
         assert gated[-1:] == [1.0] if robot else set(gated) == {0.0}
     assert robots == sum(HR.GATED_ABILITIES.values())
+
+
+def test_a_converted_creatures_hit_adds_nothing_of_fallout_4s():
+    """Every effect of the eleven races' stings (a ghoul's radiation) first asks that the attacker, the condition's
+    Target, lacks the creature keyword.
+    See: docs/fork/fo4_creature_audit.md#stings
+    """
+    keyword = H.own_id(FALLOUT4_HELPER_CREATURE_KEYWORD)
+    made = {struct.unpack_from('<I', rec, 12)[0]: rec for sig, rec in H.records() if sig == 'ENCH'}
+    assert len(made) == 11 and {0x550AA, 0xDB3B2, 0x550A3} <= set(made)
+    for rec in made.values():
+        rows = list(subrecords(rec[24:]))
+        effects = [i for i, (tag, _) in enumerate(rows) if tag == b'EFID']
+        for i in effects:
+            tag, data = rows[i + 2]
+            assert tag == b'CTDA' and struct.unpack_from('<f', data, 4)[0] == 0.0
+            assert struct.unpack_from('<HxxI4xI', data, 8) == (HR.HAS_KEYWORD, keyword, 1)
 
 
 def test_the_trace_switch_is_an_empty_light_plugin_tracing_names(tmp_path):
