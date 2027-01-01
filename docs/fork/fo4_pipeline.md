@@ -9430,8 +9430,15 @@ name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is
   actor in no such state would get.
 - `GetRestrained` ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917)) goes the same way: ED-E in Lonesome Road
   let go when hired, The Pitt's beaten slave, Nipton's crucified men. It was always read as "no".
-- `IsIdlePlaying` stays 0: Fallout 4's own always answers 0. `GetCauseOfDeath` does too (one line, Dead Money's Dog):
-  its numbers in Fallout 4 are unread.
+- `IsIdlePlaying` ([#948](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/948)) cannot go the same way: the function
+  behind Fallout 4's own (0x59F9B0) was emptied and always answers 0. The engine still keeps the state. Starting an
+  idle (0xCFB0D0) clears "may pick a new idle" in the actor's high process (+0x571, 1 from its constructor), and the
+  graph sets it again with `PickNewIdle` as the idle ends (0xDFE5E0; `Meshes/Responses/ActorResponse.txt` names the
+  handler); a package waits on it before its next idle (0xD46990).
+  `F3NV_Extender.IdlePlaying` reads it. Who started the idle does not matter, as in FO3/FNV: Sarah Lyons's keypad
+  idle is her package's. With a name before it the test used to be `If false`, so Legate Lanius's hits never knocked
+  anyone down; bare it read 0, so Fallout 3's keypad and caged deathclaws did not wait for their idles.
+- `GetCauseOfDeath` stays 0 (one line, Dead Money's Dog): its numbers in Fallout 4 are unread.
 
 Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel 6, Point Lookout 2, Zeta 3, FalloutNV 25,
 Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,

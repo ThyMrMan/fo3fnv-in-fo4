@@ -84,6 +84,17 @@ def test_a_player_action_by_fallout_4s_number(check, action, fo4):
     assert check(f'if IsPlayerActionActive {action}') == want
 
 
+@pytest.mark.parametrize(('line', 'want'), [
+    ('if GuardRef.IsIdlePlaying != 1', 'If !(F3NV_Extender.IdlePlaying(GuardRef))'),
+    ('if IsIdlePlaying == 0', 'If !(F3NV_Extender.IdlePlaying(Self))'),
+    ('if IsIdlePlaying && n == 2', 'If F3NV_Extender.IdlePlaying(Self) && n == 2'),
+    ('if GetFurnitureMarkerID == 0', 'If (Self.GetSitState() + Self.GetSleepState()) == 0'),
+])
+def test_an_idle_and_a_seat_are_read(check, line, want):
+    """A test against none used to be `If false`, so what it guards never ran."""
+    assert check(line) == want
+
+
 def test_a_player_action_of_no_known_number_stays_out(check):
     """Its number is known only at run time."""
     assert check('if IsPlayerActionActive n').startswith('If 0  ;NE:')

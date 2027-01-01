@@ -343,6 +343,15 @@ Skyrim keeps the inert 0.
 
 Tests: `tests/test_script_markers_falloutnv.py`.
 
+### <a id="getfurnituremarkerid"></a>GetFurnitureMarkerID (Fallout 4 only)
+
+FNV's command gives the kind of marker an actor uses on its furniture or bed, 0 for none. Scripts only ask `== 0`:
+the doctors, before the idle they treat the player with, and YUP's Sarah Weintraub, before she changes back into her
+jumpsuit. So it reads as `GetSitState() + GetSleepState()`, which is 0 only on no furniture. Until
+[#949](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/949) the test was `If false`: Julie Farkas, and with YUP every
+doctor in New Vegas, stood still while treating the player. The two `== 26` lines in Nelson's hostage scripts are
+statements without an `if` and do nothing in FNV either.
+
 ### <a id="effect-shaders"></a>Effect shader properties (Fallout 4 only)
 
 The build writes no FNV effect shader (EFSH) record. Fallout 4's EFSH (form
