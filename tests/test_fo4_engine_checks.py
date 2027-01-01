@@ -92,8 +92,13 @@ def test_a_player_action_of_no_known_number_stays_out(check):
 def test_the_dll_asks_only_what_can_be_asked():
     """No subject for a check that needs one: no answer, and the scripts' own."""
     assert 'if (!found || (found->needsParent && !ref)) return out;' in CHECKS_CPP
+    answer = POLYFILL.split('Float Function EngineAnswer(')[1].split('EndFunction')[0]
+    assert answer.index('Return answer[0]') < answer.index('Return afWithout')
     zone = POLYFILL.split('Bool Function InZone(')[1].split('EndFunction')[0]
-    assert zone.index('answer[0] != 0.0') < zone.index('akRef.GetEncounterZone() == akZone')
+    assert 'papyrusZone = akRef && akRef.GetEncounterZone() == akZone' in zone
+    assert 'EngineAnswer(akRef, "GetInZone", akZone, 0, papyrusZone as Float) != 0.0' in zone
+    stat = POLYFILL.split('Float Function PermanentStat(')[1].split('EndFunction')[0]
+    assert 'EngineAnswer(akActor, "GetPermanentValue", stat, 0, akActor.GetValue(stat))' in stat
     stage = POLYFILL.split('Bool Function InCritStage(')[1].split('EndFunction')[0]
     assert stage.index('answer[0] != 0.0') < stage.index('Return aiStage == 0')
 

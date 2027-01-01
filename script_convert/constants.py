@@ -87,6 +87,12 @@ ATTRIBUTE_POLYFILL = {
     'ModActorValue': 'ModTES4ActorValue',
 }
 
+#: Fallout 4 has S.P.E.C.I.A.L. as actor values: a base and a permanent read have their own TES4Polyfill function.
+FALLOUT4_STAT_READS = {
+    'getbaseactorvalue': 'BaseStat', 'getbaseav': 'BaseStat',
+    'getpermanentactorvalue': 'PermanentStat', 'getpermav': 'PermanentStat',
+}
+
 ACTOR_VALUE_MAP = {
     'armorer':      'Smithing',
     'athletics':    'Stamina',
