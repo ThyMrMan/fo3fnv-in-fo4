@@ -8408,6 +8408,12 @@ gets `TES4Add_<v>(by)`, which also keeps the variable's mirror global in
 step. Each caller's write becomes a call to it, which Papyrus runs one at a
 time per object.
 
+A DLC or mod adding to a master's variable calls the master's function too, when a master adds to that
+variable itself, so that its script has the function (#982, 2027-01-01, not built). Before, only owners in
+the plugin's own SCPT were known. Over the exports this changed 121 scripts of the Unofficial Fallout 3
+Patch, 224 of YUP and 32 of Goodies, most of them copies of the master's lines that now read as the
+master's do.
+
 <a id="dialogue-trace"></a>**Dialogue steps in the trace (built 2026-11-05, played 2026-11-05: its traces diagnosed Dawes, [below](#talked-to-pc)).**
 Meyers started his greeting again 10 s after a talk the player closed with a
 Goodbye option. The log showed his lines' begin and end and the greeting

@@ -74,17 +74,21 @@ def _types(rec: dict) -> dict:
 
 def find_adds(by_type: dict, xref=None, chain: dict = None) -> tuple:
     """(CALLS, OWNED): CALLS the cross-script increments in `by_type` whose owner (a quest, or a placed reference
-    `xref` knows) has a script declaring the variable; OWNED each script's variables that an increment in `chain`
-    (`by_type` after its masters; default `by_type`) adds to, so a plugin's copy of a master's script keeps the
-    adders the master's lines call.
+    `xref` knows) has a script declaring the variable, a master's when a master adds to it too (so its script has the
+    adder); OWNED each script's variables that an increment in `chain` (`by_type` after its masters; default
+    `by_type`) adds to, so a plugin's copy of a master's script keeps the adders the master's lines call.
     See: docs/fork/fo4_pipeline.md#atomic-adds
     """
     calls = _increments(by_type, *_owners(by_type, xref))
     owners, variables = _owners(chain or by_type, xref)
+    mine = {id(rec) for recs in by_type.values() for rec in recs}
+    masters = _increments({sig: [r for r in recs if id(r) not in mine] for sig, recs in (chain or {}).items()},
+                          owners, variables)
+    shared = {key: kind for key, kind in _increments(by_type, owners, variables).items() if key in masters}
     owned = {}
     for owner, var in _increments(chain or by_type, owners, variables):
         owned.setdefault(owners[owner], set()).add(var)
-    return calls, {k: sorted(v) for k, v in owned.items()}
+    return {**shared, **calls}, {k: sorted(v) for k, v in owned.items()}
 
 
 def _increments(by_type: dict, owners: dict, variables: dict) -> dict:

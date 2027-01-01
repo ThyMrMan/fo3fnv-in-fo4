@@ -23,6 +23,8 @@ from fo4_import.spike.master_talk import scene_topics
 from fo4_import.spike.say_once import STAGE_DONE
 from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.say_topics import Said, moved_lines, raws
+from fo4_import.spike.script import FRAGMENT, record_name
+from fo4_import.spike.script_links import ScriptLinks
 from fo4_import.spike.skill_tags import KNAM, Tag
 from fo4_import.spike.speech_checks import CHECK_SCRIPT
 from record_convert.base.plugin_reader import subrecords, walk
@@ -108,9 +110,9 @@ def _game(root, shows: str = '[Speech] Ask.') -> tuple:
 
 
 def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), voiced: tuple = (), shows: str = '[Speech] Ask.',
-           **types) -> tuple:
+           scripts=None, **types) -> tuple:
     """({place: the INFO's subrecords as the mod holding `lines` (and `types`) writes it}, its edits, the
-    places); the mod's build says `voiced`; the option `shows` a text."""
+    places); the mod's build says `voiced` and has `scripts`; the option `shows` a text."""
     game = _plugin(tmp_path, GAME, [], INFO=[_line(HELLO, 'Hello.', ('10',)), _line(TWICE, 'Twice.', ('20',))],
                    DIAL=[{'FormID': DIAL, 'FULL': 'Ask.'}], QUST=[{'FormID': TALK, 'EditorID': 'Q'}])
     mod = _plugin(tmp_path, MOD, [GAME], INFO=lines, **types)
@@ -119,7 +121,7 @@ def _edits(tmp_path, lines: list, leads: tuple = (R.INFO_END_SCENE, None), voice
     held = held_by([path], writer.masters)
     writer.use_master_ledgers(MasterLedgers(master_ledgers(writer.masters, (game.parent,)), hold=held))
     builder = SimpleNamespace(built=[path], export_dir=mod, writer=writer, masters=writer.masters, in_masters=held,
-                              counts=Counter(), scripts=None)
+                              counts=Counter(), scripts=scripts)
     say = SimpleNamespace(lines={r['FormID']: r for r in lines if 'ResponseCount' in r}, say_target=0x900,
                           outside=[r for r in X.export_records(mod, 'INFO') if r['FormID'] not in {x['FormID'] for x in lines}],
                           quest_conditions={r['FormID']: raws(r) for r in X.export_records(mod, 'QUST')},
@@ -181,6 +183,20 @@ def test_a_result_script_the_mod_adds_runs_on_the_masters_line(tmp_path):
     subs = found[f'{HELLO} 1 at answer 1']
     assert subs[0][0] == b'VMAD' and f'TIF_{HELLO}'.encode() in subs[0][1]
     assert _of(subs, b'NAM1') == [b'Hello.\0'] and _of(subs, b'TSCE')
+
+
+def test_a_line_whose_script_gains_a_property_gets_it_with_its_source_unchanged(tmp_path):
+    """The Unofficial Patch's Three Dog lines: their own scripts keep counters the master's do not."""
+    links = ScriptLinks(None, None, None)
+    name = record_name(FRAGMENT, HELLO)
+    links.folders = [tmp_path / 'own', tmp_path / 'master']
+    for folder, more in zip(links.folders, ('GlobalVariable Property TES4QVar_Q_v Auto Const\n', '')):
+        folder.mkdir()
+        (folder / f'{name}.psc').write_text(f'Quest Property Q Auto Const\n{more}', encoding='utf-8')
+    line = [_line(HELLO, 'Hello.', ('10',))]
+    found, _, _ = _edits(tmp_path, line, scripts=SimpleNamespace(links=links))
+    assert links.line_adds(name) == {'TES4QVar_Q_v'} and links.line_adds(record_name(FRAGMENT, TWICE)) == set()
+    assert _of(found[f'{HELLO} 1 at answer 1'], b'VMAD') == [object_scripts([(f'TIF_{HELLO}', {}, {})])]
 
 
 def test_a_renamed_topic_renames_the_masters_option(tmp_path):

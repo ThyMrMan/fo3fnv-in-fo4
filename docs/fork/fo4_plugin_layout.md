@@ -904,6 +904,12 @@ the last master has) and as the mod does.
   (`[Intelligence 5]` for YUP's 6). 27 lines in YUP, 1 in Better Brotherhood.
   The DLL reads the files by name, so a mod sorting before its master
   (`Better Brotherhood` before `FalloutNV`) still shows the master's number (#623).
+- <a id="line-script-copies"></a>**A line whose own script copy has more properties** (#982, 2027-01-01,
+  not built) gets the mod's property list, its source changed or not (`LineEdits._relinked`,
+  `ScriptLinks.line_adds`). The mod ships a converted copy of the script of every line it holds, and that
+  copy can need a property the master's does not. The record kept the master's list, so about 80 lines of the
+  Unofficial Fallout 3 Patch never set the mirror of the variable they count in: Three Dog's news, Vault
+  101's radio, the demerits.
 - <a id="moved-lines"></a>**A line moved to another topic** is said there by an INFO of the mod's own,
   so the master's INFO at the old place gets the never-passing condition. It
   stays where the mod's build still says it, and wherever the new place's

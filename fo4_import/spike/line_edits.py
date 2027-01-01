@@ -11,7 +11,8 @@ INFO, and no more where the master says it. A quest's dialogue conditions close 
 them changes the masters' lines of that quest it does not hold too.
 
 What changed is judged by converting the line twice, as its masters hold it and as the plugin does. A part that
-converts the same is left alone, so an edit FO4 has no place for writes nothing.
+converts the same is left alone, so an edit FO4 has no place for writes nothing. The plugin ships its own copy of the
+script of each line it holds, so a line whose copy has properties the master's lacks gets them, its source changed or not.
 
 See: docs/fork/fo4_plugin_layout.md#mod-edits
 """
@@ -33,6 +34,7 @@ from fo4_import.spike.conditions import FO4
 from fo4_import.spike.conversation import GOODBYE, part
 from fo4_import.spike.npcs import MADE_SITE
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
+from fo4_import.spike.script import FRAGMENT, record_name
 from fo4_import.spike.say_topics import MANAGED, PARTS, masters_own, raws, with_conditions, with_quest
 from fo4_import.spike.skill_tags import tagged
 from fo4_import.spike.speech_checks import CHECK_SCRIPT, check_rows, helpers
@@ -249,14 +251,19 @@ class Merge:
             subs = _block(subs, RESPONSES, texts[1])
         if before.flags != after.flags:
             subs = _flagged(subs, before.flags, after.flags)
-        ran = any(old.get(k) != new.get(k) for k in _results(old) + _results(new))
+        ran = self._relinked(new) or any(old.get(k) != new.get(k) for k in _results(old) + _results(new))
         if ran or before.scripts != after.scripts:
             subs = self._scripted(subs, new, after, ran)
         return subs
 
+    def _relinked(self, new: dict) -> bool:
+        """Whether the plugin's copy of `new`'s script has more properties (line_adds)."""
+        scripts = self.edits.builder.scripts
+        return bool(scripts and scripts.links.line_adds(record_name(FRAGMENT, new['FormID'])))
+
     def _scripted(self, subs: list, new: dict, said, ran: bool) -> list:
         """`subs` with `new`'s helper scripts (`said`), and its fragments when `ran`."""
-        runs = ran and any(new.get(k) for k in _results(new))
+        runs = ran and (any(new.get(k) for k in _results(new)) or self._relinked(new))
         ours = self.say.vmad(new, list(said.scripts)) if runs else object_scripts(list(said.scripts))
         return self._with_scripts(subs, ours, MANAGED, ran)
 
