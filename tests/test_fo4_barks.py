@@ -14,6 +14,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import barks as B
 from fo4_import.spike import records as R
 from fo4_import.spike import say_topics as SAY
+from tests.test_fo4_line_order import flat_order
 
 FNV_EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 #: SNAM codes FO4 plays as its own Hello and Goodbye (say_topics builds those apart).
@@ -27,6 +28,7 @@ def _say(dials: dict, lines: list) -> SAY.SayTopics:
     say.engine = {**SAY.ENGINE_TOPICS, **B.named_barks(dials)}
     say.replies = B.replies(dials, lines, say.engine)
     say.builder, say.say_target = SimpleNamespace(new_id=lambda key: 0x900), 0xC02
+    say.order, say.theirs = flat_order(), {}
     say.info = lambda rec, form_map, owner=0, place='', linked=None, lead=b'': lead + b'I'
     return say
 

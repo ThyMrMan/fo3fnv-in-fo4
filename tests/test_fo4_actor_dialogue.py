@@ -13,6 +13,7 @@ from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.say_once import STAGE_DONE, SayOnce
 from fo4_import.spike.say_topics import fids
 from record_convert.base.plugin_reader import subrecords, walk
+from tests.test_fo4_line_order import flat_order
 
 #: FNV forms: Cass, a voice type, the Kings' faction; FNV's GOODBYE topic and Cass's answer topic.
 CASS, VOICE, KINGS = 0x133FDD, 0x0717E1, 0x13FB6A
@@ -95,7 +96,7 @@ def _build(lines: list, outside: list = (), masters=None, theirs: dict = {}) -> 
         return R.pack_info(builder.new_id(f'INFO {rec["FormID"]} {said.get("place")}'), flags, ('x',),
                            stages=(stage, R.NO_STAGE), notes=rec['FormID'])
     quests = [{'FormID': 'K', 'EditorID': 'Kings', 'DATA.Priority': '40'}, {'FormID': 'C', 'EditorID': 'Cass'}]
-    say = SimpleNamespace(challenges={}, infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
                           script_vars={}, once=SayOnce(), builder=builder, info=info)
     shared = hub(say, quests, {'Kings': 0x0A000100, 'Cass': 0x0A000200}, set())
     shared.masters = masters
@@ -124,7 +125,7 @@ def test_chat_lines_are_hellos_offering_conversation_choices_and_keep_going_past
     answer = _line('A1', SASS, 'C', [_test('GetIsID', CASS)])
     lines = [_cass_hello(), _line('H2', A.HELLO, 'K', choices=[SASS], LinkFromCount='1'),
              _line('H3', A.HELLO, 'K', choices=[GOODBYE_TOPIC]), answer]
-    say = SimpleNamespace(challenges={}, infos={'K': lines[:3], 'C': [answer]}, dials={})
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={'K': lines[:3], 'C': [answer]}, dials={})
     shared = hub(say, [{'FormID': 'K', 'EditorID': 'Kings'}, {'FormID': 'C', 'EditorID': 'Cass'}], {'Kings': 1, 'Cass': 2},
                  set())
     found = A.chat_lines(shared)

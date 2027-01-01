@@ -49,13 +49,14 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.dialogue_trace import CHOICE_VMAD, scene_vmad
+from fo4_import.spike.line_order import FIRST, LAST, SHARED
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.readiness import CHOICE_UNANSWERED
 from fo4_import.spike.script_packages import quest_id
 from fo4_import.spike.skill_tags import tagged
 from fo4_import.spike.speech_checks import FAILED, ROLLS, check_rows, checked, helpers
-from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, fids,
-                                         follows, parsed, raws, with_conditions, with_quest)
+from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, closed, conditions_of, fids, follows,
+                                         line_key, parsed, raws, with_conditions, with_quest)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX
 from record_convert.base.plugin_reader import subrecords
@@ -91,10 +92,10 @@ GREETING_STEPS = ('greeting', 'talk greeting')
 class Hub:
     """What every cell quest's conversations share: their lines, the topic list and its gates.
 
-    `lines` {FNV INFO: record} of all cell quests, `topics` the FNV topics the
-    list shows (top-level or added), `gates` {topic: FO4 global its AddTopic
+    `lines` {FNV INFO: record} of all cell quests in the order FNV reads them (LineOrder.rank), `topics` the FNV
+    topics the list shows (top-level or added) in its order, `gates` {topic: FO4 global its AddTopic
     sets}, `quests` {FNV quest: (FO4 quest, FNV priority)}, `by_topic` {FNV
-    topic: [(position in `lines`, INFO)] in that order}; `joins` the steps more than one FNV line leads to
+    topic: [(rank, INFO)] in that order}; `joins` the steps more than one FNV line leads to
     (joined_steps); `authored` the FNV topics with a line of their own or shared, in any quest; `outside` and
     `outside_topics` the masters' lines the build does not write, as `lines` and `by_topic` (outside_lines);
     `beside` {Follow Ups step: the menu shown when none passes} (choices_beside);
@@ -125,7 +126,7 @@ class Hub:
 
 
 def outside_lines(say, lines: dict) -> tuple:
-    """({Hub key: line}, {FNV topic: [(position, key)]}) of the lines the game has beside the build's `lines`:
+    """({Hub key: line}, {FNV topic: [(rank, key)]}) of the lines the game has beside the build's `lines`:
     its masters' (say.outside, with their quest's conditions), the plugin's in a quest it does not build, and the
     shared copies they bring (shared_lines); empty for a build without masters. _leaves reads them, and a step no
     master plays says them (_whole).
@@ -136,10 +137,16 @@ def outside_lines(say, lines: dict) -> tuple:
     whole = {**{r['FormID'].upper(): with_quest(r, say.quest_conditions.get(r.get('QSTI.Quest', '').upper(), []))
                 for r in say.outside}, **say.lines, **lines}
     whole.update(shared_lines(say, whole))
-    found, by_topic = {key: rec for key, rec in whole.items() if key not in lines}, {}
-    for position, (key, rec) in enumerate(found.items()):
-        by_topic.setdefault(rec['ParentDIAL'].upper(), []).append((position, key))
-    return found, by_topic
+    found = {key: rec for key, rec in whole.items() if key not in lines}
+    return found, _by_topic(say, found)
+
+
+def _by_topic(say, lines: dict) -> dict:
+    """{FNV topic: [(rank, Hub key)]} of `lines`, each topic's in the order FNV reads it."""
+    out = {}
+    for rank, key in sorted(((say.order.rank(rec), key) for key, rec in lines.items()), key=lambda item: item[0]):
+        out.setdefault(lines[key]['ParentDIAL'].upper(), []).append((rank, key))
+    return out
 
 
 def joined_steps(infos: dict) -> frozenset:
@@ -160,19 +167,19 @@ def hub(say, quests: list, quest_fids: dict, added: set) -> Hub:
     FNV topics (low 24 bits) anything AddTopics."""
     lines = {r['FormID'].upper(): r for q in quests for r in say.infos.get(q['FormID'].upper(), [])}
     lines.update(shared_lines(say, lines))
-    lines = with_failures(lines, say.challenges)
-    topics, by_topic = [], {}
-    for position, (line, rec) in enumerate(lines.items()):
-        dial, info = rec['ParentDIAL'].upper(), say.dials.get(rec['ParentDIAL'], {})
-        by_topic.setdefault(dial, []).append((position, line))
-        listed = int(info.get('DATA.Flags', 0) or 0) & TOP_LEVEL or int(dial, 16) & 0xFFFFFF in added
-        if dial != GREETING and info.get('DATA.Type') == TOPIC and listed and dial not in topics:
-            topics.append(dial)
+    lines = dict(sorted(with_failures(lines, say.challenges).items(), key=lambda item: say.order.rank(item[1])))
+    topics = set()
+    for dial in {rec['ParentDIAL'] for rec in lines.values()}:
+        info, upper = say.dials.get(dial, {}), dial.upper()
+        listed = int(info.get('DATA.Flags', 0) or 0) & TOP_LEVEL or int(upper, 16) & 0xFFFFFF in added
+        if upper != GREETING and info.get('DATA.Type') == TOPIC and listed:
+            topics.add(upper)
+    topics = tuple(sorted(topics, key=say.order.topic_rank))
     owners = {q['FormID'].upper(): (quest_fids[q['EditorID']], int(q.get('DATA.Priority', 0) or 0)) for q in quests}
     authored = {r['ParentDIAL'].upper() for found in say.infos.values() for r in found}
     authored |= {d.upper() for d, rec in say.dials.items() if int(rec.get('SharedInfoCount', 0) or 0)}
-    return Hub(lines, tuple(topics), {}, owners, by_topic, joins=joined_steps(say.infos), authored=frozenset(authored),
-               first_menus=first_menus(lines, tuple(topics)), beside=choices_beside(lines))
+    return Hub(lines, topics, {}, owners, _by_topic(say, lines), joins=joined_steps(say.infos),
+               authored=frozenset(authored), first_menus=first_menus(lines, topics), beside=choices_beside(lines))
 
 
 def choices_beside(lines: dict) -> dict:
@@ -289,17 +296,15 @@ class Conversations:
 
     def _speakers_lines(self, infos: list, topic: str) -> list:
         """This quest's lines `infos` of chat `topic`, and every other quest's line of it, one of GREETING or an
-        engine topic only if its GetIsID names an actor running such a chat (Packages.chat_speakers); highest quest
-        priority first; none: [].
+        engine topic only if its GetIsID names an actor running such a chat (Packages.chat_speakers); none: [].
         See: docs/fork/fo4_pipeline.md#chat-quests
         """
         packages = getattr(self.say.builder, 'packages', None)
         speakers = packages.chat_speakers(topic) if packages and infos else set()
         dial = self.lines[infos[0]]['ParentDIAL'].upper() if infos else None
         whole = dial != GREETING and dial not in self.say.engine
-        kept = [key for _, key in self.hub.by_topic.get(dial, ()) if whole or key in infos or any(
+        return [key for _, key in self.hub.by_topic.get(dial, ()) if whole or key in infos or any(
             c['func'] == 'GetIsID' and c['p1'] in speakers for c in parsed(self.hub.lines[key]))]
-        return sorted(kept, key=lambda key: -self._priority(self.hub.lines[key]))
 
     def _chat_quest(self, topic: str) -> 'Conversations':
         """The Conversations building NPC chat `topic` in a quest of its own (noted in `chats`), so its Speaker and
@@ -337,9 +342,8 @@ class Conversations:
         return ['Walk'], [R.pack_package_action(1, SPEAKER_ALIAS, package)], {'Walk': R.near_player(SPEAKER_ALIAS, reach)}
 
     def _greetings(self) -> list:
-        """The Hub's GREETING lines, highest quest priority first, then in Hub order."""
-        return sorted((i for _, i in self.hub.by_topic.get(GREETING, ())),
-                      key=lambda i: -self._priority(self.hub.lines[i]))
+        """The Hub's GREETING lines, in the order FNV reads them."""
+        return [i for _, i in self.hub.by_topic.get(GREETING, ())]
 
     def _placed(self, step: tuple) -> dict:
         """The placed steps holding `step`: a chat's or talk's own, else the build's."""
@@ -561,15 +565,26 @@ class Conversations:
         name = f'{edid}_{place[1]}'
         if step[0] == 'menu':
             return self._menu(step, place, name)
-        alias, owner = _chat_alias(step), self._key(step)
+        alias, owner, topic = _chat_alias(step), self._key(step), self._owned('DIAL', step)
         members = self._members(step, self._whole(step))
-        lines = [line for line in (self._line(r, runs_on, alias, owner) for r in members) if line]
+        lines = self._in_order(topic, owner, [(r, self._line(r, runs_on, alias, owner)) for r in members])
         lines += self._way_on(step, runs_on, lines)
-        topic = self._owned('DIAL', step)
         self.topics.append(pack_topic(R.pack_dial(topic, name, self.fid, R.TOPIC_SCENE, len(lines)), topic, lines))
         if alias is None:
             return R.pack_dialogue_action(place[0], SPEAKER_ALIAS, topic, place[1], looping=looping)
         return R.pack_dialogue_action(place[0], alias, topic, place[1], _other(alias), looping)
+
+    def _in_order(self, topic: int, place: str, made: list) -> list:
+        """The INFOs of `made` [(FNV line, INFO or b'')] said at `place` in `topic`, each among its master's lines where
+        FNV reads it (LineOrder.joined), a force greet's first.
+        See: docs/fork/fo4_pipeline.md#line-order
+        """
+        first, rank = {key for at, key in self.packaged if at == place}, self.say.order.rank
+        ranked = [(FIRST if hub_key(rec) in first else rank(rec), info) for rec, info in made]
+        theirs = ((f'{line_key(self.hub.outside[key])} at {place}', at)
+                  for dial in {rec['ParentDIAL'].upper() for rec, _ in made}
+                  for at, key in self.hub.outside_topics.get(dial, ()))
+        return self.say.order.joined(topic, ranked, theirs)
 
     def _way_on(self, step: tuple, runs_on: 'tuple | None', lines: list) -> list:
         """The silent line said when none of the `lines` of a player conversation's Follow Ups `step` passes, going on
@@ -606,15 +621,19 @@ class Conversations:
 
     def _menu(self, step: tuple, place: tuple, name: str) -> bytes:
         """The Player Dialogue action of menu `step` at `place`: an option per FNV topic it offers (_choice), then
-        [Leave] when _leaves(), in one player topic beside an empty NPC one (F3NV.dll answers from the links).
-        See: docs/fork/fo4_dialogue_menu_plan.md#converter
+        [Leave] when _leaves(), in one player topic beside an empty NPC one (F3NV.dll answers from the links); a
+        master's menu takes each where FNV lists it.
+        See: docs/fork/fo4_dialogue_menu_plan.md#converter, docs/fork/fo4_pipeline.md#line-order
         """
-        owner, take = self._key(step), self.say.builder.new_id
-        options = [option for option in (self._choice(dial, step) for dial in step[1]) if option]
+        owner, take, hub = self._key(step), self.say.builder.new_id, step[1] == self.hub.topics
+        rank = self.say.order.topic_rank if hub else lambda dial: (step[1].index(dial),)
+        options = [(rank(dial), self._choice(dial, step)) for dial in step[1]]
         if self._leaves(step):
-            self.say.builder.counts['[Leave] on a never-ending Choices menu'] += step[1] != self.hub.topics
-            options.append(self._option(take(f'INFO leave {owner}'), LEAVE, b'', self._exit()))
+            self.say.builder.counts['[Leave] on a never-ending Choices menu'] += not hub
+            options.append((LAST, self._option(take(f'INFO leave {owner}'), LEAVE, b'', self._exit())))
         player, npc = take(f'DIAL {owner} options'), take(f'DIAL {owner} answers')
+        options = self.say.order.joined(player, options, ((f'INFO option {owner} {dial}', rank(dial)) for dial in (
+            self.hub.outside_topics if hub else step[1])))
         self.topics += [pack_topic(R.pack_dial(player, f'{name}_P', self.fid, R.TOPIC_SCENE, len(options)), player,
                                    options),
                         pack_topic(R.pack_dial(npc, f'{name}_N', self.fid, R.TOPIC_SCENE, 0), npc, [])]
@@ -631,7 +650,6 @@ class Conversations:
         """The option of FNV topic `dial` in `menu`: its first line's prompt, shown while the topic is known
         (_gate); F3NV.dll lists it while one of its answers passes. b'' when none converts (_unanswered)."""
         lines = self._members(('menu', (dial,)), self.hub.masters is not None)
-        lines = sorted(lines, key=self.say.position) if self.hub.masters else lines
         answer = self._answers(dial, menu) if lines else 0
         if not answer:
             self._unanswered(dial)
@@ -647,7 +665,7 @@ class Conversations:
         return rec.get('Prompt') or self.say.dials.get(dial, {}).get('FULL', '')
 
     def _answers(self, dial: str, menu: 'tuple | None' = None) -> int:
-        """FNV topic `dial`'s answer topic in `menu`, made once for the build: the Hub's lines of it in Hub order,
+        """FNV topic `dial`'s answer topic in `menu`, made once for the build: the Hub's lines of it in their order,
         each keyed by the line alone and leading where it leads (_answer); 0 when none of them converts. A menu
         other than the topic's first whose failure copies go back to it gets its own, keyed by it too. A topic a
         master answers is the master's, given the plugin's lines; one none does says the masters' lines too.
@@ -665,7 +683,7 @@ class Conversations:
         fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else (
             theirs or 0)
         self.say.answers[fid] = dial
-        infos = [info for info in (self._answer(rec, dial, menu, start) for rec in lines) if info]
+        infos = self._in_order(fid, f'answer{start}', [(rec, self._answer(rec, dial, menu, start)) for rec in lines])
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
         edid += f'_{sum(isinstance(k, tuple) and k[0] == dial for k in self.hub.answers)}' if own else ''
         if lines:
@@ -695,9 +713,10 @@ class Conversations:
             take = self.say.builder.new_id
             fid, line = take('DIAL answer leave'), take('INFO answer leave')
             self.say.silent.append((line, False))
-            infos = [info for info in (self.say.info(rec, self.form_map, flags=R.INFO_END_SCENE, owner=self.fid,
-                                                     extra=self._running(rec), place='leave')
-                                       for rec in self._members(('menu', (GOODBYE_TOPIC,)))) if info]
+            infos = self._in_order(fid, 'leave', [
+                (rec, self.say.info(rec, self.form_map, flags=R.INFO_END_SCENE, owner=self.fid,
+                                    extra=self._running(rec), place='leave'))
+                for rec in self._members(('menu', (GOODBYE_TOPIC,)))])
             infos.append(R.pack_info(line, R.INFO_END_SCENE, (R.SILENT_LINE,), notes='FNV Tab exit', vmad=CHOICE_VMAD))
             self.topics.append(pack_topic(R.pack_dial(fid, 'FNV_Answer_Leave', self.fid, R.TOPIC_SCENE, len(infos)),
                                           fid, infos))
@@ -846,10 +865,6 @@ class Conversations:
         fid = take(f'DIAL player hello {key}')
         dial = R.pack_dial(fid, f'FNV_{self.quest["EditorID"]}_PlayerHello', self.fid, R.TOPIC_PLAYER_HELLO, 1)
         self.topics.append(pack_topic(dial, fid, [line]))
-
-    def _priority(self, rec: dict) -> int:
-        """The FNV priority of line `rec`'s quest."""
-        return self.hub.quests.get(rec.get('QSTI.Quest', '').upper(), (0, 0))[1]
 
 
 def part(rec: dict, number: int) -> dict:
