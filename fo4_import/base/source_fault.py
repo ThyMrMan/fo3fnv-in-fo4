@@ -6,6 +6,8 @@ The build's end report and stamp list every fault counted, by file.
 See: docs/fork/fo4_build_speed.md#faults
 """
 
+from pathlib import Path
+
 #: {(file, reason): None} of the faults counted this run, in the order met.
 FAULTS = {}
 
@@ -44,6 +46,13 @@ def count(fault: SourceFault) -> None:
 def faulted(file) -> bool:
     """Whether a fault was counted this run for `file`."""
     return any(f == str(file) for f, _ in FAULTS)
+
+
+def needed(path, kind: str = 'model') -> Path:
+    """The source `kind`'s file `path`; SourceFault when no export layer holds it."""
+    if not Path(path).is_file():
+        raise SourceFault(path, f'missing {kind} (in no export layer)')
+    return path
 
 
 def without_fault(make, *args, **kwargs):

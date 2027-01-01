@@ -30,7 +30,7 @@ from core.collision_options import WINDING_FIX_ENV_VAR
 from core.build_resources import pool_workers
 from core.process_job import join_pool_job, limit_own_memory, total_memory
 from fo4_import.base.file_stamps import Stamps
-from fo4_import.base.source_fault import SourceFault
+from fo4_import.base.source_fault import SourceFault, needed
 from fo4_import.base.whole_files import mark, read_whole, replace_with
 from fo4_import.nif import bgem, bgsm, blocks
 from fo4_import.nif import file as nif_file
@@ -115,12 +115,9 @@ def _stamps(converted: 'Converted | MeshFiles', texture_root) -> dict:
 
 
 def _entry(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:
-    """(cache file, `addons` else `texture_root`'s ADDN mapping) of a convert() call; SourceFault for a model no
-    export layer holds."""
+    """(cache file, ADDN mapping used) of a convert() call; faults a missing model."""
     addons = (addon_map(str(texture_root)) if texture_root else {}) if addons is None else addons
-    if not Path(path).is_file():
-        raise SourceFault(path, 'missing model (in no export layer)')
-    key = _key(Path(path).read_bytes(), pose, animated, addons)
+    key = _key(Path(needed(path)).read_bytes(), pose, animated, addons)
     return CACHE / key[:2] / f'{key}.pkl', addons
 
 

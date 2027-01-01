@@ -23,6 +23,7 @@ from fo4_import.spike import activators as AC
 from fo4_import.spike.creature_routes import Routes
 from fo4_import.spike import creatures as CR
 from fo4_import.spike import object_lod as OL
+from fo4_import.spike import placeable_water as PW
 from fo4_import.spike import statics as ST
 from fo4_import.spike import swaps as SW
 from fo4_import.spike import talking_machines as TM
@@ -159,6 +160,32 @@ def test_a_creature_whose_body_faults_keeps_its_targets_skin(monkeypatch):
     monkeypatch.setattr(creatures, '_mesh', _faulty)
     assert creatures._skin(1, SimpleNamespace(edid='Dog')) is None and creatures.skins == {1: None}
     assert creatures.builder.counts["creatures on their target's skin (a source fault)"] == 1
+
+
+def test_a_placeable_water_without_its_mesh_is_left_out(tmp_path):
+    """FO3's WaterPlaceableFootHillsPoolWater02: no tiles, no record, its mesh counted once."""
+    builder, water = CellBuilder.__new__(CellBuilder), PW.PlaceableWater.__new__(PW.PlaceableWater)
+    water.meshes, water.shapes, builder.placeable_water, builder.fnv_id = tmp_path, {}, water, int
+    rec = {'Model.MODL': 'water\\gone.nif'}
+    assert water.parts(1, rec) == [] and builder.water(1, 'PWAT', rec) is None
+    assert SF.report() == [f'source fault: {tmp_path / "water/gone.nif"}: missing model (in no export layer)',
+                           'source faults: 1']
+
+
+def test_a_creature_whose_bare_skin_never_shipped_has_a_faulted_body(tmp_path, monkeypatch):
+    """FNV's leftover DLC03CrSuperMutant4GunA: _mesh() faults, so _skin() keeps its target's skin."""
+    creatures = CR.Creatures.__new__(CR.Creatures)
+    creatures.export_dir, creatures.meshes, creatures.routes = tmp_path, {}, SimpleNamespace(
+        pair=lambda _: SimpleNamespace(body='', skeleton=''))
+    creatures.archives = SimpleNamespace(read=lambda _: b'')
+    monkeypatch.setattr(CR, 'asset_root', lambda *_: tmp_path)
+    monkeypatch.setattr(CR, 'export_file', lambda *_: tmp_path.joinpath(*_[1:]))
+    monkeypatch.setattr(CR, 'cached', lambda *_: (b'', 'textures\\gone.dds'))
+    for name in ('skeleton.nif', 'meshes/mutant/skeleton.nif'):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b'nif')
+    with pytest.raises(SF.SourceFault, match='missing texture'):
+        creatures._mesh({}, 'mutant')
 
 
 def test_a_creature_parts_body_key_ignores_its_texture_sets_order():

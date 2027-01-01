@@ -9,7 +9,7 @@ See: docs/fork/fo4_build_speed.md#items-pool
 
 from pathlib import Path
 
-from fo4_import.base.source_fault import SourceFault
+from fo4_import.base.source_fault import needed
 from fo4_import.nif import ground_model, hair_mesh, headgear, outfit
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import MeshFiles, files_of
@@ -91,11 +91,8 @@ class ItemMeshes:
         self.statics, self.frames, self.caps_of, self.fits, self.body_reads, self.bodies = {}, {}, {}, {}, {}, {}
 
     def path(self, model: str) -> Path:
-        """FNV model `model`'s file in the export; SourceFault when no export layer holds it."""
-        path = export_file(self.export_dir, 'meshes', model.replace('\\', '/').lower())
-        if not path.is_file():
-            raise SourceFault(path, 'missing model (in no export layer)')
-        return path
+        """FNV `model`'s file; SourceFault when no export layer holds it."""
+        return needed(export_file(self.export_dir, 'meshes', model.replace('\\', '/').lower()))
 
     def static(self, model: str) -> MeshFiles:
         """FNV `model` converted as a static, read once."""

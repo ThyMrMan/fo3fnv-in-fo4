@@ -9,7 +9,7 @@ from functools import cached_property
 from pathlib import Path
 
 from fo4_import.base.install import game_archives, source_walk
-from fo4_import.base.source_fault import SourceFault
+from fo4_import.base.source_fault import needed
 from fo4_import.nif import fist, ground_model, weapon
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
@@ -83,10 +83,7 @@ class Fists:
 
     def _path(self, model: str) -> Path:
         """FNV `model`'s file; SourceFault when no export layer holds it."""
-        path = export_file(self.export_dir, 'meshes', model.replace('\\', '/').lower())
-        if not path.is_file():
-            raise SourceFault(path, 'missing model (in no export layer)')
-        return path
+        return needed(export_file(self.export_dir, 'meshes', model.replace('\\', '/').lower()))
 
     def parts(self, fnv: int, rec: dict) -> 'tuple | None':
         """(addon model, rigid model or '') of FNV fist weapon `rec` (FormID `fnv`): its own model is a rigid part
