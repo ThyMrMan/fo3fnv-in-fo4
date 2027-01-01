@@ -1373,6 +1373,22 @@ bare MenuMode (`SE42Script`, `DAOghmaInfiniumScript`) gets no loop at all.
 Two exceptions keep their own routes: the `isPCSleeping` idiom becomes
 `OnSleepStart`/`OnSleepStop`, and menu-ID blocks take the route below.
 
+#### <a id="menumode-fates"></a>Which route a MenuMode block takes
+
+`_menumode_kind` in `script_convert/assemble.py`:
+
+| Block | Route |
+|---|---|
+| Reads `IsPCSleeping` or `GetPCSleepHours`, and names no menu or the sleep menu (1012) | The sleep events: the body runs as the sleep starts and as it ends, with `TES4_PCSleeping` 1 both times |
+| Names a menu | As that menu closes, when it is mapped; [else a comment](#menumode-with-a-menu-id). Merged into the poll, MQ01Script's 1014 and 1030 blocks ran the tutorial through its stages on a new game |
+| The rest | With the GameMode poll, as above |
+
+The source ran those blocks on the sleep menu's frames, the only ones where the two commands answer. Until
+[#941](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/941) a 1012 block ran as the menu closed and asked
+`GetSleepState() == 1`, which Fallout 4 never answers (0, 2, 3, 4): Lonesome Road's Irradiated Beauty and
+Roughin' It! did nothing. `GetPCSleepHours` was left out, so Oasis took no notice of a rest after blasphemy
+(MS10QuestScript). `SetPCSleepHours`, which cuts a sleep or a wait short, has no counterpart.
+
 ### <a id="bare-menumode-on-fallout-4"></a>Bare MenuMode on Fallout 4: each body on its own frames
 
 FO3/FNV's bare MenuMode blocks are not all bookkeeping. FO3's `CG00SCRIPT`

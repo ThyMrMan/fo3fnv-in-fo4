@@ -229,8 +229,16 @@ def _game_hour(conv, _extends) -> str:
 
 
 def _sleeping(conv, _extends) -> str:
-    """The sleep-idiom MenuMode flag, else the player's sleep state."""
-    return 'TES4_PCSleeping' if conv.sc.in_sleep_menumode else 'Game.GetPlayer().GetSleepState()'
+    """The sleep-idiom MenuMode flag, else whether the player is asleep now: Fallout 4's sleep states 3 and 4."""
+    if conv.sc.in_sleep_menumode:
+        return 'TES4_PCSleeping'
+    state = 'Game.GetPlayer().GetSleepState()'
+    return f'(({state} >= 3) as Int)' if is_fallout4() else state
+
+
+def _sleep_hours(conv, _extends) -> 'str | None':
+    """GetPCSleepHours in the sleep idiom: the player sleeps. Unknown elsewhere."""
+    return 'TES4_PCSleeping' if conv.sc.in_sleep_menumode else None
 
 
 def _self_call(template: str):
@@ -273,6 +281,7 @@ _READERS = {
     'getcurrenttime': _game_hour,
     'gamehour': _game_hour,
     **dict.fromkeys(('getpcissleeping', 'ispcsleeping', 'isplayersleeping'), _sleeping),
+    'getpcsleephours': _sleep_hours,
     'isininterior': _self_call('{me}.GetParentCell().IsInterior()'),
     'getdisabled': _self_call('TES4Polyfill.GetDisabled({me}, {lst})'),
     'isdisabled': _self_call('TES4Polyfill.GetDisabled({me}, {lst})'),
