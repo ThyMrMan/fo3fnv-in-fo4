@@ -11,6 +11,7 @@ materials), `app/preview/render.py` (the same shading in the
 - [Our flow maps](#flow)
 - [In a finished head](#heads)
 - [Finer strands](#strands)
+- [Strips: a trial](#strips)
 
 ## <a id="formula"></a>The game's formula
 
@@ -157,3 +158,33 @@ kept between builds and plugins. A diffuse is 5.3 MB instead of 0.3, a hairline
 1.3, a flow map 2.7, before the archive packs them.
 
 Not seen in game yet.
+
+## <a id="strips"></a>Strips: a trial
+
+Not in the converter. Fallout 4's hair is 80 to 276 overlapping strips, FNV's is a
+few sheets. The trial laid strips over two FNV hairs along their strands, with
+Fallout 4's own strand texture, in FNV's color, and kept FNV's sheets under them.
+
+| | FNV's triangles | Strips | Their triangles | Result |
+|---|---|---|---|---|
+| `HairMessy01` | 1,670 | 340 | 7,012 | Good: separate locks, and the sheets' square edges are mostly covered |
+| `HairBun` | 1,882 | 273 | 5,916 | The knot and loose ends gain; the pulled-back scalp doesn't |
+
+`hairshort01` has 5,766 triangles. Each took about 5 s to lay.
+
+- **The root end comes from the head, not the flow map.** One lock of
+  `HairMessy01`'s texture hangs on the mesh both ways up, so one map can't be right
+  for both. Finding the point the strands run from, and having neighbors agree,
+  set `HairMessy01` right. It is wrong for the bun's scalp, whose roots are at the
+  hairline.
+- **Contrast matters as much as strips.** Fallout 4's strands vary little in grey
+  (spread 22 on a mean of 151); `HairMessy01` has 50 on 96 and `HairBun` 40 on 106.
+  Strips drawn with FNV's contrast looked like noise. With Fallout 4's they looked
+  like hair, and FNV's own sheets looked better too, without any strips. It shows
+  in light hair colors and hardly in black.
+- **Hair flat on the scalp is better left alone.** Strips there showed as short
+  patches, so the bun has them only where hair is 1.5 units off the head. A few
+  still landed beside the temple.
+- **Left to solve before shipping:** strips that are a part of the hair's mesh or a
+  second one, their skin weights and hat cut, the character creator's shapes, and a
+  material that names the player's own strand texture.
