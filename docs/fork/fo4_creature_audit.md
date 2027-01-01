@@ -250,7 +250,7 @@ bighorners attack and behave normally):
   creature template actors), and Keywords, except a creature whose traits
   come from another creature: 81 such creatures (37 refs) play their own
   sound set, which their keywords carry, so they keep their own keywords:
-  the clone's, without a human body's (`without_keywords`), plus their
+  the clone's, without a human body's (`npcs.bodies`), plus their
   traits' type keyword (`Creatures.own_parts`). A list template actor takes
   all thirteen. `type_tests.keywords_edit` now gives a record without
   keywords a KSIZ/KWDA after its last AIDT/PKID (it added nothing before;

@@ -16,6 +16,7 @@ from fo4_import.base.writer import GRP_QUEST_CHILDREN, GRP_TOPIC_CHILDREN, pack_
 from fo4_import.pipeline import export_index as X
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.expressions import SAD, line_faces
 from fo4_import.spike.held_keys import Holds
 from fo4_import.spike.line_edits import NEVER, LineEdits, living
 from fo4_import.spike.master_forms import master_forms
@@ -79,7 +80,7 @@ def _tests(conds: list) -> bytes:
 def _converted(rec: dict, _form_map: dict, _marked: bool, **_where) -> Said:
     """SayTopics.converted without a build: a line's texts and _tests."""
     texts = tuple(rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0))))
-    return Said(texts, (), _tests(raws(rec)), b'', (), 0)
+    return Said(texts, (), _tests(raws(rec)), b'', (), 0, line_faces(rec))
 
 
 def _tag(rec: dict) -> 'Tag | None':
@@ -151,6 +152,13 @@ def test_a_reworded_line_is_reworded_in_every_place_the_master_says_it(tmp_path)
         assert _of(subs, b'NAM1') == [b'Two times.\0']
         assert _of(subs, b'TSCE') == [struct.pack('<I', SCENE)]
         assert [struct.unpack_from('<f', data, 4)[0] for data in _of(subs, b'CTDA')] == [32.0, 77.0]
+
+
+def test_a_line_the_mod_gives_another_emotion_shows_it(tmp_path):
+    """The master's INFO keeps its text and takes the face."""
+    sad = {**_line(HELLO, 'Hello.', ('10',)), 'Response[0].EmotionType': '4', 'Response[0].EmotionValue': '50'}
+    subs = _edits(tmp_path, [sad])[0][f'{HELLO} 1 at answer 1']
+    assert _of(subs, b'NAM1') == [b'Hello.\0'] and struct.unpack_from('<I', _of(subs, b'TRDA')[0])[0] == SAD
 
 
 def test_a_lines_changed_conditions_replace_its_own_and_leave_the_scenes(tmp_path):

@@ -12,6 +12,7 @@ import struct
 from fo4_import.base.support_records import pack_stages
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.face.sculpt import with_face_morphs
+from fo4_import.spike.expressions import OWN_FACE
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_group, pack_string_subrecord, pack_subrecord
 
@@ -162,19 +163,20 @@ def shown(text: str) -> str:
 def pack_info(fid: int, flags: int = 0, lines: tuple = (), conditions: bytes = b'',
               prompt: str = '', scene: int = 0, phase: str = '', phase_index: int = 0,
               stages: tuple = (NO_STAGE, NO_STAGE), notes: str = '', forced_alias: int = None,
-              vmad: bytes = b'', idles: tuple = (), speaker: int = 0) -> bytes:
+              vmad: bytes = b'', idles: tuple = (), speaker: int = 0, faces: tuple = ()) -> bytes:
     """An INFO in vanilla's field order (DialogueDiamondCity 00199516).
 
     lines: response texts (none: padding), shown() as the prompt is;
     stages are the quest stages set on begin and on end (TIQS); scene/phase start a scene,
     at phase_index (INTV, which the engine reads, not the NAM0 name);
     forced_alias (ALFA) puts the speaker into that alias; vmad is its fragments;
-    idles: per response (speaker, listener) idle (SNAM, LNAM); speaker (ANAM)
-    is the NPC whose voice speaks it (001C01F8).
+    per response: idles (speaker, listener: SNAM, LNAM), faces (keyword);
+    speaker (ANAM) is the NPC whose voice speaks it.
     """
     subs = (pack_subrecord('VMAD', vmad) if vmad else b'') + pack_subrecord('ENAM', struct.pack('<I', flags))
     for number, text in enumerate(lines, 1):
-        subs += pack_subrecord('TRDA', struct.pack('<iBIBHii', -1, number, 0, 1, 0, -1, -1))
+        face = faces[number - 1] if number <= len(faces) else OWN_FACE
+        subs += pack_subrecord('TRDA', struct.pack('<IBIBHii', face, number, 0, 1, 0, -1, -1))
         subs += _zstr('NAM1', shown(text)) + _zstr('NAM2', notes) + _zstr('NAM3', '') + _zstr('NAM4', '')
         said, heard = idles[number - 1] if number <= len(idles) else (0, 0)
         subs += (pack_u32('SNAM', said) if said else b'') + (pack_u32('LNAM', heard) if heard else b'')

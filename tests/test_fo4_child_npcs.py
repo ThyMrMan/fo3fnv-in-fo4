@@ -58,6 +58,13 @@ def test_the_child_bodies_are_on_human_child_race():
     assert {struct.unpack('<I', first_sub(r.body, b'RNAM'))[0] for r in found.values()} == {CHILD_RACE}
 
 
+@pytest.mark.skipif(not FALLOUT4_ESM.exists(), reason='needs Fallout4.esm')
+def test_a_body_donor_keeps_its_stance_and_face_to_itself():
+    """Doc Weathers' friendly stance and sarcastic face are not every man's."""
+    found = N.bodies(FALLOUT4_ESM.read_bytes(), replacements.load().rules.body)
+    assert len(found) == 6 and all(first_sub(r.body, b'KWDA') is None for r in found.values())
+
+
 def _equipment() -> Equipment:
     """An Equipment over a kid outfit (on a child addon) and an adult shirt and vest on FNV's meshes (their template
     on a human addon), the vest baring the torso."""

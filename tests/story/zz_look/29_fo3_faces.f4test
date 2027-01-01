@@ -1,0 +1,85 @@
+# Issue #1061: people show Fallout 3's moods and emotions. Until then men smirked and women were blank, at rest and in every line.
+# At rest: Lug-Nut is angry, Agatha pleasant, Ellen DeLoria drugged, Lucas Simms (no mood) neutral.
+# Talking: Lug-Nut's "Yeah, yeah. Just keep on walkin'." is disgust at 100, Agatha's "Well, hello there." happy at 90.
+# Judge by eye: the faces differ, each as named, at rest and as they speak. Run with --size 1920x1080.
+case fo3_faces
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 5
+ready 240
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run tm
+run fov 45 45
+
+# Ellen DeLoria
+run {Fallout3.esm:0282D6}.enable
+run {Fallout3.esm:0282D6}.moveto player 0 90 0
+run {Fallout3.esm:0282D6}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:0282D6}.setangle z 180
+wait 3
+check until 10 {Fallout3.esm:0282D6}.HasKeyword {Fallout4.esm:0FA850} == 1 | issue 1061 Ellen DeLoria's own face is the tired one
+look {Fallout3.esm:0282D6}
+wait 1
+shot fo3_face_drugged
+run {Fallout3.esm:0282D6}.disable
+
+# Lucas Simms: no mood.
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 90 0
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setangle z 180
+wait 3
+check until 10 {Fallout3.esm:003B46}.HasKeyword {Fallout4.esm:0FA84E} == 0 | issue 1061 Lucas Simms does not smirk
+look {Fallout3.esm:003B46}
+wait 1
+shot fo3_face_neutral
+run {Fallout3.esm:003B46}.disable
+
+# Agatha, at rest and as she greets.
+run {Fallout3.esm:03D34B}.enable
+run {Fallout3.esm:03D34B}.moveto player 0 90 0
+run {Fallout3.esm:03D34B}.setangle z 180
+wait 3
+check until 10 {Fallout3.esm:03D34B}.HasKeyword {Fallout4.esm:0C866F} == 1 | issue 1061 Agatha's own face is the friendly one
+look {Fallout3.esm:03D34B}
+wait 1
+shot fo3_face_pleasant
+run {Fallout3.esm:03D34B}.activate player
+wait 1
+shot fo3_face_happy_line_1
+shot fo3_face_happy_line_2
+shot fo3_face_happy_line_3
+check menu 30 DialogueMenu | issue 1061 control: Agatha talks
+run {Fallout3.esm:03D34B}.disable
+close 10 DialogueMenu
+
+# Lug-Nut, at rest and as he speaks.
+run {Fallout3.esm:0C8E23}.enable
+run {Fallout3.esm:0C8E23}.moveto player 0 90 0
+run {Fallout3.esm:0C8E23}.setangle z 180
+wait 3
+check until 10 {Fallout3.esm:0C8E23}.HasKeyword {Fallout4.esm:0FA84A} == 1 | issue 1061 Lug-Nut's own face is the angry one
+look {Fallout3.esm:0C8E23}
+wait 1
+shot fo3_face_angry
+run {Fallout3.esm:0C8E23}.activate player
+wait 1
+shot fo3_face_disgust_line_1
+shot fo3_face_disgust_line_2
+check errors | issue 1061 moods and emotions
+end

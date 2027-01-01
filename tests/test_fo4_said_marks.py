@@ -12,9 +12,11 @@ import pytest
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import say_daily as SD
+from fo4_import.spike.expressions import OWN_FACE, resting_face
 from fo4_import.spike.say_once import SCRIPT as SAY_ONCE_SCRIPT, SayOnce
 from fo4_import.spike.say_topics import MANAGED, PART, PARTS, SayTopics
 from fo4_import.spike.speech_checks import FAILED
+from record_convert.base.plugin_reader import subrecords
 
 #: The FNV line said, and another.
 LINE, OTHER = '00000A01', '00000A02'
@@ -42,6 +44,25 @@ def _tests(blob: bytes) -> list:
 def test_a_line_keeps_fnvs_random_flags(monkeypatch, flags, kept):
     """Random and Random End go along; Goodbye and Speech Challenge do not."""
     assert _said(monkeypatch, {'DATA.Flags': str(flags)}).flags == kept
+
+
+def test_a_line_shows_the_face_of_each_response(monkeypatch):
+    """By the emotion's name; a neutral or weak one leaves the speaker's own face."""
+    said = _said(monkeypatch, {
+        'ResponseCount': '4', **{f'Response[{i}].ResponseText': 'Hi.' for i in range(4)},
+        'Response[0].EmotionType': '1', 'Response[0].EmotionValue': '50', 'Response[1].EmotionValue': '50',
+        'Response[2].EmotionType': '5', 'Response[2].EmotionValue': '24',
+        'Response[3].EmotionType': '7', 'Response[3].EmotionValue': '100'})
+    assert said.faces == (0xFA84A, OWN_FACE, OWN_FACE, 0x100286)
+    info = R.pack_info(1, 0, said.lines, faces=said.faces[:3])[24:]
+    assert [struct.unpack_from('<IB', data) for tag, data in subrecords(info) if tag == b'TRDA'] == [
+        (0xFA84A, 1), (OWN_FACE, 2), (OWN_FACE, 3), (OWN_FACE, 4)]
+
+
+@pytest.mark.parametrize('mood, face', [(0, []), (1, [0xFA84B]), (5, [0xC866F]), (7, [0xFA848]), (255, [])])
+def test_a_persons_mood_is_their_resting_face(mood, face):
+    """FO4's face keyword of the mood, none when neutral."""
+    assert resting_face({'AIDT.Mood': str(mood)}) == face
 
 
 def test_only_a_split_lines_first_part_is_picked(monkeypatch):
