@@ -468,16 +468,13 @@ def build_arguments(settings: dict, source: str, scope: Scope, settings_file: Pa
 
 def addon_arguments(settings: dict, source: str, scope: Scope, settings_file: Path) -> list:
     """fo4_import.pipeline.run's arguments for an add-on target: its own output, scripts beside the game's, its
-    masters' outputs as plugin folders, its light opt-in (light_plugins), and its scope from its export
-    (addons.build_scope; a region scope's corners on the largest master worldspace it changes)."""
+    masters' outputs as plugin folders, its light opt-in (light_plugins), and its start cell (addons.start_cell)."""
     chosen, out = target(settings, source), plugin_path(settings, source)
-    region = scope.region if scope.kind == 'region' else None
     args = ['--export', str(export_dir(settings, source)), '--out', str(out), '--data',
             str(chosen.output), '--scripts', str(S.scripts_dir(settings, source).parent / chosen.plugin),
             '--plugin-dirs', *map(str, master_dirs(settings, source)), '--mod-sources', str(settings_file),
             '--no-test-cell', *light_plugins.arguments(settings, source, chosen.plugin, out)]
-    return args + _shared_arguments(settings, source, scope) + addons.build_scope(export_dir(settings, source),
-                                                                                  region)
+    return args + _shared_arguments(settings, source, scope) + addons.start_cell(export_dir(settings, source))
 
 
 def _shared_arguments(settings: dict, source: str, scope: Scope) -> list:

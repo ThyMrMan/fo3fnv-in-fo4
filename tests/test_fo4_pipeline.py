@@ -314,13 +314,28 @@ def test_a_build_names_its_source_then_converts_its_scripts(monkeypatch):
 
 
 def test_the_first_world_takes_the_rectangle_and_the_rest_are_whole(monkeypatch):
-    """--world A B C: A's cells in --region plus its edited cells, B's all (none edited), C's edited ones only."""
-    edits = {'A': frozenset({(5, 5)}), 'B': frozenset(), 'C': frozenset({(3, 4), (2, 9)})}
-    monkeypatch.setattr(RUN, 'edited_cells', lambda export, world: edits[world])
-    args = SimpleNamespace(export=None, world=['A', 'B', 'C'], region=[0, 0, 1, 1], whole=False)
-    assert RUN.exteriors(args) == (('A', (0, 0), (1, 1), edits['A']), ('B', None, None),
-                                   ('C', (2, 9), (2, 9), edits['C']))
+    """--world A B of a game: A's cells in --region, B's all; none without --world."""
+    monkeypatch.setattr(RUN, 'export_masters', lambda folder: ())
+    args = SimpleNamespace(export=None, world=['A', 'B'], region=[0, 0, 1, 1], whole=False)
+    assert RUN.exteriors(args) == (('A', (0, 0), (1, 1)), ('B', None, None))
     assert RUN.exteriors(SimpleNamespace(export=None, world=[], region=None, whole=False)) == ()
+
+
+def test_an_addon_builds_what_it_adds_and_edits_whatever_its_arguments_say(monkeypatch):
+    """The new worldspace a door reaches whole, the masters' in their edited cells alone, the largest first; an old
+    command's --world and --region change nothing.
+    See: docs/fork/fo4_plugin_layout.md#edited-cells
+    """
+    worlds = [{'FormID': '00000001', 'EditorID': 'Small'}, {'FormID': '00000002', 'EditorID': 'Mojave'},
+              {'FormID': '01000003', 'EditorID': 'Mine'}, {'FormID': '01000004', 'EditorID': 'MyTestMap'}]
+    cells = [{'ParentWRLD': w, 'XCLC.X': '0'} for w in ('00000001', '00000002', '00000002', '01000003', '01000004')]
+    monkeypatch.setattr(RUN, 'export_masters', lambda folder: ('FalloutNV.esm',))
+    monkeypatch.setattr(RUN, 'export_records', lambda folder, sig: {'WRLD': worlds, 'CELL': cells}[sig])
+    monkeypatch.setattr(RUN, 'reached_worlds', lambda folder, found: {'00000001', '00000002', '01000003'})
+    monkeypatch.setattr(RUN, 'edited_grids', lambda folder: {'00000001': {(7, 7)}, '00000002': {(3, 4), (2, 9)}})
+    stale = SimpleNamespace(export=None, world=['Mojave'], region=[-18, -25, 16, 32], whole=False)
+    assert RUN.exteriors(stale) == (('Mojave', (2, 9), (2, 9), frozenset({(3, 4), (2, 9)})), ('Mine', None, None),
+                                    ('Small', (7, 7), (7, 7), frozenset({(7, 7)})))
 
 
 def test_a_dlc_builds_list_also_covers_its_rigs_and_lod_and_a_game_builds_does_not(tmp_path):

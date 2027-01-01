@@ -72,10 +72,10 @@ def test_a_dlc_builds_into_its_own_folder_on_the_game_output(tmp_path, monkeypat
     (game_out / 'FalloutNV.esm').write_bytes(b'')
     assert ST.unavailable(s, 'falloutnv', 'update') == missing, 'built elsewhere, its export not in this work folder'
     (S.export_root(s) / 'FalloutNV.esm').mkdir(parents=True)
-    monkeypatch.setattr(addons, 'build_scope', lambda export, region: ['--world', 'Zion', '--whole'])
+    monkeypatch.setattr(addons, 'start_cell', lambda export: ['ZionCave'])
     build = ST.command(s, 'falloutnv', 'build', ST.Scope('world'), tmp_path / 'x.json')
     argv = build()
-    assert argv[argv.index('--plugin-dirs') + 1] == str(game_out) and argv[-3:] == ['--world', 'Zion', '--whole']
+    assert argv[argv.index('--plugin-dirs') + 1] == str(game_out) and argv[-1] == 'ZionCave' and '--world' not in argv
     assert argv[argv.index('--scripts') + 1] == str(tmp_path / 'work' / 'scripts' / 'HonestHearts.esm')
 
 
@@ -200,18 +200,18 @@ def test_a_new_mod_already_built_is_not_new(round_of_mods, monkeypatch):
 
 
 @pytest.mark.parametrize('name, want', [
-    ('HonestHearts.esm', ['--world', 'WastelandNV', 'NVDLC02ZionCanyon', '--region', '-6', '32', '-6', '32']),
-    ('GunRunnersArsenal.esm', ['NVDLC05VendorChestsCell']),
-    ('CaravanPack.esm', []),
-    ('Landscape Disposition Fix', ['--world', 'WastelandNV', '--region', '-22', '-16', '-22', '-16']),
+    ('HonestHearts.esm', (['WastelandNV', 'NVDLC02ZionCanyon'], [])),
+    ('GunRunnersArsenal.esm', ([], ['NVDLC05VendorChestsCell'])),
+    ('CaravanPack.esm', ([], [])),
+    ('Landscape Disposition Fix', (['WastelandNV'], [])),
 ])
-def test_build_scope_matches_the_hand_made_dlc_builds(name, want):
-    """The derived scope; a master worldspace's region is one changed cell.
+def test_an_addons_worlds_and_start_cell(name, want):
+    """The worldspaces an add-on builds, and a start cell for one with none.
     See: docs/fork/fo4_gui.md#addons
     """
     if not (EXPORT / name / '_HEADER.txt').is_file():
         pytest.skip(f'{name} is not exported here')
-    assert addons.build_scope(EXPORT / name) == want
+    assert ([spec[0] for spec in RUN.addon_worlds(EXPORT / name)], addons.start_cell(EXPORT / name)) == want
 
 
 def test_a_deleted_persistent_reference_has_no_grid(tmp_path, monkeypatch):
