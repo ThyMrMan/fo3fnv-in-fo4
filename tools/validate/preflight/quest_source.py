@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
+from fo4_import.pipeline.export_index import own_records
 from record_convert.base.text_reader import get_int, get_str, info_result_script, parse_export_file
 from tools.validate.preflight.plugin_index import TALKERS
 
@@ -483,7 +484,7 @@ class SourceGame:
                                                   get_int(rec, 'DATA.Type'),
                                                   get_int(rec, 'DATA.Flags'))
             self.topic_names[int(rec['FormID'], 16)] = get_str(rec, 'FULL')
-        for rec in _records(export_dir, 'INFO'):
+        for rec in own_records(export_dir, 'INFO'):
             self._read_info(rec)
 
     def _read_actors(self, export_dir: str) -> None:

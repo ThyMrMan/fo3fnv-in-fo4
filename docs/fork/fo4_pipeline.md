@@ -2051,6 +2051,15 @@ drops out of every menu.
 - **Gap.** On an existing save, a line already heard through one copy can
   show once more through another.
 
+<a id="intelligence-lines"></a>**Low and high Intelligence lines (`pipeline/export_index.py`).** FNV INFO
+`DATA` byte 3 bit 0x10 (Low Intelligence) lets a line pass only while the listener's Intelligence is at or below
+GMST `iDialogueDummySpeakThisIntOrBelow` (the program's default is 4, FalloutNV.esm says 3); bit 0x20 (High
+Intelligence) only above it. 55 lines carry one: FalloutNV 28 low and 20 high, Dead Money 3 and 1, Old World Blues
+2 and 1. Fallout 4 has no such flag, so `INFO.txt` is read with a `GetActorValue Intelligence` condition on the
+player in front of the line's own ones. In front, because a last condition marked OR would take one added behind it
+into its group. Every reader of the export gets it: the menu, greetings, edits of a master's line and the test
+planner.
+
 <a id="say-once-a-day"></a>**Say Once a Day (`spike/say_daily.py`).** FNV INFO
 `DATA` second flags bit 0x1: whoever said the line says it again only after 12
 game hours (`fSayOncePerDayInfoTimer`), so the topic goes on to its next line.

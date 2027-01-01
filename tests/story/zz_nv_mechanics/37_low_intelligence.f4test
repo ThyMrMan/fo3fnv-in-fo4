@@ -1,0 +1,40 @@
+# Issue #1088: New Vegas has its own dialogue for a player of Intelligence 3 or less. Asking Doctor Usanagi about
+# implants, a dim player says "You sell plants, too?" and is told they are not plants; anyone else gets the normal
+# question and answer. Each answer is said once, so each player has a case of their own.
+case nv_dim_player
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.setav Intelligence 3
+run player.moveto {FalloutNV.esm:0ED4DD} 0 120 0
+wait 3
+ready 240
+settle 10
+check expect player.GetAV Intelligence == 3 | issue 1088 control: the player is dim
+check talk 60 {FalloutNV.esm:0ED4DD} | issue 1088 control: Doctor Usanagi talks
+check choose 60 You sell plants, too | issue 1088 a dim player asks about plants
+check heard 60 Doctor Usanagi 0014BF99 | issue 1088 she explains that implants are not plants
+bye 20
+end
+
+case nv_bright_player
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.setav Intelligence 4
+run player.moveto {FalloutNV.esm:0ED4DD} 0 120 0
+wait 3
+ready 240
+settle 10
+check expect player.GetAV Intelligence == 4 | issue 1088 control: the player is not dim
+check talk 60 {FalloutNV.esm:0ED4DD} | issue 1088 control: Doctor Usanagi talks
+check choose 60 What kind of implants | issue 1088 the normal question
+check heard 60 Doctor Usanagi 0014BF98 | issue 1088 the normal answer
+bye 20
+end

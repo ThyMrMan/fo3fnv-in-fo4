@@ -290,6 +290,15 @@ a comment, object ids are hex:
   answer DIAL. Kept only when the option is an INFO and the answer a DIAL.
 - **Five columns, a skill check:** answer plugin, answer INFO, actor value
   plugin, AVIF, number needed (decimal).
+- <a id="dim-wording"></a>**Six columns, a dim wording:** answer plugin,
+  answer DIAL, actor value plugin, AVIF, highest value (decimal), text. FNV's
+  `DIAL` `TDUM` is what a player of low Intelligence says instead: it replaces
+  both the answer line's own prompt and the topic's name while the player's
+  current Intelligence is at or below GMST `iDialogueDummySpeakThisIntOrBelow`
+  (3 in FalloutNV.esm). 135 topics have one (FalloutNV 112, Dead Money 22,
+  Honest Hearts 1; Fallout 3 none) and the export drops it, so
+  `fo4_import/dialogue_menu/dim_wordings.py` reads the source plugins. A DLL
+  from before this row reads it as a link and leaves it out.
 - **Seven columns** (the hub rebuild's): a link with its option's check.
   Still read.
 
@@ -301,7 +310,7 @@ go by the alphabet, and Better Brotherhood lost to `BrokenSteel` and
 is read first.
 
 The log line is
-`dialogue menu: <file>: N links, M resolved, K skill checks`, in that order. A file named
+`dialogue menu: <file>: N links, M resolved, K skill checks, D dim wordings`, in that order. A file named
 `F3NV_MenuHub.txt` (the XDI-era hub) is still read and logged `DEPRECATED`;
 builds and `fo4_deploy` delete it and `F3NV_MenuHub.esp`.
 
@@ -609,7 +618,7 @@ should be 2–3× faster, plus less to write, voice and pack.
 - **Audit:** `preflight/menus.py` checks the links file against the
   plugin's menus (every option linked; every link from a menu option to an
   answer topic with a line, the plugin's or a master's; every check on an
-  INFO and an AVIF). It replaces checks 1–3, `xdi_menus` and
+  INFO and an AVIF; every dim wording on a DIAL and an AVIF). It replaces checks 1–3, `xdi_menus` and
   `dlc_overrides.unpaired_menus`.
 - **Save break:** every menu and scene dialogue id moves once (approved).
   Quest Say topics, barks, greetings, holotapes and radio keep theirs.

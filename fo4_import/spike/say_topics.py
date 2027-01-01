@@ -218,11 +218,13 @@ class SayTopics:
         """Index FNV topics and lines (a DLC's: only dlc_lines, its masters' kept apart in `outside`), each line
         carrying its quest's dialogue conditions (with_quest), their Say Once stages reserved; topics are written
         through `builder` (its script_vars() names). `links` [(option INFO, answer topic)] and `checks` [(answer
-        INFO, FO4 actor value, number needed)] are the menus' links file rows (fo4_import.dialogue_menu)."""
+        INFO, FO4 actor value, number needed)] are the menus' links file rows, `answers` {answer topic: its FNV topic}
+        those of its dim wordings (fo4_import.dialogue_menu)."""
         self.builder, self.export_dir, self.voiced = builder, export_dir, []
         self.once, self.daily = SayOnce(builder.writer, builder.built), SayDaily(builder.writer)
-        self.silent, self.ways_on, self.outside, self.links, self.checks, self.left = [], [], [], [], [], set()
-        self.dials, self.theirs = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}, {}
+        self.silent, self.ways_on, self.outside, self.links, self.checks = [], [], [], [], []
+        self.left, self.answers, self.theirs, self.dials = set(), {}, {}, {
+            r['FormID']: r for r in export_records(export_dir, 'DIAL')}
         self.quest_conditions = quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
         self.infos, own, by_id, self.by_topic = {}, dlc_lines(export_dir), {}, {}
         for rec in export_records(export_dir, 'INFO'):
