@@ -229,13 +229,15 @@ class ScriptEffects:
         converts.
         See: docs/fork/fo4_plugin_layout.md#courier-packs
         """
-        pairs = self.builder.consumables.effects.pairs(rec)
+        effects = self.builder.consumables.effects
+        pairs = effects.pairs(rec)
         if not pairs:
             self.builder.counts['SPEL left out (no effect converts)'] += 1
             return None
         fid = self.builder.fnv_id(rec['FormID'])
-        self._write_spell(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''),
-                          (_number(rec.get('SPIT.Type')), MANUAL_COST, FIRE_AND_FORGET, DELIVERY['Self']), pairs)
+        shape = _number(rec.get('SPIT.Type')), MANUAL_COST, FIRE_AND_FORGET, DELIVERY['Self']
+        effects.when_ready(lambda: self._write_spell(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), shape,
+                                                     effects.subs(rec, pairs)))
         return fid
 
     def script_spell(self, scpt: int, edid: str) -> 'int | None':

@@ -114,5 +114,5 @@ def test_fnvs_usage_monitor_becomes_fallout4s_at_fnvs_magnitude_and_duration():
            'Effect[1].EFID': '', 'Effect[1].Magnitude': '30', 'Effect[1].Area': '0', 'Effect[1].Duration': '108000',
            'Effect[1].ActorValue': '-1'}
     effects.fnv_values = {}
-    out = effects.pairs(jet)
+    out = b''.join(pair for _, pair in effects.pairs(jet))
     assert out.endswith(E.effect_pair(0x14B, 30.0, 0, 108000)) and E.effect_pair(0x77, 15.0, 0, 240) in out

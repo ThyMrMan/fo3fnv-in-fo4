@@ -82,12 +82,11 @@ class Consumables:
         self.addictions = Addictions(builder, chems, names, shapes)
 
     def alch(self, fnv: int, rec: dict) -> 'int | None':
-        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`), its script kept; None without a model.
+        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`), its script kept, written when its effects' tests can be
+        (Effects.when_ready); one only ever put in an inventory has no model, as vanilla's survival effects.
         See: docs/fork/fo4_pipeline.md#consumable-scripts
         """
-        if 'Model.MODL' not in rec:
-            return None
-        model, bounds = self.builder.mesh(rec['Model.MODL'])
+        model, bounds = self.builder.mesh(rec['Model.MODL']) if 'Model.MODL' in rec else ('', None)
         fnv_flags = int(rec.get('ENIT.Flags', 0))
         flags = (fnv_flags & 0x3) | (FO4_MEDICINE if fnv_flags & FNV_MEDICINE else 0)
         etyp, sound, withdrawal, chance = self.fnv.get(fnv, (None, '', '', 0.0))
@@ -102,12 +101,15 @@ class Consumables:
         body += _copied(template, PREVIEW) + pack_subrecord('FULL', (rec.get('FULL', '') + '\0').encode())
         keywords = [self.vanilla[keyword][0]] if keyword else []
         body += pack_keywords(keywords + [self.builder.type_keywords.keyword(k) for k in flag_keywords(fnv_flags)])
-        body += pack_subrecord('MODL', (model + '\0').encode()) + _copied(template, SOUNDS)
+        body += (pack_subrecord('MODL', (model + '\0').encode()) if model else b'') + _copied(template, SOUNDS)
         sound = template[b'ENIT'][16:20] if b'ENIT' in template else bytes(4)
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))
         body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction + sound)
-        body += self.poisons.effects(rec, item) or self.effects.subs(rec)
-        return self._write('ALCH', fnv, body, quest_item(rec))
+        poison = self.poisons.effects(rec, item)
+        pairs = [] if poison else self.effects.pairs(rec)
+        self.effects.when_ready(lambda: self._write('ALCH', fnv, body + (poison or self.effects.subs(rec, pairs)),
+                                                    quest_item(rec)))
+        return item
 
     def ammo(self, fnv: int, rec: dict) -> 'int | None':
         """The FormID of the FO4 ammunition for FNV AMMO `rec` (FormID `fnv`) on FO4's 5.56 round, with FNV's

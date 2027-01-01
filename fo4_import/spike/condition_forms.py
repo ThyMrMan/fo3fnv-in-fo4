@@ -25,7 +25,7 @@ ITEM_TESTS = frozenset({'GetItemCount', 'GetEquipped', 'GetHasNote', 'IsInList',
 #: FNV functions whose first parameter is an actor base, made on demand (FFE NPCs exist only as a script spawns them).
 ACTOR_TESTS = frozenset({'GetIsID', 'GetDeadCount'})
 #: FNV records whose effects, buttons, options or objective targets carry conditions the build converts.
-PART_RECORDS = ('ENCH', 'SPEL', 'PERK', 'MESG', 'TERM', 'QUST')
+PART_RECORDS = ('ALCH', 'ENCH', 'SPEL', 'PERK', 'MESG', 'TERM', 'QUST')
 
 
 def condition_map(builder, base: dict, lines: list, helper_index: int) -> dict:

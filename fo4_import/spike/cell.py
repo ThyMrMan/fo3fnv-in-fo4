@@ -1528,8 +1528,8 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
 
 @timed('perks and character')
 def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) -> None:
-    """Perks, the character system (leveling's kill XP and cap, and Force Lock, on the skill gates perk) and the
-    standings."""
+    """Perks, then the records whose effects' conditions read their form map (consumables, drinks, spells), the
+    character system (leveling's kill XP and cap, and Force Lock, on the skill gates perk) and the standings."""
     builder.leveling = Leveling(builder, builder.combat.settings)
     forced, vmad = force_lock(builder, GATE_ENTRIES, HELPER_INDEX)
     builder.perks.write(builder.forms, builder.say.script_vars, forced + builder.leveling.effects(GATE_ENTRIES + 1), vmad)
@@ -1537,6 +1537,7 @@ def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) ->
         builder.held.add(builder.perks.gates)
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
+    builder.consumables.effects.write_waiting()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)
     builder.readables.terminals.write_held()
     character.build(builder, export_dir, data_dir, out.name, HELPER_INDEX)

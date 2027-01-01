@@ -26,7 +26,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records, own_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import COMPARE, LIMBS, NEEDS, effect_pair, fnv_effects
+from fo4_import.spike.consumable_effects import LIMBS, NEEDS, effect_pair, fnv_effects
 from fo4_import.spike.healing_skills import FOOD, skill_terms
 from fo4_import.spike.hotkey_items import NO_AUTO_CALC, hotkey_effect, hotkey_item
 from fo4_import.spike.say_topics import HARDCORE_KEY
@@ -117,10 +117,6 @@ class Hardcore:
     def named(self) -> dict:
         """{PROPERTY: the quest} for converted scripts; {} without the mode."""
         return {PROPERTY: self.quest} if self.quest else {}
-
-    def test(self, cond: dict) -> bytes:
-        """FNV IsHardcore `cond` as GetGlobalValue on the Hardcore global."""
-        return R.pack_ctda(cond['op_flags'] & COMPARE, cond['value'], GLOBAL_VALUE, self.on)
 
     def need_effects(self, edid: str, amount: float, food: bool = False) -> list:
         """[(FO4 effect FormID, magnitude)] for FNV need effect `edid` of `amount` on a `food` item or another:

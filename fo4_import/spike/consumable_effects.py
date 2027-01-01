@@ -7,11 +7,10 @@ boost IncreaseSkill* on its FNV skill), its converted script, else, for any
 other Value Modifier effect, Fallout4.esm's plain effect of its actor value and
 kind (by_value), or nothing: drift, counted per effect with the reason.
 Magnitude and duration stay FNV's, except where FNV's magnitude is a flag or
-lives in a script (MAGNITUDES). An effect conditioned on a perk carries the
-perk test (perks.Perks); one conditioned on Hardcore mode (HARDCORE) carries that test as a read of the
-Hardcore global (hardcore.Hardcore.test), so both variants of an effect are kept; Hardcore's need effects
-(NEEDS) go to FNV's Hardcore needs (hardcore.Hardcore.need_effects). An item left without effects
-carries NO_EFFECT at magnitude 0, as vanilla's do.
+lives in a script (MAGNITUDES). An effect carries FNV's conditions, converted as a perk ability's
+(Perks.effect_conditions). They name quests, items and actors, so a record of such effects is written once the
+build knows its forms (Effects.when_ready). Hardcore's need effects (NEEDS) go to FNV's Hardcore needs
+(hardcore.Hardcore.need_effects). An item left without effects carries NO_EFFECT at magnitude 0, as vanilla's do.
 
 See: docs/fork/fo4_pipeline.md#consumable-effects
 """
@@ -23,7 +22,6 @@ from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
-from fo4_import.spike import records as R
 from fo4_import.spike.healing_skills import FOOD
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
@@ -71,17 +69,10 @@ RETARGETED = {'IncreaseDamageResistance': ('FortifyDamageResist', ('FalloutDamag
 SKILL_EFFECT_PREFIX, SKILL_TEMPLATE = 'IncreaseSkill', 'FortifyStrength'
 #: FNV engine effects the export cannot name (EFID ''): only 0x14F, the usage monitor, Fallout4.esm's UMON (0x14B).
 UNNAMED = 'UMON'
-#: FNV's Hardcore test, written as a read of the Hardcore global (hardcore.Hardcore.test). HasPerk is written as FO4's.
-HARDCORE = 'IsHardcore'
 #: FNV Hardcore need effect -> (need: 0 Dehydration, 1 Hunger, 2 Sleep Deprivation; 1 raises it, -1 lowers it).
 NEEDS = {'RestoreDehydrationLevel': (0, -1), 'DamageDehydrationLevel': (0, 1),
          'RestoreStarvationLevel': (1, -1), 'DamageStarvationLevel': (1, 1),
          'RestoreSleepDeprivationLevel': (2, -1), 'DamageSleepDeprivationLevel': (2, 1)}
-PERK_TEST, HAS_PERK = 'HasPerk', C.FO4.index('HasPerk')
-#: FNV's actor value test, written as FO4's GetValue of the same-named actor value (HeadCrippleEffect's Perception).
-VALUE_TEST, GET_VALUE = 'GetActorValue', C.FO4.index('GetValue')
-#: A CTDA's comparison bits.
-COMPARE = 0xE0
 #: The effect an item with none left carries at magnitude 0, as vanilla's VRWorkshopShared_MutfruitFake.
 NO_EFFECT = 'FortifyHealth'
 #: How the names of a withdrawal's FNV effects start (lower case), and the effect every FO4 addiction carries.
@@ -119,16 +110,14 @@ WANTED = {*(e for fo4 in EFFECTS.values() for e in fo4), *(t for t, _ in RETARGE
 
 
 def fnv_effects(rec: dict) -> list:
-    """[(FNV effect EditorID, magnitude, area, duration, actor value index, its HasPerk tests, its HARDCORE
-    tests, its VALUE_TEST tests)]."""
+    """[(FNV effect EditorID, magnitude, area, duration, actor value index, its parsed conditions)]."""
     out = []
     for i in range(int(rec.get('EffectCount', 0))):
         key = f'Effect[{i}]'
         edid = rec[f'{key}.EFID'] or UNNAMED
         conds = [C.parse(rec[f'{key}.Condition[{j}].Raw']) for j in range(int(rec.get(f'{key}.ConditionCount', 0)))]
         out.append((edid, float(rec[f'{key}.Magnitude']), int(rec[f'{key}.Area']),
-                    int(rec[f'{key}.Duration']), int(rec[f'{key}.ActorValue']),
-                    *([c for c in conds if c['func'] == func] for func in (PERK_TEST, HARDCORE, VALUE_TEST))))
+                    int(rec[f'{key}.Duration']), int(rec[f'{key}.ActorValue']), conds))
     return out
 
 
@@ -171,70 +160,55 @@ class Effects:
         """`vanilla`: {EditorID: (FormID, data)}; `values`: {value_key(): FormID}."""
         self.builder, self.helper_index, self.vanilla, self.hardcore = builder, helper_index, vanilla, hardcore
         self.copies, self.values, self.fnv_values, self.rads, self.health = {}, values or {}, None, set(), set()
-        self.tested = None
+        self.tested, self.ready, self.waiting = None, False, []
 
-    def subs(self, rec: dict) -> bytes:
-        """EFID/EFIT pairs for FNV consumable `rec`; NO_EFFECT at magnitude 0 when none carries."""
-        out = self.pairs(rec)
+    def when_ready(self, write) -> None:
+        """Have `write` add a record of tests(): now once write_waiting() ran, else by it."""
+        self.waiting.append(write)
+        if self.ready:
+            self.write_waiting()
+
+    def write_waiting(self) -> None:
+        """Write the records when_ready() holds; from now on each as it is made."""
+        self.ready, waiting, self.waiting = True, self.waiting, []
+        for write in waiting:
+            write()
+
+    def subs(self, rec: dict, pairs: list) -> bytes:
+        """`pairs` (pairs()) of FNV `rec` with their conditions; NO_EFFECT at magnitude 0 when none is left."""
+        out = self.tests(rec, pairs)
         if not out:
             self.builder.counts['ALCH with no effect (placeholder)'] += 1
             out = effect_pair(self.vanilla[NO_EFFECT][0], 0.0, 0, 0)
         return out
 
-    def pairs(self, rec: dict, only=None) -> bytes:
-        """EFID/EFIT pairs (with Hardcore and perk tests) of the effects of FNV `rec` (a consumable, a spell) FO4
-        carries; b'' when none does. `only`: the FNV effects to read, of EditorIDs. The FO4 effects of FNV effects
-        on Rad Level gather in `rads` (healing_skills leaves them unscaled on food), those on Health in `health`."""
-        out, food = b'', rec.get('Signature') == 'ALCH' and bool(int(rec.get('ENIT.Flags', 0)) & FOOD)
+    def tests(self, rec: dict, pairs: list) -> bytes:
+        """`pairs` (pairs()) of FNV `rec`, each with its effect's conditions; one whose conditions never pass here, or
+        cannot be written, is left out and counted."""
+        out = b''
+        for key, pair in pairs:
+            conditions = self.builder.perks.effect_conditions(rec, key)
+            if conditions is None:
+                self.builder.counts[f'effect left out (its condition: {rec[f"{key}.EFID"]})'] += 1
+                continue
+            out += pair + conditions
+        return out
+
+    def pairs(self, rec: dict, but: tuple = ()) -> list:
+        """[(FNV effect's key, its EFID/EFIT pair)] of the effects of FNV `rec` (a consumable, a spell) FO4 carries,
+        those of EditorIDs `but` left out. The FO4 effects of FNV effects on Rad Level gather in `rads`
+        (healing_skills leaves them unscaled on food), those on Health in `health`."""
+        out, food = [], rec.get('Signature') == 'ALCH' and bool(int(rec.get('ENIT.Flags', 0)) & FOOD)
         gathered = {RAD_LEVEL: self.rads, FNV_HEALTH: self.health}
-        for edid, magnitude, area, duration, av, perks, hardcore, values in fnv_effects(rec):
-            if only and edid not in only:
+        for i, (edid, magnitude, area, duration, av, _) in enumerate(fnv_effects(rec)):
+            if edid in but:
                 continue
             fo4 = self.targets(edid, av, magnitude, food)
             gathered.get(self.actor_value(edid, av), set()).update(fid for fid, _ in fo4)
             if not fo4:
                 self.builder.counts[f'effect dropped ({edid}: {self.drop_reason(edid)})'] += 1
-            tests = self._hardcore_tests(hardcore)
-            perk_tests = self._perk_tests(perks)
-            tests = None if tests is None or perk_tests is None else tests + perk_tests + self._value_tests(values)
-            if tests is None:
-                self.builder.counts['effect dropped (perk not in the build)'] += 1
-                continue
-            for fid, value in fo4:
-                out += effect_pair(fid, value, area, duration) + tests
+            out += [(f'Effect[{i}]', effect_pair(fid, value, area, duration)) for fid, value in fo4]
         return out
-
-    def _perk_tests(self, perks: list) -> 'bytes | None':
-        """FO4 HasPerk CTDAs of an effect's FNV HasPerk tests, OR flags kept within them; a perk the build lacks
-        counts as not held (its test dropped when that passes); None when the effect then never runs."""
-        ids = self.builder.perks.form_map()
-        if any(c['p1'] not in ids and not C.compare(c, 0.0) for c in perks):
-            return None
-        perks = [c for c in perks if c['p1'] in ids]
-        out = b''
-        for i, cond in enumerate(perks):
-            joined = cond['op_flags'] & C.OR_NEXT if i < len(perks) - 1 else 0
-            out += R.pack_ctda(cond['op_flags'] & COMPARE | joined, cond['value'], HAS_PERK, ids[cond['p1']])
-        self.builder.counts['effect perk tests'] += len(perks)
-        return out
-
-    def _value_tests(self, conds: list) -> bytes:
-        """FO4 GetValue CTDAs of an effect's FNV actor value tests, ANDed; one FO4 lacks the value of, or compared
-        to a global, is dropped (counted) as the other tests this path cannot write."""
-        out = b''
-        for cond in conds:
-            av = actor_value_form(C.fnv_av_name(cond['p1']), self.helper_index)
-            if av is None or cond['op_flags'] & C.USE_GLOBAL:
-                self.builder.counts[f'effect test dropped ({VALUE_TEST} {C.fnv_av_name(cond["p1"])})'] += 1
-                continue
-            out += R.pack_ctda(cond['op_flags'] & COMPARE, cond['value'], GET_VALUE, av)
-        return out
-
-    def _hardcore_tests(self, conds: list) -> 'bytes | None':
-        """Tests of HARDCORE `conds`; with no mode, settled as off (None: fails)."""
-        if self.hardcore and self.hardcore.on:
-            return b''.join(self.hardcore.test(c) for c in conds)
-        return None if any(not C.compare(c, 0.0) for c in conds) else b''
 
     def named(self, edid: str) -> 'int | None':
         """The FO4 effect a script asks for to test FNV effect `edid` (any case): ANY_ADDICTION for a withdrawal's,
