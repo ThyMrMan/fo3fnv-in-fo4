@@ -115,15 +115,17 @@ def options(bridge: Bridge) -> list:
 
 
 def row_text(bridge: Bridge, row: int) -> str:
-    """Shown `row`'s text, from the list or, for one whose skill check fails, from FAILED_ROWS.
+    """Shown `row`'s text, from the list or, for one whose skill check fails, from FAILED_ROWS: the bridge answers a
+    name the list lacks with the field at that index, so the field's own name decides.
     See: docs/fork/fo4_story_tests.md#failed-check-rows
     """
     try:
-        return str(read(bridge, '%s.%d.text' % (ROWS, row)))
+        listed = str(read(bridge, '%s.%d.name' % (ROWS, row))) == str(row)
     except BridgeError as err:
         if err.code != 'E_NOPATH':
             raise
-        return str(read(bridge, '%s.%d.text' % (FAILED_ROWS, row)))
+        listed = False
+    return str(read(bridge, '%s.%d.text' % (ROWS if listed else FAILED_ROWS, row)))
 
 
 def matching(listed: list, wanted: str) -> int:

@@ -53,6 +53,12 @@ unless GetStageDone FNV_VMQYesMan01 75 == 1 | check until 10 GetStageDone FNV_VM
 unless GetStageDone FNV_VMQYesMan01 75 == 1 | run setstage FNV_VMQYesMan01 75
 check until 10 GetStageDone FNV_VMQYesMan01 75 == 1 | FNV_VMQYesMan01 stage 75
 check errors | FNV_VMQYesMan01 stage 75
+# by hand: the upgrade under the Lucky 38 (trigger at stage 75) sets stage 100
+unless GetStageDone FNV_VMQYesMan01 100 == 1 | check run coc FNV_Lucky38BasementFloorB2 | FNV_VMQYesMan01 stage 100: the Securitron upgrade
+unless GetStageDone FNV_VMQYesMan01 100 == 1 | check wait 15 | FNV_VMQYesMan01 stage 100: the Securitron upgrade
+unless GetStageDone FNV_VMQYesMan01 100 == 1 | check run player.moveto {FalloutNV.esm:00122C2D} | FNV_VMQYesMan01 stage 100: the Securitron upgrade
+unless GetStageDone FNV_VMQYesMan01 100 == 1 | check heard 240 Yes Man 00160732 | FNV_VMQYesMan01 stage 100: the Securitron upgrade
+unless GetStageDone FNV_VMQYesMan01 100 == 1 | check wait 15 | FNV_VMQYesMan01 stage 100: the Securitron upgrade
 # stage 80 route gap: no route
 unless GetStageDone FNV_VMQYesMan01 80 == 1 | run setstage FNV_VMQYesMan01 80
 check until 10 GetStageDone FNV_VMQYesMan01 80 == 1 | FNV_VMQYesMan01 stage 80

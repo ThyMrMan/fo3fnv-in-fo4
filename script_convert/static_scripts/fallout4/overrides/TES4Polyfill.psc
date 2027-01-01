@@ -1322,7 +1322,20 @@ EndFunction
 Bool Function InTalk(Actor akActor) Global
   {FO3/FNV GetCurrentAIPackage 6, the package an actor runs while it talks: akActor is in a scene, or is the dialogue gate's speaker and the talk goes on.
   See: docs/fork/fo4_plan_closing_drift.md#g17}
-  Return akActor && (akActor.IsInScene() || SourceState().Talker == akActor && PlayerIsInDialogue())
+  Return akActor && (akActor.IsInScene() || TalksWithPlayer(akActor))
+EndFunction
+
+; fallout4: new
+Bool Function TalksWithPlayer(ObjectReference akSpeaker) Global
+  {Whether akSpeaker is the dialogue gate's speaker (F3NV_State.Talker) and its talk with the player goes on.}
+  Return akSpeaker && SourceState().Talker == akSpeaker && PlayerIsInDialogue()
+EndFunction
+
+; fallout4: new
+Bool Function IsTalking(ObjectReference akSpeaker) Global
+  {FO3/FNV IsTalking: a line of akSpeaker plays, to anyone, or it talks with the player. Fallout 4's IsInDialogueWithPlayer leaves out a line said on its own. See docs/fork/fo4_pipeline.md#is-talking}
+  Actor speaker = akSpeaker as Actor
+  Return speaker && speaker.IsTalking() || TalksWithPlayer(akSpeaker)
 EndFunction
 
 ; fallout4: new
@@ -1911,7 +1924,7 @@ Bool Function Talking(ObjectReference akHolder, ObjectReference akSpeaker, Scene
   If !akHolder || akHolder == akSpeaker
     Return False
   EndIf
-  If SourceState().Talker == akHolder && PlayerIsInDialogue()
+  If TalksWithPlayer(akHolder)
     Return True
   EndIf
   Scene current = CurrentScene(akHolder)
@@ -1942,7 +1955,7 @@ Bool Function InConversation(ObjectReference akSpeaker, Quest akOwner) Global
   If playing && playing == akOwner
     Return True
   EndIf
-  Return kept.Talker == akSpeaker && PlayerIsInDialogue()
+  Return TalksWithPlayer(akSpeaker)
 EndFunction
 
 ; fallout4: new

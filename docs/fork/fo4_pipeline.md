@@ -8098,6 +8098,28 @@ it activates the NPC: an activation sent through the console while Amata's
 greeting played made the engine talk with Stanley, and Amata's Choices menu
 never filled. A player's E goes to the open menu instead.
 
+### <a id="is-talking"></a>`IsTalking` is the actor's voice, not a talk with the player
+
+FO3 and FNV's `IsTalking` (FalloutNV.exe 0x5a1150, `HighProcess::IsTalking`
+0x8f6fc0) is 1 while the actor is the speaker of a conversation, or while its
+voice plays, whoever hears it. The command row was `IsInDialogueWithPlayer()`,
+so a person speaking on their own counted as silent (#935). Fallout 4's own
+`Actor.IsTalking` (0xc5d0a0) reads the actor's voice timer. On the test laptop
+it read 0 for the player and for people who had not spoken (19 runs), and it
+rose with each traced line. `TES4Polyfill.IsTalking` asks that, or whether the
+actor is the gate's speaker, which also covers the pauses of a talk.
+
+It matters most where a script says a topic's "say once" lines one after the
+other, each time `IsTalking` is 0: `Lucky38UpgradeSecuritronsSCRIPT`, the
+Securitron upgrade of Mr. House's and Yes Man's routes. With the old row every
+pass asked for a line; once they had run out, each ask waited 2.25 s for a line
+that never started, and a pass that long counts as 0.1 s, so the scene's 20 s
+timer needed minutes.
+
+Lines that ask it: FalloutNV 17, Fallout 3 4, Dead Money, Lonesome Road and The
+Pitt 1 each, YUP 30, the Unofficial Fallout 3 Patch 2, Master Build 26. The play
+case is `zz_nv_quest_rules/05_securitron_upgrade`.
+
 ### <a id="talking-already"></a>A script starts no talk for an actor already talking (2026-11-29, after play; not yet played)
 
 FNV play, 2026-11-29: the player activated Doc while the psych test had

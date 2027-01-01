@@ -899,6 +899,11 @@ empty, `choose` and `steer` found nothing, and `bye` never pressed Tab. Cass's
 "Are you sure?" list did this in all four talks that reached it. A row missing
 from the list is now read from that layer.
 
+The bridge answers a row name the list lacks with the field at that index, if
+there is one. Mr. House's list with a failed Barter check in the middle read as
+"1000 caps?", "I'll hang on to the Chip for now." twice. So a row counts as the
+list's only when its field carries the row's own name.
+
 <a id="goodsprings"></a>**Goodsprings, VCG02 (2026-12-02).**
 `tests/story/fnv_goodsprings` follows the opening in one file for both games:
 Doc Mitchell's farewell, Sunny's bottles and the first well's geckos, then

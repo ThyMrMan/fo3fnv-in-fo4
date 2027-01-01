@@ -1,0 +1,45 @@
+# Issue 935: IsTalking is the actor's voice (fo4_pipeline.md#is-talking), so the Securitron upgrade under the Lucky 38
+# says its 15 lines one after the other and then takes the player back up to the penthouse.
+
+# The trigger (122C2D) in Lucky38BasementFloorB2 starts it while VMQHouse1 is at stage 25. Mr. House's last line
+# (15827C) displays objective 27, and about 3 s later the script moves the player to VHouseEndGameMarker (156BDE). With
+# the old row the scene's 20 s timer took minutes after the last line.
+case mr_house_upgrade
+load f3nvtest_invited_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unless GetQuestRunning FNV_VMQHouse1 == 1 | run startquest FNV_VMQHouse1
+wait 3
+run setstage FNV_VMQHouse1 25
+check until 10 GetStageDone FNV_VMQHouse1 25 == 1 | 935 control: the chip is turned in
+run coc FNV_Lucky38BasementFloorB2
+settle 15
+check expect GetGlobalValue FNV_VStoryEventSecuritronsUpgraded == 0 | 935 control: not upgraded yet
+run player.moveto {FalloutNV.esm:122C2D}
+check until 30 GetGlobalValue FNV_VStoryEventSecuritronsUpgraded == 1 | 935 the trigger starts the upgrade
+check heard 60 Mr. House 001564FA | 935 Mr. House asks the player closer
+check heard 200 Mr. House 0015827C | 935 his last line sends the player up
+check until 30 player.GetDistance {FalloutNV.esm:156BDE} < 400 | 935 the player stands in the penthouse
+check errors | 935 Mr. House's upgrade
+end
+
+# Yes Man's half of the same script: his last line (160732) sets VMQYesMan01 100, which ends the scene.
+case yes_man_upgrade
+load f3nvtest_invited_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unless GetQuestRunning FNV_VMQYesMan01 == 1 | run startquest FNV_VMQYesMan01
+wait 3
+run setstage FNV_VMQYesMan01 75
+check until 10 GetStageDone FNV_VMQYesMan01 75 == 1 | 935 control: Yes Man runs the Lucky 38
+run coc FNV_Lucky38BasementFloorB2
+settle 15
+run player.moveto {FalloutNV.esm:122C2D}
+check heard 60 Yes Man 00160724 | 935 Yes Man asks the player closer
+check heard 200 Yes Man 00160732 | 935 his last line ends the demonstration
+check until 10 GetStageDone FNV_VMQYesMan01 100 == 1 | 935 the Securitrons are upgraded
+check until 30 player.GetDistance {FalloutNV.esm:156BDE} < 400 | 935 the player stands in the penthouse
+check errors | 935 Yes Man's upgrade
+end
