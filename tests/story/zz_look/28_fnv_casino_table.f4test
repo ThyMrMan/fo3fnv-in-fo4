@@ -1,0 +1,52 @@
+# Issue #967 (docs/fork/fo4_casino_plan.md#phase-3d): FNV's blackjack table drawn behind our casino menu by F3NV.dll.
+# The test screen is opened from the console; no player can reach it. Enter deals the first hand's next card.
+# Needs a build of FalloutNV.esm made with the table's scene and the F3NV.dll with 3D scenes. F3NV.log's "scene:" lines
+# say what was loaded, which card slides started, and why a scene failed. Run with --size 1920x1080.
+# Judge the pictures by eye:
+#   casino_table: FNV's blackjack table fills the screen behind the text and the Deal button, lit, no game world or HUD;
+#     the deck lies top right, no arrows on the felt.
+#   casino_table_sliding: the first card on its way from the deck (the game is paused all the while).
+#   casino_table_dealt: three cards on the felt.
+#   casino_table_closed: the plain game again, with its HUD and no table.
+#   casino_table_bright: the same table under lights three times as bright, to choose by.
+case look_casino_table
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run cqf FNV_Casino "F3NV_Casino.Scene" 1
+check menu 30 F3NV_Casino | issue 967 control: the test screen opens
+check replies 30 sceneState\w*[^\w-]+1\b sqv FNV_Casino | issue 967 the table's scene shows
+wait 2
+shot casino_table
+press Enter
+wait 0.3
+shot casino_table_sliding
+wait 2
+press Enter
+wait 2
+press Enter
+wait 2
+shot casino_table_dealt
+press Tab
+check closed 15 F3NV_Casino | issue 967 Tab leaves the test screen
+wait 3
+shot casino_table_closed
+check expect player.GetAV Health > 0 | issue 967 the game answers after the scene is gone
+run cqf FNV_Casino "F3NV_Casino.Scene" 3
+check menu 30 F3NV_Casino | issue 967 control: the test screen opens again
+check replies 30 sceneState\w*[^\w-]+1\b sqv FNV_Casino | issue 967 the scene shows a second time
+wait 2
+shot casino_table_bright
+press Tab
+check closed 15 F3NV_Casino | issue 967 Tab leaves it again
+wait 5
+check expect player.GetAV Health > 0 | issue 967 the game answers after the second scene
+check errors | issue 967 the 3D test
+report
+end

@@ -9,6 +9,7 @@ package
    import f3nv.casino.Rng;
    import f3nv.casino.Roulette;
    import f3nv.casino.RouletteScreen;
+   import f3nv.casino.SceneScreen;
    import f3nv.casino.Slots;
    import f3nv.casino.SlotsScreen;
    import f3ui.Bridge;
@@ -27,7 +28,7 @@ package
    import flash.text.TextField;
 
    // The casino menu's document class (F3NV_Casino.psc opens it through F4SE and calls these by UI.Invoke).
-   // One screen at a time: the phase 0 spike or a game.
+   // One screen at a time: the phase 0 spike, the 3D test or a game.
    // See docs/fork/fo4_casino_plan.md#design
    public class F3NV_Casino extends MovieClip
    {
@@ -39,12 +40,14 @@ package
 
       private var bridge:Bridge = new Bridge();
       private var images:Images = new Images(bridge, MENU);
+      private var back:Sprite = new Sprite();
       private var screen:Sprite;
       private var slots:SlotsScreen;
       private var roulette:RouletteScreen;
       private var blackjack:BlackjackScreen;
       private var caravan:CaravanScreen;
       private var horseshoes:HorseshoesScreen;
+      private var scene:SceneScreen;
       private var statusText:TextField;
       private var pings:int = 0;
       private var input:Input;
@@ -53,7 +56,6 @@ package
       public function F3NV_Casino()
       {
          super();
-         var back:Sprite = new Sprite();
          back.graphics.beginFill(0, 0.85);
          back.graphics.drawRect(0, 0, WIDTH, HEIGHT);
          back.graphics.endFill();
@@ -162,6 +164,15 @@ package
          hints.show(horseshoes.hints());
       }
 
+      // The 3D table test (F3NV_Casino.psc's Scene): see SceneScreen.open.
+      public function OpenScene(text:String, light:Number) : void
+      {
+         newScreen([[Input.ACCEPT, "Deal"], [Input.BACK, "Close"]]);
+         scene = new SceneScreen(send, bridge.natives("F3NV"), back);
+         screen.addChild(scene);
+         scene.open(MENU, text, light);
+      }
+
       // Replay `spins` slot spins per seed at `luck` on FNV's default reel and log them, then the roulette results
       // and spot table, the blackjack rounds, Caravan and Lucky Horseshoes games: the lines tests/casino/model.py's
       // slot_trace, roulette.py's roulette_trace, blackjack.py's blackjack_trace, caravan.py's caravan_trace and
@@ -267,6 +278,10 @@ package
          {
             return horseshoes.control(action);
          }
+         if (scene != null)
+         {
+            return scene.control(action);
+         }
          if (action == Input.ACCEPT)
          {
             ping();
@@ -292,6 +307,8 @@ package
          blackjack = null;
          caravan = null;
          horseshoes = null;
+         scene = null;
+         back.visible = true;
          addChild(screen);
          if (input != null)
          {
