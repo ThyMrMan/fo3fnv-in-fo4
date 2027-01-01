@@ -1,6 +1,6 @@
 # Issue #954: what larger textures and swapped models cost on a small graphics card. The same case runs under profiles
-# that differ in one thing: FNV (as it is), FNV_Variety (the swap add-on) and FNV_NVTUP (the NVTUP textures). Each spot
-# is visited twice, so the second round is free of first loads. Run with --size 1920x1080 --uncap; read the `fps` lines
+# that differ in one thing: FNV (as it is), FNV_Variety (the swap add-on), FNV_NVTUP (the NVTUP textures), FNV_Picks (NVTUP
+# and the picked models) and FNV_Bumps (those and the bump maps). Each spot is visited twice, so the second round is free of first loads. Run with --size 1920x1080 --uncap; read the `fps` lines
 # (frames, video memory, RAM) and `ready after` (the load).
 case perf_nv_look_mods
 load f3nvtest_vcg02_trudy_male
