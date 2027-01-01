@@ -3867,7 +3867,8 @@ source lines before the substitution.
 `d1TrapFireMineWorldRef.MoveTo(d1TrapFireMineWorldRef)` looks like an object
 being moved to itself, but it is the deliberate conversion of TES4
 `Reset3DState` (`converter.py`, `fname_low == 'reset3dstate'`) — `MoveTo(self)`
-is the Skyrim idiom for forcing a 3D reset.
+is the Skyrim idiom for forcing a 3D reset. Fallout 4 has its own
+([place commands](../fork/fo4_pipeline.md#place-commands)).
 
 ---
 

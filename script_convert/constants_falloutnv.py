@@ -519,5 +519,7 @@ FALLOUT_COMMAND_ROWS = {
     'exitgame': dict(note='{f}'),
     'detonateplacedexplosives': dict(note='{f}', flags='actor_only'),
     'showallmapmarkers': dict(note='{f}'),
+    'setminimaluse': dict(note='{f} {a}', subj='OBJREF'),
+    'setlastextdooractivated': dict(note='{f} {a}'),
     'setvatstarget': dict(note='{f} {a}', subj='OBJREF'),
 }

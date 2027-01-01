@@ -9478,7 +9478,7 @@ Who asks:
 Without the new `F3NV.dll` a permanent read counts everything, as before. Health reads go
 [their own way](fo4_combat_feel.md#set-health); no script asks a skill for its permanent value.
 
-## <a id="place-commands"></a>Commands Fallout 4 kept for its console ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), [#919](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/919), 2026-12-31, not built, not played)
+## <a id="place-commands"></a>Commands Fallout 4 kept for its console ([#917](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/917), [#919](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/919), 2026-12-31, [#962](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/962), [#968](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/968), 2027-01-01, not built, not played)
 
 Papyrus has none of these. `F3NV_Extender` (`places.cpp`, `wait_travel.cpp`) does what the game's own handlers do; the
 scripts' way to them is `TES4Polyfill`.
@@ -9499,6 +9499,25 @@ scripts' way to them is `TES4Polyfill`.
 - **`ShowSleepWaitMenu`** opens the sleep menu without a bed (0x107CC60, as a bed does with its own handle; an empty one
   only means no Well Rested from the bed): Lonesome Road's Roughin' It Bedroll Kit and Honest Hearts' campfires with
   Home on the Range. The game still refuses where sleeping is not allowed. New Vegas's second number is not read.
+- **`Reset3DState`** ([#962](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/962)) puts a reference's animations back
+  at their start: the twelve bear traps a ranger re-arms around General Oliver (FalloutNV 12 lines, YUP 24, YUPDate 22,
+  Master Build 12, the Unofficial Fallout 3 Patch 1).
+  - The scripts had `MoveTo` to the object's own place, a Skyrim habit: Fallout 4 then only sets its collision up again.
+  - The game's own handler (0x5D1DB0) has the same three steps as Fallout 3's (0x52BB00). It stops every sequence, puts
+    the first at its start and drops the two things the game saves of them. The bear trap's first is `Forward`, which
+    starts open.
+  - Its branch that swaps the model never runs (its test, 0x17A1B10, always answers no). So it raises no `OnLoad`, from
+    which YUP's plants call it. A person or creature is left alone, as anything with a behavior graph is.
+- **`SetLastExtDoorActivated`** ([#968](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/968)) tells the world map where
+  the player is while inside: at Smith Casey's garage after Tranquility Lane, at Raven Rock, above the Outcasts' base
+  after the Anchorage simulation, and at the Citadel where Broken Steel starts.
+  - Fallout 3 keeps the door (the player's +0x588). Fallout 4 keeps a worldspace and a position, which going inside sets.
+    So after Tranquility Lane or the simulation, both worldspaces of their own, the map showed the wrong spot or world.
+  - Fallout 4's command of that name sets the door an actor is about to open, so ours writes the two fields
+    (PlayerCharacter +0x8B0 and +0x8B8), the position as the game does (0x574500).
+  - Anchorage's script asks for it before it moves the player: a thread waits until the player is inside.
+- **`SetMinimalUse`** ([#968](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/968)) is the flag of a door that paths
+  avoid: the Statesman Hotel's roof door once its elevator works, and the door of the bank in the Atomic Wrangler.
 - Without the new `F3NV.dll` nothing changes, as before.
 
 ## <a id="reference-fields"></a>Item counts, open doors, occlusion planes, decals (built 2026-10-19, played 2026-10-21)

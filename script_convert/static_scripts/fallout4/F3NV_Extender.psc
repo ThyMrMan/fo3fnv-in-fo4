@@ -548,6 +548,18 @@ Bool Function DispelItem(Actor akActor, Form akItem) Global Native
 {Ends akActor's effects from akItem, a chem, enchantment or spell; whether it had any.
 See: docs/fork/fo4_pipeline.md#place-commands}
 
+Function Reset3DState(ObjectReference akRef) Global Native
+{FO3/FNV Reset3DState: akRef's animations stop, its first one at its start, and the save forgets them.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
+Function SetMinimalUse(ObjectReference akDoor, Bool abMinimal) Global Native
+{FO3/FNV SetMinimalUse: whether paths avoid the doors of akDoor's base.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
+Function SetLastExteriorDoor(ObjectReference akDoor) Global Native
+{The player, inside, is at akDoor on the world map. TES4Polyfill.SetLastExteriorDoor waits until they are inside.
+See: docs/fork/fo4_pipeline.md#place-commands}
+
 Function ShowSleepWaitMenu(Bool abSleep) Global Native
 {Opens the game's sleep or wait menu without a bed or chair, where it may.
 See: docs/fork/fo4_pipeline.md#place-commands}

@@ -1105,6 +1105,29 @@ Function SetCellImageSpace(Cell akCell, String asImageSpace) Global
 EndFunction
 
 ; fallout4: new
+Function SetLastExteriorDoor(ObjectReference akDoor) Global
+  {FO3 SetLastExtDoorActivated: the world map shows the player at akDoor while they are inside. On its own thread, as the script may move the player in only after this line.
+  See: docs/fork/fo4_pipeline.md#place-commands}
+  Var[] args = new Var[1]
+  args[0] = akDoor
+  Utility.CallGlobalFunctionNoWait("TES4Polyfill", "MarkExteriorDoor", args)
+EndFunction
+
+; fallout4: new
+Function MarkExteriorDoor(ObjectReference akDoor) Global
+  {SetLastExteriorDoor's thread: waits up to 30 s for the player to be inside, since going in sets the place.}
+  Actor player = Game.GetPlayer()
+  Int waits = 120
+  While waits > 0 && !player.IsInInterior()
+    Utility.Wait(0.25)
+    waits -= 1
+  EndWhile
+  If player.IsInInterior()
+    F3NV_Extender.SetLastExteriorDoor(akDoor)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function SetZoneRespawns(EncounterZone akZone, Bool abRespawns) Global
   {FO3/FNV SetZoneRespawns: false keeps what was cleared in akZone cleared.
   See: docs/fork/fo4_pipeline.md#place-commands}
