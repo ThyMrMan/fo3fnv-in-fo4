@@ -1,24 +1,38 @@
-"""FNV stat entry points that test a weapon, as abilities on the holder's own actor values.
+"""FNV perk entry points that test a weapon where FO4 asks only the holder.
 
 Two FNV entry points test the weapon of a hit or a swing, which an ability
 has no tab for. A Damage Threshold bonus against weapon skills (Stonewall,
 Hit the Deck) is one helper actor value per skill, which F3NV.dll adds to
 the target's DT when the hit's weapon carries that skill's keyword. An
 attack speed bonus is WeaponSpeedMult while its holder's equipped weapon
-passes the test.
+passes the test. Three more have an FO4 entry point that tests its owner alone
+(owner_tabs): V.A.T.S. hit chance, a throw's speed and an explosion's damage.
 
 See: docs/fork/fo4_pipeline.md#dt-bonuses
 See: docs/fork/fo4_perks.md#attack-speed
+See: docs/fork/fo4_perks.md#owner-only
 """
 
+import struct
+
+from fo4_import.base.install import source_walk
 from fo4_import.helpers_plugin import actor_value_form
+from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.type_tests import SKILL, skill_keyword
+from fo4_import.spike.say_topics import settled_by
+from fo4_import.spike.type_tests import ANIM, ANIM_VALUES, DNAM_ANIM, DNAM_SKILL, SKILL, skill_mark
+from record_convert.base.plugin_reader import first_sub
 from script_convert.constants import FALLOUT4_HELPER_AVS
 
 #: FNV entry points: attack speed, a target's Damage Threshold.
 ATTACK_SPEED, ADD_DT = 43, 56
+#: FNV entry points whose FO4 counterpart asks its owner alone: V.A.T.S. hit chance, a throw's speed, explosion damage.
+VATS_HIT, THROW_SPEED, EXPLOSION = 8, 59, 72
+#: FNV's condition tabs of an entry point: its owner's, its weapon's.
+OWNER_TAB, WEAPON_TAB = 0, 1
+#: GetWeaponAnimType of a thrown weapon, and the skill of the weapons that explode.
+THROWN, EXPLOSIVES = 9, C.FNV_AV_NAMES.index('Explosives')
 #: Prefix of the helper actor values holding a DT bonus against one skill's weapons.
 DT_PREFIX = 'DT'
 #: CTDA's OR-with-next bit; FNV's test of a weapon's form list, FO4's of the list holding an actor's weapon.
@@ -73,11 +87,66 @@ def _joined(owner: dict, weapon: dict) -> dict:
     return {f'Condition[{j}].Raw': raw for j, raw in enumerate([*first, *weapon.values()])}
 
 
+def owner_tabs(ep: int, tabs: dict, builder) -> dict:
+    """FNV `tabs` of entry `ep` with its weapon's tests where FO4 can make them: V.A.T.S. hit chance asks them of the
+    weapon its owner holds; a throw or explosion, whose weapon nothing tells, drops them when at least half the
+    weapons it covers pass. Unchanged otherwise.
+    See: docs/fork/fo4_perks.md#owner-only
+    """
+    weapon = tabs.get(WEAPON_TAB)
+    if ep == VATS_HIT and weapon and all(C.parse(raw)['func'] == SKILL for raw in weapon.values()):
+        return {**{tab: raws for tab, raws in tabs.items() if tab != WEAPON_TAB},
+                OWNER_TAB: _joined(tabs.get(OWNER_TAB, {}), weapon)}
+    if ep not in (THROW_SPEED, EXPLOSION) or not any(tabs.values()):
+        return tabs
+    covered, lists = _covered(ep), _weapon_lists(builder.export_dir)
+    passing = [left for left in (_left(tabs, found, lists) for found in covered) if left is not None]
+    return passing[0] if passing and 2 * len(passing) >= len(covered) else tabs
+
+
+def _covered(ep: int) -> list:
+    """(FormID, animation type value, skill) of the source weapons FO4's counterpart of `ep` covers: every thrown one,
+    or every one of the Explosives skill."""
+    out = []
+    for rec, _ in source_walk(b'WEAP'):
+        dnam = first_sub(rec.body, b'DNAM') or b''
+        if len(dnam) < DNAM_SKILL + 4:
+            continue
+        anim, skill = struct.unpack_from('<I', dnam, DNAM_ANIM)[0], struct.unpack_from('<i', dnam, DNAM_SKILL)[0]
+        value = ANIM_VALUES[anim] if anim < len(ANIM_VALUES) else 0
+        if (value == THROWN if ep == THROW_SPEED else skill == EXPLOSIVES):
+            out.append((rec.form_id, value, skill))
+    return out
+
+
+def _weapon_lists(export_dir) -> dict:
+    """{FNV form list FormID: its members' FormIDs}."""
+    return {int(r['FormID'], 16): {int(v, 16) for k, v in r.items() if k.startswith('LNAM[')}
+            for r in export_records(export_dir, 'FLST')}
+
+
+def _left(tabs: dict, weapon: tuple, lists: dict) -> 'dict | None':
+    """The owner's tests of `tabs` still open once source `weapon` (_covered's) is in use; None when it fails one, or
+    another tab's test is not of the weapon."""
+    fid, anim, skill = weapon
+
+    def settle(cond: dict, tab: int) -> 'bool | None':
+        """FNV's outcome of a weapon test; None for another."""
+        known = {ANIM: anim} if tab == OWNER_TAB else {
+            SKILL: cond['p1'] == skill, 'GetIsID': cond['p1'] == fid, IS_IN_LIST: fid in lists.get(cond['p1'], ())}
+        result = None if cond['op_flags'] & C.USE_GLOBAL else known.get(cond['func'])
+        return None if result is None else C.compare(cond, float(result))
+
+    left = {tab: settled_by(tests, lambda cond, at=tab: settle(cond, at)) for tab, tests in tabs.items()}
+    failed = any(tests is None or tab != OWNER_TAB and C.raws(tests) for tab, tests in left.items())
+    return None if failed else {OWNER_TAB: left.get(OWNER_TAB, {})}
+
+
 def bonus_values(builder, helper_index: int) -> dict:
     """{property: (kind, value)} F3NV_NewGame hands F3NV_Damage.SetBonuses: the source game's weapon skill keywords
     and, beside each, the helper actor value of the DT bonus against it."""
     skills = [(n, label) for n, label in enumerate(C.FNV_AV_NAMES)
               if DT_PREFIX + label.replace(' ', '') in FALLOUT4_HELPER_AVS]
-    return {'BonusWeapons': ('objects', [builder.type_keywords.keyword(skill_keyword(n)) for n, _ in skills]),
+    return {'BonusWeapons': ('objects', [skill_mark(builder.type_keywords, n) for n, _ in skills]),
             'BonusThresholds': ('objects', [actor_value_form(DT_PREFIX + label.replace(' ', ''), helper_index)
                                             for _, label in skills])}

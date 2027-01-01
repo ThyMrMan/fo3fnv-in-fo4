@@ -140,15 +140,15 @@ bool Carries(const TESObjectWEAP *weapon, const BGSKeyword *keyword) {
     return false;
 }
 
-// The bonus DT of `target` against the weapon of `hit`; 0 without one.
+// The bonus DT of `target` against the weapon of `hit`, by the first skill whose keyword it carries (a creature's Melee
+// Weapons attack may carry FO4's unarmed keyword too); 0 without one.
 float BonusThreshold(void *hit, TESObjectREFR *target) {
     auto *weapon = HitWeapon(hit);
-    float sum = 0.0f;
-    if (!weapon) return sum;
+    if (!weapon) return 0.0f;
     std::lock_guard<std::mutex> hold(g_lock);
     for (const Bonus &bonus : g_bonuses)
-        if (Carries(weapon, bonus.weapon)) sum += Value(target, bonus.threshold);
-    return sum;
+        if (Carries(weapon, bonus.weapon)) return Value(target, bonus.threshold);
+    return 0.0f;
 }
 
 // FNV's animation type of `weapon`: the index of the first of its keywords SetArmorStep named; -1 for none (FO4's

@@ -207,9 +207,50 @@ and 77 of 77, Old World Blues 1 and 346 of 346, Point Lookout 0 and 66 of
 An animation group compared by range (`<= 3`, `!= 8`) becomes the OR of the
 matching types' keywords, or, when more than half match, the AND of the
 others' keywords absent; an AND inside an OR group cannot be written and is
-left out. Our own keywords rather than FO4's `WeaponType*`: they carry
+left out. Only the ten types a hand holds count (groups 1 to 8): a grenade or
+mine sits in a slot of its own in FO4, never in hand, and its keyword beside a
+gun would pass a test of the gun. Our own keywords rather than FO4's `WeaponType*`: they carry
 FNV's authored type exactly (an FNV rifle on an FO4 template keeps FNV's
 skill), where FO4's keywords describe the template.
+
+<a id="bare-hands"></a>**Bare hands are an Unarmed, hand to hand weapon in FNV**
+(since 2026-12-31, [#931](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/931);
+not played). `GetWeaponAnimType` (0x5A09B0) answers 1 and `IsWeaponSkillType`
+(0x5A0AB0) 1 for Unarmed when nothing is held. Our keywords sit on converted
+weapons only, so every perk about unarmed attacks did nothing with fists. A test
+of the Unarmed skill or of type 0 now asks FO4's own marks:
+
+- **Of a weapon** (a perk's weapon tab, the hit's weapon): `WeaponTypeUnarmed`
+  (0x05240E). It is on FO4's fists, its creatures' attacks and the template of
+  every unarmed weapon we convert (32 in FalloutNV.esm, 9 in Fallout3.esm, none
+  without it in the DLC and mods but Point Lookout's `DLC04muckLobber`, which
+  swamplurks throw). Two creature weapons of FNV's Melee Weapons skill carry it
+  as well, ED-E's stun baton and Mister Handy's buzzsaw: the DT bonuses take the
+  first skill that fits ([DT bonuses](fo4_pipeline.md#dt-bonuses)).
+- **Of an actor:** FO4's `GetWeaponAnimType == 0`. `WornHasKeyword` walks the
+  actor's inventory for equipped items (0x507940), and fists are none: the
+  engine stands the race's unarmed weapon (race +0x5F8) in for an empty slot
+  (0xCD0F80). `GetWeaponAnimType` (0x59F4B0) reads the type of the weapon held
+  (WEAP `DNAM` byte 54), 0 for hand to hand and for nothing held; vanilla's
+  `MeleeAttackPerkParalyzingPalm` asks it so, and its hand to hand kill moves
+  rule out the other weapons instead of asking for the keyword. All 41 marked
+  weapons of both games are of type 0.
+
+<a id="always-true"></a>**A test that is always or never true settles** before it
+is translated (`conditions.RESULTS`, same date). `GetWeaponAnimType` gives 1 to
+8 on FO4, so `!= 0`, `> 0` and `>= 1` always hold and `== 9` never does;
+`GetIsCreatureType` and `IsWeaponSkillType` give 0 or 1, so the
+`GetIsCreatureType == 6` of Old World Blues' three heart perks never holds, in
+New Vegas either. Before, a test that always held stopped its whole effect or
+line, like one FO4 cannot make: Honest Hearts' Tribal Wisdom, Ninja with YUP or
+the Unofficial Fallout 3 Patch, Super Slam with YUP, JSawyer Ultimate or Agua
+Fria, and eight attack shouts in Fallout 3 and Point Lookout.
+
+<a id="blocking"></a>**A blocking target.** `GetAnimAction == 7` (xNVSE's
+`ANIM_ACTION_BLOCK`) is FO4's `IsBlocking`, which the game answers from the
+actor itself (0x5A2680): Unstoppable Force, left out until 2026-12-31. FO4 has no
+counterpart of the other actions; Point Lookout's three lines on 13, an idle a
+script plays, stay left out (`IsIdlePlaying` always answers 0).
 
 ### <a id="biped-slots"></a>Biped slots (GetEquippedObject)
 
@@ -386,6 +427,28 @@ FalloutNV.esm's 8 effects convert: Causeless Rebel, Slayer, Loose Cannon,
 the Melee challenge perk's 2, Old Vaquero, Trigger Discipline and Fast Shot;
 Dead Money's Elijah's Last Words, Old World Blues' Atomic, Lonesome Road's
 Rushing Water and Ain't Like That Now too.
+
+## <a id="owner-only"></a>Entry points that ask only their owner (built 2026-12-31, not yet played)
+
+Three of FNV's entry points hand their conditions the weapon, where FO4's
+counterpart has the owner's tab alone (the tab counts are in the engine's table),
+so an effect testing the weapon was left out. `weapon_stats.owner_tabs`:
+
+- **V.A.T.S. hit chance (8 → 123):** the weapon is the one held, so its skill
+  tests are asked of its owner (`WornHasKeyword`): Fast Shot's x0.8 and Trigger
+  Discipline's x1.2.
+- **A throw's speed (59 → 103) and an explosion's damage (72 → 100):** FO4 tells
+  the entry nothing of the weapon, and it is not the one held. The entry covers
+  throws alone in FO4 (FNV's every projectile, `projectile.cpp`), and the
+  player's explosions. So each source weapon the entry covers, every thrown one
+  or every one of the Explosives skill, is put to the effect's tests, and the
+  tests go when at least half pass: Loose Cannon's list of thrown weapons
+  (x0.75), YUP's `GetWeaponAnimType == 9` on Loose Cannon and Heave, Ho!,
+  JSawyer's and Agua Fria's Splash Damage and Demolition Expert. YUP's fix for
+  one grenade rifle (`YUPThumpThumpFIX`) tests that gun and stays left out, or it
+  would double every throw.
+
+Left out still: Sneering Imperialist's V.A.T.S. bonus, which tests the target.
 
 ## <a id="move-spread"></a>Run 'n Gun (built 2026-11-30, not yet played)
 
@@ -598,17 +661,23 @@ speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,
 weapon condition (68) and casings (57). Left: equip speed (38, Quick Draw);
 Jury Rigging (48); detection and spotting (69-71,
 companion perks); V.A.T.S. helper chance (67). The unarmed special attacks
-(61, 62, 64 to 66) are [moves](#unarmed-moves); 63 has no perk. Miss Fortune (41) is
-[F3NV_Challenges'](fo4_pipeline.md#miss-fortune). Two need nothing: See
-Enemy Health (47, FO4 always shows it) and weapon strength requirements (53,
-FO4 has none).
+(61, 62, 64 to 66) are [moves](#unarmed-moves); 63 has no perk.
+
+<a id="elsewhere"></a>**Made elsewhere, or nothing to make** (`perks.ELSEWHERE`: not counted as
+left out): Miss Fortune (41) is [F3NV_Challenges'](fo4_pipeline.md#miss-fortune);
+Jury Rigging (48) and weapon condition (68) are `condition.py`'s; casings (57,
+Hand Loader, Vigilant Recycler) `ammo_casings.py`'s; Scribe Counter (64) is a
+[move](#unarmed-moves); Weapon Handling (53) belongs to the
+[requirement spread](fo4_pipeline.md#requirement-spread). See Enemy Health (47)
+needs nothing, FO4 always shows it. Attack cost (3, Ain't Like That Now) changes
+attacks outside V.A.T.S. only, which cost no Action Points in New Vegas.
 
 <a id="unarmed-moves"></a>**Unarmed special moves (built 2026-11-30, not
 played; approximate).** `unarmed_moves.py`. FNV swaps the power attack's
 animation for the move's. The player gets those clips too (below); the move's
 effect is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
-weapon (FO4's `WeaponTypeUnarmed`, which the fists carry, or FNV's Unarmed
-skill keyword) power attacks while moving the move's way:
+weapon ([FO4's `WeaponTypeUnarmed`](#bare-hands), which the fists carry) power
+attacks while moving the move's way:
 - Legion Assault (61), forward, and Khan Trick (65 right, 66 left): FO4's
   own stagger (`PerkStagger` 0x1D33D6);
 - Ranger Takedown (62), backward: FO4's `ParalyzeEffect` (0x18526E) for 2

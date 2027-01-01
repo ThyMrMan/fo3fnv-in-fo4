@@ -10,6 +10,7 @@ silently dropped.
 See: docs/fork/fo4_spikes.md#spike-1
 """
 
+import math
 import re
 import struct
 from itertools import count, takewhile
@@ -58,8 +59,9 @@ ABSENT_ZERO = frozenset({'GetIsID', 'GetIsReference', 'GetIsVoiceType', 'GetInCe
                          'GetInWorldspace', 'GetDeadCount', 'HasPerk', 'GetQuestCompleted', QUEST_FAILED, 'GetQuestRunning',
                          'GetStage', 'GetStageDone', 'GetObjectiveCompleted', 'GetObjectiveDisplayed', 'GetQuestVariable',
                          'GetScriptVariable', 'GetCasinoWinningStage', 'GetIsCurrentPackage'})
-#: FNV functions fixed in an FO4 build: talking through an activator, Exists (fo4_pipeline.md#exists).
-FIXED = {'IsActorTalkingThroughActivator': 0.0, 'Exists': 1.0}
+#: Every value an FNV function can give here (fo4_pipeline.md#exists, fo4_perks.md#always-true): absent() settles on them.
+RESULTS = {'IsActorTalkingThroughActivator': (0.0,), 'Exists': (1.0,), 'IsWeaponSkillType': (0.0, 1.0),
+           'GetIsCreatureType': (0.0, 1.0), 'GetWeaponAnimType': range(1, 9), 'GetRadiationLevel': (0.0, math.inf)}
 #: FNV's test of a talker speaking as the line's actor, and the form map key head of an actor's talking-as list.
 THROUGH, TALKING_AS = 'IsActorTalkingThroughActivator', 'talking_as'
 #: Form map key head of a faction's talked-through members: the actors a talker speaks as that are in it.
@@ -192,14 +194,15 @@ def simplify(conds: list, settle):
 
 
 def absent(cond: dict, form_map: dict) -> 'bool | None':
-    """Outcome of a FIXED function's test, of an ABSENT_ZERO test of a form the build lacks, of an objective its
-    quest does not author, of a test of an item it could not make (UNMADE), or of any test run on a reference it
-    lacks (all read 0); else None.
+    """Outcome of a test that every one of its function's RESULTS passes or fails, of an ABSENT_ZERO test of a form
+    the build lacks, of an objective its quest does not author, of a test of an item it could not make (UNMADE), or
+    of any test run on a reference it lacks (all read 0); else None.
     See: docs/fork/fo4_pipeline.md#dialogue-conditions"""
     if cond['op_flags'] & USE_GLOBAL:
         return None
-    if cond['func'] in FIXED:
-        return compare(cond, FIXED[cond['func']])
+    outcomes = {compare(cond, result) for result in RESULTS.get(cond['func'], ())}
+    if len(outcomes) == 1:
+        return outcomes.pop()
     if unbuilt_reference(cond, form_map) or (UNMADE, cond['p1']) in form_map:
         return compare(cond, 0.0)
     if cond['func'] not in ABSENT_ZERO or 0 < cond['p1'] < ENGINE_FORMS:

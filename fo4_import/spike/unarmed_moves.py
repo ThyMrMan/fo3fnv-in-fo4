@@ -12,7 +12,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import PARALYZE, effect_pair
-from fo4_import.spike.type_tests import FORM_KEY, skill_keyword
+from fo4_import.spike.type_tests import UNARMED_KEYWORD
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -20,8 +20,8 @@ from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 HIT_SPELL, SELECT_SPELL, HIT_TABS, WEAPON_TAB, SPELL_PARAM = 51, 10, 3, 1, 5
 #: CTDA operators equal, with the OR flag.
 EQUAL, OR = 0x00, 0x01
-#: Fallout4.esm's spell that staggers (its SPIT the shape of ours) and the unarmed keyword.
-STAGGER, UNARMED_KEYWORD = 0x1D33D6, 0x5240E
+#: Fallout4.esm's spell that staggers (its SPIT the shape of ours).
+STAGGER = 0x1D33D6
 #: GetMovementDirection: forward, right, back, left (Fallout4.esm's power-attack idles).
 FORWARD, RIGHT, BACK, LEFT = 1, 2, 3, 4
 #: Entry point of each move (Legion Assault, Ranger Takedown, Khan Trick right/left) -> (directions, fells).
@@ -38,9 +38,7 @@ def entry(perks, ep: int) -> tuple:
     owner = R.pack_ctda(EQUAL, 1.0, C.FO4.index('IsPowerAttacking'), 0)
     owner += b''.join(R.pack_ctda(EQUAL | OR * (i < len(directions) - 1), float(d),
                                   C.FO4.index('GetMovementDirection'), 0) for i, d in enumerate(directions))
-    skill = perks.forms[FORM_KEY].keyword(skill_keyword(C.FNV_AV_NAMES.index('Unarmed')))
-    has = C.FO4.index('HasKeyword')
-    weapon = R.pack_ctda(EQUAL | OR, 1.0, has, UNARMED_KEYWORD) + R.pack_ctda(EQUAL, 1.0, has, skill)
+    weapon = R.pack_ctda(EQUAL, 1.0, C.FO4.index('HasKeyword'), UNARMED_KEYWORD)
     spell = takedown_spell(perks.builder) if fells else STAGGER
     return (bytes([HIT_SPELL, SELECT_SPELL, HIT_TABS]), {0: owner, WEAPON_TAB: weapon},
             [(b'EPFT', bytes([SPELL_PARAM])), (b'EPFD', struct.pack('<I', spell))])

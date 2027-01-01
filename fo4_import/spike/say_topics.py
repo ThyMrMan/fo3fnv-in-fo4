@@ -37,8 +37,8 @@ from fo4_import.spike.say_once import SCRIPT as SAY_ONCE_SCRIPT, SayOnce
 from fo4_import.spike.skill_tags import Tags
 from fo4_import.spike.speech_checks import FAILED, SPEECH, gate, outcome, says_once
 from record_convert.dialogue.speech_chance_falloutnv import failure_plan
-from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
-from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
+from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, TESTS, translated
+from fo4_import.spike.alignments import ALIGNMENT, FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, MAX_KEY, SLOT_KEY as REPUTATION_KEY
 from record_convert.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import (export_masters, export_records, master_records, master_views,
@@ -62,6 +62,10 @@ HELLO = '000000D2'
 ANY_TOPIC = '000000D3'
 #: FNV topics the engine plays itself (HELLO, GOODBYE, the barks) -> the FO4 topic kind its engine plays the same way.
 ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_BARKS}
+#: FNV tests made into keyword or form tests (type_tests, alignments), which a build may lack.
+TRANSLATED = TESTS | {ALIGNMENT}
+#: FNV's test of what an actor's animation does, a block's value (xNVSE), and CTDA's "not equal" bit.
+ANIM_ACTION, BLOCK, DIFFERS = 'GetAnimAction', 7.0, 0x20
 #: The test leading every HELLO line: the player (PlayerRef) is not sneaking (fo4_pipeline.md#hello-sneak).
 UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: A test that never passes: the player is not the player's base (FO4 Player 0x7).
@@ -594,25 +598,33 @@ def opens_barter(rec: dict, first: bool, last: bool) -> bool:
 def blocker(rec: dict, form_map: dict, script_vars: dict) -> str:
     """The function of an FNV record's first condition that cannot convert, '(global)' marking a global test; for
     one never true in this build (conditions.without_absent), the first form it lacks."""
-    conds = _settled(rec, form_map)
-    if conds is None:
+    if never_true(rec, form_map):
         first = next((c['func'] for c in C.talking_through(parsed(rec), form_map) if C.absent(c, form_map) is False),
                      '')
         return f'{first}: never true in this build'
+    conds = _settled(rec, form_map)
+    if conds is None:
+        return next(c['func'] for c in _live(rec, form_map) if c['func'] in TRANSLATED)
     for cond in conds:
         if _fo4_condition(cond, form_map, script_vars) is None:
             return cond['func'] + (' (global)' if cond['op_flags'] & C.USE_GLOBAL else '')
     return ''
 
 
-def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
-    """An FNV record's conditions expanded, settled and translated; or None.
+def _live(rec: dict, form_map: dict) -> 'list | None':
+    """An FNV record's conditions this build leaves open; None when they never pass.
     See: docs/fork/fo4_pipeline.md#cell-families
     """
-    conds = C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
+    return C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
+
+
+def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
+    """An FNV record's _live conditions translated; None when they never pass or one cannot be."""
+    conds = _live(rec, form_map)
     conds = None if conds is None else aligned(C.parked_too(conds, form_map), form_map.get(ALIGNMENTS))
-    return None if conds is None else translated([_as_note_count(_as_disposition(_as_reputation_pct(c, form_map)))
-                                                  for c in conds], form_map.get(TYPE_KEYWORDS), item)
+    return None if conds is None else translated(
+        [_as_blocking(_as_note_count(_as_disposition(_as_reputation_pct(c, form_map)))) for c in conds],
+        form_map.get(TYPE_KEYWORDS), item)
 
 
 def _as_reputation_pct(cond: dict, form_map: dict) -> dict:
@@ -635,6 +647,14 @@ def _as_note_count(cond: dict) -> dict:
     if held == C.compare(cond, 0.0):
         return cond
     return {**cond, 'op_flags': (AT_LEAST if held else BELOW) | cond['op_flags'] & OR, 'value': 1.0}
+
+
+def _as_blocking(cond: dict) -> dict:
+    """A GetAnimAction `cond` on a block as FO4's IsBlocking; else unchanged.
+    See: docs/fork/fo4_perks.md#blocking
+    """
+    asks = cond['func'] == ANIM_ACTION and cond['value'] == BLOCK and not cond['op_flags'] & (COMPARE & ~DIFFERS | C.USE_GLOBAL)
+    return {**cond, 'func': 'IsBlocking', 'value': 1.0} if asks else cond
 
 
 def _as_disposition(cond: dict) -> dict:
@@ -664,8 +684,8 @@ def settled_on(rec: dict, known: dict) -> 'dict | None':
 
 
 def never_true(rec: dict, form_map: dict) -> bool:
-    """Whether `rec`'s conditions never pass, testing forms this build lacks."""
-    return _settled(rec, form_map) is None
+    """Whether `rec`'s conditions never pass in this build."""
+    return _live(rec, form_map) is None
 
 
 def shown_when(rec: dict, form_map: dict, script_vars: dict) -> tuple:

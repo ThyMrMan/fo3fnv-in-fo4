@@ -8,6 +8,8 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+import pytest
+
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
@@ -17,7 +19,7 @@ from fo4_import.spike import weapon_stats as W
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
-SKILL_TEST, IN_LIST, GET_IS_ID = 109, 372, 72
+SKILL_TEST, IN_LIST, GET_IS_ID, ANIM_TEST = 109, 372, 72, 108
 MELEE, UNARMED, EXPLOSIVES = 38, 45, 35
 
 
@@ -91,6 +93,37 @@ def test_a_companions_attack_speed_brings_its_own_base():
     assert abs(struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] - 1.3) < 1e-6
 
 
+def test_a_vats_bonus_asks_for_the_weapon_its_owner_holds():
+    """Entry 8 x0.8 under a weapon skill (Fast Shot): FO4's entry has the owner's tab alone, so WornHasKeyword there.
+    See: docs/fork/fo4_perks.md#owner-only
+    """
+    rec = _effect(8, 3, 0.8, {0: [_raw(GET_IS_ID, 7)], 1: [_raw(SKILL_TEST, MELEE, True), _raw(SKILL_TEST, EXPLOSIVES)]})
+    data, tabs, _ = _perks([])._entry_point(rec, 'Effect[0]')
+    tests = [struct.unpack_from('<B3xfH', d) for _, d in subrecords(tabs[0])]
+    worn = C.FO4.index('WornHasKeyword')
+    assert (data[0], list(tabs)) == (123, [0]) and [(op, f) for op, _, f in tests] == [
+        (0, C.FO4.index('GetIsID')), (1, worn), (0, worn)]
+
+
+@pytest.mark.parametrize('ep, tab, raw, kept', [
+    (59, 1, _raw(IN_LIST, 0x700), True), (59, 0, _raw(ANIM_TEST, 0, value=9.0), True), (59, 1, _raw(GET_IS_ID, 0x801), False),
+    (59, 1, _raw(SKILL_TEST, MELEE), False), (72, 1, _raw(SKILL_TEST, EXPLOSIVES), True), (72, 1, _raw(GET_IS_ID, 0x803), False)])
+def test_a_throws_weapon_test_goes_when_most_throws_pass_it(monkeypatch, ep, tab, raw, kept):
+    """Loose Cannon's list of two of the three thrown weapons, Heave, Ho!'s thrown type and Splash Damage's Explosives
+    cover FO4's whole entry; a test of one weapon or of a launcher's skill does not.
+    See: docs/fork/fo4_perks.md#owner-only
+    """
+    kinds = {0x801: (10, EXPLOSIVES), 0x802: (13, 41), 0x803: (9, EXPLOSIVES), 0x804: (10, EXPLOSIVES)}
+    weapons = [(SimpleNamespace(form_id=fid, body=pack_subrecord('DNAM', struct.pack('<I100xi', *kind))), ())
+               for fid, kind in kinds.items()]
+    monkeypatch.setattr(W, 'source_walk', lambda *_: iter(weapons))
+    monkeypatch.setattr(W, 'export_records', lambda *_: [{'FormID': '00000700', 'LNAM[0]': '00000801', 'LNAM[1]': '00000802'}])
+    perks = _perks([])
+    perks.builder.export_dir = None
+    made = perks._entry_point(_effect(ep, 3, 0.75, {tab: [raw]}), 'Effect[0]')
+    assert made[1] == {0: b''} if kept else made is None
+
+
 def test_long_haul_sets_fast_travel_over_encumbered():
     """Entry 51 Set Value 1: FastTravelOverEncumbered 1; a set on another stat is left out."""
     written = []
@@ -118,7 +151,7 @@ def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
         assert (data[0], dict(params)[b'EPFD']) == (51, struct.pack('<I', U.STAGGER))
         funcs = [(tabs[0][6 + i * 38], struct.unpack_from('<fHxx', tabs[0], 10 + i * 38)) for i in range(2)]
         assert funcs == [(0, (1.0, attacking)), (0, (direction, moving))]
-        assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 2 * 38
+        assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 38
 
 
 def test_the_ranger_takedown_fells_for_two_seconds():
@@ -139,9 +172,10 @@ def test_the_owner_tabs_last_condition_ands_with_the_weapons():
 
 
 def test_the_bonuses_pair_each_skill_keyword_with_its_value():
-    """SetBonuses' arrays are parallel: FNV's five weapon skills and their helper actor values."""
+    """SetBonuses' arrays are parallel: FNV's five weapon skills, Unarmed by FO4's own keyword and last, and their
+    helper actor values."""
     edids = []
     builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda edid: edids.append(edid) or len(edids)))
     values = W.bonus_values(builder, 1)
-    assert len(values['BonusWeapons'][1]) == len(values['BonusThresholds'][1]) == len(edids) == 5
+    assert values['BonusWeapons'][1] == [1, 2, 3, 4, U.UNARMED_KEYWORD] and len(values['BonusThresholds'][1]) == 5
     assert values['BonusThresholds'][1][edids.index('FNV_WeaponSkillExplosives')] == actor_value_form('DTExplosives', 1)

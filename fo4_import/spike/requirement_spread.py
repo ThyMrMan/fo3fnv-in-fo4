@@ -6,7 +6,8 @@ of skill short of its skill requirement, all then scaled by the skill (weapon_sk
 (134) only multiplies, so a shortfall becomes 1 + penalty / fStandingSpreadPenalty: FNV's ratio for a standing,
 aimed shooter (an NPC, or the player in the sights), and 1 + penalty / gun_spread.HIP for the player at the hip. One
 entry per shortfall band and shooter, under the weapon's requirement keyword (type_tests) and an owner condition on
-that band. The player's cone stands for FNV's sway: none on a fixed cone nor aiming a scope (drift).
+that band. The player's cone stands for FNV's sway: none on a fixed cone nor aiming a scope (drift). Weapon Handling
+(entry point Weapon Strength Req) adds its points to its holder's Strength there, in bands that lie that much lower.
 
 See: docs/fork/fo4_pipeline.md#requirement-spread
 """
@@ -24,8 +25,8 @@ from fo4_import.spike.weapon_skills import (FLOAT_PARAM, MULTIPLY, SPREAD, SPREA
                                                 not_player, player, swaying)
 from record_convert.base.plugin_reader import first_sub
 
-#: CTDA operators: equal, at least, less than.
-EQUAL, AT_LEAST, LESS = 0x00, 0x60, 0x80
+#: CTDA operators: equal, at least, less than; or with the next condition.
+EQUAL, AT_LEAST, LESS, OR_NEXT = 0x00, 0x60, 0x80, 0x01
 #: FNV counts at most 10 points of a Strength shortfall, and a skill shortfall in started steps of 10.
 MAX_STRENGTH_SHORT, SKILL_STEP = 10, 10
 
@@ -49,6 +50,16 @@ def _multiply(value: float) -> list:
     return [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', value))]
 
 
+def _strength_is(av: int, level: float, helped: 'tuple | None') -> bytes:
+    """The owner's Strength `av` is `level`, or with perk `helped` (perk, points) `points` below it."""
+    get, holds = C.FO4.index('GetValue'), C.FO4.index('HasPerk')
+    if helped is None:
+        return R.pack_ctda(EQUAL, level, get, av)
+    perk, points = helped
+    return (R.pack_ctda(OR_NEXT, level, get, av) + R.pack_ctda(EQUAL, 1.0, holds, perk)
+            + R.pack_ctda(OR_NEXT, level - points, get, av) + R.pack_ctda(EQUAL, 0.0, holds, perk))
+
+
 class RequirementSpread:
     """The cone-of-fire entries of FNV's Strength and skill requirements."""
 
@@ -61,11 +72,11 @@ class RequirementSpread:
     def entries(self) -> list:
         """[(DATA, tabs, parameters)]: per requirement and shortfall band, its spread multiplier."""
         keyword, has, get = self.builder.type_keywords.keyword, C.FO4.index('HasKeyword'), C.FO4.index('GetValue')
-        strength, out = actor_value_form('Strength', self.helper_index), []
+        strength, helped, out = actor_value_form('Strength', self.helper_index), self.builder.perks.strength_help(), []
         for need in self.strengths:
             weapon = R.pack_ctda(EQUAL, 1.0, has, keyword(f'{STRENGTH_REQ}{need}'))
             for short in range(1, min(MAX_STRENGTH_SHORT, need - 1) + 1):
-                out += self._band(R.pack_ctda(EQUAL, float(need - short), get, strength), weapon, short)
+                out += self._band(_strength_is(strength, float(need - short), helped), weapon, short)
         for skill, need in self.skills:
             av = actor_value_form(C.FNV_AV_NAMES[skill].replace(' ', ''), self.helper_index)
             if av is None:
