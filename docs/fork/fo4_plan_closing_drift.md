@@ -510,7 +510,11 @@ copied per FNV spell at FNV's magnitude (`spike/placeable_water.py`).
   own shipped files, played once (`spike/music.py`): FNV 9 sites, FO3 4,
   the DLCs 33. A record with no file, or one FNV doesn't ship (`1NoMusic`,
   `Endgame01`), plays nothing. MQ05 and MQ11 call it every frame; adding a
-  type already playing is unplayed.
+  type already playing is unplayed. Dead Money's `NVDLC01EndGameEscape` and
+  Fallout 3's `TenpennyLobbyMusic` name a `.wav` the game never shipped (the
+  first has an `.mp3` beside it): FNV asks for the file as named
+  (`BGSMusicType::InitItem`) and plays nothing when it is missing
+  (`PlayAudioMedia` 0x8300c0), so these are silent there too.
 - **Stealth Boy:** `IsSpellTarget` of an aid item tests the first effect
   the item converts to (1 site, `VHDKimballSpeechSCRIPT`).
 - **`ResetInventory`:** a container refills (`Reset`, at most hourly): 17

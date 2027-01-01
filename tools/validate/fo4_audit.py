@@ -155,8 +155,8 @@ def fnv_names(export: Path) -> set:
 
 def attachments(plugin: Plugin):
     """(FormID, script, {property: FormID}) of every script a VMAD of the plugin attaches; a topic the script looks
-    up by id and file (topic_lookup) counts as its property, a walk-up scene (WALK_SCENE) as its
-    FALLOUT4_WALK_PREFIX one."""
+    up by id and file (topic_lookup) counts as its property, a walk-up scene (WALK_SCENE) as
+    FALLOUT4_WALK_PREFIX, the start of its property's name."""
     for fid, (sig, _, subs) in plugin.records.items():
         vmad = dict(subs).get(b'VMAD')
         try:
@@ -167,8 +167,7 @@ def attachments(plugin: Plugin):
             topics = {prop: plugin.files.get(file.lower(), plugin.index) << 24 | oid
                       for prop, (oid, file) in named_topics(values).items()}
             scene, file = (values.get(name, (0, 0))[1] for name in (WALK_SCENE, WALK_FILE))
-            walk = {FALLOUT4_WALK_PREFIX + script.rpartition('_')[2]:
-                    plugin.files.get(file.lower(), plugin.index) << 24 | scene} if scene else {}
+            walk = {FALLOUT4_WALK_PREFIX: plugin.files.get(file.lower(), plugin.index) << 24 | scene} if scene else {}
             yield fid, script, {**objects, **topics, **walk}
 
 
@@ -189,7 +188,8 @@ def check_properties(plugin: Plugin, scripts: Path) -> tuple:
                                 and not t.endswith('[]') and not assigned(text, n) and n.lower() not in own
                                 and not n.startswith(OPTIONAL_PROPERTIES)
                                 and (script.lower(), n.lower()) not in OPTIONAL_SCRIPT_PROPERTIES]
-        unfilled += [(plugin.edid(fid), script, n) for n in declared[script] if n not in objects]
+        unfilled += [(plugin.edid(fid), script, n) for n in declared[script]
+                     if (FALLOUT4_WALK_PREFIX if n.startswith(FALLOUT4_WALK_PREFIX) else n) not in objects]
         dangling += [(plugin.edid(fid), script, n) for n, v in objects.items()
                      if v and v not in plugin.defined and v >> 24 not in plugin.unread]
     return unfilled, dangling
