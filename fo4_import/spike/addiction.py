@@ -43,16 +43,17 @@ class Addictions:
         """`chems`: {EditorID: subrecords} (COUNTERPARTS'); `names`: {FormID: EditorID};
         `shapes`: {EditorID: subrecords} of SHAPES."""
         self.builder, self.names, self.shapes = builder, names, shapes
-        self.spells = {w: addiction_spell(chems[chem]) for w, chem in COUNTERPARTS.items()}
-        self.withdrawals = {r['EditorID']: r for r in export_records(builder.export_dir, 'SPEL')
+        self.spells = {w.lower(): addiction_spell(chems[chem]) for w, chem in COUNTERPARTS.items()}
+        self.withdrawals = {r['EditorID'].lower(): r for r in export_records(builder.export_dir, 'SPEL')
                             if r.get('SPIT.Type') == FNV_ADDICTION}
         self.unwritten, self.perks_written = [], False
 
     def spell(self, withdrawal: str) -> 'int | None':
-        """FO4 addiction spell of FNV withdrawal `withdrawal` (EditorID); None for none.
+        """FO4 addiction spell of FNV `withdrawal` (EditorID, any case), or None.
         See: docs/fork/fo4_pipeline.md#chem-addiction
         """
-        return self.spells[withdrawal] if withdrawal in self.spells or self._own(withdrawal) else None
+        key = withdrawal.lower()
+        return self.spells[key] if key in self.spells or self._own(key) else None
 
     def apply(self, withdrawal: str, chance: float) -> 'bytes | None':
         """ENIT's addiction spell and chance for an FNV chem with `withdrawal`; None for no withdrawal, counted when
@@ -67,13 +68,13 @@ class Addictions:
         self.builder.counts['ALCH addiction (own)' if own else 'ALCH addiction (FO4 counterpart)'] += 1
         return struct.pack('<If', spell, chance)
 
-    def _own(self, withdrawal: str) -> bool:
-        """Make FNV withdrawal `withdrawal`'s own addiction spell, queued (write_spells); False when it names no FNV
-        addiction spell."""
-        rec = self.withdrawals.get(withdrawal)
+    def _own(self, key: str) -> bool:
+        """Make the own addiction spell of the FNV withdrawal whose lower-case name is `key`, queued (write_spells);
+        False when it names no FNV addiction spell."""
+        rec = self.withdrawals.get(key)
         if rec is None:
             return False
-        self.spells[withdrawal] = fid = self.builder.writer.derive_formid(SITE, f'SPEL {withdrawal}')
+        self.spells[key] = fid = self.builder.writer.derive_formid(SITE, f'SPEL {rec["EditorID"]}')
         self.builder.counts['addiction (own)'] += 1
         self.unwritten.append((fid, rec))
         if self.perks_written:

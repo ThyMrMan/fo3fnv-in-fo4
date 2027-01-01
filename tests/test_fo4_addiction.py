@@ -62,10 +62,11 @@ def test_a_withdrawal_takes_its_counterparts_addiction_at_fnvs_chance_else_none(
 
 
 def test_a_withdrawal_names_its_fo4_addiction_spell_for_a_cure_script(monkeypatch):
-    """Jet's is FO4's Jet addiction, Hydra's its own; another spell none.
+    """Jet's is FO4's Jet addiction, Hydra's its own, in any case of the name; another spell none.
     See: docs/fork/fo4_pipeline.md#chem-addiction"""
     found = _addictions(monkeypatch, [])
     assert found.spell('WithdrawalJet') == JET_SPELL and found.spell('WithdrawalHydra') == 0x100
+    assert found.spell('MS09WithdrawalUltraJet') == JET_SPELL and found.spell('withdrawalHYDRA') == 0x100
     assert found.spell('Fireball') is None
 
 
