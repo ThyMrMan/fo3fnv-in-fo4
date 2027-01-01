@@ -1,0 +1,37 @@
+# Yes Man's move into the Lucky 38, in story order. The generated route can't plan it: his line wants Mr. House out of
+# the picture, and the hand-over of the chip wants the player inside the Lucky 38's own world.
+
+# YesManQuestScript puts him at Lucky38YesManMarkerREF (166304) once the player is out of his cell. He takes the chip
+# (1588DA, stage 70), rolls to the terminal, and the mainframe (16A21E) answers with 1588E8 (stage 75).
+case yes_man_moves_in
+load f3nvtest_invited_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unless GetQuestRunning FNV_VMQYesMan01 == 1 | run startquest FNV_VMQYesMan01
+run set FNV_VStoryEventMrHouseNeutralized to 1
+unless player.GetItemCount {FalloutNV.esm:001164FB} >= 1 | run player.additem {FalloutNV.esm:001164FB} 1
+wait 3
+run player.moveto {FalloutNV.esm:001164FA}
+settle 10
+look {FalloutNV.esm:001164FA}
+check talk 30 {FalloutNV.esm:001164FA} Yes Man | Yes Man talks in the Tops
+check steer 20 {FalloutNV.esm:001164FA} I'm ready for you to join me at the Lucky 38. >> Mr. House is out of the picture already. || I took care of Mr. House. || What are the details of the plan? || Now that I have the Platinum Chip, what's next? || I've recovered the Platinum Chip. || I have the Platinum Chip, remember? || Say I wanted to take over New Vegas myself. What then? || Say Mr. House was going to suffer an accident. How would that happen? || Let's talk about something else. | the player asks him over
+check heard 60 Yes Man 00158270 | he agrees
+check bye | the first talk ends
+check until 10 GetGlobalValue TES4QVar_VMQYesMan01_YesManL38 == 1 | he is on his way
+run player.moveto {FalloutNV.esm:00166304}
+settle 15
+check until 60 {FalloutNV.esm:001164FA}.GetDistance player < 1500 | he is in the penthouse
+look {FalloutNV.esm:001164FA}
+unless GetStageDone FNV_VMQYesMan01 70 == 1 | check talk 30 {FalloutNV.esm:001164FA} Yes Man | he greets the player there
+check heard 60 Yes Man 001588DA | he takes the chip
+check until 30 GetStageDone FNV_VMQYesMan01 70 == 1 | the chip is handed over
+check until 10 player.GetItemCount {FalloutNV.esm:001164FB} == 0 | the chip is gone
+check until 120 {FalloutNV.esm:0016A21E}.GetDisabled == 0 | the mainframe shows his face
+look {FalloutNV.esm:0016A21E}
+unless GetStageDone FNV_VMQYesMan01 75 == 1 | check talk 30 {FalloutNV.esm:0016A21E} Yes Man | the mainframe talks
+check heard 60 Yes Man 001588E8 | he finds the demonstration
+check until 30 GetStageDone FNV_VMQYesMan01 75 == 1 | the basement opens
+check errors | Yes Man moves in
+end
