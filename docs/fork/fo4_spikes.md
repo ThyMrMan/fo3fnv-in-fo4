@@ -2405,8 +2405,8 @@ moving statics, 22 static collections, 11 misc items, 6 lights, 6 sounds,
     consumable's category now comes from FNV's ETYP (10 chem, 11 stimpak,
     12 food, 13 alcohol) and its ENIT consume sound (NPCHumanEatingFood*,
     NPCHumanDrinking*, NPCHumanUsingComic...), both dropped by the export
-    and read from FalloutNV.esm; it takes that vanilla item's PTRN, YNAM,
-    ZNAM, CUSD and consume sound and a plain category keyword (Mutfruit,
+    and read from FalloutNV.esm; it takes that vanilla item's PTRN,
+    CUSD and consume sound (its pick-up sounds are [FNV's](fo4_pipeline.md#item-sounds)) and a plain category keyword (Mutfruit,
     NukaCola, Stimpak, Mentats, BeerGwinnettStout_Cold; magazines a perk
     magazine's preview).
 - **Mobile home threshold (fixed: the player was too tall, see the

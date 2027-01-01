@@ -1,0 +1,30 @@
+# Issue #1084 (docs/fork/fo4_pipeline.md#item-sounds): an item picked up makes New Vegas's own sound for it.
+# Judge by ear; each pick-up is two seconds after the one before:
+#   Doc Mitchell's house: a hat (cloth), a knife (steel), a coffee mug (New Vegas's plain sound).
+#   the saloon: a revolver, a beer bottle (glass).
+case nv_item_sounds
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+detection off
+
+run coc FNV_GSDocMitchellHouse
+wait 2
+ready 120
+run {FalloutNV.esm:105C6F}.activate player
+wait 2
+run {FalloutNV.esm:1062DC}.activate player
+wait 2
+run {FalloutNV.esm:105C8B}.activate player
+wait 2
+
+run coc FNV_GSProspectorSaloonInterior
+wait 2
+ready 120
+run {FalloutNV.esm:106643}.activate player
+wait 2
+run {FalloutNV.esm:107CC7}.activate player
+wait 2
+check errors | issue 1084 item sounds
+end
