@@ -292,18 +292,15 @@ def test_anim_action_stays_inert_off_fallout4(monkeypatch):
     assert not conv.sc.uses_anim_action
 
 
-@pytest.mark.parametrize('source, extends, papyrus', [
-    ('refvar.SetForceSneak 1', 'Actor', 'refvar.StartSneaking()'),
-    ('SetForceSneak 1', 'Actor', 'StartSneaking()'),
+@pytest.mark.parametrize('source, papyrus', [
+    ('refvar.SetForceSneak 1', 'F3NV_Extender.ForceSneak(refvar, true)'),
+    ('SetForceSneak 0', 'F3NV_Extender.ForceSneak(Self, false)'),
+    ('if GetForceSneak == 0\nendif', 'If !(F3NV_Extender.SneakForced(Self))'),
+    ('if refvar.GetForceSneak\nendif', 'If F3NV_Extender.SneakForced(refvar)'),
 ])
-def test_force_sneak_on_starts_sneaking(converter, source, extends, papyrus):
-    """SetForceSneak 1 starts the actor's sneak with FO4's native."""
-    assert _lines(converter, source, extends).endswith(papyrus)
-
-
-def test_force_sneak_off_stays_a_marker(converter):
-    """FO4 has no native that ends a sneak: SetForceSneak 0 stays a note."""
-    assert _lines(converter, 'refvar.SetForceSneak 0', 'Actor').startswith(';NE: ')
+def test_a_forced_sneak_is_the_actors_own_flag(converter, source, papyrus):
+    """Both commands reach the flag Fallout 4 keeps an actor sneaking by."""
+    assert papyrus in _lines(converter, source, 'Actor')
 
 
 def test_creature_type_stays_in_an_and_guard(converter):

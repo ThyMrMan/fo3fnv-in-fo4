@@ -2776,8 +2776,8 @@ distinct part lists, nightkin included) on
   - The four `REPCONSuperMutantNightkinSCRIPT` nightkin (`RocketLabBasement`)
     never loaded in that log: their packages ran unloaded all session. FNV's
     script also calls `SetForceSneak 1` out of combat, which the conversion
-    drops; FNV uncloaks them on purpose within 400 units of a combat target.
-    Fixed 2026-11-01, not rebuilt: `SetForceSneak 1` is now `StartSneaking()`
+    dropped; FNV uncloaks them on purpose within 400 units of a combat target.
+    It sets Fallout 4's own flag since 2026-12-31
     ([SetForceSneak](script_markers.md#setforcesneak)).
 - **Weapons: a super mutant additive race (fixed 2026-11-01, played 2026-11-01: nightkin fire their guns).**
   Played, nightkin hit only with FO4's `UnarmedSuperMutant` and loaded with

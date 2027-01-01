@@ -33,8 +33,8 @@ for an object script the records carrying it (`ACTI:`, `NPC_:`, `CREA:`).
 script lists.
 
 Built after this census, so not in its "After" column:
-[GetAnimAction](#getanimaction) (all 5 markers) and `SetForceSneak 1`
-([SetForceSneak](#setforcesneak)); only the `0` form stays a note. Since
+[GetAnimAction](#getanimaction) (all 5 markers) and
+[SetForceSneak](#setforcesneak). Since
 2026-12-31 the game itself answers IsGoreDisabled, IsPlayerMovingIntoNewSpace,
 GetShouldAttack, IsInCriticalStage, GetHitLocation and IsPC1stPerson
 ([engine checks](fo4_pipeline.md#engine-checks)).
@@ -429,25 +429,26 @@ Tests: `tests/test_fo4_effect_shaders.py`.
 
 ### <a id="setforcesneak"></a>SetForceSneak (Fallout 4 only)
 
-FNV has 3 sites, all in nightkin scripts:
-- `REPCONSuperMutantNightkinSCRIPT` sets `refvar.SetForceSneak 1` out of
-  combat and `0` in combat.
-- `VNovacChupacabraNightkinSCRIPT` sets `0` in combat.
+`SetForceSneak 1` makes an actor sneak whatever its package says, until `0`; `GetForceSneak` reads the same switch.
 
-FNV uncloaks them within 400 units of a combat target. Fallout 4 has one
-native, `Actor.StartSneaking()`, and nothing that ends a sneak: no stop
-function, actor value or F4SE call. Vanilla uses it for the player only, in
-`DLC03MQ03` and `RoboticsExpert03`.
+| Plugin | Who |
+|---|---|
+| Fallout 3 | Big Town's Red, Shorty, Sticky and residents sneak along while the player teaches them to hide (4 scripts); the Unofficial Fallout 3 Patch (4) and Goodies (3) have copies |
+| New Vegas, YUP | `REPCONSuperMutantNightkinSCRIPT` (1 out of combat, 0 in it) and `VNovacChupacabraNightkinSCRIPT` (0 in combat) |
+| The Pitt | the package `DLC01FF007SlaveStage8` |
+| Master Build | two sniper scripts |
 
-So on Fallout 4, `SetForceSneak 1` becomes `<actor>.StartSneaking()`
-(`commands_falloutnv.force_sneak`), and `0` stays a `;NE:` note.
+Fallout 4 has the switch too, a flag of the actor (+0x130 bit 30), and its own script commands for it, which Papyrus
+can't call. Each update outside combat (0xC648A0, 1.11.240) makes an actor sneak for that flag, for a sneaking
+package or after a sneaking player it follows, and stand up otherwise. So `F3NV_Extender.ForceSneak` and `SneakForced`
+(`sneak.cpp`) set and read the flag ([#945](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/945)).
 
-Drift from FNV: StartSneaking starts the sneak but doesn't hold it, so the
-actor's AI can stand it up. FNV's force holds until `0`. The REPCON script
-polls every 0.5 s, so it starts the sneak again on each pass out of combat.
-In combat, the AI chooses the stance. Skyrim keeps the note.
+Until then `1` was `Actor.StartSneaking()`, which the next update undid, `0` was left out, and `GetForceSneak` read
+"is sneaking now": nobody stayed down, and the scripts that poll it started the crouch again on every pass. Without
+the new `F3NV.dll` nobody sneaks.
 
-Tests: `tests/test_script_markers_falloutnv.py`.
+Tests: `tests/test_script_markers_falloutnv.py`; play cases `zz_fo3_rules/22_forced_sneak` and
+`zz_nv_mechanics/23_forced_sneak`, not run.
 
 ### <a id="dropped-terms"></a>Inert terms in `&&` chains
 

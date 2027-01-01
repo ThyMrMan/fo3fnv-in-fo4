@@ -561,6 +561,13 @@ Float[] Function Ask(String asCheck, ObjectReference akRef, Form akForm, Int aiV
 cannot be asked.
 See: docs/fork/fo4_pipeline.md#engine-checks}
 
+Function ForceSneak(Actor akActor, Bool abSneak) Global Native
+{FO3/FNV SetForceSneak: whether akActor sneaks whatever its package says, until told otherwise.
+See: docs/fork/script_markers.md#setforcesneak}
+
+Bool Function SneakForced(Actor akActor) Global Native
+{FO3/FNV GetForceSneak: whether akActor was told to sneak (ForceSneak).}
+
 Bool Function QuestFailed(Form akQuest) Global Native
 {GetQuestFailed: whether akQuest was failed, by a stage or by FailQuest.
 See: docs/fork/nvse_script_language.md#quest-failed}
