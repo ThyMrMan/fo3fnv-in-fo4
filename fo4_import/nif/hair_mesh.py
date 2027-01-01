@@ -9,9 +9,9 @@ once. A hair without the pair takes the split of the vanilla hair triangles
 nearest its own (majority of FIELD_NEIGHBOURS centres, both sexes' hairs
 pooled; 90.5% agreement leaving each vanilla hair out in turn). A beard is one
 sub-segment in vanilla beards' slot. Locks take vanilla hair's commonest
-NiAlphaProperty (alpha-tested), hair painted on the skin (shaved, stubble)
-vanilla's for that (a blended decal). Where locks lie on the skin and fade out,
-their triangles are a second mesh (Edge), blended too, as vanilla's hairlines.
+NiAlphaProperty (alpha-tested). Hair painted on the skin (shaved, stubble), and
+locks where they lie on it and fade out, are a mesh of their own (Edge) with
+vanilla's for that, a blended decal, as vanilla's hairlines.
 
 See: docs/fork/fo4_facegen_plan.md#own-hair
 """
@@ -30,9 +30,10 @@ from scipy.spatial import Delaunay, cKDTree
 from fo4_import.base.install import FALLOUT4_DIR, game_archives
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
-from fo4_import.nif.blocks import NONE, Reader, pack_tri_shape, read_tri_shape, sphere_bound
+from fo4_import.nif.blocks import DESC_SKINNED_COLOR, NONE, Reader, pack_tri_shape, read_tri_shape, sphere_bound
 from fo4_import.nif.convert_static import (DECAL_FLAGS, DOUBLE_SIDED, IDENTITY, NODE_FLAGS, SEEN_ALPHA, SOLID_ALPHA,
-                                           Converted, NifFormat, ShapeMaterial, emit, texture_alpha)
+                                           VERTEX_COLORS, Converted, NifFormat, ShapeMaterial, emit, mostly_partial,
+                                           texture_alpha)
 from fo4_import.nif.headgear import HeadFit, above_hair_line, segments, shape_arrays, worn
 from fo4_import.nif.skin_tight import Skin
 from fo4_import.nif.weapon import HIDDEN
@@ -45,8 +46,8 @@ HAIR_ARCHIVE = FALLOUT4_DIR / 'Data' / 'Fallout4 - Meshes.ba2'
 NOT_HAIR = ('facebones', 'hairline', 'beard')
 #: Slots of a hair's top (hidden under hats) and the rest; vanilla hair centres a converted triangle polls.
 HAIR_TOP, HAIR_REST, FIELD_NEIGHBOURS = 30, 31, 25
-#: NiAlphaProperty (flags, threshold) of vanilla hair locks (62 of its 92 shapes) and of hair painted on the skin.
-HAIR_ALPHA, PAINTED_ALPHA = (4844, 90), (4333, 90)
+#: NiAlphaProperty flags of vanilla hair locks (62 of its 92 shapes) and of hair painted on the skin.
+HAIR_ALPHA, PAINTED_ALPHA = 4844, 4333
 #: Shader flags vanilla hair has: flags1 Greyscale_To_PaletteColor and Cast_Shadows, flags2 Anisotropic_Lighting.
 TO_PALETTE, CAST_SHADOWS, ANISOTROPIC = 0x10, 0x200, 0x200000
 #: FNV hair's shapes drawn bareheaded and under a hat (lowercase); most vertices one shape indexes.
@@ -55,8 +56,12 @@ NO_HAT, HAT, MAX_VERTICES = 'nohat', 'hat', 0xFFFF
 MATERIAL = 'materials\\hair.bgsm'
 #: Decimals of a corner's position by which a triangle of NoHat is one of Hat's.
 SAME_PLACE = 3
-#: How near FNV's skin (head units) a triangle of a hair's soft edge comes, and the least share of its texels that fade.
-ON_SKIN, FADING = 0.7, 0.02
+#: How near FNV's skin (head units) a blended hair triangle comes, and how far off it one rises from it.
+ON_SKIN, RAISED = 0.7, 0.1
+#: Between which heights off that skin blended hair's cut copy goes from its SURE texels alone to all that locks show.
+RISING, LOOSE, SURE, SHOWN = 0.5, 1.0, 235, 90
+#: The least share of a triangle's texels that fade where hair does.
+FADING = 0.02
 #: The share of a sheet of fading triangles on the skin past which all of it is the soft edge.
 WHOLE = 0.8
 #: Barycentric points across a triangle its fading texels are counted at.
@@ -65,7 +70,7 @@ GRID = np.array([(i + 1 / 3, j + 1 / 3, 13 - i - j - 2 / 3) for i in range(13) f
 
 @dataclass(frozen=True)
 class Edge:
-    """Which half of a hair a mesh is: the soft edge of its FNV `texture` on the skin (`soft`), or the rest."""
+    """Which half of a hair a mesh is: what of its FNV `texture` is blended on the skin (`soft`), or what is cut."""
     texture: Path
     soft: bool
 
@@ -184,25 +189,44 @@ def _sheets(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
     return connected_components(joins, directed=False)[1][:count]
 
 
-def on_edge(geometry: tuple, texture: Path, fit: HeadFit) -> np.ndarray:
-    """Per triangle of FNV hair `geometry` (one_shape's), whether it is the hair's soft edge: its texels in FNV
-    `texture` fade out and it, or WHOLE of its sheet, lies on the skin of FNV's own head in `fit`. None is when all
-    are, or the texture has no alpha.
-    See: docs/fork/fo4_facegen_plan.md#own-hair-edge
+def halves(geometry: tuple, texture: Path, fit: HeadFit) -> tuple:
+    """(whether each triangle of FNV hair `geometry` (one_shape's) is cut, whether it is blended, how loose each
+    vertex is, 0 to 1). Blended: its texels in FNV `texture` fade out (all do in a mostly_partial one) and it, or WHOLE
+    of its sheet, comes to the skin of FNV's own head in `fit`. Cut: the rest and, when any blended vertex is loose,
+    each raised triangle that shows when cut.
+    See: docs/fork/fo4_facegen_plan.md#loose-hair
     """
     (points, uvs, _, tris), alpha = geometry, texture_alpha(texture)
     if alpha is None:
-        return np.zeros(len(tris), bool)
+        return np.ones(len(tris), bool), np.zeros(len(tris), bool), np.ones(len(points))
     at = np.einsum('sk,tkd->tsd', GRID, uvs[tris])
     (h, w), across = alpha.shape, np.floor(at)
     texels = alpha[((at - across)[..., 1] * h).astype(int), ((at - across)[..., 0] * w).astype(int)]
-    fades = ((texels >= SEEN_ALPHA) & (texels < SOLID_ALPHA)).mean(1) > FADING
+    fades = mostly_partial(alpha) | (((texels >= SEEN_ALPHA) & (texels < SOLID_ALPHA)).mean(1) > FADING)
     spots = np.einsum('sk,tkd->tsd', GRID[::6], points[tris])
-    soft = fades & (fit.skins[0].height(spots.reshape(-1, 3))[0].reshape(len(tris), -1).min(1) < ON_SKIN * fit.s)
+    height = fit.skins[0].height(spots.reshape(-1, 3))[0].reshape(len(tris), -1) / fit.s
+    low, high = height.min(1), height.max(1)
+    soft = fades & (low < ON_SKIN)
     if soft.any():
         sheet = np.unique(_sheets(points, tris[fades]), return_inverse=True)[1]
         soft[fades] |= (np.bincount(sheet, soft[fades]) / np.bincount(sheet) > WHOLE)[sheet]
-    return soft & (not soft.all())
+    loose = np.clip((fit.skins[0].height(points)[0] / fit.s - RISING) / (LOOSE - RISING), 0, 1)
+    if not loose[tris[soft]].any():
+        return ~soft, soft, np.ones(len(points))
+    loose[tris[~soft | (high > LOOSE)]] = 1
+    shows = texels.max(1) >= np.where(loose[tris].any(1), SHOWN, SURE)
+    return ~soft | (shows & (high > RAISED)), soft, loose
+
+
+def _faded(shape: dict, shader: dict, alpha: np.ndarray) -> None:
+    """Give each corner of head part `shape`'s triangles the vertex `alpha` [triangle, corner], as vanilla hair has.
+    See: docs/fork/fo4_facegen_plan.md#loose-hair
+    """
+    of = np.empty(len(shape['vertices']), int)
+    of[np.array(shape['triangles'])] = np.rint(255 * alpha)
+    shape['vertices'] = [{**v, 'color': (255, 255, 255, int(a))} for v, a in zip(shape['vertices'], of)]
+    shape['vertex_desc'] = DESC_SKINNED_COLOR
+    shader['flags2'] |= VERTEX_COLORS
 
 
 def _only(shape: dict, kept: np.ndarray, top: 'int | None') -> 'int | None':
@@ -255,19 +279,22 @@ def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None', edge: 'Edge | 
     static = nif_file.NifFile(strings=['Hair'])
     static.blocks = [('NiNode', {'name': 0, 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS, 'translation': (0.0,) * 3,
                                  'rotation': IDENTITY, 'scale': 1.0, 'collision': NONE, 'children': [1]})]
-    alpha = PAINTED_ALPHA if mat['decal'] else HAIR_ALPHA
+    alpha = PAINTED_ALPHA if mat['decal'] else HAIR_ALPHA, mat['alpha_test_ref']
     flags = TO_PALETTE | (DECAL_FLAGS if mat['decal'] else 0), ANISOTROPIC if mat['aniso_lighting'] else 0
     emit(static, 'Hair', (*geometry[:3], None, None), geometry[3],
          ShapeMaterial('lit', MATERIAL, mat, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
     nif = nif_file.read(worn(nif_file.write(static), fit, (HAIR_REST if slot is None else slot,), tight=True))
     at, raw = next((i, raw) for i, (kind, raw) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape')
     shape, _ = sub_segments(raw)
-    if edge is not None:
-        kept = on_edge(geometry, edge.texture, fit) == edge.soft
-        if not kept.any():
-            return None
-        top = _only(shape, kept, top)
     shader = nif.blocks[shape['shader']][1]
+    if edge is not None:
+        *parted, loose = halves(geometry, edge.texture, fit)
+        if not parted[edge.soft].any():
+            return None
+        if not edge.soft and loose.min() < 1:
+            least = alpha[1] / SURE
+            _faded(shape, shader, least + (1 - least) * loose[geometry[3]])
+        top = _only(shape, parted[edge.soft], top)
     shader['flags1'] = shader['flags1'] & ~CAST_SHADOWS | (CAST_SHADOWS if mat['cast_shadows'] else 0)
     shader['flags2'] = shader['flags2'] & ~DOUBLE_SIDED | (DOUBLE_SIDED if mat['two_sided'] else 0)
     parts = _segmented(shape, top, slot, fit.skins[1])
