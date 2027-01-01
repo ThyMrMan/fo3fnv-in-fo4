@@ -8,8 +8,10 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from fo4_import.rig import records as RIG
 from fo4_import.spike import attack_spells as AS
 from fo4_import.spike import equipment as EQ
+from fo4_import.spike import records as R
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 from script_convert.converter import ScriptConverter
@@ -129,11 +131,34 @@ def test_a_weapon_copy_never_staggers():
     """FNV's WEAP has no stagger and no hit staggers: every copy's DNAM Stagger is None, whatever the template's.
     A damage below 0 (Freepost's courier blocker weapon) is 0."""
     equipment = EQ.Equipment.__new__(EQ.Equipment)
-    equipment.reach_scale = 1.0
+    equipment.reach_scale, equipment.fnv = 1.0, {}
     dnam = bytearray(132)
     struct.pack_into('<I', dnam, EQ.DNAM_STAGGER, 2)
-    out = equipment._stats({'DATA.Weight': '1.0', 'DATA.Value': '5', 'DATA.Damage': '9'}, bytes(dnam))
+    out = equipment._stats({'FormID': '00000010', 'DATA.Weight': '1.0', 'DATA.Value': '5', 'DATA.Damage': '9'}, bytes(dnam))
     assert struct.unpack_from('<I', out, EQ.DNAM_STAGGER)[0] == EQ.NO_STAGGER
     assert struct.unpack_from('<H', out, EQ.DNAM_DAMAGE)[0] == 9
-    blocker = equipment._stats({'DATA.Damage': '-1'}, bytes(dnam))
+    blocker = equipment._stats({'FormID': '00000011', 'DATA.Damage': '-1'}, bytes(dnam))
     assert struct.unpack_from('<H', blocker, EQ.DNAM_DAMAGE)[0] == 0
+
+
+def test_a_weapon_copy_maims_as_the_source_does():
+    """On Hit is the source weapon's whatever the template's; 0, the formula, for a weapon without the field."""
+    equipment = EQ.Equipment.__new__(EQ.Equipment)
+    equipment.reach_scale, equipment.fnv = 1.0, {0x10: {'on hit': R.NO_GORE}}
+    dnam = bytearray(132)
+    struct.pack_into('<I', dnam, R.ON_HIT_AT, 2)
+    for fid, wanted in (('00000010', R.NO_GORE), ('00000011', 0)):
+        assert struct.unpack_from('<I', equipment._stats({'FormID': fid}, bytes(dnam)), R.ON_HIT_AT)[0] == wanted
+
+
+def test_an_own_rig_creatures_bite_cuts_off_no_limb():
+    """Its unarmed weapon is the template race's with On Hit 3, as the source's Fists."""
+    dnam = bytearray(132)
+    struct.pack_into('<I', dnam, R.ON_HIT_AT, 2)
+    weapon = SimpleNamespace(flags=0, sig=b'WEAP', body=pack_subrecord('EDID', b'crUnarmed\0')
+                             + pack_subrecord('DNAM', bytes(dnam)))
+    templates = SimpleNamespace(weapons={0x50: weapon}, get=lambda *_: (0, [(b'UNWP', struct.pack('<I', 0x50))]))
+    record = RIG.unarmed(0x800, SimpleNamespace(template={'race': 'X'}, project='Gecko'), templates)
+    subs = dict(subrecords(record[24:]))
+    assert subs[b'EDID'] == b'GeckoUnarmed\0'
+    assert struct.unpack_from('<I', subs[b'DNAM'], R.ON_HIT_AT)[0] == R.NO_GORE

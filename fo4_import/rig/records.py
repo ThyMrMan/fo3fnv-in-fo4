@@ -18,9 +18,9 @@ from fo4_import.rig import limbs
 from fo4_import.rig.limbs import covering, text
 from fo4_import.rig.table import weapon_node
 from fo4_import.spike.creature_attacks import ATKD, POWER, paced, weights
-from fo4_import.spike.records import pack_ctda
+from fo4_import.spike.records import NO_GORE, ON_HIT_AT, pack_ctda
 from fo4_import.spike.void_actors import copy_record, with_race_flags
-from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
 SITE = 'FNV RIG'
@@ -414,11 +414,15 @@ def keywords(kwda: bytes, t: Templates, kind: int) -> dict:
 
 def unarmed(fid: int, rig, t: Templates) -> bytes:
     """The template race's unarmed weapon as the rig's own (its equip slot fits the race's), hitting with the
-    impact set of Fallout4.esm weapon template 'unarmed' when the entry names one."""
+    impact set of Fallout4.esm weapon template 'unarmed' when the entry names one, and cutting off no limb.
+    See: docs/fork/fo4_pipeline.md#on-hit
+    """
     race_subs = dict(t.get(b'RACE', rig.template['race'])[1])
     weapon = t.weapons[struct.unpack('<I', race_subs[b'UNWP'])[0]]
     impact = {b'INAM': dict(t.get(b'WEAP', rig.template['unarmed'])[1])[b'INAM']} if 'unarmed' in rig.template else {}
-    return copy_record(weapon, fid, f'{rig.project}Unarmed', impact)
+    dnam = bytearray(first_sub(weapon.body, b'DNAM'))
+    struct.pack_into('<I', dnam, ON_HIT_AT, NO_GORE)
+    return copy_record(weapon, fid, f'{rig.project}Unarmed', {**impact, b'DNAM': bytes(dnam)})
 
 
 def write_skin(writer, rig, t: Templates, race_fid: int, body: str, footsteps: bool, screen: str = None) -> int:
