@@ -1,0 +1,30 @@
+# Issue #1089: a gun or armor lying in the world has a condition of its own. In the Prospector Saloon the .357 Magnum
+# revolver lies there at 40% and the pool cue at 50%; before, everything found was whole. Equipping a weapon shows its
+# condition, so the two pictures are checked by eye.
+case nv_found_condition
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.removeallitems
+run coc FNV_GSProspectorSaloonInterior
+wait 5
+ready 240
+settle 10
+run {FalloutNV.esm:106643}.activate player
+wait 2
+check until 10 player.GetItemCount {FalloutNV.esm:08F216} == 1 | issue 1089 control: the revolver was picked up
+run player.equipitem {FalloutNV.esm:08F216}
+wait 1
+shot found_revolver_40
+wait 5
+run {FalloutNV.esm:107D75}.activate player
+wait 2
+check until 10 player.GetItemCount {FalloutNV.esm:004346} == 1 | issue 1089 control: the pool cue was picked up
+run player.equipitem {FalloutNV.esm:004346}
+wait 1
+shot found_pool_cue_50
+check errors | issue 1089 found condition
+end

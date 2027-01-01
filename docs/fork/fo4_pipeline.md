@@ -10085,6 +10085,17 @@ FalloutNV.esm:
 - XOCP and XORD (an occlusion plane's size and its four linked planes,
   renumbered as portal rooms are).
 
+<a id="placed-condition"></a>**A placed item's condition** is FO3/FNV's XHLP,
+a float from 0 to 1 on the reference. FO4 has it under another tag, XHLT:
+xEdit calls that a whole number, but the program reads a float (0x2786F4) and
+stores it as the item's health extra data (0x27B440; 1 and -1 store none),
+which is what `F3NV.dll` reads as condition
+([condition](fo4_condition.md#entry-condition)). So XHLP is written as XHLT.
+FalloutNV.esm has 677 (460 weapons, 217 armors, the middle one at 0.23),
+Fallout3.esm 1,080 (870 weapons, 207 armors, 2 of other types and 1 movable
+static; 0.23), the DLC 18 to 219 each; none is at 1. Until #1089 all of them
+lay there whole.
+
 FNV's plane marker (engine form 0x17) has no record in FalloutNV.esm. It
 is Fallout4.esm's `PlaneMarker` on the same FormID (187 placed in vanilla),
 shared as the portal marker is (`items.PLANE_MARKER`).
