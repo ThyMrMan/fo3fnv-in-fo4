@@ -152,6 +152,31 @@ def test_an_enlarged_lamp_keeps_its_light_within_reach(scale, below):
     assert lamp.at(np.array([0.0, 0.0, -50.0]), 212.0) == pytest.approx((0.0, 0.0, 100.0 - below))
 
 
+@pytest.mark.parametrize('model, longest, named', [
+    ('clutter\\lampgeneric01.nif', 32, True), ('office\\lights\\offrmlight02b.nif', 241, True),
+    ('office\\lights\\offrmlightoff02b.nif', 207, False), ('urban\\emergencylightoff.nif', 24, False),
+    ('lamplight\\xmaslightslng01.nif', 906, False), ('dungeons\\lights\\console01.nif', 90, False)])
+def test_a_lamp_goes_by_its_file_name_and_size(model, longest, named):
+    """A lit lamp's own name, not its folder's; no dark copy and no string of bulbs."""
+    assert fixture_rule.named_lamp(model, (np.zeros(3), np.array([1.0, 2.0, longest]))) == named
+
+
+@pytest.mark.parametrize('model, lit, added', [
+    ('lamp.nif', 2, 4), ('lamp.nif', 1, 0), ('console.nif', 2, 0), ('lampoff.nif', 2, 0)])
+def test_a_named_lamp_lit_in_a_third_of_its_places_gets_lights(tmp_path, monkeypatch, model, lit, added):
+    """Six in an interior, `lit` of them by lights at no common spot: the other four, each in its own middle."""
+    monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
+    export = _export(tmp_path / 'FalloutNV')
+    (export / 'meshes' / model).write_bytes(b'')
+    (export / 'STAT.txt').write_text(_text('STAT', LAMP, Model__MODL=model), encoding='utf-8')
+    near = [(100.0, 0.0, 100.0), (2000.0, -100.0, 100.0)][:lit]
+    refs = [_placed(0xC00 + i, LAMP, CELLS['dark'], (i * 2000.0, 0.0, 100.0)) for i in range(6)]
+    refs += [_placed(0xD00 + i, LIGHT, CELLS['dark'], at, XRDS__Radius=-300.0) for i, at in enumerate(near)]
+    (export / 'REFR.txt').write_text('\n'.join(refs), encoding='utf-8')
+    made = fixture_rule.FixtureLights(export).added(lambda ref: True)
+    assert [light.pos for light in made] == [(i * 2000.0, 0.0, 100.0) for i in range(6 - added, 6)][:added]
+
+
 def test_a_second_build_is_the_same_file(made):
     """Same FormIDs, same bytes."""
     assert made.again()[1] == made.first[1]

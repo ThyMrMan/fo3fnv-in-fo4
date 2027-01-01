@@ -2,14 +2,16 @@
 
 FO3 and FNV place a lamp and its light as two references. A model is a light giver when most of its interior
 placements have a light at one spot in the lamp's own space (LightGiver), which a lamp has and a lit wall, a
-screen or a switched-off lamp has not. A placement of such a model that no light reaches gets the light its
-nearest lit twin in the cell has, else the model's commonest one, at that spot. The same rule on Fallout4.esm
-picks its lit lamps and signs and none of their Off or Broken copies.
+screen or a switched-off lamp has not; so is a glowing model named a lamp that light reaches in a good share of
+them, wherever its makers hung it (named_lamp). A placement of such a model that no light reaches gets the light
+its nearest lit twin in the cell has, else the model's commonest one, at that spot. The first rule on
+Fallout4.esm picks its lit lamps and signs and none of their Off or Broken copies.
 
 See: docs/fork/fo4_look.md#fixture-lights
 """
 
 import collections
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -25,6 +27,11 @@ SPOT, BESIDE = 64.0, 128.0
 #: A light giver: this many interior placements have the light and this share of them; with fewer, a larger share.
 SURE, SHARE = 10, 0.5
 FEW, FEW_SHARE = 5, 0.75
+#: A model file named for a lamp, and one named for a dark lamp; the share of its interior placements light reaches.
+LAMP_NAME, DARK_NAME = re.compile('light|lamp|sconce|chandelier|lantern|candle'), re.compile('off(?!rm|ice)|broken|dim|switch')
+NAMED_SHARE = 1 / 3
+#: The longest lit part one light stands for: a string of bulbs or a rack of lamps is longer.
+LONGEST = 256.0
 #: Light (1 - (distance / radius)^2) from which a spot counts as lit already.
 LIT = 0.5
 #: Lights reaching one spot, the added one included: the median at Fallout4.esm's interior lit fixtures.
@@ -51,11 +58,12 @@ class Added:
 @dataclass
 class LightGiver:
     """A model lit in most places: its light's `spot` in the lamp's space (unscaled), its commonest steady light
-    (`look`: LIGH, emittance) and typical `radius`; `lit`: its lit placements, by space."""
+    (`look`: LIGH, emittance) and typical `radius`; `lit`: its lit placements, by space; `partly`: a named_lamp()'s."""
     spot: np.ndarray
     look: tuple
     radius: float
     lit: dict = field(default_factory=dict)
+    partly: bool = False
 
 
 class Lamp:
@@ -119,6 +127,12 @@ def usable(light: dict) -> bool:
         and not any(light.get(k) for k in ('Model.MODL', 'SNAM.Sound', 'SCRI'))
 
 
+def named_lamp(model: str, box: tuple) -> bool:
+    """Whether `model` is named for a lit lamp and its lit `box` is one lamp's size."""
+    name = model.rsplit('\\', 1)[-1]
+    return bool(LAMP_NAME.search(name)) and not DARK_NAME.search(name) and max(np.subtract(*box[::-1])) <= LONGEST
+
+
 def common_spot(lamps: dict) -> tuple:
     """(spot, the lamps with a light within SPOT of it) for `lamps` {lamp: [a light's place in its space]}: the
     light position most of them share."""
@@ -180,8 +194,12 @@ class FixtureLights:
         """The LightGiver of a model's `lamps`, judged on its interior ones; None when it is none."""
         inside = {lamp: self.beside(lamp) for lamp in lamps if lamp.space[1]}
         spot, lit = common_spot({lamp: list(found.values()) for lamp, found in inside.items()})
-        if len(lit) < FEW or len(lit) < (SHARE if len(lit) >= SURE else FEW_SHARE) * len(inside):
-            return None
+        partly = len(lit) < FEW or len(lit) < (SHARE if len(lit) >= SURE else FEW_SHARE) * len(inside)
+        if partly:
+            if not self._partly_lit(list(inside)):
+                return None
+            if len(lit) < FEW:
+                spot, lit = np.mean(lamps[0].box, 0), [lamp for lamp, found in inside.items() if found]
         looks, radii, by_space = collections.Counter(), [], collections.defaultdict(list)
         for lamp in lit:
             index = min(inside[lamp], key=lambda i: np.linalg.norm(inside[lamp][i] - spot))
@@ -192,7 +210,20 @@ class FixtureLights:
                 by_space[lamp.space].append((lamp, look))
         if not looks:
             return None
-        return LightGiver(spot, min(looks, key=lambda k: (-looks[k], k)), min(float(np.median(radii)), RADIUS_MAX), by_space)
+        return LightGiver(spot, min(looks, key=lambda k: (-looks[k], k)), min(float(np.median(radii)), RADIUS_MAX), by_space, partly)
+
+    def _partly_lit(self, inside: list) -> bool:
+        """Whether light reaches NAMED_SHARE of `inside`, a named_lamp()'s interior lamps."""
+        reached = sum(bool(self._reached(lamp, lamp.at(np.mean(lamp.box, 0), LONGEST))) for lamp in inside)
+        return named_lamp(inside[0].model, inside[0].box) and reached >= NAMED_SHARE * len(inside)
+
+    def _reached(self, lamp: Lamp, spot: np.ndarray) -> str:
+        """How light reaches `lamp`, whose own would be at `spot`; '' when none does."""
+        if any(lamp.gap(at) <= BESIDE for at in self.beside(lamp).values()):
+            return 'has a light beside it'
+        reaching = self.spaces[lamp.space].reaching(spot)
+        return 'stands in another light' if reaching.size and reaching.max() >= LIT else \
+            'at the overlap limit' if reaching.size >= OVERLAP else ''
 
     def look(self, ref: dict) -> 'tuple | None':
         """(LIGH, emittance LIGH or '') of light reference `ref`; None when it can't be reused: unusable(), or lit
@@ -214,17 +245,14 @@ class FixtureLights:
         return 'lit by daylight' if emittance and emittance not in self.lights else ''
 
     def added(self, wanted) -> list:
-        """The lights to add at the fixture references `wanted`(ref) passes, in FormID order: none beside a light
-        or where one already shines (LIT), nor past OVERLAP; `counts` says what became of each."""
+        """The lights to add at the fixture references `wanted`(ref) passes, in FormID order, partly lit models
+        last: none beside a light or where one already shines (LIT), nor past OVERLAP; `counts` says what became of each."""
         out = []
         lamps = [lamp for model in self.givers for lamp in self.lamps[model] if wanted(lamp.ref)]
-        for lamp in sorted(lamps, key=lambda lamp: lamp.ref['FormID']):
+        for lamp in sorted(lamps, key=lambda lamp: (self.givers[lamp.model].partly, lamp.ref['FormID'])):
             giver, lights = self.givers[lamp.model], self.spaces[lamp.space]
             spot = lamp.at(giver.spot, giver.radius)
-            reaching = lights.reaching(spot)
-            state = 'has a light beside it' if any(lamp.gap(at) <= BESIDE for at in self.beside(lamp).values()) else \
-                'stands in another light' if reaching.size and reaching.max() >= LIT else \
-                'at the overlap limit' if reaching.size >= OVERLAP else self.refused(lamp) or 'added'
+            state = self._reached(lamp, spot) or self.refused(lamp) or 'added'
             self.counts[state] += 1
             if state == 'added':
                 lights.add(spot, giver.radius)

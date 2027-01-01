@@ -398,13 +398,13 @@ within 128 units:
 
 | | Interior | with a light | Exterior | with a light | Added |
 |---|---|---|---|---|---|
-| FalloutNV.esm | 11,226 | 5,266 (47%) | 378 | 110 | 188 |
-| Fallout3.esm | 10,972 | 5,696 (52%) | 624 | 3 | 196 |
-| Zeta.esm | 7,035 | 1,399 (20%) | 0 | 0 | 11 |
+| FalloutNV.esm | 11,226 | 5,266 (47%) | 378 | 110 | 536 |
+| Fallout3.esm | 10,972 | 5,696 (52%) | 624 | 3 | 376 |
+| Zeta.esm | 7,035 | 1,399 (20%) | 0 | 0 | 69 |
 | Fallout4.esm (bases with a lit material and glow map) | 4,174 | 3,389 (81%) | 3,202 | 937 (29%) | |
 
-The other DLC gain 3 to 44: ThePitt 44, BrokenSteel 22, OldWorldBlues 12,
-Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
+The other DLC gain 8 to 62: OldWorldBlues 62, DeadMoney 52, ThePitt 45,
+BrokenSteel 39, Anchorage 21, PointLookout 10, LonesomeRoad 9, HonestHearts 8.
 
 **The rule** (`spike/fixture_rule.py`), from the lights the makers placed:
 
@@ -416,7 +416,15 @@ Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
   Fallout3, 77% and 69% of whose interior placements have a light. On
   Fallout4.esm the same test picks 51 models, all lit lamps and signs, none of
   their Off or Broken copies.
-- **No light is added** when one is within 128 units of the lamp's lit part,
+- <a id="fixture-lights-named"></a>**A lamp its makers lit only sometimes** counts
+  too: a glowing model whose file is named a light, lamp, sconce, chandelier,
+  lantern or candle, not off, broken, dim or a switch, with a lit part no longer
+  than 256 (a string of bulbs is), when light reaches a third of its interior
+  placements (a light beside it or another one shining there). That adds 21
+  models in FalloutNV and 19 in Fallout3. With fewer than five at one spot its
+  light goes in the middle of its lit part. `nvvlightr01`, which light reaches in
+  5% of 653 places, is trim and stays as it is.
+- **No light is added** (the first rule's lamps are served first) when one is within 128 units of the lamp's lit part,
   when the spot already gets half or more of another light's strength, or when 5
   lights reach it (the median at Fallout4.esm's interior lamps). In FalloutNV
   829 lamps without their own light stand in another one, in Fallout3 1,400.
@@ -434,11 +442,34 @@ Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
   light moves out only while it still reaches the lamp, else it stays at the
   lamp's own distance.
 
-**Where.** FalloutNV: 147 inside, 41 outside, 60 cells. The largest groups are
+**Where, by the first rule alone** (188 and 196 lights). FalloutNV: 147 inside, 41
+outside, 60 cells. The largest groups are
 cave fungus stalks (57), the casino sign `nv_casding03_cleanb_on` (15) and office and metro
 lamps; `Lucky38positionb` and `SLCavernFireRootINT` gain 20 each. Fallout3: 168
 inside, 28 outside, 77 cells; office lamps (53) and emergency lights (18);
 `MetroCenter01` gains 16.
+
+**Where, with the lamps lit only sometimes.** Every earlier light
+of the 11 plugins keeps its id, place and look. FalloutNV gains 348, mostly
+`lightceilingvault01` (90), `lampgenericr01`, `spherelight`, `sslamp02` and the
+Hoover Dam recessed lights, at most 32 lights in one interior (`Vault3a`,
+`Vault3b`). Fallout3 gains 184: `lampgeneric01` (42), `lightceilingvault01`,
+`vlightr02`. Zeta's are its alien lamps. Not seen in game.
+
+**<a id="fixture-lights-dark"></a>Street lights and hotel lamps stay dark.** The
+Lumen mod lights them, but FNV and FO3 made them switched off: `streetlight01` to
+`03`, `lamppost01` and `02` and `hotellamp` have no glowing surface, and not one
+of the 228 street ones placed in FalloutNV or the 552 in Fallout3 has a light beside it.
+Lumen swaps in meshes of its own with a lit bulb. A light on ours would come from
+a dead bulb.
+
+**<a id="shadow-lights"></a>Is there a limit on lights that cast shadows?** Not one
+like Skyrim's four. Fallout 4 draws each shadow light's map and then that light,
+one after another, with no count in the loop, and has no setting for one.
+Fallout4.esm's interiors hold up to 34 (`DunwichBorers01`); 78 of its 440 lit ones
+hold more than 4, and up to 9 reach one spot (`HubrisComics01`). Ours hold at
+most 6, with at most 3 reaching one spot. The cost is speed: each one draws its
+surroundings again. Added lamp lights cast none.
 
 **<a id="fixture-lights-plugin"></a>Why its own plugin.** It is made from a
 finished build and can be ticked on or off. Its masters are the built plugin's

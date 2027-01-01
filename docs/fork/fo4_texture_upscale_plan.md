@@ -182,6 +182,25 @@ NVTUP with NVMIM on 2026-11-10. That page still says "not played"; the
 Both together (the pack, plus our normal and specular maps at B) come to 1,057 MB in the worst
 WastelandNV block. Our part is then 5.7 GB for FNV.
 
+### <a id="bump-packs"></a>A pack for the normal maps: Charge's
+
+NVTUP's author points to Charge's FNV HD Texture Packs
+([66368](https://www.nexusmods.com/newvegas/mods/66368)) for them. Measured
+2027-01-01, its Clutter 2X and Architecture 2X (2.2 GB to download, 1.45 GB of normal maps):
+
+- **Same picture.** They hold 1,287 of the 2,047 normal maps New Vegas's placed
+  objects use, each at twice the size. Of the 1,077 that are not near flat, 1,072
+  follow ours over 0.8 (correlation of the slopes at our size), at 0.99 of our
+  strength; two, the reloading bench's, are other pictures, and their shine is ours within 0.3 of 255.
+- **A small gain.** Beside NVTUP alone on nine objects close up, edges, seams and
+  cracks are a little crisper and nothing looks invented; from a few steps away
+  it is hard to see.
+- The 4x set in the Nuclear Sunset list is no substitute: 57% of a sample of 161
+  show another picture than New Vegas's.
+- **Measuring trap:** shrink a normal map without its alpha. Pillow weighs the
+  color by the alpha (here the shine), and a third of these maps then looked like
+  other pictures.
+
 We never ship or fetch a pack; the user downloads it. NVTUP's permission page could not be
 read here, and nothing in this plan depends on it.
 
