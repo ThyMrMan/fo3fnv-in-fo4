@@ -257,14 +257,16 @@ class Conversations:
         """Whether the quest needs its Speaker and Listener (say.spoken)."""
         return self.say.spoken(self.quest['FormID'])
 
-    def talk(self, prop: str, fid: int) -> bool:
+    def talk(self, prop: str, fid: int, masters: bool = False) -> bool:
         """Build scene `fid` that `prop` (`TES4Talk_<topic>`, `TES4Chat_<topic>`, `TES4Walk_<package>`) starts, if
-        the topic has lines in this quest; the GREETING talk is the greeting scene (greeting()), a chat one between
-        two NPCs, a walk-up a chat with the player after its walk (_walk)."""
+        the topic has lines in this quest (`masters`: in the build's masters, _masters_lines); the GREETING talk is the
+        greeting scene (greeting()), a chat one between two NPCs, a walk-up a chat with the player after its walk."""
         walk = self._walk(prop) if prop.startswith(FALLOUT4_WALK_PREFIX) else ()
         chat = bool(walk) or prop.startswith(FALLOUT4_CHAT_PREFIX)
         topic = walk[0] if walk else prop[len(FALLOUT4_CHAT_PREFIX if chat else FALLOUT4_TALK_PREFIX):].lower()
-        if topic == 'greeting' and not chat:
+        if masters:
+            infos = self._masters_lines(topic)
+        elif topic == 'greeting' and not chat:
             infos = self._greetings()
         elif walk:
             infos = [key for _, key in self.hub.by_topic.get(walk[2], ())
@@ -277,6 +279,13 @@ class Conversations:
             self.labels[step] = prop.lower() if walk else f'{"chat" if chat else "talk"} {topic}'
             (self._chat_quest(topic) if chat and not walk else self).scene(step, fid)
         return bool(infos)
+
+    def _masters_lines(self, topic: str) -> list:
+        """The masters' lines of `topic` (EditorID, lower), not GREETING's or an engine's.
+        See: docs/fork/fo4_plugin_layout.md#dlc-master-scenes
+        """
+        return [key for dial, found in self.hub.outside_topics.items() for _, key in found
+                if dial != GREETING and dial not in self.say.engine and self.say.dials[dial]['EditorID'].lower() == topic]
 
     def _speakers_lines(self, infos: list, topic: str) -> list:
         """This quest's lines `infos` of chat `topic`, and every other quest's line of it, one of GREETING or an
@@ -414,12 +423,15 @@ class Conversations:
 
     def _whole(self, step: tuple) -> bool:
         """Whether `step` says the masters' lines too: none of them plays it, and it is no chat of a quest the plugin
-        adds, whose follow-up to a topic everyone shares (GOODBYE) would take every master's line of it.
+        adds, whose follow-up to a topic everyone shares (GOODBYE) would take every master's line of it (Hub.home's
+        chats are of the masters' lines, _masters_lines).
         See: docs/fork/fo4_pipeline.md#actor-dialogue-own-lines
         """
         if self.hub.masters is None or not self.hub.outside or self._master_place(step) is not None:
             return False
-        return step[0] != 'chat' or not self.say.builder.ids.is_own(int(self.quest['FormID'], 16))
+        home = self.hub.home
+        return (step[0] != 'chat' or home is not None and self.quest is home.quest
+                or not self.say.builder.ids.is_own(int(self.quest['FormID'], 16)))
 
     def _key(self, step: tuple) -> str:
         """The FormID key of `step`, from what FNV authored: the topic list's; a labelled talk's or a chat's under

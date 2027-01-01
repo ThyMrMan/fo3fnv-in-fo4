@@ -645,11 +645,36 @@ def test_only_a_walk_up_chat_opens_its_scene_with_a_walk():
     assert Conversations._walk_phase(('part', 'A1', 1, ('menu', ('D1',)))) == ([], [], {})
 
 
+@pytest.mark.parametrize('prop, kind', [('TES4Talk_EDEEnclave', 'line'), ('TES4Walk_0601101D', 'chat')])
+def test_a_topic_only_the_mod_starts_says_its_masters_lines(prop, kind):
+    """Goodies sends Arcade to the player with a FalloutNV topic no FalloutNV script starts: the scene is built in the
+    mod's greeting quest from FalloutNV's line; a mod's quest without a line of it still builds none.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-scenes
+    """
+    say = _say([], {'D1': {'EditorID': 'EDEEnclave'}, 'C8': {'EditorID': 'GREETING'}})
+    say.builder.ids, say.engine = SimpleNamespace(is_own=lambda fid: fid >> 24 == 6), {}
+    say.builder.packages = SimpleNamespace(walk_packs={}, topic_names={'D1': 'EDEEnclave'},
+                                           packs={'0601101D': {'PKDD.Topic': 'D1', 'PTDT.Count': '100'}})
+    talk = _quest(say)
+    shared = talk.hub
+    shared.outside['L9'] = _said('L9', 'D1', 'Two thousand miles.')
+    shared.outside_topics['D1'] = [(1, 'L9')]
+    shared.masters = SimpleNamespace(place=lambda key: None)
+    home = shared.home = Conversations(say, {'FormID': 'GREETINGS', 'EditorID': 'Greetings'}, 9, FORMS, shared)
+    assert not talk.talk(prop, 0x0A000F01) and not home.talk(prop, 0x0A000F01)
+    assert home.talk(prop, 0x0A000F01, True) and not home.talk('TES4Talk_Other', 0x0A000F02, True)
+    step = next(iter(home.labels))
+    assert step[0] == kind and [r['FormID'] for r in home._members(step, home._whole(step))] == ['L9']
+    assert len(home.scenes) == 1 and b'FNV_Greetings_Scene0' in home.scenes[0]
+    assert [sig for topic in home.topics for sig, _, _ in _records(topic)] == ['DIAL', 'INFO']
+
+
 def test_a_scene_a_later_quests_line_starts_is_built_by_an_earlier_quest():
     """Quest two's scene names a scene quest one holds, and one's names another of its own: both built, once, and
-    one no quest has lines for is left; a scene the greetings built is not built again.
+    one no quest has lines for is asked of the masters' lines last, unless a master holds it; a scene the greetings
+    built is not built again.
     See: docs/fork/fo4_pipeline.md#talk-order"""
-    found, made = {'Done': 9, 'Second': 2, 'NoLines': 4}, []
+    found, made, asked = {'Done': 9, 'Second': 2, 'NoLines': 4, 'Theirs': 5, 'Masters': 6}, [], []
 
     def quest(name: str, holds: dict) -> SimpleNamespace:
         """A Conversations stand-in building the scenes of `holds` {property: the property its lines name}."""
@@ -661,7 +686,13 @@ def test_a_scene_a_later_quests_line_starts_is_built_by_an_earlier_quest():
             return prop in holds
         return SimpleNamespace(talk=talk)
     quests = [quest('one', {'First': 'Own', 'Own': '', 'Done': ''}), quest('two', {'Second': 'First'})]
-    builder = SimpleNamespace(scripts=SimpleNamespace(talks=found), counts=Counter())
-    quest_talks(builder, quests, {'Done'})
-    assert builder.counts == {'NoLines: no lines in the cell quests': 1}
+    builder = SimpleNamespace(scripts=SimpleNamespace(talks=found), counts=Counter(), in_masters={5})
+
+    def borrowed(prop: str, fid: int, masters: bool) -> bool:
+        """The greeting quest's talk() of the masters' lines: they have one of `Masters`."""
+        asked.append((prop, fid, masters, len(made)))
+        return prop == 'Masters'
+    quest_talks(builder, quests, {'Done'}, SimpleNamespace(talk=borrowed))
+    assert builder.counts == {'NoLines: no lines in the cell quests': 1, 'Theirs: no lines in the cell quests': 1}
     assert made == [('two', 'Second', 2), ('one', 'First', 3), ('one', 'Own', 3)]
+    assert asked == [('NoLines', 4, True, 3), ('Masters', 6, True, 3)]
