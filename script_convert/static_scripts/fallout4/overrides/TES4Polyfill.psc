@@ -937,6 +937,16 @@ Function Greeted(ObjectReference akSpeaker) Global
 EndFunction
 
 ; fallout4: new
+Function SleepHours(Int aiHours) Global
+  {FO3/FNV SetPCSleepHours: the player sleeps aiHours where they stand. Time, AI and effects run on for them, then a bed's healing, which Survival switches off. 0, which cuts a rest short in the source, does nothing.
+  See: docs/fork/script_markers.md#setpcsleephours}
+  If aiHours > 0
+    Game.PassTime(aiHours)
+    Game.GetPlayer().ResetHealthAndLimbs()
+  EndIf
+EndFunction
+
+; fallout4: new
 Function TraceTopicInfo(TopicInfo akInfo, ObjectReference akSpeaker) Global
   {A line with no converted script beginning: a player's menu choice (its prompt INFO), a pad, or the Tab exit line; the INFO, its speaker and the speaker's current scene.
   See: docs/fork/fo4_pipeline.md#dialogue-trace}
