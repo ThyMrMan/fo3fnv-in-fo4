@@ -30,7 +30,7 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.havok.human_clip import FOREVER_LOOPS, HumanClips
+from fo4_import.havok.human_clip import FOREVER_LOOPS, PLAY, HumanClips
 from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
@@ -92,7 +92,7 @@ class Idles:
     def __init__(self, builder, export_dir: Path):
         """Idles of `export_dir`'s IDLE records for `builder`; `form_map` (FNV -> FO4 forms) is set before write."""
         self.builder, self.meshes, self.plugin = builder, asset_root(export_dir, 'meshes'), plugin_stem(export_dir)
-        self.export_dir, self.props = export_dir, None
+        self.export_dir, self.props, self.running = export_dir, None, ()
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'IDLE')}
         self.names = {r['EditorID'].lower(): fid for fid, r in self.records.items() if r.get('EditorID')}
         self.used, self.checked, self.counted, self.form_map, self.clips = {}, {}, set(), {}, None
@@ -267,6 +267,7 @@ class Idles:
         """Convert every handed-out idle's clip into `data_dir` and add its IDLE record, the ambient tree's
         (_ambient_tree) among them."""
         self._ambient_tree()
+        self.running = self._left_running()
         for fnv, fid in sorted(self.used.items()):
             rec = self.records[fnv]
             group = fnv in self.groups
@@ -288,6 +289,18 @@ class Idles:
             kind = ' (ambient tree)' if fnv in self.tree else ' (seated flavor)' if played[0] == FURNITURE_GRAPH \
                 else ' (stand-in creature)' if stand_in(rec) else ' (own rig)' if played[2] == RIG_EVENTS else ''
             self.builder.counts['IDLE' + kind] += 1
+
+    def _left_running(self) -> tuple:
+        """The looping sounds the build's human idles start and do not end: their PLAY annotations.
+        See: docs/fork/fo4_idles.md#sounds
+        """
+        left, looping = set(), lambda edid: PLAY + edid if self.builder.sounds.loops(edid) else None
+        for model in {self.records[fnv].get('Model.MODL', '') for fnv in self.used if fnv not in self.groups}:
+            if model.lower().startswith(FNV_HUMAN):
+                events = [e for _, e in self.clips.heard(model, looping)]
+                last = max((i for i, e in enumerate(events) if not e.startswith(PLAY)), default=-1)
+                left.update(e.removeprefix(PLAY) for e in events[last + 1:])
+        return tuple(filter(None, map(self.builder.creatures.sounds.named, sorted(left))))
 
     def _copy(self, site: str, name: str, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
         """Write FNV idle `fnv`'s loose copy of `site`, its EditorID ending in `name`."""
@@ -324,8 +337,10 @@ class Idles:
         clip = clip.with_name(f'{clip.stem}{played_as(rec)}.hkx')
         self.props = self.props or IdleProps(self.builder, self.export_dir, self.clips)
         props = self.props.get(int(rec['FormID'], 16))
-        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, clip_loops(rec), self.travels(rec))
+        sounds = self.clips.heard(rec['Model.MODL'], self.builder.creatures.sounds.named, self.running)
+        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, clip_loops(rec), self.travels(rec), sounds)
         self.builder.counts['idle clip with a prop'] += bool(props)
+        self.builder.counts['idle clip with sounds'] += bool(sounds)
         return clip
 
     def travels(self, rec: dict) -> bool:
@@ -378,8 +393,11 @@ def random_chance(rec: dict) -> float:
 
 
 def rig_of(model: str, routes):
-    """The own rig (Routes.rig) of the nearest folder holding clip `model`."""
-    folders = model.lower().replace('/', '\\').split('\\')[:-1]
+    """The own rig (Routes.rig) of the nearest folder holding clip `model`; None for a person's clip.
+    See: docs/fork/fo4_idles.md#human-folder
+    """
+    path = model.lower().replace('/', '\\')
+    folders = [] if path.startswith(FNV_HUMAN) else path.split('\\')[:-1]
     return next((rig for i in range(len(folders), 0, -1) if (rig := routes.rig('\\'.join(folders[:i])))), None)
 
 

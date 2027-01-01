@@ -40,8 +40,10 @@ COM = 'COM'
 HEAD_TRACKING = ('HeadTrackingOff', 'HeadTrackingOn')
 #: Every track's scale: vanilla clips carry none (skeleton.hkx's are off 1 by up to 4e-5, which would write a channel).
 UNIT_SCALE = 1.0
-#: The kind of FNV text key (`Sound: <EditorID>`, lower case) a furniture pose plays as a sound event.
-SOUND_KEY = 'sound'
+#: The kinds of FNV text key (lower case) that play a sound (`Sound: <EditorID>`) and end a clip's (`Enum: StopSounds`).
+SOUND_KEY, STOP_KEY = 'sound', ('enum', 'stopsounds')
+#: The annotations that play and end a sound descriptor, by its EditorID.
+PLAY, STOP = 'SoundPlay.', 'SoundStop.'
 #: Every annotation track's name: vanilla leaves them blank (all 1,500 clips surveyed in fo4_idles.md#encoder-test).
 TRACK_NAME = ''
 #: FNV text keys (lower case) bounding the section an idle's loop count repeats.
@@ -113,16 +115,22 @@ class HumanClips:
         self.fnv = Skeleton.from_nif(str(export_meshes / FNV_SKELETON))
         self.deltas = matching_pose(self.fnv, self.fo4)
 
-    def write(self, kf: str, out: Path, props=(), loops: int = 0, travels: bool = False) -> None:
+    def heard(self, kf: str, sound, running=()) -> list:
+        """sound_events() of FNV clip `kf`."""
+        return sound_events(decoded(str(self.meshes / kf))[0].text_keys, sound, running)
+
+    def write(self, kf: str, out: Path, props=(), loops: int = 0, travels: bool = False, sounds=()) -> None:
         """_converted() of FNV clip `kf` written to `out`; work-cached.
         See: docs/fork/fo4_idles.md#clip-cache
         """
-        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps((tuple(props), loops, travels), protocol=5), *self.skeletons)
-        write_new(out, cached('human_clip', __name__, inputs, lambda: self._converted(kf, out, props, loops, travels)))
+        played = (tuple(props), loops, travels, tuple(sounds))
+        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps(played, protocol=5), *self.skeletons)
+        write_new(out, cached('human_clip', __name__, inputs, lambda: self._converted(kf, out, *played)))
 
-    def _converted(self, kf: str, out: Path, props, loops: int, travels: bool) -> bytes:
-        """The FO4 clip of FNV clip `kf` (under meshes) showing `props`, its loop section (loop_section) played
-        `loops` times when over 1, its travel moving the actor when it `travels`, written to `out`; its bytes.
+    def _converted(self, kf: str, out: Path, props: tuple, loops: int, travels: bool, sounds: tuple) -> bytes:
+        """The FO4 clip of FNV clip `kf` (under meshes) showing `props` and playing `sounds` (heard), its loop section
+        (loop_section) played `loops` times when over 1, its travel moving the actor when it `travels`, written to
+        `out`; its bytes.
         See: docs/fork/fo4_idles.md#travel
         """
         clip = decoded(str(self.meshes / kf))[0]
@@ -133,22 +141,20 @@ class HumanClips:
             events += prop.events(clip.text_keys, float(clip.duration))
             moved.tracks.append(prop.track(clip, self.fnv))
         repeat = looped(clip, filled(clip) if loops == FOREVER_LOOPS else loops)
-        self._save(moved, spread(events, repeat), out, repeat, motion)
+        self._save(moved, spread(events, repeat) + each_time(sounds, repeat), out, repeat, motion)
         return out.read_bytes()
 
     def write_pose(self, source, out: Path, sound, props=(), held=()) -> None:
         """Convert furniture pose clip `source` (furniture_poses.PoseClip) to `out`: its piece, over the clip below it,
         showing `props` (its pose holding props `held`), its loops played, no head tracking (vanilla's furniture clips
-        carry no such events), each `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None); work-cached.
+        carry no such events), its sounds played (sound_events by `sound`); work-cached.
         See: docs/fork/fo4_pipeline.md#crucifix
         See: docs/fork/fo4_idles.md#clip-cache
         """
         read = [(self.meshes / kf).read_bytes() for kf in (source.kf, source.under) if kf]
         clip = self.full(source)
         clip = pose_clip(clip if source.moves else leaning(clip), source.piece)
-        keys = [(float(t), key.partition(':')) for t, key in clip.text_keys]
-        events = [(t, sound(name.strip())) for t, (kind, _, name) in keys if kind.strip().lower() == SOUND_KEY]
-        events = [e for e in events if e[1]]
+        events = sound_events(clip.text_keys, sound)
         inputs = (*read, pickle.dumps((events, source, tuple(props), tuple(held)), protocol=5), *self.skeletons)
         write_new(out, cached('human_pose', __name__, inputs,
                               lambda: self._posed(clip, events, out, (props, held), source)))
@@ -177,7 +183,7 @@ class HumanClips:
             own = [e for e in own if not is_prop(e[1])]
         elif held:
             own = among(own, held, spread([(float(clip.duration), '')], repeat)[0][0])
-        self._save(moved, spread(events, repeat) + own, out, repeat, motion)
+        self._save(moved, each_time(events, repeat) + own, out, repeat, motion)
         return out.read_bytes()
 
     def _save(self, moved, events: list, out: Path, repeat: tuple = None, motion: list = None) -> None:
@@ -247,6 +253,38 @@ def spread(events: list, repeat: 'tuple | None') -> list:
     start, end, times = repeat or (0.0, float('inf'), 1)
     extra = (times - 1) * (end - start) if repeat else 0.0
     return list(dict.fromkeys((t + extra if t >= end else t, text) for t, text in events))
+
+
+def each_time(events: list, repeat: 'tuple | None') -> list:
+    """`events` [(time, text)], those in `repeat` (start, end, times) every time."""
+    start, end, times = repeat or (0.0, 0.0, 1)
+    again = [(t + k * (end - start), text) for k in range(1, times) for t, text in events if start <= t < end]
+    return sorted(spread(events, repeat) + again) if repeat else list(events)
+
+
+def sounds_of(text_keys) -> list:
+    """[(seconds, SOUN EditorID)] of a clip's sound keys, one key line each; None for the EditorID of a StopSounds."""
+    lines = [(float(t), line.partition(':')) for t, text in text_keys for line in text.splitlines()]
+    keys = [(t, kind.strip().lower(), name.strip()) for t, (kind, _, name) in lines]
+    return [(t, name if kind == SOUND_KEY else None) for t, kind, name in keys
+            if name and (kind == SOUND_KEY or (kind, name.split()[0].lower()) == STOP_KEY)]
+
+
+def sound_events(text_keys, sound, running=()) -> list:
+    """[(seconds, annotation)] of a clip's sound keys: each `Sound:` played by `sound(EditorID)` (a PLAY annotation, None
+    for no such sound), each StopSounds ending what the clip has started and `running` (PLAY annotations).
+    See: docs/fork/fo4_idles.md#sounds
+    """
+    out, started = [], list(running)
+    for t, name in sounds_of(text_keys):
+        event = sound(name) if name else None
+        if event:
+            out.append((t, event))
+            started.append(event)
+        elif name is None:
+            out += [(t, STOP + e.removeprefix(PLAY)) for e in dict.fromkeys(started)]
+            started = []
+    return out
 
 
 def piece_ends(text_keys, duration: float, piece: str) -> tuple:

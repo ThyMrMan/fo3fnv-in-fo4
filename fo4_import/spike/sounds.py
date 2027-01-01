@@ -163,8 +163,9 @@ class Sounds:
             out[b'BNAM'] = bytes((0, varies)) + template[b'BNAM'][2:4] + struct.pack('<H', quiet)
         return out
 
-    def loops(self, fnv: int) -> bool:
-        """Whether FNV SOUN `fnv` loops."""
+    def loops(self, sound: 'int | str') -> bool:
+        """Whether FNV SOUN `sound`, a FormID or an EditorID, loops."""
+        fnv = self._named(sound) if isinstance(sound, str) else sound
         return bool(_number(self.records.get(fnv, {}), 'Flags') & LOOP)
 
     def descriptor(self, fnv: int) -> int:

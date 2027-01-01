@@ -81,7 +81,8 @@ one track per FO4 bone (`anim_fo4.write_fo4_animation`).
 - **Events.** Every clip carries `HeadTrackingOff` at its start and
   `HeadTrackingOn` at its end, as vanilla dynamic idles do. The vendored
   writer wrote no annotations; it now writes them on track 0, where vanilla
-  keeps them. FNV's text keys (sounds, `blend:`) are not carried yet.
+  keeps them. FNV's `Sound:` keys come along ([sounds](#sounds)); its
+  `blend:` keys do not.
 - **Round trip.** The writer's output reads back through the vendored
   reader with rotation error under 1e-7 (vanilla `Hancock_PlayingKnife`
   and `IdleSitFemaleReactingToViolence`).
@@ -357,6 +358,39 @@ pose's sound events in the key in place of the props: the clip is decoded
 first (itself work-cached, `kf_cache`) to look up each `Sound:` key, so a
 sound record that converts under another event name converts the pose
 again.
+
+### <a id="human-folder"></a>People's clips never go to a creature's rig
+
+New Vegas has one creature on the human skeleton, `LegionCreature` (`00140D4B`, cut: nothing places or
+names it), so its model folder `characters\_male` gets a [derived rig](fo4_auto_rig_plan.md#order) like any
+other creature's. An idle is given to the rig of the folder its clip lies in, and every human clip lies
+below that folder: all 202 human idles of New Vegas, and those of its DLC and mods (12 Dead Money, 11
+Honest Hearts, 2 Lonesome Road, 110 Party Banter 2), were written for `FNVCharacters_male`, a graph no
+person runs, so none of them could play. Fallout 3 has no such creature and was right. A clip under
+`characters\_male` is a person's, whatever creature shares the skeleton (`idles.rig_of`).
+
+### <a id="sounds"></a>Sounds an idle plays (2027-01-01, not built or played)
+
+A clip names its sounds in text keys: `Sound: <EditorID>` plays one and
+`Enum: StopSounds` ends those its actor still plays. Furniture poses and stand-in
+creatures carried the first; plain idles carried neither
+([#1069](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1069)). In the builds
+of 2026-12-31 that left 23 idle clips silent in FalloutNV (Doc Mitchell getting you
+up, eating, drinking, smoking, writing), 31 in Fallout 3 (the birth, James's and
+Sarah's deaths, the exam papers), 11 in Point Lookout (the boat ride, the
+dancers) and 8 in Zeta (the probe scene).
+
+Vanilla's clips play a sound with the annotation `SoundPlay.<descriptor>` and end
+one with `SoundStop.<descriptor>`, in a later clip if need be: the welder's exit
+ends the torch its idle started. So `human_clip.sound_events` writes each
+`Sound:` key as a SoundPlay, and each StopSounds as a SoundStop of every sound
+the clip has started and of every looping one another idle of the build starts
+and leaves (`Idles.running`): the birth's heart monitor runs on from one part of
+the scene into the next, which ends it. Ending a sound that is not playing does
+nothing. A sound in a loop section plays each time round (`each_time`).
+
+A held sound (`...LPM`: Point Lookout's harmonica and jug) plays its recording
+once: held, it would never end when its player is called away before the key.
 
 ## <a id="records"></a>2. Records: FNV IDLE as an FO4 dynamic idle
 
