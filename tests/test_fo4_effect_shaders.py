@@ -111,6 +111,18 @@ def test_attach_fills_a_named_property_from_its_maker(kind, owner):
     assert scripts._made(kind, 'NightkinCloakFXShader') == (owner, 'NightkinCloakFXShader')
 
 
+@pytest.mark.parametrize('kind, prop, found', [('MagicEffect', 'TES4Effect_restorehealth', 'effect restorehealth'),
+                                               ('MagicEffect', 'AddictionRemovalEffect', 'effect AddictionRemovalEffect'),
+                                               ('Enchantment', 'EnchClothingBusinessSuit', 'worn EnchClothingBusinessSuit')])
+def test_attach_fills_an_effect_a_script_puts_on_an_item(kind, prop, found):
+    """An effect is the one its FNV effect becomes, an enchantment an armor's."""
+    scripts = object.__new__(ObjectScripts)
+    scripts.builder = SimpleNamespace(
+        consumables=SimpleNamespace(effects=SimpleNamespace(named=lambda name: f'effect {name}')),
+        equipment=SimpleNamespace(object_effect=lambda name: f'worn {name}'))
+    assert scripts._made(kind, prop) == found
+
+
 @pytest.mark.skipif(not FALLOUT4_ESM.exists(), reason='needs Fallout4.esm')
 def test_the_table_names_real_shaders():
     """Every target is a Fallout4.esm shader; every key an FNV one (when the export is here)."""

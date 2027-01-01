@@ -137,12 +137,17 @@ def _bool_arg(call, index: int, default: str = 'false') -> str:
     return f'({call.arg(index)} != 0)'
 
 
+def _is_expression(source: str) -> bool:
+    """Whether an argument is a call or an array's element, not a name."""
+    return '(' in source or '[' in source
+
+
 def list_arg(ctx, call, index: int) -> str:
     """Argument `index` as a FormList: a variable (cast when typed Form), a declared FormList property, or None."""
     src = call.source(index, '').strip()
     if not src:
         return 'None'
-    if ctx.sc.var_types.get(src.lower()):
+    if ctx.sc.var_types.get(src.lower()) or _is_expression(src):
         return as_form_list(ctx, call.args[index], call.arg(index))
     prop = safe_property_name(src)
     ctx.sc.property_refs.setdefault(prop, 'FormList')
@@ -701,16 +706,10 @@ def read_json_call(ctx, call):
 
 
 def set_base_karma(ctx, call):
-    """JIP LN `SetBaseKarma <karma> <npc>` on FO4: updates alignment keywords via F3NV_Extender.SetBaseKarma."""
+    """JIP LN `SetBaseKarma <karma> <npc>` on FO4: sets its alignment keyword."""
     if not is_fallout4() or len(call) < 2:
         return None
-    src = call.source(1).strip().strip('"')
-    if src.lower() in ctx.sc.var_types:
-        npc = call.arg(1)
-    else:
-        npc = safe_property_name(src)
-        ctx.sc.property_refs.setdefault(npc, 'ActorBase')
-    return f'F3NV_Extender.SetBaseKarma({npc}, {ctx._cast(call.arg(0), "Int")})'
+    return f'F3NV_Extender.SetBaseKarma({_typed_property(ctx, call, 1, "ActorBase")}, {ctx._cast(call.arg(0), "Int")})'
 
 
 def base_karma(ctx, call):
@@ -733,9 +732,9 @@ def pipboy_radio(ctx, call):
 
 
 def _typed_property(ctx, call, index: int, kind: str) -> str:
-    """Argument `index`: a script variable, else a declared property of type `kind`."""
+    """Argument `index`: a script variable or an expression, else a declared property of type `kind`."""
     raw = call.source(index).strip()
-    if raw.lower() in ctx.sc.var_types:
+    if raw.lower() in ctx.sc.var_types or _is_expression(raw):
         return f'({call.arg(index)} as {kind})'
     prop = safe_property_name(raw)
     ctx.sc.property_refs.setdefault(prop, kind)

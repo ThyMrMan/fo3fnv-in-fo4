@@ -91,11 +91,11 @@ PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT
                    ('ObjectReference', FALLOUT4_POSE_PREFIX): '_pose', ('Keyword', FAMILY_PREFIX): '_family',
                    ('Keyword', CREATURE_TYPE_PREFIX): '_type_keyword', ('Keyword', BIPED_SLOT_PREFIX): '_type_keyword',
                    ('Package', FALLOUT4_USE_WEAPON_PREFIX): '_use_weapon',
-                   ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect',
                    ('Form', FALLOUT4_SOUND_PREFIX): '_sound_marker'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
 TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': 'spell_form',
-                'ActorBase': 'actor_base', 'MusicType': '_music_type', 'Weather': '_weather'}
+                'ActorBase': 'actor_base', 'MusicType': '_music_type', 'Weather': '_weather',
+                'MagicEffect': '_effect', 'Enchantment': '_enchantment'}
 
 
 class NameMap(dict):
@@ -303,10 +303,16 @@ class ObjectScripts:
         """A `TES4UseWeapon_` script UseWeapon package (script_use_weapon)."""
         return use_weapon_package(self.builder.packages, prop, lambda name: self.named_lower().get(name.lower()))
 
-    def _consumed_effect(self, prop: str) -> 'int | None':
-        """A `TES4Effect_` FO4 effect of a consumable (Effects.named)."""
+    def _effect(self, prop: str) -> 'int | None':
+        """The FO4 effect of FNV effect `prop`, `TES4Effect_` or not (Effects.named).
+        See: docs/fork/fo4_pipeline.md#effect-properties
+        """
         consumables = getattr(self.builder, 'consumables', None)
-        return consumables and consumables.effects.named(prop[len(FALLOUT4_EFFECT_PREFIX):])
+        return consumables and consumables.effects.named(prop.removeprefix(FALLOUT4_EFFECT_PREFIX))
+
+    def _enchantment(self, prop: str) -> 'int | None':
+        """The enchantment of FNV apparel effect `prop` (Equipment.object_effect)."""
+        return self.builder.equipment.object_effect(prop)
 
     def _sound_marker(self, prop: str) -> 'int | None':
         """The marker of a sound a script places (Sounds.marker_named)."""

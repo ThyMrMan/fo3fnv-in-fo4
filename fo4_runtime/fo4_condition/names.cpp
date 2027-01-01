@@ -155,6 +155,14 @@ TESForm *FormByName(const char *name, const char *asking) {
     return Find(name ? name : "", asking ? asking : "");
 }
 
+TESForm *BaseOf(TESForm *form) {
+    if (!form) return nullptr;
+    if (auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR)) {
+        if (ref->baseForm) return ref->baseForm;
+    }
+    return form;
+}
+
 const char *KeywordNamed(const BGSKeywordForm *list, const char *name, bool start) {
     size_t size = std::strlen(name) + !start;
     for (UInt32 i = 0; list && list->keywords && i < list->numKeywords; ++i) {

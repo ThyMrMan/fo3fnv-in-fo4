@@ -122,12 +122,6 @@ void ClearButQuestItems(BGSInventoryList *list) {
     }
 }
 
-// `form`, or its base when it is a reference.
-TESForm *BaseOf(TESForm *form) {
-    bool placed = form && (form->formType == kFormType_REFR || form->formType == kFormType_ACHR);
-    return placed ? static_cast<TESObjectREFR *>(form)->baseForm : form;
-}
-
 void Change(TESForm *form, bool quest) {
     std::lock_guard<std::mutex> hold(g_questLock);
     g_authored.emplace(form->formID, Flagged(form));

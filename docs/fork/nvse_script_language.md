@@ -1148,6 +1148,12 @@ karma as its good, very good, evil and very evil values and gives them to
 others, so each of those lost its alignment. Of a named actor the converter now
 writes the record's `ACBS.Karma`; of a variable it stays a note.
 
+A person placed once is passed as the placed actor, which `SetBaseKarma` used
+to turn away: 16 of the people JSawyer names, such as Colonel Hsu and the King
+([#1000](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1000), not built). It
+changes their base now (`BaseOf`). The people of a list are passed as the
+list's entries.
+
 ## <a id="vendor-lists"></a>AddItemToLeveledList and PipBoyRadio in the games' own scripts
 
 Neither had a conversion, so both were notes in the base games too:

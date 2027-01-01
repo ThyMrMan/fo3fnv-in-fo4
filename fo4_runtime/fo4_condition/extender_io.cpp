@@ -670,7 +670,8 @@ BGSKeyword *FindKeywordByName(const char *editorId) {
     return nullptr;
 }
 
-bool SetBaseKarma(StaticFunctionTag *, TESForm *form, SInt32 karma) {
+bool SetBaseKarma(StaticFunctionTag *, TESForm *who, SInt32 karma) {
+    TESForm *form = BaseOf(who);
     if (!form || form->formType != kFormType_NPC_) return false;
     static const char *kAlignNames[4] = {
         "FNV_AlignmentVeryEvil", "FNV_AlignmentEvil", "FNV_AlignmentGood", "FNV_AlignmentVeryGood"
@@ -801,8 +802,7 @@ bool WriteIniSynced(const char *setting, const char *value, const char *file, co
 }
 
 SInt32 FnvFormType(TESForm *form) {
-    auto *ref = form ? DYNAMIC_CAST(form, TESForm, TESObjectREFR) : nullptr;
-    TESForm *base = ref && ref->baseForm ? ref->baseForm : form;
+    TESForm *base = BaseOf(form);
     if (!base) return 0;
     if (base->formType == kFormType_NPC_ && IsCreature(base)) return 43;
     for (SInt32 type = 1; type <= LAST_FNV_TYPE; ++type) {
