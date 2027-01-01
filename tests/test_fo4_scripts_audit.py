@@ -84,6 +84,20 @@ def test_a_counter_on_a_placed_actor_is_found_through_the_graph():
     assert atomic_adds.find_adds(by_type, xref) == ({('dealerref', 'nplayers'): 'Int'}, {'dealerscript': ['nplayers']})
 
 
+def test_a_plugins_add_to_a_masters_counter_is_atomic_when_the_master_adds_to_it_too():
+    """The Unofficial Patch's Three Dog lines add to a counter of Fallout3.esm's quest script."""
+    def line(fid: str, name: str) -> dict:
+        """A line adding 1 to the quest's variable `name`."""
+        return {'FormID': fid, 'ResultScript': f'set Radio.{name} to Radio.{name} + 1'}
+    quest = {'FormID': '00000A02', 'EditorID': 'Radio', 'SCRI': '00000A01'}
+    script = {'FormID': '00000A01', 'EditorID': 'RadioScript', 'VariableCount': '2', 'Variable[0].Name': 'Both',
+              'Variable[1].Name': 'Mine', 'SCTX': 'short Both\\r\\nfloat Mine'}
+    by_type = {'INFO': [line('00000B01', 'Both'), line('00000B02', 'Mine')]}
+    chain = {'SCPT': [script], 'QUST': [quest], 'INFO': [line('00000B01', 'Both'), *by_type['INFO']]}
+    calls, owned = atomic_adds.find_adds(by_type, None, chain)
+    assert calls == {('radio', 'both'): 'Int'} and owned == {'radioscript': ['both', 'mine']}
+
+
 def test_a_fallout4_quest_poll_counts_its_live_delay_after_a_pause(fallout4):
     """S3: a gap over 2 s counts the quest's TES4_Delay (SetQuestDelay may have shortened it); S2: 0 is the default."""
     out = ScriptConverter(CrossRefGraph()).convert_standalone('FlickerScript', FLICKER, 'Quest', 'FlickerScript')

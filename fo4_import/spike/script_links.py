@@ -87,13 +87,21 @@ class ScriptLinks:
         self.changed = sorted({name for name in names if (self.folders[0] / f'{name}.psc').exists()})
 
     def differing(self, script: str) -> tuple:
-        """differing() of changed `script` against the last master holding it; (set(), []) for another script."""
+        """_against_master() of a changed `script`; (set(), []) for another."""
         if script not in self.compared:
-            found = [f / f'{script}.psc' for f in self.folders[1:]] if script in self.changed else []
-            theirs = next((p for p in reversed(found) if p.exists()), None)
-            mine = (self.folders[0] / f'{script}.psc').read_text(encoding='utf-8') if found else ''
-            self.compared[script] = differing(mine, theirs.read_text(encoding='utf-8') if theirs else '')
+            self.compared[script] = self._against_master(script) if script in self.changed else (set(), [])
         return self.compared[script]
+
+    def _against_master(self, script: str) -> tuple:
+        """differing() of the plugin's own `script` and its last master's, if any."""
+        theirs = next((p for f in reversed(self.folders[1:]) if (p := f / f'{script}.psc').exists()), None)
+        mine = (self.folders[0] / f'{script}.psc').read_text(encoding='utf-8')
+        return differing(mine, theirs.read_text(encoding='utf-8') if theirs else '')
+
+    def line_adds(self, script: str) -> set:
+        """The filled properties only the plugin's own copy of a line's `script` has."""
+        own = self.folders and (self.folders[0] / f'{script}.psc').exists()
+        return self._against_master(script)[0] if own else set()
 
     def find(self) -> None:
         """Find each new link's form (`forms`) not found yet: once before the records are made, as a talk's scene or
