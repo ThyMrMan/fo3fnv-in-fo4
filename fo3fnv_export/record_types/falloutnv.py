@@ -774,6 +774,15 @@ def export_IMAGESPACE(rec: Record) -> list:
     return lines
 
 
+def export_IMAGESPACE_MODIFIER(rec: Record) -> list:
+    """An IMAD: its EditorID and the sounds it starts and ends with; its curves are read from the plugin."""
+    lines = []
+    emit_string(lines, "EditorID", get_subrecord(rec, "EDID"))
+    emit_formid(lines, "RDSD.IntroSound", get_subrecord(rec, "RDSD"))
+    emit_formid(lines, "RDSI.OutroSound", get_subrecord(rec, "RDSI"))
+    return lines
+
+
 def export_LIGHTINGTEMPLATE(rec: Record) -> list:
     """An LGTM: the 40-byte DATA lighting block, verbatim.
 
@@ -927,6 +936,7 @@ FALLOUT_BASE_EXPORTERS = {
     "FLST": export_FORMLIST,
     "TXST": export_TEXTURESET,
     "IMGS": export_IMAGESPACE,
+    "IMAD": export_IMAGESPACE_MODIFIER,
     "LGTM": export_LIGHTINGTEMPLATE,
     "ECZN": export_ENCOUNTERZONE,
     "MUSC": export_MUSICTYPE,

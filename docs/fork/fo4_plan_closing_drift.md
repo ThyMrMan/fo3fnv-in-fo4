@@ -440,7 +440,7 @@ Counts are FalloutNV.esm's, from the real records, no build.
 | Stems | 30 controllers' mid and high stems as smaller zones: 292 music regions, ordered by their music types' priorities ([zones](fo4_pipeline.md#music-zones)) | the cut between stems |
 | Battle sets | written 2026-12-31, not built: a battle type per controller and region, chosen by `F3NV.dll` ([battle music](fo4_pipeline.md#battle-music)) | by ear |
 | `PlayMusic` | built in [G17](#g17), records included | |
-| Imagespace intro sounds | not built: IMAD has no sound field. 4 of the 10 are applied by 8 scripts (the `imod` rows), 6 are weather imagespaces | |
+| Imagespace intro sounds | built 2027-01-01: the script that applies one plays its sound ([screen effects](fo4_pipeline.md#imod-sounds)) | |
 
 FormIDs: none moved. New ids only; 12 media sets' MUSCs are no longer
 written (their controllers cycle several sets under a music type of their
