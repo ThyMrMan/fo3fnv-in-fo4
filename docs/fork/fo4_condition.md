@@ -163,6 +163,17 @@ gives (`-DF4SE_STATIC_LIB=ON`), under `TOOLS_EXT`
 (default `C:\Coding\tes4skyrim\tools_ext`). Its addresses are F4SE 0.7.9's, so the
 DLL loads on Fallout4.exe 1.11.240 only.
 
+<a id="script-lock"></a>**The lock over attached scripts is a spin lock**
+([#978](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/978)).
+F4SE declares `VirtualMachine::scriptsLock` (+0xBDF8) as a reader/writer lock;
+Fallout 4 takes it with its spin lock (`0x2DD800`) everywhere. A reader lock
+(`0x1659400`) adds to the count whoever holds it. When it lands between the
+holder's "owner = 0" and "count 1 -> 0", that release does nothing, and the
+lock stays at owner 0, count 1: every script event waits for it and the game
+freezes for good. `companion.cpp` did this until 2027-01-01 (one freeze in a
+laptop run, read from its dump). Use `SimpleLocker`. Inventory and perk list
+locks are reader/writer locks in the engine too.
+
 ## <a id="sources"></a>Every plugin's items: sources gathered at run time
 
 **Bug (play test, 2026-11-02):** with FalloutNV, Gun Runners' Arsenal, the four
