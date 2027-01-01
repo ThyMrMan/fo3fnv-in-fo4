@@ -1667,12 +1667,19 @@ EndFunction
 
 ; fallout4: replaces SetDestroyed f6bdab428e21960a27fdcf1a055b2e7cf85edc33
 Function SetDestroyed(ObjectReference akRef, FormList akDestroyed, Bool abDestroyed = True) Global
-  {FO3/FNV SetDestroyed: FO4's destroyed state and the destroyed list GetDestroyed reads. FNV's destroyed door cannot be used, by the player or by NPCs' paths; FO4's still opens, so a destroyed unlocked door is also locked Inaccessible, and a door locked that way unlocks when it is no longer destroyed.
+  {FO3/FNV SetDestroyed: FO4's destroyed state and the destroyed list GetDestroyed reads. FNV's destroyed door cannot be used, by the player or by NPCs' paths; FO4's still opens, so a destroyed unlocked door is also locked Inaccessible, and a door locked that way unlocks when it is no longer destroyed. A talker in a talk is destroyed once that is over (DestroyAfterTalk).
   See: docs/fork/fo4_pipeline.md#destroyed-doors}
   If akRef == None
     Return
   EndIf
-  akRef.SetDestroyed(abDestroyed)
+  If abDestroyed && !(akRef as Actor) && InConversation(akRef, None)
+    Var[] args = new Var[2]
+    args[0] = akRef
+    args[1] = akDestroyed
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "DestroyAfterTalk", args)
+  Else
+    akRef.SetDestroyed(abDestroyed)
+  EndIf
   If akRef.GetBaseObject() as Door
     If abDestroyed && !akRef.IsLocked()
       akRef.SetLockLevel(254)
@@ -1692,6 +1699,28 @@ Function SetDestroyed(ObjectReference akRef, FormList akDestroyed, Bool abDestro
     While akDestroyed.HasForm(akRef)
       akDestroyed.RemoveAddedForm(akRef)
     EndWhile
+  EndIf
+EndFunction
+
+; fallout4: new
+Function DestroyAfterTalk(ObjectReference akRef, FormList akDestroyed) Global
+  {SetDestroyed on a talking activator in the middle of a talk: FO3/FNV let it finish, but FO4 takes a destroyed object for dead and a dead speaker's scene ends at once. So it is destroyed when it has been out of the talk for a second (10 minutes at most), unless something took it off akDestroyed meanwhile.
+  See: docs/fork/fo4_pipeline.md#destroyed-talkers}
+  Int waited = 0
+  Int quiet = 0
+  While quiet < 2 && waited < 1200
+    Utility.Wait(0.5)
+    waited += 1
+    quiet += 1
+    If InConversation(akRef, None)
+      quiet = 0
+    EndIf
+  EndWhile
+  If akDestroyed == None || akDestroyed.HasForm(akRef)
+    akRef.SetDestroyed(True)
+  EndIf
+  If Tracing()
+    TraceWrite("destroyed", TraceName(akRef) + "|after its talk|" + (waited * 0.5) + " s|" + akRef.IsDestroyed())
   EndIf
 EndFunction
 

@@ -6494,6 +6494,23 @@ door that is unlocked at level 254, Inaccessible (xEdit's FO4 lock levels),
 and unlocks a door locked at that level when it is no longer destroyed. FNV
 locks run 0 to 100 and 255, so 254 marks this lock alone.
 
+<a id="destroyed-talkers"></a>**A destroyed talker finishes its talk (#972, not yet
+played).** Dead Money's Gala Event control panel is a talking activator whose
+script runs `Activate`, then `SetDestroyed 1`, so it can be used once. In
+FO3/FNV the talk is open by then and goes on. FO4's `TESObjectREFR::IsDead`
+(0x517560) answers yes for a destroyed reference that is no actor, and a
+scene's dialogue action ends at once for a dead speaker (0x63E0F0, again on
+every update in 0x63EC20), so the greeting scene ran without a line and the
+event could not be triggered. `TES4Polyfill.SetDestroyed` on a talker in a
+talk (`InConversation`) now fills the destroyed list at once, which is what
+`GetDestroyed` reads, and sets FO4's flag when the talk is over
+(`DestroyAfterTalk`). `Say` plays on a destroyed talker, so the speakers that
+are destroyed on load (Father Elijah's at the fountain, Mobius's intercom,
+Ashur's) need nothing. Census of both games, their DLC, YUP, Master Build,
+Willow, Bounties III and the Unofficial FO3 Patch: this panel is the only
+talker destroyed before its first line; six lines destroy the talker they are
+said through as they end (REPCONN's intercoms, Hoover Dam's control panel).
+
 <a id="restrained"></a>**Freeing a restrained actor (hotfixed 2026-11-05, not yet played).**
 Deputy Beagle stayed sitting on the floor of The Bison Steve Hotel after the
 player freed him. His trace shows the freeing line

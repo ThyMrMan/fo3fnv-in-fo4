@@ -124,3 +124,14 @@ def test_set_essential_on_a_form_id_and_on_a_variable(convert):
     assert 'HopeLies.SetEssential(true)' in out and 'ActorBase Property HopeLies Auto Const' in out
     assert any(re.fullmatch(r'\(?rWho.*GetActorBase\(\)\.SetEssential\(false\)', line) for line in out), out
     assert 'n = 1001934' in out
+
+
+def test_a_talker_is_destroyed_after_its_talk():
+    """SetDestroyed on a talker in a talk leaves the engine flag to DestroyAfterTalk.
+
+    See: docs/fork/fo4_pipeline.md#destroyed-talkers
+    """
+    text = (SCRIPTS / "overrides/TES4Polyfill.psc").read_text(encoding="utf-8")
+    body = text.split("Function SetDestroyed(")[1].split("EndFunction")[0]
+    assert (body.index("InConversation(akRef, None)") < body.index("DestroyAfterTalk\", args")
+            < body.index("akRef.SetDestroyed(abDestroyed)"))

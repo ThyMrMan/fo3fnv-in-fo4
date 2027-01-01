@@ -1,0 +1,19 @@
+# Dead Money: the Gala Event control panel in the bell tower (#972). Its script opens the talk and marks the panel
+# destroyed straight away; the talk must go on, "I am ready" must start the event, and only then is the panel dead.
+case nv_gala_panel
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+unless GetQuestRunning FNV_NVDLC01GalaEventQuest == 1 | run startquest FNV_NVDLC01GalaEventQuest
+unless GetQuestRunning FNV_NVDLC01MQ02 == 1 | run startquest FNV_NVDLC01MQ02
+run setstage FNV_NVDLC01MQ02 10
+check until 10 GetStageDone FNV_NVDLC01MQ02 10 == 1 | the quest is at the panel
+run player.moveto {DeadMoney.esm:0100B6AE}
+settle 10
+look {DeadMoney.esm:0100B6AE}
+check talk 30 {DeadMoney.esm:0100B6AE} | the panel talks
+check steer 20 {DeadMoney.esm:0100B6AE} I'm ready. Everyone - trigger the event. >> Christine? We're almost ready here. || Now, now... I'll let you out when the event's over. Maybe. | the event is triggered
+check until 30 GetStageDone FNV_NVDLC01MQ02 50 == 1 | the Gala Event begins
+check errors 1 FALLOUTNV_NVDLC01GalaActivatorScript | the panel
+end
