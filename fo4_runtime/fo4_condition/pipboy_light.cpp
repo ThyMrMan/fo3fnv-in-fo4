@@ -5,7 +5,6 @@
 // keeps the light in PlayerCharacter +0xC38, null while it is off (IsPipboyLightOn, 0xD769A0).
 #include "condition.h"
 
-#include "f4se/GameData.h"
 #include "f4se/GameForms.h"
 #include "f4se/GameReferences.h"
 #include "f4se/GameThreads.h"
@@ -15,7 +14,6 @@ namespace condition {
 
 namespace {
 
-const char *HELPER_PLUGIN = "FalloutHelpers.esl";
 const UInt32 LIGHT_GLOBAL = 0xA02;
 const size_t PLAYER_LIGHT = 0xC38;
 
@@ -33,10 +31,7 @@ public:
 void WatchPipboyLight(void *taskInterface) {
     static LightTask task;
     static bool watching = false;
-    DataHandler *data = *g_dataHandler;
-    const ModInfo *helpers = data ? data->LookupLoadedLightModByName(HELPER_PLUGIN) : nullptr;
-    TESForm *form = helpers ? LookupFormByID(helpers->GetFormID(LIGHT_GLOBAL)) : nullptr;
-    g_light = form && form->formType == kFormType_GLOB ? static_cast<TESGlobal *>(form) : nullptr;
+    g_light = static_cast<TESGlobal *>(HelperForm(LIGHT_GLOBAL, kFormType_GLOB));
     auto *tasks = static_cast<F4SETaskInterface *>(taskInterface);
     if (g_light && !watching && tasks && tasks->interfaceVersion >= 2) {
         tasks->AddTaskPermanent(&task);

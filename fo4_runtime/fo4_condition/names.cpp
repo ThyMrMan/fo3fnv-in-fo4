@@ -154,6 +154,12 @@ TESForm *FormByName(const char *name, const char *asking) {
     return Find(name ? name : "", asking ? asking : "");
 }
 
+TESForm *HelperForm(UInt32 id, UInt8 formType) {
+    const ModInfo *helpers = Named(LoadedPlugins(), HELPER);
+    TESForm *form = helpers ? LookupFormByID(helpers->GetFormID(id)) : nullptr;
+    return form && form->formType == formType ? form : nullptr;
+}
+
 void RegisterNames(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, TESForm *, BSFixedString, BSFixedString>(
         "FormNamed", EXTENDER_SCRIPT, FormNamed, vm));

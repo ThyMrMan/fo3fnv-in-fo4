@@ -14,7 +14,6 @@
 #include "f4se/GameReferences.h"
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
-#include "f4se_common/SafeWrite.h"
 
 #include <unordered_map>
 
@@ -68,11 +67,8 @@ TESForm *WorldOwner(TESObjectREFR *ref) {
 }
 
 bool HookPickUp() {
-    uintptr_t slot = PLAYER_VTABLE.GetUIntPtr() + PICK_UP_SLOT * sizeof(void *);
-    bool found = *reinterpret_cast<uintptr_t *>(slot) == PickUpObject.GetUIntPtr();
-    if (found) SafeWrite64(slot, uintptr_t(PickUp));
-    _MESSAGE("player pickup owner %s", found ? "hooked" : "not hooked (slot not found)");
-    return found;
+    return PatchSlot(PLAYER_VTABLE.GetUIntPtr() + PICK_UP_SLOT * sizeof(void *), PickUpObject.GetUIntPtr(),
+                     uintptr_t(PickUp), "player pickup owner");
 }
 
 void RegisterPickUp(VirtualMachine *vm) {
