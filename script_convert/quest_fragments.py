@@ -1,7 +1,8 @@
 """Quest-stage fragment scripts (`_QF_<quest>`) from a QUST's stage logs.
 
 One `Fragment_Stage_NNNN_Item_N` function per stage log entry that has
-journal text, a result script or the Complete Quest flag; the VMAD the importer writes names exactly
+journal text, a result script, the Complete Quest flag or a conditioned Fail
+Quest; the VMAD the importer writes names exactly
 these, so the set here must match `quest_stage_fragments` on the import side.
 
 See: docs/commentary/script_convert.md#quest-fragments
@@ -10,7 +11,7 @@ See: docs/commentary/script_convert.md#quest-fragments
 from script_convert.constants import papyrus_script_name, script_prefix
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
-from script_convert.quest_fragments_falloutnv import aged_first, guarded, item_guard, stage_calls
+from script_convert.quest_fragments_falloutnv import aged_first, flag_commands, guarded, item_guard, stage_calls
 from script_convert.target import is_fallout4
 from script_convert.objective_completion import (
     objective_lines,
@@ -27,14 +28,15 @@ from script_convert.scro_refs import (
 from script_convert.symbols import form_property, property_declarations
 from script_convert.trace_points import items
 
-#: Stage log entry flag: finishing the stage completes the quest.
-LOG_COMPLETES_QUEST = 0x01
+#: Stage log entry flags: finishing the stage completes the quest, or fails it.
+LOG_COMPLETES_QUEST, LOG_FAILS_QUEST = 0x01, 0x02
 
 
 def log_entry_has_fragment(rec: dict, prefix: str) -> bool:
-    """Whether a stage log entry needs a fragment (text, script, Complete Quest)."""
+    """Whether a stage log entry needs a fragment (the module notes)."""
+    flags = LOG_COMPLETES_QUEST | (LOG_FAILS_QUEST if int(rec.get(prefix + 'ConditionCount', 0) or 0) else 0)
     return bool(rec.get(prefix + 'Text') or (rec.get(prefix + 'ResultScript') or '').strip()
-                or int(rec.get(prefix + 'Flags') or 0) & LOG_COMPLETES_QUEST)
+                or int(rec.get(prefix + 'Flags') or 0) & flags)
 
 
 #: Script-scope re-entrancy latch for the modal chargen menus.
@@ -72,7 +74,10 @@ def _fragment_lines(conv, rec: dict, xref, edid: str, frag: tuple,
     stage_idx, log_idx, _text, script_src, completes, i, j = frag
     guard, later = items_run or ('', [])
     scros = scro_list(rec, f'Stage[{i}].Log[{j}].')
-    script_src = aged_first(guarded(scro_text(script_src or '', scros, xref), guard))
+    script_src = scro_text(script_src or '', scros, xref)
+    if guard:
+        script_src = flag_commands(edid, int(rec.get(f'Stage[{i}].Log[{j}].Flags') or 0)) + script_src
+    script_src = aged_first(guarded(script_src, guard))
     preload_stage_scro_refs(conv, rec, xref, i, j)
     conv.set_scro_aliases(resolve_scro_aliases(script_src or '', scros, xref))
     name = f'Fragment_Stage_{stage_idx:04d}_Item_{log_idx}'
@@ -80,7 +85,7 @@ def _fragment_lines(conv, rec: dict, xref, edid: str, frag: tuple,
     out += [f'Function {name}{"_Run" if out else ""}()']
     if show_objective:
         out.extend(objective_lines(plan[0], plan[1], stage_idx, log_idx))
-    if completes:
+    if completes and not guard:
         out += ['  CompleteAllObjectives()'] * ('ObjectiveCount' not in rec) + ['  CompleteQuest()']
     for gname in stage_reveals.get((edid.lower(), stage_idx), []):
         out.append(f'  {gname}.SetValue(1)')

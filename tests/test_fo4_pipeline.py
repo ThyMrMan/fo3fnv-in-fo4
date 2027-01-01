@@ -184,6 +184,8 @@ def test_warm_leaves_a_mesh_kept_and_unchanged_out_of_the_pool(tmp_path, monkeyp
             sent.extend(job[0] for job in jobs)
             return [fn(job) for job in jobs]
     monkeypatch.setattr(MC, 'CACHE', tmp_path / 'cache')
+    monkeypatch.setattr(WC, 'CACHE', tmp_path / 'work')
+    monkeypatch.setattr(MC, 'mesh_bounds', lambda nif: None)
     monkeypatch.setattr(MC.concurrent.futures, 'ProcessPoolExecutor', Pool)
     monkeypatch.setattr(MC, 'addon_map', lambda root: {})
     monkeypatch.setattr(MC, 'convert', lambda *a: Converted(NifFile(), textures={'t.dds'}))

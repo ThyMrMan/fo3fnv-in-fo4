@@ -40,11 +40,10 @@ def test_without_repeated_stages():
 
 
 def test_a_stage_fails_or_completes_by_its_unconditioned_log_entries():
-    """Every unconditioned entry's Fail and Complete join the stage's flags; a conditioned Fail is counted."""
+    """Every unconditioned entry's Fail and Complete join the stage's flags; a conditioned one's don't."""
     rec = {'Stage[0].Index': '200', 'Stage[0].Log[0].Flags': '2', 'Stage[0].Log[0].Condition[0].Raw': 'x',
            'Stage[0].Log[1].Flags': '5', 'Stage[0].Log[2].Flags': '2',
            'Stage[1].Index': '300', 'Stage[1].Log[0].Flags': '1', 'Stage[1].Log[0].Condition[0].Raw': 'x'}
-    counts = Counter()
-    assert [Q.stage_flags(rec, i, counts) for i in (0, 1)] == [3, 0] and counts[Q.CONDITIONED_FAIL] == 1
+    assert [Q.stage_flags(rec, i) for i in (0, 1)] == [3, 0]
     subs = list(subrecords(R.pack_fnv_quest(1, 'Q', '', 0, b'', [(200, 3), (300, 0)], [], [])[HEADER:]))
     assert [d for t, d in subs if t == b'QSDT'] == [b'\x03', b'\x00']

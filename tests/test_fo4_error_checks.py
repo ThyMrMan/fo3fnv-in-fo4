@@ -76,6 +76,24 @@ def test_a_fallout_quest_without_objectives_displays_none(monkeypatch, tmp_path)
     assert 'TES4StageBegan' not in psc
 
 
+def test_a_conditioned_log_entry_ends_its_quest_under_its_conditions(monkeypatch, tmp_path):
+    """Its Complete or Fail is in its If; an unconditioned Complete stays outside one."""
+    monkeypatch.setenv(target.TARGET_ENV, target.FALLOUT4)
+    rec = {'EditorID': 'Q', 'StageCount': '1', 'ObjectiveCount': '0', 'Stage[0].Index': '200', 'Stage[0].LogCount': '3',
+           'Stage[0].Log[0].Flags': '1'}
+    for log, flags in ((1, '1'), (2, '2')):
+        rec |= {f'Stage[0].Log[{log}].Flags': flags, f'Stage[0].Log[{log}].ConditionCount': '1',
+                f'Stage[0].Log[{log}].Condition[0].Raw': '000000000000803f3b00000000090000010000000000000000000000'}
+    xref = graph(tmp_path)
+    xref.edid_to_formid['q'], xref.formid_to_edid['00000900'] = '00000900', 'Q'
+    psc = quest_fragment_psc(rec, 'Q', xref, stage_fragments(rec), {})[1]
+    first, second, third = (psc.split(f'Function Fragment_Stage_0200_Item_{n}()')[1].split('EndFunction')[0]
+                            for n in range(3))
+    assert 'If ' not in first and '  CompleteQuest()' in first
+    assert second.index('If Q.GetStageDone(1)') < second.index('Q.CompleteQuest()')
+    assert third.index('If Q.GetStageDone(1)') < third.index('F3NV_Extender.FailQuest(Q)')
+
+
 def test_a_scripted_quest_fragment_runs_inside_its_stage_mark(monkeypatch, tmp_path):
     """A quest with a script runs each fragment's body between TES4StageBegan and TES4StageEnded, so a `return`
     in the body still ends the mark. See docs/fork/fo4_pipeline.md#stage-hold."""

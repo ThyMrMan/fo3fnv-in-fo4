@@ -2157,12 +2157,11 @@ Repeated Conversation Topics (94 FNV, 96 FO3 quests) has no FO4 flag
 **Status on 2026-12-13:** Fail fixed and built (plugin checked 2026-12-08: FNV
 125 of 126, one quest not in the scoped build, FO3 12 of 12;
 `quest.stage_flags`: every unconditioned entry's Fail on the stage's QSDT;
-[pipeline](fo4_pipeline.md#stage-fail)); 4 conditioned FO3 Fails, Next Quest
-and the unguarded conditioned Complete open
+[pipeline](fo4_pipeline.md#stage-fail)); Next Quest open. The 4 conditioned
+FO3 Fails and the unguarded conditioned Complete are [fixed in
+code](fo4_pipeline.md#conditioned-endings) since 2027-01-01
 
-**Mechanism and levers:** Levers: NAM0 needs `--export-only` first; a
-conditioned Fail needs a second log entry, unsafe until FO4's choice of
-fragment among entries is read in the exe
+**Mechanism and levers:** Levers: NAM0 needs `--export-only` first
 
 ### <a id="d49"></a>D49: Creatures open doors and swim
 

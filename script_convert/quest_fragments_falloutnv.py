@@ -3,8 +3,9 @@
 FO3/FNV run each stage item whose conditions pass; a Fallout 4 quest keeps
 one log entry per stage, whose fragment is the stage's first item. That
 fragment calls the stage's later items, and a conditioned item runs its
-result script only under its conditions, written back as FO3 script text
-(`if GetStageDone CG02 20 == 1 && ...`) for the converter.
+result script, and completes or fails its quest, only under its conditions,
+written back as FO3 script text (`if GetStageDone CG02 20 == 1 && ...`) for
+the converter.
 
 See: docs/fork/fo4_pipeline.md#stage-items
 """
@@ -27,6 +28,8 @@ VARIABLES, GLOBAL_VALUE = frozenset({'GetQuestVariable', 'GetScriptVariable'}), 
 PLAYER_REF, PLAYER = 0x14, 'player'
 #: The guard of an item whose conditions cannot be written: it never runs.
 NEVER = '0'
+#: A stage log entry's flags and the FO3 commands they stand for.
+LOG_COMMANDS = ((0x01, 'CompleteQuest'), (0x02, 'FailQuest'))
 #: A line opening or closing an FO3 script block.
 BLOCK = re.compile(r'(if|elseif|else|endif|begin|end)\b')
 
@@ -94,6 +97,13 @@ def item_guard(rec: dict, prefix: str, xref) -> str:
             group = []
     groups += [group] if group else []
     return ' && '.join(g[0] if len(g) == 1 else f'({" || ".join(g)})' for g in groups)
+
+
+def flag_commands(quest: str, flags: int) -> str:
+    """FO3 script lines completing or failing `quest` by log entry `flags`.
+    See: docs/fork/fo4_pipeline.md#conditioned-endings
+    """
+    return ''.join(f'{command} {quest}\n' for bit, command in LOG_COMMANDS if flags & bit)
 
 
 def guarded(script: str, guard: str) -> str:
