@@ -1,0 +1,78 @@
+# Issue #954, run G: clothes from other mods, what they cost and how they look. The same case runs under two profiles that
+# differ in one mod: FNV_Bumps and FNV_Gear (a cowboy hat and a pair of glasses fitted to Fallout 4's heads, and larger
+# textures for clothes). Run with --size 1920x1080 --uncap; read the `fps` lines where many soldiers stand, then lay the
+# pictures of the two runs side by side. heads: no gap or hair poking through, hat and glasses where the plain ones sit.
+# ground: both lie on the floor. troops: no clothes purple or black.
+case perf_nv_gear
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run tgm
+detection off
+run tcai
+run set timescale to 0
+run set gamehour to 12
+run fov 75 75
+run tm
+run coc QASmoke
+wait 2
+ready 120
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle x 0
+run player.setangle z 0
+run {FalloutNV.esm:104C6D}.moveto player -40 90 0
+run {FalloutNV.esm:104C79}.moveto player 40 90 0
+run {FalloutNV.esm:104C6D}.additem {FalloutNV.esm:0E2DD0} 1
+run {FalloutNV.esm:104C6D}.additem {FalloutNV.esm:11F881} 1
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:0E2DD0} 1
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:11F881} 1
+wait 2
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:0E2DD0}
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:11F881}
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:0E2DD0}
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:11F881}
+run {FalloutNV.esm:104C6D}.setangle z 180
+run {FalloutNV.esm:104C79}.setangle z 180
+wait 4
+shot gear_heads_front
+run {FalloutNV.esm:104C6D}.setangle z 90
+run {FalloutNV.esm:104C79}.setangle z 90
+wait 2
+shot gear_heads_side
+run player.placeatme {FalloutNV.esm:0E2DD0} 1
+run player.placeatme {FalloutNV.esm:11F881} 1
+wait 3
+run player.setangle x 60
+wait 1
+shot gear_ground
+run cow FNV_WastelandNV 14 -3
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps gear_forlorn_hope 16 pan
+shot troops_forlorn_hope
+run cow FNV_WastelandNV -3 17
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps gear_mccarran 16 pan
+shot troops_mccarran
+run cow FNV_TheFortWorld 0 0
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps gear_the_fort 16 pan
+shot troops_the_fort
+run cow FNV_WastelandNV 15 -22
+wait 1
+ready 180
+run player.setangle x 5
+wait 8
+fps gear_cottonwood_cove 16 pan
+shot troops_cottonwood_cove
+end

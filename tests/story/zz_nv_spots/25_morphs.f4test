@@ -1,0 +1,89 @@
+# #1014 (docs/fork/fo4_pipeline.md#morphs): shapes that bend by morphs in New Vegas, here by sliding bones.
+# Pictures to read, each set 1.5 to 3 seconds apart:
+#   trip_0 / trip_1 to 3   Vault 11's tripwire: taut across the corridor, then its two halves fall and lie on the floor.
+#   legion_*  the Legion's flag at Cottonwood Cove's dock, from both sides: the cloth waves, no corner torn off.
+#   khan_*    the Great Khans' flag, the same.
+#   tarp_*    a greenhouse from inside: the tarp over it flaps.
+#   wire_*    Lonesome Road's power line: the wires swing a little between their poles.
+case morphs
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tcai
+run set timescale to 0
+run set gamehour to 12
+run tcl
+run coc FNV_Vault11c
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0EA802} 160 0 0
+wait 2
+look {FalloutNV.esm:0EA802}
+wait 1
+shot trip_0
+run {FalloutNV.esm:0EA802}.cf "ObjectReference.PlayGamebryoAnimation" "Forward" 1
+wait 0.2
+shot trip_1
+wait 0.3
+shot trip_2
+wait 2
+shot trip_3
+run player.moveto {FalloutNV.esm:1372C5} 400 0 80
+wait 2
+ready 120
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot legion_east_1
+wait 1.5
+shot legion_east_2
+wait 1.5
+shot legion_east_3
+run player.moveto {FalloutNV.esm:1372C5} -400 0 80
+wait 2
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot legion_west_1
+wait 1.5
+shot legion_west_2
+run player.moveto {FalloutNV.esm:1406E6} 400 0 80
+wait 2
+ready 120
+run player.setangle x 0
+run player.setangle z 270
+wait 2
+shot khan_east_1
+wait 1.5
+shot khan_east_2
+run player.moveto {FalloutNV.esm:1406E6} -400 0 80
+wait 2
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot khan_west_1
+wait 1.5
+shot khan_west_2
+run player.moveto {FalloutNV.esm:12AEC7} 0 0 20
+wait 2
+ready 120
+run player.setangle x -35
+run player.setangle z 0
+wait 2
+shot tarp_1
+wait 2
+shot tarp_2
+wait 2
+shot tarp_3
+run player.moveto {LonesomeRoad.esm:00D7C0} -400 -775 230
+wait 2
+ready 120
+run player.setangle x 0
+run player.setangle z 90
+wait 2
+shot wire_1
+wait 2
+shot wire_2
+wait 2
+shot wire_3
+end

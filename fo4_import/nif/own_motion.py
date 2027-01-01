@@ -10,7 +10,7 @@ leftover; it is left out.
 See: docs/fork/fo4_pipeline.md#own-motion
 """
 
-from fo4_import.nif.animation import MOVING, transform_interpolator
+from fo4_import.nif.animation import MOVING, skin_bones, transform_interpolator
 from fo4_import.nif.particles import systems, wanted_nodes
 from fo4_import.nif.shader_anim import MANAGED, interpolator, timing
 from pyffi.formats.nif import NifFormat
@@ -27,24 +27,33 @@ DRAWN = ('NiTriShape', 'NiTriStrips', 'BSSegmentedTriShape', 'NiParticleSystem',
 
 def movers(root) -> list:
     """[(node, controller)] of the nodes under FNV `root` that move by their own controllers and hold something
-    drawn or a particle system's emitter."""
-    flags = next((int(e.integer_data) for e in root.get_extra_datas() if isinstance(e, NifFormat.BSXFlags)), 0)
-    if not flags & ANIMATED:
+    drawn, emit particles or are a skin's bones."""
+    if not animated(root):
         return []
     found = [(node, controller) for node in root.tree() if node is not root and hasattr(node, 'children')
              for controller in _chain(node) if _changes(controller.interpolator)]
-    emitters = wanted_nodes(root, systems(root)) if found else set()
-    return [(node, controller) for node, controller in found
-            if id(node) in emitters or any(type(b).__name__ in DRAWN for b in node.tree())]
+    emitters, bones = (wanted_nodes(root, systems(root)), skin_bones(root)) if found else (set(), set())
+    return [(node, controller) for node, controller in found if id(node) in emitters or node.name in bones
+            or any(type(b).__name__ in DRAWN for b in node.tree())]
+
+
+def animated(root) -> bool:
+    """Whether FNV runs the unmanaged controllers of the mesh under `root`."""
+    return any(int(e.integer_data) & ANIMATED for e in root.get_extra_datas() if isinstance(e, NifFormat.BSXFlags))
+
+
+def runs_alone(controller) -> bool:
+    """Whether FNV `controller`, which no manager drives, starts or repeats."""
+    flags = controller.flags
+    return not flags & MANAGED and bool(flags & AT_START or flags & ACTIVE and flags & CYCLE != ONCE)
 
 
 def _chain(node) -> list:
     """FNV `node`'s controllers that run by themselves in both games."""
     out, controller = [], node.controller
     while controller is not None:
-        interp, flags = getattr(controller, 'interpolator', None), controller.flags
-        runs = flags & AT_START or flags & ACTIVE and flags & CYCLE != ONCE
-        if runs and not flags & MANAGED and type(interp).__name__ in CONTROLLERS.get(type(controller).__name__, ()):
+        interp = getattr(controller, 'interpolator', None)
+        if runs_alone(controller) and type(interp).__name__ in CONTROLLERS.get(type(controller).__name__, ()):
             out.append(controller)
         controller = controller.next_controller
     return out

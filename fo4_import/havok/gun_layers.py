@@ -16,6 +16,7 @@ import numpy as np
 from asset_convert.havok.clip_retarget import mat_to_quat_wxyz
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.nif.convert_static import NifFormat
+from fo4_import.nif.shader_anim import hermite
 
 #: FO4's sway clip, lower case; the bones it turns; FNV's scope sway under an export's meshes.
 SWAY_CLIP, SWAY_BONES, SCOPE_WOBBLE = 'wpnidlesightedwobble', ('COM', 'Camera'), 'characters/weaponwobbles/scopewobble.nif'
@@ -29,20 +30,6 @@ def neutral_clip(bones: list, length: float) -> DecodedClip:
     return DecodedClip(name='neutral', duration=length, cycle_type=0, frequency=1.0, times=times,
                        tracks=[BoneTrack(bone=b, rotations=np.tile((1.0, 0.0, 0.0, 0.0), (2, 1)),
                                          translations=np.zeros((2, 3))) for b in bones])
-
-
-def hermite(keys: list, times: np.ndarray) -> np.ndarray:
-    """Quadratic float `keys` at `times`: a key's `backward` tangent leaves it, its `forward` one enters it, each
-    scaled to its segment; held outside."""
-    at, value = np.array([k.time for k in keys]), np.array([k.value for k in keys])
-    if len(keys) < 2:
-        return np.full(len(times), value[0] if len(keys) else 0.0)
-    i = np.clip(np.searchsorted(at, times, side='right') - 1, 0, len(keys) - 2)
-    x = np.clip((times - at[i]) / (at[i + 1] - at[i]), 0.0, 1.0)
-    leaving = np.array([k.backward for k in keys])[i]
-    entering = np.array([k.forward for k in keys])[i + 1]
-    return (value[i] * (2 * x ** 3 - 3 * x ** 2 + 1) + value[i + 1] * (3 * x ** 2 - 2 * x ** 3)
-            + leaving * (x ** 3 - 2 * x ** 2 + x) + entering * (x ** 3 - x ** 2))
 
 
 @functools.lru_cache(maxsize=4)

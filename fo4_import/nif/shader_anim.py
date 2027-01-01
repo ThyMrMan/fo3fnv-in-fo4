@@ -19,6 +19,7 @@ import struct
 import numpy as np
 
 from asset_convert.havok.kf_decode import SPLINE_DEGREE, eval_bspline
+from fo4_import.nif.anim_blocks import QUADRATIC
 from fo4_import.nif.blocks import NONE, SHADER_GLOW
 from fo4_import.nif.glow_scale import map_keys
 
@@ -308,6 +309,31 @@ def spline_fields(interp, width: int) -> tuple:
         return (float(interp.base),), int(interp.offset), float(interp.bias), float(interp.multiplier)
     floats = [float(f) for f in interp.unknown_floats]
     return tuple(floats[:3]), struct.unpack('<I', struct.pack('<f', floats[3]))[0], floats[4], floats[5]
+
+
+def hermite(keys: list, times: np.ndarray) -> np.ndarray:
+    """Quadratic float `keys` at `times`: a key's `backward` tangent leaves it, its `forward` one enters it, each
+    scaled to its segment; held outside."""
+    at, value = np.array([k.time for k in keys]), np.array([k.value for k in keys])
+    if len(keys) < 2:
+        return np.full(len(times), value[0] if len(keys) else 0.0)
+    i = np.clip(np.searchsorted(at, times, side='right') - 1, 0, len(keys) - 2)
+    x = np.clip((times - at[i]) / (at[i + 1] - at[i]), 0.0, 1.0)
+    leaving = np.array([k.backward for k in keys])[i]
+    entering = np.array([k.forward for k in keys])[i + 1]
+    return (value[i] * (2 * x ** 3 - 3 * x ** 2 + 1) + value[i + 1] * (3 * x ** 2 - 2 * x ** 3)
+            + leaving * (x ** 3 - 2 * x ** 2 + x) + entering * (x ** 3 - x ** 2))
+
+
+def curve(interp, times: np.ndarray) -> np.ndarray:
+    """FNV float interpolator `interp` at `times`: its keys', else its one value; 0 for none or an unset one."""
+    keys = list(interp.data.data.keys) if interp is not None and interp.data is not None else []
+    if not keys:
+        value = interp.float_value if interp is not None else 0.0
+        return np.full(len(times), value if value > UNSET else 0.0)
+    if interp.data.data.interpolation == QUADRATIC:
+        return hermite(keys, times)
+    return np.interp(times, [k.time for k in keys], [k.value for k in keys])
 
 
 def key_group(group, width: int) -> dict:

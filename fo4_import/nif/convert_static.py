@@ -38,6 +38,7 @@ from pyffi.formats.nif import NifFormat
 from asset_convert.collision.collision_falloutnv import latch_source
 from fo4_import.nif.animation import add_nodes, animatable, controllers, kept_nodes, manager_of, skin, with_parents
 from fo4_import.nif.mesh_light import add_light
+from fo4_import.nif.morphs import as_bones
 from fo4_import.nif.own_motion import movers, run as run_movers
 from fo4_import.nif.particles import add_system, systems as particle_systems, wanted_nodes
 from fo4_import.nif.glow_scale import fo4_glow
@@ -1171,6 +1172,8 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     reflection.without_distant(data, path)
     root = data.roots[0]
     posed(root, pose or {})
+    if animated and not every_bone:
+        as_bones(root)
     nif = NifFile()
     out = Converted(nif)
     node = {'name': nif.string(root.name.decode('cp1252')), 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS,
@@ -1193,10 +1196,7 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     running = free_running(nif, free, texel_peaks(root, texture_root)) if free else 0
     added = _addon_nodes(nif, root, addons or {}, placed)
     running += run_movers(nif, moving, {**placed, **added})
-    bsx = _bsx(data, bool(added), joined, animate or made or found or running)
-    if bsx:
-        nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': bsx}))
-        node['extra'].append(len(nif.blocks) - 1)
+    _bsx(nif, data, bool(added), joined, animate or made or found or running)
     if animate:
         controllers(nif, root, manager, nodes, made, texel_peaks(root, texture_root))
     _collision(nif, root, path, nodes)
@@ -1212,8 +1212,8 @@ def _collision(nif: NifFile, root, path: str, nodes: dict) -> None:
         collision_nodes(nif, root, 0, NODE_FLAGS, nodes)
 
 
-def _bsx(data, added: bool, joined: bool, animated) -> int:
-    """The FO4 BSXFlags of FNV mesh `data`: FNV's kept bits, not dynamic when no body moves, add-on nodes
+def _bsx(nif: NifFile, data, added: bool, joined: bool, animated) -> None:
+    """Write the BSXFlags of FNV mesh `data`: FNV's kept bits, not dynamic when no body moves, add-on nodes
     (`added`), articulated, `animated`."""
     root = data.roots[0]
     bsx = sum(int(e.integer_data) for e in root.get_extra_datas() if isinstance(e, NifFormat.BSXFlags)) & BSX_KEPT
@@ -1221,7 +1221,10 @@ def _bsx(data, added: bool, joined: bool, animated) -> int:
     bsx &= ~BSX_DYNAMIC if bodies and not any(moves(b) for b in bodies) else ~0
     bsx |= BSX_ADDON if added else 0
     bsx |= BSX_ARTICULATED if bsx & (BSX_HAVOK | BSX_COMPLEX) == BSX_HAVOK or joined else 0
-    return bsx | (BSX_ANIMATED if animated else 0)
+    bsx |= BSX_ANIMATED if animated else 0
+    if bsx:
+        nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': bsx}))
+        nif.blocks[0][1]['extra'].append(len(nif.blocks) - 1)
 
 
 def _bones(root, bones: list, found: list, moving: list) -> list:
@@ -1306,14 +1309,15 @@ def _has_body(node) -> bool:
 
 
 def _shapes(nif: NifFile, root, nodes: dict, placed: dict, out: Converted, texture_root) -> None:
-    """Append FNV `root`'s visible shapes under their nearest `placed` node (a kept or range one; a skinned shape
-    under the root, skinned to the kept `nodes`)."""
+    """Append FNV `root`'s visible shapes under their nearest `placed` node (a kept or range one), a skinned shape
+    skinned to the kept `nodes`.
+    See: docs/fork/fo4_pipeline.md#morphs
+    """
     shapes, parents = _visible_shapes(root), fnv_file.parent_map(root)
     layers = overlay_layers(shapes, root)
     for g in shapes:
-        skinned = len(nodes) > 1 and g.skin_instance is not None
-        under = root if skinned else owner(g, parents, root, placed)
+        under = owner(g, parents, root, placed)
         made = _shape_blocks(nif, g, under, out, texture_root, id(g) in layers)
         nif.blocks[placed[id(under)]][1]['children'] += made
-        if skinned:
-            skin(nif, made, g, root, nodes)
+        if len(nodes) > 1 and g.skin_instance is not None:
+            skin(nif, made, g, under, nodes)

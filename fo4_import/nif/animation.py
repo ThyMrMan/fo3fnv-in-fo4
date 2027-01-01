@@ -117,7 +117,7 @@ def controllers(nif: NifFile, root, manager, nodes: dict, carried: dict, peaks: 
     scaling their emittance, film strips restacked (slide_strip); the FO4 manager's index, set as the root's
     controller."""
     base = len(nif.blocks)
-    multi = _multi_target(manager)
+    multi = multi_target(manager)
     at = {'manager': base, 'multi': base + 1, 'shapes': shapes_by_name(nif), 'made': {}, 'animated': {},
           'carried': carried, 'peaks': peaks or {}, 'nodes': nodes, 'vis': {}}
     nif.blocks += [('NiControllerManager', {}), ('NiMultiTargetTransformController', {})]
@@ -138,7 +138,7 @@ def controllers(nif: NifFile, root, manager, nodes: dict, carried: dict, peaks: 
     return at['manager']
 
 
-def _multi_target(manager):
+def multi_target(manager):
     """The NiMultiTargetTransformController in the FNV manager's controller chain, or None."""
     controller = manager.next_controller
     while controller is not None and type(controller).__name__ != 'NiMultiTargetTransformController':
@@ -285,14 +285,14 @@ def _data(d) -> dict:
             'translations': key_group(d.translations, 3), 'scales': key_group(d.scales, 1)}
 
 
-def skin(nif: NifFile, shapes: list, geom, root, nodes: dict) -> None:
-    """Skin converted `shapes` (of FNV skinned `geom`, positions in `root` space) to the kept bone `nodes`.
+def skin(nif: NifFile, shapes: list, geom, under, nodes: dict) -> None:
+    """Skin converted `shapes` (of FNV skinned `geom`, positions in node `under`'s space) to the kept bone `nodes`.
 
-    A bone's transform takes a root-space point to bone space: the shape's
+    A bone's transform takes such a point to bone space: the shape's
     placement undone, then FNV's skin transform (pyffi's skinning reads it
     so). Each vertex keeps its four heaviest weights, normalized.
     """
-    placed = np.array(geom.get_transform(root).as_list())
+    placed = np.array(geom.get_transform(under).as_list())
     pos = (np.array([(v.x, v.y, v.z, 1.0) for v in geom.data.vertices]) @ placed)[:, :3]
     instance = geom.skin_instance
     weights = np.zeros((len(pos), max(len(instance.bones), VERTEX_BONES)))

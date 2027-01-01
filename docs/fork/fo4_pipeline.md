@@ -13690,6 +13690,36 @@ over with its keys, flags and timing.
   effect meshes, among them the burst of nearly every bullet, blade and energy
   impact, which grows from nothing.
 
+<a id="morphs"></a>**Shapes that bend by morphs (2027-01-01, #1014; not built).** An FNV mesh
+can store a shape several times over, and a `NiGeomMorpherController` shows the
+first plus each other one times its weight (0x00a3aa10; the weights are not
+clamped). 66 placed meshes of both games and their DLC do so, in about 320
+places: 124 tripwires, about 75 flags, 65 wires, 38 of Zeta's holograms, 15 fog
+walls, 16 totems, 13 greenhouse tarps, crane cables. Fallout 4 has no such
+controller (0 of its 34,995 meshes) and its `BSTriShape` holds no morphs, so
+they stood still; a tripwire stayed taut after it was sprung.
+- `nif/morphs.py` changes the source mesh before it converts: the shape gets a
+  skin. Its bones only slide, each along the path one of the shape's vertices
+  takes through the blend; the others are weighted to up to three of them and
+  a resting one. Bones are added, worst-followed vertex first, until no vertex
+  is farther from its path than 0.5% of the longest (at least 0.05 units), or
+  there are 40.
+- The bones' tracks go into the sequences in place of the weights. A morph
+  whose controller runs by itself gives its bones
+  [controllers of their own](#own-motion).
+- Normals stay those of the resting shape.
+- A skinned shape hangs under its own node, as 188 of 815 vanilla ones looked
+  at do (Liberty Prime's beam under a node that is switched on and off). Until
+  this change ours went under the root, where the switch of Harold's heart,
+  the exploding birthday cake or the rocket silo's smoke would not reach it.
+- A morph that nothing starts stays still, as in the source: the electric arc
+  of `hchamberfxlso.nif`, and the NCR's, Nevada's and Followers' flags, which
+  wave on the bones of a skin of their own.
+- The fit, replayed from the written skin and keys against the morph formula
+  for all 56 distinct meshes: 1 to 3% of the longest path off at worst for
+  nearly all, 7% (5 to 10 units of up to 170) for the sunken bomber's
+  balloons. `as_bones` takes 0.1 to 1.5 s a mesh on one core.
+
 <a id="unlit-emissive"></a>**An unlit shape's animated emissive colour (built 2026-11-02, not yet
 played).** FNV draws a no-lighting shape at its emissive colour times its
 emittance multiplier. A securitron's face is 0.051 × 30 ≈ 1.5, and Yes Man's
