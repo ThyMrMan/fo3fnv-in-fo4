@@ -559,6 +559,8 @@ disassembled 2026-10-23; the `.text` section is not encrypted):
 - Armor got its health field from the FO4 template, sometimes 0. It now gets
   FNV's own (ARMO DATA health).
 - NPCs whose inventories were rolled before this build keep what they have.
+- An item lying in the world has its own field
+  ([placed condition](fo4_pipeline.md#placed-condition)).
 
 <a id="transfer-menu"></a>**Transfer and barter menus (built and played 2026-10-23).** These had no
 CND (played).

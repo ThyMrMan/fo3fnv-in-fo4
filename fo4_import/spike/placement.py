@@ -1,6 +1,7 @@
 """FO3/FNV reference subrecords FO4 keeps, read from the source plugin (install.use_source): bounds, primitive,
 portal and linked rooms, ragdoll, parents, ownership, item count (XCNT), open by default (ONAM), an occlusion
-plane's size and linked planes (XOCP, XORD), and a primitive's collision layer (XTRI), all in the source's layout.
+plane's size and linked planes (XOCP, XORD), a primitive's collision layer (XTRI), and an item's condition (XHLP,
+FO4's XHLT), all in the source's layout.
 
 The export writes a reference's XPRM but not XMBO (a room marker's bound
 half extents), XPOD (a portal's origin and destination rooms), XRMR/XLRM
@@ -25,11 +26,13 @@ from fo4_import.nif.collision import LAYERS
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
-#: The subrecords written, in FO4's REFR order: all copied but XTRI (_layer).
+#: The subrecords written, in FO4's REFR order: all copied but XTRI (_layer) and XHLT (from HEALTH).
 ORDER = (b'XMBO', b'XPRM', b'XPOD', b'XORD', b'XOCP', b'XRMR', b'XLRM', b'XRGD', b'XRDS', b'XAPD', b'XAPR', b'XTRI',
-         b'XOWN', b'XRNK', b'XESP', b'XCNT', b'XPRD', b'ONAM', b'XMRK', b'FNAM', b'FULL', b'TNAM')
+         b'XOWN', b'XRNK', b'XESP', b'XCNT', b'XHLT', b'XPRD', b'ONAM', b'XMRK', b'FNAM', b'FULL', b'TNAM')
 #: The subrecords copied.
-KEPT = tuple(tag for tag in ORDER if tag != b'XTRI')
+KEPT = tuple(tag for tag in ORDER if tag not in (b'XTRI', b'XHLT'))
+#: FO3/FNV's tag of an item's own condition (0 to 1).
+HEALTH = b'XHLP'
 #: XTRI on a primitive placed on an activator: FO4's L_TRIGGER, as vanilla's DN050BabyTrigger writes it.
 TRIGGER_LAYER = struct.pack('<I', 12)
 #: The XTRI such a primitive keeps when FO3/FNV wrote it: L_PROJECTILEZONE, which only shots and throws set off.
@@ -99,8 +102,9 @@ def _layer(subs: list) -> 'bytes | None':
 def _scan() -> tuple:
     """({FNV reference FormID: [(tag, data)]} of the references and actors holding any KEPT subrecord,
     {FormID: record flags} of all of them, prompts()), read once from the source plugin; a trigger box's XMBO left
-    out, a primitive's collision layer (_layer) added.
+    out, a primitive's collision layer (_layer) and an item's condition (XHLT) added.
     See: docs/fork/fo4_pipeline.md#trigger-layer
+    See: docs/fork/fo4_pipeline.md#placed-condition
     """
     out, flags, texts = {}, {}, {}
     for rec, _ in source_walk(b'REFR', b'ACHR', b'ACRE'):
@@ -109,6 +113,7 @@ def _scan() -> tuple:
         found = [(tag, data) for tag, data in subs if tag in KEPT and (tag != b'XMBO' or _room_bound(subs))]
         layer = _layer(subs)
         found += [(b'XTRI', layer)] if layer else []
+        found += [(b'XHLT', data) for tag, data in subs if tag == HEALTH]
         if found:
             out[rec.form_id] = found
         if prompt := dict(subs).get(b'XATO', b'').rstrip(b'\0'):
