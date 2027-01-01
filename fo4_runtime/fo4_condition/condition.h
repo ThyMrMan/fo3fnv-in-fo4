@@ -41,6 +41,10 @@ bool PatchSlot(uintptr_t slot, uintptr_t original, uintptr_t ours, const char *w
 // Record `id` of FalloutHelpers.esl, of type `formType`; null without one. Once data is loaded (names.cpp).
 TESForm *HelperForm(UInt32 id, UInt8 formType);
 
+// The EditorID of the first keyword on `list` that is `name`, or with `start` only begins with it; null without one
+// (names.cpp).
+const char *KeywordNamed(const BGSKeywordForm *list, const char *name, bool start = false);
+
 // ---- Flash helpers (gfx.cpp) ----
 
 // A Flash value as a number (int, uint, number or bool; else 0).
@@ -101,8 +105,8 @@ T &HitField(void *hit, size_t offset) {
 // The weapon of `hit`; null without one.
 TESObjectWEAP *HitWeapon(void *hit);
 
-// Whether `weapon` carries the keyword of EditorID `keyword`, its own or its current mods' (crime.cpp).
-bool WeaponCarries(const TESObjectWEAP *weapon, const char *keyword);
+// KeywordNamed of `weapon`'s keywords, its own or its current mods' (crime.cpp).
+const char *WeaponKeyword(const TESObjectWEAP *weapon, const char *name, bool start = false);
 
 // The reference whose handle `hit` has at `handle`, kept by `held`.
 TESObjectREFR *HitRef(void *hit, size_t handle, NiPointer<TESObjectREFR> &held);
@@ -451,6 +455,12 @@ UInt32 WeaponState(const Actor *actor);
 
 // Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
 bool HookKnockdowns();
+
+// ---- A killing hit's push (kill_push.cpp; docs/reference/fallout_hit_reactions.md#kill-push) ----
+
+// Push a body killed by a weapon with a FNV_KillImpulse_<n> keyword as New Vegas does, through g_branchTrampoline (set
+// up); false when not hooked.
+bool HookKillPush();
 
 // ---- Unarmed special moves (unarmed_moves.cpp; issue #109) ----
 

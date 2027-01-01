@@ -5,6 +5,8 @@ from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from fo4_import import crit_meter
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
@@ -254,15 +256,27 @@ def test_the_source_games_gap_between_a_searching_enemys_lines_is_carried():
     assert {name: out[name] for name in gap} == gap
 
 
+def test_a_killed_body_flies_at_the_source_games_speed():
+    """FO3's 20-60 (melee) and its exe's 20-40 (shots), in units of 1/7, are 2-6 and 2-4 in FO4's 1/70, undivided by
+    the body's Mass.
+    See: docs/reference/fallout_hit_reactions.md#kill-push
+    """
+    out = F.fo4_settings({**fnv_settings(Path('missing_export')), 'fDeathForceForceMin': 20.0, 'fDeathForceForceMax': 60.0})
+    assert [out[f'fDeathForce{end}'] for end in ('ForceMin', 'ForceMax', 'RangedForceMin', 'RangedForceMax')] == [
+        pytest.approx(speed) for speed in (2.0, 6.0, 2.0, 4.0)]
+    assert (out['fDeathForceRangedDamageMin'], out['fDeathForceRangedDamageMax']) == (0.1, 10.0)
+    assert (out['fDeathForceMassBase'], out['fDeathForceMassMult']) == (1.0, 0.0)
+
+
 def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
-    """The 22 live settings for hit barks, social chatter, coupled death force/impulse, auto-aim and combat music
-    carry the source game's values; dead and incompatible settings stay out."""
+    """The 20 live settings for hit barks, social chatter, death force damage, auto-aim and combat music carry the
+    source game's values; dead and incompatible settings stay out."""
     source = {'fCombatSpeakHitChance': 0.01, 'fCombatSpeakHitThreshold': 0.01,
               'fAISocialchanceForConversation': 25.0, 'fAISocialTimerForConversationsMin': 30.0,
               'fAISocialTimerForConversationsMax': 60.0, 'fAISocialRadiusToTriggerConversation': 2000.0,
               'fAISocialRadiusToTriggerConversationInterior': 1000.0, 'fCommentOnPlayerActionsTimer': 60.0,
-              'fDeathForceForceMin': 20.0, 'fDeathForceForceMax': 60.0, 'fDeathForceDamageMin': 0.1,
-              'fDeathForceDamageMax': 40.0, 'fGameplayImpulseMultBiped': 0.04, 'fGameplayImpulseMultProp': 0.1,
+              'fDeathForceDamageMin': 0.1, 'fDeathForceDamageMax': 40.0, 'fGameplayImpulseMultBiped': 0.04,
+              'fGameplayImpulseMultProp': 0.1,
               'fAutoAimMaxDegrees': 3.0, 'fAutoAimMaxDistance': 1800.0, 'fAutoAimScreenPercentage': 10.0,
               'fCombatMusicPlayerTargetedThreatRatio': 100.0, 'fCombatMusicNearCombatInnerRadius': 500.0,
               'fCombatMusicNearCombatOuterRadius': 2000.0, 'fCombatMusicStopTime': 3.0,

@@ -24,8 +24,6 @@
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
 
-#include <cstring>
-
 namespace condition {
 
 namespace {
@@ -70,15 +68,6 @@ const char *MINOR_CRIME_KEYWORD = "FNV_MinorCrime";
 thread_local TESObjectREFR *g_reportWitness = nullptr;
 thread_local bool g_reportMinorAssault = false;
 
-bool KeywordListHas(const BGSKeywordForm *list, const char *target) {
-    for (UInt32 k = 0; list && list->keywords && k < list->numKeywords; ++k) {
-        const BGSKeyword *kw = list->keywords[k];
-        const char *name = kw ? kw->keyword.c_str() : nullptr;
-        if (name && std::strcmp(name, target) == 0) return true;
-    }
-    return false;
-}
-
 bool PlayerHoldingMinorCrimeWeapon() {
     Actor *player = *g_player;
     auto *process = player ? player->middleProcess : nullptr;
@@ -87,7 +76,7 @@ bool PlayerHoldingMinorCrimeWeapon() {
         TESForm *item = data->equipData.entries[i].item;
         if (!item || item->formType != TESObjectWEAP::kTypeID) continue;
         auto *weap = static_cast<TESObjectWEAP *>(item);
-        if (WeaponCarries(weap, MINOR_CRIME_KEYWORD)) return true;
+        if (WeaponKeyword(weap, MINOR_CRIME_KEYWORD)) return true;
     }
     return false;
 }
@@ -183,8 +172,9 @@ bool ReportViolentMinor(void *crime) {
 
 }  // namespace
 
-bool WeaponCarries(const TESObjectWEAP *weapon, const char *keyword) {
-    return KeywordListHas(&weapon->keyword, keyword) || KeywordListHas(weapon->weapData.keywords, keyword);
+const char *WeaponKeyword(const TESObjectWEAP *weapon, const char *name, bool start) {
+    const char *own = KeywordNamed(&weapon->keyword, name, start);
+    return own ? own : KeywordNamed(weapon->weapData.keywords, name, start);
 }
 
 bool HookAssault() {

@@ -9,8 +9,6 @@
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
 
-#include <cstring>
-
 namespace condition {
 
 namespace {
@@ -22,14 +20,7 @@ const char *NO_KNOCKDOWNS_KEYWORD = "FNV_NoKnockdowns";
 
 bool HasNoKnockdowns(Actor *actor) {
     if (!actor || !actor->baseForm || actor->baseForm->formType != TESNPC::kTypeID) return false;
-    auto *base = static_cast<TESNPC *>(actor->baseForm);
-    BGSKeywordForm &list = base->keywords;
-    for (UInt32 i = 0; list.keywords && i < list.numKeywords; ++i) {
-        const BGSKeyword *kw = list.keywords[i];
-        const char *name = kw ? kw->keyword.c_str() : nullptr;
-        if (name && std::strcmp(name, NO_KNOCKDOWNS_KEYWORD) == 0) return true;
-    }
-    return false;
+    return KeywordNamed(&static_cast<TESNPC *>(actor->baseForm)->keywords, NO_KNOCKDOWNS_KEYWORD) != nullptr;
 }
 
 UInt32 CanBeKnockedDownHook(Actor *actor, char allowDead) {
