@@ -4222,7 +4222,14 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   2026-11-29, not played).** `VMS21CachinoSalSit` aims at Big Sal with
   Sit Down (0x2) set and its location on the chair. When the target is no
   seat but the location reference is built furniture, `_seat_at` makes
-  it a Sit at that chair.
+  it a Sit at that chair. Since 2027-01-01 so does one whose target is no
+  reference at all: Anchorage's `DLC02GeneralChaseBriefingStart` aims at
+  "object type: none" from the battle map, and its begin script is the only
+  thing that lets the briefing start. One aimed at a built door or activator
+  is an Activate of it, as a Find is (`_worked`): Sally's
+  `DLC05FF01sallyRunToExitPKG` runs to a teleporter. Of the 86 Use Item At
+  packages of both games and their DLC these two were the only ones left
+  out besides Lonesome Road's three Stealth Boys. Not played.
 - **A creature's own packages can name it (2026-11-29, not played).**
   Fisto's packages test `GetIsID VFSFisto`, but the creature's id was
   only set after its packages converted, so the test was left out.
@@ -12220,6 +12227,20 @@ plugin's own. A scratch Broken Steel build afterward: location 115 → 0, target
 23 → 1, weapon target 5 → 0, find target not furniture 18 → 3, and the
 GetScriptVariable, GetInCell and GetInZone conditions (7) → 0. No FormIDs
 move.
+
+<a id="master-seats"></a>**What a master's reference is (2027-01-01, not
+played).** Whether a package's target or location is a seat, a bed, a door, an
+item or a trigger box, and the references an [in-cell place](#in-cell-places)
+can anchor to, came only from the cells the build covers. `Packages` now takes
+the built masters' references as well (`cell._other_master_refs`), and every
+base of the export says what a reference is. Measured over the 2,775 packages
+eight DLC and seven mods hold themselves, one plan changes: Broken Steel's
+`DLC03WQ03RosaLeaves` sends Rosa into Rivet City's lower deck, a Fallout3.esm
+cell, and disables her on arrival; it kept the bare "in cell" place, which
+Fallout 4 reads as the cell's origin, and now goes near a reference on its
+navmesh. 110 more plans change for packages a plugin's people only list; the
+master's copy of those stays anyway. A base game has no masters, so nothing
+changes there.
 
 <a id="formid-properties"></a>**References a script names by FormID
 (2026-11-14).** FNV scripts may name a reference by its quoted FormID

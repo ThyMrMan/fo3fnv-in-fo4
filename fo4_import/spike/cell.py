@@ -76,7 +76,7 @@ from fo4_import.spike.placement import enable_field, map_markers, open_rooms, pl
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs, leveled_actor
 from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import ObjectLod
-from fo4_import.spike.packages import Packages, beds
+from fo4_import.spike.packages import Packages
 from fo4_import.spike.perks import GATE_ENTRIES, Perks
 from fo4_import.spike.leveling import Leveling, kill_tiers
 from fo4_import.spike.type_tests import TypeKeywords
@@ -141,8 +141,6 @@ from record_convert.dialogue.unlocks import build_unlock_plan
 MASTERS = ['Fallout4.esm', FALLOUT4_HELPER_PLUGIN]
 #: Master index of the helper plugin (FalloutHelpers.esl).
 HELPER_INDEX = 1
-#: FNV base types a package sits at: furniture, and terminals (FO4's TERM is furniture: fo4_pipeline.md#find-furniture).
-SEAT_BASES = ('FURN', 'TERM')
 #: The player's reference, the same FormID in both games.
 PLAYER = 0x14
 #: Started by hand (setstage FNV_VCG00 0 starts the rest), not with the game: they take the Pip-Boy, show tutorials.
@@ -1066,9 +1064,7 @@ def _object_makers(builder: CellBuilder, export_dir: Path, scripts_dir: 'Path | 
     builder.patrols = PatrolTopics(builder, export_dir)
     builder.combat_styles = CombatStyles(builder, export_dir)
     builder.creatures = Creatures(builder, export_dir, builder.data_dir)
-    seats = [r for r in every if builder.bases.get(int(r['NAME'], 16), ('',))[0] in SEAT_BASES]
-    builder.packages = Packages(builder, export_dir, {int(r['FormID'], 16) for r in seats}, beds(builder, seats),
-                                every, HELPER_INDEX)
+    builder.packages = Packages(builder, export_dir, every + _other_master_refs(builder, export_dir, every), HELPER_INDEX)
     builder.swaps = Swaps(builder, export_dir, {r['EditorID'].lower(): world_model(builder.bases[int(r['NAME'], 16)][1])
                                                 for r in every if r.get('EditorID') and int(r['NAME'], 16) in builder.bases})
     builder.imods = ImageSpaces(builder)
@@ -1374,6 +1370,14 @@ def _master_refs(builder: CellBuilder) -> dict:
     See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
     """
     return {r['FormID']: fid for r, fid in builder.master_held or () if r['Signature'] in PLACED_REF_SIGS}
+
+
+def _other_master_refs(builder: CellBuilder, export_dir: Path, every: list) -> list:
+    """The built masters' references (_master_held) not among `every`.
+    See: docs/fork/fo4_pipeline.md#master-seats
+    """
+    have = {r['FormID'] for r in every}
+    return [r for r, _ in _master_held(builder, export_dir) if r['Signature'] == 'REFR' and r['FormID'] not in have]
 
 
 def _master_held(builder: CellBuilder, export_dir: Path) -> list:

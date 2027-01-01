@@ -38,6 +38,7 @@ from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, 
 from script_convert.given_packages import GIVEN, ends, given
 from script_convert.machine_calls import with_machine_idle
 from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
+from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
@@ -59,6 +60,8 @@ FLEE_VIA = 'FleeVia'
 FOLLOW_TYPES = ('0', '1', '7')
 #: SitFoundRef's Target Selector: its second location or target input.
 SEAT_SELECTOR = 1
+#: FNV base types a package sits at: furniture, and terminals (FO4's TERM is furniture: fo4_pipeline.md#find-furniture).
+SEAT_BASES = ('FURN', 'TERM')
 #: FNV base types a Find's target reference is activated as (the GECK's Find: a door opens, an activator runs).
 ACTIVATED = frozenset({'DOOR', 'ACTI'})
 #: FNV item types a Find picks up (the GECK's Find: an inventory object is picked up).
@@ -190,11 +193,17 @@ IDLE_LIST_SHARED = 0x05
 class Packages:
     """FO4 copies of FNV packages; `package` writes one through the builder, `greets` lists the force greets."""
 
-    def __init__(self, builder, export_dir, furniture: set, cell_beds: dict, refs: list, helper_index: int):
-        """Index FNV packages and read the vanilla instances; `furniture` holds the FNV references that are seats,
-        `cell_beds` each cell's beds (beds()), `refs` the build's references (in-cell places, _in_cell),
-        `helper_index` the helper plugin's master index (GreetOnce)."""
-        self.builder, self.furniture, self.beds, self.made = builder, furniture, cell_beds, {}
+    def __init__(self, builder, export_dir, refs: list, helper_index: int):
+        """Index FNV packages and read the vanilla instances; `refs` are the references a package can name, the
+        build's and its built masters', `helper_index` the helper plugin's master index (GreetOnce).
+        See: docs/fork/fo4_pipeline.md#master-seats
+        """
+        self.builder, self.made = builder, {}
+        self.bases = {fid: (sig, rec) for fid, sig, rec in base_records(export_dir)}
+        kinds = {int(r['FormID'], 16): self.bases.get(int(r['NAME'], 16), ('',))[0] for r in refs}
+        self.furniture = {ref for ref, sig in kinds.items() if sig in SEAT_BASES}
+        self.activated = {ref for ref, sig in kinds.items() if sig in ACTIVATED}
+        self.beds = beds(self.bases, [r for r in refs if int(r['FormID'], 16) in self.furniture])
         self.once, self.fallbacks = GreetOnce(builder, helper_index), Fallbacks(builder)
         self.greets = self.once.greets
         self.topics, self.cell_refs, self.navmeshes, self.combat, self.combat_lists = {}, {}, {}, {}, {}
@@ -209,8 +218,6 @@ class Packages:
         #: {FO4 package of a script UseWeapon call: the creature's built-in weapon it fires} (creature_gear).
         self.guns = {}
         self.packs = {r['FormID']: r for r in given(with_machine_idle(talking_packs(export_dir), export_dir), export_dir)}
-        self.activated = {int(r['FormID'], 16) for r in refs
-                          if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
         self.carried = {int(r['FormID'], 16) for r in refs if self._carried(int(r['NAME'], 16))}
         self.hooks = package_hooks(export_records(export_dir, 'SCPT'), self.packs.values())
         self.topic_names = {r['FormID'].upper(): r.get('EditorID') for r in export_records(export_dir, 'DIAL')}
@@ -712,21 +719,23 @@ class Packages:
         """
         if 'PTDT.Type' not in rec:
             return self._at(rec, FNV_FIND, 'Sandbox', form_map)
-        target = int(rec.get('PTDT.Target', '0') or '0', 16)
-        if rec.get('PTDT.Type') == str(TARGET_REFERENCE) and target in form_map:
-            if target in self.furniture:
-                return 'Sit', struct.pack('<iI', TARGET_REFERENCE, form_map[target])
-            kind = 'Activate' if target in self.activated else 'Acquire' if target in self.carried else None
-            if kind:
-                return kind, struct.pack('<iIi', TARGET_REFERENCE, form_map[target], 0)
-        seat = self._found_seat(rec, form_map)
-        if seat:
-            return seat
+        target = _target(rec, form_map)
+        if target in self.furniture:
+            return 'Sit', struct.pack('<iI', TARGET_REFERENCE, form_map[target])
+        found = self._worked(rec, form_map) or self._found_seat(rec, form_map)
+        if found:
+            return found
         if selector(rec, self._carried_item):
             return self._at(rec, FNV_FIND, FIND_ACQUIRE, form_map)
         if activated_selector(rec):
             return self._at(rec, FNV_FIND, FIND_ACTIVATE, form_map)
         return self._found_actor(rec, form_map) or 'find target not furniture, an item, a container, flora or an actor'
+
+    def _worked(self, rec: dict, form_map: dict) -> 'tuple | None':
+        """(Activate, PTDA) of the door or activator aimed at, (Acquire, PTDA) of an item."""
+        target = _target(rec, form_map)
+        kind = 'Activate' if target in self.activated else 'Acquire' if target in self.carried else None
+        return (kind, struct.pack('<iIi', TARGET_REFERENCE, form_map[target], 0)) if kind else None
 
     def _talk_to(self, rec: dict, form_map: dict) -> 'tuple | str':
         """(template, PLDT payload) of FNV Dialogue `rec`: to an NPC, a Travel to its Wait Location (_at), else to
@@ -849,19 +858,19 @@ class Packages:
 
     def _aimed(self, rec: dict, template: str, form_map: dict) -> 'tuple | str':
         """(template, PTDA payload) at FNV package `rec`'s target reference, or its actor's linked reference (FO4's
-        Linked Reference with no keyword, as FNV links have none); a Sit's target must be a seat. A Sit at furniture
-        by type or base sits in one found (_found_seat); a Follow of an actor by base, list, faction or type follows
-        one found (FIND_FOLLOW)."""
+        Linked Reference with no keyword, as FNV links have none). A Sit with no seat as target sits in its
+        location's (_seat_at) or activates its door (_worked); one at furniture by type or base sits in one found
+        (_found_seat); a Follow of an actor by base, list, faction or type follows one found (FIND_FOLLOW)."""
         found = self._found_seat(rec, form_map) if template == 'Sit' else self._found_actor(rec, form_map)
         if found:
             return found
-        ref = int(rec.get('PTDT.Target', '0') or '0', 16)
         if rec.get('PTDT.Type') == str(TARGET_LINKED) and template != 'Sit':
             return template, struct.pack('<iIi', TARGET_LINKED, 0, int(rec.get('PTDT.Count', 0) or 0))
-        if rec.get('PTDT.Type') != str(TARGET_REFERENCE) or ref not in form_map:
-            return 'target not built'
+        ref = _target(rec, form_map)
         if template == 'Sit' and ref not in self.furniture:
-            return self._seat_at(rec, form_map) or 'target not a seat'
+            return self._seat_at(rec, form_map) or self._worked(rec, form_map) or 'target not a seat'
+        if ref is None:
+            return 'target not built'
         return template, struct.pack('<iIi', TARGET_REFERENCE, form_map[ref], int(rec.get('PTDT.Count', 0) or 0))
 
     def _seat_at(self, rec: dict, form_map: dict) -> 'tuple | None':
@@ -881,7 +890,7 @@ class Packages:
         """
         kind, target = rec.get('PTDT.Type'), int(rec.get('PTDT.Target', '0') or '0', 16)
         typed = kind == str(TARGET_TYPE) and rec.get('PTDT.Target') == FURNITURE_TYPE
-        based = kind == str(TARGET_OBJECT) and getattr(self.builder, 'bases', {}).get(target, ('',))[0] == 'FURN'
+        based = kind == str(TARGET_OBJECT) and self.bases.get(target, ('',))[0] == 'FURN'
         return self._at(rec, FNV_FIND, 'SitFoundRef', form_map) if typed or based else None
 
     def _seat_sought(self, rec: dict, _form_map: dict) -> dict:
@@ -921,6 +930,12 @@ class Packages:
         return {1: self._followed(rec, form_map)}
 
 
+def _target(rec: dict, form_map: dict) -> 'int | None':
+    """The built reference FNV package `rec` aims at, if any."""
+    ref = int(rec.get('PTDT.Target', '0') or '0', 16)
+    return ref if rec.get('PTDT.Type') == str(TARGET_REFERENCE) and ref in form_map else None
+
+
 def _persistent(ref: dict) -> bool:
     """True when FNV reference `ref` is written persistent (flagged, or a door)."""
     return bool(int(ref['RecordFlags']) & PERSISTENT) or 'XTEL.Door' in ref
@@ -931,12 +946,12 @@ def _at_ref(ref: dict) -> tuple:
     return tuple(float(ref[f'Pos{k}']) for k in 'XYZ')
 
 
-def beds(builder, refs: list) -> dict:
+def beds(bases: dict, refs: list) -> dict:
     """{FNV cell: [(bed reference, its XOWN owner or 0)]} of FNV furniture references `refs` that are beds, by
-    FormID."""
+    FormID; `bases` {FNV base: (type, record)}."""
     out = {}
     for ref in sorted(refs, key=lambda r: r['FormID']):
-        if int(builder.bases[int(ref['NAME'], 16)][1].get('MNAM.Flags', 0)) & SLEEP_FURNITURE:
+        if int(bases[int(ref['NAME'], 16)][1].get('MNAM.Flags', 0)) & SLEEP_FURNITURE:
             out.setdefault(int(ref['ParentCELL'], 16), []).append(
                 (int(ref['FormID'], 16), int(ref.get('XOWN.Owner', '0'), 16)))
     return out
