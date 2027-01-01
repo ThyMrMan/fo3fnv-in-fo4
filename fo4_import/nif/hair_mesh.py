@@ -272,7 +272,8 @@ def head_part(path, fit: HeadFit, material: tuple, slot: int = None, edge: Edge 
 
 def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None', edge: 'Edge | None') -> 'bytes | None':
     """FNV hair or beard mesh `path` as a head part's NIF, placed by `fit`, on a material named MATERIAL of BGSM dict
-    `mat` (painted hair when a decal); a beard's triangles all in `slot`; only the half `edge` names, None without it.
+    `mat` (painted hair when a decal); a beard's triangles all in `slot`; only the half `edge` names, None without it. Its
+    shader doesn't say it has a flow map, as vanilla hair's don't.
     See: docs/fork/fo4_facegen_plan.md#own-hair
     """
     geometry, top = one_shape(fnv_hair(path))
@@ -282,7 +283,7 @@ def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None', edge: 'Edge | 
     alpha = PAINTED_ALPHA if mat['decal'] else HAIR_ALPHA, mat['alpha_test_ref']
     flags = TO_PALETTE | (DECAL_FLAGS if mat['decal'] else 0), ANISOTROPIC if mat['aniso_lighting'] else 0
     emit(static, 'Hair', (*geometry[:3], None, None), geometry[3],
-         ShapeMaterial('lit', MATERIAL, mat, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
+         ShapeMaterial('lit', MATERIAL, {**mat, 'glowmap': False}, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
     nif = nif_file.read(worn(nif_file.write(static), fit, (HAIR_REST if slot is None else slot,), tight=True))
     at, raw = next((i, raw) for i, (kind, raw) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape')
     shape, _ = sub_segments(raw)

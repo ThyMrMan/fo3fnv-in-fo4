@@ -1,6 +1,7 @@
 """Drawing parts with moderngl (OpenGL 3.3 core, so macOS runs it too): diffuse, normal (a two-channel BC5 map,
 Z rebuilt) and specular maps, Blinn-Phong lit from beside the camera, alpha test and blending, an orbit camera
-about the model's bounds (Fallout 4 is Z-up). The look approximates the game's, not its shaders.
+about the model's bounds (Fallout 4 is Z-up). The look approximates the game's, not its shaders, but for hair with a
+flow map, whose highlights are the game's own formula (docs/fork/fo4_hair_shading.md#formula).
 
 See: docs/fork/fo4_gui.md#preview
 """
@@ -25,7 +26,10 @@ FIELD_OF_VIEW = 35.0
 EYE_RANGE = 0.5, 1000.0
 #: Per map, in texture unit order: (sampler uniform, materials.Surface field, "has it" uniform).
 MAPS = (('diffuse_map', 'diffuse', 'has_diffuse'), ('normal_map', 'normal', 'has_normal'),
-        ('spec_map', 'specular', 'has_spec'), ('palette_map', 'palette', 'has_palette'))
+        ('spec_map', 'specular', 'has_spec'), ('palette_map', 'palette', 'has_palette'),
+        ('flow_map', 'flow', 'has_flow'))
+#: The game's highlights along a strand, white and in the hair's color: each strength, sharpness, shift in radians.
+WHITE, TINTED = (0.02, 125.0, 0.36), (1.2, 160.0, -0.4)
 
 VERTEX = '''
 #version 330
@@ -56,10 +60,14 @@ uniform sampler2D diffuse_map;
 uniform sampler2D normal_map;
 uniform sampler2D spec_map;
 uniform sampler2D palette_map;
+uniform sampler2D flow_map;
 uniform bool has_diffuse;
 uniform bool has_normal;
 uniform bool has_spec;
 uniform bool has_palette;
+uniform bool has_flow;
+uniform vec3 white_shine;
+uniform vec3 tinted_shine;
 uniform float palette_row;
 uniform bool blend;
 uniform bool linear;
@@ -73,6 +81,20 @@ in vec2 v_uv;
 in vec4 v_tan;
 in float v_opacity;
 out vec4 f_color;
+const float AMBIENT = 0.35, DIRECT = 0.75, GAMMA = 2.2;
+float along(vec3 strand, vec3 l, vec3 v, vec3 shine) {
+    float tl = dot(strand, l), tv = dot(strand, v);
+    float a = -tl * cos(shine.z) - sqrt(1.0 - min(tl * tl, 1.0)) * sin(shine.z);
+    float near = a * tv + sqrt(max(1.0 - a * a, 0.0)) * sqrt(1.0 - min(tv * tv, 1.0));
+    return shine.x * pow(max(near, 0.0), shine.y);
+}
+vec3 hair_lit(vec3 base, vec3 strand, float lit, vec3 l, vec3 v) {
+    vec3 color = pow(base, vec3(GAMMA));
+    float light = pow(AMBIENT + DIRECT, GAMMA) - pow(AMBIENT, GAMMA);
+    float more = clamp(lit + along(strand, l, v, tinted_shine), 0.0, 1.0) - lit;
+    color = color * (pow(AMBIENT + DIRECT * lit, GAMMA) + light * more) + light * along(strand, l, v, white_shine);
+    return pow(color, vec3(1.0 / GAMMA));
+}
 void main() {
     vec4 base = has_diffuse ? texture(diffuse_map, v_uv) : vec4(0.7, 0.7, 0.7, 1.0);
     base.a *= v_opacity;
@@ -80,6 +102,9 @@ void main() {
     if (has_palette) base.rgb = texture(palette_map, clamp(vec2(base.g, palette_row), 0.0, 1.0)).rgb;
     if (linear) base.a = (1.0 - pow(1.0 - base.a * (1.0 - pow(hair.y, hair.x)), 1.0 / hair.x)) / (1.0 - hair.y);
     vec3 n = normalize(gl_FrontFacing ? v_nrm : -v_nrm);
+    vec3 face = normalize(v_nrm);
+    vec3 run = normalize(v_tan.xyz - face * dot(face, v_tan.xyz));
+    mat3 frame = mat3(run, cross(face, run) * v_tan.w, face);
     if (has_normal) {
         vec3 t = normalize(v_tan.xyz - n * dot(n, v_tan.xyz));
         vec3 b = cross(n, t) * v_tan.w;
@@ -88,11 +113,14 @@ void main() {
         n = normalize(t * tn.x + b * tn.y + n * tn.z);
     }
     vec3 l = normalize(light);
-    vec3 h = normalize(l + normalize(eye - v_pos));
+    vec3 v = normalize(eye - v_pos);
+    vec3 h = normalize(l + v);
     vec2 spec = has_spec ? texture(spec_map, v_uv).rg : vec2(0.2, 0.3);
     float lit = max(dot(n, l), 0.0);
     float shine = pow(max(dot(n, h), 0.0), 2.0 + spec.g * 126.0) * spec.r;
-    f_color = vec4(base.rgb * (0.35 + 0.75 * lit) + vec3(shine * 0.6), blend ? base.a : 1.0);
+    vec3 color = base.rgb * (AMBIENT + DIRECT * lit) + vec3(shine * 0.6);
+    if (has_flow) color = hair_lit(base.rgb, normalize(frame * (texture(flow_map, v_uv).rgb * 2.0 - 1.0)), lit, l, v);
+    f_color = vec4(color, blend ? base.a : 1.0);
 }
 '''
 
@@ -237,6 +265,7 @@ class Renderer:
         self.program['alpha_ref'].value = surface.alpha_test / 255.0 if surface.alpha_test >= 0 else -1.0
         self.program['blend'].value, self.program['linear'].value = surface.blend, surface.linear
         self.program['hair'].value = GAMMA, DARK
+        self.program['white_shine'].value, self.program['tinted_shine'].value = WHITE, TINTED
         (self.ctx.enable if surface.blend and not surface.two_sided else self.ctx.disable)(moderngl.CULL_FACE)
         if surface.blend:
             self.ctx.enable(moderngl.BLEND)

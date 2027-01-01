@@ -22,8 +22,8 @@ from fo4_import.nif import bgem, bgsm
 
 #: Longest side of a preview texture.
 MAX_SIZE = 1024
-#: Texture set slots of the diffuse, normal, palette and specular (smoothness) maps.
-SET_DIFFUSE, SET_NORMAL, SET_PALETTE, SET_SPECULAR = 0, 1, 3, 7
+#: Texture set slots of the diffuse, normal, glow (a hair's flow), palette and specular (smoothness) maps.
+SET_DIFFUSE, SET_NORMAL, SET_GLOW, SET_PALETTE, SET_SPECULAR = 0, 1, 2, 3, 7
 MATERIAL_SUFFIXES = ('.bgsm', '.bgem')
 
 
@@ -38,8 +38,8 @@ class Texture:
 @dataclass
 class Surface:
     """A part's maps (None where missing), alpha (test threshold, -1 off; blending; two-sided), for a
-    greyscale-to-palette material its palette and the palette row (the material's greyscale scale), and whether it is
-    blended in linear light, as Fallout 4 does, not in the colors as stored, as FNV does."""
+    greyscale-to-palette material its palette and the palette row (the material's greyscale scale), whether it is
+    blended in linear light, as Fallout 4 does, not in the colors as stored, as FNV does, and a hair material's flow map."""
     diffuse: 'Texture | None'
     normal: 'Texture | None'
     specular: 'Texture | None'
@@ -49,6 +49,7 @@ class Surface:
     palette: 'Texture | None' = None
     palette_row: float = 0.0
     linear: bool = False
+    flow: 'Texture | None' = None
 
 
 class Materials:
@@ -66,12 +67,16 @@ class Materials:
         if material and material.get('grayscale_to_palette') and material['textures'].get('greyscale'):
             made.palette = self.texture(material['textures']['greyscale'], whole=True)
             made.palette_row = float(material.get('grayscale_scale', 0.0))
+        if material and material.get('hair') and material.get('glowmap'):
+            made.flow = self.texture(material['textures']['glow'])
         return made if material else self._shaded(part, made)
 
     def _shaded(self, part, made: Surface) -> Surface:
-        """`made` with what a part of no material file (a FaceGen head's) has in its shader: palette, skin tint."""
+        """`made` with what a part of no material file (a FaceGen head's) has in its shader: palette, hair flow, skin tint."""
         if part.palette_row is not None and len(part.textures) > SET_PALETTE:
             made.palette, made.palette_row = self.texture(part.textures[SET_PALETTE], whole=True), part.palette_row
+        if part.flow:
+            made.flow = self.texture(part.textures[SET_GLOW])
         if part.tint and made.diffuse:
             made.diffuse = skin(made.diffuse, part.tint)
         return made
