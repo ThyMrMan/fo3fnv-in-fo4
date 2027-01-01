@@ -1,0 +1,20 @@
+# #1032: MT Space (Old World Blues) and Ends of the Earth (Lonesome Road) name a list of map markers: each marker
+# the player can travel to counts one, looked at when Fallout 4 counts a location discovered. Two markers of
+# Lonesome Road's 25 are put on the map, then one of Old World Blues' 35.
+case marker_list_challenges
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect player.GetAV FNV_NVDLC04ChallengeEndsoftheEarthProgress == 0 | Ends of the Earth starts at 0
+run {LonesomeRoad.esm:009142}.cf "ObjectReference.AddToMap" true
+run {LonesomeRoad.esm:0076FB}.cf "ObjectReference.AddToMap" true
+wait 2
+run cgf "Game.IncrementStat" "Locations Discovered" 1
+check until 20 player.GetAV FNV_NVDLC04ChallengeEndsoftheEarthProgress == 2 | #1032 Ends of the Earth counts the two markers of its list
+check expect player.GetAV FNV_NVDLC03ChallengeMTSpaceProgress == 0 | #1032 MT Space counts none of them
+run {OldWorldBlues.esm:014896}.cf "ObjectReference.AddToMap" true
+wait 2
+run cgf "Game.IncrementStat" "Locations Discovered" 1
+check until 20 player.GetAV FNV_NVDLC03ChallengeMTSpaceProgress == 1 | #1032 MT Space counts the marker of its list
+check expect player.GetAV FNV_NVDLC04ChallengeEndsoftheEarthProgress == 2 | #1032 a marker counts once
+end

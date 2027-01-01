@@ -193,6 +193,21 @@ def test_victims_items_and_markers_are_the_build_s():
     assert filters.marker(_chal(4, SNAM='000CDF00')) == 0x7000 and filters.marker(_chal(4, SNAM='00000001')) == 0
 
 
+def test_a_discovery_challenge_of_a_list_names_its_placed_markers():
+    """MT Space and Ends of the Earth name a list (XNAM) of map markers; one outside the build is left out."""
+    written = []
+    filters = _filters(written)
+    filters.lists[0x33] = [0xCDF00, 0x1]
+    filters.items(_chal(4, XNAM='00000033'))
+    assert [_members(rec) for _, rec in written] == [[0x7000]] and filters.marker(_chal(4, XNAM='00000033')) == 0
+    assert filters.items(_chal(4, SNAM='000CDF00')) == 0
+
+
+def test_a_goal_of_0_is_reached_at_the_first_count():
+    """Find Vault 34's threshold is 0 in FalloutNV.esm."""
+    assert [C.goal({'DATA.Threshold': n}) for n in ('0', '1', '35')] == [1, 1, 35]
+
+
 def test_a_kill_list_or_hit_victim_is_its_actor_or_list():
     """A kill-list challenge's SNAM list and a hit's SNAM actor pick the made actor bases; no SNAM is any victim."""
     written = []

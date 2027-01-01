@@ -2556,8 +2556,8 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   - hit (3): Value1 a body part (0 any, 1 head, 2 torso, 4 right arm),
     Value2 the kind (0 damage, 1 critical, 2 knockdown, 3 cripple), Value3
     and XNAM the weapon;
-  - damage (8): as hit, Value2 the skill; discover (4): SNAM a map marker;
-    use (5, 9): SNAM an item or a list;
+  - damage (8): as hit, Value2 the skill; discover (4): SNAM a map marker
+    or XNAM a list of them; use (5, 9): SNAM an item or a list;
   - misc stat (11): Value1 an index into the engine's 43 stats
     (FalloutNV.exe's table, `FNV_STATS`).
 - **Census (FalloutNV.esm).** 41 misc stat, 18 damage, 16 kill with a
@@ -2584,8 +2584,13 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     Cooked. FNV's 5 critical-hit challenges count Critical Strikes with
     the weapon check.
   - *uses* (4): `OnItemEquipped` of a potion in the build's items for
-    SNAM; *discoveries* (5): on each Locations Discovered rise, a marker
-    the player can fast travel to; *Tough Guy*: `OnCripple` on the
+    SNAM; <a id="challenges-markers"></a>*discoveries* (5): on each
+    Locations Discovered rise, a marker the player can fast travel to. Two
+    DLC challenges name a list (XNAM: Old World Blues' MT Space 35 markers,
+    Lonesome Road's Ends of the Earth 25): the row's `Items` holds the
+    markers and its progress is how many the player can travel to (#1032;
+    not played). FO4 keeps a marker in a form list itself
+    (`HC_FastTravelAllowedList`). *Tough Guy*: `OnCripple` on the
     player; *Up to the Challenge*: each completion.
 - **State.** Progress is an actor value on the player (the CHAL's FormID:
   the tab's row, FNV's name, description and "Goal: n"). A global per
@@ -2594,7 +2599,8 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   challenge with no progress unless Show Zero Progress), 1 shown, 2 no
   longer recurring, 3 and 4 the same once completed. A non-recurring
   challenge stops at its threshold; a recurring one completes at each
-  multiple.
+  multiple. A threshold of 0 (Find Vault 34) counts as 1: FNV's engine
+  completes it at the first count.
 - **Rewards.** The SCRI script, converted, runs as a fire-and-forget self
   spell cast on the player (`ScriptEffects.script_spell`, one per script:
   39 for the 56 kept challenges naming one), then the

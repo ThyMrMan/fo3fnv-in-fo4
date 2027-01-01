@@ -6,7 +6,7 @@ values: kills with a weapon skill (Value2, an actor value), weapon type
 type (Value2, type + 1), damage dealt, hits, criticals, knockdowns or
 crippled limbs (with a weapon, on a body part), each of an actor or a list
 of them (SNAM), uses of an item (SNAM, an item or list), a discovered map
-marker (SNAM), a misc stat (Value1, an index into FNV_STATS) or a script's
+marker (SNAM, or XNAM a list), a misc stat (Value1, an index into FNV_STATS) or a script's
 IncrementScriptedChallenge. Each becomes one event F3NV_Challenges
 hears: the player's kills, uses and crippled limbs (its player alias), hits
 (F3NV_Hits), FO4's tracked stats, another challenge completing, or a converted
@@ -119,6 +119,11 @@ def _hex(rec: dict, key: str) -> int:
     return int(rec.get(key) or '0', 16)
 
 
+def goal(rec: dict) -> int:
+    """How much challenge `rec` must count; FNV completes one of 0 at the first."""
+    return max(1, _int(rec, 'DATA.Threshold'))
+
+
 def counting(rec: dict) -> 'tuple | str':
     """(event, FO4 stats) counting FNV challenge `rec`, or why it is left out."""
     kind, value1, value2 = (_int(rec, f'DATA.{k}') for k in ('Type', 'Value1', 'Value2'))
@@ -219,8 +224,15 @@ class Filters:
                          [f for f in forms if f])
 
     def items(self, rec: dict) -> int:
-        """Use, acquire and craft-using challenges: the item (SNAM, or the stat's of USE_STATS) or list members."""
+        """Use, acquire and craft-using challenges: the item (SNAM, or the stat's of USE_STATS) or list members;
+        a discovery challenge's list (XNAM) of placed map markers.
+        See: docs/fork/fo4_pipeline.md#challenges-markers
+        """
         kind, snam, value = (_int(rec, 'DATA.Type'), _hex(rec, 'SNAM'), _int(rec, 'DATA.Value1'))
+        if kind == DISCOVER and 'XNAM' in rec:
+            marked = (self.builder.ref_ids.get(f'{f:08X}') for f in self.lists.get(_hex(rec, 'XNAM'), []))
+            return form_list(self.builder, f'{rec["EditorID"]} items', f'FNV_{rec["EditorID"]}Items',
+                             [f for f in marked if f])
         stat = USE_STATS.get(FNV_STATS[value]) if kind == MISC_STAT and value < len(FNV_STATS) else None
         if kind not in (USE_ITEM, USE_LIST, ACQUIRE_ITEM, ACQUIRE_LIST, CRAFT_USING) and not stat:
             return 0
@@ -294,7 +306,7 @@ class Challenges:
         script = self.builder.scripts.names.get(scpt)
         reward = self.builder.scripts.effects.script_spell(scpt, f'FNV_{script}Reward') if script else None
         return {'Rows': self._row(rec), 'States': self._state(rec), 'Names': rec.get('FULL') or edid, 'Events': event,
-                'Thresholds': _int(rec, 'DATA.Threshold'), 'Intervals': _int(rec, 'DATA.Interval'),
+                'Thresholds': goal(rec), 'Intervals': _int(rec, 'DATA.Interval'),
                 'Recurring': int(bool(_int(rec, 'DATA.Flags') & RECURRING)), 'Groups': group,
                 'Weapons': filters.weapons(rec), 'Victims': filters.victims(rec), 'Items': filters.items(rec),
                 'Markers': filters.marker(rec), 'Rewards': reward or 0, 'Limbs': limb_value(rec)}
@@ -302,7 +314,7 @@ class Challenges:
     def _row(self, rec: dict) -> int:
         """Write challenge `rec`'s actor value (its progress) on the CHAL's FormID: FNV's name, description and goal."""
         fid = self.builder.fnv_id(rec['FormID'])
-        desc = f'{rec.get("DESC", "")}\n\nGoal: {_int(rec, "DATA.Threshold")}'.strip()
+        desc = f'{rec.get("DESC", "")}\n\nGoal: {goal(rec)}'.strip()
         self.builder.writer.add_record('AVIF', pack_avif(fid, f'FNV_{rec["EditorID"]}Progress',
                                                          rec.get('FULL') or rec['EditorID'], desc))
         return fid
