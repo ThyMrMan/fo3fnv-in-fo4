@@ -294,7 +294,7 @@ def test_a_static_with_a_looping_sound_has_a_row(monkeypatch, loop, kind):
     builder.sounds = types.SimpleNamespace(descriptor=lambda sound: loop if sound else 0)
     builder.destruction = types.SimpleNamespace(of=lambda fid: b'')
     builder.writer = types.SimpleNamespace(add_record=lambda sig, record: records.append((sig, record)))
-    builder.object_lod = _tree_lod(monkeypatch, [])
+    builder.object_lod, builder.prompts = _tree_lod(monkeypatch, []), types.SimpleNamespace(add=lambda *_: None)
     builder._make('STAT', {'FormID': '00000010', 'EditorID': 'Dead', 'RecordFlags': str(O.HAS_TREE_LOD),
                            'Model.MODL': 'landscape\\trees\\treedead03.nif'}, 0x10)
     builder.object_lod.begin('W')

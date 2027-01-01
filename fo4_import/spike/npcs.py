@@ -46,6 +46,7 @@ from fo4_import.spike.head_parts import choose, head_parts_edit
 from fo4_import.spike.npc_skills import fnv_skill, merged_prps, with_charisma, with_skills
 from fo4_import.spike.own_heads import OwnHeads
 from fo4_import.spike.placement import place, placement, starts_disabled
+from fo4_import.spike.prompts import actor_prompt
 from fo4_import.spike.race_skins import RaceSkins
 from fo4_import.spike.stand_in_fields import checked
 from fo4_import.spike.attack_races import AttackRaces
@@ -466,7 +467,7 @@ class Npcs:
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), self._spells(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
-                     keywords_edit(self._own_words(fnv)),
+                     keywords_edit(self._own_words(fnv)), actor_prompt(fnv),
                      self._listed_template(fnv), self.attack_races.edit)))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid

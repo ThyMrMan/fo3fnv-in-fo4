@@ -98,11 +98,11 @@ def _layer(subs: list) -> 'bytes | None':
 @functools.cache
 def _scan() -> tuple:
     """({FNV reference FormID: [(tag, data)]} of the references and actors holding any KEPT subrecord,
-    {FormID: record flags} of all of them), read once from the source plugin; a trigger box's XMBO left out, a
-    primitive's collision layer (_layer) added.
+    {FormID: record flags} of all of them, prompts()), read once from the source plugin; a trigger box's XMBO left
+    out, a primitive's collision layer (_layer) added.
     See: docs/fork/fo4_pipeline.md#trigger-layer
     """
-    out, flags = {}, {}
+    out, flags, texts = {}, {}, {}
     for rec, _ in source_walk(b'REFR', b'ACHR', b'ACRE'):
         flags[rec.form_id] = rec.flags
         subs = list(subrecords(rec.body))
@@ -111,12 +111,19 @@ def _scan() -> tuple:
         found += [(b'XTRI', layer)] if layer else []
         if found:
             out[rec.form_id] = found
-    return out, flags
+        if prompt := dict(subs).get(b'XATO', b'').rstrip(b'\0'):
+            texts[rec.form_id] = _base(dict(subs)), prompt.decode('cp1252')
+    return out, flags, texts
 
 
 def fields() -> dict:
     """_scan()'s {FNV reference FormID: [(KEPT tag, data)]}."""
     return _scan()[0]
+
+
+def prompts() -> dict:
+    """{FNV reference FormID: (its base, its activation prompt)} of those with one."""
+    return _scan()[2]
 
 
 def enable_parent(fnv_fid: int) -> tuple:

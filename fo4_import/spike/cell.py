@@ -81,6 +81,7 @@ from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import ObjectLod
 from fo4_import.spike.packages import Packages
 from fo4_import.spike.perks import GATE_ENTRIES, Perks
+from fo4_import.spike.prompts import Prompts
 from fo4_import.spike.leveling import Leveling, kill_tiers
 from fo4_import.spike.type_tests import TypeKeywords
 from fo4_import.spike.alignments import Alignments
@@ -294,7 +295,7 @@ class CellBuilder:
         self.furniture_idles, self.readiness = furniture_idles(export_records(export_dir, 'IDLE')), Readiness()
         self.enter_motions = enter_motions(asset_root(export_dir, 'meshes'))
         self.counts, self.readables, self.mines, self.keyed = collections.Counter(), None, None, set()
-        self.object_lod = ObjectLod(self)
+        self.object_lod, self.prompts = ObjectLod(self), Prompts(self)
 
     def placing(self, ref: dict) -> bool:
         """Whether this build writes `ref`: all, or only own_refs with masters.
@@ -545,6 +546,7 @@ class CellBuilder:
             lod = self.object_lod.stat(fid, rec, edid, model) if sig == 'STAT' else (0, ())
             sig, record = _static(sig, fid, edid, model, bounds, loop, lod, self.destruction.of(int(rec['FormID'], 16)))
         self.writer.add_record(sig, record)
+        self.prompts.add(int(rec['FormID'], 16), sig, fid, record)
         self.counts[sig] += 1
         return fid
 
@@ -585,7 +587,9 @@ class CellBuilder:
         if made is not None:
             self.meshes[f'{world_model(rec)}#{look_tag(look)}load'] = made
             fid = self.load_doors[fnv_fid] = self.writer.derive_formid(LOAD_DOOR_SITE, f'{fnv_fid:08X}')
-            self.writer.add_record('DOOR', self._door(fid, f'FNV_{rec["EditorID"]}Load', rec, made))
+            record = self._door(fid, f'FNV_{rec["EditorID"]}Load', rec, made)
+            self.writer.add_record('DOOR', record)
+            self.prompts.add(fnv_fid, 'DOOR', fid, record)
             self.counts['load doors made static'] += 1
         return self.load_doors[fnv_fid]
 
@@ -703,7 +707,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
         if base is None:
             builder.counts[f'skipped {_base_type(builder, int(ref["NAME"], 16))}'] += 1
             continue
-        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, base, shadowed))
+        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, builder.prompts.base_of(ref, base), shadowed))
         if int(ref['FormID'], 16) in open_rooms():
             builder.counts['rooms and portals left out (a portal to no room)'] += 1
             continue

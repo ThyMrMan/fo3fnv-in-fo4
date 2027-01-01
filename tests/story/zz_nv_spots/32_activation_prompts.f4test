@@ -1,0 +1,56 @@
+# Issue #1076 (docs/fork/fo4_pipeline.md#activation-prompts): an object says what New Vegas wrote for it, under its name.
+# Judge by eye, the text at the crosshair in each picture:
+#   nv_prompt_table     a blackjack table at the Tops: Play Blackjack.
+#   nv_prompt_elevator  the presidential suite: Take Elevator to Tops Casino Main Floor.
+#   nv_prompt_trooper   an injured trooper at Forlorn Hope: Diagnose Injured Trooper.
+#   nv_prompt_cactus    a barrel cactus by Goodsprings: Pick Barrel Cactus.
+# Run with --size 1920x1080.
+case nv_activation_prompts
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+
+run coc FNV_TOPSCasino
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:11EDA5} 90 0 0
+wait 2
+look {FalloutNV.esm:11EDA5}
+wait 1
+shot nv_prompt_table
+
+run coc FNV_2ETopsPresidentialSuite
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:10E19C} 90 0 0
+wait 2
+look {FalloutNV.esm:10E19C}
+wait 1
+shot nv_prompt_elevator_1
+run player.moveto {FalloutNV.esm:10E19C} -90 0 0
+wait 2
+look {FalloutNV.esm:10E19C}
+wait 1
+shot nv_prompt_elevator_2
+
+run player.moveto {FalloutNV.esm:122B74} 60 0 0
+wait 3
+ready 240
+look {FalloutNV.esm:122B74}
+wait 1
+shot nv_prompt_trooper
+
+run cow FNV_WastelandNV 6 2
+wait 5
+ready 240
+run player.moveto {FalloutNV.esm:16CD77} 80 0 60
+wait 3
+look {FalloutNV.esm:16CD77}
+wait 1
+shot nv_prompt_cactus
+check errors | issue 1076 activation prompts
+end
