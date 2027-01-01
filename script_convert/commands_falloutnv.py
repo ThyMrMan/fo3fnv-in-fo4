@@ -40,8 +40,6 @@ from record_convert.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
 
 #: The source a rendered PlaySound3D plays at: `Sound.Play(<source>)`.
 PLAY_SOURCE = re.compile(r'\.Play\((.+)\)\s*$')
-#: The row a forced sneak's start renders: the actor's native StartSneaking.
-START_SNEAKING = Cmd('{ref}.StartSneaking()', ACTOR, flags='actor_only')
 #: Fallout 4's FNV IsActorRefEssential: the reference's essential flag, as SetActorRefEssential sets it.
 IS_ESSENTIAL = Cmd('{ref}.IsEssential()', ACTOR, flags='actor_only zero_arg cmp_bool')
 #: IsLimbGone with a second number: any body part of the range.
@@ -312,16 +310,6 @@ def get_open_state(ctx, call):
     if not (ctx.xref and ctx.xref.is_fallout()):
         return None
     return f'TES4_TwoStateActivator.OpenState({_open_state_target(ctx, call)})'
-
-
-def force_sneak(ctx, call):
-    """FNV `SetForceSneak 1` on Fallout 4: StartSneaking(); else declines (the note).
-
-    See: docs/fork/script_markers.md#setforcesneak
-    """
-    if not is_fallout4() or call.arg(0).strip() != '1':
-        return None
-    return emit_row(ctx, START_SNEAKING, call.ref, call.raw_name, '', call.extends)
 
 
 def pc_moved_cell(ctx, call):
@@ -720,7 +708,6 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     **dict.fromkeys(('setgamemainloopcallback', 'sgmlc'), main_loop),
                     'messageboxexalt': message_box,
                     **EXTENDER_HANDLERS,
-                    'setforcesneak': force_sneak,
                     'playbink': play_bink,
                     'isplayertagskill': tag_skill,
                     'setplayertagskill': tag_skill,

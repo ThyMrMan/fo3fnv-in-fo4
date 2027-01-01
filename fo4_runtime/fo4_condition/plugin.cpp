@@ -149,6 +149,7 @@ bool Register(VirtualMachine *vm) {
     RegisterNames(vm);
     RegisterWater(vm);
     RegisterChecks(vm);
+    RegisterSneak(vm);
     RegisterBarter(vm);
     RegisterPlaces(vm);
     RegisterWait(vm);

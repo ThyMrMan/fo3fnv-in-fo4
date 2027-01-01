@@ -243,7 +243,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | AutoDisplayObjectives, ShowTutorialMenu, EnableLoadingMenu | 2, 2, 2 | 4 | Fallout 4's HUD shows these itself |
 | GetPlayerName | 2 | 4 | No Papyrus read |
 | IsPC1stPerson | 2 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |
-| SetForceSneak 0 | 2 | 4 | No stop-sneak ([SetForceSneak](script_markers.md#setforcesneak)) |
+| SetForceSneak 0 | 2 | 4 | **Built 2026-12-31:** the actor's own flag ([SetForceSneak](script_markers.md#setforcesneak)) |
 | SetScreenSplatterFade, ClearScreenSplatter | 2, 1 | 4 | Screen blood fades on its own |
 | DetonatePlacedExplosives, GetOwnerLastTarget | 1 each | 4 | No Papyrus counterpart |
 | GetHitLocation | 1 | 4 | **Built 2026-12-31:** the game's own ([engine checks](fo4_pipeline.md#engine-checks)) |

@@ -361,6 +361,9 @@ void RegisterWater(VirtualMachine *vm);
 // Register F3NV_Extender's native Ask (checks.cpp).
 void RegisterChecks(VirtualMachine *vm);
 
+// Register F3NV_Extender's natives ForceSneak and SneakForced (sneak.cpp).
+void RegisterSneak(VirtualMachine *vm);
+
 // Register F3NV_Extender's natives StopSound and IsSoundPlaying (sounds.cpp).
 void RegisterSounds(VirtualMachine *vm);
 

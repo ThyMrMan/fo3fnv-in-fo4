@@ -96,6 +96,8 @@ _NATIVES = {
 
 #: FO3/FNV commands on state F3NV_State keeps (docs/fork/fo4_plan_closing_drift.md#g16).
 _KEPT_STATE = {
+    'setforcesneak': Cmd('F3NV_Extender.ForceSneak({ref}, {b0})', ACTOR, flags='actor_only'),
+    'getforcesneak': Cmd('F3NV_Extender.SneakForced({ref})', ACTOR, flags='actor_only bare_bool cmp_bool zero_arg'),
     'ignorecrime': Cmd('TES4Polyfill.IgnoreCrime({ref}, {b0})', ACTOR, flags='actor_only'),
     'getignorecrime': Cmd('TES4Polyfill.GetIgnoreCrime({ref})', ACTOR, flags='actor_only zero_arg'),
     'setinchargen': Cmd('TES4Polyfill.SetInCharGen({b0})'),

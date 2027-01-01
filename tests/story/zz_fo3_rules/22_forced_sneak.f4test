@@ -1,0 +1,29 @@
+# Issue #945: SetForceSneak sets the actor's own flag (docs/fork/script_markers.md#setforcesneak). Big Town's people
+# sneak along while the player teaches them to hide (MS01.sneak), and stand up with the player.
+case fo3_big_town_sneaks
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:00027F3D}.enable
+run {Fallout3.esm:00027F3D}.moveto player 0 250 0
+wait 8
+check expect {Fallout3.esm:00027F3D}.GetDead == 0 | #945 control: Kimba is here
+check expect {Fallout3.esm:00027F3D}.IsSneaking == 0 | #945 control: Kimba stands
+unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
+wait 2
+run setpqv FNV_MS01 sneak 1
+run player.cf "Actor.StartSneaking"
+wait 2
+check expect player.IsSneaking == 1 | #945 control: the player sneaks
+check until 15 {Fallout3.esm:00027F3D}.IsSneaking == 1 | #945 Kimba sneaks along
+wait 10
+check expect {Fallout3.esm:00027F3D}.IsSneaking == 1 | #945 and stays down
+run setpqv FNV_MS01 sneak 0
+check until 15 {Fallout3.esm:00027F3D}.IsSneaking == 0 | #945 the lesson ends and Kimba stands up
+check errors | #945 Big Town's lesson
+end
