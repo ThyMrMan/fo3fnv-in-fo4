@@ -16,6 +16,7 @@ ActorValue[] Property Limbs Auto Const
 {The condition of the limb a hit must strike or cripple (None: any).}
 FormList[] Property Victims Auto Const
 FormList[] Property Items Auto Const
+{The items a use, acquire or craft must be of (None: any); a discovery challenge's list of map markers.}
 ObjectReference[] Property Markers Auto Const
 Spell[] Property Rewards Auto Const
 Form[] Property HealItems Auto Const
@@ -112,15 +113,33 @@ Bool Function Fits(Int i, Actor akVictim, Form akItem)
 EndFunction
 
 Function CheckMarkers()
-  {Count each discovery challenge here whose map marker the player can now travel to.}
+  {Bring each discovery challenge here up to the map markers of its own the player can now travel to.}
   Actor player = Game.GetPlayer()
   Int i = Events.Find((Hub as F3NV_Challenges).MarkerEvent)
   While i >= 0
-    If Markers[i] && Markers[i].CanFastTravelToMarker() && player.GetValue(Rows[i]) == 0
-      Add(i, 1)
+    Int more = Reached(i) - player.GetValue(Rows[i]) as Int
+    If more > 0
+      Add(i, more)
     EndIf
     i = FindAfter((Hub as F3NV_Challenges).MarkerEvent, i)
   EndWhile
+EndFunction
+
+Int Function Reached(Int i)
+  {How many of discovery challenge i's map markers (its one, or its list's) the player can travel to.}
+  If Markers[i]
+    Return Markers[i].CanFastTravelToMarker() as Int
+  EndIf
+  Int found = 0
+  Int k = 0
+  While Items[i] && k < Items[i].GetSize()
+    ObjectReference marker = Items[i].GetAt(k) as ObjectReference
+    If marker && marker.CanFastTravelToMarker()
+      found += 1
+    EndIf
+    k += 1
+  EndWhile
+  Return found
 EndFunction
 
 Function AddScripted(GlobalVariable akState, Int aiAmount)
