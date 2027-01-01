@@ -10571,7 +10571,16 @@ plugin.
   the gun's record (`APPR`) or default parts offer and no earlier slot of
   the gun took. The .357 revolver's condition mod takes the receiver, so
   its long barrel's damage goes on the barrel; the service rifle's forged
-  receiver goes on the barrel behind its springs.
+  receiver goes on the barrel behind its springs. <a id="spare-points"></a>A
+  mod whose own points are all taken or not offered goes, once the gun's
+  other mods have theirs, on a free one of the muzzle, grip, barrel,
+  receiver and magazine (`SPARE_POINTS`;
+  [#1041](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1041), not
+  played). Before, five guns could not take a mod of theirs: the Minigun's
+  damped subframe (its high-speed motor holds the barrel), the Holorifle's
+  advanced calibration, Gun Runners' Arsenal's Tri-beam high-capacity
+  terminal, the Red Glare's far-sighting mod (V.A.T.S., which has no FO4
+  effect) and the B6P9's suppressor (Weapons of the New Millenia).
 - **What it copies.** The FO4 gun's own part of that kind (its `ma_`
   keywords in the part's `MNAM`): its largest magazine, its scope (night
   vision first when FNV's has it) or its suppressor (`HasSilencer`), lowest

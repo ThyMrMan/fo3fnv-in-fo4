@@ -106,6 +106,29 @@ def test_varmint_rifle_on_the_hunting_rifle_gets_its_magazine_scope_and_silencer
     assert all(b'LNAM' in m for m in (mag, scope, silencer))
 
 
+@needs_games
+def test_a_mod_whose_points_are_taken_goes_on_a_spare_one(fo4):
+    """The Minigun's high-speed motor holds the barrel, so its damped subframe goes on the muzzle."""
+    builder = _builder(fo4)
+    mods = WM.WeaponMods(builder, fo4.mods)
+    fnv = next(fid for fid, g in mods.guns.items() if g.edid == 'WeapMinigun')
+    mods.wire(fnv, fo4.weapons['Minigun'])
+    points = {edid: WM.parse_part(subs[b'DATA']).point for edid, subs in _records(builder, 'OMOD').items()}
+    assert points == {'FNV_mod_WeapMinigun_ModNVMinigunHighSpeedMotor': fo4.keywords['ap_gun_Barrel'],
+                      'FNV_mod_WeapMinigun_ModNVMinigunDampedSubframe': fo4.keywords['ap_gun_Muzzle']}
+    assert not builder.counts['weapon mod skipped (no free attach point)']
+
+
+def test_own_points_go_before_spare_ones():
+    """A suppressor listed after two mods that want the same points keeps the muzzle; none offered: no point."""
+    mods = WM.WeaponMods.__new__(WM.WeaponMods)
+    mods.kw = {p: p for p in (*WM.SPARE_POINTS, 'ap_gun_Scope')}
+    slots = ((0, 1, WM.RATE, 1.0), (1, 2, WM.SPREAD, 1.0), (2, 3, WM.SILENCE, 0.0))
+    offered = {WM.BARREL, WM.MUZZLE, WM.GRIP}
+    assert mods._points(slots, offered) == {0: WM.BARREL, 2: WM.MUZZLE, 1: WM.GRIP}
+    assert mods._points(slots, {WM.BARREL}) == {0: WM.BARREL} and mods._points(slots, set()) == {}
+
+
 def test_each_mod_s_recipe_is_locked_behind_the_hidden_perk(fo4):
     """A mod recipe has no components or bench and needs the lock perk no one holds, so only a mod item fits it."""
     builder = _builder(fo4)

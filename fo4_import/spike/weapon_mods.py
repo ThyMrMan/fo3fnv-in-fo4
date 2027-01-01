@@ -50,12 +50,15 @@ FNV_PROJECTILE, FNV_EFFECTS, FNV_VALUES, FNV_AMMO_USE = 36, 140, 152, 14
 SLOT_SIGS = (b'WMI1', b'WMI2', b'WMI3')
 #: FNV WEAP's silenced shot (a mod's): the first WMS1 (3D; the second is its distant one) and WMS2 (2D).
 SILENCED = (b'WMS1', b'WMS2')
-RECEIVER, BARREL, GRIP = 'ap_gun_receiver', 'ap_gun_Barrel', 'ap_gun_Grip'
+RECEIVER, BARREL, GRIP, MUZZLE, MAG = ('ap_gun_receiver', 'ap_gun_Barrel', 'ap_gun_Grip', 'ap_gun_Muzzle',
+                                       'ap_gun_Mag')
 #: Effect -> attach points in preference order (vanilla's part roles); any other effect: OTHER_POINTS.
-POINTS = {CAPACITY: ('ap_gun_Mag', BARREL, RECEIVER), ZOOM: ('ap_gun_Scope',), SILENCE: ('ap_gun_Muzzle',),
-          SUPPRESSOR: ('ap_gun_Muzzle',), SPREAD: (BARREL, RECEIVER), PROJECTILE_SPEED: (BARREL, RECEIVER),
+POINTS = {CAPACITY: (MAG, BARREL, RECEIVER), ZOOM: ('ap_gun_Scope',), SILENCE: (MUZZLE,),
+          SUPPRESSOR: (MUZZLE,), SPREAD: (BARREL, RECEIVER), PROJECTILE_SPEED: (BARREL, RECEIVER),
           SPLIT_BEAM: (BARREL, RECEIVER), WEIGHT: (GRIP, RECEIVER, BARREL)}
 OTHER_POINTS = (RECEIVER, BARREL, GRIP)
+#: Attach points of a mod whose effect's are taken, once the gun's other mods have theirs (fo4_pipeline.md#spare-points).
+SPARE_POINTS = (MUZZLE, GRIP, BARREL, RECEIVER, MAG)
 #: OMOD property value types, functions and properties (xEdit's wbObjectModProperties, wbWeaponPropertyEnum).
 INT, FLOAT, BOOL, FORM, ENUM = 0, 1, 2, 4, 5
 SET, MUL_ADD, ADD = 0, 1, 2
@@ -267,23 +270,33 @@ class WeaponMods:
         return self.parts[fid]
 
     def _mods(self, fnv: int, gun: Gun, subs: list, keyword: int) -> None:
-        """Each of gun `fnv`'s slots as an OMOD at a free attach point its converted record's (`subs`) parts offer;
-        a slot with no such point is counted."""
+        """Each of gun `fnv`'s slots as an OMOD at a free attach point its converted record's (`subs`) parts offer
+        (_points); a slot with no such point is counted."""
         weapon = dict(subs)
         defaults = {self._part(f).point: f for f in _default_parts(subs) if f in self.mods}
         offered = set(_ids(weapon.get(b'APPR', b''))) | {s for f in defaults.values() for s in self._part(f).slots}
-        taken = set()
-        for slot, imod, effect, value in gun.slots:
-            point = next((self.kw[p] for p in POINTS.get(effect, OTHER_POINTS)
-                          if self.kw[p] in offered and self.kw[p] not in taken), None)
-            if point is None:
-                self.builder.counts['weapon mod skipped (no free attach point)'] += 1
-                continue
-            taken.add(point)
+        points = self._points(gun.slots, offered)
+        self.builder.counts['weapon mod skipped (no free attach point)'] += len(gun.slots) - len(points)
+        for slot, imod, effect, value in (s for s in gun.slots if s[0] in points):
+            point = points[slot]
             base = self._counterpart(effect, point, set(_ids(weapon.get(b'KWDA', b''))), gun.night_vision)
             omod = self._omod(fnv, gun, (slot, imod, effect, value), (point, base or defaults.get(point), bool(base)),
                               keyword)
             self._recipe(fnv, gun, slot, imod, omod)
+
+    def _points(self, slots: tuple, offered: set) -> dict:
+        """{slot: attach point of `offered`, no two alike} of a gun's mod `slots`: each effect's own points first
+        (POINTS), then SPARE_POINTS for a mod left over.
+        See: docs/fork/fo4_pipeline.md#spare-points
+        """
+        out = {}
+        for own in (True, False):
+            for slot, _, effect, _ in slots:
+                wanted = POINTS.get(effect, OTHER_POINTS) if own else SPARE_POINTS
+                free = [self.kw[p] for p in wanted if self.kw[p] in offered - set(out.values())]
+                if slot not in out and free:
+                    out[slot] = free[0]
+        return out
 
     def _counterpart(self, effect: int, point: int, keywords: set, night: bool) -> 'int | None':
         """The FO4 gun's own part of `effect`'s kind at `point` (MNAM in its `keywords`): its largest magazine, its
