@@ -359,10 +359,11 @@ def test_scoped_sway_is_fnvs_sum_per_stance_at_skill_0_and_100():
 
 
 def test_a_creatures_combat_skill_is_every_combat_skill(monkeypatch):
-    """Combat Skill 55 on Energy Weapons, Explosives, Melee Weapons, Guns and Unarmed; none without one."""
-    monkeypatch.setattr(NS, 'creature_combat', lambda: {0x123: 55})
+    """Combat Skill 55 on Energy Weapons, Explosives, Melee Weapons, Guns and Unarmed, not the master record of the
+    same number; none without one."""
+    monkeypatch.setattr(NS, 'creature_combat', lambda: {0x123: 20, 0x01000123: 55})
     monkeypatch.setattr(NS, 'actor_value_form', lambda name, index: 0x01000800 + NS.COMBAT_SKILLS.index(name))
-    edit = NS.with_creature_skills(0x03000123, 1)
+    edit = NS.with_creature_skills(0x01000123, 1)
     prps = dict(subrecords(edit(pack_subrecord('AIDT', bytes(4)))))[b'PRPS']
     assert [struct.unpack_from('<If', prps, i) for i in range(0, len(prps), 8)] == [
         (0x01000800 + i, 55.0) for i in range(5)]
