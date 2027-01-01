@@ -51,7 +51,7 @@ class AimModels:
 
     def of(self, fnv: int, edid: str, stand_in: int) -> int:
         """The aim model gun `fnv` (EditorID `edid`) uses: a copy of `stand_in` with FNV's cone, else it."""
-        subs, gun = self.vanilla.get(stand_in), self.spreads.get(fnv & 0xFFFFFF)
+        subs, gun = self.vanilla.get(stand_in), self.spreads.get(fnv)
         if not subs or gun is None or b'DNAM' not in dict(subs):
             return stand_in
         if fnv not in self.made:

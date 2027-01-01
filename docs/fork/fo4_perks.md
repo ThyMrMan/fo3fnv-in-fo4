@@ -192,6 +192,18 @@ perk test of it now converts right: Gunslinger and Run 'n Gun (4), Commando
 order of the groups from 9 up (grenades, mines) is inferred; no test in
 either game tells them apart.
 
+A weapon or creature is looked up by its whole FormID, load-order byte
+included. Until 2026-12-31 three lookups dropped that byte (these
+keywords, the gun's [own spread](fo4_combat_feel.md#base-accuracy) and the
+creature's [Combat Skill](fo4_build_next.md#creature-skill)), so a DLC's or
+mod's own record found nothing, or the master's record of the same number
+([#925](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/925)). Own
+weapons marked, before and after: Dead Money 1 and 57 of 57, Old World
+Blues 3 and 50 of 50, Point Lookout 0 and 23 of 23, Weapons of the New
+Millenia 0 and 52 of 52. Creatures with their Combat Skill: Dead Money 0
+and 77 of 77, Old World Blues 1 and 346 of 346, Point Lookout 0 and 66 of
+66. Both base games were already right.
+
 An animation group compared by range (`<= 3`, `!= 8`) becomes the OR of the
 matching types' keywords, or, when more than half match, the AND of the
 others' keywords absent; an AND inside an OR group cannot be written and is

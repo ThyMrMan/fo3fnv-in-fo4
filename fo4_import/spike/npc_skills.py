@@ -97,7 +97,7 @@ def with_creature_skills(fnv: int, helper_index: int):
     value (PRPS), as FNV reads it for every combat skill; None when it has none.
     See: docs/fork/fo4_build_next.md#creature-skill
     """
-    combat = creature_combat().get(fnv & 0xFFFFFF)
+    combat = creature_combat().get(fnv)
     pairs = {actor_value_form(name, helper_index): float(combat) for name in COMBAT_SKILLS} if combat else {}
     pairs.pop(None, None)
     return (lambda subs: merged_prps(subs, pairs)) if pairs else None
