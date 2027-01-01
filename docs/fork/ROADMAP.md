@@ -366,6 +366,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_creature_viewer.md](fo4_creature_viewer.md) | The creature viewer: any own-rig creature posed beside FNV's original and checked clip by clip, without a build |
 | [fo4_face_viewer.md](fo4_face_viewer.md) | The face viewer: any converted person's face, as built and in other shapes, beside FNV's own, without a build |
 | [fo4_model_compare.md](fo4_model_compare.md) | The model compare tool: any two versions of a placed object (the game's, an upscale pack's, each replacer mod's) on either side of a slider, without a build |
+| [fo4_swap_variety.md](fo4_swap_variety.md) | The variety add-on: New Vegas Base Object Swapper mods (a random look per placed crate, bedroll or barrel) as an optional add-on; not played |
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |
