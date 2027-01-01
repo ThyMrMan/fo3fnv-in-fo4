@@ -18,7 +18,7 @@ from pathlib import Path
 from fo4_import.base.install import source_walk
 from fo4_import.base.support_records import pack_global, pack_script_quest
 from fo4_import.base.vmad import quest_fragments
-from fo4_import.casino import movie
+from fo4_import.casino import movie, scene
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.nif.convert_static import fo4_texture, texture_source
 from fo4_import.pipeline.export_index import export_file, export_records
@@ -272,8 +272,10 @@ class Casino:
         cards = self._caravan_lists(lists)
         rewards = {prop: self.builder.items.by_name(edid) for prop, edid in HORSESHOES_REWARDS.items()}
         lists.update({prop: form for prop, form in rewards.items() if form}, Challenges=counting_quest(writer))
+        table = scene.scene_text(self.export_dir, scene.TEST_MODELS, scene.TEST_HIDDEN, data_dir)
+        self.builder.counts['casino test scene'] = int(bool(table))
         values ={**texts(self.export_dir), 'SpikeImages': ('strings', [fo4_path(t) for t in (SPIKE_TEXTURE, *SPIKE_LEVEL_UP)]),
-                  'CardTable': ('strings', card_table(cards))}
+                  'CardTable': ('strings', card_table(cards)), 'TestScene': ('string', table)}
         vmad = quest_fragments('', [], aliases=[(0, self.quest, [(PLAYER_SCRIPT, {}, {})])],
                                scripts=[(SCRIPT, lists, values)])
         writer.add_record('QUST', R.pack_qust(self.quest, QUEST, '', 0, [], 'Player', PLAYER, vmad))

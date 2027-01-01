@@ -1,5 +1,5 @@
 ScriptName F3NV_Casino extends Quest
-{FNV's casino games and Caravan, the bank: opens the casino menu (F3NV_Casino.swf, registered with F4SE) for the converted openers after FNV's refusals, settles each round's chips into the casino's earnings and level, and keeps the player's Caravan cards (FNV's two lists: owned and deck). Spike() opens the phase 0 test screen (cqf FNV_Casino Spike). See docs/fork/fo4_casino_plan.md#design}
+{FNV's casino games and Caravan, the bank: opens the casino menu (F3NV_Casino.swf, registered with F4SE) for the converted openers after FNV's refusals, settles each round's chips into the casino's earnings and level, and keeps the player's Caravan cards (FNV's two lists: owned and deck). Spike() opens the phase 0 test screen (cqf FNV_Casino Spike), Scene() the 3D table test (cqf FNV_Casino Scene). See docs/fork/fo4_casino_plan.md#design}
 
 String Property MenuName = "F3NV_Casino" AutoReadOnly Hidden
 {The menu's name, also its movie's name under Interface.}
@@ -44,6 +44,8 @@ F3NV_Challenges Property Challenges Auto Const
 {The challenge counting quest: each finished round and Caravan game counts toward FNV's casino and Caravan challenges.}
 String[] Property SpikeImages Auto Const
 {Spike: the images the test screen mounts (under Textures): a converted card face, then level-up images.}
+String Property TestScene Auto Const
+{The 3D test's scene for F3NV.dll: FNV's blackjack camera, lights and meshes. See docs/fork/fo4_casino_plan.md#scene-text}
 
 Int Property MenuFlags = 0x800049D AutoReadOnly Hidden
 {F4SE's default menu flags (0x801849D: pauses, cursor, menu context, modal, no pause menu) without Custom Rendering (0x8000) and Assign Cursor To Renderer (0x10000): with those the menu drew only around the cursor (played 2026-11-08).}
@@ -73,6 +75,9 @@ Int playingGame
 Int betLow
 Int betHigh
 Int selfTestLuck
+Bool sceneTesting
+Float sceneLight
+Int sceneState
 ObjectReference opponent
 FormList opponentDeck
 Int caravanMode
@@ -110,7 +115,7 @@ Function Register()
     UI.RegisterCustomMenu(MenuName, MenuName, "root1", data)
   EndIf
   UnregisterForMenuOpenCloseEvent(MenuName)
-  String[] events = new String[10]
+  String[] events = new String[11]
   events[0] = "F3NV_CasinoClose"
   events[1] = "F3NV_CasinoReady"
   events[2] = "F3NV_CasinoRound"
@@ -121,6 +126,7 @@ Function Register()
   events[7] = "F3NV_CaravanDeck"
   events[8] = "F3NV_CaravanResult"
   events[9] = "F3NV_HorseshoesResult"
+  events[10] = "F3NV_CasinoScene"
   Int i = 0
   While i < events.Length
     UnregisterForExternalEvent(events[i])
@@ -137,6 +143,7 @@ Function Register()
   RegisterForExternalEvent("F3NV_CaravanDeck", "OnCaravanDeck")
   RegisterForExternalEvent("F3NV_CaravanResult", "OnCaravanResult")
   RegisterForExternalEvent("F3NV_HorseshoesResult", "OnHorseshoesResult")
+  RegisterForExternalEvent("F3NV_CasinoScene", "OnMenuScene")
 EndFunction
 
 ; ---- Openers (the converted scripts' ShowBlackjackMenuParams, ShowRouletteMenuParams, ShowSlotMachineMenuParams, ShowCaravanMenu)
@@ -540,6 +547,15 @@ Function Spike(String asTitle = "F3NV casino spike")
   UI.OpenMenu(MenuName)
 EndFunction
 
+Function Scene(Float afLight = 1.0)
+  {The 3D test: open the menu over FNV's blackjack table, its lights afLight times as bright. See docs/fork/fo4_casino_plan.md#phase-3d}
+  Register()
+  sceneTesting = True
+  sceneLight = afLight
+  spiking = False
+  UI.OpenMenu(MenuName)
+EndFunction
+
 Function SelfTest(Int aiLuck = 5)
   {Replay the slot rules for seeds 1-3, 20 spins each, at aiLuck, then the roulette draws and spot table, and log them ("F3NV_Casino: selftest"), to compare with tests/casino/model.py's slot_trace and roulette.py's roulette_trace.}
   Register()
@@ -596,7 +612,14 @@ Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
     OpenCaravanMenu()
   ElseIf abOpening && opponent && playingGame == HorseshoesGame
     OpenHorseshoesMenu()
+  ElseIf abOpening && sceneTesting
+    Var[] args = new Var[2]
+    args[0] = TestScene
+    args[1] = sceneLight
+    CRUI_Framework.Invoke(MenuName, "root1.OpenScene", args)
   ElseIf !abOpening
+    sceneTesting = False
+    sceneState = 0
     spiking = False
     playing = None
     opponent = None
@@ -610,6 +633,12 @@ EndFunction
 
 Function OnMenuClose()
   UI.CloseMenu(MenuName)
+EndFunction
+
+Function OnMenuScene(Int aiState)
+  {The 3D test's scene shows (1) or could not be shown (2, F3NV.log says why); sqv FNV_Casino lists it.}
+  sceneState = aiState
+  Debug.Trace("F3NV_Casino: scene " + aiState)
 EndFunction
 
 Function OnMenuPing(Int aiCount)

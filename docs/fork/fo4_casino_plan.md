@@ -2,16 +2,15 @@
 
 **Status:** planned 2026-11-04; phases 0-2 built 2026-11-08, phase 3 (roulette) 2026-11-11, phases 4-5
 (blackjack, Caravan) 2026-11-12, Lucky Horseshoes 2026-11-22 (see each phase's "Built" note). Slots,
-roulette and blackjack played and work; Caravan and Lucky Horseshoes not played. Phase 6 and the 3D
-phase are not built. Status lines live only in
+roulette and blackjack played and work; Caravan and Lucky Horseshoes not played. Phase 6 is not built;
+of the [3D tables](#phase-3d) only the test screen is, 2027-01-01, not played. Status lines live only in
 [ROADMAP.md](ROADMAP.md#fo4-next). This plan replaces the design sketch in
 [fo4_build_next.md item 13](fo4_build_next.md#casino); its findings are
 folded in here and checked against the data.
 
 **Scope:** blackjack, roulette and slots in the five Strip and Primm
 casinos and the Sierra Madre, and Caravan, on a **flat 2D table screen**.
-Full 3D tables (dealers, chips and cards on the felt) are a later phase;
-[what that needs](#phase-3d) is noted at the end.
+FNV's own lit 3D tables behind it are the next step: [section 6](#phase-3d).
 
 **Sources used:**
 - `export/FalloutNV.esm`, `export/DeadMoney.esm`, `export/CaravanPack.esm`
@@ -31,7 +30,7 @@ Full 3D tables (dealers, chips and cards on the felt) are a later phase;
 3. [How FNV's engine runs the games](#rules)
 4. [The 2D design](#design)
 5. [Phases, sizes, order, tests](#phases)
-6. [The 3D phase (later)](#phase-3d)
+6. [The 3D tables](#phase-3d)
 7. [Drift from FNV](#drift)
 8. [Open questions](#questions)
 9. [Main decisions and biggest risks](#summary)
@@ -674,7 +673,7 @@ S ≈ a day, M ≈ a few days, L ≈ a week or more of focused work.
 | 4 | Blackjack | M | 2 |
 | 5 | Caravan | L | 1, 2 |
 | 6 | Dead Money and polish | S | 2-5 |
-| later | 3D tables | L+ | 6 |
+| [3D](#phase-3d) | 3D tables | L+ | 2-5 |
 
 **Order:** 0 and 1 together; then slots, the smallest game, proves the
 whole loop (opener → menu → round → bank → comps quest). Roulette and
@@ -1368,26 +1367,120 @@ trying in phase 0.
 
 ---
 
-## <a id="phase-3d"></a>6. The 3D phase (later)
+## <a id="phase-3d"></a>6. The 3D tables
 
-What full tables need beyond the 2D version (rules, bank and data stay):
-- **A 3D surface in the menu:** FNV renders the `terminals\nv_*` scenes
-  inside its menus. FO4 does this for the Pip-Boy inventory and the
-  workshop (its `Inventory3DManager`), but only for single items. Drawing
-  a table scene with its own camera, light and animations needs F3NV.dll
-  (load the converted NIFs, place them, drive the camera): a DLL feature.
-- **Or the world as the table:** sit the player at the converted table
-  furniture, with the dealer NPC and placed card and chip objects moved by
-  script, and a fixed camera. FO4 has no script camera control beyond
-  first/third person, so this too needs a DLL camera, plus animations for
-  dealers (FNV's are clip-driven, see [idles](fo4_idles.md)).
-- **Converted minigame NIFs:** 102 files with cameras, lights and
-  `NiControllerSequence` animations; the NIF converter has not met
-  cameras in a scene file.
-- **Dealers:** the dealer NPCs and their packages (`NVRouletteDealerScript`,
-  `RouletteDealerPackage0/1`) already convert; they would need idles that
-  match the cards.
-- Size: L or more; start only after 2D is played.
+Tracked in [#967](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/967).
+`F3NV.dll` draws FNV's own table scene behind the casino movie. The rules, bets
+and chips stay where they are (the movie and the bank quest), and the 2D
+screen stays as the fallback. No model has to be made: FNV ships every table
+finished, and its dealers are only cards, no person.
+
+An earlier version of this section said Fallout 4's menus can show only
+single items. That was wrong: its lockpicking menu is a small animated scene.
+
+### <a id="3d-scenes"></a>6.1 What FNV ships
+
+102 meshes under `meshes\terminals\nv_*`, each with its textures, named
+animations, lights and (slots apart) its camera:
+
+| Game | Files | What the scene needs beyond showing it |
+|---|---|---|
+| Slots | 6 | No camera in the file, FNV makes one in code. The reels have 14 shapes textured `Symbol1`-`7`/`SymbolS`, set to the casino's symbols at run time |
+| Blackjack | 21 | The table, two hands and the dealer's, and chips, hung under one node (`InitBlackjackScene`, @fnv 0x00732540); card faces set at run time; the hand arrows hidden until a hand is played |
+| Roulette | 10 | `Spin_1`-`3` (9.83 s) also move the camera (`Camera01`); 159 bet points in `nv_roulette-points.nif` |
+| Caravan | 65 | Six sequences move the camera (`Dummy05`, `Camera01`); card faces set at run time |
+| Dead Money | 3 more | Its own tables, under `meshes\nvdlc01\terminals` |
+
+FNV also has 41 `GAME*` sounds for them. The 2D menu plays none; they can go
+in at any time.
+
+**Our mesh converter** was tried on nine of the scenes: all 34 sequences and
+253 of 254 shapes kept (the one left out is Caravan's hidden `Box14`). It drops
+cameras, lights and look-at tracks. The first two go in the
+[scene text](#scene-text); roulette's and Caravan's camera moves still need a
+way across.
+
+### <a id="3d-how"></a>6.2 How the scene is shown
+
+Fallout 4's `LockpickingMenu` loads its lock's meshes, hangs them on an
+`Interface3D` renderer with a point light and moves their sequences itself,
+because the game is paused. `scene3d.cpp` makes the same calls (addresses are
+Fallout4.exe 1.11.240's, read from its code):
+
+| Step | Call |
+|---|---|
+| Load a mesh | `BSModelDB::Demand` 0x17B4240; the root is at the entry's +0x20 |
+| Create the renderer | 0xA3A3E0 (name, depth, vertical field of view in degrees, flag) |
+| Hang the scene, add lights | 0xA3A990, 0xA3AA50 |
+| Find and start a sequence | `GetController` 0x16BDB00, 0x306700, `Activate` 0x1735BB0 |
+| Move it | `NiAVObject::Update` 0x16C8570 with a time and the controllers bit |
+| Take it down | Our node, the renderer (0xA3A5B0), then the meshes (0x16A7560, 0x26E850), the order of 0x106B050 and 0x106BD20 |
+
+- **The camera stands still** at the origin, looking along +Y with Z up, so
+  the scene's root node carries the inverse of FNV's camera instead.
+- **Behind the buttons:** each frame draws the `Interface3D` renderers
+  (0xA3CBE0) before the menus' movies (0x1A82190). The movie only has to drop
+  its dark backdrop.
+- **On the main thread:** the game touches these scenes only there, while a
+  movie's calls come on the UI's thread. The natives only note what is asked;
+  a permanent F4SE task does it, and `Main::Update` (0xC339D0) runs those
+  every frame, paused or not.
+- **The scene goes when its menu closes,** whatever closed it.
+- **Matrix rows:** Fallout 4 keeps a transform's axes as its matrix's rows
+  (0x344820), the other way from F4SE's `NiTransform` operators.
+
+The movie reaches it through F3NV.dll's natives: `SceneOpen(menu, text, light)`,
+`ScenePlay(model, sequence)`, which queues a model's sequences one after
+another, and `SceneState()` (0 not yet, 1 shown, 2 failed). `F3NV.log` has a
+`scene:` line for each step and for what went wrong.
+
+### <a id="scene-text"></a>6.3 The scene text
+
+What a Fallout 4 mesh cannot carry, written by `fo4_import/casino/scene.py`
+from FNV's own file into a property of the bank quest, one item to a line:
+
+| Line | Meaning |
+|---|---|
+| `fov <degrees>` | The camera's vertical field of view: FNV's frustum, 26.23 for blackjack |
+| `view <9 numbers> <3 numbers>` | Where the scene's root stands: its X, Y and Z axes, then its position |
+| `light <x y z> <r g b> <radius> <dimmer>` | A point light, in the scene's space |
+| `model <name> <path>` | A converted mesh under Meshes, and the name `ScenePlay` uses |
+| `hide <node>` | A node of a converted mesh not drawn |
+
+FNV's three blackjack lights do not fade with distance (constant attenuation
+alone); Fallout 4's need a radius, so each gets the lockpicking light's, 480
+units. Whether they come out as bright as FNV's is for the test to show.
+
+### <a id="3d-test"></a>6.4 The test screen (built, not played)
+
+FNV's blackjack table with its first hand, and a Deal button that slides the
+hand's next card out of the deck. No player can reach it.
+
+- **Open it:** `cqf FNV_Casino Scene`, or `cqf FNV_Casino Scene 2` for lights
+  twice as bright. Enter or the button deals, Esc or Tab closes.
+- **Unattended:** `tests/story/zz_look/28_fnv_casino_table.f4test` opens it
+  twice, checks that the scene shows, deals, closes and takes five pictures.
+- **It passes when** the table shows behind the buttons, is lit, the card
+  slides while the game is paused, and the HUD and input are normal after
+  closing.
+- **Needs** the new `F3NV.dll` and a FalloutNV.esm plugin build.
+- **Checked without the game:** the converted table and hand drawn offline
+  through the computed view give FNV's blackjack picture (deck top right, chip
+  rack, felt, padded rim) over 98% of the screen, nothing nearer than 41.9
+  units (the renderer cuts at 15); the DLL's own reader takes the real scene
+  text and refuses seven broken ones. The engine calls themselves have not run.
+
+### <a id="3d-order"></a>6.5 Order of work
+
+1. **The test screen** (built). If it fails, nothing below starts.
+2. **Slots:** one machine and short animations, but the first to need textures
+   set at run time and a camera worked out from FNV's code.
+3. **Blackjack:** the rest of this table: both hands, the dealer, chips, card
+   faces.
+4. **Roulette:** the camera's own movement, and picking bets on a 3D board.
+5. **Caravan:** the most files; its 2D version has to be played first.
+6. **Dead Money's tables.**
+7. **Sounds,** at any time.
 
 ---
 

@@ -113,6 +113,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ResolveUnarmedMoves();
     ReadBattleMusic();
     WatchPipboyLight(g_tasks);
+    RunScenes(g_tasks);
     FindCarriedWeight();
     FindEquipSpeed(g_tasks);
 }

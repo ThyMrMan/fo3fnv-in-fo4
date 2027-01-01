@@ -222,6 +222,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 | Slots, roulette, blackjack | Works | No animations or sounds; no gamepad cursor | [blackjack](fo4_casino_plan.md#blackjack-built) |
 | Caravan | Built, not played | | [caravan](fo4_casino_plan.md#caravan-built) |
 | Lucky Horseshoes | Built, not played | | [Lucky Horseshoes](fo4_casino_plan.md#lucky-horseshoes) |
+| 3D tables | Test screen built, not played | The games themselves, if the test passes [#967](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/967) | [3D tables](fo4_casino_plan.md#phase-3d) |
 
 ### DLC, mods and Fallout 3
 

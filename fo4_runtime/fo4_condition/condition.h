@@ -1,6 +1,7 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
-// (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
+// (talk.cpp), the natives the casino's movie calls (gfx.cpp), the 3D table behind it (scene3d.cpp), the player's
+// scale sizing their collision
 // (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
@@ -63,8 +64,25 @@ bool Listen(GFxMovieRoot *movie, GFxValue &target, const char *event) {
 }
 
 // F4SE's Scaleform callback (gfx.cpp): give a movie's f4se.plugins.F3NV the natives the casino's movie calls: Log,
-// HudColor and TextureExists (f3ui's Images).
+// HudColor, TextureExists (f3ui's Images) and the 3D scene's.
 bool RegisterMovieNatives(GFxMovieView *view, GFxValue *plugin);
+
+// ---- A 3D scene behind a menu (scene3d.cpp; docs/fork/fo4_casino_plan.md#phase-3d) ----
+
+// Build and move scenes on the main thread, through F4SE's `taskInterface`; once, when the game has loaded.
+void RunScenes(void *taskInterface);
+
+// Show the scene of `text` (the converter's scene text) behind menu `menu`, its lights `brightness` times as bright,
+// in place of any other, until the menu closes.
+void OpenScene(const char *menu, const char *text, float brightness);
+
+// Play `sequence` of the scene's model named `model` once, after those already asked of it.
+void PlayInScene(const char *model, const char *sequence);
+
+enum : SInt32 { kSceneClosed = 0, kSceneShown = 1, kSceneFailed = 2 };
+
+// How the last scene asked for stands; a failed one is logged.
+SInt32 SceneState();
 
 // ---- A Goodbye ends the talk (talk.cpp; docs/fork/fo4_pipeline.md#goodbye-ends-talk) ----
 

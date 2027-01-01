@@ -1,5 +1,6 @@
 // Flash helpers for hardcore.cpp's HUD fields (reading values), and the natives the casino's movie calls
-// (f4se.plugins.F3NV: Log, HudColor, TextureExists for f3ui's Images).
+// (f4se.plugins.F3NV: Log, HudColor, TextureExists for f3ui's Images, and SceneOpen, ScenePlay and SceneState
+// for the 3D tables).
 #include "condition.h"
 
 #include "f4se/GameStreams.h"
@@ -97,6 +98,31 @@ public:
     }
 };
 
+// SceneOpen(menu, text, light): show the 3D scene of `text` behind menu `menu`, its lights `light` times as bright,
+// until the menu closes. See scene3d.cpp.
+class SceneOpenNative : public GFxFunctionHandler {
+public:
+    void Invoke(Args *args) override {
+        if (args->numArgs > 2 && args->args[0].IsString() && args->args[1].IsString())
+            OpenScene(args->args[0].GetString(), args->args[1].GetString(), float(Num(args->args[2])));
+    }
+};
+
+// ScenePlay(model, sequence): play a model's sequence once, after those already asked of it.
+class ScenePlayNative : public GFxFunctionHandler {
+public:
+    void Invoke(Args *args) override {
+        if (args->numArgs > 1 && args->args[0].IsString() && args->args[1].IsString())
+            PlayInScene(args->args[0].GetString(), args->args[1].GetString());
+    }
+};
+
+// SceneState(): 0 none yet, 1 shown, 2 could not be shown (F3NV.log says why).
+class SceneStateNative : public GFxFunctionHandler {
+public:
+    void Invoke(Args *args) override { args->result->SetInt(SceneState()); }
+};
+
 }  // namespace
 
 bool RegisterMovieNatives(GFxMovieView *view, GFxValue *plugin) {
@@ -105,6 +131,9 @@ bool RegisterMovieNatives(GFxMovieView *view, GFxValue *plugin) {
     RegisterFunction<LogNative>(plugin, movie, "Log");
     RegisterFunction<HudColorNative>(plugin, movie, "HudColor");
     RegisterFunction<TextureExistsNative>(plugin, movie, "TextureExists");
+    RegisterFunction<SceneOpenNative>(plugin, movie, "SceneOpen");
+    RegisterFunction<ScenePlayNative>(plugin, movie, "ScenePlay");
+    RegisterFunction<SceneStateNative>(plugin, movie, "SceneState");
     return true;
 }
 
