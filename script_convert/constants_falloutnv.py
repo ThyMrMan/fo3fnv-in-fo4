@@ -287,7 +287,7 @@ FALLOUT_COMMAND_ROWS = {
                  'stopidle', 'setfullnamealt', 'setactorfullnamealt', 'setonmenuclickeventhandler',
                  'setonkeydowneventhandler', 'setonkeyupeventhandler', 'setoncontroldowneventhandler',
                  'setoncontrolupeventhandler', 'setontriggerdowneventhandler', 'setontriggerupeventhandler',
-                 'setgamemainloopcallback', 'sgmlc')},
+                 'setgamemainloopcallback', 'sgmlc', 'setpcsleephours')},
     'israining': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg bare_bool cmp_bool'),
     'getaltcontrol': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'setenemy': dict(emit='{p0}.SetEnemy({p1}, {b2}, {b3})',

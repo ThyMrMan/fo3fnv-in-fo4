@@ -1387,7 +1387,8 @@ The source ran those blocks on the sleep menu's frames, the only ones where the 
 [#941](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/941) a 1012 block ran as the menu closed and asked
 `GetSleepState() == 1`, which Fallout 4 never answers (0, 2, 3, 4): Lonesome Road's Irradiated Beauty and
 Roughin' It! did nothing. `GetPCSleepHours` was left out, so Oasis took no notice of a rest after blasphemy
-(MS10QuestScript). `SetPCSleepHours`, which cuts a sleep or a wait short, has no counterpart.
+(MS10QuestScript). Its `SetPCSleepHours 0`, which cuts that rest short, has
+[no counterpart](../fork/script_markers.md#setpcsleephours).
 
 ### <a id="bare-menumode-on-fallout-4"></a>Bare MenuMode on Fallout 4: each body on its own frames
 

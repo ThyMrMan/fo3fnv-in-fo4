@@ -352,6 +352,21 @@ jumpsuit. So it reads as `GetSitState() + GetSleepState()`, which is 0 only on n
 doctor in New Vegas, stood still while treating the player. The two `== 26` lines in Nelson's hostage scripts are
 statements without an `if` and do nothing in FNV either.
 
+### <a id="setpcsleephours"></a>SetPCSleepHours (Fallout 4 only)
+
+FO3/FNV's command sets the player's hours to sleep and marks them as sleeping (Fallout3.exe 0x529380). The engine
+then runs an hour at a time (FNV 0x0094DF80): the clock, all AI, effects and healing, and after the last hour the
+player's health and limbs are restored, except in Hardcore.
+
+`TES4Polyfill.SleepHours` does the same with two natives. `Game.PassTime` is the wait menu's loop without the menu
+(0xD54EE0, the `PassTime` console command's function too; no autosave). `Actor.ResetHealthAndLimbs` is the
+function a Fallout 4 bed heals with (0xC63870), off where Survival's rules forbid it. Base game scripts carry
+`Game.PassTime` only commented out, so a play case has to show it works. Until [#955](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/955) the command was dropped:
+the barge to the Fort and back took no time (3 hours each way), nor did the night before Kimball's speech (1) or,
+with YUP, the one with Benny (8).
+
+0 cuts a rest short in the source. Only Fallout 3's Oasis does that, as it turns hostile; here the rest runs on.
+
 ### <a id="effect-shaders"></a>Effect shader properties (Fallout 4 only)
 
 The build writes no FNV effect shader (EFSH) record. Fallout 4's EFSH (form

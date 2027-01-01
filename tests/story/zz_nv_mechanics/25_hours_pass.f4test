@@ -1,0 +1,23 @@
+# SetPCSleepHours (script_markers.md#setpcsleephours). The barge to the Fort and back takes three hours; the night before
+# Kimball's speech one. Base game scripts carry Game.PassTime only commented out, so it is tried by itself first: three
+# hours from 10:00, with the player hurt. Then the helper the converted scripts call, whose bed healing heals the player.
+case nv_hours_pass
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run set timescale to 1
+run set gamehour to 10
+check until 10 GetGlobalValue GameHour < 10.1 | control: 10 o'clock
+run player.damagevalue health 50
+check until 10 player.GetValuePercent Health < 1 | control: the player is hurt
+run cgf "Game.PassTime" 3
+check until 60 GetGlobalValue GameHour >= 13 | PassTime: three hours later
+check expect GetGlobalValue GameHour < 13.2 | PassTime: and no more
+run set gamehour to 10
+run player.damagevalue health 50
+run cgf "TES4Polyfill.SleepHours" 3
+check until 60 GetGlobalValue GameHour >= 13 | SleepHours: three hours later
+check expect GetGlobalValue GameHour < 13.2 | SleepHours: and no more
+check until 10 player.GetValuePercent Health == 1 | SleepHours: the player is healed
+check errors | hours passing
+end

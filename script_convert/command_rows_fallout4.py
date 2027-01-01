@@ -398,6 +398,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'evp': Cmd('TES4Polyfill.EvaluatePackage({ref})', AV, flags='actor_arg actor_only'),
     'evaluatepackage': Cmd('TES4Polyfill.EvaluatePackage({ref})', AV, flags='actor_arg actor_only zero_arg'),
     'resetai': Cmd('TES4Polyfill.ResetAI({ref})', ACTOR, flags='actor_only zero_arg'),
+    'setpcsleephours': Cmd('TES4Polyfill.SleepHours({i0})'),
     'getarmorrating': Cmd(f'{{ref}}.GetValue({av_property("DamageThreshold")})', ACTOR,
                           self_type=_av('DamageThreshold'), flags='actor_only'),
     'setcurrenthealth': Cmd(f'{{ref}}.SetValue({av_property("Health")}, {{a0}})', RAW,

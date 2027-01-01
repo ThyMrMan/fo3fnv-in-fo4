@@ -69,6 +69,7 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('SetPlayerTeammate', 'TopicInfo', 'F3NV_CompanionWheel.SetTeammate((akSpeakerRef as Actor), true)'),
     ('Trap.CreateDetectionEvent player 100 3', 'Quest', 'Trap.CreateDetectionEvent(Game.GetPlayer() as Actor, 100)'),
     ('ExitGame', 'Quest', 'Game.QuitToMainMenu()'),
+    ('SetPCSleepHours 3', 'Quest', 'TES4Polyfill.SleepHours(3)'),
     ('ShowAllMapMarkers 1 0 0', 'Quest', 'Game.ShowAllMapMarkers()'),
     ('KochREF.SetActorFullName KochNameMsg', 'Quest', 'KochREF.GetBaseObject().SetName(KochNameMsg.GetName())'),
     ('SetSecExp MessengerREF Police Neutral', 'TopicInfo', 'TES4Screen_Police_Neutral'),
