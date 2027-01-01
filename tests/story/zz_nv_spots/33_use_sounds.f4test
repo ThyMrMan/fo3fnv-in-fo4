@@ -1,0 +1,42 @@
+# Issue #1078 (docs/fork/fo4_pipeline.md#use-sounds): an activator makes the sound New Vegas wrote for its use.
+# Judge by ear; each use is two seconds after the one before:
+#   a ham radio at an isolated camp: its knob clicks, twice.
+#   the switch in REPCONN's rocket lab: a button, twice.
+#   a maize plant at Underpass Ranch: picked, with no sound of its own.
+case nv_use_sounds
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+
+run coc FNV_IsolatedCamp04Interior
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:064DD1} 60 0 0
+wait 2
+run {FalloutNV.esm:064DD1}.activate player
+wait 2
+run {FalloutNV.esm:064DD1}.activate player
+wait 2
+
+run coc FNV_RocketLabBasement
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0CD680} 60 0 0
+wait 2
+run {FalloutNV.esm:0CD680}.activate player
+wait 2
+run {FalloutNV.esm:0CD680}.activate player
+wait 2
+
+run coc FNV_UnderpassRanchInterior01
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:17B4BD} 60 0 0
+wait 2
+run {FalloutNV.esm:17B4BD}.activate player
+wait 2
+check errors | issue 1078 use sounds
+end

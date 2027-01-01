@@ -7315,6 +7315,29 @@ or Open. Fallout 3 has none.
   activators (three), whose records have no such text in Fallout 4, and Honest Hearts' three
   statics ("Plant Explosive").
 
+### <a id="use-sounds"></a>Activators' use sounds (2027-01-01, not built or played)
+
+[#1078](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1078). An activator can name a sound for
+its use (`VNAM`, "Sound - Activation"): a radio's knob, a light switch, the ham radio, a control
+panel. The export drops it and ours had none.
+
+| Activators with one | FalloutNV | Fallout 3 |
+|---|---|---|
+| Records, references | 100, 2,763 | 198, 2,128 |
+| Drinkable water | 27, 796 | 17, 1,273 |
+| A script that replaces the use (plants, campfires, card tables) | 33, 1,673 | 10, 45 |
+| A script that passes it on (`Activate`) | 12, 103 | 9, 77 |
+| No script, with a model (89 and 295 of them nameless fire extinguishers) | 5, 152 | 9, 373 |
+| Trigger volumes and the like, which nobody uses by hand | 23, 39 | 153, 360 |
+
+- **Both engines play it in the activator's own default action** (New Vegas 0x5113F0, Fallout 4
+  0x45B600), so a script that replaces that action leaves it unheard. Our scripts block and
+  call Fallout 4's default action where the source does, so the same uses sound: a picked plant
+  stays silent, a radio's knob clicks.
+- **Ours** (`spike/activators.py`): the record's `VNAM`, read from the source plugin.
+- **Left out:** a receiver of a station, as Fallout 4 plays its own switch sound for every
+  radio, and drinkable water, whose vanilla drinking script plays its own.
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose

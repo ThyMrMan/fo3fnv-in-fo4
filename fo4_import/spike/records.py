@@ -442,14 +442,14 @@ def pack_book(fid: int, edid: str, name: str, text: str, look: tuple = (NOTE_MOD
 
 
 def pack_acti(fid: int, edid: str, name: str, model: str, bounds: tuple, vmad: bytes, prompt: str,
-              loop: int = 0, receiver: bytes = b'', dest: bytes = b'') -> bytes:
+              loop: int = 0, receiver: bytes = b'', dest: bytes = b'', used: int = 0) -> bytes:
     """An activator: scripts, bounds, name, model (none for a trigger), destruction subrecords `dest`, vanilla's
-    marker colour, looping sound (an SNDR, 0 for none), activate prompt; a `receiver` (RADR data) makes it a radio
+    marker colour, looping sound and sound when `used` (SNDRs, 0 for none), activate prompt; a `receiver` (RADR data) makes it a radio
     (FNAM Is a Radio), as RadioDiamondCityReceiverOff."""
     subs = _zstr('EDID', edid) + (pack_subrecord('VMAD', vmad) if vmad else b'')
     subs += pack_subrecord('OBND', struct.pack('<6h', *bounds)) + (_zstr('FULL', name) if name else b'')
     subs += (_zstr('MODL', model) if model else b'') + dest + pack_subrecord('PNAM', MARKER_COLOR)
-    subs += _sounds(('SNAM',), (loop,))
+    subs += _sounds(('SNAM', 'VNAM'), (loop, used))
     subs += (_zstr('ATTX', prompt) if prompt else b'') + pack_subrecord('FNAM', struct.pack('<H', IS_A_RADIO if receiver else 0))
     return pack_fo4_record('ACTI', fid, 0, subs + (pack_subrecord('RADR', receiver) if receiver else b''))
 
