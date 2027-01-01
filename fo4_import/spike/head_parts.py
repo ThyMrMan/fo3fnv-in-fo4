@@ -86,13 +86,12 @@ def _beard(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, head
     facial, _, choice.unmapped = fnv_npc.sorted_parts(export_dir, at)
     if not facial:
         return
-    textures = [fnv_npc.mesh_texture(export_dir, mesh) for mesh in facial]
-    drawn = [_drawn(m, hair.image(t).astype(float), at) for m, t in zip(facial, textures)]
+    drawn = [_drawn(mesh, hair.image(texture).astype(float), at) for mesh, texture in facial]
     skin = cKDTree(at.to_fo4(surface(at.fnv.mean, at.fnv.triangles.astype(np.int64))[0]))
     choice.facial_hair, choice.distances['facial hair'] = hair.best_beard(
         assets, (hair.coverage(drawn, head[0], sheer=True),hair.height(drawn, skin)), *head)
     if choice.colour is None:
-        choice.colour = _colour(assets, choice.facial_hair, fnv_npc.hair_rgb(textures[0], at.npc))
+        choice.colour = _colour(assets, choice.facial_hair, fnv_npc.hair_rgb(facial[0][1], at.npc))
 
 
 def choose(export_dir: Path, edid: str, assets: hair.Fo4Assets, baseline: bytes) -> HeadChoice:
