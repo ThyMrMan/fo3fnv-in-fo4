@@ -41,6 +41,9 @@ bool PatchSlot(uintptr_t slot, uintptr_t original, uintptr_t ours, const char *w
 // Record `id` of FalloutHelpers.esl, of type `formType`; null without one. Once data is loaded (names.cpp).
 TESForm *HelperForm(UInt32 id, UInt8 formType);
 
+// `form`, or its base when it is a reference with one (names.cpp).
+TESForm *BaseOf(TESForm *form);
+
 // The EditorID of the first keyword on `list` that is `name`, or with `start` only begins with it; null without one
 // (names.cpp).
 const char *KeywordNamed(const BGSKeywordForm *list, const char *name, bool start = false);

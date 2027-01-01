@@ -88,6 +88,8 @@ HIT_SITE = 'FNV weapon hit'
 RESIST_SITE, FNV_DR = 'FNV armor DR', 'FalloutDamageResist'
 #: derive_formid site of the object effect of an armor with FNV's own effects but no DR (key: its FNV FormID).
 EFFECT_SITE = 'FNV armor effect'
+#: FNV ENIT Type of an apparel enchantment.
+APPAREL = '3'
 #: FO4 ARMO subrecords before its object effect (EITM).
 BEFORE_EITM = (b'EDID', b'VMAD', b'OBND', b'PTRN', b'FULL')
 #: FO4 WEAP DNAM offsets: ammo, capacity, animation type, weight, value, base damage.
@@ -348,7 +350,7 @@ class Equipment:
         self.vats, self.aims = WeaponVats(builder), AimModels(builder)
         self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
-        self.unwritten, self.hits, self.spells, self.perks_written = [], [], None, False
+        self.unwritten, self.hits, self.spells, self.perks_written, self.scripted = [], [], None, False, {}
         self.weight_speed = builder.combat.weight_speed
 
     def _entry(self, rec: dict):
@@ -760,18 +762,40 @@ class Equipment:
         subs = [(sig, body) for sig, body in subs if sig != b'EITM']
         fields = self.fnv.get(fnv, {})
         spell = self.enchantments.get(fields.get('ench', 0))
-        keys = [f'Effect[{i}]' for i in range(int(spell.get('EffectCount', 0) or 0))] if spell else []
         resist, weight = fields.get('resist', 0.0), fields.get('weight', 0.0) if self.weight_speed.on else 0.0
-        held = any(self.builder.scripts.effects.runs(spell[f'{k}.EFID'])
-                   or self.builder.perks.constant_target(spell, k) for k in keys)
-        if not resist and weight <= 0 and not held:
+        if not resist and weight <= 0 and not self._ench_converts(spell):
             return subs
-        ench = self.builder.writer.derive_formid(RESIST_SITE if resist else EFFECT_SITE, fnv)
-        self.unwritten.append((ench, f'FNV_{rec["EditorID"]}Ench', resist, spell, weight))
-        if self.perks_written:
-            self.write_enchantments()
+        ench = self._armor_ench(RESIST_SITE if resist else EFFECT_SITE, fnv, f'{rec["EditorID"]}Ench', resist, spell,
+                                weight)
         at = next((i for i, (sig, _) in enumerate(subs) if sig not in BEFORE_EITM), len(subs))
         return subs[:at] + [(b'EITM', struct.pack('<I', ench))] + subs[at:]
+
+    def _ench_converts(self, spell: 'dict | None') -> bool:
+        """Whether FO4 has an effect of FNV apparel enchantment `spell`."""
+        keys = [f'Effect[{i}]' for i in range(int(spell.get('EffectCount', 0) or 0))] if spell else []
+        return any(self.builder.scripts.effects.runs(spell[f'{k}.EFID'])
+                   or self.builder.perks.constant_target(spell, k) for k in keys)
+
+    def _armor_ench(self, site: str, fnv: int, name: str, resist: float, spell: 'dict | None', weight: float) -> int:
+        """FormID of the armor enchantment `name` of FNV record `fnv`, for write_enchantments to write."""
+        ench = self.builder.writer.derive_formid(site, fnv)
+        self.unwritten.append((ench, f'FNV_{name}', resist, spell, weight))
+        if self.perks_written:
+            self.write_enchantments()
+        return ench
+
+    def object_effect(self, edid: str) -> 'int | None':
+        """The enchantment of the FNV apparel enchantment named `edid` (any case), which a script puts on an item,
+        written once; None for a weapon's, or one of no effect FO4 has.
+        See: docs/fork/fo4_pipeline.md#effect-properties
+        """
+        if edid.lower() not in self.scripted:
+            fnv, spell = next(((f, e) for f, e in self.enchantments.items()
+                               if e.get('EditorID', '').lower() == edid.lower()), (0, {}))
+            worn = spell.get('ENIT.Type') == APPAREL and self._ench_converts(spell)
+            self.scripted[edid.lower()] = self._armor_ench(EFFECT_SITE, fnv, spell['EditorID'], 0.0, spell,
+                                                           0.0) if worn else None
+        return self.scripted[edid.lower()]
 
     def write_enchantments(self) -> None:
         """Write the armor and weapon enchantments _enchant and _hit_effect named, and from now on each as it is

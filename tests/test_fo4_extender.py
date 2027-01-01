@@ -1277,6 +1277,7 @@ def test_three_mods_completion_commands_and_events(fo4_convert):
         'SetNumericGameSetting fAVDCarryWeightsBase 150\n'
         'SetBaseKarma 500 MyActor\n'
         'SetBaseKarma -500 MyActor\n'
+        'SetBaseKarma n (aL[n])\n'
         'SetHardcoreStageThreshold Water1 200\n'
         'set n to GetPerkFlag MyItem 0\n'
         'SetPerkFlag MyItem 1 0\n'
@@ -1306,6 +1307,7 @@ def test_three_mods_completion_commands_and_events(fo4_convert):
         'F3NV_Extender.SetNumericGameSetting("fAVDCarryWeightsBase", 150 as Float)',
         'F3NV_Extender.SetBaseKarma(MyActor, 500 as Int)',
         'F3NV_Extender.SetBaseKarma(MyActor, -500 as Int)',
+        'F3NV_Extender.SetBaseKarma(((CRUI_Array.Get(aL, n) as Form) as ActorBase), n as Int)',
         'TES4Hardcore.SetStageThreshold("Water1", 200 as Float)',
         'n = F3NV_Extender.GetPerkTrait(MyItem, 0 as Int)',
         'F3NV_Extender.SetPerkTrait(MyItem, 1 as Int, 0 as Int)',

@@ -105,6 +105,26 @@ def test_a_weapons_own_enchantment_is_its_object_effect_once_perks_are_written()
     assert equipment._hit_effect({'EditorID': 'WeapPlain'}, _WEAPON) == _WEAPON
 
 
+def test_an_enchantment_a_script_puts_on_an_item_is_written_once():
+    """A named apparel enchantment with an effect FO4 has is one armor enchantment; a weapon's is none."""
+    written, speech = [], {'EFID': 'IncreaseSkillSpeech'}
+    suit = {'EditorID': 'EnchSuit', 'ENIT.Type': '3', 'EffectCount': '1', 'Effect[0].EFID': speech['EFID']}
+    equipment = _hitting_equipment(written)
+    equipment.enchantments = {0x10: suit, 0x11: {**suit, 'EditorID': 'EnchBlade', 'ENIT.Type': '2'}}
+    equipment.scripted, equipment.weight_speed = {}, SimpleNamespace(armor_pairs=lambda weight: b'')
+    equipment.builder.scripts = SimpleNamespace(effects=SimpleNamespace(runs=lambda edid: False))
+    equipment.builder.perks = SimpleNamespace(
+        constant_target=lambda spell, key: spell[f'{key}.EFID'] == speech['EFID'],
+        constant_effect=lambda spell, key: (AS.effect_pair(0x600, 5.0, 0, 0), b''))
+    equipment.builder.writer.derive_formid = lambda site, key: {(EQ.EFFECT_SITE, 0x10): 0x700}[site, key]
+    assert equipment.object_effect('enchsuit') == equipment.object_effect('EnchSuit') == 0x700
+    assert equipment.object_effect('EnchBlade') is None and equipment.object_effect('Nothing') is None
+    equipment.write_enchantments()
+    (sig, ench), = written
+    assert sig == 'ENCH' and dict(ench)[b'EDID'] == b'FNV_EnchSuit\0' and dict(ench)[b'ENIT'] == AS.ENIT_ARMOR
+    assert dict(ench)[b'EFID'] == struct.pack('<I', 0x600)
+
+
 def test_a_weapon_copy_never_staggers():
     """FNV's WEAP has no stagger and no hit staggers: every copy's DNAM Stagger is None, whatever the template's.
     A damage below 0 (Freepost's courier blocker weapon) is 0."""

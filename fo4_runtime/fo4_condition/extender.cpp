@@ -541,14 +541,6 @@ bool SetMessageDisplayTime(StaticFunctionTag *, TESForm *msg, SInt32 seconds) {
     return true;
 }
 
-TESForm *BaseOf(TESForm *form) {
-    if (!form) return nullptr;
-    if (auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR)) {
-        if (ref->baseForm) return ref->baseForm;
-    }
-    return form;
-}
-
 bool SetWeaponReach(StaticFunctionTag *, TESForm *form, float reach) {
     TESForm *base = BaseOf(form);
     if (!base || base->formType != kFormType_WEAP) return false;

@@ -25,14 +25,6 @@ namespace {
 const char *EXTENDER_SCRIPT = "F3NV_Extender";
 const double PI = 3.14159265358979323846;
 
-TESForm *BaseOf(TESForm *form) {
-    if (!form) return nullptr;
-    if (auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR)) {
-        if (ref->baseForm) return ref->baseForm;
-    }
-    return form;
-}
-
 TESLeveledList *AsLeveledList(TESForm *form) {
     if (!form) return nullptr;
     if (form->formType == kFormType_LVLI) return &static_cast<TESLevItem *>(form)->leveledList;

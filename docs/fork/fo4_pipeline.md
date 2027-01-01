@@ -6079,6 +6079,21 @@ spell's first effect) ask one of two things:
   - A tested effect that would share Fallout4.esm's plain effect of its actor
     value gets a copy of its own (`Effects.by_value`), so the test does not
     find another effect's.
+- <a id="effect-properties"></a>**An effect or enchantment a script puts on an
+  item** ([#1000](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1000), not
+  built; xNVSE's `AddNewEffect` and `GetNthEffectBase`, JIP's
+  `SetObjectEffect`) is a property with the source's own name: a `MagicEffect`
+  one is `Effects.named` too, an `Enchantment` one an armor enchantment of the
+  source's effects (`Equipment.object_effect`).
+  - Used by two converted mods. JSawyer Ultimate gives Dean's Tuxedo and
+    Kimball's suit the business suit's Speech bonus. YUPDate takes the lasting
+    cure off Fixer (`bTemporaryFixer=1`, its default), which then only makes
+    the player dizzy: nothing in New Vegas's data lets Fixer hold an addiction
+    off for a while, and the mod does the same there.
+  - A weapon's enchantment stays unfilled: scripts only cast or dispel those,
+    which Papyrus cannot do with an enchantment.
+  - It replaces the item's whole object effect, so an armor with Damage
+    Threshold would lose it with the old one; the two suits have none.
 
 Before, only the Stealth Boy's test asked for the effect. The addictions read
 the keyword `AddictionEffect`, which was always true: 13 of Fallout4.esm's
