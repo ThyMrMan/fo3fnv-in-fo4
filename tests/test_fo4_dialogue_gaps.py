@@ -89,7 +89,7 @@ def test_an_actor_a_line_tests_is_made_before_the_line_converts():
 
 def test_a_script_effect_test_reads_its_family_keyword_and_base_karma_the_karma_global():
     """MS13's `HasMagicEffect MS13Mezzed` becomes HasMagicEffectKeyword of the effect's family keyword (the one its
-    spell's copy carries); MQ11's `GetBaseActorValue Karma >= 250` reads the karma global.
+    spell's copy carries); a base (MQ11's) or permanent (Autumn Leaves') read of Karma is the karma global.
     See: docs/fork/fo4_pipeline.md#effect-tests
     """
     mezzed, family, karma = 0x3D1F9, 0x0A000300, 0x0A000400
@@ -99,8 +99,9 @@ def test_a_script_effect_test_reads_its_family_keyword_and_base_karma_the_karma_
     assert form_map == {(CD.EFFECT, mezzed): family}
     ctda = SAY.conditions_of(tested[0], form_map, {})
     assert struct.unpack_from('<HxxI', ctda, 14) == (CD.FO4.index('HasMagicEffectKeyword'), family)
-    base = SAY.conditions_of(line(raw('GetBaseActorValue', 250.0, 23, op=0x60, run_on=1)), {SAY.KARMA_KEY: karma}, {})
-    assert struct.unpack_from('<HxxI', base, 14) == (CD.FO4.index('GetGlobalValue'), karma)
+    for read in ('GetBaseActorValue', 'GetPermanentActorValue'):
+        ctda = SAY.conditions_of(line(raw(read, 250.0, 23, op=0x60, run_on=1)), {SAY.KARMA_KEY: karma}, {})
+        assert struct.unpack_from('<HxxI', ctda, 14) == (CD.FO4.index('GetGlobalValue'), karma)
 
 
 def test_a_spell_test_reads_the_spell_made_and_the_pipboy_light_its_global(tmp_path):

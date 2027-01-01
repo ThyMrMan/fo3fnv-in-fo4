@@ -108,7 +108,7 @@ FRIENDLY, FRIEND_GLOBAL = 'HasFriendDisposition', 0x4E613
 #: CTDA comparisons: at least, less than.
 AT_LEAST, BELOW = 0x60, 0x80
 #: FNV actor value reads that read Karma as the karma global (FO3's MQ11 tests the base value).
-KARMA_READS = ('GetActorValue', 'GetBaseActorValue')
+KARMA_READS = ('GetActorValue', 'GetBaseActorValue', 'GetPermanentActorValue')
 #: FNV PlayerInRegion, read as the region's watch global when watched (region_watch; fo4_regions.md#built).
 IN_REGION = 'PlayerInRegion'
 #: FNV IsHardcore, read as the Hardcore global (hardcore; fo4_hardcore.md#built): its form map key.
