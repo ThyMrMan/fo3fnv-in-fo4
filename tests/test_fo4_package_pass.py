@@ -10,6 +10,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.spike import acquire as AQ
+from fo4_import.spike import cell as C
 from fo4_import.spike import creatures as CRE
 from fo4_import.spike import npcs as NP
 from fo4_import.spike import package_fallback as FB
@@ -31,8 +32,8 @@ def _procedures(body: bytes) -> list:
 def _bare_packages(**kw) -> PK.Packages:
     """A Packages with no index but `kw`'s attributes, and none of the find targets placed."""
     packages = PK.Packages.__new__(PK.Packages)
-    packages.furniture, packages.activated, packages.carried = set(), set(), set()
-    packages.builder = SimpleNamespace(items=SimpleNamespace(records={}, item=lambda fid: None), bases={})
+    packages.furniture, packages.activated, packages.carried, packages.bases = set(), set(), set(), {}
+    packages.builder = SimpleNamespace(items=SimpleNamespace(records={}, item=lambda fid: None))
     packages.__dict__.update(kw)
     return packages
 
@@ -68,6 +69,16 @@ def test_a_flee_from_a_target_by_way_of_a_location_flees_to_it_first():
     assert _procedures(AQ.flee_via()) == [('Flee', 0, [1, 0, 5, 3, 3, 2, 5, 4, 4, 4, 255])]
 
 
+def test_packages_get_the_masters_references_the_build_does_not_cover(monkeypatch):
+    """Rosa leaves for a Rivet City cell Broken Steel does not touch: its references come from Fallout3.esm's build.
+    See: docs/fork/fo4_pipeline.md#master-seats
+    """
+    own, deck = ({'Signature': 'REFR', 'FormID': fid} for fid in ('02000800', '0006A13D'))
+    actor = {'Signature': 'ACHR', 'FormID': '00029E3D'}
+    monkeypatch.setattr(C, '_master_held', lambda builder, export_dir: [(deck, 1), (actor, 2), (own, 3)])
+    assert C._other_master_refs(None, None, [own]) == [deck]
+
+
 def test_a_use_item_at_aimed_at_an_actor_sits_in_its_seat_location():
     """VMS21CachinoSalSit uses Big Sal at a chair: Cachino sits in the chair, as a Travel to a seat does; a target
     that is no seat with a location that is none stays left out.
@@ -79,6 +90,20 @@ def test_a_use_item_at_aimed_at_an_actor_sits_in_its_seat_location():
     forms = {0xE686E: 0x020E686E, 0x117D9B: 0x02117D9B}
     assert packages._aimed(rec, 'Sit', forms) == ('Sit', struct.pack('<iIi', 0, 0x02117D9B, 0))
     assert packages._aimed({**rec, 'PLDT.Location': '000E686E'}, 'Sit', forms) == 'target not a seat'
+
+
+def test_a_use_item_at_with_no_seat_sits_at_its_location_or_activates_its_door():
+    """General Chase's briefing package aims at object type NONE from the battle map: a Sit there. Sally's run aims
+    at a teleporter door with a marker as location: an Activate of it.
+    See: docs/fork/fo4_pipeline.md#seat-location
+    """
+    packages = _bare_packages(furniture={0x10089FC})
+    packages.activated = {0x1007FF2}
+    forms = {0x10089FC: 0x020089FC, 0x1007FF2: 0x02007FF2, 0x1008009: 0x02008009}
+    chase = {'PKDT.Type': '8', 'PTDT.Type': '2', 'PTDT.Target': '0', 'PLDT.Type': '0', 'PLDT.Location': '010089FC'}
+    assert packages._aimed(chase, 'Sit', forms) == ('Sit', struct.pack('<iIi', 0, 0x020089FC, 0))
+    sally = {'PKDT.Type': '8', 'PTDT.Type': '0', 'PTDT.Target': '01007FF2', 'PLDT.Type': '0', 'PLDT.Location': '01008009'}
+    assert packages._aimed(sally, 'Sit', forms) == ('Activate', struct.pack('<iIi', 0, 0x02007FF2, 0))
 
 
 def test_a_creatures_own_packages_can_name_it():

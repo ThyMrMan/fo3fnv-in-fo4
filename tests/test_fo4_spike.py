@@ -1658,7 +1658,8 @@ def _packages_for(packs: dict, made: dict) -> PK.Packages:
     """Packages over FNV `packs` whose builder makes items from `made` and records readiness; _write gives 0x77."""
     packages = PK.Packages.__new__(PK.Packages)
     packages.packs, packages.made, packages.why, packages.furniture = packs, {}, {}, set()
-    packages.making, packages.runners = set(), {}
+    packages.making, packages.runners, packages.activated, packages.carried = set(), {}, set(), set()
+    packages.bases = {}
     packages.builder = SimpleNamespace(counts=Counter(), script_vars={}, readiness=RD.Readiness(),
                                        fnv_id=lambda fnv: int(fnv, 16),
                                        items=SimpleNamespace(item=made.get))
@@ -1751,7 +1752,7 @@ def test_a_find_aimed_at_furniture_sits_in_a_chair_near_its_location():
     rec = {'PKDT.Type': PK.FNV_FIND, 'PTDT.Type': '2', 'PTDT.Target': PK.FURNITURE_TYPE, 'PLDT.Type': '0',
            'PLDT.Location': '0001EFFF', 'PLDT.Radius': '350'}
     packages = PK.Packages.__new__(PK.Packages)
-    packages.furniture = set()
+    packages.furniture, packages.activated, packages.carried, packages.bases = set(), set(), set(), {}
     assert packages._find(rec, {0x1EFFF: 0x0201EFFF}) == ('SitFoundRef', struct.pack('<iIi', 0, 0x0201EFFF, 350))
     npcs = {**rec, 'PTDT.Target': '14'}
     assert packages._find(npcs, {0x1EFFF: 0x0201EFFF}) == (PK.FIND_FOLLOW, struct.pack('<iIi', 0, 0x0201EFFF, 350))
@@ -1807,7 +1808,7 @@ def test_a_find_of_an_item_by_form_or_type_finds_it_near_its_place_and_picks_it_
     See: docs/fork/fo4_pipeline.md#find-items
     """
     packages = PK.Packages.__new__(PK.Packages)
-    packages.furniture, packages.activated, packages.carried = set(), set(), set()
+    packages.furniture, packages.activated, packages.carried, packages.bases = set(), set(), set(), {}
     packages.builder = SimpleNamespace(items=SimpleNamespace(records={0x5000: ('ALCH', {}), 0x6000: ('NPC_', {})},
                                                              item={0x5000: 0x02005000}.get))
     meat = {'PKDT.Type': PK.FNV_FIND, 'PTDT.Type': '1', 'PTDT.Target': '00005000', 'PTDT.Count': '1',
@@ -1829,10 +1830,10 @@ def test_a_follow_of_an_actor_not_placed_follows_one_found_and_a_seat_by_base_si
     See: docs/fork/fo4_pipeline.md#follow-found
     """
     packages = PK.Packages.__new__(PK.Packages)
-    packages.furniture = set()
+    packages.furniture, packages.bases = set(), {0x7000: ('FURN', {})}
     packages.builder = SimpleNamespace(
         npcs=SimpleNamespace(actor_form=lambda fid: 0x0203A000 if fid == '0003A000' else None),
-        items=SimpleNamespace(item=lambda fid: None), bases={0x7000: ('FURN', {})}, base={0x7000: 0x02007000}.get)
+        items=SimpleNamespace(item=lambda fid: None), base={0x7000: 0x02007000}.get)
     pet = {'PKDT.Type': '1', 'PTDT.Type': '1', 'PTDT.Target': '0003A000', 'PTDT.Count': '400'}
     assert packages._aimed(pet, 'FollowNPC', {}) == (PK.FIND_FOLLOW, struct.pack('<iIi', PK.NEAR_SELF, 0, 8192))
     assert packages._follow_found(pet, {}) == {1: struct.pack('<iIi', 1, 0x0203A000, 0)}
@@ -1863,9 +1864,9 @@ def test_a_find_or_escort_of_an_actor_not_placed_goes_to_one_found():
     See: docs/fork/fo4_pipeline.md#escort-found
     """
     packages = PK.Packages.__new__(PK.Packages)
-    packages.furniture, packages.activated, packages.carried = set(), set(), set()
+    packages.furniture, packages.activated, packages.carried, packages.bases = set(), set(), set(), {}
     packages.builder = SimpleNamespace(npcs=SimpleNamespace(actor_form={'0002F566': 0x0202F566}.get),
-                                       items=SimpleNamespace(records={}, item=lambda fid: None), bases={})
+                                       items=SimpleNamespace(records={}, item=lambda fid: None))
     forms = {0x27FA5: 0x02027FA5, 0x35E1F: 0x02035E1F, 0x2F569: 0x0202F569}
     attack = {'PKDT.Type': PK.FNV_FIND, 'PTDT.Type': '1', 'PTDT.Target': '00027FA5', 'PTDT.Count': '0',
               'PLDT.Type': '0', 'PLDT.Location': '00035E1F', 'PLDT.Radius': '1200'}
