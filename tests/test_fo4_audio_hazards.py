@@ -14,6 +14,7 @@ from fo4_import.spike import regions as RG
 from fo4_import.spike import reverbs as RV
 from fo4_import.spike import terminal_hum as TH
 from fo4_import.spike import water_spells as WS
+from fo4_import.spike.sounds import within
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -142,12 +143,21 @@ def test_loops_become_spans_of_the_day():
 
 
 def test_hours_across_midnight_are_either_or():
-    """A span within a day tests both ends; one across midnight either; all day tests nothing."""
+    """A span within a day tests both ends; one across midnight either, and what follows too; all day nothing."""
     def ops(first, last):
-        return [(d[0], struct.unpack_from('<f', d, 4)[0]) for _, d in subrecords(AC.within(first, last))]
+        return [(d[0], struct.unpack_from('<f', d, 4)[0]) for _, d in subrecords(within(first, last))]
     assert ops(8.0, 18.0) == [(0x60, 8.0), (0x80, 18.0)]
-    assert ops(20.0, 6.0) == [(0x61, 20.0), (0x81, 6.0)]
-    assert AC.within(0.0, 0.0) == b''
+    assert ops(20.0, 6.0) == [(0x61, 20.0), (0x80, 6.0)]
+    assert within(0.0, 0.0) == b''
+
+
+def test_a_region_rolls_its_one_shots_as_often_and_keeps_its_loops_on():
+    """FNV's chance is out of 20,000,000 a second; a looping sound plays whatever its chance."""
+    regions = object.__new__(RG.Regions)
+    regions.builder = SimpleNamespace(sounds=SimpleNamespace(descriptor=lambda s: {5: 0x50, 6: 0x60}.get(s, 0),
+                                                             loops=lambda s: s == 6))
+    rdsd = struct.pack('<9I', 5, 0xF, 200_000, 6, 1, 50, 7, 0xF, 50)
+    assert regions.entries(rdsd) == [RG.sound_entry(0x50, 0.01), RG.sound_entry(0x60, 1.0, 1)]
 
 
 def test_the_bathroom_preset_is_vanillas_nautical_reverb():

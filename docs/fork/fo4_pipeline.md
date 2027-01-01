@@ -9455,8 +9455,12 @@ with a worldspace carry weather, 3 of their entries name a global.
 **Sounds.** A sound entry (RDAT type 7) is FNV's RDSD: sound, weather flags
 (pleasant, cloudy, rainy, snowy) and chance as a percentage × 10,000. FO4's
 is RDSA: a sound descriptor, the same flags, and chance as a fraction
-(0.01 to 1.0 in Fallout4.esm's 220 entries, median 0.05). So FNV's 200000
-is 0.20. The flags test the weather's class, which our weathers take from
+(0.01 to 1.0 in Fallout4.esm's 220 entries, median 0.05). The two engines roll
+them differently (#1065): FNV and Fallout 3 roll a one-shot once a second at
+chance / 20,000,000, and FO4 (`0xba1e60`) rolls chance × 0.5 every 501 ms, so
+FNV's 200000 is 0.01. Ours divided by 1,000,000 before, 20 times too often. A
+looping sound ignores its chance in both source games; FO4 takes 1.0 or more as
+"always playing", so a looping one is written as exactly 1.0. The flags test the weather's class, which our weathers take from
 FNV since [weather data](#weather-data); before, every converted weather was
 pleasant, so the 8 FNV entries for other weathers never played. A region with weather or sounds is written. Its music (RDMO,
 RDSI, RDSB) is left out; music comes from audio markers ([music](#music)). FNV's interior sound regions
@@ -9550,8 +9554,8 @@ A region's incidental music (RDSI) is a media set of type 3: a day sound and
 a night sound played at random intervals (minimum and maximum seconds) where
 no audio marker's music plays. Each becomes a region sound under its hours
 (6 to 20, and the rest) at a chance of one over the mean interval, listed by
-the cells no music zone reaches. **Unverified:** that the engine rolls a
-region sound's chance once a second. FNV plays these in both ears whatever
+the cells no music zone reaches. FO4 rolls half the chance every 501 ms, so
+one over the mean is right ([region sounds](#region-weather)). FNV plays these in both ears whatever
 the sound's own flags say (`mediaset.cpp:756`; 8 of FalloutNV's lack the 2D
 flag), and so do ours (`Sounds.around`).
 
@@ -9571,11 +9575,39 @@ Before, all but the ambience beds took a `SOMMono` model
 ([#879](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/879)): a region's
 wind came from one side. Of the 1,322 descriptors FalloutNV's installed build
 writes, 196 change to `SOMStereo` and 61 to a `SOMStereoRad`, with no other
-field and no FormID changed; of Fallout3's, 38 and 14.
+field and no FormID changed; of Fallout3's, 38 and 14 (before its older
+records were read, [below](#sound-records)).
 
 A sound one of these models plays keeps its recording's two channels
 (`Sounds.stereo`, then `spike/stereo_files.py`); a sound from a spot, and
 one recorded in one channel, goes through the voice step as before.
+
+### <a id="sound-records"></a>What the engines read in a SOUN (2027-01-01, not built or played)
+
+Both source engines apply a SOUN with the same code (New Vegas `0x0082d400`,
+Fallout 3 `0x6bd420`). `Sounds` follows it since
+[#1065](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1065):
+
+- **Older records** keep the same data in SNDX instead of SNDD: 862 of Fallout
+  3's 1,583 and 136 of FalloutNV's 3,190, none in the DLC. The export names the
+  fields `SNDX.*`, which were not read, so these lost their loop and 2D flags,
+  volume and reach. They are read under the SNDD names now.
+- **Maximum distance** is the byte × 100, and 0 means 60 (6,000 units). The
+  template's 2,000 or 800 stood in before.
+- **Pitch** varies by plus or minus the percentage, only with flag 0x1. A
+  percentage without the flag does nothing, whatever the GECK wiki says. Before,
+  ours ignored both and every loop varied by the template's 5%.
+- **Hours:** the start and stop bytes (24 hours in 256 steps) say when a sound
+  may start, 0 and 255 both midnight, two alike all day (`0x00ae9b50`). 123
+  sounds in FalloutNV, 19 in Fallout 3, 16 in Point Lookout, 13 in Honest
+  Hearts, 4 in Anchorage, 2 each in Old World Blues and The Pitt: owls,
+  crickets, birds, neon signs. They become
+  `GetCurrentTime` conditions on the descriptor (`sounds.within`), before any the
+  caller adds. Across midnight only the first test carries OR, so further
+  conditions still apply to both halves.
+- The sawed-off shotgun's shot for the player (`WPNShotgunSawedFire2D`) has the
+  hours 09:34 to midnight in New Vegas itself, so it is silent from midnight to
+  09:34 there, and here.
 
 ## <a id="looping-sounds"></a>Looping sounds (built 2026-10-19, played 2026-10-21)
 

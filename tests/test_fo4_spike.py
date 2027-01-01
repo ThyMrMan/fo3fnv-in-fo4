@@ -419,15 +419,17 @@ def test_an_fnv_sound_becomes_a_descriptor_of_its_kind(tmp_path):
                              add_record=lambda sig, rec: added.append(rec))
     sounds = object.__new__(SO.Sounds)
     sounds.written, sounds.stereo, sounds.stereo_models, sounds.bed_model = set(), set(), {0xE}, 0xE
+    sounds.models = {SO.SPOT: {6144.0: 0xA}}
     sounds.builder = SimpleNamespace(writer=writer, data_dir=tmp_path / 'Data', counts={'SNDR': 0})
     sounds.export_dir, sounds.jobs, sounds.made, sounds.markers = tmp_path, [], {}, {}
-    sounds.records = {0x123: {'EditorID': 'Hum', 'FNAM.Filename': 'fx\\amb\\hum', 'SNDD.Flags': str(SO.LOOP)}}
+    sounds.records = {0x123: {'EditorID': 'Hum', 'FNAM.Filename': 'fx\\amb\\hum', 'SNDD.Flags': str(SO.LOOP),
+                              'SNDD.StartTime': '64', 'SNDD.StopTime': '128'}}
     sounds.templates = {SO.LOOP_TEMPLATE: {b'CNAM': b'C', b'LNAM': b'LOOP'}, SO.ONE_SHOT_TEMPLATE: {b'LNAM': b'ONCE'}}
     assert sounds.descriptor(0x123) == 0x01000800
     assert b'LOOP' in added[0] and b'ONCE' not in added[0]
     assert b'data\\Sound\\FX\\FNV\\fx\\amb\\hum\\hum_01.wav' in added[0] and b'hum_02.wav' in added[0]
     assert b'notes' not in added[0] and [job[1].suffix for job in sounds.jobs] == ['.xwm', '.xwm']
-    assert not sounds.stereo
+    assert not sounds.stereo and added[0].index(SO.within(6.0, 12.0)) < added[0].index(b'LOOP')
     for _world in range(2):
         assert sounds.around(0x123, 'MSET 0014E8BF 6', 'FNV_Incidental14E8BF_6', b'', SO.ONE_SHOT_TEMPLATE) == 0x01000801
     assert len(added) == 2 and b'ONCE' in added[1] and sounds.stereo == {job[1] for job in sounds.jobs}
@@ -445,14 +447,24 @@ def test_a_sound_named_wav_plays_the_ogg_shipped_in_its_place(tmp_path):
 
 
 def test_an_fnv_sound_keeps_its_own_volume_and_reach():
-    """FNV's static attenuation (cdB) replaces the template's; its reach picks the nearest mono model."""
+    """FNV's static attenuation (cdB) and pitch replace the template's; its reach picks the nearest mono model, and 0
+    is 6,000 units."""
     sounds = object.__new__(SO.Sounds)
-    sounds.models = {SO.SPOT: {250.0: 0xA, 350.0: 0xB, 500.0: 0xC}, SO.BOTH_EARS: {500.0: 0xD}}
+    sounds.models = {SO.SPOT: {250.0: 0xA, 350.0: 0xB, 6144.0: 0xC}, SO.BOTH_EARS: {500.0: 0xD}}
     template = {b'ONAM': b'tmpl', b'BNAM': bytes((0, 5, 128, 0)) + struct.pack('<H', 1894)}
-    sconce = {'SNDD.MaxAttDist': '4', 'SNDD.StaticAttenuation': '5727'}
+    sconce = {'SNDD.MaxAttDist': '4', 'SNDD.StaticAttenuation': '5727', 'SNDD.FreqAdj': '-9'}
     out = sounds.playback(sconce, template)
-    assert out[b'ONAM'] == struct.pack('<I', 0xB) and out[b'BNAM'] == bytes((0, 5, 128, 0)) + struct.pack('<H', 5727)
-    assert sounds.playback({}, template) == {**template, b'BNAM': bytes((0, 5, 128, 0, 0, 0))}
+    assert out[b'ONAM'] == struct.pack('<I', 0xB) and out[b'BNAM'] == bytes((0, 0, 128, 0)) + struct.pack('<H', 5727)
+    assert sounds.playback({**sconce, 'SNDD.Flags': '1'}, template)[b'BNAM'][:2] == bytes((0, 9))
+    assert sounds.playback({}, template) == {b'ONAM': struct.pack('<I', 0xC), b'BNAM': bytes((0, 0, 128, 0, 0, 0))}
+
+
+def test_an_older_sound_record_is_read_like_the_others(monkeypatch):
+    """A SOUN with its data in SNDX keeps its loop, hours and reach."""
+    monkeypatch.setattr(SO, 'export_records', lambda folder, sig: [
+        {'FormID': '00000123', 'SNDX.Flags': '16', 'SNDX.StartTime': '0', 'SNDX.StopTime': '255'}])
+    sounds = SO.Sounds(SimpleNamespace(fo4=b''), None)
+    assert sounds.loops(0x123) and not sounds.loops(0x124) and SO.hours(sounds.records[0x123]) == b''
 
 
 @pytest.mark.parametrize('flags, reach, model', [(SO.FLAT, 4, 0xE), (SO.FLAT, 0, 0xE), (SO.FLAT_RADIUS, 4, 0xD),

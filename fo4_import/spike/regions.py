@@ -4,8 +4,8 @@ FO4 reads a REGN as FNV writes it: colour (RCLR), worldspace (WNAM), areas
 (RPLI edge falloff, RPLD points), then per data entry an 8-byte RDAT (type,
 flags, priority) and its data. A weather entry (type 3) is RDWT, 12 bytes
 each (weather, chance, global). A sound entry (type 7) is FNV's RDSD (sound,
-weather flags, chance x 10,000 as a percentage) and FO4's RDSA (sound
-descriptor, the same flags, chance as a fraction). A region keeps FNV's
+weather flags, chance) and FO4's RDSA (sound descriptor, the same flags,
+chance as a fraction; 1 for a looping sound, which ignores FNV's). A region keeps FNV's
 areas, flags and priority; its worldspace, weathers and sounds become the
 converted ones (weathers, sounds), and a global the build lacks reads 0
 (none); its incidental music is exterior_spaces' and its other entries are
@@ -26,8 +26,8 @@ from record_convert.base.writer import pack_subrecord
 
 #: FNV/FO4 region data types: a weather list, a sound list.
 WEATHER, SOUND = 3, 7
-#: FNV region sound chance: a percentage x 10,000; FO4's is a fraction.
-CHANCE_SCALE = 1_000_000
+#: FNV rolls a region sound's chance out of this once a second; FO4's fraction is a second's too.
+CHANCE_SCALE = 20_000_000
 #: A region sound's weather flags: pleasant, cloudy, rainy, snowy.
 ALL_WEATHERS = 0xF
 #: ledger site of a converted region (key: the FNV REGN); named before regions carried sounds.
@@ -112,9 +112,13 @@ class Regions:
         return pack_subrecord('RDAT', rdat) + pack_subrecord('RDWT', b''.join(entries)) if entries else b''
 
     def entries(self, rdsd: bytes) -> list:
-        """FNV sound list `rdsd` as RDSA entries, sounds without a file left out."""
-        rows = ((self.builder.sounds.descriptor(s), flags, chance) for s, flags, chance in struct.iter_unpack('<III', rdsd))
-        return [sound_entry(made, chance / CHANCE_SCALE, flags) for made, flags, chance in rows if made]
+        """FNV sound list `rdsd` as RDSA entries, sounds without a file left out.
+        See: docs/fork/fo4_pipeline.md#region-weather
+        """
+        sounds = self.builder.sounds
+        rows = ((sounds.descriptor(s), flags, 1.0 if sounds.loops(s) else min(chance / CHANCE_SCALE, 0.99))
+                for s, flags, chance in struct.iter_unpack('<III', rdsd))
+        return [sound_entry(made, chance, flags) for made, flags, chance in rows if made]
 
     def _sounds(self, rdat: bytes, rdsd: bytes) -> bytes:
         """RDAT `rdat` and FNV sound list `rdsd` as FO4's RDSA; b'' if none converts."""
