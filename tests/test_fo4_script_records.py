@@ -139,6 +139,7 @@ def test_the_gate_resumes_what_was_played_once_it_has_enabled_a_reference():
     ('if SomeRef.GetCurrentAIPackage != 6\nendif', 'If !TES4Polyfill.InTalk(SomeRef)'),
     ('if SomeRef.GetCurrentAIPackage == 5\nendif', 'If SomeRef.IsInCombat()'),
     ('if SomeRef.GetCurrentAIPackage == SleepNow\nendif', 'If SomeRef.GetCurrentPackage() == SleepNow'),
+    ('if SomeRef.GetCurrentAIPackage < 1\nendif', 'If TES4PackageType0.HasForm(SomeRef.GetCurrentPackage())'),
     ('PlayMusic Stinger', 'TES4Polyfill.PlayMusic(Stinger)'),
     ('BoxRef.ResetInventory', 'TES4Polyfill.ResetInventory(BoxRef)'),
     ('if Player.IsSpellTarget StealthBoy\nendif',
@@ -148,6 +149,16 @@ def test_rows(graph, source, papyrus):
     """Each command converts with no `;NE:` note."""
     out = _converted(graph, source)
     assert papyrus in out and ';NE:' not in out
+
+
+def test_an_order_of_package_types_asks_for_the_fewer(graph):
+    """`> 6` is none of the types up to 6: five lists, combat and talk, each declared."""
+    out = _converted(graph, 'if SomeRef.GetCurrentAIPackage > 6\nendif')
+    lists = [f'TES4PackageType{code}' for code in range(5)]
+    tests = [*(f'{name}.HasForm(SomeRef.GetCurrentPackage())' for name in lists), 'SomeRef.IsInCombat()',
+             'TES4Polyfill.InTalk(SomeRef)']
+    assert f'If !({" || ".join(tests)})' in out
+    assert all(f'FormList Property {name} Auto Const' in out for name in lists)
 
 
 def test_list_properties_are_declared(graph):

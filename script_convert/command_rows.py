@@ -370,7 +370,7 @@ COMMAND_ROWS = {
     #: Bare literal, operand position. See: docs/commentary/script_convert.md#neutralised-command-inert-in-position
     'getcontrol': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),
     'getcrimeknown': Cmd(note='{f}'),
-    'getcurrentaipackage': Cmd(note='{f}', flags='zero_arg'),
+    'getcurrentaipackage': Cmd(note='{f}', flags='actor_only zero_arg'),
     'getcurrentaiprocedure': Cmd(note='{f}', flags='zero_arg'),
     'getcurrentpackage': Cmd(note='{f}'),
     'getfullgoldvalue': Cmd(note='{f} has no Papyrus equivalent (read as 0)'),

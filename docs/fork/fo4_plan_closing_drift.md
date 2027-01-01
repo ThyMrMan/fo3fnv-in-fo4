@@ -502,6 +502,10 @@ copied per FNV spell at FNV's magnitude (`spike/placeable_water.py`).
   (`spike/package_types.py`); dialogue and combat codes are actor
   states. Codes only the engine runs (get up and the like) stay
   unconverted, and the `If false` of `VMS38RedLucyBedTriggerScript` is gone.
+  An order (`> 6`) asks for none of the types on its other side, or any on
+  its own, whichever are fewer. Until [#957](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/957)
+  the test was dropped: with YUP, NCR's support people and the hired thugs
+  were removed at their way out while fighting or talking.
 - **`PlayMusic`:** `MusicType.Add` on a music type made from the record's
   own shipped files, played once (`spike/music.py`): FNV 9 sites, FO3 4,
   the DLCs 33. A record with no file, or one FNV doesn't ship (`1NoMusic`,

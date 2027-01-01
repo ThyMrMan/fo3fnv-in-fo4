@@ -279,7 +279,7 @@ def _package_comparison(conv, node: N.BinOp, extends: str):
     packages".  Emitting the number instead produced the constant `If 0 != 5`
     and the whole test, plus its Package properties, vanished.
     """
-    if node.op not in ('==', '!='):
+    if node.op not in (*_ORDERINGS, '==', '!='):
         return None
     lhs = node.left
     if isinstance(lhs, N.Member) and lhs.name.lower() in _PACKAGE_READS:
