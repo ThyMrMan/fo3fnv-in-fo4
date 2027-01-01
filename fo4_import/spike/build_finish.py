@@ -85,6 +85,17 @@ def _voice(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
     builder.counts['voice files written'] = voice.convert_new(todo, LIP_GENERATOR, root / VOICE_FAILED / f'{plugin}.json')
 
 
+def _kept_wav(job: tuple) -> bool:
+    """Copy a held sound's .wav (Sounds.held) as it is, dropping an older build's .xwm; whether `job` is one."""
+    source, target = job[:2]
+    if target.suffix != '.wav':
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    target.with_suffix('.xwm').unlink(missing_ok=True)
+    return True
+
+
 @timed('sounds')
 def _sounds(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
     """Voices (_voice) and the sound records' files, staged for the plugin's Main BA2 (_main_archive), and the music;
@@ -96,6 +107,8 @@ def _sounds(builder, export_dir: Path, data_dir: Path, plugin: str) -> None:
     jobs = [job for job in dict.fromkeys(builder.sounds.jobs)
             if not master_copies.master_sound(job, export_dir, data_dir, masters)]
     builder.counts["sound files left to the master's archive"] = len(dict.fromkeys(builder.sounds.jobs)) - len(jobs)
+    builder.counts['sound files kept as .wav'] = sum(map(_kept_wav, jobs))
+    jobs = [job for job in jobs if job[1].suffix != '.wav']
     both = {job for job in jobs if job[1] in builder.sounds.stereo and channels(job[0]) == CHANNELS}
     todo = [job for job in jobs if job not in both and not job[1].exists()]
     builder.counts['sound files'] = voice.convert(todo, LIP_GENERATOR)
