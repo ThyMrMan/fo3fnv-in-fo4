@@ -27,13 +27,13 @@ from fo4_import.spike.perks import ABILITY, SPELL_TEMPLATE, pack_effect, pack_sp
 from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
 from fo4_import.spike.weapon_speeds import agility_pairs, agility_speed, special_pairs
-from fo4_import.spike.weapon_skills import EQUAL, OR_NEXT, av_param
+from fo4_import.spike.weapon_skills import EQUAL, OR_NEXT, av_param, float_param
 from record_convert.base.plugin_reader import subrecords, walk
 
 #: FO4 entry points Mod Weapon Attack Damage (owner, weapon, target tabs) and Mod Drawn Weapon Weight Speed Effect.
 WEAPON_DAMAGE, DAMAGE_TABS, WEAPON_TAB, WEIGHT_SPEED, OWNER_TABS = 35, 3, 1, 97, 1
 #: Entry point functions Set Value, Add Value, Add Actor Value Mult; EPFT float.
-SET_VALUE, ADD_VALUE, ADD_AV, FLOAT_PARAM = 1, 2, 5, 1
+SET_VALUE, ADD_VALUE, ADD_AV = 1, 2, 5
 #: FNV weapon types its melee damage adds to (FalloutNV.exe 0x644ce0: 1, 2 and 13).
 MELEE_TYPES = ('Melee1Hand', 'Melee2Hand', 'Thrown')
 #: Resistances both exes derive from Endurance: (actor value, setting prefix); FO4 derives neither.
@@ -61,11 +61,6 @@ def body_armor_keyword(biped: int, general: int) -> 'str | None':
     if not biped & UPPER_BODY:
         return None
     return next((edid for flag, edid, _ in ARMOR_CLASSES if general & flag), None)
-
-
-def float_param(value: float) -> list:
-    """A float parameter (EPFT 1)."""
-    return [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', value))]
 
 
 def any_keyword(function: int, keywords: list) -> bytes:

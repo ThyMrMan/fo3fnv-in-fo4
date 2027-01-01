@@ -21,7 +21,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.gun_spread import AIMED, HIP
 from fo4_import.spike.type_tests import DNAM_SKILL, SKILL_REQ, STRENGTH_REQ, requirements, skill_keyword
-from fo4_import.spike.weapon_skills import (FLOAT_PARAM, MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, not_fixed,
+from fo4_import.spike.weapon_skills import (MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, float_param, not_fixed,
                                                 not_player, player, swaying)
 from record_convert.base.plugin_reader import first_sub
 
@@ -43,11 +43,6 @@ def requirement_census(plugin: bytes) -> tuple:
         if skill_req and 0 <= skill < len(C.FNV_AV_NAMES):
             skills.add((skill, skill_req))
     return sorted(strengths), sorted(skills)
-
-
-def _multiply(value: float) -> list:
-    """A Multiply Value parameter."""
-    return [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', value))]
 
 
 def _strength_is(av: int, level: float, helped: 'tuple | None') -> bytes:
@@ -95,4 +90,4 @@ class RequirementSpread:
         aimed, hip = (player(R.pack_ctda(EQUAL, flag, sighted)) for flag in (1.0, 0.0))
         shooters = ((not_player(), weapon, 1.0), (aimed + swaying(), varying, 1.0), (hip, varying, AIMED / HIP))
         return [(bytes([SPREAD, MULTIPLY, SPREAD_TABS]), {0: who + owner, WEAPON_TAB: item},
-                 _multiply(1.0 + short * self.step * share)) for who, item, share in shooters]
+                 float_param(1.0 + short * self.step * share)) for who, item, share in shooters]

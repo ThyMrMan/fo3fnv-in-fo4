@@ -173,6 +173,7 @@ def test_weapon_fields_name_animation_and_skill():
     dnam = bytearray(140)
     struct.pack_into('<I', dnam, T.DNAM_ANIM, 5)
     struct.pack_into('<i', dnam, T.DNAM_SKILL, C.FNV_AV_NAMES.index('Guns'))
+    struct.pack_into('<f', dnam, T.DNAM_LIMB_MULT, 1.0)
     assert T.weapon_names({b'DNAM': bytes(dnam)}) == ('FNV_WeaponAnimRifleBallistic', 'FNV_WeaponSkillGuns')
     dnam[42] = 7
     assert T.weapon_names({b'DNAM': bytes(dnam)})[0] == 'FNV_FixedCone'
@@ -188,6 +189,7 @@ def test_a_new_vegas_weapon_names_its_kill_impulse(tmp_path, monkeypatch, versio
     struct.pack_into('<I', dnam, T.DNAM_ANIM, 99)
     struct.pack_into('<i', dnam, T.DNAM_SKILL, -1)
     struct.pack_into('<f', dnam, 180, 45.0)
+    struct.pack_into('<f', dnam, T.DNAM_LIMB_MULT, 1.0)
     weapon = SimpleNamespace(sig=b'WEAP', form_id=0x801, body=pack_subrecord('DNAM', bytes(dnam)))
     monkeypatch.setattr(T, 'source_walk', lambda *sigs: [(weapon, None)])
     (tmp_path / '_HEADER.txt').write_text(f'HEDR.Version={version}\n', encoding='utf-8')

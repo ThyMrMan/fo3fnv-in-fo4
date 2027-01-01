@@ -7791,6 +7791,19 @@ the source, a creature's bite too, so an own rig's unarmed weapon is 3
 (`rig/records.unarmed`); Fallout4.esm's `UnarmedHuman` already is. Vanilla blade and spike mods
 change the rule as well (property 9), but no converted weapon carries one.
 
+<a id="limb-damage"></a>**Limb damage of a weapon** (2027-01-01, not built or played,
+[#1082](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1082)). `DNAM` +116 multiplies what a hit does
+to the limb, beside its damage to Health (New Vegas: the end of `SetTargetedLimb`, `hitdata`). It was
+never read. 13 weapons of FalloutNV.esm have one (machetes 2, cleavers and hatchets 1.5, Dead Sea 2.5,
+two guns 10, the camera 0.1), 7 of Fallout3.esm (Railway Rifle 3), 19 of Dead Money, 24 of YUP.
+
+Fallout 4's weapons have no such field; its weapon mods use a keyword and a perk entry
+(`ModExtraLimbDamage`: 115, Mod Outgoing Limb Damage, x 1.25). So does ours: `type_tests` marks
+the weapon `FNV_LimbDamage_<n>` and the combat rules perk multiplies for each n
+(`spike/limb_damage.py`). **Entry 115's tabs are attacker, target, weapon** (hit handler 0xCD3178 and the
+vanilla perks), not attacker, weapon, target as the damage entry's. A blast's limb damage is another entry
+(76) that knows no weapon, so Nellis's munition (5) keeps 1.
+
 ### <a id="trigger-objects"></a>Loose objects in a trigger (2026-12-26, not built)
 
 FO3/FNV send a trigger's block everything inside it, and a person's command does

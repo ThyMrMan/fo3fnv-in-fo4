@@ -21,6 +21,7 @@ from fo4_import.spike.setting_edits import master_settings
 from fo4_import.spike.criticals import Criticals
 from fo4_import.spike.derived_stats import SourceStats, ability_effect
 from fo4_import.spike.healing_skills import HealingSkills
+from fo4_import.spike.limb_damage import LimbDamage
 from fo4_import.spike.lock_rules import lock_rules
 from fo4_import.spike.npc_gunfire import NpcSway
 from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, SEES_CLOAKED, pack_effect, pack_perk
@@ -70,7 +71,7 @@ def combat_rules(builder, helper_index: int) -> tuple:
                                 RequirementSpread(builder, settings, helper_index), SneakSkill(helper_index),
                                 BarterPrices(settings, helper_index), Breath(settings, helper_index), armor,
                                 HealingSkills(builder, settings, game, helper_index), stats, sickness,
-                                NpcSway(builder, settings)), (stats, sickness))
+                                NpcSway(builder, settings), LimbDamage(builder)), (stats, sickness))
     forms, values = damage_rules(settings, helper_index)
     armor_forms, armor_values = armor.rules()
     vats_forms, vats_values = vats_rules(settings, helper_index)
