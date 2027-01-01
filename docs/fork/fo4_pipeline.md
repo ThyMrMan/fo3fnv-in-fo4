@@ -1560,6 +1560,39 @@ pad now carries its prompt's conditions.
   menu for them are in
   [tools_preflight.md](../commentary/tools_preflight.md#xdi-menus).
 
+<a id="line-order"></a>**Topics are listed, and lines read, in New Vegas's order (#1106, 2027-01-01).**
+Two orders went wrong:
+
+- **The topic list.** FO3/FNV keep the topics a person can be asked about
+  sorted by the topic's own priority (DIAL `PNAM`, default 50; `0x61A450`,
+  `0x83F110`), highest first. The export drops `PNAM`, and we listed topics as
+  their first lines stood in the file. 570 of New Vegas's 1,723 listed topics
+  and 217 of Fallout 3's 763 have a priority of their own, and 133 of 262 and
+  170 of 260 people with two or more listed topics showed them out of order
+  (Little Buster asked about Cook-Cook fourth, where New Vegas puts it
+  first). Equal topics keep the file's order, as a new game has them: the
+  games' own sort, run on New Vegas's 2,283 listed topics, leaves 99% of equal
+  pairs so. Loading a save turns equal ones around, which we do not copy. A
+  Choices menu keeps its authored order (`BuildMenuTopics`, no sort).
+- **An add-on's lines in a game topic.** Both engines load a line after the
+  one its `PNAM` names, first for 0, and last without the field (FNV
+  `0x619820`; FO4's `TESTopic` the same, and every line of FO4's own DLC
+  carries it). We wrote none, so whatever a DLC or a mod added to one of the
+  game's topics went last: its topics under `[Leave]`, its answers after the
+  game's for the same question, its greetings after all of the game's.
+  2,141 of New Vegas's 5,300 GREETING lines name no person (227 of Fallout
+  3's 2,542), so a mod's NCR trooper with a game voice said a crowd line
+  instead of their own. An add-on's goodbye lines stood behind the silent line
+  that always passes, and were never said.
+
+`line_order.LineOrder.rank` is the source's order: quest priority, then each
+quest's lines as its plugins place them, then the shared infos it borrows.
+`joined` puts each new line before the first of the master's built lines that
+ranks after it and names the line in front (`PNAM`); a built line we cannot
+rank (the silent ones, `[Leave]`) stays at the end. Barks, `SayTo` topics and
+the copies scripts say (`SayTopics.build`, `said_copies`) go the same way.
+Lines and options keep their ids.
+
 <a id="greeting-scene"></a>**The greeting opens by script (2026-11-01, after play: every NPC's
 talk showed only "dialogueentry" on the 00:24 and 13:25 builds).** Every
 NPC's talk runs the one shared GREETING scene. The silent starter line in the
