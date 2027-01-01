@@ -471,7 +471,8 @@ EXPL was unexported, so the 51 FNV projectiles naming an explosion (the
 grenades, missiles, mines) pointed at a record that did not exist. Both
 games hold the same fields in a different order: FNV's 52-byte `DATA` is
 force, damage, radius, light, sound 1, flags, IS radius, impact set,
-sound 2, a radiation block and sound level; TES5's is light, both sounds
+sound 2, a radiation block (read from the plugin by `spike/radiation.py`)
+and sound level; TES5's is light, both sounds
 (SNDRs), impact set, placed object, spawn projectile, force, damage,
 radius, IS radius, vertical offset, flags and sound level (52 bytes in 136
 of Skyrim.esm's 143). The flags agree bit for bit: FNV's bit 0 is Radius in

@@ -1,0 +1,56 @@
+# #1057 (docs/fork/fo4_pipeline.md#named-bases): a light no cell places, named by an explosion, a muzzle flash or a
+# placed thing for its glow color. Pictures to read:
+#   blast_*   a large explosion at a tenth of the speed: the floor and walls round it light up for a moment.
+#   vault_*   Vault 3: two ceiling lamps whose glow VaultAmbDark dims.
+#   casino_*  the Ultra-Luxe: a light wall and a glow in NVUltraLuxeWarmAmb01, a warm yellow.
+case nv_borrowed_lights
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tgm
+run coc QASmoke
+wait 3
+ready 120
+run player.setangle z 0
+run {FalloutNV.esm:104C0F}.setav health 100000
+run {FalloutNV.esm:104C0F}.moveto player 0 650 0
+wait 2
+look {FalloutNV.esm:104C0F}
+wait 1
+shot blast_before
+run sgtm 0.1
+run {FalloutNV.esm:104C0F}.placeatme {FalloutNV.esm:201585} 1
+shot blast_1
+wait 0.2
+shot blast_2
+wait 0.2
+shot blast_3
+wait 0.5
+run sgtm 1
+wait 5
+run coc FNV_Vault3b
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0EDCE6} 0 250 -250
+wait 2
+look {FalloutNV.esm:0EDCE6}
+wait 1
+shot vault_lamp
+run coc FNV_ULCasino
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:11C785} 0 250 0
+wait 2
+look {FalloutNV.esm:11C785}
+wait 1
+shot casino_wall
+run player.moveto {FalloutNV.esm:174F72} 0 250 0
+wait 2
+look {FalloutNV.esm:174F72}
+wait 1
+shot casino_glow
+check errors | #1057 borrowed lights
+end

@@ -150,7 +150,8 @@ nothing to it. Now:
 
 What the template brings carries over: its looks, and plasma's goo death
 (the weapon's critical effect, `CritPlasma`). Its explosion's own object
-effect does not, since 2027-01-01 ([below](#own-effects)). FNV effects FO4
+effect ([below](#own-effects)) and what it leaves behind, as the Molotov's
+fire ([remains](fo4_pipeline.md#explosion-remains)), do not since 2027-01-01. FNV effects FO4
 has no grenade for take FNV's damage, and their enchantments convert too
 ([as built](#built), Part 3):
 - gas (`GrenadeGasExplosion`, the ghost gas bomb: poison over time);
@@ -191,9 +192,8 @@ written with their conditions once the perks' form map is there, as a
 weapon's enchantment is (`Equipment.enchant`).
 
 <a id="radiation"></a>**Radiation.** FNV's explosion has a radiation block
-(level, fading time, radius), which is not exported yet, so a car, a mini
-nuke or a vertibird leaves none
-([#1054](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1054)).
+(level, fading time, radius); ours leaves a hazard for it
+([remains](fo4_pipeline.md#explosion-remains)).
 
 FNV's explosion enchantment (EXPL `EITM`) is converted as the explosion
 copy's own (FO4 EXPL has an Object Effect): 31 of 993 FNV explosions name

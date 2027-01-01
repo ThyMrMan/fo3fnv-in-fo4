@@ -3,7 +3,8 @@
 Each FNV projectile flies its stand-in (spike.projectiles) as a copy: its range FNV's; its speed and gravity
 FNV's when the stand-in flies (Missile or Lobber; FO4's bullets and lasers are hitscan beams, where speed means
 nothing); its explosion, when FNV's projectile has one, a copy of the stand-in's (BULLET_BLAST for a beam or bullet
-without one) with FNV's damage, force and radius (FNV's one radius as the outer, the inner 0). A copy shows FNV's
+without one) with FNV's damage, force and radius (FNV's one radius as the outer, the inner 0), leaving behind what
+FNV's leaves. A copy shows FNV's
 model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights and impact force; an explosion FNV's
 model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
 weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer; REMOTE_NEAR for one a detonator sets off: C-4)
@@ -26,6 +27,7 @@ from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.destruction import DEST_TAGS
 from fo4_import.spike.explosive_kills import ExplosiveKills
 from fo4_import.spike.impacts import Impacts
+from fo4_import.spike.radiation import hazards_of
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
@@ -53,8 +55,10 @@ THROWN_FLAGS = 0x8 | 0x40 | 0x100
 FORCE_AT, DAMAGE_AT, INNER_AT, OUTER_AT, EXPL_FLAGS_AT = 24, 28, 32, 36, 48
 #: EXPL flags with the same bits in FNV and FO4: orientation, both knockdowns, ignore LOS, push source, IS swap.
 FNV_EXPL_FLAGS = 0x7E
-#: FO4 EXPL DATA offsets: Light, Sound 1, Sound 2, Impact Data Set (FormIDs, in a row).
-EXPL_LOOKS_AT = 0
+#: FO4 EXPL DATA offsets: Light, Sound 1, Sound 2, Impact Data Set; Placed Object, Spawn Projectile (FormIDs, in rows).
+EXPL_LOOKS_AT, EXPL_LEFT_AT = 0, 16
+#: FO4 EXPL DATA offset of Placed Object AutoFade Delay (float), and the flag Placed Object Persists.
+EXPL_FADE_AT, PERSISTS = 56, 0x200
 #: A model's own data after its MODL: texture hashes, colour remap, material swap, flags.
 MODEL_TAGS = (b'MODT', b'MODC', b'MODS', b'MODF')
 #: derive_formid sites (key: FNV FormID).
@@ -185,9 +189,7 @@ class ProjectileCopies:
 
     def _light(self, rec: dict, key: str) -> int:
         """The FO4 light of FNV `rec`'s LIGH field `key`; 0 for none."""
-        fnv = int(rec.get(key) or '0', 16)
-        is_light = self.builder.bases.get(fnv, ('',))[0] == 'LIGH'
-        return self.builder.base(fnv) or 0 if is_light else 0
+        return self.builder.named_base(int(rec.get(key) or '0', 16)) or 0
 
     def _flash(self, dnam: bytearray, rec: dict) -> None:
         """Give PROJ DNAM `dnam` FNV PROJ `rec`'s lights and impact force."""
@@ -239,19 +241,34 @@ class ProjectileCopies:
 
     def explosion(self, stand_in: int, fnv: int) -> int:
         """The copy of Fallout4.esm explosion `stand_in` with FNV explosion `fnv`'s numbers, enchantment, model,
-        light, impacts and sounds, written once; `stand_in` itself when either is unknown."""
+        light, impacts, sounds and remains, written once; `stand_in` itself when either is unknown."""
         if not (fnv in self.explosions and stand_in in self.vanilla):
             return stand_in
         key = (SITES['EXPL'], fnv, stand_in)
         if key not in self.made:
             own = self.explosions[fnv]
-            subs = self._modelled(self._effect(self.vanilla[stand_in], own), own)
-            data = self._looks(blast(dict(subs)[b'DATA'], own), own)
             fid = self.made[key] = self.builder.writer.derive_formid(SITES['EXPL'], f'{fnv:08X} {stand_in:08X}')
-            body = _with(subs, self.explosions[fnv], b'DATA', data)
+            subs = self._modelled(self._effect(self.vanilla[stand_in], own), own)
+            data = self._left(self._looks(blast(dict(subs)[b'DATA'], own), own), fnv)
+            body = _with(subs, own, b'DATA', data)
             self.builder.writer.add_record('EXPL', pack_fo4_record('EXPL', fid, 0, body))
             self.builder.counts['EXPL (stand-in copy)'] += 1
         return self.made[key]
+
+    def _left(self, data: bytes, fnv: int) -> bytes:
+        """EXPL DATA `data` leaving what FNV explosion `fnv` leaves: its placed object, for good, else its radiation,
+        else nothing; no object or projectile of the stand-in's.
+        See: docs/fork/fo4_pipeline.md#explosion-remains
+        """
+        placed = self.builder.named_base(int(self.explosions[fnv].get('INAM') or '0', 16))
+        out = bytearray(data)
+        struct.pack_into('<2I', out, EXPL_LEFT_AT, placed or hazards_of(self.builder).blast(fnv), 0)
+        flags = struct.unpack_from('<I', out, EXPL_FLAGS_AT)[0] & ~PERSISTS
+        struct.pack_into('<I', out, EXPL_FLAGS_AT, flags | (PERSISTS if placed else 0))
+        if len(out) > EXPL_FADE_AT:
+            struct.pack_into('<f', out, EXPL_FADE_AT, 0.0)
+        self.builder.counts['EXPL placing an object of its own'] += bool(placed)
+        return bytes(out)
 
     def _looks(self, data: bytes, rec: dict) -> bytes:
         """EXPL DATA `data` with FNV EXPL `rec`'s light, two sounds and impact set."""

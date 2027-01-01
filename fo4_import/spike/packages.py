@@ -38,7 +38,7 @@ from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, 
 from script_convert.given_packages import GIVEN, ends, given
 from script_convert.machine_calls import with_machine_idle
 from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
-from fo4_import.pipeline.converters import base_records
+from fo4_import.pipeline.converters import base_index
 from fo4_import.pipeline.export_index import export_records
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
@@ -199,7 +199,7 @@ class Packages:
         See: docs/fork/fo4_pipeline.md#master-seats
         """
         self.builder, self.made = builder, {}
-        self.bases = {fid: (sig, rec) for fid, sig, rec in base_records(export_dir)}
+        self.bases = base_index(export_dir)
         kinds = {int(r['FormID'], 16): self.bases.get(int(r['NAME'], 16), ('',))[0] for r in refs}
         self.furniture = {ref for ref, sig in kinds.items() if sig in SEAT_BASES}
         self.activated = {ref for ref, sig in kinds.items() if sig in ACTIVATED}

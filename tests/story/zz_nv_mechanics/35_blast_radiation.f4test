@@ -1,0 +1,32 @@
+# #1054 (docs/fork/fo4_pipeline.md#explosion-remains): a nuclear blast leaves the radiation of New Vegas and for its
+# time. SmallNukeExplosion (built copy B48897): level 10 fading to none in 10 s within 900 units, so 50 rads in all.
+# #1056: a bus (BusNukeExplosion, built copy 8BDE78) no longer throws the wreck of a Fallout 4 vertibird: a picture.
+case nv_blast_radiation
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run player.setav rads 0
+wait 2
+check expect player.GetAV Rads < 1 | #1054 control: no rads before the blast
+run player.placeatme {FalloutNV.esm:B48897} 1 500 0
+wait 3
+check expect player.GetAV Rads > 5 | #1054 a nuclear blast leaves radiation
+wait 9
+check expect player.GetAV Rads >= 30 | #1054 and for its ten seconds
+check expect player.GetAV Rads <= 60 | #1054 and no more than its level
+run player.setav rads 0
+wait 4
+check expect player.GetAV Rads < 1 | #1054 it is gone after them
+run player.placeatme {FalloutNV.esm:8BDE78} 1 900 0
+wait 2
+shot bus_blast_1
+wait 3
+shot bus_blast_2
+check errors | #1054 blast radiation
+end
