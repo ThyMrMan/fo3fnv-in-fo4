@@ -1,0 +1,51 @@
+# Issue #965 (docs/fork/fo4_thrown_weapons.md#timers). C-4 (1221C1) lies where the player put it until the Detonator
+# (130041) sets it off; it used to go off by itself after 15 s. Both charges are laid at the player's own feet, so the
+# player's health tells when one goes off. Needs F3NV.dll with DetonatePlaced and a build of FalloutNV with the charge.
+case nv_detonator
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.restoreav health 100000
+run player.additem {FalloutNV.esm:1221C1} 2
+run player.additem {FalloutNV.esm:130041} 1
+run player.equipitem {FalloutNV.esm:1221C1}
+wait 2
+run player.cf "Actor.DrawWeapon"
+wait 3
+run player.setangle x 70
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:1221C1} == 1 | #965 control: a charge is laid
+wait 20
+check expect player.GetValuePercent Health == 1 | #965 C-4 does not go off by itself
+run player.equipitem {FalloutNV.esm:130041}
+wait 2
+run player.cf "Actor.DrawWeapon"
+wait 3
+down mouse_left
+wait 1
+up mouse_left
+check until 5 player.GetValuePercent Health < 1 | #965 the Detonator sets the charge off
+# The same through the function alone, so a failure above tells the Detonator from the charge.
+run player.restoreav health 100000
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:1221C1} == 0 | #965 control: the second charge is laid
+wait 5
+check expect player.GetValuePercent Health == 1 | #965 control: the second charge waits
+run cgf "F3NV_Extender.DetonatePlaced" player
+check until 5 player.GetValuePercent Health < 1 | #965 DetonatePlaced sets the charge off
+# General Oliver's compound: three of its seven charges are there from the start. They are mines; they went off by
+# themselves 15 s after the area loaded.
+run coc FNV_HooverDamIntOliverArea
+wait 2
+ready 120
+wait 25
+check expect {FalloutNV.esm:14B858}.GetDisabled == 0 | #965 a charge near General Oliver is still there
+check expect {FalloutNV.esm:14F4F4}.GetDisabled == 0 | #965 and the second
+check expect {FalloutNV.esm:14F4FC}.GetDisabled == 0 | #965 and the third
+check errors | #965 the detonator
+end

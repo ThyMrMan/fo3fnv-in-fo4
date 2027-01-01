@@ -4,6 +4,7 @@ See: docs/fork/fo4_pipeline.md#nv-ammo
 """
 import struct
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -162,28 +163,37 @@ def _stand_in(flags: int, explosion: int = 0x55) -> bytes:
     return struct.pack('<HHfffIIffI', flags, 2, 1.0, 900.0, 500.0, 0, 0, 50.0, 2.0, explosion)
 
 
-def test_a_thrown_copy_takes_fnv_fuse_or_the_table_and_drops_a_missing_explosion():
-    """FNV's Alt. Trigger fuse on a stand-in with one; C4's from the table; a spear (no Explosion flag) none."""
+def test_a_thrown_copy_takes_fnvs_fuse_and_drops_a_missing_explosion():
+    """FNV's Alt. Trigger fuse on a stand-in with one; C-4 (Detonates) waits for nobody near it; a spear has none."""
     head = _stand_in(C.EXPLODES | C.ALT_TRIGGER)
     mine = {'DATA.Flags': str(C.EXPLODES | C.ALT_TRIGGER), 'DATA.AltTriggerProximity': '100', 'DATA.AltTriggerTimer': '3'}
-    assert struct.unpack_from('<ff', C.thrown(head, mine, {}), C.FUSE_AT) == (100.0, 3.0)
-    c4 = {'EditorID': 'C4Projectile', 'DATA.Flags': str(C.EXPLODES)}
-    assert struct.unpack_from('<ff', C.thrown(head, c4, {'C4Projectile': (0.0, 15.0)}), C.FUSE_AT) == (0.0, 15.0)
-    spear = C.thrown(head, {'DATA.Flags': str(C.ALT_TRIGGER)}, {})
+    assert struct.unpack_from('<ff', C.thrown(head, mine), C.FUSE_AT) == (100.0, 3.0)
+    c4 = {**mine, 'DATA.Flags': str(C.EXPLODES | C.DETONATES)}
+    assert C.thrown(head, c4)[C.FUSE_AT:C.FUSE_AT + 8] == struct.pack('<ff', C.REMOTE_NEAR, 3.0)
+    spear = C.thrown(head, {'DATA.Flags': str(C.ALT_TRIGGER)})
     assert not struct.unpack_from('<H', spear)[0] & C.EXPLODES and struct.unpack_from('<I', spear, C.EXPLOSION_AT)[0] == 0
-    assert C.thrown(_stand_in(C.EXPLODES), mine, {}) == _stand_in(C.EXPLODES)
+    assert C.thrown(_stand_in(C.EXPLODES), mine) == _stand_in(C.EXPLODES)
 
 
-def test_the_fuse_table_names_fnv_projectiles_the_projectile_table_maps():
-    """Every fuse is for a mapped FNV projectile (a stand-in copy carries it)."""
-    assert set(P.load_fuses()) <= set(P.load_table()) and P.load_fuses()['C4Projectile'] == (0.0, 15.0)
+def test_the_dll_knows_a_remote_charge_by_the_distance_the_build_writes():
+    """mine_xp.cpp compares a projectile's trigger distance with REMOTE_NEAR."""
+    text = (Path(__file__).resolve().parents[1] / 'fo4_runtime/fo4_condition/mine_xp.cpp').read_text(encoding='utf-8')
+    assert f'REMOTE_NEAR = {C.REMOTE_NEAR}f;' in text
+
+
+def test_a_lobber_waiting_for_somebody_or_a_detonator_is_a_mine():
+    """An unlisted mine flies the frag mine's stand-in, not a grenade's; a grenade on a plain timer stays one."""
+    rec = {'DATA.Type': '2', 'DATA.Flags': str(0x66), 'DATA.AltTriggerProximity': '100'}
+    assert P.kind_of(rec) == P.kind_of({**rec, 'DATA.Flags': str(0x402)}) == 'mine'
+    assert P.kind_of({**rec, 'DATA.AltTriggerProximity': '0'}) == 'lobber explosive'
+    assert P.load_kinds()['mine'] == 'FragMineProjectile'
 
 
 def test_an_inert_thrown_copy_shows_fnvs_model_and_takes_its_pickup_and_pinning():
     """A spear's copy: FNV's Pins Limbs and Can Be Picked Up, the stand-in's Muzzle Flash gone; its model and
     bounds replaced in place, the stand-in's texture hashes dropped."""
     spear = {'DATA.Flags': str(0x144)}
-    flags = struct.unpack_from('<H', C.thrown(_stand_in(0x108), spear, {}))[0]
+    flags = struct.unpack_from('<H', C.thrown(_stand_in(0x108), spear))[0]
     assert flags & C.THROWN_FLAGS == 0x140
     subs = [(b'EDID', b'x\0'), (b'OBND', bytes(12)), (b'FULL', b''), (b'MODL', b'old\0'), (b'MODT', b'h'), (b'DNAM', b'')]
     out = C.with_model(subs, 'Weapons\\spear.nif', (1, 2, 3, 4, 5, 6))
@@ -226,7 +236,7 @@ def _copies(made_mesh: list, written: 'dict | None' = None, dest: bytes = b'') -
                                      mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None),
                                      bases={0x71: ('LIGH', {})}, base=lambda fid: 0x1000 | fid,
                                      sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
-    copies.made, copies.fuses, copies.enchantments, copies.spells = {}, {}, {}, None
+    copies.made, copies.enchantments, copies.spells = {}, {}, None
     copies.kills = SimpleNamespace(marked=lambda *a: None)
     copies.impacts = SimpleNamespace(data_set=lambda fid: fid and 0x3000 | fid)
     copies.vanilla = {0x10: [(b'EDID', b'\0'), (b'MODL', b'frag.nif\0'),

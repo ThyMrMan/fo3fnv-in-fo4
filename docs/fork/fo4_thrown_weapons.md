@@ -85,7 +85,8 @@ weapon:
 | `WeapMinePlasma` | `PlasmaMine` |
 | `WeapMinePulse` | `PulseMine` |
 | `NVDLC01WeapDemoCharge`, `NVDLC03WeapMeatMine`, `NVDLC04WeapSatchelCharge` | `fragMine` |
-| `WeapNVC4PlasticExplosive`, `WeapNVTimeBomb`, `NVDLC05WeapNVTimeBombCustom`, `NVDLC01weapgasbomb` | `fragMine`, on a timer ([timers](#timers)) |
+| `WeapNVTimeBomb`, `NVDLC05WeapNVTimeBombCustom`, `NVDLC01weapgasbomb` | `fragMine`, on a timer ([timers](#timers)) |
+| `WeapNVC4PlasticExplosive` | `fragMine`, set off by the detonator ([timers](#timers)) |
 | `WeapMineNellisMunition`, `NVDLC05WeapMineFat` | `NukeMine` |
 | `NVDLC05WeapMineMFCCluster` (FNV type 13) | `PlasmaMine` |
 
@@ -115,22 +116,35 @@ range, speed and gravity, and its explosion FNV's damage, force and radius
    frag 125, plasma 225, Holy Frag 800, C4 250, Nellis munitions 500, Fat
    Mine 450.
 
-<a id="timers"></a>**C4 and time bombs explode on a timer (decided 2026-11-05).** FNV's
+<a id="timers"></a>**Time bombs count down; C-4 waits for its detonator.** FNV's
 projectiles carry a fuse in `DATA.AltTriggerProximity` and
 `DATA.AltTriggerTimer`:
 - `TimeBombProjectile`: proximity 0, timer 15 s, so it never triggers on
   approach;
-- `C4Projectile`: proximity 100, timer 3 s, set off by FNV's detonator;
+- `C4Projectile`: no Alt. Trigger flag but `Detonates` (0x400), so its
+  proximity 100 and timer 3 s are unused: it lies still until its owner's
+  detonator (`player.DetonatePlacedExplosives`) sets it off, or a shot does;
 - `MineFragProjectile`, for comparison: proximity 100, timer 3 s.
 
 FO4's PROJ has the same pair ("Explosion Alt. Trigger" proximity and timer,
 xEdit `wbDefinitionsFO4`). The projectile copy takes FNV's: the time bombs
-keep 0 and 15 s. C4 takes proximity 0 and the time bomb's 15 s (settled
-2026-11-06, [open questions](#open)), since FO4 has no detonator. Check in game that an
-FO4 mine projectile with proximity 0 counts down. If it does not, the
-fallback is a script: the placed explosive's weapon starts a timer when
-placed and detonates the projectile it finds near the player (Papyrus has no
-event for a placed projectile, so this needs a measured design first).
+keep 0 and 15 s (FO4's update, 0xE50A40, counts a fuse of proximity 0 down at
+once).
+
+**C-4 (built 2027-01-01, not played;
+[#965](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/965)).** FO4 has no
+`Detonates` flag (0x400 means something else there) and no detonator; until
+now C-4 went off by itself after the time bomb's 15 s and the Detonator did
+nothing to it. Now:
+- The copy's proximity is 0.01 (`projectile_copies.REMOTE_NEAR`), which nobody
+  ever meets: FO4 treats it as an armed mine, silent, and keeps it for good
+  (`fMineAgeMax` 0). No Fallout4.esm projectile has a proximity between 0 and
+  100.
+- `F3NV_Extender.DetonatePlaced` (`mine_xp.cpp`) walks the live projectiles
+  (the manager at 0x30EB2F8 the game updates each frame) and puts the
+  countdown (+0x230) of those charges the actor placed at 0; the projectile's
+  next update explodes it.
+- Without `F3NV.dll` a charge still goes off when shot, or can be picked up.
 
 ## <a id="effects"></a>Part 3: effects
 
@@ -178,7 +192,6 @@ became the built design: `fnv`-mode entries on `fragGrenade`.
 
 - FO4 throws grenades and places mines from the grenade slot while the gun
   stays drawn; FNV equips them as weapons. FO4's way stays (FO4-native).
-- C4 explodes on a timer instead of FNV's detonator ([timers](#timers)).
 - Gas, stun and flashbang: their enchantments convert as attack poisons
   ([as built](#built)); an effect with no Fallout 4 counterpart (the
   flashbang's blinding, unless its script converts) is left out.
@@ -218,9 +231,6 @@ checks and play test are not reported yet.
 
 ## <a id="open"></a>Open questions
 
-- C4's timer: settled 2026-11-06 as the time bomb's 15 s, proximity 0
-  (`data/projectiles.json` `fuses`). FNV's `C4Projectile` (flags 0x462) has
-  no Alt. Trigger flag; FNV's detonator sets it off.
 - The replaced statics' references: censused 2026-11-06. None of
   FalloutNV.esm's 174 is Initially Disabled; 17 have an enable parent (fine
   for an item); 5 are persistent and named (`VBSOscarMine1REF`-`5REF`,
@@ -243,8 +253,8 @@ checks and play test are not reported yet.
   FNV projectile's copy as its `FNAM` override (`projectiles.thrown`,
   `equipment._thrown`). On this path only (`ProjectileCopies.copy(...,
   is_thrown=True)`), the copy takes FNV's fuse at DNAM 24 and 28 when the
-  stand-in has an Alt. Trigger (FNV's own when FNV sets the flag, else the
-  `fuses` table: C4), and drops its explosion when FNV's projectile has no
+  stand-in has an Alt. Trigger (C-4, which has the `Detonates` flag instead:
+  [timers](#timers)), and drops its explosion when FNV's projectile has no
   Explosion flag (thrown melee). Guns are unchanged: the Tesla cannon's and
   plasma caster's projectiles also name an explosion without the flag, and
   explode today.

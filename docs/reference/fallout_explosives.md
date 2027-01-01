@@ -97,7 +97,7 @@ weapons (not grenades) fly × (1 + (STR − requirement) × 0.05) for the player
 | Explosion damage, force, radius | `projectile_copies.blast`: FNV's into a copy of the FO4 stand-in; **the stand-in's inner radius is scaled with the outer** |
 | EXPL flags | **Not copied**: the stand-in's win. FNV's 154 EXPL: Ignore LOS on 20, Knock Down Always on 14, By Formula on 48, Push Source Only on 2 |
 | IS radius, EXPL radiation | Not carried (FO4 EXPL has no radiation field) |
-| Fuses | `projectile_copies.thrown` copies FNV's proximity and timer when the stand-in has Alt. Trigger; C4 by `data/projectiles.json` |
+| Fuses | `projectile_copies.thrown` copies FNV's proximity and timer when the stand-in has Alt. Trigger; C-4 waits for the detonator ([C-4](../fork/fo4_thrown_weapons.md#timers)) |
 | Placed mines | `spike/mines.py` `Mines.projectile` → the written weapon's projectile, our copy with **FNV's fuse** (frag 3.0 s, FO4's own 1.5) ✔ code |
 | Mine owners | `placement.owned` keeps XOWN; **factions that own only mines lack Can Be Owner**: `factions.owners` scans REFR and CELL, not PGRE (FNV 2 factions / 7 mines, FO3 5 / 69). Harmless: FO4's owner test checks membership and rank, never Can Be Owner (0x562c90); the flag only adds a player-standing rule (0xd74840) ✔ |
 | Trap scripts | converted by the script stage (skill checks, Light Step, rewards, `DamageObject`); **`setVatsTarget 1` dropped** in 5 scripts (tripwire, grenade bunch, mailbox, two quest traps) |

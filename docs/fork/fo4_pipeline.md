@@ -10316,11 +10316,25 @@ were left out, because no converted weapon threw their projectile; C4
 converts since the thrown weapons (built 2026-11-06, not deployed;
 [thrown weapons](fo4_thrown_weapons.md#built)).
 
-**C4 at Hoover Dam (built 2026-11-29, not played).** C4 converting was not
-enough: no weapon's DNAM names the charges' projectile (0014C65C), so they
-were still left out. `Mines` now falls back to the projectile's own Default
-Weapon (PROJ DATA), here `WeapNVC4PlasticExplosive` (001221C1); a weapon's
-DNAM still wins where one names the projectile.
+**C4 at Hoover Dam.** C4 converting was not enough: no weapon's DNAM names
+the charges' projectile (0014C65C), so they were still left out. From
+2026-11-29 they took the projectile of their Default Weapon (PROJ DATA,
+`WeapNVC4PlasticExplosive`), and with it thrown C-4's fuse: all 7 went off by
+themselves 15 s after Oliver's compound loaded. They are mines of their own
+(proximity 100, timer 3 s, as a frag mine).
+
+**A projectile no weapon throws flies its own copy (built 2027-01-01, not
+played; [#965](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/965)).** Its
+Default Weapon is only what disarming it gives. Of 840 placed mines in both
+games, their DLC, YUP and the Unofficial Fallout 3 Patch, the 7 above are the
+only ones. Zeta's scripts place another: an overloaded terminal is swapped for
+`dlc05AlienControllerMine`, which looks like the terminal and goes off at 256
+units; it came out as a plasma mine at 100.
+
+An unlisted lobber that waits for somebody near it, or for a detonator, is of
+the kind `mine` and stands in for a frag mine, not a grenade
+([kinds](fo4_weapon_routes_plan.md#projectiles)): Zeta's cryo mine could not
+be disarmed (a grenade's flags 0x6, a mine's 0x66).
 
 **No converted weapon (not built,
 [#683](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/683)).** Two
