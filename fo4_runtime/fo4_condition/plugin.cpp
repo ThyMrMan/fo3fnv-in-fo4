@@ -9,6 +9,7 @@
 #include "f4se/GameSettings.h"
 #include "f4se/PapyrusVM.h"
 #include "f4se_common/BranchTrampoline.h"
+#include "f4se_common/SafeWrite.h"
 #include "f4se_common/f4se_version.h"
 
 #include <shlobj.h>
@@ -16,6 +17,13 @@
 namespace condition {
 
 std::mutex g_lock;
+
+bool PatchSlot(uintptr_t slot, uintptr_t original, uintptr_t ours, const char *what) {
+    bool found = *reinterpret_cast<uintptr_t *>(slot) == original;
+    if (found) SafeWrite64(slot, ours);
+    _MESSAGE("%s %s", what, found ? "hooked" : "not hooked (slot not found)");
+    return found;
+}
 
 }  // namespace condition
 
@@ -105,6 +113,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ResolveUnarmedMoves();
     ReadBattleMusic();
     WatchPipboyLight(g_tasks);
+    FindCarriedWeight();
 }
 
 bool Register(VirtualMachine *vm) {
@@ -194,6 +203,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     HookHead();
     HookPipboyStats();
     HookItemWeight();
+    HookCarriedWeight();
     HookUnarmedMoves();
     HookStageDone();
     NoCombatSprint();

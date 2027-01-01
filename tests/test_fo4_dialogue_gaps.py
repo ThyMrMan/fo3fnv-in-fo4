@@ -5,6 +5,7 @@ See: docs/fork/fo4_dialogue_gaps.md
 
 import collections
 import struct
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -20,6 +21,7 @@ from fo4_import.spike.actor_data import HEALTH as ACTOR_HEALTH
 from fo4_import.spike.classes import Classes
 from fo4_import.spike.readiness import LINE_LEFT_OUT, Readiness
 from record_convert.base.plugin_reader import first_sub, subrecords
+from script_convert.constants import FALLOUT4_HELPER_AVS
 
 #: Fallout4.esm HumanChildRace, HumanRace and Citizen (npcs.HUMAN_CLASS).
 CHILD_RACE, HUMAN_RACE, CITIZEN = 0x11D83F, 0x13746, N.HUMAN_CLASS
@@ -45,6 +47,19 @@ def test_an_empty_actor_param_converts_as_the_other_party():
     assert ctda is not None
     assert struct.unpack_from("<H", ctda, 14)[0] == CD.FO4.index('GetFactionRelation')
     assert struct.unpack_from("<II", ctda, 18) == (0, 0)
+
+
+def test_the_weight_the_player_carries_is_the_helpers_value_f3nv_answers():
+    """Jed Masterson's `GetActorValue InventoryWeight >= 76` on his listener tests the helper actor value, by the id
+    F3NV.dll answers.
+    See: docs/fork/fo4_pipeline.md#carried-weight
+    """
+    test = line(raw('GetActorValue', 76.0, CD.FNV_AV_NAMES.index('Inventory Weight'), op=0x60, run_on=1))
+    ctda = SAY.conditions_of(test, SAY.actor_values(2), {})
+    weight = FALLOUT4_HELPER_AVS['InventoryWeight']
+    assert struct.unpack_from('<HxxI', ctda, 14) == (CD.FO4.index('GetValue'), 2 << 24 | weight)
+    dll = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition' / 'weight.cpp'
+    assert f'CARRIED_WEIGHT = 0x{weight:X};' in dll.read_text(encoding='utf-8')
 
 
 def test_an_item_the_build_cannot_make_is_held_by_no_one():

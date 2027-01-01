@@ -22,7 +22,6 @@
 
 #include "f4se/GameData.h"
 #include "f4se/GameForms.h"
-#include "f4se_common/SafeWrite.h"
 
 #include <atomic>
 #include <cstring>
@@ -300,11 +299,8 @@ void ResolveUnarmedMoves() {
 }
 
 bool HookUnarmedMoves() {
-    uintptr_t slot = CLIP_ACTIVATE_SLOT.GetUIntPtr();
-    bool found = *reinterpret_cast<uintptr_t *>(slot) == ClipActivateOrig.GetUIntPtr();
-    if (found) SafeWrite64(slot, uintptr_t(HookedClipActivate));
-    _MESSAGE("unarmed special moves hkbClipGenerator::activate: %s", found ? "hooked" : "not hooked (slot mismatch)");
-    return found;
+    return PatchSlot(CLIP_ACTIVATE_SLOT.GetUIntPtr(), ClipActivateOrig.GetUIntPtr(), uintptr_t(HookedClipActivate),
+                     "unarmed special moves hkbClipGenerator::activate:");
 }
 
 }  // namespace condition

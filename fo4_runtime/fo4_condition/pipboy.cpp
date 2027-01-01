@@ -7,7 +7,6 @@
 // slot to skip the update until StimpakCount and BodyFlags are present in the map avoids the crash cleanly.
 #include "condition.h"
 
-#include "f4se_common/SafeWrite.h"
 
 #include <atomic>
 
@@ -57,11 +56,8 @@ void SafeStatsUpdate(void *menu) {
 }  // namespace
 
 bool HookPipboyStats() {
-    uintptr_t slot = STATS_UPDATE_SLOT.GetUIntPtr();
-    bool found = *reinterpret_cast<uintptr_t *>(slot) == StatsUpdateOrig.GetUIntPtr();
-    if (found) SafeWrite64(slot, uintptr_t(SafeStatsUpdate));
-    _MESSAGE("PipboyStatsMenu::UpdateData null guard: %s", found ? "hooked" : "not hooked (slot mismatch)");
-    return found;
+    return PatchSlot(STATS_UPDATE_SLOT.GetUIntPtr(), StatsUpdateOrig.GetUIntPtr(), uintptr_t(SafeStatsUpdate),
+                     "PipboyStatsMenu::UpdateData null guard:");
 }
 
 }  // namespace condition

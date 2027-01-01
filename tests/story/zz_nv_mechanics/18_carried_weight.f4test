@@ -1,0 +1,39 @@
+# Issue #923: the weight the player carries is New Vegas's actor value 46, which Fallout 4 lacks. Old World Blues' Hoarder
+# (NVDLC03TraitHoarder) costs 1 of each SPECIAL under 160 pounds, and Honest Hearts' Jed Masterson (01009E7C) won't take a
+# player with 76 pounds or more to Zion. A Fat Man weighs 30.7. Jed asks what you know of Zion first (iZionKnowledge).
+case nv_carried_weight
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.removeallitems
+run player.setav strength 5
+run player.setav luck 5
+wait 10
+check expect player.GetAV TES4InventoryWeight < 76 | #923 control: nothing heavy carried
+check expect player.GetAV Strength == 5 | #923 control: Strength 5
+run player.addperk {OldWorldBlues.esm:01276D}
+check until 10 player.GetAV Strength == 4 | #923 Hoarder costs 1 Strength while light
+check expect player.GetAV Luck == 4 | #923 and 1 Luck
+run player.additem {Fallout4.esm:0BD56F} 6
+check until 10 player.GetAV TES4InventoryWeight >= 160 | #923 six Fat Men weigh over 160 pounds
+check until 10 player.GetAV Strength == 5 | #923 Hoarder costs nothing over 160 pounds
+run player.removeperk {OldWorldBlues.esm:01276D}
+unless GetQuestRunning FNV_NVDLC02MQ00 == 1 | run startquest FNV_NVDLC02MQ00
+run setstage FNV_NVDLC02MQ00 20
+run setpqv FNV_NVDLC02MQ00 iZionKnowledge 4
+run set TES4QVar_NVDLC02MQ00_iZionKnowledge to 4
+run player.moveto {HonestHearts.esm:01009E7C}
+wait 5
+look {HonestHearts.esm:01009E7C}
+talk 30 {HonestHearts.esm:01009E7C} Jed Masterson
+look {HonestHearts.esm:01009E7C}
+steer 20 {HonestHearts.esm:01009E7C} I'm ready to go to Zion.
+check heard 60 Jed Masterson 01009EB6 | #923 Jed refuses a player loaded like a pack brahmin
+check until 10 GetStageDone FNV_NVDLC02MQ00 30 == 1 | #923 and the quest asks for 75 pounds or less
+run player.removeitem {Fallout4.esm:0BD56F} 6
+check until 10 player.GetAV TES4InventoryWeight < 76 | #923 light again
+steer 20 {HonestHearts.esm:01009E7C} I'm ready to go to Zion.
+check heard 60 Jed Masterson 01009656 | #923 Jed agrees to go
+bye
+check errors | #923 carried weight
+end

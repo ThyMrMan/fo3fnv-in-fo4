@@ -34,6 +34,13 @@ namespace condition {
 // Guards state the game's threads and Papyrus share (hardcore.cpp's needs).
 extern std::mutex g_lock;
 
+// Put `ours` in the function table slot at `slot` when it holds `original`, and log it as `what`; false when it doesn't
+// (plugin.cpp).
+bool PatchSlot(uintptr_t slot, uintptr_t original, uintptr_t ours, const char *what);
+
+// Record `id` of FalloutHelpers.esl, of type `formType`; null without one. Once data is loaded (names.cpp).
+TESForm *HelperForm(UInt32 id, UInt8 formType);
+
 // ---- Flash helpers (gfx.cpp) ----
 
 // A Flash value as a number (int, uint, number or bool; else 0).
@@ -356,11 +363,18 @@ void RegisterSounds(VirtualMachine *vm);
 // Register F3NV_Extender's native RefsInArea.
 void RegisterCellRefs(VirtualMachine *vm);
 
-// ---- Pack Rat and Heavyweight item weight modifiers (weight.cpp; issue #40) ----
+// ---- What the player's items weigh (weight.cpp; issues #40 and #923) ----
 
 // Patch PlayerCharacter::AdjustItemWeight (vtable slot 0x256CD00) to apply registered perk item-weight rules; false
 // when the slot does not hold 0xC792C0.
 bool HookItemWeight();
+
+// The helper actor value TES4InventoryWeight reads as the weight the player carries (docs/fork/fo4_pipeline.md
+// #carried-weight): patch the slot of the player's GetActorValue; false when it does not hold 0xCC93D0.
+bool HookCarriedWeight();
+
+// Find TES4InventoryWeight; once data is loaded.
+void FindCarriedWeight();
 
 // Register F3NV_Combat's natives SetWeightRule and ClearWeightRule.
 void RegisterWeight(VirtualMachine *vm);

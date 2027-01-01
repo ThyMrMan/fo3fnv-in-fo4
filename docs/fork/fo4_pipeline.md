@@ -1421,6 +1421,20 @@ fourth (2026-10-31):
   0xD769A0 asks). F3NV.dll (`pipboy_light.cpp`) keeps the helper global
   `TES4PipBoyLight` at 1 while it is on, and conditions and scripts read
   that. Without the DLL the light reads as off.
+- <a id="carried-weight"></a>*The weight the player carries
+  ([#923](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/923), 2026-12-31,
+  not built, not played).* FO3 and FNV keep it as actor value 46,
+  `InventoryWeight`; Fallout 4 has none, so nine tests of it were left out.
+  Two are Honest Hearts' Jed Masterson (`01009EB6`, `01011525`), who won't
+  take a player carrying 76 pounds or more (101 with the higher limit) to
+  Zion. Seven are Old World Blues' Hoarder (`NVDLC03TraitHoarderAE`): -1 to
+  each SPECIAL under 160 pounds. The helper actor value `TES4InventoryWeight`
+  stands for it, and F3NV.dll (`weight.cpp`) answers it on the player with
+  the engine's own total (0x507DA0), so conditions and Papyrus both read it.
+  A value the engine derives, as Carry Weight is from Strength, would go
+  stale: GetBaseActorValue (0xCC9670) keeps the derived answer with the actor
+  and the save until a value it depends on changes. Without the DLL it reads
+  0: Jed always agrees and Hoarder always costs its points.
 - *Renamed.* PlayerInRegion is GetInCurrentLocation on the player, of the
   location made from that map region (a cell takes the region holding its
   centre, so it is cell-grained where FNV tests the polygon).

@@ -10,7 +10,6 @@
 
 #include "f4se/GameForms.h"
 #include "f4se/PapyrusNativeFunctions.h"
-#include "f4se_common/SafeWrite.h"
 
 namespace condition {
 
@@ -50,11 +49,8 @@ void FailQuest(StaticFunctionTag *, TESForm *quest) {
 }  // namespace
 
 bool HookStageDone() {
-    uintptr_t *slot = STAGE_DONE_CONDITION.GetPtr();
-    bool found = *slot == GetStageDone.GetUIntPtr();
-    if (found) SafeWrite64(uintptr_t(slot), uintptr_t(StageDoneOrFailed));
-    _MESSAGE("failed quest conditions %s", found ? "hooked" : "not hooked (condition not found)");
-    return found;
+    return PatchSlot(STAGE_DONE_CONDITION.GetUIntPtr(), GetStageDone.GetUIntPtr(), uintptr_t(StageDoneOrFailed),
+                     "failed quest conditions");
 }
 
 void RegisterQuestFail(VirtualMachine *vm) {
