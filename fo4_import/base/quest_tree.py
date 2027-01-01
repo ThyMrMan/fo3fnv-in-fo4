@@ -35,7 +35,7 @@ def items(data: bytes) -> list:
     return out
 
 
-def _fid(record: bytes) -> int:
+def record_id(record: bytes) -> int:
     """Packed `record`'s FormID."""
     return struct.unpack_from('<I', record, 12)[0]
 
@@ -48,7 +48,7 @@ def _split(quest: bytes) -> tuple:
 
 def _joined(record: bytes, children: list) -> bytes:
     """The quest of `record` and `children`; an empty group goes."""
-    label = struct.pack('<I', _fid(record))
+    label = struct.pack('<I', record_id(record))
     return record + (pack_group(GRP_QUEST_CHILDREN, label, b''.join(children)) if children else b'')
 
 
@@ -58,7 +58,7 @@ def without(quest: bytes, lines: frozenset) -> bytes:
     out = []
     for item in children:
         if item[:4] == b'GRUP':
-            infos = [info for info in items(item[HEADER:]) if _fid(info) not in lines]
+            infos = [info for info in items(item[HEADER:]) if record_id(info) not in lines]
             item = pack_group(GRP_TOPIC_CHILDREN, item[8:12], b''.join(infos)) if infos else b''
         out += [item] if item else []
     return _joined(record, out)
@@ -72,7 +72,7 @@ def with_infos(quest: bytes, topics: dict, heads: dict) -> bytes:
     record, children = _split(quest)
     left = dict(topics)
     for i, item in enumerate(children):
-        fid = _fid(item) if item[:4] == b'DIAL' else None
+        fid = record_id(item) if item[:4] == b'DIAL' else None
         if fid in left:
             held = children[i + 1] if i + 1 < len(children) and children[i + 1][:4] == b'GRUP' else b''
             children[i] = pack_topic(item, fid, items(held[HEADER:]) + left.pop(fid))

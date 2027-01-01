@@ -16,13 +16,15 @@ def test_a_consumable_keeps_its_script():
     seen, written = [], {}
     cons = CS.Consumables.__new__(CS.Consumables)
     cons.builder = SimpleNamespace(
-        mesh=lambda model: (model, (0,) * 6), items=SimpleNamespace(writing=lambda fnv, fid: seen.append((fnv, fid))),
+        base_mesh=lambda rec: (rec['Model.MODL'], (0,) * 6),
+        items=SimpleNamespace(writing=lambda fnv, fid: seen.append((fnv, fid))),
         scripts=SimpleNamespace(vmad=lambda scpt: b'script %X' % scpt if seen else b''),
         type_keywords=SimpleNamespace(keyword=lambda name: 1),
         writer=SimpleNamespace(derive_formid=lambda site, key: 0x03000000 | key))
     cons.fnv, cons.vanilla = {}, {name: (2, {}) for pair in CS.CATEGORIES.values() for name in pair if name}
     cons.addictions = SimpleNamespace(apply=lambda withdrawal, chance: b'')
-    cons.poisons = cons.effects = SimpleNamespace(effects=lambda rec, item: b'', subs=lambda rec: b'')
+    cons.poisons = cons.effects = SimpleNamespace(effects=lambda rec, item: b'', pairs=lambda rec: [],
+                                                  subs=lambda rec, pairs: b'', when_ready=lambda write: write())
     cons._write = lambda sig, fnv, body, flags: written.update({fnv: body})
     rec = {'EditorID': 'VMS18DruggedWine', 'Model.MODL': 'wine.nif'}
     cons.alch(0x118356, {**rec, 'SCRI': '0016A9D3'})

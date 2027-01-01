@@ -31,7 +31,7 @@ from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
-from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
+from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, item_sounds, level_up_icons, list_adds,
                               name_tables, rerecorded, script_runner, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
@@ -347,6 +347,7 @@ def _lists(builder, data_dir: Path) -> None:
     builder.npcs.creatures.talking.write()
     builder.furniture_poses.write(data_dir)
     builder.combat.write()
+    builder.counts["items given the source's pick-up and drop sounds"] = item_sounds.write(builder)
     write_settings(builder, builder.combat.settings)
     spare_waders(builder)
 

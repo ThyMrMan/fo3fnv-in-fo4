@@ -35,7 +35,7 @@ CATEGORIES = {'food': ('Mutfruit', 'ObjectTypeFood'), 'drink': ('NukaCola', 'Obj
 #: FNV ETYP equipment types of consumables.
 ETYP_CHEM, ETYP_STIMPAK, ETYP_ALCOHOL = 10, 11, 13
 #: Template subrecords a consumable takes, in vanilla's order around its own.
-PREVIEW, SOUNDS = (b'PTRN',), (b'YNAM', b'ZNAM', b'CUSD')
+PREVIEW, CRAFTED = (b'PTRN',), (b'CUSD',)
 AMMO_TEMPLATE = 'Ammo556'
 #: FO4 AMMO DNAM: its projectile's FormID comes first, then its flags (Not Playable 0x2).
 PROJECTILE_SIZE, FO4_AMMO_NOT_PLAYABLE = 4, 0x2
@@ -101,7 +101,7 @@ class Consumables:
         body += _copied(template, PREVIEW) + pack_subrecord('FULL', (rec.get('FULL', '') + '\0').encode())
         keywords = [self.vanilla[keyword][0]] if keyword else []
         body += pack_keywords(keywords + [self.builder.type_keywords.keyword(k) for k in flag_keywords(fnv_flags)])
-        body += (pack_subrecord('MODL', (model + '\0').encode()) if model else b'') + _copied(template, SOUNDS)
+        body += (pack_subrecord('MODL', (model + '\0').encode()) if model else b'') + _copied(template, CRAFTED)
         sound = template[b'ENIT'][16:20] if b'ENIT' in template else bytes(4)
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))
         body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction + sound)
@@ -121,7 +121,7 @@ class Consumables:
         name = (rec.get('FULL', '') + '\0').encode()
         body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode()) + _obnd(bounds, rec)
         body += pack_subrecord('FULL', name) + pack_subrecord('MODL', (model + '\0').encode())
-        body += _copied(template, (b'YNAM', b'ZNAM')) + pack_keywords(_keywords(template))
+        body += pack_keywords(_keywords(template))
         body += pack_subrecord('DATA', struct.pack('<If', int(rec.get('DATA.Value', 0)),
                                                    float(rec.get('DATA.Weight', 0.0))))
         short = (rec.get('ONAM') or rec.get('FULL', '')) + '\0'

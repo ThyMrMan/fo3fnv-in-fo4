@@ -418,6 +418,12 @@ def with_flags(record: bytes, flags: int) -> bytes:
     return record[:8] + struct.pack('<I', struct.unpack_from('<I', record, 8)[0] | flags) + record[12:]
 
 
+def edited(record: bytes, edit) -> bytes:
+    """Packed `record` with its subrecords through `edit` (with_sub)."""
+    body = edit(record[24:])
+    return record[:4] + struct.pack('<I', len(body)) + record[8:24] + body
+
+
 def pack_misc(fid: int, edid: str, name: str, model: str, bounds: tuple, value: int, weight: float,
               vmad: bytes = b'', keywords: tuple = ()) -> bytes:
     """A misc item: scripts, bounds, preview, name, model, keywords, DATA value and weight."""

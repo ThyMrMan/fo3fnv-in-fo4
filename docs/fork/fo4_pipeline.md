@@ -7338,6 +7338,30 @@ panel. The export drops it and ours had none.
 - **Left out:** a receiver of a station, as Fallout 4 plays its own switch sound for every
   radio, and drinkable water, whose vanilla drinking script plays its own.
 
+### <a id="item-sounds"></a>Items' pick-up and drop sounds (2027-01-01, not built or played)
+
+[#1084](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1084). Taking, putting away or dropping an item
+plays its own sound (`YNAM`, `ZNAM`), else the engine's default for its kind. New Vegas 0x8ADCF0 and
+Fallout 4 0xC59D50 choose alike; only the defaults differ.
+
+| Names its own | FalloutNV | Fallout 3 |
+|---|---|---|
+| Clothes and armor | 331 of 389 | 198 of 237 |
+| Keys | 262 of 283 | 157 of 160 |
+| Weapons | 125 of 261 | 72 of 160 |
+| Ammunition | 91 of 92 | 30 of 30 |
+| Misc items | 45 of 507 | 1 of 237 |
+| Chems, food, drink | 19 of 189 | 7 of 71 |
+
+- **Before:** clothes, keys and misc items had none, so Fallout 4's defaults; ammunition, chems and guns
+  kept the template item's.
+- **Ours** (`spike/item_sounds.py`): as the last records are written, every item the build wrote gets
+  the sound the source engine would play. An item without one gets the source's default: `UIItemGunsBig`,
+  `UIItemGunsSmall` or `UIItemMelee` by a weapon's equipment type (`ETYP` 0, 2, 3), else `UIItemGeneric`,
+  each with `Up` or `Down`.
+- **Left out:** notes and books, which never name one and take Fallout 4's paper and holotape sounds; an
+  item that is Fallout 4's own (caps).
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
