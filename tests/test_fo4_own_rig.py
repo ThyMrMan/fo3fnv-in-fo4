@@ -393,7 +393,8 @@ def test_an_idle_in_a_rig_folder_plays_on_that_rig_with_the_creature_events():
     rig; a forever loop sends the looping event."""
     routes = Routes(Path('.'), {}, {}, lambda recs: (False, False), Counter())
     assert ID.rig_of('NVDLC03\\Creatures\\BrainBot\\idleanims\\mtspecialidle_angry.kf', routes).project == 'FNVBrainBot'
-    assert ID.rig_of('characters\\_male\\idleanims\\talk.kf', routes) is None
+    routes.rig = {'characters\\_male': 'a cut creature on the human skeleton'}.get
+    assert ID.rig_of('Characters\\_Male\\idleanims\\talk.kf', routes) is None
     rec = {'EditorID': 'X', 'DATA.LoopMin': '255', 'DATA.LoopMax': '255'}
     subs = dict(subrecords(ID.pack_idle(1, rec, b'', ('G.hkx', 'C.hkx', ID.RIG_EVENTS), (0, 0))[24:]))
     assert subs[b'ENAM'].rstrip(b'\0') == b'dynamicAnimLooping' and subs[b'DNAM'].rstrip(b'\0') == b'G.hkx'

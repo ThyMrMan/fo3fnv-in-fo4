@@ -7,6 +7,7 @@ import struct
 from collections import Counter, defaultdict
 from types import SimpleNamespace
 
+from fo4_import.havok.human_clip import HumanClips, sound_events
 from fo4_import.spike import conditions as C
 from fo4_import.spike import idles as ID
 from record_convert.base.plugin_reader import sub_map
@@ -42,7 +43,8 @@ def _tree() -> 'ID.Idles':
     idles.records = {int(r['FormID'], 16): r for r in recs}
     idles.names = {r['EditorID'].lower(): fid for fid, r in idles.records.items()}
     idles.used, idles.counted, idles.form_map, idles.tree, idles.groups = {}, set(), {}, {}, set()
-    idles.bridged, idles.scripted = set(), set()
+    idles.bridged, idles.scripted, idles.clips = set(), set(), SimpleNamespace(heard=lambda *_: [])
+    idles.builder.sounds = idles.builder.creatures = SimpleNamespace(sounds=SimpleNamespace(named=None))
     idles.checked = {SMOKE: '', ARMORED: '', SCRATCH: ''}
     idles.kids = defaultdict(list)
     for fid, rec in idles.records.items():
@@ -64,6 +66,19 @@ def test_the_root_hangs_under_action_idle_and_a_left_out_previous_is_skipped():
     assert idles._links(ROOT) == (ID.ACTION_IDLE, 0)
     assert idles._links(SCRATCH) == (0x0B000000 | NO_WEAPON, 0x0B000000 | SMOKE)
     assert idles._links(NO_WEAPON) == (0x0B000000 | ROOT, 0)
+
+
+def test_a_looping_sound_one_idle_leaves_is_ended_by_the_others_that_stop_sounds():
+    """The smoker's hum runs on; the scratcher ends its own buzz; a sound that does not loop is no matter."""
+    idles, keys = _tree(), {'Smoking': [(0, 'Sound: Hum'), (1, 'Sound: Cough')],
+                            'Scratch': [(0, 'Sound: Buzz'), (1, 'Enum: StopSounds')]}
+    clips, named = object.__new__(HumanClips), lambda edid: f'SoundPlay.FNV_{edid}'
+    clips.heard = lambda kf, sound, running=(): sound_events(keys[kf.split('\\')[-1][:-3]], sound, running)
+    idles.clips, idles.builder.sounds = clips, SimpleNamespace(loops=lambda edid: edid in ('Hum', 'Buzz'))
+    idles.builder.creatures = SimpleNamespace(sounds=SimpleNamespace(named=named))
+    assert idles._left_running() == ('SoundPlay.FNV_Hum',)
+    assert clips.heard('Scratch.kf', named, idles._left_running()) == [
+        (0.0, 'SoundPlay.FNV_Buzz'), (1.0, 'SoundStop.FNV_Hum'), (1.0, 'SoundStop.FNV_Buzz')]
 
 
 def test_a_group_node_is_graph_and_conditions_only_as_vanillas_are():

@@ -2181,7 +2181,7 @@ def test_converted_clip_leaves_its_track_names_blank(monkeypatch, tmp_path):
     monkeypatch.setattr(HC, 'write_fo4_animation', lambda path, anim: written.append(anim.bone_names))
     (tmp_path / 'out').mkdir()
     (tmp_path / 'out' / 'x.hkx').write_bytes(b'')
-    clips._converted('x.kf', tmp_path / 'out' / 'x.hkx', (), 0, False)
+    clips._converted('x.kf', tmp_path / 'out' / 'x.hkx', (), 0, False, ())
     assert written == [['', '']]
 
 

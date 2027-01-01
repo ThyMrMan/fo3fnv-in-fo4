@@ -17,7 +17,7 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok import anim_offsets
 from fo4_import.havok.gun_clips import subgraph_entries
-from fo4_import.havok.human_clip import HOLD_SECONDS, rooted
+from fo4_import.havok.human_clip import HOLD_SECONDS, rooted, sounds_of
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike import creature_furniture as CF
@@ -54,8 +54,9 @@ def poses():
 
 def test_each_line_of_a_sound_key_is_a_sound():
     """Prime's clips name two sounds in one key."""
-    keys = [(0.5, 'Sound: A\r\nSound: B'), (1.0, 'Enum: CameraShake 0.5'), (2.0, 'sound: C\r\n')]
-    assert CF.sounds_of(keys) == [(0.5, 'A'), (0.5, 'B'), (2.0, 'C')]
+    keys = [(0.5, 'Sound: A\r\nSound: B'), (1.0, 'Enum: CameraShake 0.5'), (2.0, 'sound: C\r\n'),
+            (3.0, 'Enum: StopSounds SoundNode')]
+    assert sounds_of(keys) == [(0.5, 'A'), (0.5, 'B'), (2.0, 'C'), (3.0, None)]
 
 
 @needs_data

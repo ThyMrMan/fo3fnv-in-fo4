@@ -30,8 +30,8 @@ from fo4_import.havok.anim_props import DRAW, DRAW_DELAY, LOAD, UNEQUIP
 from fo4_import.havok.anim_text import entry_files_listed
 from fo4_import.havok.gun_anim_text import ANIM_TEXT, entry_id
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS
-from fo4_import.havok.human_clip import (FOREVER_LOOPS, SOUND_KEY, UNIT_SCALE, filled, leaning, looped, matching_pose,
-                                         rooted, save_clip, spread)
+from fo4_import.havok.human_clip import (FOREVER_LOOPS, UNIT_SCALE, each_time, filled, leaning, looped, matching_pose,
+                                         rooted, save_clip, sound_events, spread)
 from fo4_import.havok.kf_cache import RUN, decoded, over
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records
@@ -126,25 +126,11 @@ def convert(builder, export_dir: Path, rec: dict, out: Path, travels: bool = Fal
     clip, motion = rooted(clip) if travels else (leaning(clip), None)
     motion = motion and [(*(actor.scale * v for v in sample[:3]), sample[3]) for sample in motion]
     repeat = looped(clip, filled(clip) if loops == FOREVER_LOOPS else loops)
-    events = [(t, event) for t, edid in sounds_of(clip.text_keys) if (event := builder.creatures.sounds.named(edid))]
-    events = each_time(events, repeat)
+    events = each_time(sound_events(clip.text_keys, builder.creatures.sounds.named), repeat)
     events += spread(prop_events(rec, export_records(export_dir, 'ANIO'), actor, float(clip.duration)), repeat)
     inputs = (*(f.read_bytes() for f in files), skeleton, pickle.dumps((actor, events, motion, repeat), protocol=5))
     write_new(out, cached('creature_pose', __name__, inputs,
                           lambda: _converted((clip, idle), actor, (skeleton, files[2]), events, (repeat, motion), out)))
-
-
-def each_time(events: list, repeat: 'tuple | None') -> list:
-    """`events` [(time, text)], those in `repeat` (start, end, times) every time."""
-    start, end, times = repeat or (0.0, 0.0, 1)
-    again = [(t + k * (end - start), text) for k in range(1, times) for t, text in events if start <= t < end]
-    return sorted(spread(events, repeat) + again) if repeat else events
-
-
-def sounds_of(text_keys) -> list:
-    """[(seconds, SOUN EditorID)] of a clip's `Sound:` keys, one key line each."""
-    lines = [(float(t), line.partition(':')) for t, text in text_keys for line in text.splitlines()]
-    return [(t, name.strip()) for t, (kind, _, name) in lines if kind.strip().lower() == SOUND_KEY]
 
 
 def prop_events(rec: dict, anios, actor: StandIn, duration: float) -> list:

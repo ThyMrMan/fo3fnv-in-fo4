@@ -1,0 +1,43 @@
+# Issue #1070 (docs/fork/fo4_idles.md#human-folder): every idle of New Vegas's people was written for a creature's graph
+# and none could play. Easy Pete stands in mourning (looped until stopped), then claps his hands, which is heard
+# too (issue #1069, docs/fork/fo4_idles.md#sounds).
+# Pictures to read: mourning_* his head bowed, hands together; clapping_* his hands up, clapping.
+case nv_people_idles
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run coc QASmoke
+wait 5
+ready 240
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run {FalloutNV.esm:104C80}.enable
+run {FalloutNV.esm:104C80}.moveto player 0 180 0
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C80}.setangle z 180
+wait 3
+look {FalloutNV.esm:104C80}
+wait 1
+shot nv_idle_before
+run {FalloutNV.esm:104C80}.cf "Actor.PlayIdle" {FalloutNV.esm:02EEFC}
+check until 5 {FalloutNV.esm:104C80}.IsIdlePlaying == 1 | issue 1070 a person plays a looped New Vegas idle
+wait 2
+shot nv_idle_mourning_1
+wait 3
+check expect {FalloutNV.esm:104C80}.IsIdlePlaying == 1 | issue 1070 the looped idle goes on
+shot nv_idle_mourning_2
+run {FalloutNV.esm:104C80}.cf "Actor.PlayIdle" {FalloutNV.esm:033CDD}
+wait 2
+shot nv_idle_clapping_1
+wait 1
+shot nv_idle_clapping_2
+wait 2
+shot nv_idle_clapping_3
+check errors | issue 1070 people's idles
+end

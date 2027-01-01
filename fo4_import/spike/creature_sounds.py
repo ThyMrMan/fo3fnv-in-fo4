@@ -20,6 +20,7 @@ See: docs/fork/fo4_own_rig.md#sounds
 
 import re
 
+from fo4_import.havok.human_clip import PLAY
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.npcs import composed, template_source
@@ -41,7 +42,6 @@ SITE = 'FNV creature sounds'
 #: SNDR CNAM Compound; the NPC_ subrecords holding actor sounds, written after NAM8.
 ACTOR_SOUNDS, AFTER = frozenset({b'CSCR', b'CS2H', b'CS2K', b'CS2D', b'CS2E', b'CS2F'}), b'NAM8'
 HAS_KEYWORD, RANDOM_PERCENT, OP_EQUAL, OP_LESS = FO4.index('HasKeyword'), FO4.index('GetRandomPercent'), 0x00, 0x80
-PLAY = 'SoundPlay.'
 
 
 class RigSounds:

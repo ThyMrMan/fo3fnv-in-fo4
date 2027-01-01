@@ -14,7 +14,7 @@ from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.app.creature.figure import FnvClip, OurClip, Ours, Theirs
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.havok.human_clip import HOLD_SECONDS, leaning, loop_section, matching_pose
+from fo4_import.havok.human_clip import HOLD_SECONDS, each_time, leaning, loop_section, matching_pose
 from fo4_import.havok.kf_cache import RUN, decoded, over
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike import creature_furniture as CF
@@ -82,8 +82,8 @@ def test_a_part_below_a_rolled_one_starts_from_its_turn():
 def test_a_sound_in_a_loop_is_heard_every_time():
     """One in the loop plays each of the three times, one after it at the end."""
     events = [(0.5, 'a'), (1.5, 'b'), (3.5, 'c')]
-    assert CF.each_time(events, (1.0, 3.0, 3)) == [(0.5, 'a'), (1.5, 'b'), (3.5, 'b'), (5.5, 'b'), (7.5, 'c')]
-    assert CF.each_time(events, None) == events
+    assert each_time(events, (1.0, 3.0, 3)) == [(0.5, 'a'), (1.5, 'b'), (3.5, 'b'), (5.5, 'b'), (7.5, 'c')]
+    assert each_time(events, None) == events
 
 
 def test_only_a_stand_ins_forever_idle_on_a_looping_event_needs_a_script_to_end_it(tmp_path):
