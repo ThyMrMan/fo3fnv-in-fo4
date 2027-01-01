@@ -1,0 +1,102 @@
+# Issue #1074 (docs/fork/fo4_pipeline.md#texture-looks): placed objects whose record swaps textures on the mesh's shapes.
+# Judge by eye, each object where New Vegas has it:
+#   nv_plain_door_*  Camp McCarran's terminal: no restroom sign (both were drawn on top of each other).
+#   nv_sign_door_*   the pump station: one restroom sign.
+#   nv_vault_door_*  Vault 3's sliding door.
+#   nv_hall, nv_wall_*, nv_table  Casa Madrid's hall, the Silver Rush's wall, the Tops' blackjack table.
+#   nv_rubble        a rubble pile in the canyon's own rock.
+# Run with --size 1920x1080.
+case fnv_texture_looks
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run tm
+
+run coc FNV_CampMCTermInt01
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0FE964} 160 0 0
+wait 2
+look {FalloutNV.esm:0FE964}
+wait 1
+shot nv_plain_door_1
+run player.moveto {FalloutNV.esm:0FE964} -160 0 0
+wait 2
+look {FalloutNV.esm:0FE964}
+wait 1
+shot nv_plain_door_2
+
+run coc FNV_1EWestPumpStation
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0F0891} 0 160 0
+wait 2
+look {FalloutNV.esm:0F0891}
+wait 1
+shot nv_sign_door_1
+run player.moveto {FalloutNV.esm:0F0891} 0 -160 0
+wait 2
+look {FalloutNV.esm:0F0891}
+wait 1
+shot nv_sign_door_2
+
+run coc FNV_Vault3a
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0EC742} 0 200 0
+wait 2
+look {FalloutNV.esm:0EC742}
+wait 1
+shot nv_vault_door_1
+run player.moveto {FalloutNV.esm:0EC742} 0 -200 0
+wait 2
+look {FalloutNV.esm:0EC742}
+wait 1
+shot nv_vault_door_2
+
+run coc FNV_WestsideCasaMadridApartments
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0F364B} 0 0 16
+wait 2
+look {FalloutNV.esm:0F3653}
+wait 1
+shot nv_hall
+
+run coc FNV_FreesideSilverRush
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:10F5DC} 0 200 16
+wait 2
+look {FalloutNV.esm:10F5DC}
+wait 1
+shot nv_wall_1
+run player.moveto {FalloutNV.esm:10F5DC} 0 -200 16
+wait 2
+look {FalloutNV.esm:10F5DC}
+wait 1
+shot nv_wall_2
+
+run coc FNV_TOPSCasino
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:11D64F} 0 180 16
+wait 2
+look {FalloutNV.esm:11D64F}
+wait 1
+shot nv_table
+
+run cow FNV_WastelandNV 17 22
+wait 5
+ready 240
+run player.moveto {FalloutNV.esm:12D653} 0 -700 300
+wait 3
+look {FalloutNV.esm:12D653}
+wait 1
+shot nv_rubble
+check errors | issue 1074 objects with their own textures
+end

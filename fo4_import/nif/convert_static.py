@@ -44,6 +44,7 @@ from fo4_import.nif.particles import add_system, systems as particle_systems, wa
 from fo4_import.nif.glow_scale import fo4_glow
 from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
 from fo4_import.nif.shader_anim import GLOW_SUFFIX, free_controllers, free_running
+from fo4_import.nif.texture_look import with_look
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
 from fo4_import.nif.collision import (collision_nodes, half_turned, moves, node_transform, one_body, one_piece,
                                       rigid_bodies)
@@ -1161,13 +1162,13 @@ def posed(root, pose: dict) -> None:
 
 
 def convert(path: str, texture_root=None, pose: dict = None, animated: bool = True, addons: dict = None,
-            every_bone: bool = False, driven: frozenset = frozenset()) -> Converted:
+            every_bone: bool = False, driven: frozenset = frozenset(), look: tuple = ()) -> Converted:
     """The FO4 version of the FNV mesh at `path`; `texture_root` holds FNV's textures folder, `pose` moves named
     nodes first (posed()), `addons` maps FNV ADDN indices to FO4's (none: add-on nodes left out). Animated nodes,
     skins and controllers are kept (nif.animation) unless not `animated` (a weapon, a
     load door). `every_bone` keeps every node (a creature). `driven` (clip_motion.channels_of) names the channels a
-    clip drives, whose own controllers are left out."""
-    data = fnv_file.read(path)
+    clip drives, whose own controllers are left out. `look`: texture_look."""
+    data = with_look(fnv_file.read(path), look)
     latch_source(data)
     reflection.without_distant(data, path)
     root = data.roots[0]

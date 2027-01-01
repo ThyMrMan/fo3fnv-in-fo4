@@ -68,7 +68,7 @@ def _builder(tmp_path, monkeypatch, convert):
     return builder
 
 
-def _unreadable(*_):
+def _unreadable(*_, **__):
     """A converter whose mesh has a fault of its own."""
     raise SF.SourceFault(None, 'not a NIF')
 
@@ -102,7 +102,7 @@ def test_a_build_meets_a_missing_model_and_a_bad_mesh_finishes_and_lists_both(tm
 
 def test_a_bug_in_our_code_still_ends_the_build(tmp_path, monkeypatch):
     """A TypeError from the converter is not a SourceFault: it reaches the build and nothing is counted."""
-    builder = _builder(tmp_path, monkeypatch, lambda *_: None + 1)
+    builder = _builder(tmp_path, monkeypatch, lambda *_, **__: None + 1)
     with pytest.raises(TypeError):
         builder.mesh('bad.nif')
     assert not SF.FAULTS
@@ -211,12 +211,13 @@ def test_a_talking_machine_part_that_faults_is_left_out(tmp_path, monkeypatch):
 
 
 def test_a_terminal_whose_mesh_faults_falls_to_the_plain_mesh(monkeypatch):
-    """_look(): a faulted screen conversion takes builder.mesh()'s answer, ('', None) for the same fault."""
+    """_look(): a faulted screen conversion takes builder.base_mesh()'s answer, ('', None) for the same fault."""
     monkeypatch.setattr(TE, 'terminal_assets', _faulty)
+    monkeypatch.setattr(TE, 'placed_looks', dict)
     terms = TE.Terminals.__new__(TE.Terminals)
     terms.export_dir, terms.looks = None, {}
-    terms.builder = _stand_in_builder(data_dir=None, meshes={}, mesh=lambda model: ('', None))
-    assert terms._look('t.nif') == (('', None), None)
+    terms.builder = _stand_in_builder(data_dir=None, meshes={}, base_mesh=lambda rec: ('', None))
+    assert terms._look({'FormID': '00001000', 'Model.MODL': 't.nif'}) == (('', None), None)
 
 
 def test_a_swap_whose_mesh_faults_is_no_swap(monkeypatch):

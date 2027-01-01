@@ -226,7 +226,7 @@ class Items:
     def _misc(self, rec: dict, sig: str = 'MISC', pack=R.pack_misc) -> 'int | None':
         """A misc item (or a record of `sig` packed alike by `pack`); one FNV keeps only in inventory has no model,
         as Fallout4.esm's MS04_ShroudCostume."""
-        model, bounds = self.builder.mesh(rec['Model.MODL']) if 'Model.MODL' in rec else ('', None)
+        model, bounds = self.builder.base_mesh(rec)
         return self._write(sig, lambda fid: pack(
             fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds or _bounds(rec), int(rec.get('DATA.Value', 0)),
             float(rec.get('DATA.Weight', 0.0)), self._vmad(rec)), rec)
@@ -321,7 +321,7 @@ class Items:
     def _container(self, rec: dict) -> 'int | None':
         """A container with the contents that convert; a vendor chest's, those its vendors show (vendor_rule). One
         without a model is a hidden store: vanilla's marker."""
-        model, bounds = self.builder.mesh(rec['Model.MODL']) if 'Model.MODL' in rec else (CONTAINER_MARKER, None)
+        model, bounds = self.builder.base_mesh(rec) if 'Model.MODL' in rec else (CONTAINER_MARKER, None)
         fnv = int(rec['FormID'], 16)
         rule = self.vendor_rule(fnv) if self.vendor_rule else None
         item = self.item if rule is None else (lambda fid: self.kept(fid, *rule))

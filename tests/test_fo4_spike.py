@@ -312,7 +312,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
                 (b'OBTF', b''), (b'FULL', struct.pack('<I', 2)), (b'OBTS', b'y'), (b'STOP', b''),
                 (b'MOD4', b'Weapons/RollingPin/RollingPin01_1.nif\0'), (b'MO4T', b'z'), (b'DNAM', bytes(dnam))]
     written, ours = [], ('fnv/weapons/rollingpin.nif', (-2, -5, -2, 2, 39, 2))
-    builder = SimpleNamespace(counts={"WEAP": 0}, weapon_mesh=lambda model, pose: ours, export_dir=Path("."),
+    builder = SimpleNamespace(counts={"WEAP": 0}, weapon_mesh=lambda *_: ours, export_dir=Path("."),
                               keywords={E.FEATURED: 0x1B3FAC},
                               type_keywords=SimpleNamespace(of=lambda fnv: []),
                               writer=SimpleNamespace(derive_formid=lambda site, key: 7,
@@ -387,15 +387,6 @@ def test_another_plugins_formid_is_renumbered_to_our_masters():
     assert RP._ours(0x00004822, ['Fallout4.esm'], 'BBGunMod.esp', ours) == 0x00004822
     with pytest.raises(ValueError):
         RP._ours(0x01000F99, ['Fallout4.esm', 'Other.esm'], 'BBGunMod.esp', ours)
-
-
-def test_fnv_alternate_textures_list_shape_index_and_texture_set():
-    """Entries are (3D name, TXST, 3D index); the index decides (FNV's names are sometimes another shape's)."""
-    body = struct.pack('<I', 2)
-    for name, txst, index in ((b'pipboyoff', 0x10, 5), (b'Arms', 0x99, 0)):
-        body += struct.pack('<I', len(name)) + name + struct.pack('<Ii', txst, index)
-    sets = {0x10: ('armor\\a.dds', 'armor\\a_n.dds')}
-    assert E._alternates(body, sets) == [(5, ('armor\\a.dds', 'armor\\a_n.dds'))]
 
 
 def test_copy_puts_a_material_swap_right_after_its_model():

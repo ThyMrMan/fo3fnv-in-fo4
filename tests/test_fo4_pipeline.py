@@ -87,7 +87,7 @@ def test_a_cached_mesh_is_converted_once_per_key(tmp_path, monkeypatch):
     """The second call with the same NIF and flags comes from the cache; another flag converts again."""
     calls = []
     monkeypatch.setattr(MC, 'CACHE', tmp_path / 'cache')
-    monkeypatch.setattr(MC, 'convert', lambda *a: calls.append(a) or Converted(NifFile(), animatable=True))
+    monkeypatch.setattr(MC, 'convert', lambda *a, **_: calls.append(a) or Converted(NifFile(), animatable=True))
     nif = tmp_path / 'a.nif'
     nif.write_bytes(b'nif bytes')
     assert MC.cached_convert(nif).animatable and MC.cached_convert(nif).animatable
@@ -188,7 +188,7 @@ def test_warm_leaves_a_mesh_kept_and_unchanged_out_of_the_pool(tmp_path, monkeyp
     monkeypatch.setattr(MC, 'mesh_bounds', lambda nif: None)
     monkeypatch.setattr(MC.concurrent.futures, 'ProcessPoolExecutor', Pool)
     monkeypatch.setattr(MC, 'addon_map', lambda root: {})
-    monkeypatch.setattr(MC, 'convert', lambda *a: Converted(NifFile(), textures={'t.dds'}))
+    monkeypatch.setattr(MC, 'convert', lambda *a, **_: Converted(NifFile(), textures={'t.dds'}))
     texture = tmp_path / 'textures' / 't.dds'
     texture.parent.mkdir()
     texture.write_bytes(b'one')

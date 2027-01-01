@@ -3303,9 +3303,8 @@ per sex. Pre-War Casualwear was played first (2026-10-08), then the rest
   decides; the names are sometimes another shape's (Pre-War Relaxedwear's
   index 5, `UpperBody`, is listed as `pipboyoff`). Each becomes an MSWP
   (`FNV_MS_<EditorID>_<subrecord>`, hashed FormID) mapping the shape's
-  converted material to a copy with the texture set's diffuse and normal
-  maps and a specular map from that normal map's alpha, at the original's
-  smoothness (`statics.swapped_material`). The addon names it after each
+  converted material to the one the shape has when the mesh is converted
+  with those textures ([looks](fo4_pipeline.md#texture-looks)). The addon names it after each
   model (`MO2S`-`MO5S`, as vanilla's `HighSchoolJacketSwap`), the ARMO
   after its ground model (`MO2S`). 20 swaps; Pre-War Businesswear (dirty)
   has none, as in FNV.

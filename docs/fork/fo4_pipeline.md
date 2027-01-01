@@ -7255,6 +7255,36 @@ environment map: `nif/reflection.py`, and `_reflection` in
 - **An outfit or model swap** whose normal map has no mask turns the
   reflection off with the specular.
 
+### <a id="texture-looks"></a>Objects shown with other textures (2027-01-01, not built or played)
+
+[#1074](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1074). A record can show its mesh
+with other texture sets on some shapes (`MODS`: shape name, TXST, shape index). The export
+drops it, and only armor's were read: a canyon's rocks, a recolored office door or the Tops'
+card table had the mesh's plain textures.
+
+- **How much.** FalloutNV places 923 such objects (613 statics, 266 doors, 29 activators,
+  14 terminals, 1 weapon; 123 looks of 81 meshes), Fallout 3 3,999 (3,611 statics, 388
+  doors; 93 of 68). 17 bases in FalloutNV and 23 in Fallout 3 hide a shape: an
+  office or hotel door's mesh carries both restroom signs, and its record hides one or both, so
+  every one of ours showed the two signs over each other.
+- **New Vegas's rule** (`TESModelTextureSwap`, 0x0048afe0): the index counts a mesh's shapes
+  in tree order, particle systems too; the name is not read. The set replaces all six
+  textures of a lit shape's shader and nothing else of it (the shader's flags stay the mesh's). An unlit
+  shape keeps its texture. `NullTextureSet` (00000028) hides the shape.
+- **Ours:** `nif/texture_look.py` puts the sets on the source mesh, and the converter then
+  makes it as any mesh, so glow maps, environment masks and see-through textures follow
+  the one rule. It is written beside the plain mesh as `<name>_look<hash>.nif`
+  (`builder.base_mesh`; load doors and terminals too); bases with the same look share it.
+- **Not a material swap (`MSWP`)**, vanilla's way: it goes by material, so it cannot tell
+  two shapes of one material apart, hide a shape, or turn a cut-out into glass.
+- **Armor** keeps its material swaps, as a worn mesh is fitted to the body first; each
+  swap's material now comes from the mesh converted with the look. Before, it took the
+  diffuse and normal map alone.
+- **Left:** a gun whose world model is swapped (one, Gun Runners' Arsenal's custom plasma
+  defender) keeps the plain one. First-person models (223 statics in FalloutNV) are not
+  used: our guns show the world mesh in both views.
+- **A distant mesh** keeps the plain textures, as FNV's own LOD meshes do.
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
