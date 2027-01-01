@@ -37,6 +37,8 @@ REPEATED_STAGES = 0x0008
 USES_STORED_TEXT = 0x4000
 #: Quest alias flags Optional (it may be empty) and Allow Disabled (a disabled reference fills it), xEdit's.
 ALIAS_OPTIONAL, ALLOW_DISABLED = 0x2, 0x80
+#: WEAP DNAM On Hit (u32: 0 the roll, 1 cut off only, 2 burst only, 3 neither) and a bare hand's in FO3/FNV.
+ON_HIT_AT, NO_GORE = 36, 3
 #: ACTI FNAM flag Is a Radio: a receiver, its RADR naming the frequency.
 IS_A_RADIO = 0x10
 #: FO4 CTDA Run On values.

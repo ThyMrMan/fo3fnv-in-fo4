@@ -109,6 +109,8 @@ NPCS_USE_AMMO = 0x2
 DNAM_REACH, ANIM_BOW = 12, 7
 #: FO4 WEAP DNAM Stagger (u32 enum) and its None: FNV's WEAP has no stagger and no hit staggers.
 DNAM_STAGGER, NO_STAGGER = 124, 0
+#: FNV WEAP DNAM On Hit (u32; records.ON_HIT_AT, its values are the same).
+FNV_ON_HIT_AT = 52
 #: The game setting both games multiply a melee weapon's reach by.
 REACH_SETTING = 'fCombatDistance'
 #: Template subrecords a copy leaves out: scripts, armor's resistances, naming rules (they add words to FNV's name).
@@ -198,8 +200,8 @@ def _with_slots(bod2: bytes, slots: tuple) -> bytes:
 
 
 def _fnv_fields() -> dict:
-    """{FNV FormID: fields the export drops}, read from FalloutNV.esm: a weapon's ammo (NAM0) and min/max range; an armor's
-    value, health, weight (DATA), its DNAM's DT (dt; FO3's DNAM has none: 0) and DR (resist), its game's armor rating
+    """{FNV FormID: fields the export drops}, read from FalloutNV.esm: a weapon's ammo (NAM0), min/max range
+    and On Hit; an armor's value, health, weight (DATA), its DNAM's DT (dt; FO3's DNAM has none: 0) and DR (resist), its game's armor rating
     (rating: FNV's DT, FO3's DR), object effect (ench: EITM, 0 without), alternate textures and worn models it does
     not fit to the head (unfitted). An ammo form list (FLST) gives its first entry.
     See: docs/fork/fo4_pipeline.md#fo3-armor-dr
@@ -212,8 +214,9 @@ def _fnv_fields() -> dict:
             fid = struct.unpack('<I', ammo)[0] if ammo else None
             fields = {'ammo': struct.unpack('<I', lists[fid])[0] if lists.get(fid) else fid} if ammo else {}
             fields.update(record_flags(rec))
-            if dnam and len(dnam) >= FNV_DNAM_RANGES + 8:
+            if dnam and len(dnam) >= FNV_ON_HIT_AT + 4:
                 fields['ranges'] = struct.unpack_from('<2f', dnam, FNV_DNAM_RANGES)
+                fields['on hit'] = struct.unpack_from('<I', dnam, FNV_ON_HIT_AT)[0]
             out.update({rec.form_id: fields} if fields else {})
         elif rec.sig == b'ARMO' and data and dnam:
             value, health, weight = struct.unpack_from('<iif', data)
@@ -577,11 +580,12 @@ class Equipment:
         return None, settled
 
     def _stats(self, rec: dict, dnam: bytes) -> bytearray:
-        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage (FO4's has no sign: below 0 is 0), reach
-        and NPC ammo use, and no stagger (FNV hits never stagger).
-        See: docs/reference/fallout_hit_reactions.md#fnv
+        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage (FO4's has no sign: below 0 is 0), reach,
+        NPC ammo use and On Hit, and no stagger (FNV hits never stagger).
+        See: docs/fork/fo4_pipeline.md#on-hit
         """
         out = bytearray(dnam)
+        struct.pack_into('<I', out, R.ON_HIT_AT, self.fnv.get(int(rec['FormID'], 16), {}).get('on hit', 0))
         struct.pack_into('<I', out, DNAM_STAGGER, NO_STAGGER)
         struct.pack_into('<f', out, DNAM_WEIGHT, float(rec.get('DATA.Weight', 0.0)))
         struct.pack_into('<I', out, DNAM_VALUE, int(rec.get('DATA.Value', 0)))

@@ -1,0 +1,67 @@
+# #1080 (docs/fork/fo4_pipeline.md#on-hit): a baseball bat neither cuts off nor bursts a limb (its On Hit is 3). On a
+# Fallout 4 bat's own rule (burst only) about half the kills lost the limb hit: four people keep theirs.
+case nv_bat_kills_leave_limbs
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run player.additem {FalloutNV.esm:00421C} 1
+
+run {FalloutNV.esm:104C80}.cf "Actor.SetEssential" 0
+run {FalloutNV.esm:104C80}.moveto player 0 120 0
+wait 2
+run {FalloutNV.esm:104C80}.setav health 1
+check swing dead {FalloutNV.esm:104C80} {FalloutNV.esm:00421C} | #1080 control: Easy Pete dies by the bat
+wait 1
+check expect {FalloutNV.esm:104C80}.IsLimbGone 1 == 0 | #1080 Easy Pete keeps the head
+check expect {FalloutNV.esm:104C80}.IsLimbGone 3 == 0 | #1080 Easy Pete keeps the left arm
+check expect {FalloutNV.esm:104C80}.IsLimbGone 5 == 0 | #1080 Easy Pete keeps the right arm
+check expect {FalloutNV.esm:104C80}.IsLimbGone 7 == 0 | #1080 Easy Pete keeps the left leg
+check expect {FalloutNV.esm:104C80}.IsLimbGone 10 == 0 | #1080 Easy Pete keeps the right leg
+shot bat_kill_1
+
+run {FalloutNV.esm:104C79}.cf "Actor.SetEssential" 0
+run {FalloutNV.esm:104C79}.moveto player 0 120 0
+wait 2
+run {FalloutNV.esm:104C79}.setav health 1
+check swing dead {FalloutNV.esm:104C79} {FalloutNV.esm:00421C} | #1080 control: a settler dies by the bat
+wait 1
+check expect {FalloutNV.esm:104C79}.IsLimbGone 1 == 0 | #1080 a settler keeps the head
+check expect {FalloutNV.esm:104C79}.IsLimbGone 3 == 0 | #1080 a settler keeps the left arm
+check expect {FalloutNV.esm:104C79}.IsLimbGone 5 == 0 | #1080 a settler keeps the right arm
+check expect {FalloutNV.esm:104C79}.IsLimbGone 7 == 0 | #1080 a settler keeps the left leg
+check expect {FalloutNV.esm:104C79}.IsLimbGone 10 == 0 | #1080 a settler keeps the right leg
+shot bat_kill_2
+
+run {FalloutNV.esm:104C6D}.cf "Actor.SetEssential" 0
+run {FalloutNV.esm:104C6D}.moveto player 0 120 0
+wait 2
+run {FalloutNV.esm:104C6D}.setav health 1
+check swing dead {FalloutNV.esm:104C6D} {FalloutNV.esm:00421C} | #1080 control: Trudy dies by the bat
+wait 1
+check expect {FalloutNV.esm:104C6D}.IsLimbGone 1 == 0 | #1080 Trudy keeps the head
+check expect {FalloutNV.esm:104C6D}.IsLimbGone 3 == 0 | #1080 Trudy keeps the left arm
+check expect {FalloutNV.esm:104C6D}.IsLimbGone 5 == 0 | #1080 Trudy keeps the right arm
+check expect {FalloutNV.esm:104C6D}.IsLimbGone 7 == 0 | #1080 Trudy keeps the left leg
+check expect {FalloutNV.esm:104C6D}.IsLimbGone 10 == 0 | #1080 Trudy keeps the right leg
+shot bat_kill_3
+
+run {FalloutNV.esm:104C0F}.cf "Actor.SetEssential" 0
+run {FalloutNV.esm:104C0F}.moveto player 0 120 0
+wait 2
+run {FalloutNV.esm:104C0F}.setav health 1
+check swing dead {FalloutNV.esm:104C0F} {FalloutNV.esm:00421C} | #1080 control: Doc Mitchell dies by the bat
+wait 1
+check expect {FalloutNV.esm:104C0F}.IsLimbGone 1 == 0 | #1080 Doc Mitchell keeps the head
+check expect {FalloutNV.esm:104C0F}.IsLimbGone 3 == 0 | #1080 Doc Mitchell keeps the left arm
+check expect {FalloutNV.esm:104C0F}.IsLimbGone 5 == 0 | #1080 Doc Mitchell keeps the right arm
+check expect {FalloutNV.esm:104C0F}.IsLimbGone 7 == 0 | #1080 Doc Mitchell keeps the left leg
+check expect {FalloutNV.esm:104C0F}.IsLimbGone 10 == 0 | #1080 Doc Mitchell keeps the right leg
+shot bat_kill_4
+check errors | #1080 bat kills
+end

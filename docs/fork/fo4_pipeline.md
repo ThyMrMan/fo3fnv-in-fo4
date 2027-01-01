@@ -7774,6 +7774,23 @@ weapon copy writes DNAM Stagger None (+124, `equipment._stats`): FNV 215 of
 222 copies change, FO3 123 of 130
 ([hit reactions](../reference/fallout_hit_reactions.md#ours)).
 
+<a id="on-hit"></a>**What a killing hit does to the limb** (2027-01-01, not built or played,
+[#1080](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1080)). A weapon's On Hit says it: 0 the
+formula, 1 cut off only, 2 burst only, 3 neither. Both engines read the four alike, after
+the same roll (New Vegas 0x646E50, Fallout 4 0x6CC320). Ours kept the template weapon's, so a BB
+gun, brass knuckles and a baseball bat (3) burst limbs, a combat knife and a machete (1)
+burst what they should cut, and a laser pistol's rule depended on its stand-in.
+
+| On Hit wrong in the installed builds | of |
+|---|---|
+| FalloutNV | 154 of 254 weapons written |
+| Fallout 3 | 84 of 149 |
+
+Each copy now takes the source's (`equipment._stats`). A bare hit uses `Fists` (000001F4: 3) in
+the source, a creature's bite too, so an own rig's unarmed weapon is 3
+(`rig/records.unarmed`); Fallout4.esm's `UnarmedHuman` already is. Vanilla blade and spike mods
+change the rule as well (property 9), but no converted weapon carries one.
+
 ### <a id="trigger-objects"></a>Loose objects in a trigger (2026-12-26, not built)
 
 FO3/FNV send a trigger's block everything inside it, and a person's command does
