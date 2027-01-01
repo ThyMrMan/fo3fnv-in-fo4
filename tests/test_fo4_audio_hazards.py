@@ -9,10 +9,11 @@ from fo4_import.spike import acoustics as AC
 from fo4_import.spike import conditions as C
 from fo4_import.spike import exterior_spaces as ES
 from fo4_import.spike import music as MU
+from fo4_import.spike import placed_sounds as PS
 from fo4_import.spike import radiation as RA
 from fo4_import.spike import regions as RG
 from fo4_import.spike import reverbs as RV
-from fo4_import.spike import terminal_hum as TH
+from fo4_import.spike import sounds as SO
 from fo4_import.spike import water_spells as WS
 from fo4_import.spike.sounds import within
 from record_convert.base.plugin_reader import subrecords
@@ -119,19 +120,43 @@ def test_only_the_player_and_swimmers_take_rads_from_water(monkeypatch):
 def test_a_terminal_hum_hangs_on_a_persistent_terminal_only(monkeypatch):
     """A persistent terminal is its marker's enable parent; a temporary one passes on its own parent, if any."""
     own = {0x10: [(b'XESP', struct.pack('<II', 0x99, 1))]}
-    monkeypatch.setattr(TH, 'fields', lambda: own)
+    monkeypatch.setattr(PS, 'fields', lambda: own)
     builder = stub(ref_ids={'00000099': 0x01000099}, bases={0x5: ('TERM', {'SNAM': '00000007'}), 0x6: ('TERM', {})},
                    sounds=SimpleNamespace(marker=lambda fnv: 0x01000700))
-    assert TH.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, True) == \
+    assert PS.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, True) == \
         pack_subrecord('XESP', struct.pack('<II', 0x01000010, 0))
-    assert TH.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, False) == \
+    assert PS.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, False) == \
         pack_subrecord('XESP', struct.pack('<II', 0x01000099, 1))
-    assert TH.enable_parent(builder, {'FormID': '00000011'}, 0x01000011, False) == b''
-    monkeypatch.setattr(TH, 'starts_disabled', lambda reference, ids: False)
-    hum = TH.hum_ref(builder, {'FormID': '00000011', 'NAME': '00000005'}, 1, (1.0, 2.0, 3.0), True)
+    assert PS.enable_parent(builder, {'FormID': '00000011'}, 0x01000011, False) == b''
+    monkeypatch.setattr(PS, 'starts_disabled', lambda reference, ids: False)
+    hum = PS.sound_ref(builder, {'FormID': '00000011', 'NAME': '00000005'}, 1, (1.0, 2.0, 3.0), True)
     assert dict(subrecords(hum[24:]))[b'NAME'] == struct.pack('<I', 0x01000700)
     assert struct.unpack_from('<I', hum, 8)[0] & 0x400
-    assert TH.hum_ref(builder, {'FormID': '00000011', 'NAME': '00000006'}, 1, (0, 0, 0), False) == b''
+    assert PS.sound_ref(builder, {'FormID': '00000011', 'NAME': '00000006'}, 1, (0, 0, 0), False) == b''
+
+
+def test_only_a_sound_fo4s_record_cannot_hold_gets_a_marker(monkeypatch):
+    """One made at random does, whatever makes it; a loop only on a container, and silence nowhere."""
+    loop, now_and_then, silence = 1, 2, 3
+    monkeypatch.setattr(PS, 'chances', lambda: {now_and_then: 8, silence: 0})
+    monkeypatch.setattr(PS, 'base_sounds', lambda: {0x11: loop, 0x12: now_and_then, 0x13: silence})
+    for sig in ('STAT', 'MSTT', 'CONT'):
+        assert [PS._sound(sig, base, {}) for base in (0x11, 0x12, 0x13, 0x14)] == [
+            loop if sig == 'CONT' else 0, now_and_then, 0, 0]
+    assert [PS._sound('ACTI', 0, {'SNAM': f'{sound:08X}'}) for sound in (1, 2, 3)] == [0, now_and_then, 0]
+    assert PS._sound('DOOR', 0x12, {}) == 0 == PS._sound(None, 0x12, {})
+
+
+def test_a_marker_repeats_as_often_as_fnv_rolls_its_sound(monkeypatch):
+    """A chance of 8% a second is a mean of 12.5 seconds; a plain sound's marker has no REPT."""
+    monkeypatch.setattr(SO, 'chances', lambda: {1: 8})
+    sounds = object.__new__(SO.Sounds)
+    sounds.builder, sounds.markers = stub(), {}
+    sounds.records = dict.fromkeys((1, 2), {'EditorID': 'Tree'})
+    sounds.descriptor = lambda fnv: 0x700
+    assert sounds.marker(1) and sounds.marker(2)
+    first, second = (dict(subs) for _, subs in sounds.builder.writer.records)
+    assert struct.unpack('<ff?', first[b'REPT']) == (1.0, 24.0, True) and b'REPT' not in second
 
 
 def test_loops_become_spans_of_the_day():

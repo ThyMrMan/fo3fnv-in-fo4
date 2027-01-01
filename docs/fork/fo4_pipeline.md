@@ -6801,7 +6801,7 @@ e.g. DmndEntranceIntercom with Danny Sullivan's), said through a quest alias.
     ([greeting waits](#greeting-waits)) and stops a greeting scene left playing,
     which `OpenConversation` alone would take for a talk still open.
 
-<a id="terminal-hum"></a>**Terminal hum** (`spike/terminal_hum.py`, built
+<a id="terminal-hum"></a>**Terminal hum** (`spike/placed_sounds.py`, built
 2026-11-30, not played). FNV's terminals loop a hum (TERM SNAM, on 267 of
 268 the same SOUN). FO4's terminal record has the field, but writing it
 crashed the game, so a sound marker of FNV's sound is placed where each
@@ -9608,6 +9608,44 @@ Fallout 3 `0x6bd420`). `Sounds` follows it since
 - The sawed-off shotgun's shot for the player (`WPNShotgunSawedFire2D`) has the
   hours 09:34 to midnight in New Vegas itself, so it is silent from midnight to
   09:34 there, and here.
+
+### <a id="random-sounds"></a>Sounds an object makes now and then (2027-01-01, not built or played)
+
+In New Vegas trees creak, chain-link fences rattle, bulbs buzz and sinks drip: the
+object's looping sound has SNDD flag 0x2 and a chance in RNAM
+([#1067](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1067)). Once a second the game
+rolls that percentage for every loaded reference with such a sound and, when the player
+is within its reach, plays it (`0x005538e0`; `0x00553b60` reads the chance). 242 sounds
+have it, none in Fallout 3. In FalloutNV 23,754 statics of 504 bases carry one (12,758
+trees), 650 activators, 183 containers, 31 movable statics and 549 placed sounds; Old
+World Blues has 1,758 statics, Honest Hearts 895.
+
+Ours took each for a [looping sound](#looping-sounds): the static became a movable
+static holding a one-shot, heard once as its area loaded. 59 more bases (2,315
+references) became movable for `xxx_placeholder_silence.wav`.
+
+Fallout 4's own way is a sound marker's `REPT`: the least and most seconds between
+plays, and whether plays may overlap (42 vanilla markers: drips, creaks, rockfalls).
+Its code (`0xBA4560` adds a marker when its cell attaches, `0xBA6F70` counts down each
+frame):
+- the first play waits a random time too, so nothing sounds at once as an area loads
+  (`0x525060` gives a repeating marker no sound of its own);
+- it starts the sound however far the player is. An ordinary marker starts only within
+  1.1 times its sound's reach (`0x51AF80`), and vanilla places few repeating ones. Ours
+  stand up to 820 to the 5 x 5 cells round the player (the pines at Jacobstown), which
+  would be some 65 unheard sounds a second, so `F3NV.dll` (`sounds.cpp`, `OnRepeat`)
+  keeps the same limit at the loop's one start (`0xBA70F3`). Without the DLL only the
+  cost differs.
+
+So `Sounds.marker` gives such a sound `REPT` from 1 to 200/chance - 1 seconds, whose
+mean is the source's 100/chance, and `placed_sounds.sound_ref` stands a marker beside
+each object, as for a terminal's hum. The object keeps its own type: the 563 bases are
+statics again, with their distant meshes. Ids are only added (`FNV object sound`, keyed by
+the reference).
+
+A container's sound (CONT RNAM, which the export drops) had no Fallout 4 slot and was
+never read: in FalloutNV 421 (most of them trash cans) have flies and 175 refrigerators hum, and get a
+marker too. So do Dead Money's 16 vending machines; no Fallout 3 container has one.
 
 ## <a id="looping-sounds"></a>Looping sounds (built 2026-10-19, played 2026-10-21)
 

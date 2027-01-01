@@ -73,19 +73,43 @@ FOLDER = 'FNV'
 AUDIO = ('.wav', '.ogg')
 
 
-#: FNV base types with a looping sound the export drops, and its subrecord: STAT RNAM, MSTT SNAM.
-LOOP_FIELDS = {b'STAT': b'RNAM', b'MSTT': b'SNAM'}
+#: FNV base types with a looping or random sound the export drops, and its subrecord.
+LOOP_FIELDS = {b'STAT': b'RNAM', b'MSTT': b'SNAM', b'CONT': b'RNAM'}
+#: The SNDD flag of a sound played at random (RNAM: its percent chance each second), and the silent file's name.
+AT_RANDOM, SILENCE = 0x2, b'placeholder_silence'
 
 
 @functools.cache
-def looping_sounds() -> dict:
-    """{FNV STAT or MSTT FormID: its looping SOUN} of the source plugins' (the export drops the field)."""
+def base_sounds() -> dict:
+    """{FNV base FormID: its looping or random SOUN} of the source plugins' LOOP_FIELDS."""
     out = {}
     for rec, _ in source_walk(*LOOP_FIELDS):
         value = dict(subrecords(rec.body)).get(LOOP_FIELDS[rec.sig])
         if value:
             out[rec.form_id] = struct.unpack('<I', value)[0]
     return out
+
+
+@functools.cache
+def chances() -> dict:
+    """{SOUN FormID: its percent chance each second} of the source plugins' sounds played at random; 0 for silence.
+    See: docs/fork/fo4_pipeline.md#random-sounds
+    """
+    out = {}
+    for rec, _ in source_walk(b'SOUN'):
+        subs = dict(subrecords(rec.body))
+        flags = struct.unpack_from('<I', subs.get(b'SNDD') or subs.get(b'SNDX') or bytes(8), 4)[0]
+        if SILENCE in subs.get(b'FNAM', b'').lower():
+            out[rec.form_id] = 0
+        elif flags & AT_RANDOM:
+            out[rec.form_id] = subs.get(b'RNAM', b'\0')[0]
+    return out
+
+
+@functools.cache
+def looping_sounds() -> dict:
+    """{FNV base FormID: its SOUN} of the base_sounds that loop."""
+    return {base: sound for base, sound in base_sounds().items() if sound not in chances()}
 
 
 def own_sounds(export_dir) -> set:
@@ -224,6 +248,10 @@ class Sounds:
         fnv = self._named(edid)
         return self.marker(fnv) if fnv else None
 
+    def loop(self, rec: dict, key: str) -> int:
+        """field() of a looping sound; 0 for one played at random (placed_sounds)."""
+        return 0 if int(rec.get(key) or '0', 16) in chances() else self.field(rec, key)
+
     def _named(self, edid: str) -> int:
         """The FormID of the FNV SOUN named `edid` (any case); 0 for none."""
         if self.by_name is None:
@@ -253,13 +281,18 @@ class Sounds:
         self.builder.counts['SNDR'] += 1
 
     def marker(self, fnv: int) -> 'int | None':
-        """The FO4 sound marker placing FNV SOUN `fnv`'s descriptor, made once; None without one."""
+        """The FO4 sound marker placing FNV SOUN `fnv`'s descriptor, made once; None without one. One played at random
+        repeats (REPT: least and most seconds between plays, which may overlap) as often as in FNV.
+        See: docs/fork/fo4_pipeline.md#random-sounds
+        """
         if fnv not in self.markers:
             sndr = self.descriptor(fnv)
             fid = self.builder.writer.derive_formid(SOUN_SITE, f'{fnv:08X}') if sndr else None
             if fid:
                 subs = pack_subrecord('EDID', f'FNV_{self.records[fnv]["EditorID"]}Marker'.encode() + b'\0')
                 subs += pack_subrecord('OBND', struct.pack('<6h', *MARKER_BOUNDS)) + pack_u32('SDSC', sndr)
+                chance = chances().get(fnv)
+                subs += pack_subrecord('REPT', struct.pack('<ff?', 1.0, 200 / min(chance, 100) - 1, True)) if chance else b''
                 self.builder.writer.add_record('SOUN', pack_fo4_record('SOUN', fid, 0, subs))
                 self.builder.counts['SOUN marker'] += 1
             self.markers[fnv] = fid

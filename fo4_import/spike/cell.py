@@ -72,6 +72,7 @@ from fo4_import.spike.script import use_prefix
 from fo4_import.spike.script_packages import quest_id as script_packages_quest
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
 from fo4_import.spike.patrol_topics import PatrolTopics
+from fo4_import.spike.placed_sounds import sound_ref
 from fo4_import.spike.placement import enable_field, map_markers, open_rooms, place, placement, starts_disabled
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs, leveled_actor
 from fo4_import.spike.master_bases import master_bases
@@ -115,7 +116,6 @@ from fo4_import.spike.mines import Mines
 from fo4_import.spike.music import AUDIO_MARKER, music_of
 from fo4_import.spike.music_markers import XMARKER
 from fo4_import.spike.radiation import hazard_ref
-from fo4_import.spike.terminal_hum import hum_ref
 from fo4_import.spike.radio import Radio, placements as radio_placements
 from fo4_import.spike.talking_activators import Talkers
 from fo4_import.spike.acoustics import acoustics_of
@@ -545,7 +545,7 @@ class CellBuilder:
         else an ACTI."""
         dest = self.destruction.of(int(rec['FormID'], 16))
         if self.activators.ambient(rec, world_model(rec)):
-            return _static('STAT', fid, f'FNV_{rec["EditorID"]}', model, bounds, self.sounds.field(rec, 'SNAM'),
+            return _static('STAT', fid, f'FNV_{rec["EditorID"]}', model, bounds, self.sounds.loop(rec, 'SNAM'),
                            dest=dest)
         return 'ACTI', self.activators.record(fid, rec, model, bounds, dest)
 
@@ -713,7 +713,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
                              builder.ref_ids.get(ref.get('XLKR.LinkedRef'), 0),
                              door_link=builder.door_links.get(ids[ref['FormID']]), sig=ref['Signature'], vmad=lock_vmad(builder, ref),
                              full_lod=gated, shut=inaccessible(builder, ref))
-        made = record + hum_ref(builder, ref, ids[ref['FormID']], place(ref)[0], keep)
+        made = record + sound_ref(builder, ref, ids[ref['FormID']], place(ref)[0], keep)
         persistent, temporary = (persistent + made, temporary) if keep else (persistent, temporary + made)
         if gated:
             builder.imposter_gate.add(fnv_ref, ids[ref['FormID']])

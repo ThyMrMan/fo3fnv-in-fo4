@@ -70,7 +70,7 @@ class Activators:
         elif 'SCRI' in rec:
             vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16))
         record = R.pack_acti(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds, vmad, prompt,
-                             self.builder.sounds.field(rec, 'SNAM'), self.builder.radio.receiver(fnv_fid), dest)
+                             self.builder.sounds.loop(rec, 'SNAM'), self.builder.radio.receiver(fnv_fid), dest)
         self.builder.radio.add_on(fnv_fid, record)
         return record
 

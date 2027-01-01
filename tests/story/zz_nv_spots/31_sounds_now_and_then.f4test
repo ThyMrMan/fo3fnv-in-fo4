@@ -1,0 +1,25 @@
+# Issue #1067 (docs/fork/fo4_pipeline.md#random-sounds): a tree or fence makes its sound now and then, through a
+# repeating sound marker beside it. The pines round Jacobstown have the most in one place, up to 820 in the 25 loaded
+# cells, and F3NV.dll keeps those out of reach quiet. To compare: the frame rate with a build from before the markers.
+# F3NV.log must say "repeating sound markers out of reach kept quiet".
+case nv_sounds_now_and_then
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run cow FNV_WastelandNV -12 30
+wait 10
+ready 240
+settle 20
+fps nv_jacobstown_pines 30
+shot nv_jacobstown_pines
+run cow FNV_WastelandNV -12 31
+wait 5
+ready 240
+settle 20
+fps nv_jacobstown_pines_north 30 pan
+check errors | issue 1067 sound markers beside trees
+end
