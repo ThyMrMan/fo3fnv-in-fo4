@@ -7,9 +7,9 @@ DNAM) converts through the replacement table (items.item), and the FO4
 weapon names its projectile in FNAM; a reference keeps FNV's position.
 The weapon is Fallout4.esm's own (an `item` entry) or the build's copy of
 one (`stats`, `fnv`: Equipment.fired, its FNAM as written). A projectile no
-weapon throws falls back to its own Default Weapon (PROJ DATA: Hoover Dam's
-C4 charges); one with neither, or whose weapon is not converted, flies its
-stand-in's copy (Projectiles.of), and is left out and counted without one.
+weapon throws (Hoover Dam's C-4 charges), or whose weapon is not converted,
+flies its stand-in's copy (Projectiles.of), its Default Weapon (PROJ DATA)
+what disarming it gives; it is left out and counted without one.
 
 See: docs/fork/fo4_pipeline.md#placed-mines
 """
@@ -26,23 +26,25 @@ class Mines:
     """FO4 mine projectiles for FNV mine projectiles, through a cell builder's items."""
 
     def __init__(self, builder, export_dir: Path):
-        """Index the FNV weapons by projectile (a weapon's DNAM, else the projectile's own Default Weapon) and
+        """Index the FNV weapons by the projectile they throw (DNAM), each projectile's own Default Weapon and
         Fallout4.esm's weapons' projectiles."""
         self.builder = builder
-        defaults = {int(r['FormID'], 16): int(r['DATA.DefaultWeapon'], 16)
-                    for r in export_records(export_dir, 'PROJ') if int(r.get('DATA.DefaultWeapon') or '0', 16)}
-        self.weapons = defaults | {int(r['DNAM.Projectile'], 16): int(r['FormID'], 16)
-                                   for r in export_records(export_dir, 'WEAP') if r.get('DNAM.Projectile')}
+        self.defaults = {int(r['FormID'], 16): int(r['DATA.DefaultWeapon'], 16)
+                         for r in export_records(export_dir, 'PROJ') if int(r.get('DATA.DefaultWeapon') or '0', 16)}
+        self.weapons = {int(r['DNAM.Projectile'], 16): int(r['FormID'], 16)
+                        for r in export_records(export_dir, 'WEAP') if r.get('DNAM.Projectile')}
         self.fired = {r.form_id: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]
                       for r, _ in walk(builder.fo4, b'WEAP')
                       if (fnam := first_sub(r.body, b'FNAM')) and len(fnam) >= FNAM_OVERRIDE + 4}
 
     def projectile(self, fnv_projectile: int) -> 'int | None':
         """The FO4 projectile placed for FNV projectile `fnv_projectile`, or None (counted)."""
-        weapon = self.weapons.get(fnv_projectile)
+        weapon, default = self.weapons.get(fnv_projectile), self.defaults.get(fnv_projectile)
         made = self.builder.items.item(weapon) if weapon else None
         found = (self.fired.get(made) or self.builder.equipment.fired.get(made)) if made else None
-        found = found or self.builder.projectiles.of(fnv_projectile, True)
+        if not found:
+            source = made or (self.builder.items.item(default) if default else None) or 0
+            found = self.builder.projectiles.of(fnv_projectile, True, source)
         if not found:
             reason = 'no weapon throws it' if not weapon else 'its weapon is not converted'
             self.builder.counts[f'placed mine left out: {reason}'] += 1

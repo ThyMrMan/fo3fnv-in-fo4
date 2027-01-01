@@ -228,7 +228,8 @@ that gun's own:
 
 A source projectile not in `projectiles.json` `map` takes the stand-in of its
 kind (`kind_of`): FNV `DATA.Type` (missile, lobber, beam, flame; continuous beam
-counts as beam), a missile with Hitscan as a bullet, and the Explosion flag
+counts as beam), a missile with Hitscan as a bullet, an explosive lobber with a
+trigger distance or the `Detonates` flag as a mine, and the Explosion flag
 choosing the explosive stand-in. Counted as `projectile by kind, <kind>`.
 
 ## <a id="fire-rate"></a>Fire rate

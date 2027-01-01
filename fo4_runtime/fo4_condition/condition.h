@@ -233,6 +233,9 @@ bool HookPerkList();
 // when not.
 bool HookMineXP();
 
+// Register F3NV_Extender's native DetonatePlaced (mine_xp.cpp; docs/fork/fo4_thrown_weapons.md#timers).
+void RegisterMines(VirtualMachine *vm);
+
 // ---- A crippled head's Perception (head.cpp; docs/reference/fallout_injury.md#head-perception) ----
 
 // Keep FO4 from taking all of an actor's Perception as the head is crippled; false when its code is not found.
@@ -348,6 +351,9 @@ bool EachCellRef(TESObjectCELL *cell, const std::function<bool(TESObjectREFR *)>
 
 // Visit the interior the player is in, else the attached cells of the grid, until `visit` returns true; whether it did.
 bool EachLoadedCell(const std::function<bool(TESObjectCELL *)> &visit);
+
+// Visit the live projectiles of the attached cells, in flight or lying as mines, under their manager's lock.
+void EachProjectile(const std::function<void(TESObjectREFR *)> &visit);
 
 // Whether `at` is in the interior the player is in, or in an attached cell of the grid.
 bool InLoadedCell(const NiPoint3 &at);

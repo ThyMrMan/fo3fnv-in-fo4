@@ -517,6 +517,7 @@ FALLOUT_COMMAND_ROWS = {
     'showplasticsurgeonmenu': dict(note='{f}'),
     'createdetectionevent': dict(note='{f} {a}'),
     'exitgame': dict(note='{f}'),
+    'detonateplacedexplosives': dict(note='{f}', flags='actor_only'),
     'showallmapmarkers': dict(note='{f}'),
     'setvatstarget': dict(note='{f} {a}', subj='OBJREF'),
 }

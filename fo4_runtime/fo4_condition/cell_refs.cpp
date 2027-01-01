@@ -89,20 +89,6 @@ struct RefFilter {
     }
 };
 
-// Visit the projectiles in flight in attached cells.
-void EachProjectile(const std::function<void(TESObjectREFR *)> &visit) {
-    UInt8 *manager = *g_projectiles;
-    if (!manager) return;
-    SimpleLocker guard(reinterpret_cast<SimpleLock *>(manager + 0x50));
-    for (size_t offset : {size_t(0x8), size_t(0x20)}) {
-        auto &list = *reinterpret_cast<tArray<TESObjectREFR *> *>(manager + offset);
-        for (UInt32 i = 0; list.entries && i < list.count; ++i) {
-            TESObjectREFR *ref = list.entries[i];
-            if (ref && Attached(ref->parentCell)) visit(ref);
-        }
-    }
-}
-
 // Which exterior cell a coordinate is in.
 SInt32 CellIndex(float at) {
     return static_cast<SInt32>(std::floor(at / CELL_SIZE));
@@ -178,6 +164,19 @@ VMArray<TESObjectREFR *> RefsInArea(StaticFunctionTag *, SInt32 type, SInt32 dep
 }
 
 }  // namespace
+
+void EachProjectile(const std::function<void(TESObjectREFR *)> &visit) {
+    UInt8 *manager = *g_projectiles;
+    if (!manager) return;
+    SimpleLocker guard(reinterpret_cast<SimpleLock *>(manager + 0x50));
+    for (size_t offset : {size_t(0x8), size_t(0x20)}) {
+        auto &list = *reinterpret_cast<tArray<TESObjectREFR *> *>(manager + offset);
+        for (UInt32 i = 0; list.entries && i < list.count; ++i) {
+            TESObjectREFR *ref = list.entries[i];
+            if (ref && Attached(ref->parentCell)) visit(ref);
+        }
+    }
+}
 
 bool EachCellRef(TESObjectCELL *cell, const std::function<bool(TESObjectREFR *)> &visit) {
     if (!cell) return false;

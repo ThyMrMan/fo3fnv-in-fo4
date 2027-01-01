@@ -20,7 +20,7 @@ import struct
 from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
-from fo4_import.spike.projectile_copies import ProjectileCopies
+from fo4_import.spike.projectile_copies import ProjectileCopies, near
 from record_convert.base.plugin_reader import first_sub, walk
 
 TABLE = Path(__file__).resolve().parents[1] / 'data' / 'projectiles.json'
@@ -38,12 +38,6 @@ def load_table(path: Path = TABLE) -> dict:
     return json.loads(path.read_text(encoding='utf-8'))['projectiles']
 
 
-def load_fuses(path: Path = TABLE) -> dict:
-    """{FNV projectile EditorID: (proximity, timer)} of the fuses table."""
-    return {edid: tuple(fuse) for edid, fuse in json.loads(path.read_text(encoding='utf-8')).get('fuses', {}).items()
-            if not edid.startswith('_')}
-
-
 def load_kinds(path: Path = TABLE) -> dict:
     """{projectile kind (kind_of): Fallout4.esm projectile EditorID}."""
     kinds = json.loads(path.read_text(encoding='utf-8')).get('kinds', {})
@@ -51,10 +45,13 @@ def load_kinds(path: Path = TABLE) -> dict:
 
 
 def kind_of(rec: dict) -> str:
-    """FNV PROJ export record `rec`'s kind: its type (KINDS), 'bullet' for a hitscan missile, + ' explosive'.
+    """FNV PROJ export record `rec`'s kind: its type (KINDS), 'bullet' for a hitscan missile, + ' explosive'; 'mine'
+    for an explosive lobber that waits for somebody near it or for a detonator.
     See: docs/fork/fo4_weapon_routes_plan.md#projectiles
     """
     flags, kind = int(rec.get('DATA.Flags', 0) or 0), KINDS.get(int(rec.get('DATA.Type', 0) or 0), '')
+    if kind == 'lobber' and flags & EXPLOSION and near(rec) > 0:
+        return 'mine'
     kind = 'bullet' if kind == 'missile' and flags & HITSCAN else kind
     return f'{kind} explosive' if kind and flags & EXPLOSION else kind
 
@@ -86,7 +83,7 @@ class Projectiles:
         self.by_kind = {fid: fo4[kinds[kind_of(r)]] for fid, r in self.recs.items()
                         if fid not in self.mapped and kind_of(r) in kinds}
         self.mapped.update(self.by_kind)
-        self.copies = ProjectileCopies(builder, set(self.mapped.values()), load_fuses())
+        self.copies = ProjectileCopies(builder, set(self.mapped.values()))
         self.overrides = {int(r['FormID'], 16): int(r.get('DAT2.Projectile', '0'), 16)
                           for r in export_records(export, 'AMMO')}
         lists = {int(r['FormID'], 16): r for r in export_records(export, 'FLST')}

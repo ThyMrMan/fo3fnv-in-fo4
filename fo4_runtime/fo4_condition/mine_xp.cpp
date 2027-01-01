@@ -6,11 +6,16 @@
 // (0xE471F0: the mine, who disarms, whether silently) counts every mine. Its one call (0xE3241D) is redirected: for a
 // converted mine the player's disarm pays by the source's rule, and one that does not pay is not counted either (the
 // disarm uses the actor for the count alone). The test comes first, since the disarm clears the mine's owner.
+//
+// Also New Vegas's detonator (docs/fork/fo4_thrown_weapons.md#timers, issue #965). C-4 is built as a mine whose trigger
+// distance is never met; DetonatePlaced sets the countdown of those an actor placed to 0, which the projectile's next
+// update (0xE50A40) turns into the explosion.
 #include "condition.h"
 
 #include "f4se/GameHandle.h"
 #include "f4se/GameReferences.h"
 #include "f4se/GameSettings.h"
+#include "f4se/PapyrusNativeFunctions.h"
 #include "f4se_common/BranchTrampoline.h"
 
 #include <cfloat>
@@ -31,15 +36,39 @@ RelocAddr<uintptr_t> DISARM_CALL(0xE3241D);
 // A projectile's shooter (a handle) and its countdown in seconds, FLT_MAX until something triggers it.
 const size_t SHOOTER_AT = 0x1A8, COUNTDOWN_AT = 0x230;
 const char *XP_SETTING = "iMineDisarmExperience";
+const char *EXTENDER_SCRIPT = "F3NV_Extender";
+// A projectile base's trigger distance, and the one the build gives a charge a detonator sets off
+// (projectile_copies.REMOTE_NEAR).
+const size_t NEAR_AT = 0xE0;
+const float REMOTE_NEAR = 0.01f;
+
+// Who laid `mine`, or null.
+NiPointer<TESObjectREFR> ShooterOf(TESObjectREFR *mine) {
+    UInt32 handle = *reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(mine) + SHOOTER_AT);
+    NiPointer<TESObjectREFR> shooter;
+    LookupREFRByHandle(handle, shooter);
+    return shooter;
+}
+
+// Whether `mine` is a converted charge that waits for its detonator.
+bool IsRemote(TESObjectREFR *mine) {
+    if (!mine->baseForm || mine->baseForm->formType != kFormType_PROJ || !ConvertedPlugin(mine->baseForm)) return false;
+    return *reinterpret_cast<float *>(reinterpret_cast<UInt8 *>(mine->baseForm) + NEAR_AT) == REMOTE_NEAR;
+}
+
+void DetonatePlaced(StaticFunctionTag *, Actor *by) {
+    if (!by) return;
+    EachProjectile([&](TESObjectREFR *mine) {
+        if (!IsRemote(mine) || ShooterOf(mine).get() != by) return;
+        *reinterpret_cast<float *>(reinterpret_cast<UInt8 *>(mine) + COUNTDOWN_AT) = 0.0f;
+    });
+}
 
 // Whether `mine` would have gone off for the player: its countdown runs, or the trigger test the engine makes
 // (0xE51300) passes, the shooter its owner when an actor laid it, else the reference's owner.
 bool Live(TESObjectREFR *mine) {
-    auto *at = reinterpret_cast<UInt8 *>(mine);
-    if (*reinterpret_cast<float *>(at + COUNTDOWN_AT) != FLT_MAX) return true;
-    UInt32 handle = *reinterpret_cast<UInt32 *>(at + SHOOTER_AT);
-    NiPointer<TESObjectREFR> shooter;
-    LookupREFRByHandle(handle, shooter);
+    if (*reinterpret_cast<float *>(reinterpret_cast<UInt8 *>(mine) + COUNTDOWN_AT) != FLT_MAX) return true;
+    NiPointer<TESObjectREFR> shooter = ShooterOf(mine);
     TESObjectREFR *actor = shooter && shooter->formType == kFormType_ACHR ? shooter.get() : nullptr;
     return Triggers(mine, *g_player, actor, actor ? nullptr : OwnerOf(mine));
 }
@@ -62,6 +91,11 @@ bool HookMineXP() {
     bool hooked = found && g_branchTrampoline.Write5Call(site, uintptr_t(DisarmMine));
     _MESSAGE("mine disarm XP: %s", hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
     return hooked;
+}
+
+void RegisterMines(VirtualMachine *vm) {
+    vm->RegisterFunction(
+        new NativeFunction1<StaticFunctionTag, void, Actor *>("DetonatePlaced", EXTENDER_SCRIPT, DetonatePlaced, vm));
 }
 
 }  // namespace condition

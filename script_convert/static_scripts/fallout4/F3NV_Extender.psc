@@ -572,6 +572,10 @@ See: docs/fork/script_markers.md#setforcesneak}
 Bool Function SneakForced(Actor akActor) Global Native
 {FO3/FNV GetForceSneak: whether akActor was told to sneak (ForceSneak).}
 
+Function DetonatePlaced(Actor akBy) Global Native
+{FNV DetonatePlacedExplosives: the charges akBy placed that wait for a detonator (C-4) go off.
+See: docs/fork/fo4_thrown_weapons.md#timers}
+
 Bool Function QuestFailed(Form akQuest) Global Native
 {GetQuestFailed: whether akQuest was failed, by a stage or by FailQuest.
 See: docs/fork/nvse_script_language.md#quest-failed}

@@ -6,9 +6,9 @@ nothing); its explosion, when FNV's projectile has one, a copy of the stand-in's
 without one) with FNV's damage, force and radius (FNV's one radius as the outer, the inner 0). A copy shows FNV's
 model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights and impact force; an explosion FNV's
 model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
-weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer, else the table's for one FNV sets off another
-way: C4's detonator) when the stand-in has one; when FNV's projectile has no explosion (a spear: the thrown object
-itself), none, and its pick-up and pinning flags. A copy breaks when shot as FNV's does (its destruction data).
+weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer; REMOTE_NEAR for one a detonator sets off: C-4)
+when the stand-in has one; when FNV's projectile has no explosion (a spear: the thrown object itself), none, and its
+pick-up and pinning flags. A copy breaks when shot as FNV's does (its destruction data).
 FormIDs are hashed from FNV's (SITES).
 
 See: docs/fork/fo4_pipeline.md#projectile-copies
@@ -39,6 +39,10 @@ LIGHT_AT, FLASH_LIGHT_AT, IMPACT_AT = 16, 20, 48
 SOURCE_AT = 60
 #: PROJ flags Explosion and Alt. Trigger (the same bits in FNV and FO4); the types that fly (Missile, Lobber, Arrow).
 EXPLODES, ALT_TRIGGER, FLYING = 0x2, 0x4, (1, 2, 0x40)
+#: FNV's PROJ flag Detonates: lies still until DetonatePlacedExplosives (C-4); another meaning in FO4.
+DETONATES = 0x400
+#: The Alt. Trigger proximity of a Detonates copy: an armed mine nobody comes near (mine_xp.cpp knows it by this).
+REMOTE_NEAR = 0.01
 #: Fallout4.esm's ExplosiveProjectileExplosion (its exploding bullets'), copied where the stand-in sets off none.
 BULLET_BLAST = 0x1B5EDC
 #: The Beam type, the same in both games.
@@ -72,16 +76,21 @@ def flight(dnam: bytes, rec: dict, speed_scale: float = 1.0) -> bytes:
     return bytes(out)
 
 
-def thrown(dnam: bytes, rec: dict, fuses: dict) -> bytes:
-    """Stand-in PROJ DNAM `dnam` as FNV PROJ `rec` thrown: FNV's fuse when the stand-in has one (FNV's own when it
-    sets Alt. Trigger, else `fuses`' {EditorID: (proximity, timer)}); when FNV's has no explosion (inert: a spear),
-    none, and FNV's THROWN_FLAGS."""
+def near(rec: dict) -> float:
+    """FNV PROJ `rec`'s trigger distance (REMOTE_NEAR: Detonates; 0: none)."""
+    flags = int(rec.get('DATA.Flags') or 0)
+    return REMOTE_NEAR if flags & DETONATES else _float(rec, 'DATA.AltTriggerProximity') if flags & ALT_TRIGGER else 0.0
+
+
+def thrown(dnam: bytes, rec: dict) -> bytes:
+    """Stand-in PROJ DNAM `dnam` as FNV PROJ `rec` thrown: FNV's fuse when both have one (near(), its timer); when
+    FNV's has no explosion (inert: a spear), none, and FNV's THROWN_FLAGS.
+    See: docs/fork/fo4_thrown_weapons.md#timers
+    """
     out, flags = bytearray(dnam), int(rec.get('DATA.Flags') or 0)
     own = struct.unpack_from('<H', out, FLAGS_AT)[0]
-    fuse = ((_float(rec, 'DATA.AltTriggerProximity'), _float(rec, 'DATA.AltTriggerTimer')) if flags & ALT_TRIGGER
-            else fuses.get(rec.get('EditorID')))
-    if own & ALT_TRIGGER and fuse:
-        struct.pack_into('<ff', out, FUSE_AT, *fuse)
+    if own & ALT_TRIGGER and flags & (ALT_TRIGGER | DETONATES):
+        struct.pack_into('<ff', out, FUSE_AT, near(rec), _float(rec, 'DATA.AltTriggerTimer'))
     if not flags & EXPLODES:
         struct.pack_into('<H', out, FLAGS_AT, own & ~EXPLODES & ~THROWN_FLAGS | flags & THROWN_FLAGS)
         struct.pack_into('<I', out, EXPLOSION_AT, 0)
@@ -129,10 +138,9 @@ def _with(subs: list, rec: dict, tag: bytes, data: bytes) -> bytes:
 class ProjectileCopies:
     """The stand-in copies of one build, each written once through its writer."""
 
-    def __init__(self, builder, stand_ins: set, fuses: 'dict | None' = None):
-        """Index the `stand_ins` (Fallout4.esm PROJ FormIDs) and their explosions, and FNV's explosions; `fuses`
-        {FNV EditorID: (proximity, timer)} for thrown projectiles FNV sets off another way."""
-        self.builder, self.made, self.vanilla, self.fuses = builder, {}, {}, fuses or {}
+    def __init__(self, builder, stand_ins: set):
+        """Index the `stand_ins` (Fallout4.esm PROJ FormIDs) and their explosions, and FNV's explosions."""
+        self.builder, self.made, self.vanilla = builder, {}, {}
         for rec, _ in walk(builder.fo4, b'PROJ', b'EXPL'):
             if rec.sig == b'EXPL' or rec.form_id in stand_ins:
                 self.vanilla[rec.form_id] = list(subrecords(rec.body))
@@ -201,7 +209,7 @@ class ProjectileCopies:
         cache_key = (fnv, speed_scale) if scaled else fnv
         if cache_key not in self.made:
             dnam = bytearray(flight(found[b'DNAM'], rec, speed_scale if scaled else 1.0))
-            dnam = bytearray(thrown(dnam, rec, self.fuses)) if is_thrown else dnam
+            dnam = bytearray(thrown(dnam, rec)) if is_thrown else dnam
             self._explode(dnam, rec)
             if source and len(dnam) >= SOURCE_AT + 4:
                 struct.pack_into('<I', dnam, SOURCE_AT, source)

@@ -111,10 +111,6 @@
     "SatcomNukeProjectile": "FatManProjectile",
     "GrenadeNukaProjectile": "nukaGrenadeProjectile"
   },
-  "fuses": {
-    "_about": "The fuse (Alt. Trigger proximity, timer in seconds) of a thrown FNV projectile FNV sets off another way, as its copy's: C4 waits for FNV's detonator, which Fallout 4 lacks, so it counts down as the time bombs do (proximity 0, 15 s). See docs/fork/fo4_thrown_weapons.md#timers.",
-    "C4Projectile": [0.0, 15.0]
-  },
   "kinds": {
     "_about": "FNV projectile kind -> the Fallout4.esm projectile most of the listed ones of that kind become (ties: the first met). See docs/fork/fo4_weapon_routes_plan.md#projectiles.",
     "bullet": "Projectile45Caliber",
@@ -123,6 +119,7 @@
     "missile explosive": "BroadsiderProjectile",
     "lobber": "BaseballGrenadeProjectile",
     "lobber explosive": "fragGrenadeProjectile",
+    "mine": "FragMineProjectile",
     "beam": "LaserRifleBeamRed",
     "beam explosive": "LaserPowerBeamLtBlue",
     "flame": "FlamerProjectileStreamMedium"
