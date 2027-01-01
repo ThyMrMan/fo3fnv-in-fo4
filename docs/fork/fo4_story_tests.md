@@ -583,6 +583,8 @@ an airlock control in front of Doctor Li (5), a bodyguard in front of Benny
 (4), surgical tools beside Wernher (4). When only others' prompts show, the
 player stands on the navmesh and looks again, then walks nearer; no E goes to
 the wrong one. A door gets no name, because its prompt shows where it leads.
+A thing named after its owner does not count as the owner (2026-12-31): 18 of
+40 presses meant for Caesar went to "Caesar's Throne".
 
 <a id="greeted-while-aiming"></a>**No E into a talk that opened while
 aiming; a stray container closed (2026-12-09).** In the f3nv-0.28 FO3 story

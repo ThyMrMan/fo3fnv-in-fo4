@@ -213,6 +213,14 @@ def hud(bridge: Bridge) -> 'tuple[bool, str]':
     return True, '%s %r' % (ACTIVATE if shown is True else NO_PROMPT, name)
 
 
+def names(name: str, seen: str) -> bool:
+    """Whether the prompt `seen` holds `name` (any when ''), not a thing of theirs.
+    See: docs/fork/fo4_story_tests.md#named-prompt
+    """
+    name, seen = name.lower(), seen.lower()
+    return name in seen and not (name and name + "'s " in seen)
+
+
 def sight(bridge: Bridge, target: str, name: str = '') -> str:
     """Aims at any 3D bone `aim` points first (a sleeper's head/torso), then points inside `target`'s bounds (SPOTS
     each axis, the middle first) until the HUD shows the activate prompt holding `name` (any when ''); the last
@@ -229,7 +237,7 @@ def sight(bridge: Bridge, target: str, name: str = '') -> str:
         time.sleep(HUD_SECONDS)
         read, seen = hud(bridge)
         shown = seen.startswith(ACTIVATE)
-        if not read or shown and name.lower() in seen.lower():
+        if not read or shown and names(name, seen):
             return seen
         others = '%s %s' % (OTHERS, seen) if shown else others
     look(bridge, me, spots[0])

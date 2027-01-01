@@ -589,6 +589,15 @@ def test_a_named_targets_e_waits_for_its_own_prompt(monkeypatch, no_console):
     assert len(pressed) == 1 and M.OTHERS.startswith(M.NO_PROMPT)
 
 
+@pytest.mark.parametrize(('name', 'seen', 'held'), [
+    ('Caesar', "Activate 'CAESAR'", True), ('Caesar', 'Activate "CAESAR\'S THRONE"', False),
+    ('', 'Activate "CAESAR\'S THRONE"', True), ('Walter', "Activate 'WALTER PHEBUS'", True),
+])
+def test_a_persons_things_are_not_the_person(name, seen, held):
+    """Caesar's Throne held his name, so nine talks with him pressed E on the throne."""
+    assert M.names(name, seen) is held
+
+
 def test_sight_tries_explicit_aim_points_before_bounds(monkeypatch, no_console):
     """A sleeping NPC's `aim` bone coordinates are aimed at first, finding their prompt when OBND corners miss."""
     world = World({'0B02A9FC': (100.0, 0.0)})
