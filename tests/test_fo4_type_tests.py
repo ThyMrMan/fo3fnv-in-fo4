@@ -4,11 +4,16 @@ See: docs/fork/fo4_perks.md#type-tests
 """
 
 import struct
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import type_tests as T
 from fo4_import.spike.say_topics import conditions_of
 from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 class _Keywords:
@@ -151,6 +156,22 @@ def test_a_new_vegas_weapon_names_its_kill_impulse(tmp_path, monkeypatch, versio
     assert T.impulse_names(bytes(136)) == ('FNV_KillImpulse_0',)
     dll = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition' / 'kill_push.cpp'
     assert f'"{T.KILL_IMPULSE}"' in dll.read_text(encoding='utf-8')
+
+
+def _sourced(fid: int, anim: int) -> SimpleNamespace:
+    """A source weapon `fid` of animation type `anim`."""
+    return SimpleNamespace(form_id=fid, sig=b'WEAP', body=pack_subrecord('DNAM', struct.pack('<I', anim) + bytes(136)))
+
+
+def test_a_dlc_weapon_is_marked_by_its_own_fields(tmp_path, monkeypatch):
+    """Weapon 0x123 of a DLC and of its master each carry their own animation type; an unknown id none."""
+    monkeypatch.setattr(T, 'source_walk', lambda *_: [(_sourced(0x01000123, 5), ()), (_sourced(0x123, 1), ())])
+    (tmp_path / '_HEADER.txt').write_text('HEDR.Version=0.94', encoding='utf-8')
+    marks, kw = T.TypeKeywords(None, tmp_path), _Keywords()
+    marks.keyword = kw.keyword
+    own, masters = marks.of(0x01000123), marks.of(0x123)
+    assert kw.ids[T.anim_keyword(5)] in own and kw.ids[T.anim_keyword(1)] in masters
+    assert kw.ids[T.anim_keyword(1)] not in own and marks.of(0x02000123) == []
 
 
 def test_a_minor_crime_weapon_carries_its_keyword():

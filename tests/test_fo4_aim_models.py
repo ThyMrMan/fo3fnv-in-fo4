@@ -35,6 +35,16 @@ def test_a_rifles_cone_is_twice_fnvs_spread_and_sway_per_stance():
     assert struct.unpack_from('<f', out, 24)[0] == 125.0
 
 
+def test_a_dlc_gun_gets_the_cone_of_its_own_spread():
+    """Gun 0x123 of a DLC copies the aim model; the same number in its master, unread here, keeps the stand-in."""
+    aims, made = A.AimModels.__new__(A.AimModels), []
+    writer = SimpleNamespace(derive_formid=lambda site, key: 0x0B000000 | key & 0xFFF, add_record=lambda *r: made.append(r))
+    aims.builder, aims.made = SimpleNamespace(writer=writer, counts={"AMDL (FNV cone)": 0}), {}
+    aims.vanilla, aims.spreads = {0x99: [(b"DNAM", _dnam())]}, {0x01000123: GunSpread(0.5, 4.4, False, False)}
+    assert aims.of(0x01000123, "DLCGun", 0x99) == 0x0B000123 and len(made) == 1
+    assert aims.of(0x123, "MasterGun", 0x99) == 0x99
+
+
 def test_a_shotguns_cone_is_twice_min_spread_whatever_the_stance():
     """Several projectiles: min and max alike, sneak and sights mults 1; a scoped gun aims at Min Spread alone."""
     assert GunSpread(2.0, 4.4, True, False).cone() == (4.0, 4.0, 1.0, 1.0)

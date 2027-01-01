@@ -97,7 +97,7 @@ class TypeKeywords:
 
     def of(self, fnv: int) -> list:
         """The keywords marking FNV weapon or creature `fnv`."""
-        return [self.keyword(edid) for edid in self._fields().get(fnv & 0xFFFFFF, ())]
+        return [self.keyword(edid) for edid in self._fields().get(fnv, ())]
 
 
 def weapon_names(subs: dict) -> tuple:
