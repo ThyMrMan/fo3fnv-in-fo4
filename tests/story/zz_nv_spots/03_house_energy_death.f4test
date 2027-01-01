@@ -15,6 +15,8 @@ wait 3
 ready 120
 check expect {FalloutNV.esm:14B095}.GetDead == 0 | D92 laser control: Mr. House is alive
 run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false
+run {FalloutNV.esm:14B095}.cf "Actor.SetRestrained" false
+wait 1   # both calls wait for the script engine; a kill at once lands while he is still protected
 run {FalloutNV.esm:14B095}.kill player
 check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D92 laser control: Mr. House is dead
 run player.cast {FalloutNV.esm:0BDA30} {FalloutNV.esm:14B095} Instant
@@ -34,6 +36,8 @@ wait 3
 ready 120
 check expect {FalloutNV.esm:14B095}.GetDead == 0 | D92 plasma control: Mr. House is alive
 run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false
+run {FalloutNV.esm:14B095}.cf "Actor.SetRestrained" false
+wait 1   # both calls wait for the script engine; a kill at once lands while he is still protected
 run {FalloutNV.esm:14B095}.kill player
 check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D92 plasma control: Mr. House is dead
 run player.cast {FalloutNV.esm:092C48} {FalloutNV.esm:14B095} Instant
