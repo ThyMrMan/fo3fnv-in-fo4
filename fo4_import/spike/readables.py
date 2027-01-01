@@ -20,18 +20,14 @@ import struct
 
 from fo4_import.base.vmad import object_scripts
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.nif.convert_static import fo4_texture, texture_source
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import fnv_av_name
 from fo4_import.spike.holotapes import FNV_VOICE, Holotapes
 from fo4_import.spike.perks import ADD_VALUE
 from fo4_import.spike.say_topics import actor_values
-from fo4_import.spike.statics import copy_texture
-from fo4_import.spike.terminals import TEXT_NOTE, Terminals
+from fo4_import.spike.terminals import IMAGE_NOTE, TEXT_NOTE, Terminals, note_picture
 
-#: FNV NOTE DATA type of an image note.
-IMAGE_NOTE = 2
 #: FNV skill actor values follow this index (Barter is 32; BOOK DATA Teaches is the skill's place among them).
 FIRST_SKILL = 32
 #: The FO4 script a skill book runs, and the book skill bonus setting (FNV sets 3; FO3 sets none: its exe's 1).
@@ -110,13 +106,9 @@ class Readables:
                                                          self._look(rec)))
 
     def _image(self, rec: dict) -> str:
-        """An image note's text: its FNV image (copied into the data folder) in an img tag; empty for a note
-        authored with no image (Honest Hearts' Grand Staircase note)."""
-        if not rec.get('XNAM'):
-            return ''
-        source = texture_source(rec['XNAM'])
-        copy_texture(self.builder.export_dir, self.builder.data_dir, source)
-        return f"<p align='center'><img src='img://Textures/{fo4_texture(source).replace(chr(92), '/')}'></p>"
+        """An image note's text: its picture in an img tag; empty without one."""
+        picture = note_picture(self.builder, rec).replace(chr(92), '/')
+        return f"<p align='center'><img src='img://Textures/{picture}'></p>" if picture else ''
 
     def _book(self, rec: dict) -> int:
         """An FNV book: its mesh, name, text, value, weight, script, Can't Be Taken, and its skill (SKILL_SCRIPT)."""

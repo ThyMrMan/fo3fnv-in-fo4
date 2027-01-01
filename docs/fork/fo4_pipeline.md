@@ -6784,11 +6784,24 @@ against FNV's TERM:
   vanilla numbers from 1) and the item's conditions (converted as a
   line's, [below](#terminal-conditions)). The type
   (ANAM): a sub-menu is 4 with TNAM, as vanilla's 350; a displayed note is
-  8 (Display Text) with the note's text in UNAM, as vanilla's 1,804; Force
+  8 (Display Text) with the note's text in UNAM, as vanilla's 1,804, or
+  [its picture](#terminal-pictures); Force
   Redraw (FNV item flag 0x2) is 6, which vanilla uses on toggles whose
   conditions change; `ForceTerminalBack` is 5 (Return to Top Level, used on
   vanilla's Yes/No confirmations; FNV goes back one level, so deeper menus
   differ); anything else is 8 with no text, as vanilla's script-only items.
+- <a id="terminal-pictures"></a>**A displayed image note (in code since
+  2027-01-01, [#1026](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1026), not
+  built)** is 16 (Display Image) with the picture's path in VNAM: seven items
+  of Fallout 3 (Pinkerton's two photos of Harkness, the Overseer's scouting
+  photos, the metro map), three of Point Lookout (Wan Yang), and one of Master Build. Before, they showed
+  nothing. No vanilla terminal uses the type, but Fallout4.exe carries it
+  through: selecting the item enters mode 5 (0xB0CE70), 0xB0E800 loads the
+  texture and hands it to `TerminalMenu.swf`'s `LoadDisplayImage`, which puts
+  it unscaled at (51, 119) of the 826x700 screen (every picture is 512x512);
+  Accept goes back to the menu (0xB0F040). Play case:
+  `tests/story/zz_fo3_spots/28_terminal_pictures`. A displayed voice note shows
+  nothing in FNV either (0x757F70 handles only sound, text and image notes).
 - <a id="terminal-conditions"></a>**Item conditions wait for the build's forms (fixed in code 2026-12-31, not
   built).** An option whose conditions cannot convert is left out, counted as
   `terminal item left out: <function> (<terminal>)`. Until this fix

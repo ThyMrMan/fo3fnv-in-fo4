@@ -1,0 +1,45 @@
+# #1026 (docs/fork/fo4_pipeline.md#terminal-pictures): a terminal entry that shows a picture, on Pinkerton's computer
+# in Rivet City's broken bow. Fallout 4's own item type for it, which none of its terminals uses.
+# Pictures to read:
+#   menu      the computer's six entries.
+#   before    Harkness before his surgery, the whole picture on the screen, no menu behind it.
+#   back      the six entries again after Accept, the picture gone.
+#   after     Harkness after it.
+case terminal_pictures
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run tcai
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run coc FNV_RCLowerDeckFore
+wait 2
+ready 120
+run {Fallout3.esm:06A179}.unlock
+run player.moveto {Fallout3.esm:06A179} -39 58 -40
+wait 2
+look {Fallout3.esm:06A179}
+wait 1
+run {Fallout3.esm:06A179}.activate player
+check menu 30 TerminalMenu | Pinkerton's computer opens
+wait 6
+shot menu
+terminal 4 Before Picture
+wait 8
+shot before
+press e
+wait 3
+shot back
+terminal 5 After Picture
+wait 8
+shot after
+press e
+wait 3
+check menu 5 TerminalMenu | the computer is still open after two pictures
+close 15 TerminalMenu
+check closed 15 TerminalMenu | the computer closes
+check errors
+end

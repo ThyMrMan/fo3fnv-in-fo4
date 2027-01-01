@@ -34,9 +34,9 @@ ours folds them into each line's conditions (`dialogue.py`) ✔.
 | Current stage | raised only by a higher stage (`:114`): GetStage = highest done; a lower stage still runs its items | FO4 the same: SetStage (0x66B550) keeps the higher of old and new; a done stage without Allow Repeated Stages is skipped (0x683357) | ✔ |
 | Items | every log entry whose conditions pass, result scripts run inside the SetStage call (`tesqueststage.cpp:120–150`) | FO4 fragments are latent ▫; ours chains later items from the first, each behind its condition (`script_convert/quest_fragments.py:103–111`), under the [stage hold](../fork/fo4_pipeline.md#stage-hold) | ✔ |
 | Log flag 0x01 Complete Quest | marks completed, Quests Completed stat, HUD notice (`:124–131`); **does not stop the quest** ▫ | every flagged entry gets a fragment calling `CompleteQuest()` (`quest_fragments.py:33,83`); FO4's flag and `CompleteQuest()` are the same call 0x66ACE0 (completed, not active unless Misc, notice if an objective was shown; not stopped) | ✔ |
-| **Log flag 0x02 Fail Quest** | marks failed + completed, HUD "failed" (`:133–140`, `tesquest.cpp:772–788`) | **nothing**: `quest.py:149` keeps `Log[0].Flags & 1`, the fragments only bit 1. FO4's QSDT 0x02 (0x683860 → 0x66A9F0) does the same as FNV's, but **only if the quest is not already completed**, and Complete is applied first; `FailAllObjectives` fails no quest | ✔ |
+| Log flag 0x02 Fail Quest | marks failed + completed, HUD "failed" (`:133–140`, `tesquest.cpp:772–788`) | the stage's own flag ([stage fail](../fork/fo4_pipeline.md#stage-fail)), or a command when the entry has conditions ([conditioned endings](../fork/fo4_pipeline.md#conditioned-endings)). FO4's QSDT 0x02 (0x683860 → 0x66A9F0) does the same as FNV's, but **only if the quest is not already completed**, and Complete is applied first; `FailAllObjectives` fails no quest | ✔ |
 | Log text | never displayed in FO3/FNV ▫ | FO4 CNAM empty: nothing lost | ▫ |
-| Next Quest (NAM0) | that quest becomes the active one | **not exported** | ✔ |
+| <a id="next-quest"></a>Next Quest (NAM0) | **nothing**, whatever the GECK wiki says: it is read only while the finished quest is still the player's tracked one (0x9528C0; Fallout 3 0x775CC5), and the entry has just cleared that (0x60FB60; 0x55E786) | not exported, nothing lost: 22 entries name one (FNV 3, FO3 7, DLC 12) | ✔ |
 | FO4 Run On Start / Stop, Keep Instance | no source | INDX flags 0 | ✔ |
 
 ## Objectives
@@ -99,14 +99,12 @@ compass marker in either.
 
 ## Summary for the run session
 
-1. **Fail Quest is dropped**: 126 FNV log entries (96 quests, e.g. VCG02,
-   VCG03, NellisSunshineBoogie) and 16 FO3 (12 quests, MQ02, MS01, MS03)
-   never fail the quest, so it stays active in the Pip-Boy. Lever: FO4's own
-   stage log flag QSDT 0x02 Fail (142 vanilla entries; same effect as FNV's,
-   read in the exe): let `quest.py:149` keep `& 3` and write it per entry.
-   An entry with both bits ends completed, not failed, in FO4.
-2. **Next Quest is not exported**: the follow-on quest never becomes active
-   (count unmeasured; `fo3fnv_export` skips QUST NAM0).
+1. Fail Quest was dropped: 126 FNV log entries (96 quests, e.g. VCG02,
+   VCG03, NellisSunshineBoogie) and 16 FO3 (12 quests, MQ02, MS01, MS03).
+   Fixed since, with FO4's own stage log flag QSDT 0x02 Fail (142 vanilla
+   entries; same effect as FNV's, read in the exe). An entry with both bits
+   ends completed, not failed, in FO4.
+2. Next Quest does nothing in either source game ([above](#next-quest)).
 3. **A stopped quest that starts again forgets its stages in FO4** (read in
    the exe): GetStage, GetStageDone and the completed flag go back to 0, and
    Stop() empties its aliases. FNV keeps them. Our restart wrappers keep

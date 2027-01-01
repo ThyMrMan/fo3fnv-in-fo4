@@ -10,8 +10,9 @@ BOOK = Path(__file__).resolve().parents[1] / 'script_convert/static_scripts/fall
 
 def test_an_image_note_authored_without_an_image_reads_blank():
     """An image note with no XNAM gets an empty page instead of a texture copy."""
-    assert Readables._image(None, {'XNAM': ''}) == ''
-    assert Readables._image(None, {}) == ''
+    readables = SimpleNamespace(builder=None)
+    assert Readables._image(readables, {'XNAM': ''}) == ''
+    assert Readables._image(readables, {}) == ''
 
 
 def test_comprehension_is_a_skill_book_bonus_perk_on_its_own_fo4_perk():
