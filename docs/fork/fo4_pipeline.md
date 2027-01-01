@@ -7973,6 +7973,25 @@ way as `OnLoad` triggers run early. `Actor.Kill` does nothing to a Protected
 actor unless the player is the killer (`0xc5b410`), so any other killer takes
 that flag off first. The third argument (the cause) has no Fallout 4 use.
 
+## <a id="people-heights"></a>People's own height (2027-01-01, not built or played)
+
+An FNV person has a height of its own (`NPC_` NAM6), a multiplier: the engine
+sizes an actor by its reference's scale times this (0x567400, the function that
+applies a creature's base scale too). At 0 it takes its race's height for its
+sex (0x6041D0), 1 for every adult race and 0.8 for the children's; it comes
+with Traits from a template. The GECK wiki calls it unused, which is wrong. The
+export drops NAM6, so `spike/people_height.py` reads it from the source
+plugins. Until then every person was 1.
+
+FO4's `NPC_` has the same field, NAM6 and NAM4 (least and greatest), and
+multiplies it in the same way with its own race's height. Our body already has
+the race's size, so what is written is the person's height over the race's. 91
+people in FalloutNV have one that is not their race's: the Legion's
+named guards (1.02 to 1.05), the Followers' guards 1.05, the Fort's greeter
+1.1, Legate Lanius 1.15, Freeside's granny gang 0.85 to 0.95.
+Dead Money's Christine is 0.92. Weight (NAM7) only shows in the original's face
+menu and is not carried.
+
 ## <a id="faces-shown"></a>The faces people show (2027-01-01, not built or played)
 
 Every response of an FNV line names an emotion (TRDT: neutral, anger, disgust,

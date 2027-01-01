@@ -1,0 +1,33 @@
+# People have a height of their own. The Fort's greeter is 1.1, one of Freeside's granny gang 0.9; both stand 200 in
+# front of the player in a flat test cell, one after the other, so the two pictures are compared by eye.
+case nv_heights
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 5
+ready 240
+settle 10
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+wait 3
+run tai
+run player.placeatme {FalloutNV.esm:139B6F} 1 200 0
+wait 4
+shot height_greeter_1_1
+run killall
+wait 2
+run player.setpos x -2200
+run player.setangle z 0
+wait 2
+run player.placeatme {FalloutNV.esm:16336A} 1 200 0
+wait 4
+shot height_granny_0_9
+run tai
+check errors | people's heights
+end

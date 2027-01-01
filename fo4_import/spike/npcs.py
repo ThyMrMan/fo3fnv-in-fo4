@@ -45,6 +45,7 @@ from fo4_import.spike.face_fit import sculpt_fit, tint_fit
 from fo4_import.spike.head_parts import choose, head_parts_edit
 from fo4_import.spike.npc_skills import fnv_skill, merged_prps, with_charisma, with_skills
 from fo4_import.spike.own_heads import OwnHeads
+from fo4_import.spike.people_height import race_heights, with_own_height
 from fo4_import.spike.placement import place, placement, starts_disabled
 from fo4_import.spike.prompts import actor_prompt
 from fo4_import.spike.race_skins import RaceSkins
@@ -425,6 +426,7 @@ class Npcs:
         self.child_races = {int(r['FormID'], 16) for r in races if int(r.get('DATA.Flags', 0)) & CHILD_RACE}
         self.bodies = bodies(builder.fo4, builder.table.rules.body)
         self.old_races, self.race_skins = old_races(races), RaceSkins(builder, export_dir, races, self.bodies)
+        self.race_heights = race_heights(races)
         self.assets, self.made, self.voices = None, {}, creatures.voices
         self.lists = {int(r['FormID'], 16): r for sig in ('LVLN', 'LVLC') for r in export_records(export_dir, sig)}
         self.made_lists, self.tone_layers = {}, tint.skin_tone_layers(builder.fo4)
@@ -468,7 +470,8 @@ class Npcs:
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), self._spells(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
                      keywords_edit(self._own_words(fnv)), actor_prompt(fnv),
-                     self._listed_template(fnv), self.attack_races.edit)))
+                     self._listed_template(fnv), self.attack_races.edit,
+                     with_own_height(traits, self.race_heights))))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid
         return fid
