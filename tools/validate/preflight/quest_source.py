@@ -148,6 +148,7 @@ class SourceInfo:
     challenge: int = 0
     follow_ups: tuple = ()
     result: str = ''
+    adds: tuple = ()
 
 
 def strip_comment(line: str) -> str:
@@ -553,7 +554,7 @@ class SourceGame:
 
     def _read_info(self, rec: dict) -> None:
         """Record one INFO's setters, dialogue links and conditions."""
-        fid, result = int(rec['FormID'], 16), info_result_script(rec)
+        fid, result, adds = int(rec['FormID'], 16), info_result_script(rec), tuple(_fids(rec, 'AddTopic'))
         self._add('info', rec['FormID'].upper(), '', result)
         self.prompts[fid] = get_str(rec, 'Prompt')
         raw = tuple(bytes.fromhex(rec[f'Condition[{i}].Raw']) for i in range(get_int(rec, 'ConditionCount'))
@@ -561,8 +562,8 @@ class SourceGame:
         self.infos[fid] = SourceInfo(fid, int(rec.get('ParentDIAL', '0'), 16),
                                      int(rec.get('QSTI.Quest', '0') or '0', 16), [decode_condition(d) for d in raw],
                                      _fids(rec, 'Choice'), _fids(rec, 'LinkFrom'), get_int(rec, 'DATA.Flags'), raw,
-                                     get_int(rec, 'DNAM.SpeechChallenge'), tuple(_fids(rec, 'FollowUp')), result)
-        self.external_topics.update(_fids(rec, 'AddTopic'))
+                                     get_int(rec, 'DNAM.SpeechChallenge'), tuple(_fids(rec, 'FollowUp')), result, adds)
+        self.external_topics.update(adds)
 
     def _topics_named_by_scripts(self) -> None:
         """Add every topic a script names after AddTopic, StartConversation or ForceGreet; one only Say or SayTo

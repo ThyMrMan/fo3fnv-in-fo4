@@ -85,13 +85,15 @@ class Routes:
     """The routes of one source game, over its dialogue model (`SourceGame`) and its scripted bases."""
 
     def __init__(self, source, export_dir):
-        """Index which lines offer each topic as a choice, which line each follows up, and which bases run each
-        script, once."""
+        """Index which lines offer each topic (a choice, or an added topic), which line each follows up, and which bases
+        run each script, once.
+        See: docs/fork/fo4_test_layers_plan.md#added-topics
+        """
         self.source, self.offered, self.followed = source, defaultdict(list), defaultdict(list)
         self.lines_of, self.found, self.ends, self.replies = defaultdict(list), {}, {}, {}
         for info in source.infos.values():
             self.lines_of[info.dial].append(info)
-            for topic in info.choices:
+            for topic in dict.fromkeys((*info.choices, *info.adds)):
                 self.offered[topic].append(info)
             for line in info.follow_ups:
                 self.followed[line].append(info)
@@ -270,9 +272,9 @@ class Routes:
     def line_route(self, owner: str) -> dict:
         """The route to line `owner` (hex): the placed speakers, whether all start disabled (the first one's switch,
         itself or an enable parent, in `enable`), the speaker's display name, the prompts to pick (None when no
-        chain reaches its topic), that way's needs (`needs`), lines (`path`) and cell (`cell`, cell()), the prompts
-        by how near they bring a talk to it (`near`) and the replies to its greetings (`intros`); {} for an unknown
-        line."""
+        chain reaches its topic), that way's needs (`needs`), lines (`path`) and cell (`cell`, cell(); else the
+        `goto` of its first speaker), the prompts by how near they bring a talk to it (`near`) and the replies to its
+        greetings (`intros`); {} for an unknown line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
@@ -282,10 +284,12 @@ class Routes:
         first = [b for b in bases if self.source.placed.get(b)][:1]
         names = [name for name in map(self.source.display_names.get, first or bases) if name]
         off, cell = [self.source.switch(r) for r in refs], self.cell(path)
+        goto = self.goto(refs[0]) if refs and not cell else {}
         return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '',
                 'prompts': prompts, 'needs': needs, 'path': hexes([i.fid for i in path], None),
                 'near': [] if prompts is None else self.near(info, set(bases)), 'intros': self.intros(set(bases))} | (
-                    {'enable': hexes(off[:1])[0]} if refs and all(off) else {}) | ({'cell': cell} if cell else {})
+                    {'enable': hexes(off[:1])[0]} if refs and all(off) else {}) | (
+                        {'cell': cell} if cell else {}) | ({'goto': goto} if goto else {})
 
     def speakers(self, bases: list) -> list:
         """The placed references of `bases` a talk goes to: those quest markers point at, most marked first, else all.
