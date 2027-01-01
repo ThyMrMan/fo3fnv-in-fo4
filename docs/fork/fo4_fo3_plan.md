@@ -133,7 +133,6 @@ Only play can check:
 - `AgeRace` converts since 2026-11-16: the 10th birthday plays on a child
   race. Its height fix is not played
   ([child height](fo4_fo3_child_player.md#child-height)).
-  `SetLocationSpecificLoadScreensOnly` is dropped and
   `PipBoyRadioOff` is not converted yet.
 - **IgnoreCrime** is converted ([how](fo4_plan_script_functions.md#ignore-crime)):
   CG02 and CG03 clear the crime faction of almost everyone in the vault

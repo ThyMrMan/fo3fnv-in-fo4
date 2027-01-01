@@ -295,6 +295,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     builder.challenges.heals = heal_values(builder, export_dir)
     builder.challenges.write()
     builder.imposter_gate.write()
+    builder.load_screens.write(data_dir, helper)
     builder.region_watch.write()
     music_of(builder).switches.write()
     music_of(builder).battles.write()

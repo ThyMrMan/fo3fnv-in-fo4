@@ -836,7 +836,7 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `fps <label> <seconds> [pan]` | times every frame for that long (`pan`: a quarter each looking north, east, south, west) and prints the average, the 1% low, the slow frames, and the game's video memory (of the budget Windows gives it) and RAM. Run with `--uncap` |
 | `press [seconds] <key>` | holds a key in the game window: `press T` twice skips the intro movie, `press 1 W` leaves the mirror's sink. `press wheel_up` and `press wheel_down` turn the mouse wheel a notch |
 | `down <key>`, `up <key>` | presses a key, `mouse_left` or `mouse_right` and keeps it down, then lets it go, so a picture can be taken meanwhile (a block, a held power attack). What a case leaves down is let go at its end |
-| `shot <name>` | saves the game window as `<name>.png` in the game's [evidence](#evidence) folder, for what only an eye can judge (D62's night sky, `zz_fo3_world`, `zz_nv_world`). It checks nothing; the original game skips it |
+| `shot <name> [loading]` | saves the game window as `<name>.png` in the game's [evidence](#evidence) folder, for what only an eye can judge (D62's night sky, `zz_fo3_world`, `zz_nv_world`); with `loading`, once the loading screen the step before started is up (30 s at most). It checks nothing; the original game skips it |
 | `${NAME=a:x,b:y}` | x or y by `--set NAME=` (`SEX=male` / `female`), filled before the line is read |
 
 <a id="menu-verbs"></a>**One case file for both games (2026-12-02).** A

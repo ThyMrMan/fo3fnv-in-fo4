@@ -879,7 +879,8 @@ FALLOUT4_HELPER_AV_ALIASES = {'Lockpicking': 'Lockpick', 'Speechcraft': 'Speech'
 FALLOUT4_HELPER_QUESTS = {'F3NV_PlayerControls': 0x900, 'F3NV_CharacterEvents': 0x901, 'F3NV_PackageState': 0x902,
                           'F3NV_State': 0x903, 'F3NV_CombatTrace': 0x904}
 #: Globals -> object id in FALLOUT4_HELPER_PLUGIN.
-FALLOUT4_HELPER_GLOBALS = {'TES4ControlsDisabled': 0xA00, 'TES4Trace': 0xA01, 'TES4PipBoyLight': 0xA02}
+FALLOUT4_HELPER_GLOBALS = {'TES4ControlsDisabled': 0xA00, 'TES4Trace': 0xA01, 'TES4PipBoyLight': 0xA02,
+                           'TES4OwnLoadScreensOnly': 0xA03}
 #: Message boxes -> (object id in FALLOUT4_HELPER_PLUGIN, title and text, buttons); ids append only (0xB00 retired).
 FALLOUT4_HELPER_MESSAGES = {'TES4SpecialPointMessage': (0xB01, 'Intense Training', (
                                 'Strength', 'Perception', 'Endurance', 'Charisma', 'Intelligence', 'Agility', 'Luck'))}

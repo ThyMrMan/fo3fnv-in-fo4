@@ -1399,10 +1399,11 @@ fourth (2026-10-31):
     (`Locations.of_cell`). It is a child of its region's location, with that
     name and marker, and carries the keywords of its groups. Vanilla tests
     `LocationHasKeyword` 360 times.
-  - Not verified in game. It is not checked that FO4's `GetInCurrentLocation`
-    (FO3's `PlayerInRegion`) counts a child location: Papyrus `IsInLocation`
-    does, and the Skyrim side ships the same layout. A group whose exterior
-    cells belong to a master's build is tested on its interiors only.
+  - Not verified in game. FO4's `GetInCurrentLocation` (FO3's
+    `PlayerInRegion`) counts a child location: it walks up the parents
+    (`0x14049e6f0`). `LocationHasKeyword` asks the location itself only. A group
+    whose exterior cells belong to a master's build is tested on its interiors
+    only.
   - `GetInCellParam` (2026-11-26) names a group the same way (the CS wiki
     describes the same prefix match; FO3's exe not checked). Its member
     tests keep the reference (parameter 2), and the keyword test runs on
@@ -7844,6 +7845,71 @@ are Friendly in both; the women's and girl's have none. `bodies()` now drops the
 donor's keywords. No idle, package or line in either game tests a mood, so a
 mood gives a face and no stance. Most of Fallout4.esm's NPCs (2,110 of 3,015)
 have no stance either.
+
+## <a id="loading-screens"></a>Loading screens (2027-01-01, not built or played)
+
+`load_screens.py` converts the LSCR records. Until now none was, so every load
+showed a Fallout 4 model and a tip about the Commonwealth. FalloutNV.esm has
+208, Fallout3.esm 150, Dead Money 75, Point Lookout 15, Anchorage 6; five of the
+mods we convert edit or add some. The other DLC have none.
+
+**The picture.** FNV stretches the ICON over the whole screen. FO4 has no such
+field: NNAM names a static, which the menu shows through a camera of its own.
+Each picture becomes a static with one unlit sheet that fills that view.
+
+- The camera stands at the origin and looks along +Y, 12 degrees to the top and
+  bottom edge, 16:9 (`0x141068fc0`; no TNAM leaves the model at the origin).
+- The menu's own backdrop (`LoadScreen02.nif`, moved by
+  `fUIBackgroundModel_TranslateY`, 475) is a sheet at y 1475. Ours is at 1470,
+  555.6 to each side and 312.7 up and down, and writes depth, so the backdrop
+  never covers it. A screen wider than 16:9 shows the backdrop beside it.
+- ONAM and ZNAM of 0 and the record flag No Rotation (0x8000) hold it still.
+
+**Which screen.** FNV binds a screen to places (LNAM: an interior cell, a
+worldspace, or one grid cell of a worldspace) and shows the ones bound to the
+place entered before any unbound one. FO4 tests conditions, on the player but
+with the *destination's* location. So each such place has a location of its own:
+
+- a cell a child of the one it had, with that one's name and marker
+  (`locations.own_location`, as the [GetInCell groups](#cell-families));
+- a worldspace its root location, which its regions are children of;
+- all with the keyword `FNV_OwnLoadScreens`.
+
+A bound screen asks `GetInCurrentLocation` of its places (an OR); an unbound one
+asks that the location lacks the keyword, and that it isn't the Commonwealth, so
+Fallout 4's own places keep their own screens. FO4 puts a screen whose conditions
+hold before every one without conditions (`0x141069f50`), and half of its own have
+none; the others mostly need a one in a hundred chance or a Commonwealth place.
+
+**Only a place's own screens.** `SetLocationSpecificLoadScreensOnly` hides the
+unbound screens. Fallout 3 turns it on for the childhood and Tranquility Lane,
+Anchorage's simulation turns it off at its end, and New Vegas never uses it. It
+now sets the helper global `TES4OwnLoadScreensOnly`, which an unbound screen
+tests too. Where no screen is left, FO3 shows `loading_screen01.dds`, the
+"Please Stand By" card, without text. Ours is one more screen,
+`FNV_LoadScreenStandBy`, whose conditions are an unbound one's with the global
+at 1; without it Fallout 4's own screens would come up.
+
+**When.** As FO4 does it: no picture when the destination is still in memory
+(`0x1402cfd20`, `0x1402d86f0`) or for the console's `coc`. A save being loaded
+names no location, so it shows an unbound one. Flag 0x400 (Displays In Main Menu)
+is the same in both games.
+
+**Differences.**
+
+- FNV shows several pictures in turn, FO4 one with several texts.
+- A region's location is shared with the unbound interiors behind its doors, so
+  Point Lookout's own screens show in its houses too.
+- A screen bound only to cells no build has is left out. Fallout 3's three for
+  `Canterbury` and three for `BigTown` name empty dummy cells, which its engine
+  compares exactly, so they never showed there either.
+- The save list and Pip-Boy are unchanged: a place's own location keeps the name.
+- With both games' plugins on at once, a save load can show either one's.
+
+The exporter named LNAM's two grid numbers the wrong way round (the record holds
+Y, then X: Boulder City is 12, 5). Until FalloutNV and YUP are exported again,
+their screens for Boulder City, Goodsprings and Vault 11's entrance test other
+cells.
 
 ## <a id="topic-lookup"></a>Topics are looked up when a line is said (2026-12-14, not yet played)
 

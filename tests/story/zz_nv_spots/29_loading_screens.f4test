@@ -1,0 +1,27 @@
+# #1063 (docs/fork/fo4_pipeline.md#loading-screens): New Vegas's own loading screens. Until then every load showed a
+# Fallout 4 model and a tip about the Commonwealth.
+# Pictures to read, each taken during a load through a door; the picture fills the screen, its text below:
+#   nv_load_kings     the King's School of Impersonation: its own screen, always the same one.
+#   nv_load_general   the Prospector Saloon: one of the general screens.
+case nv_loading_screens
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:11150F}
+wait 3
+ready 240
+run {FalloutNV.esm:11150F}.activate player
+shot nv_load_kings loading
+wait 3
+ready 240
+check until 10 player.GetInCurrentLocation {FalloutNV.esm:A70702} == 1 | issue 1063 the school has a location of its own
+run player.moveto {FalloutNV.esm:10636F}
+wait 3
+ready 240
+run {FalloutNV.esm:10636F}.activate player
+shot nv_load_general loading
+wait 3
+ready 240
+check until 10 player.GetInCurrentLocation {FalloutNV.esm:A70702} == 0 | control: the saloon is another place

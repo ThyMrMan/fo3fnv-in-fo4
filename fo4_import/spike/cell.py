@@ -86,7 +86,8 @@ from fo4_import.spike.sounds import Sounds, looping_sounds
 from fo4_import.spike.swaps import Swaps
 from fo4_import.spike.factions import owners as named_owners, write_all as write_factions
 from fo4_import.spike.globals import write_all as write_globals
-from fo4_import.spike.locations import Locations, encounter_zones, with_masters, zone_ids
+from fo4_import.spike.load_screens import LoadScreens
+from fo4_import.spike.locations import Locations, encounter_zones, own_interiors, with_masters, zone_ids
 from fo4_import.spike.cell_families import cell_families
 from fo4_import.spike.items import ENGINE_IDS, ITEM_TYPES, Items, index, shared_engine_ids
 from fo4_import.spike import records as R
@@ -275,7 +276,7 @@ class CellBuilder:
         self.actor_ids, self.npc_ids, self.say, self.packages, self.objectives = {}, {}, None, None, {}
         self.quest_vars, self.actor_refs, self.own_refs, self.master_owners = {}, {}, None, {}
         self.globals, self.factions, self.zones, self.places, self.regions = {}, {}, {}, {}, {}
-        self.families, self.family_cells = {}, {}
+        self.families, self.place_keywords, self.load_screens = {}, {}, None
         self.swaps, self.imods, self.poses, self.parts, self.weapons = None, None, None, None, set()
         self.equipment, self.load_doors, self.imagespaces = None, {}, set()
         self.weather_ids, self.weather_templates, self.weather_regions, self.acoustics = {}, {}, None, None
@@ -1352,7 +1353,7 @@ def _cell_names(builder: CellBuilder, export_dir: Path, interiors: list, worlds:
     """{EditorID: FO4 form} of the built interiors, named exterior cells and worldspaces, over the masters' ones
     their built plugins hold (Cell and WorldSpace script properties); every built cell and worldspace, by FNV
     FormID, in `builder.cell_ids`, and for conditions the encounter zones' (zone_ids) in `builder.zones` and the
-    GetInCell groups (cell_families) in `builder.families`.
+    GetInCell groups (cell_families) in `builder.families`; the places of the loading screens marked.
     See: docs/fork/fo4_pipeline.md#worldspace-properties
     """
     builder.zones = zone_ids(builder, export_dir)
@@ -1360,6 +1361,7 @@ def _cell_names(builder: CellBuilder, export_dir: Path, interiors: list, worlds:
     whole = cells + [{'FormID': w.persistent_cell} for w in worlds]
     builder.cell_ids = {int(c['FormID'], 16): builder.fnv_id(c['FormID']) for c in whole}
     builder.families = cell_families(builder, export_dir)
+    builder.load_screens = LoadScreens(builder, export_dir)
     own = {c['EditorID']: builder.fnv_id(c['FormID']) for c in cells if c.get('EditorID')}
     return {**_master_places(builder, export_dir), **own}
 
@@ -1525,6 +1527,7 @@ def _places(builder: CellBuilder, export_dir: Path, worlds: list, scoped: tuple)
         builder.places.update(world.locations.interiors(scoped[0], world.refs, scoped[1]))
         builder.regions.update(world.locations.by_region)
     builder.places = with_masters(builder, *scoped, builder.places)
+    own_interiors(builder, scoped[1], {fid: shown for w in worlds for fid, shown in w.locations.shown.items()})
 
 
 def _zone(builder: CellBuilder, cell: dict) -> int:

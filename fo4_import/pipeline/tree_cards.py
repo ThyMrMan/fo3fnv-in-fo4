@@ -20,9 +20,9 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.dds_encode import BC3, encode
 from fo4_import.base.whole_files import replace_with
 from fo4_import.nif import file as F
-from fo4_import.nif.blocks import NONE
-from fo4_import.nif.convert_static import IDENTITY, NODE_FLAGS, PREFIX, Converted, emit, lit_material
+from fo4_import.nif.convert_static import PREFIX, Converted, lit_material
 from fo4_import.nif.leaf_cards import grown, outline
+from fo4_import.nif.sheet import sheet
 from fo4_import.pipeline.export_index import DRAWN
 from fo4_import.pipeline.lod_atlas import SOLID, fnv_texture, keep_share
 from fo4_import.pipeline.mesh_cache import mesh_files
@@ -234,18 +234,13 @@ def draw(shapes: list, images: dict, limits: tuple) -> 'tuple | None':
 
 def card(planes: list, texture: str) -> Converted:
     """The FO4 mesh of the crossed cards `planes` (draw) with diffuse `texture` (a source path)."""
-    nif = F.NifFile()
-    out, points, uvs, normals, triangles = Converted(nif), [], [], [], []
+    points, uvs, normals, triangles = [], [], [], []
     for corners, uv, normal in planes:
         first = sum(map(len, points))
         triangles += [(first, first + i, first + i + 1) for i in range(1, len(corners) - 1)]
         points, uvs, normals = points + [corners], uvs + [uv], normals + [np.tile(normal, (len(corners), 1))]
-    root = {'name': nif.string('TreeCard'), 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS,
-            'translation': (0.0, 0.0, 0.0), 'rotation': IDENTITY, 'scale': 1.0, 'collision': NONE, 'children': [1]}
-    nif.blocks.append(('NiNode', root))
-    emit(nif, 'TreeCard:0', (*map(np.concatenate, (points, uvs, normals)), None, None), np.array(triangles),
-         lit_material([texture], {}, CARD_ALPHA, True, False, None), out)
-    return out
+    return sheet('TreeCard', tuple(map(np.concatenate, (points, uvs, normals))), np.array(triangles),
+                 lit_material([texture], {}, CARD_ALPHA, True, False, None))
 
 
 class TreeCards:

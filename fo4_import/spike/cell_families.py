@@ -37,12 +37,12 @@ INTERIOR = 0x1
 def cell_families(builder, export_dir) -> dict:
     """{(FAMILY, anchor): (interior members, keyword)} of the GetInCell anchors `export_dir`'s conditions name
     whose group is more than the one interior; writes each keyword a built exterior member (in
-    `builder.cell_ids`) carries, and sets `builder.family_cells` {FNV exterior cell: [its keywords]}.
+    `builder.cell_ids`) carries, and sets `builder.place_keywords` {FNV exterior cell: [its keywords]}.
     See: docs/fork/fo4_pipeline.md#cell-families
     """
     cells = {int(r['FormID'], 16): r for r in export_records(export_dir, 'CELL') if r.get('EditorID')}
     names = sorted((r['EditorID'].lower(), fid) for fid, r in cells.items())
-    out, builder.family_cells = {}, {}
+    out, builder.place_keywords = {}, {}
     for anchor in sorted(_anchors(export_dir) & cells.keys()):
         stem = cells[anchor]['EditorID'].lower()
         members = [fid for _, fid in names[bisect.bisect_left(names, (stem,)):bisect.bisect_left(names, (stem + '￿',))]]
@@ -55,7 +55,7 @@ def cell_families(builder, export_dir) -> dict:
             builder.writer.add_record('KYWD', pack_kywd(keyword, f'FNV_InCell{cells[anchor]["EditorID"]}', 0))
             builder.counts['KYWD (GetInCell group)'] += 1
         for fid in outer:
-            builder.family_cells.setdefault(fid, []).append(keyword)
+            builder.place_keywords.setdefault(fid, []).append(keyword)
         out[(FAMILY, anchor)] = (inner, keyword)
     return out
 
