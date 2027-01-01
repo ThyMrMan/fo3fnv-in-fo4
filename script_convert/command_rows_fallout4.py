@@ -105,6 +105,7 @@ _KEPT_STATE = {
     'startcannibal': Cmd('TES4Polyfill.StartCannibal({a0} as Actor, {ref})', OBJREF),
     'startmistersandman': Cmd('TES4Polyfill.StartMisterSandman({a0} as Actor, {ref})', OBJREF),
     'hasbeeneaten': Cmd('TES4Polyfill.HasBeenEaten({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
+    'istalking': Cmd('TES4Polyfill.IsTalking({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
 }
 
 #: FO3/FNV weather commands keeping their override flag. See: docs/fork/fo4_pipeline.md#weather-override

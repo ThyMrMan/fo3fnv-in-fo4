@@ -131,6 +131,8 @@ def test_the_gate_resumes_what_was_played_once_it_has_enabled_a_reference():
 @pytest.mark.parametrize('source, papyrus', [
     ('SomeRef.SetPackDuration 30', 'TES4Polyfill.SetPackDuration(SomeRef as Actor, 30 as Float)'),
     ('if SomeRef.HasBeenEaten\nendif', 'If TES4Polyfill.HasBeenEaten(SomeRef)'),
+    ('if SomeRef.IsTalking != 1\nendif', '!(TES4Polyfill.IsTalking(SomeRef))'),
+    ('if SomeRef.IsTalking\nendif', 'If TES4Polyfill.IsTalking(SomeRef)'),
     ('if IsPlayerGrabbedRef BoxRef\nendif', 'If (Game.GetPlayerGrabbedRef() == BoxRef)'),
     ('if SomeRef.GetCurrentAIPackage != 4\nendif', 'If !TES4PackageType4.HasForm(SomeRef.GetCurrentPackage())'),
     ('if SomeRef.GetCurrentAIPackage == 36\nendif', 'If TES4PackageType36.HasForm(SomeRef.GetCurrentPackage())'),

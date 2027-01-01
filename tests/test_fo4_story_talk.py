@@ -61,7 +61,8 @@ def test_a_row_whose_skill_check_fails_is_read_from_its_own_layer(monkeypatch):
     See: docs/fork/fo4_story_tests.md#failed-check-rows
     """
     shown = {talk.LIST + '.visible': True, talk.ROWS + '.count': 2, talk.ROWS + '.top': 0,
-             talk.FAILED_ROWS + '.0.text': '[SPEECH 32/50]  ANY BETTER...', talk.ROWS + '.1.text': 'NEVER MIND.'}
+             talk.FAILED_ROWS + '.0.text': '[SPEECH 32/50]  ANY BETTER...', talk.ROWS + '.1.text': 'NEVER MIND.',
+             talk.ROWS + '.1.name': '1'}
 
     def read(bridge, path):
         """The movie's value, or the bridge's answer for a row that is not in that layer."""
@@ -70,6 +71,8 @@ def test_a_row_whose_skill_check_fails_is_read_from_its_own_layer(monkeypatch):
         return shown[path]
 
     monkeypatch.setattr(talk, 'read', read)
+    assert talk.options(None) == ['[SPEECH 32/50]  ANY BETTER...', 'NEVER MIND.']
+    shown[talk.ROWS + '.0.name'] = '1'
     assert talk.options(None) == ['[SPEECH 32/50]  ANY BETTER...', 'NEVER MIND.']
     shown.pop(talk.FAILED_ROWS + '.0.text')
     with pytest.raises(BridgeError):
