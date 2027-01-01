@@ -1,0 +1,32 @@
+# Issue #1000: YUPDate takes the lasting cure off Fixer (bTemporaryFixer, on by default), so an addiction outlasts it.
+# The script found no such effect on the chem and the cure stayed. Six Jets always addict (zz_nv_mechanics/06_addiction).
+case vnv_yupdate_fixer
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 15 GetQuestRunning FNV_TES4Host_YUPDateMasterSCRIPT == 1 | issue 1000 control: YUPDate's script runs
+run player.additem {FalloutNV.esm:015164} 12
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 2
+check until 10 player.IsSpellTarget {Fallout4.esm:04BAE1} == 1 | issue 1000 control: the player is addicted to Jet
+run player.additem {FalloutNV.esm:0CB5A9} 1
+run player.equipitem {FalloutNV.esm:0CB5A9}
+check until 15 player.GetItemCount {FalloutNV.esm:0CB5A9} == 0 | issue 1000 control: the Fixer is used up
+wait 10
+check expect player.IsSpellTarget {Fallout4.esm:04BAE1} == 1 | issue 1000 the addiction outlasts YUPDate's Fixer
+check errors 5 @plugin:YUPDate.esm @extender | issue 1000 no script errors
+end

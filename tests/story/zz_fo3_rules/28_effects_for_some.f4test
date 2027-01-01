@@ -1,0 +1,44 @@
+# Issue #983: effects of food and drink that Fallout 3 gives only under a condition. Salisbury Steak restores 5 Health,
+# and 1 more with the Food Sanitizer carried. Broken Steel's Aqua Pura lowers Strength and Intelligence only once
+# Project Purity was poisoned (MQ11 stage 100).
+case fo3_effects_for_some
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+detection off
+run set timescale to 0
+run player.unequipall
+run player.setav TES4Medicine 0
+run player.setav health 980
+run player.restoreav health 1000
+wait 2
+check until 10 player.GetAV Health == 1000 | issue 983 control: full Health
+run player.damageav health 500
+wait 3
+check expect player.GetAV Health == 500 | issue 983 control: hurt, and not healing alone
+run player.additem {Fallout3.esm:0293A9} 2
+run player.equipitem {Fallout3.esm:0293A9}
+wait 8
+check expect player.GetAV Health == 505 | issue 983 Salisbury Steak restores 5
+run player.additem {Fallout3.esm:02D3A5} 1
+run player.equipitem {Fallout3.esm:0293A9}
+wait 8
+check expect player.GetAV Health == 511 | issue 983 and 6 with the Food Sanitizer
+run player.forceav Strength 5
+run player.forceav Intelligence 5
+check until 10 player.GetAV Strength == 5 | issue 983 control: Strength 5
+check until 10 player.GetAV Intelligence == 5 | issue 983 control: Intelligence 5
+run player.additem {BrokenSteel.esm:00104F} 1
+run player.equipitem {BrokenSteel.esm:00104F}
+check until 15 player.GetItemCount {BrokenSteel.esm:00104F} == 0 | issue 983 control: the Aqua Pura is drunk
+wait 3
+check expect player.GetAV Strength == 5 | issue 983 clean Aqua Pura leaves Strength alone
+check expect player.GetAV Intelligence == 5 | issue 983 and Intelligence
+run set timescale to 30
+check errors | issue 983 effects for some
+end

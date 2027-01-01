@@ -14,7 +14,7 @@ CASES = """
 # a comment
 case one
 run coc ${CELL}   # trailing comment
-hear 30 Dad 1F387
+hear 30 Dad 1F387 | #205 Dad   # another
 end
 case two
 expect GetStage FNV_CG00 >= 5
@@ -23,10 +23,10 @@ end
 
 
 def test_parse_reads_cases_steps_and_values():
-    """Cases keep their order; ${NAME} is filled and comments dropped."""
+    """Cases keep order; ${NAME} is filled; a comment goes, an issue number stays."""
     cases = C.parse(CASES, {'CELL': 'QASmoke'})
     assert [c.name for c in cases] == ['one', 'two']
-    assert [s[1:] for s in cases[0].steps] == [('run', 'coc QASmoke'), ('hear', '30 Dad 1F387')]
+    assert [s[1:] for s in cases[0].steps] == [('run', 'coc QASmoke'), ('hear', '30 Dad 1F387 | #205 Dad')]
 
 
 def test_chosen_slices_from_and_to():

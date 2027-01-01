@@ -1,0 +1,23 @@
+# Issue #1000: JSawyer Ultimate's start-up script gives President Kimball's suit and Dean's tuxedo the business suit's
+# 5 points of Speech. The enchantment it names was not made, so they gave nothing.
+case mod_jsawyer_suits
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+check until 30 GetGlobalValue FNV_NVJSawyerLevelCap == 35 | issue 1000 control: the mod's script ran
+run player.unequipall
+run player.setav TES4Speech 30
+check until 10 player.GetAV TES4Speech == 30 | issue 1000 control: Speech 30
+run player.additem {FalloutNV.esm:13002C} 1
+run player.equipitem {FalloutNV.esm:13002C}
+check until 15 player.GetAV TES4Speech == 35 | issue 1000 President Kimball's suit gives 5 Speech
+run player.unequipitem {FalloutNV.esm:13002C}
+check until 15 player.GetAV TES4Speech == 30 | issue 1000 and only while it is worn
+run player.additem {DeadMoney.esm:00EF16} 1
+run player.equipitem {DeadMoney.esm:00EF16}
+check until 15 player.GetAV TES4Speech == 35 | issue 1000 Dean's tuxedo gives 5 Speech
+end

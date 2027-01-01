@@ -1,0 +1,30 @@
+# Issue #1028: super mutants and Ghost People hold the weapons their source records give them. Non-playable ones were
+# left out as parts of the body. The picture shows the Mean Sonofabitch with his super sledge drawn.
+case nv_own_weapons
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:13D830}
+wait 3
+ready 240
+check until 20 {FalloutNV.esm:13D830}.GetItemCount {FalloutNV.esm:105CF5} >= 1 | issue 1028 Lily has her vertibird blade
+check expect {FalloutNV.esm:13D830}.GetItemCount {FalloutNV.esm:174093} >= 1 | issue 1028 and her assault carbine
+run player.moveto {FalloutNV.esm:0F83AB} 0 200 0
+wait 3
+ready 240
+check until 20 {FalloutNV.esm:0F83AB}.GetItemCount {FalloutNV.esm:13E540} >= 1 | issue 1028 the Mean Sonofabitch has his super sledge
+run {FalloutNV.esm:0F83AB}.equipitem {FalloutNV.esm:13E540}
+run {FalloutNV.esm:0F83AB}.cf "Actor.DrawWeapon"
+wait 4
+look {FalloutNV.esm:0F83AB}
+wait 1
+shot nv_mean_sonofabitch_sledge
+run player.moveto {DeadMoney.esm:00A5A4}
+wait 3
+ready 240
+run {DeadMoney.esm:00A5A4}.enable
+check until 20 {DeadMoney.esm:00A5A4}.GetItemCount {DeadMoney.esm:00119F} >= 1 | issue 1028 a Ghost Seeker has gas bombs
+end

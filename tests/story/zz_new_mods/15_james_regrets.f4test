@@ -1,0 +1,60 @@
+# Issue #1050: James in Autumn Leaves asks for the player's regrets. Two answers ask the player's lasting karma
+# (GetPermanentActorValue): 20 or more, and -20 or less. Neither showed. His question comes with stage 10 of
+# "A Fellow on A Furlough".
+case mod_james_regrets_good
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run coc FNV_LibraryCentral
+wait 5
+ready 300
+check until 240 GetStageDone FNV_ALModStart 10 == 1 | issue 1050 control: the mod began
+run setstage FNV_ALGhoulQStage 10
+run set TES4Karma to 100
+settle 5
+run player.moveto {AutumnLeaves.esp:01013C55} 0 110 0
+run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
+wait 2
+check talk 60 {AutumnLeaves.esp:01013C55} James | issue 1050 control: James talks
+wait 3
+check bye 30 | issue 1050 control: his first greeting is said once
+check closed 30 DialogueMenu | issue 1050 control: the first talk is left
+wait 2
+check talk 60 {AutumnLeaves.esp:01013C55} James | issue 1050 control: James talks again
+check heard 60 James 01045800 | issue 1050 control: he asks for regrets
+check choose 40 [Good Karma] My only regret | issue 1050 a good player has the good answer
+bye 20
+end
+
+case mod_james_regrets_bad
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run coc FNV_LibraryCentral
+wait 5
+ready 300
+check until 240 GetStageDone FNV_ALModStart 10 == 1 | issue 1050 control: the mod began
+run setstage FNV_ALGhoulQStage 10
+run set TES4Karma to -100
+settle 5
+run player.moveto {AutumnLeaves.esp:01013C55} 0 110 0
+run player.cf "ObjectReference.MoveToNearestNavmeshLocation"
+wait 2
+check talk 60 {AutumnLeaves.esp:01013C55} James | issue 1050 control: James talks
+wait 3
+check bye 30 | issue 1050 control: his first greeting is said once
+check closed 30 DialogueMenu | issue 1050 control: the first talk is left
+wait 2
+check talk 60 {AutumnLeaves.esp:01013C55} James | issue 1050 control: James talks again
+check heard 60 James 01045800 | issue 1050 control: he asks for regrets
+check choose 40 [Bad Karma] I always seized | issue 1050 a bad player has the bad answer
+bye 20
+end

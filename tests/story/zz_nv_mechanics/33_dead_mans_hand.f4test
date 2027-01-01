@@ -1,0 +1,36 @@
+# Issue #989: Dead Money's challenge Dead Man's Hand counts each of the five Sierra Madre cards it asks for, as the
+# player picks it up. Each card asked which card it is and none knew itself.
+case nv_dead_mans_hand
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.setav FNV_NVDLC01ChallengeDeadMansHandProgress 0
+run coc FNV_NVDLC01Theater
+wait 5
+ready 240
+run {DeadMoney.esm:013E45}.activate player
+check until 15 player.GetAV FNV_NVDLC01ChallengeDeadMansHandProgress == 1 | issue 989 the card in the theater counts
+run coc FNV_NVDLC01PoliceStation
+wait 5
+ready 240
+run {DeadMoney.esm:013E47}.activate player
+check until 15 player.GetAV FNV_NVDLC01ChallengeDeadMansHandProgress == 2 | issue 989 the card in the police station counts
+run coc FNV_NVDLC01Suites
+wait 5
+ready 240
+run {DeadMoney.esm:013E48}.activate player
+check until 15 player.GetAV FNV_NVDLC01ChallengeDeadMansHandProgress == 3 | issue 989 the card in the suites counts
+run coc FNV_NVDLC01Restaurant
+wait 5
+ready 240
+run {DeadMoney.esm:013E46}.activate player
+check until 15 player.GetAV FNV_NVDLC01ChallengeDeadMansHandProgress == 4 | issue 989 the card in the restaurant counts
+run cow FNV_NVDLC01Villa -3 2
+wait 5
+ready 240
+run {DeadMoney.esm:013E44}.activate player
+check until 15 player.GetAV FNV_NVDLC01ChallengeDeadMansHandProgress == 5 | issue 989 the card by the fountain counts
+end

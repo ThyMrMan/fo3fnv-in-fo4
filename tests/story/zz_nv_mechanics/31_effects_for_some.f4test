@@ -1,0 +1,41 @@
+# Issue #983: effects of food, drink and chems that New Vegas gives only under a condition. Whiskey's 2 Damage Threshold
+# is Cass's alone (GetIsID). Implant GRX was never made, as its item has no model: the perk's quest hands out five a day.
+case nv_effects_for_some
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run set timescale to 0
+run player.unequipall
+wait 2
+run player.setav DamageResist 10
+check until 10 player.GetAV DamageResist == 10 | issue 983 control: Damage Threshold 10
+run player.additem {FalloutNV.esm:032C75} 1
+run player.equipitem {FalloutNV.esm:032C75}
+check until 15 player.GetItemCount {FalloutNV.esm:032C75} == 0 | issue 983 control: the player drank the whiskey
+wait 3
+check expect player.GetAV DamageResist == 10 | issue 983 whiskey gives the player no Damage Threshold
+run {FalloutNV.esm:135F19}.enable
+run {FalloutNV.esm:135F19}.moveto player 0 120 0
+wait 3
+run {FalloutNV.esm:135F19}.unequipall
+wait 1
+run {FalloutNV.esm:135F19}.setav DamageResist 10
+check until 10 {FalloutNV.esm:135F19}.GetAV DamageResist == 10 | issue 983 control: Cass has Damage Threshold 10
+run {FalloutNV.esm:135F19}.additem {FalloutNV.esm:032C75} 1
+run {FalloutNV.esm:135F19}.equipitem {FalloutNV.esm:032C75}
+check until 15 {FalloutNV.esm:135F19}.GetAV DamageResist == 12 | issue 983 whiskey gives Cass 2
+# Implant GRX, rank 1.
+check expect player.GetItemCount {OldWorldBlues.esm:009D4A} == 0 | issue 983 control: no Implant GRX yet
+run player.addperk {OldWorldBlues.esm:009D48}
+run startquest FNV_NVDLC03GenericPerkQUEST
+run setpqv FNV_NVDLC03GenericPerkQUEST nImplantGRXRank 1
+run setpqv FNV_NVDLC03GenericPerkQUEST nLastDay -1
+check until 30 player.GetItemCount {OldWorldBlues.esm:009D4A} == 5 | issue 983 the perk hands out five uses of Implant GRX
+run player.equipitem {OldWorldBlues.esm:009D4A}
+check until 15 player.GetItemCount {OldWorldBlues.esm:009D4A} == 4 | issue 983 and one can be used
+run set timescale to 30
+check errors | issue 983 effects for some
+end

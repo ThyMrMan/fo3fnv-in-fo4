@@ -1,0 +1,79 @@
+# Issue #1024 (docs/fork/fo4_pipeline.md#conditioned-endings): a stage whose Complete or Fail has a condition. Grouse
+# dead (stage 240) or all four targets dead fails Strictly Business, which used to stay open or complete; stage 180
+# fails Big Trouble in Big Town, which stayed open. Needs the F3NV.dll that has FailQuest.
+# Nothing in the console reads a failed quest back, so the verdict is the picture of the Pip-Boy's DATA page, QUESTS tab.
+# Pictures to read:
+#   fo3_failed_two      Strictly Business and Big Trouble in Big Town both listed as failed.
+#   fo3_failed_targets  Strictly Business listed as failed, after the four targets died.
+case fo3_conditioned_endings
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run setstage FNV_MS13 1
+run setstage FNV_MS01 5
+settle 5
+check expect GetStageDone FNV_MS13 1 == 1 | issue 1024 control: Strictly Business began
+check expect GetStageDone FNV_MS01 5 == 1 | issue 1024 control: Big Trouble in Big Town began
+run setstage FNV_MS13 240
+run setstage FNV_MS01 180
+settle 8
+check expect GetStageDone FNV_MS13 240 == 1 | issue 1024 control: Grouse is dead
+check expect GetStageDone FNV_MS01 180 == 1 | issue 1024 control: Big Town's quest reached its failing stage
+check expect GetQuestCompleted FNV_MS13 == 0 | issue 1024 Strictly Business is not completed
+check expect GetQuestCompleted FNV_MS01 == 0 | issue 1024 Big Trouble in Big Town is not completed
+press tab
+check menu 10 PipboyMenu | issue 1024 the Pip-Boy opens
+check invoke 10 PipboyMenu TryToSetPage 2 | issue 1024 it turns to DATA
+check invoke 10 PipboyMenu TryToSetTab 0 | issue 1024 and to QUESTS
+wait 2
+shot fo3_failed_two
+press tab
+check closed 10 PipboyMenu | issue 1024 the Pip-Boy closes
+end
+
+case fo3_failed_targets
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run setstage FNV_MS13 1
+settle 5
+check expect GetStageDone FNV_MS13 1 == 1 | issue 1024 control: Strictly Business began
+run {Fallout3.esm:02BD14}.moveto player 0 400 0
+run {Fallout3.esm:01E749}.moveto player 100 400 0
+run {Fallout3.esm:025252}.moveto player 200 400 0
+run {Fallout3.esm:017A10}.moveto player 300 400 0
+wait 3
+run {Fallout3.esm:02BD14}.kill player
+run {Fallout3.esm:01E749}.kill player
+run {Fallout3.esm:025252}.kill player
+run {Fallout3.esm:017A10}.kill player
+check until 40 GetStageDone FNV_MS13 250 == 1 | issue 1024 control: the quest saw all four die
+settle 5
+check expect {Fallout3.esm:02BD14}.GetDead == 1 | issue 1024 control: Arkansas is dead
+check expect {Fallout3.esm:01E749}.GetDead == 1 | issue 1024 control: Flak is dead
+check expect {Fallout3.esm:025252}.GetDead == 1 | issue 1024 control: Red is dead
+check expect {Fallout3.esm:017A10}.GetDead == 1 | issue 1024 control: Susan Lancaster is dead
+check expect GetQuestCompleted FNV_MS13 == 0 | issue 1024 Strictly Business is not completed with every target dead
+press tab
+check menu 10 PipboyMenu | issue 1024 the Pip-Boy opens
+check invoke 10 PipboyMenu TryToSetPage 2 | issue 1024 it turns to DATA
+check invoke 10 PipboyMenu TryToSetTab 0 | issue 1024 and to QUESTS
+wait 2
+shot fo3_failed_targets
+press tab
+check closed 10 PipboyMenu | issue 1024 the Pip-Boy closes
+end

@@ -94,6 +94,8 @@ NOT_RUN = 'not run: '
 STOP_AFTER = 3
 #: `${NAME}`, or `${NAME=a:x,b:y}` choosing x or y by NAME's value.
 FILL = re.compile(r'\$\{(\w+)(?:=([^}]*))?\}')
+#: Where a line's comment starts; `#205` in a check's note is an issue's number.
+COMMENT = re.compile(r'#(?!\d)')
 
 #: `TES4TRACE|time|line|[script < (ref)>] 'Name'|INFO|Begin|...` -> name, INFO, phase (an FNV Goodbye ends `end goodbye`).
 LINE = re.compile(r"TES4TRACE\|[^|]*\|line\|[^|]*'([^'|]*)'\|([0-9A-Fa-f]{8})\|(Begin|End|end goodbye)")
@@ -144,7 +146,7 @@ def parse(text: str, values: dict) -> list:
     """The cases in case-file `text`, `${...}` filled from `values`."""
     cases, current = [], None
     for number, raw in enumerate(text.splitlines(), 1):
-        line = FILL.sub(lambda m: fill(m, values), raw.split('#', 1)[0]).strip()
+        line = FILL.sub(lambda m: fill(m, values), COMMENT.split(raw, maxsplit=1)[0]).strip()
         if not line:
             continue
         verb, _, rest = line.partition(' ')
