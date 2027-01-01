@@ -100,6 +100,20 @@ def test_a_caravan_card_is_a_misc_with_fnvs_name_value_and_keyword(monkeypatch):
     assert builder.counts['item skipped (not an item: CSNO)'] == 1
 
 
+def test_cards_whose_script_names_each_other_are_all_filled():
+    """Dead Money's five Sierra Madre cards, one script naming all five (the Dead Man's Hand challenge).
+    See: docs/fork/fo4_pipeline.md#item-own-script"""
+    builder, seen = _list_builder(mesh=lambda model: (model, None)), []
+    items = I.Items(builder, {f: ('CCRD', {'FormID': f'{f:08X}', 'EditorID': f'Card{f:X}', 'Signature': 'CCRD'})
+                              for f in (0x70, 0x71)}, {})
+    subs = {b'FULL': b'Ace\0', b'OBND': bytes(12), b'SCRI': struct.pack('<I', 0x90)}
+    items.casino = {0x70: subs, 0x71: subs}
+    builder.type_keywords = SimpleNamespace(keyword=lambda name: 0x0300C000)
+    builder.scripts = SimpleNamespace(vmad=lambda fid: seen.append([items.item(f) for f in (0x70, 0x71)]) or b'')
+    assert items.item(0x70) == 0x03000070
+    assert seen == [[0x03000070, 0x03000071]] * 2
+
+
 def test_a_leveled_list_past_255_entries_lists_equal_parts():
     """FNV's 270-card list: two parts of 135 cards each, the list naming both (FO4's entry count is a byte).
     See: docs/fork/fo4_casino_plan.md#items-built"""
@@ -168,7 +182,7 @@ def test_a_leveled_list_empty_in_its_source_is_made_empty_and_one_whose_every_en
     items = I.Items(builder, records, {}, {'WEAP': lambda fid, rec: 0x03000000 | fid})
     assert items.item(0x20) == 0x03000020 and items.item(0x21) is None and items.item(0x22) == 0x03000022
     counts = [sum(1 for tag, _ in subrecords(rec[24:]) if tag == b'LVLO') for rec in builder.written]
-    assert counts == [0, 2]
+    assert counts == [0, 2] and b'LLCT' not in dict(subrecords(builder.written[0][24:]))
 
 
 def test_a_form_list_whose_every_entry_drops_is_not_made_but_an_authored_empty_one_is():
