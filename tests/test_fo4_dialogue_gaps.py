@@ -104,18 +104,19 @@ def test_a_script_effect_test_reads_its_family_keyword_and_base_karma_the_karma_
 
 
 def test_a_spell_test_reads_the_spell_made_and_the_pipboy_light_its_global(tmp_path):
-    """Cass's `IsSpellTarget WithdrawalAlcohol` names the FO4 addiction in its place; `IsSpellTarget PipBoyLight` reads
-    the helper global F3NV.dll keeps.
+    """Cass's `IsSpellTarget WithdrawalAlcohol` names the FO4 addiction in its place, Doctor Mobius's of Wine the item
+    made for it; `IsSpellTarget PipBoyLight` reads the helper global F3NV.dll keeps.
     See: docs/fork/fo4_pipeline.md#spell-tests
     """
-    withdrawal, addiction, light = 0x6698C, 0x0F72E3, 0x02000A02
+    withdrawal, addiction, light, wine = 0x6698C, 0x0F72E3, 0x02000A02, 0x15198
     (tmp_path / 'SPEL.txt').write_text('---RECORD_BEGIN---\nSignature=SPEL\nFormID=0006698C\nEditorID=WithdrawalAlcohol\n'
                                        '---RECORD_END---\n', encoding='utf-8')
     builder = SimpleNamespace(export_dir=tmp_path, scripts=SimpleNamespace(
-        spell_form=lambda name: addiction if name == 'WithdrawalAlcohol' else None))
-    tested = [line(raw('IsSpellTarget', 1.0, spell)) for spell in (withdrawal, SAY.PIPBOY_LIGHT, 0x1234)]
+        spell_form=lambda name: addiction if name == 'WithdrawalAlcohol' else None),
+                              items=SimpleNamespace(item={wine: 0x02015198}.get))
+    tested = [line(raw('IsSpellTarget', 1.0, spell)) for spell in (withdrawal, SAY.PIPBOY_LIGHT, 0x1234, wine)]
     form_map = CF.condition_spells(builder, tested, {})
-    assert form_map == {withdrawal: addiction}
+    assert form_map == {withdrawal: addiction, wine: 0x02015198}
     ctda = SAY.conditions_of(tested[0], form_map, {})
     assert struct.unpack_from('<HxxI', ctda, 14) == (CD.FO4.index('IsSpellTarget'), addiction)
     lit = SAY.conditions_of(tested[1], {SAY.PIPBOY_LIGHT_KEY: light}, {})
