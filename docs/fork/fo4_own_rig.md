@@ -894,6 +894,11 @@ clip. A trigger 0.2 s before the clip's end raises `returnToDefault`.
   Each is a tagging generator over the rig's Idle clip, and both go back to
   Idle on `returnToDefault` or the talk states' end events. Every rig's
   graph changes.
+- **The idle's end** ([#951](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/951)). Both states raise
+  `PickNewIdle` as they are left. Starting an idle clears "may pick a new idle" on the actor, and only that event
+  sets it again ([how](fo4_pipeline.md#engine-checks)); a package with an idle list waits for it, so a rig creature
+  played one idle and no more. Every vanilla creature's graph raises it: most from a
+  `BSEventEveryNEventsModifier` in the shared core, Liberty Prime's two dynamic states this very way.
 - **Records** (`idles.Idles._played`): an idle whose clip is under a rig
   table folder (`rig_of`) converts. Its IDLE names the rig's root graph and
   sends `dynamicAnim` (`dynamicAnimLooping` for FNV's forever loop). The
