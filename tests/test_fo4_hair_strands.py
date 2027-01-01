@@ -14,10 +14,10 @@ from fo4_import.face import hair_strands as HS
 SIZE = 96
 
 
-def _painting(alpha: int = 255) -> np.ndarray:
-    """A grey RGBA hair of slanted strands."""
+def _painting(alpha: int = 255, strong: float = 20) -> np.ndarray:
+    """A grey RGBA hair of slanted strands, `strong` dark to light."""
     v, u = np.mgrid[:SIZE, :SIZE]
-    grey = 127 + 50 * np.sin((u + v) * 2 * np.pi / 8) + 20 * np.sin((u + v) * 2 * np.pi / 32)
+    grey = 127 + strong * np.sin((u + v) * 2 * np.pi / 8) + 20 * np.sin((u + v) * 2 * np.pi / 32)
     return np.dstack([grey, grey, grey, np.full_like(grey, alpha)]).astype(np.uint8)
 
 
@@ -32,7 +32,25 @@ def test_finer_hair_is_still_its_painting():
     fine = HS.finer(paint)
     assert fine.shape == (4 * SIZE, 4 * SIZE, 4) and (fine[..., 3] == 255).all()
     apart = gaussian_filter((_back(fine, 4) - paint)[..., 0], 2, mode='wrap')
-    assert np.abs(apart).max() < 4 and paint[..., 0].std() > 30
+    assert np.abs(apart).max() < 4 and paint[..., 0].std() > 15
+
+
+def test_strong_strands_are_calmed_to_fo4s():
+    """Strands of any strength past FO4's come out as strong as FO4's; weaker ones are left."""
+    weak, strong = _painting(strong=10), _painting(strong=70)
+    assert np.allclose(HS.calmer(weak), weak[..., 0], atol=0.1)
+    grey = HS.calmer(strong)
+    assert 0.1 < grey.std() / grey.mean() < 0.2 < strong[..., 0].std() / strong[..., 0].mean()
+    assert abs(grey.mean() - strong[..., 0].mean()) < 2
+
+
+def test_a_wide_dark_shade_stays():
+    """What is wider than strands (a part, a hair tie) keeps its depth beside calmed strands."""
+    paint = _painting(strong=70)
+    paint[:, SIZE // 2:, :3] //= 2
+    grey = HS.calmer(paint)
+    light, dark = grey[:, 8:40].mean(), grey[:, 56:88].mean()
+    assert dark / light == pytest.approx(0.5, abs=0.05)
 
 
 def test_the_drawn_strands_run_along_the_painted():

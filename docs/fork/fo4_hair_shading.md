@@ -123,12 +123,13 @@ times larger each way, to 2048 (a mod's own 1024 twice, a 2048 not at all). The
 hairline's texture is half that. No model and nobody else's texture is used (the
 [upscaler](fo4_texture_upscale_plan.md#trial) stays closed).
 
-1. The painting is enlarged, and evened out along its strands, by the same lines
+1. Its strands are [calmed](#calm) to Fallout 4's contrast.
+2. The painting is enlarged, and evened out along its strands, by the same lines
    the [flow map](#flow) is made from. The steps of its texels and DXT blocks go.
-2. It is sharpened across the strands.
-3. Strands 1 to 3 texels wide are drawn on along the lines, as dark to light as
+3. It is sharpened across the strands.
+4. Strands 1 to 3 texels wide are drawn on along the lines, as dark to light as
    the painting is there. They fray its alpha where that has an edge.
-4. The result is put back to the painting: evened out, it has the painting's
+5. The result is put back to the painting: evened out, it has the calmed painting's
    greys and alpha. So the color, the look from afar and the hair's outline stay.
 
 - **Where no line shows** it is only enlarged, with a fine grain. So is all of
@@ -150,8 +151,29 @@ in texels, as a share of the real texture's:
 | `hairlong01`, enlarged only | 0.12 | 0.43 | 0.87 | 0.98 |
 | `hairlong01`, ours | 0.62 | 0.89 | 1.18 | 1.07 |
 
-In all 24 hair textures and 4 beards the mean grey stays within 0.1 of 255 and
-the share of texels over the alpha test within 0.003.
+### <a id="calm"></a>Calmer strands
+
+How much greys vary, as a share of their mean, is split in two: shades wider than
+1/40 of the texture, and the strands within them.
+
+| | Strands | Shades |
+|---|---|---|
+| Fallout 4's (`hairshort01`, `hairlong01`, `hairlong01_d`, two beards) | 0.13 to 0.20 | 0.05 to 0.20 |
+| FNV's 26 hairs and 4 beards, painted | 0.09 to 0.39 | 0.00 to 0.71 |
+| Ours | 0.09 to 0.19 | 0.00 to 0.69 |
+
+Strands that vary more than 0.15 are scaled down to it before the finer ones are
+drawn, which add about 0.02. That changes 17 of the 26 hairs (`HairMessy01`, from
+0.39, the most) and all 4 beards. FO3's textures measure the same.
+
+- **Shades stay.** Scaling all contrast made `DA` (Butch's) look like felt; its
+  depth is in the shades.
+- **Calmer is further from FNV.** Hair painted with a slick shine, as `DA` is, has
+  less of it. It shows in light hair, hardly in black.
+- A texture already 2048 wide isn't drawn again, so isn't calmed.
+
+In all 30 the mean grey stays within 0.9 of 255 and the share of texels over the
+alpha test within 0.002.
 
 **Cost:** about 3.5 s to draw one and 1.5 s for its flow map, once per texture and
 kept between builds and plugins. A diffuse is 5.3 MB instead of 0.3, a hairline
@@ -180,8 +202,8 @@ Fallout 4's own strand texture, in FNV's color, and kept FNV's sheets under them
 - **Contrast matters as much as strips.** Fallout 4's strands vary little in grey
   (spread 22 on a mean of 151); `HairMessy01` has 50 on 96 and `HairBun` 40 on 106.
   Strips drawn with FNV's contrast looked like noise. With Fallout 4's they looked
-  like hair, and FNV's own sheets looked better too, without any strips. It shows
-  in light hair colors and hardly in black.
+  like hair, and FNV's own sheets looked better too, without any strips: see
+  [calmer strands](#calm).
 - **Hair flat on the scalp is better left alone.** Strips there showed as short
   patches, so the bun has them only where hair is 1.5 units off the head. A few
   still landed beside the temple.

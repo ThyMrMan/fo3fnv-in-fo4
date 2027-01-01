@@ -2,7 +2,8 @@
 
 The painting is enlarged, evened out along its strands (which takes the steps of
 its texels away), sharpened across them, and strands too thin for it are drawn
-on. Evened back it is still the painting: the same look from afar.
+on. Evened back it is still the painting: the same look from afar. Its strands
+are first made no darker and lighter than FO4's are (calmer).
 Where they show no line, and all over cropped hair, it is only enlarged, with a
 fine grain.
 
@@ -14,6 +15,8 @@ from scipy.ndimage import gaussian_filter, zoom
 
 from fo4_import.face.hair_flow import SEEN, strands
 
+#: How much strands differ at most, as a share of the mean grey, and the share of the side a wider shade has.
+CALM, SHADE = 0.15, 1 / 40
 #: How many times the texels each way, and the most a side has.
 LARGER, LARGEST = 4, 2048
 #: How far a strand is followed each way, in doublings of a texel: for the painting, and for the drawn ones.
@@ -42,7 +45,7 @@ def finer(texture: np.ndarray) -> np.ndarray:
     by = times(texture.shape)
     if by == 1:
         return texture
-    paint = texture[..., [0, 3]].astype(np.float32)
+    paint = np.dstack([calmer(texture), texture[..., 3]]).astype(np.float32)
     noise = np.random.default_rng(0).standard_normal((texture.shape[0] * by, texture.shape[1] * by)).astype(np.float32)
     large = [_enlarged(paint[..., k], by, 3) for k in (0, 1)]
     line = strands(texture)
@@ -57,6 +60,17 @@ def finer(texture: np.ndarray) -> np.ndarray:
     alpha += FRAYED * drawn * 4 * part * (1 - part) * _contrast(paint[..., 1], np.ones_like(seen), by)
     grey, alpha = _held(grey, paint[..., 0], by), _held(alpha, paint[..., 1], by)
     return np.dstack([grey, grey, grey, alpha])
+
+
+def calmer(texture: np.ndarray) -> np.ndarray:
+    """The grey of RGBA hair `texture`, its strands' spread at most CALM of its mean; shades wider than a strand stay."""
+    grey, seen = texture[..., 0].astype(np.float32), texture[..., 3] >= SEEN
+    if not seen.any():
+        return grey
+    weight, size = texture[..., 3] / 255 + 1e-3, SHADE * texture.shape[1]
+    shade = _soft(grey * weight, size) / _soft(weight, size)
+    spread = float((grey - shade)[seen].std()) / max(float(grey[seen].mean()), 1.0)
+    return np.clip(shade + (grey - shade) * min(1.0, CALM / max(spread, 1e-6)), 0, 255)
 
 
 def _clear(line: np.ndarray, seen: np.ndarray) -> np.ndarray:
