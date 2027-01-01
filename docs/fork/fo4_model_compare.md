@@ -86,6 +86,11 @@ Both versions are pictured from four sides, about the first one's bounds.
 - The light and shine are the preview's, not the game's, and it draws no
   reflections, so a metal made for them looks dull or black here.
 - A mod's `.bsa` is not read.
-- Glows and beams (effects that add light) are not drawn; glass is.
+- Glows and beams (effects that add light) are not drawn; glass is. A soft shadow
+  under an object (toilets, bedrolls, barrel piles) shows as a white patch: its
+  fade is in the vertex colors, which the preview leaves out for effects.
+- The words don't know what an object is. Look before keeping: a cue ball swapped
+  for a ping-pong ball, and a sink with a jet of water added, both measured as a
+  small change or less.
 - A swap object that only changes a model's textures in its record is left out.
 - Chances, conditions and places in a swap list are not read.
