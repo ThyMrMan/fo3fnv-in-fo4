@@ -86,6 +86,24 @@ def test_attack_speed_adds_to_weapon_speed_while_the_weapon_passes():
     assert funcs == [(C.FO4.index('IsWeaponInList'), 0x0B00B00E), (C.FO4.index('WornHasKeyword'), 0x0B200000)]
 
 
+@pytest.mark.parametrize('ep, value, first, step', [(37, 0x2D3, 0.15, 0.025), (38, 0x849, 0.15, 0.025)])
+def test_a_reload_or_draw_perk_grows_with_agility(ep, value, first, step):
+    """x1.25 on a speed of 0.6 at Agility 1 and 0.1 a point: 0.15, then 0.025 at Agility 2 to 10, all under the
+    weapon's GetIsID, which its holder is asked as GetEquipped.
+    See: docs/fork/fo4_combat_feel.md#agility-speeds
+    """
+    written = []
+    perks = _perks(written)
+    perks.agility, perks.forms, perks.constants = (0.6, 0.1), {0x123: 0x0B000123}, {(0x2D3, False, True): 0x2D3}
+    assert perks._stat_ability(_effect(ep, 3, 1.25, {1: [_raw(GET_IS_ID, 0x123)]}), 'Effect[0]', b'', 'x 0')
+    assert {struct.unpack('<I', d)[0] & 0xFFF for d in _subs(written[0], b'EFID')} == {value}
+    adds = [round(struct.unpack_from('<f', d)[0], 4) for d in _subs(written[0], b'EFIT')]
+    tests = [struct.unpack_from('<B3xfHxxI', d) for d in _subs(written[0], b'CTDA')]
+    held = (0, 1.0, C.FO4.index('GetEquipped'), 0x0B000123)
+    steps = [(0x60, float(n), C.FO4.index('GetValue'), actor_value_form('Agility', 1)) for n in range(2, 11)]
+    assert adds == [first] + [step] * 9 and tests == [held] + [test for n in steps for test in (held, n)]
+
+
 def test_a_companions_attack_speed_brings_its_own_base():
     """A companion has no base ability: its perk's value is the whole 1.3."""
     written = []

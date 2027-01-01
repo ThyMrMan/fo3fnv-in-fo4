@@ -3,9 +3,9 @@
 Two FNV entry points test the weapon of a hit or a swing, which an ability
 has no tab for. A Damage Threshold bonus against weapon skills (Stonewall,
 Hit the Deck) is one helper actor value per skill, which F3NV.dll adds to
-the target's DT when the hit's weapon carries that skill's keyword. An
-attack speed bonus is WeaponSpeedMult while its holder's equipped weapon
-passes the test. Three more have an FO4 entry point that tests its owner alone
+the target's DT when the hit's weapon carries that skill's keyword. A bonus
+to attack, reload or equip speed is its actor value while its holder's
+equipped weapon passes the test. Three more have an FO4 entry point that tests its owner alone
 (owner_tabs): V.A.T.S. hit chance, a throw's speed and an explosion's damage.
 
 See: docs/fork/fo4_pipeline.md#dt-bonuses
@@ -22,6 +22,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.say_topics import settled_by
 from fo4_import.spike.type_tests import ANIM, ANIM_VALUES, DNAM_ANIM, DNAM_SKILL, SKILL, skill_mark
+from fo4_import.spike.weapon_speeds import SPEED_VALUES
 from record_convert.base.plugin_reader import first_sub
 from script_convert.constants import FALLOUT4_HELPER_AVS
 
@@ -29,6 +30,10 @@ from script_convert.constants import FALLOUT4_HELPER_AVS
 ATTACK_SPEED, ADD_DT = 43, 56
 #: FNV entry points whose FO4 counterpart asks its owner alone: V.A.T.S. hit chance, a throw's speed, explosion damage.
 VATS_HIT, THROW_SPEED, EXPLOSION = 8, 59, 72
+#: FNV entry points on the speed of the weapon its holder has equipped.
+HELD_SPEEDS = frozenset({ATTACK_SPEED, *SPEED_VALUES})
+#: Where a raw FNV condition has its function, and the one asking a holder what GetIsID asks a weapon.
+FUNCTION_AT, IS_WEAPON, HAS_EQUIPPED = 8, 'GetIsID', C.FNV.index('GetEquipped')
 #: FNV's condition tabs of an entry point: its owner's, its weapon's.
 OWNER_TAB, WEAPON_TAB = 0, 1
 #: GetWeaponAnimType of a thrown weapon, and the skill of the weapons that explode.
@@ -48,7 +53,7 @@ def split(ep: int, tabs: dict, name: str) -> tuple:
         return owner, [name], 0
     if len(others) == 1 and ep == ADD_DT:
         return owner, [DT_PREFIX + skill for skill in _skills(others[0])], 0
-    if len(others) == 1 and ep == ATTACK_SPEED:
+    if len(others) == 1 and ep in HELD_SPEEDS:
         conds = [C.parse(raw) for raw in others[0].values()]
         listed = [c['p1'] for c in conds if c['func'] == IS_IN_LIST and _holds(c)]
         if listed and len(conds) == 1:
@@ -77,6 +82,14 @@ def _skills(raws: dict) -> list:
     return names if len(names) == len(conds) and all(DT_PREFIX + n in FALLOUT4_HELPER_AVS for n in names) else []
 
 
+def _of_holder(raw: str) -> str:
+    """Weapon condition `raw` as the weapon's holder is asked it: GetIsID is GetEquipped."""
+    data = bytearray.fromhex(raw)
+    if C.parse(raw)['func'] == IS_WEAPON:
+        struct.pack_into('<H', data, FUNCTION_AT, HAS_EQUIPPED)
+    return data.hex()
+
+
 def _joined(owner: dict, weapon: dict) -> dict:
     """`owner` conditions and, ANDed, the `weapon` tab's, which its holder is asked."""
     first = list(owner.values())
@@ -84,7 +97,7 @@ def _joined(owner: dict, weapon: dict) -> dict:
         last = bytearray.fromhex(first[-1])
         last[0] &= ~OR
         first[-1] = last.hex()
-    return {f'Condition[{j}].Raw': raw for j, raw in enumerate([*first, *weapon.values()])}
+    return {f'Condition[{j}].Raw': raw for j, raw in enumerate([*first, *map(_of_holder, weapon.values())])}
 
 
 def owner_tabs(ep: int, tabs: dict, builder) -> dict:

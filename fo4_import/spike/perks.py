@@ -23,6 +23,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.consumable_effects import (
     AV_AT, CONSTANT, DELIVERY, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude)
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
@@ -33,10 +34,12 @@ from fo4_import.spike import perk_specials
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
+from fo4_import.spike.weapon_speeds import AGILITY, SPEED_VALUES, agility_speed, special_pairs
 from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, owner_tabs, split
 from script_convert.perk_fragments import activate_effects, fragment_name
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.character_data_falloutnv import game_of
 
 #: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes (_moving).
 MOVE_SPREAD, CONE_OF_FIRE = 54, 134
@@ -63,10 +66,10 @@ IGNORED_DT, ADD_VALUE, SUBTRACT_VALUE = 58, 2, 1
 #: The helper actor value Enhanced Sensors (entry 69) sets, which F3NV's V.A.T.S. rule reads (fallout_vats.md).
 SEES_CLOAKED = 'VatsSeesCloaked'
 #: FNV entry point on a stat -> (FO4 actor value, name or FormID; FO4 units per 1.0 of an FNV multiplier).
-STAT_ENTRIES = {26: (0x2E9, -100.0), 37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0),
+STAT_ENTRIES = {26: (0x2E9, -100.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0),
                 44: (0x2E9, -100.0), 43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0),
                 56: ('DamageThreshold', 1.0), 10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0),
-                69: (SEES_CLOAKED, 1.0)}
+                69: (SEES_CLOAKED, 1.0), **{entry: (value, 1.0) for entry, value in SPEED_VALUES.items()}}
 #: Stat entries whose FNV function is Set Value (Long Haul, Enhanced Sensors); only Add Value (Educated, Hoarder).
 SET_STATS, ADD_STATS = frozenset({51, 69}), frozenset({10, 22})
 #: FNV entry point -> (Fallout4.esm perk, its entry point) whose effect does the same in FO4.
@@ -118,11 +121,14 @@ class Perks:
 
     #: Whether damage perks also go on AFTER_THRESHOLD: FNV's armor step applies them after DT, Fallout 3's before.
     after_threshold = False
+    #: The reload and equip speed at Agility 1 and what each point above adds (weapon_speeds.agility_speed).
+    agility = (1.0, 0.0)
 
     def __init__(self, builder, export_dir: Path, helper_index: int):
         """Perks of `export_dir`'s PERK records, drawing on Fallout4.esm's abilities and perks."""
         self.builder, self.helper_index = builder, helper_index
         self.after_threshold = source_game(export_dir) == 'fnv'
+        self.agility = agility_speed(fnv_settings(export_dir), game_of(str(export_dir)))
         self.records = export_records(export_dir, 'PERK')
         self.spells = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SPEL')}
         self.spell_names = {fid: r.get('EditorID', '') for fid, r in self.spells.items()}
@@ -367,7 +373,7 @@ class Perks:
         """An FNV entry point on one of the actor's stats (STAT_ENTRIES) as an ability: constant effects on its FO4
         actor values (weapon_stats.split; Add Value as is, Multiply Value m as (m - 1) x its units), under the owner
         conditions and `off`; None, counted, when a tab or condition cannot convert. A `companion`'s attack speed
-        brings its base 1 (player_abilities has the player's).
+        brings its base 1 (player_abilities has the player's); SPEED_VALUES grow with Agility.
         See: docs/fork/fo4_perks.md#stat-abilities
         """
         ep, function = int(rec[f'{key}.EntryPoint']), int(rec[f'{key}.Function'])
@@ -381,12 +387,14 @@ class Perks:
         value = struct.unpack('<f', bytes.fromhex(rec[f'{key}.Value']))[0]
         magnitude = STAT_ENTRIES[ep][1] * (value - 1.0) if function == MULTIPLY else value
         magnitude += 1.0 if companion and ep == ATTACK_SPEED else 0.0
-        effects = [self.vanilla_raise(name) if isinstance(name, int) else self.raising(name) for name in names]
+        effects = [self.raise_of(name) for name in names]
         if not all(effects):
             self.builder.counts['perk effect left out (stat entry: no FO4 effect)'] += 1
             return None
         fid = self.builder.new_id(f'SPEL {owner} stat')
-        body = b''.join(effect_pair(effect, magnitude, 0, 0) + off + conds + (in_list(held) if held else b'') for effect in effects)
+        tests = off + conds + (in_list(held) if held else b'')
+        first, step = self.agility if ep in SPEED_VALUES else (1.0, 0.0)
+        body = b''.join(special_pairs(effect, AGILITY, magnitude * first, magnitude * step, tests) for effect in effects)
         self.builder.writer.add_record('SPEL', pack_spell(fid, f'FNV_{owner.split()[0]}Stat{owner.split()[-1]}', '',
                                                           self.vanilla[SPELL_TEMPLATE][1], body))
         self.builder.counts['SPEL (perk stat ability)'] += 1
@@ -395,6 +403,10 @@ class Perks:
     def vanilla_raise(self, fo4_av: int) -> 'int | None':
         """Fallout4.esm's effect raising AV form `fo4_av` (recovering first), or None."""
         return self.constants.get((fo4_av, False, True)) or self.constants.get((fo4_av, False, False))
+
+    def raise_of(self, value: 'int | str') -> 'int | None':
+        """The effect raising an actor value by name, or Fallout4.esm's own by FormID."""
+        return self.vanilla_raise(value) if isinstance(value, int) else self.raising(value)
 
     def raising(self, name: str) -> int:
         """The effect raising actor value `name`: vanilla's, else a RAISE copy."""
