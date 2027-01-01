@@ -10,6 +10,7 @@ materials), `app/preview/render.py` (the same shading in the
 - [What vanilla's materials say](#materials)
 - [Our flow maps](#flow)
 - [In a finished head](#heads)
+- [Finer strands](#strands)
 
 ## <a id="formula"></a>The game's formula
 
@@ -112,3 +113,47 @@ of Fallout 4's own heads every `HairLong01_f` and `HairShort01_f` lock (82) has
 shader type 2, flags1 `0x80440213`, flags2 `0xF0` and the flow map in texture
 slot 2. Ours have the same type, flags1 and slot, and flags2 `0xE1`: written to
 depth (`0x01`), and not double-sided (`0x10`) where FNV's isn't.
+
+## <a id="strands"></a>Finer strands
+
+Code: `face/hair_strands.py`. FNV paints a whole head of hair on 512 texels;
+Fallout 4's textures are mostly 1024 and hold a few strands each. Ours are drawn 4
+times larger each way, to 2048 (a mod's own 1024 twice, a 2048 not at all). The
+hairline's texture is half that. No model and nobody else's texture is used (the
+[upscaler](fo4_texture_upscale_plan.md#trial) stays closed).
+
+1. The painting is enlarged, and evened out along its strands, by the same lines
+   the [flow map](#flow) is made from. The steps of its texels and DXT blocks go.
+2. It is sharpened across the strands.
+3. Strands 1 to 3 texels wide are drawn on along the lines, as dark to light as
+   the painting is there. They fray its alpha where that has an edge.
+4. The result is put back to the painting: evened out, it has the painting's
+   greys and alpha. So the color, the look from afar and the hair's outline stay.
+
+- **Where no line shows** it is only enlarged, with a fine grain. So is all of
+  `HairBase` and `HairAfricanAmericanBase`, whose median line length is 0.12 and
+  0.14 (the next is curly hair at 0.56). Strands there looked like worms.
+- **A slow fade is no contrast.** Strands frayed the half-clear scalp of
+  `HairRaider01` into wood grain until only edges counted.
+- **A hard edge is not hair.** Contrast past the 90th percentile of the texture's
+  counts as that, or a hair tie (`HairDrLi`) has echoes beside it.
+- **The flow map is as large**, and leans by the finer strands.
+
+Checked on Fallout 4's own hair, shrunk 4 times and drawn again. Detail by its size
+in texels, as a share of the real texture's:
+
+| | 0.5 to 1 | 1 to 2 | 2 to 4 | 4 to 8 |
+|---|---|---|---|---|
+| `hairshort01`, enlarged only | 0.13 | 0.45 | 0.85 | 0.96 |
+| `hairshort01`, ours | 0.63 | 0.86 | 1.10 | 1.03 |
+| `hairlong01`, enlarged only | 0.12 | 0.43 | 0.87 | 0.98 |
+| `hairlong01`, ours | 0.62 | 0.89 | 1.18 | 1.07 |
+
+In all 24 hair textures and 4 beards the mean grey stays within 0.1 of 255 and
+the share of texels over the alpha test within 0.003.
+
+**Cost:** about 3.5 s to draw one and 1.5 s for its flow map, once per texture and
+kept between builds and plugins. A diffuse is 5.3 MB instead of 0.3, a hairline
+1.3, a flow map 2.7, before the archive packs them.
+
+Not seen in game yet.

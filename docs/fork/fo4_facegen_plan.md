@@ -615,7 +615,8 @@ Every record is new, keyed by authored data (`derive_formid`, site
 ### <a id="own-hair"></a>Everyone's own hair and beard (#350, 2026-12-25, not yet played)
 
 Code: `spike/own_hair.py`, `nif/hair_mesh.py`. Its shine along the strands:
-[hair shading](fo4_hair_shading.md#flow).
+[hair shading](fo4_hair_shading.md#flow). Its finer
+textures: [finer strands](fo4_hair_shading.md#strands).
 
 Every person fitted a face wears FNV's own hair and beard, in their own hair
 color. That holds for the games, their DLC and mods. Before, only a mod's own

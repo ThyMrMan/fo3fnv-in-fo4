@@ -11,7 +11,7 @@ See: docs/fork/fo4_hair_shading.md#flow
 """
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, label, sobel
+from scipy.ndimage import gaussian_filter, label, sobel, zoom
 
 #: How far about a texel its strand's line is read, and the meshes' way to the root evened out, per texel of width.
 FINE, WIDE = 4 / 512, 12 / 512
@@ -40,9 +40,9 @@ def strands(texture: np.ndarray) -> np.ndarray:
     return np.dstack([yy - xx, -2 * xy]) / np.maximum(xx + yy, 1e-6)[..., None]
 
 
-def flow(texture: np.ndarray, geometries: list) -> 'np.ndarray | None':
-    """The flow map (RGBA uint8, opaque) of RGBA hair `texture` worn by `geometries` (hair_mesh.one_shape's); None
-    for one whose strands keep no direction."""
+def flow(texture: np.ndarray, geometries: list, finer: np.ndarray = None) -> 'np.ndarray | None':
+    """The flow map (RGBA uint8, opaque) of RGBA hair `texture` worn by `geometries` (hair_mesh.one_shape's), the size
+    of `finer`, it drawn larger (hair_strands), when given; None for one whose strands keep no direction."""
     line, shape = strands(texture), texture.shape[:2]
     seen = texture[..., 3] >= SEEN
     worn = [_worn(geometry, shape) for geometry in geometries]
@@ -60,9 +60,20 @@ def flow(texture: np.ndarray, geometries: list) -> 'np.ndarray | None':
         toward = np.dstack([_even((run * weight)[..., k], size) for k in (0, 1)])
     run = np.where((run * toward).sum(-1, keepdims=True) < 0, -run, run)
     run = _one_way(run, way, seen)
-    run = np.dstack([run, _tilt(texture, seen)])
+    drawn = texture if finer is None else finer
+    run = np.dstack([_enlarged(run, len(drawn) // len(run)), _tilt(drawn, drawn[..., 3] >= SEEN)])
     run /= np.linalg.norm(run, axis=-1, keepdims=True)
-    return np.dstack([np.rint((run + 1) * 127.5), np.full(shape, 255)]).astype(np.uint8)
+    return np.dstack([np.rint((run + 1) * 127.5), np.full(run.shape[:2], 255)]).astype(np.uint8)
+
+
+def _enlarged(run: np.ndarray, by: int) -> np.ndarray:
+    """Unit ways `run` `by` times larger: their lines evened out between texels, each texel's own root end."""
+    if by == 1:
+        return run
+    line = [zoom(v, by, order=1, mode='grid-wrap', grid_mode=True) for v in np.moveaxis(_doubled(run), -1, 0)]
+    angle = np.arctan2(line[1], line[0]) / 2
+    large, own = np.dstack([np.cos(angle), np.sin(angle)]), run.repeat(by, 0).repeat(by, 1)
+    return np.where((large * own).sum(-1, keepdims=True) < 0, -large, large)
 
 
 def _worn(geometry: tuple, shape: tuple) -> tuple:
