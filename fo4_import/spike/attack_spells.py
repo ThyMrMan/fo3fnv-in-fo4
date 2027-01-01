@@ -138,16 +138,15 @@ class AttackSpells:
 
     def explosion(self, ench: dict) -> int:
         """FNV explosion enchantment `ench` as an FO4 explosion's object effect (ENCH, as Fallout4.esm's 24 explosion
-        effects are): its effects on the actors caught, as a poison's; 0 when none converts, written once.
+        effects are): its effects on the actors caught, as a poison's, under their conditions (Equipment.enchant); 0
+        when none converts, written once.
         See: docs/fork/fo4_thrown_weapons.md#effects
         """
         key = EXPLOSION_SITE, ench['EditorID']
         if key not in self.made:
-            pairs = self.effect_pairs(ench, False, True)
-            self.made[key] = self.builder.writer.derive_formid(*key) if pairs else 0
-            if pairs:
-                self.builder.writer.add_record('ENCH', pack_explosion_ench(self.made[key], f'FNV_{ench["EditorID"]}',
-                                                                           pairs))
+            self.made[key] = self.builder.writer.derive_formid(*key) if self.converts(ench) else 0
+            if self.made[key]:
+                self.builder.equipment.enchant(self.made[key], f'FNV_{ench["EditorID"]}', b'', ench, ENIT_EXPLOSION)
                 self.builder.counts['ENCH (explosion effect)'] += 1
         return self.made[key]
 

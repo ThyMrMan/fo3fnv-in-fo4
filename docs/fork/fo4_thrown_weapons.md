@@ -148,9 +148,10 @@ nothing to it. Now:
 
 ## <a id="effects"></a>Part 3: effects
 
-What the template brings carries over: fire (Molotov), EMP against robots
-(pulse), plasma's goo death, the Nuka blast. FNV effects FO4 has no
-grenade take FNV's damage, and their enchantments now convert too
+What the template brings carries over: its looks, and plasma's goo death
+(the weapon's critical effect, `CritPlasma`). Its explosion's own object
+effect does not, since 2027-01-01 ([below](#own-effects)). FNV effects FO4
+has no grenade for take FNV's damage, and their enchantments convert too
 ([as built](#built), Part 3):
 - gas (`GrenadeGasExplosion`, the ghost gas bomb: poison over time);
 - stun: `GrenadeStunExplosion` (15 damage, 450 radius) carries
@@ -159,12 +160,40 @@ grenade take FNV's damage, and their enchantments now convert too
   carries `NVDLC04WeapGrenadeFlashBangEnch`: a 10 s blinding effect, and
   Energy Weapons and Explosives skills cut by 50 for 10 s.
 
-Stun and flashbang go on `fragGrenade`, not `PulseGrenade`. FO4's pulse
-grenade is an EMP: heavy damage to robots, synths and power armor, nothing
-like either FNV grenade, and its damage would remain even with FNV's
-explosion numbers. The frag grenade copy carries FNV's 15 damage and radius
-cleanly, and their stun comes with the enchantment conversion below (the
-flashbang's blinding only if its script converts).
+Stun and flashbang go on `fragGrenade`, not `PulseGrenade`, for its looks.
+Their stun comes with the enchantment conversion below (the flashbang's
+blinding only if its script converts).
+
+<a id="own-effects"></a>**An explosion copy carries FNV's effects only
+(2027-01-01, not built, not played).** Until then a stand-in's own object
+effect stayed and FNV's was dropped. Read from `Fallout4.esm` and the built
+plugins:
+
+- `EnchPulseGrenadeEnergyDmg` and `EnchPlasmaGrenadeEnergyDmg` are the same
+  single effect, `dtPlasmaEffectChanceAlways`: 150 energy damage to everyone
+  caught, no condition. It is the other half of FO4's own grenade damage.
+- **Pulse grenade and mine** (both games): FNV's do 10 damage, 200 more to
+  robots and, in New Vegas, 80 more to wearers of power armor (`EMP`:
+  `GetIsCreatureType`, `GetEquipped`). Ours did 10 and 150 to anyone.
+  Fallout 3's `Forge01PulseExplosion01` (1,000 to robots) and Old World
+  Blues' `NVDLC03DoghouseExplosion` the same.
+- **Plasma grenade and mine:** FNV's 225 and 150, and 150 more on top. Gun
+  Runners' Arsenal's two MFC explosions and Fallout 3's
+  `RavenRockPlasmaExplosion` the same.
+- **Nukes on `NukeMine`** (Holy Frag Grenade, Nellis munitions, Nuka
+  Grenade, Fat Mine): FO4's 100 rads at once. FNV's radiation is the
+  explosion's own ([radiation](#radiation)).
+
+FNV's explosion enchantments also lost their conditions: Gun Runners'
+Arsenal's 25 mm and 40 mm pulse grenades did 105 and 210 to everyone, where
+FNV does 75 and 150 to robots and 30 and 60 to power armor. They are now
+written with their conditions once the perks' form map is there, as a
+weapon's enchantment is (`Equipment.enchant`).
+
+<a id="radiation"></a>**Radiation.** FNV's explosion has a radiation block
+(level, fading time, radius), which is not exported yet, so a car, a mini
+nuke or a vertibird leaves none
+([#1054](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1054)).
 
 FNV's explosion enchantment (EXPL `EITM`) is converted as the explosion
 copy's own (FO4 EXPL has an Object Effect): 31 of 993 FNV explosions name
@@ -287,18 +316,15 @@ checks and play test are not reported yet.
   detrimental value effect becomes `crPoisonEffect` or
   `StingwingPoisonEffectNPC` on its actor value, a scripted one its
   converted script effect; the rest are left out and counted
-  (`attack effect left out`). A stand-in with its own object effect keeps
-  it (FO4-native: the plasma grenade's energy damage, the pulse grenade's
-  EMP). So:
+  (`attack effect left out`). So:
   - **stun** (`EnchStunGrenadeEffect`): 100 Fatigue damage, the helper
     Fatigue actor value the [knockouts](fo4_pipeline.md#fatigue) read;
   - **flashbang** (`NVDLC04WeapGrenadeFlashBangEnch`): Energy Weapons,
     Explosives, Guns, Melee and Unarmed lowered 50 for 10 s, recovering;
     its blinding effect (no actor value) only if its script converts;
-  - **incendiary, ghost gas bomb, firebomb**: FNV's fire damage over time
-    where the stand-in (Molotov, frag) has no effect of its own;
+  - **incendiary, ghost gas bomb, firebomb**: FNV's fire damage over time;
   - the 40 mm incendiary and GRA's pulse 25/40 mm launcher grenades, gun
-    explosions on effect-less stand-ins, also take FNV's.
+    explosions, also take FNV's.
   - **Gas** (`WeapGrenadeGas`): its explosion (`GrenadeGasExplosion`, 0
     damage, radius 128) names no enchantment in FNV either, so it stays a
     harmless puff.

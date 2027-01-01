@@ -149,19 +149,17 @@ class ProjectileCopies:
         self.spells, self.kills, self.impacts = None, ExplosiveKills(builder), Impacts(builder)
 
     def _effect(self, subs: list, rec: dict) -> list:
-        """Stand-in EXPL `subs` with an object effect (EITM, before MNAM and DATA): the explosive-kill mark's when a
-        weapon sets FNV EXPL `rec` off (ExplosiveKills.marked), else FNV's enchantment, converted
-        (AttackSpells.explosion), when the stand-in has none; else unchanged.
+        """Stand-in EXPL `subs` with FNV EXPL `rec`'s object effect (EITM, before MNAM and DATA) in place of its own:
+        the explosive-kill mark's when a weapon sets `rec` off (ExplosiveKills.marked), else FNV's enchantment,
+        converted (AttackSpells.explosion); none without either.
         See: docs/fork/fo4_thrown_weapons.md#effects
         """
         ench = self.enchantments.get(int(rec.get('EITM') or '0', 16))
         self.spells = self.spells or AttackSpells(self.builder)
-        marked = self.kills.marked(subs, rec, lambda: self.spells.effect_pairs(ench, False, True) if ench else b'')
-        if marked is not None:
-            return marked
-        if ench is None or any(tag == b'EITM' for tag, _ in subs):
-            return subs
-        fid = self.spells.explosion(ench)
+        fid = self.kills.marked(rec, ench, dict(subs).get(b'EITM', b''))
+        if fid is None:
+            fid = self.spells.explosion(ench) if ench else 0
+        subs = [(tag, data) for tag, data in subs if tag != b'EITM']
         if not fid:
             return subs
         at = next(i for i, (tag, _) in enumerate(subs) if tag in (b'MNAM', b'DATA'))

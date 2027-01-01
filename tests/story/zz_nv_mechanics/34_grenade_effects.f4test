@@ -1,0 +1,44 @@
+# Issue #1053: an explosion carries New Vegas's own effects, not the 150 energy damage Fallout 4's pulse and plasma
+# grenades add (docs/fork/fo4_thrown_weapons.md#own-effects). The built copies CC7CE4 (FNV_GrenadePulseExplosion) and
+# 766889 (FNV_GrenadePlasmaExplosion) are set off at Trudy, a person, and at Primm Slim, a robot, in QASmoke.
+# Each has 5,000 health. Pulse: 10 damage, and 200 more to a robot. Plasma: 225.
+case nv_grenade_effects
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C6D}.enable
+run {FalloutNV.esm:104C6D}.moveto player 0 1000 0
+wait 4
+run {FalloutNV.esm:104C6D}.removeallitems
+run {FalloutNV.esm:104C6D}.setav health 5000
+wait 2
+check expect {FalloutNV.esm:104C6D}.GetAV Health >= 5000 | #1053 control: Trudy has 5,000 health
+run {FalloutNV.esm:104C6D}.placeatme {FalloutNV.esm:CC7CE4} 1
+wait 4
+check expect {FalloutNV.esm:104C6D}.GetAV Health < 5000 | #1053 control: the pulse blast reached Trudy
+check expect {FalloutNV.esm:104C6D}.GetAV Health >= 4985 | #1053 a pulse grenade does a person 10 damage
+run {FalloutNV.esm:104C6D}.setav health 5000
+run {FalloutNV.esm:104C6D}.restoreav health 5000
+wait 2
+run {FalloutNV.esm:104C6D}.placeatme {FalloutNV.esm:766889} 1
+wait 4
+check expect {FalloutNV.esm:104C6D}.GetAV Health < 4900 | #1053 control: the plasma blast reached Trudy
+check expect {FalloutNV.esm:104C6D}.GetAV Health >= 4770 | #1053 a plasma grenade does 225 at most
+run {FalloutNV.esm:104C6D}.disable
+run {FalloutNV.esm:0E288C}.enable
+run {FalloutNV.esm:0E288C}.moveto player 0 1000 0
+wait 4
+run {FalloutNV.esm:0E288C}.setav health 5000
+wait 2
+check expect {FalloutNV.esm:0E288C}.GetAV Health >= 5000 | #1053 control: Primm Slim has 5,000 health
+run {FalloutNV.esm:0E288C}.placeatme {FalloutNV.esm:CC7CE4} 1
+wait 4
+check expect {FalloutNV.esm:0E288C}.GetAV Health < 4810 | #1053 a pulse grenade does a robot 200 more
+check expect {FalloutNV.esm:0E288C}.GetAV Health >= 4780 | #1053 and no more than that
+check errors | #1053 grenades' effects
+end

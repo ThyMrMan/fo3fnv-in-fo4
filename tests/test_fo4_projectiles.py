@@ -201,8 +201,9 @@ def test_an_inert_thrown_copy_shows_fnvs_model_and_takes_its_pickup_and_pinning(
     assert dict(out)[b'MODL'] == b'Weapons\\spear.nif\0' and dict(out)[b'OBND'] == struct.pack('<6h', 1, 2, 3, 4, 5, 6)
 
 
-def test_an_explosion_copy_takes_fnvs_enchantment_only_when_the_stand_in_has_none(monkeypatch):
-    """FNV's converted enchantment goes in as EITM before MNAM; a stand-in with its own object effect keeps it."""
+def test_an_explosion_copy_takes_fnvs_enchantment_and_never_the_stand_ins():
+    """FNV's converted enchantment goes in as EITM before MNAM, in place of the stand-in's own (the plasma and pulse
+    grenades' 150 energy damage); an explosion without one has none."""
     copies = C.ProjectileCopies.__new__(C.ProjectileCopies)
     copies.builder, copies.enchantments = None, {0x14DDDD: {'EditorID': 'EnchStunGrenadeEffect'}}
     copies.spells, copies.kills = SimpleNamespace(explosion=lambda ench: 0xABC), SimpleNamespace(marked=lambda *a: None)
@@ -211,7 +212,8 @@ def test_an_explosion_copy_takes_fnvs_enchantment_only_when_the_stand_in_has_non
     out = copies._effect(plain, rec)
     assert [t for t, _ in out] == [b'EDID', b'MODL', b'EITM', b'MNAM', b'DATA'] and dict(out)[b'EITM'] == struct.pack('<I', 0xABC)
     own = [(b'EDID', b''), (b'EITM', b'\1\0\0\0'), (b'DATA', b'')]
-    assert copies._effect(own, rec) == own and copies._effect(plain, {}) == plain
+    assert dict(copies._effect(own, rec))[b'EITM'] == struct.pack('<I', 0xABC) and copies._effect(plain, {}) == plain
+    assert copies._effect(own, {}) == [(b'EDID', b''), (b'DATA', b'')]
 
 
 def test_a_copy_takes_fnvs_name_never_the_stand_ins_string_id():
