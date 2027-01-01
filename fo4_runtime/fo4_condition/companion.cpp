@@ -124,7 +124,9 @@ bool ReadFollowerAggressive(Actor *companion) {
         }
     } visitor;
 
-    BSReadLocker lock(&vm->scriptsLock);
+    // A spin lock in this engine (0x2DD800), not the reader lock F4SE declares:
+    // docs/fork/fo4_condition.md#script-lock.
+    SimpleLocker lock(reinterpret_cast<SimpleLock *>(&vm->scriptsLock));
     auto *item = vm->m_attachedScripts.Find(&handle);
     if (item) item->ForEachScript(&visitor);
     return visitor.aggressive;
