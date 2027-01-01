@@ -1,0 +1,35 @@
+# #1009 (docs/fork/fo4_pipeline.md#mesh-lights): a light record's mesh says where its light sits and how it changes.
+# Pictures to read, each set a second apart:
+#   barrel_*    Barrel02Fire256 in Little Lamplight: the light comes from the flames, 102 units up, not the floor.
+#   station_*   Barrel02Fire128 at Galaxy News Radio's station: the same, a smaller light.
+# The klaxon that flashes is 03_zeta_klaxon's (its pictures a second apart should differ once its light flashes).
+case mesh_lights
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run coc FNV_LL
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:03AF7D} 0 220 0
+wait 2
+look {Fallout3.esm:03AF7D}
+wait 1
+shot barrel_1
+wait 1
+shot barrel_2
+run coc FNV_GNR01
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:0A7D2D} 0 200 0
+wait 2
+look {Fallout3.esm:0A7D2D}
+wait 1
+shot station_1
+wait 1
+shot station_2
+end

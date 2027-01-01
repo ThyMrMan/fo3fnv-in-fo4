@@ -210,6 +210,16 @@ def pack_shader_controller(b: dict) -> bytes:
     return _pack_controller(b) + struct.pack('<iI', b['interpolator'], b['variable'])
 
 
+def read_light_color(r: Reader) -> dict:
+    """NiLightColorController: controller, interpolator, its color (0: diffuse)."""
+    return read_transform_controller(r) | {'target_color': r.take('H')}
+
+
+def pack_light_color(b: dict) -> bytes:
+    """NiLightColorController's bytes."""
+    return pack_transform_controller(b) + struct.pack('<H', b['target_color'])
+
+
 #: Fallout 4's shader property controllers, all a controller, an interpolator and a controlled variable.
 SHADER_CONTROLLERS = tuple(f'BS{shader}ShaderProperty{kind}Controller' for shader in ('Effect', 'Lighting')
                            for kind in ('Float', 'Color'))
@@ -242,7 +252,9 @@ def pack_palette(b: dict) -> bytes:
 ANIM_BLOCKS = {
     'NiControllerManager': (read_manager, pack_manager),
     'NiMultiTargetTransformController': (read_multi_target, pack_multi_target),
-    'NiTransformController': (read_transform_controller, pack_transform_controller),
+    **dict.fromkeys(('NiTransformController', 'NiLightDimmerController', 'NiLightRadiusController'),
+                    (read_transform_controller, pack_transform_controller)),
+    'NiLightColorController': (read_light_color, pack_light_color),
     'NiControllerSequence': (read_sequence, pack_sequence),
     'NiTransformInterpolator': (read_transform_interpolator, pack_transform_interpolator),
     'NiTransformData': (read_transform_data, pack_transform_data),

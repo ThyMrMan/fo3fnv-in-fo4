@@ -2,11 +2,12 @@
 
 Range nodes (a damage stage, blast or debris node) and billboards keep their
 type; an explosion's BlastRadiusNode (the engine scales the model by the
-blast's radius over its distance) and a beam's end node (it stretches the beam
-to the hit over its Y) are plain nodes it finds by name.
+blast's radius over its distance), a beam's end node (it stretches the beam
+to the hit over its Y) and a light's place are plain nodes it finds by name.
 
 See: docs/fork/fo4_pipeline.md#damage-stages
 See: docs/fork/fo4_pipeline.md#projectile-looks
+See: docs/fork/fo4_pipeline.md#mesh-lights
 """
 
 import re
@@ -21,8 +22,10 @@ RANGE_NODES = ('BSDamageStage', 'BSBlastNode', 'BSDebrisNode')
 RANGE_FLAGS = 0x2000000F
 #: A node turned to the camera: the same block and modes in both games (216 vanilla FO4 meshes).
 BILLBOARD = 'NiBillboardNode'
-#: The nodes Fallout4.exe looks up by name: an explosion's radius, a beam's end.
-BLAST_RADIUS, BEAM_END = 'BlastRadiusNode', 'BeamEnd'
+#: The nodes Fallout4.exe looks up by name: an explosion's radius, a beam's end, a light's place.
+BLAST_RADIUS, BEAM_END, LIGHT_NODE = 'BlastRadiusNode', 'BeamEnd', 'P-AttachLight'
+#: FNV's name of the light's place.
+FNV_LIGHT_NODE = 'AttachLight'
 #: FNV's beam end names (DLC03 numbers its own: BeamEnd01).
 BEAM_ENDS = re.compile(BEAM_END + r'\d*\Z')
 
@@ -37,9 +40,9 @@ def owner(geom, parents: dict, root, nodes: dict):
 
 
 def fo4_name(node) -> str:
-    """FNV `node`'s name in FO4: every beam end is 'BeamEnd'."""
+    """FNV `node`'s name in FO4: a beam end's BEAM_END, a light's place LIGHT_NODE."""
     name = node.name.decode('cp1252')
-    return BEAM_END if BEAM_ENDS.match(name) else name
+    return BEAM_END if BEAM_ENDS.match(name) else LIGHT_NODE if name == FNV_LIGHT_NODE else name
 
 
 def placed_nodes(nif: NifFile, root, nodes: dict, flags: int, billboards: bool) -> dict:
@@ -49,7 +52,7 @@ def placed_nodes(nif: NifFile, root, nodes: dict, flags: int, billboards: bool) 
     placed, parents = dict(nodes), parent_map(root)
     for node in root.tree():
         kind = type(node).__name__
-        named = hasattr(node, 'children') and fo4_name(node) in (BLAST_RADIUS, BEAM_END)
+        named = hasattr(node, 'children') and fo4_name(node) in (BLAST_RADIUS, BEAM_END, LIGHT_NODE)
         if node is root or not (kind in RANGE_NODES or named or kind == BILLBOARD and billboards):
             continue
         if id(node) not in placed:

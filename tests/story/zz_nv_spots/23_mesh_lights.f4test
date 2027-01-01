@@ -1,0 +1,73 @@
+# #1009 (docs/fork/fo4_pipeline.md#mesh-lights): a light record's mesh says where its light sits and how it changes.
+# Pictures to read, each set a second apart:
+#   barrel_*    Barrel02Fire256 in the prison's cell block: the light comes from the flames, 102 units up, not the floor.
+#   vending_*   NukaColaVendLightBlink384 at the prison's visitor center: the red light blinks (the mesh's SpecialIdle).
+#   lantern_*   LamplightWarm in the Powder Ganger ranch house: the lantern's light flickers (its Idle).
+#   klaxon_*    KlaxonGlowRepcon at REPCON: off at first (Forward's first key is black); _play is after Left (steady orange).
+#   zone_*      NVDLC03ForbiddenZoneLight01Green: full at first; _down is after Forward, which dims it to a fifth in 2 s.
+case mesh_lights
+load f3nvtest_vcg02_trudy_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_NCRPrisonBlockA
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:10A41F} 0 220 0
+wait 2
+look {FalloutNV.esm:10A41F}
+wait 1
+shot barrel_1
+wait 1
+shot barrel_2
+run coc FNV_NCRPrisonVisitorsCenter
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:1770AE} 0 220 0
+wait 2
+look {FalloutNV.esm:1770AE}
+wait 1
+shot vending_1
+wait 1
+shot vending_2
+wait 1
+shot vending_3
+wait 1
+shot vending_4
+run coc FNV_PowderGangerRanchHouse01
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:101CC1} 0 160 -60
+wait 2
+look {FalloutNV.esm:101CC1}
+wait 1
+shot lantern_1
+wait 1
+shot lantern_2
+wait 1
+shot lantern_3
+run coc FNV_RepconHQ01
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:0E82ED} 0 300 -150
+wait 2
+look {FalloutNV.esm:0E82ED}
+wait 1
+shot klaxon_off
+run {FalloutNV.esm:0E82ED}.cf "ObjectReference.PlayGamebryoAnimation" "Left" 1
+wait 1
+shot klaxon_play_1
+wait 1
+shot klaxon_play_2
+run coc FNV_NVDLC03ForbiddenZone
+wait 2
+ready 120
+run player.moveto {OldWorldBlues.esm:0100E698} 0 250 -300
+wait 2
+look {OldWorldBlues.esm:0100E698}
+wait 1
+shot zone_full
+run {OldWorldBlues.esm:0100E698}.cf "ObjectReference.PlayGamebryoAnimation" "Forward" 1
+wait 3
+shot zone_down
+end

@@ -37,6 +37,7 @@ from pyffi.formats.nif import NifFormat
 
 from asset_convert.collision.collision_falloutnv import latch_source
 from fo4_import.nif.animation import add_nodes, animatable, controllers, kept_nodes, manager_of, skin, with_parents
+from fo4_import.nif.mesh_light import add_light
 from fo4_import.nif.particles import add_system, systems as particle_systems, wanted_nodes
 from fo4_import.nif.glow_scale import fo4_glow
 from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
@@ -1185,10 +1186,11 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     out.animatable = manager is not None and animatable(manager)
     _shapes(nif, root, nodes, placed, out, texture_root)
     made = _particles(nif, root, found, placed, out, texture_root)
+    made |= add_light(nif, root, placed, NODE_FLAGS) if animated and not every_bone else {}
     free = [f for f in free_controllers(root) if (f[0], f[2]) not in driven]
     running = free_running(nif, free, texel_peaks(root, texture_root)) if free else 0
     added = _addon_nodes(nif, root, addons or {}, placed)
-    bsx = _bsx(data, added, joined, animate or found or running)
+    bsx = _bsx(data, added, joined, animate or made or found or running)
     if bsx:
         nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': bsx}))
         node['extra'].append(len(nif.blocks) - 1)
