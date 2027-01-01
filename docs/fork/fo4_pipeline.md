@@ -5388,7 +5388,8 @@ type would drop the roars of their FO4 body's voice type.
     trace in a played Papyrus log), so he sat in his sandbox instead of
     meeting the player at the door with his gun drawn. A reference on an
     activator now keeps its `XPRM` but not its `XMBO`
-    (`placement._room_bound`). The same test keeps triggers out of
+    (`placement._room_bound`, which knows an acoustic space's
+    [box](#space-boxes) too). The same test keeps triggers out of
     `open_rooms`: 126 of them sat in cells with an open portal and were
     left out of the build as rooms.
   - <a id="trigger-layer"></a>**A trigger's primitive is on L_TRIGGER
@@ -9331,6 +9332,21 @@ outdoors to region sounds, so only an interior's XCAS converts.
   neither).
 
 Region: 9 acoustic spaces on 27 interiors.
+
+### <a id="space-boxes"></a>Spaces placed as boxes (2027-01-01, not built or played)
+
+A room can have a sound and echo of its own: both games place an acoustic
+space as a box ([#1022](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1022)).
+Fallout3.esm places 216 (metro tunnels and utility rooms, the Dunwich
+Building, the National Archives), FalloutNV.esm 49 (Hoover Dam's turbine
+halls, HELIOS One, the Nellis hangars, Vaults 11, 19, 22 and 34). All but two
+are indoors. They were skipped as a type without a converter.
+
+Fallout4.esm places 1,020, 261 of them indoors, written `NAME XPRM DATA`, on
+spaces with the fields ours have (loop, region, reverb, `XTRI` 1, `WNAM` 0).
+So the box is the source's `XPRM` on the space the cells' converter makes
+(`CellBuilder.ambience`). None of the 1,020 has room bounds, which 234 of the
+two games' boxes do: `placement._room_bound` leaves them out, as on triggers.
 
 ### <a id="acoustic-reverb"></a>Reverb (built 2026-11-30, not played)
 
