@@ -7362,6 +7362,37 @@ Fallout 4 0xC59D50 choose alike; only the defaults differ.
 - **Left out:** notes and books, which never name one and take Fallout 4's paper and holotape sounds; an
   item that is Fallout 4's own (caps).
 
+### <a id="armor-foley"></a>Outfits heard as their wearer moves (2027-01-01, not built or played)
+
+[#1086](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1086). New Vegas only: cloth rustles, leather and metal
+clank. Ours were silent over Fallout 4's normal steps.
+
+| Armors naming the list (`TNAM`) | FalloutNV | DLC and packs |
+|---|---|---|
+| `ArmorLightAudioTemplate` (cloth) | 134 | 29 |
+| `ArmorMediumAudioTemplate` | 63 | 22 |
+| `ArmorHeavyAudioTemplate` | 24 | 6 |
+| `ArmorPlasticAudioTemplate` (radiation suits) | 6 | - |
+| `ArmorPowerAudioTemplate` (T-45d) | 1 | - |
+
+- **New Vegas.** An armor with `BNAM` set uses its own list, any other the list of the armor `TNAM` names
+  (0x512D40): the first entry of the type asked for whose chance comes up (all are 100). The walk, run and sneak
+  clips carry a text key at each step, and 0x5F2B60 plays the upper body armor's sound for it. The program's own
+  table of key names gives types 17 to 22 as `FoleySneak`, `FoleyWalk`, `FoleyRun`, `ArmorSneak`,
+  `ArmorWalk`, `ArmorRun`; the sounds' names agree, xEdit's labels do not.
+- **Fallout 4** (0xC1B8C0). A step event (`FootLeft`) plays one entry of **every distinct footstep set** among
+  the addons worn, always the third-person body's; the default object `DFTS` only when none names a set. So a set
+  can add to the steps: `BrahminPackFootstep` does, and `ProtectronWhole` is an addon with a set and no model.
+  A set's `DATA` lists swim, sneak, sprint, run, walk; its counts (`XCNT`) run the other way.
+- **Ours** (`spike/armor_foley.py`): per source list one `ARMA` with no model in slot 36, whose set has only the
+  armor's sounds, on any ground (`Material__GenericMaster`). Each outfit on its own mesh lists it after its own
+  addon, which leaves slot 36 (two addons of one priority don't share a slot, 0x3597E0) and names
+  `DefaultFootstepSetXXX`, or the normal steps would stop. Sprinting plays the run sound.
+- **Silent in New Vegas too:** sneaking in cloth, plastic and heavy armor (`xxx_placeholder_silence.wav`), and the
+  T-45d, whose folder `fx\fol\powerarmor_walkrun` is in no archive. Other power armor uses the heavy list.
+- **Differs:** the sound comes on the footfall; New Vegas's cloth keys lie between two steps. An outfit on a
+  Fallout 4 template's mesh stays silent.
+
 ### <a id="matte"></a>Surfaces with specular off
 
 [#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
