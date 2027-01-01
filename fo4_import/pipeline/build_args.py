@@ -30,7 +30,8 @@ def parser(kind=argparse.ArgumentParser) -> argparse.ArgumentParser:
                     help='Folder for the FNV scripts, converted there first (script_convert.pipeline --target fallout4)')
     ap.add_argument('--world', nargs='*', default=[],
                     help='FNV worldspace editor IDs to build (all: every one; reached: every one a load door or script '
-                         'reaches); the first takes --region or --around, the rest are built whole')
+                         'reaches); the first takes --region or --around, the rest are built whole. A source '
+                         'with masters ignores these: it builds what it adds and edits')
     ap.add_argument('--whole', action='store_true', help='Build the first --world whole too')
     ap.add_argument('--no-test-cell', dest='test_cell', action='store_false',
                     help="Leave out QASmoke's test chest and stand-in doors (doors leading out of the build are "

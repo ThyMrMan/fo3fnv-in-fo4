@@ -1109,10 +1109,9 @@ SkeletonTorsoNaked across about 25 cells (12 at Boulder City 13,5) and moves
 a deck of cards; none were built (0 of 47 in its plugin). Lonesome Road's
 left-out cells hold no references, only a reordered region list.
 
-So a source with masters adds to the first worldspace's region every grid
-cell it holds itself, its own and its overrides (`run.edited_cells`), not the
-persistent cell. A masterless plugin adds none: the base game's build is
-unchanged. An added cell is built like one in the region; its references
+So a source with masters builds every grid cell it holds itself, its own and
+its overrides (`run.edited_grids`), not the persistent cell. A masterless
+plugin adds none: the base game's build is unchanged. An added cell is built like one in the region; its references
 that match the master's are dropped as unchanged overrides
 (`master_overrides.drop_unchanged`).
 
@@ -1129,8 +1128,7 @@ the build, found by an audit of the real exports:
   the persistent cell out. 288 NVBII spawn markers, Russell's colony enable
   parent and 34 YUP patrol points were dropped; The Living Desert lost
   2,076. `run.edited_grids` now adds the grid cell each of the add-on's own
-  persistent references stands in (`exterior.grid_of`), one rule that
-  `addons.build_scope` and `run.edited_cells` share.
+  persistent references stands in (`exterior.grid_of`).
 - *Worldspaces after the first.* They were built whole, so a persistent
   marker in a small master worldspace (NVBI's one in WastelandNVmini) would
   have built all of it. A later master worldspace is now built only in its
@@ -1141,6 +1139,16 @@ the build, found by an audit of the real exports:
   the one-cell scope built 48 of them, and the old box 87. Every interior a
   plugin with masters holds is now a seed of the scope
   (`interiors.edited_interiors`), so all of them are built.
+
+**Worked out by the build (2027-01-01).** The app used to put these worldspaces
+in the build's arguments, and a [replay](#replay) takes its plugin's last
+arguments, so a mod kept the scope of its first build. New Vegas Bounties III's
+named 4 worldspaces and a box of 2,030 cells from before the rules above: the 5
+references its quests use in FreesideWorld, TheStripWorldNew and WastelandNVmini
+were never built. The build now works the scope out itself (`run.addon_worlds`)
+and a source with masters ignores `--world`, `--region` and `--whole`, so an old
+command builds what today's would. Of 47 built plugins only that one's scope
+changes.
 
 ### <a id="asset-overlays"></a>Asset overlays (built 2026-11-10, not played)
 

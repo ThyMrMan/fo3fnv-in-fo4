@@ -317,22 +317,19 @@ and `target_box.py`.
   game and DLC; a mod's import already extracted its files.
   The helper plugin and the Classic Look are the game's only. Scripts go
   beside the game's scripts folder, under the plugin's name.
-- **Scope** (`addons.build_scope`), from the add-on's own export when its
-  Build starts (the runner takes a command or a function giving it):
+- **Scope:** the build works out an add-on's outdoor cells from its export
+  (`run.addon_worlds`, [edited cells](fo4_plugin_layout.md#edited-cells)):
   - the worldspaces it adds that a door or script reaches
     (`run.reached_worlds`) and that have grid cells, whole (Dead Money's 7,
     not its test maps);
-  - the master worldspaces whose grid cells it changes: the one with the
-    most cells first, as a one-cell region on one of those cells (or the
-    user's region corners), the others whole. The build adds every other
-    grid cell the add-on holds itself
-    ([edited cells](fo4_plugin_layout.md#edited-cells)), so the add-on's
-    cells are built and no others. A worldspace's persistent cell (record flag
-    0x400) is not a grid cell: Honest Hearts and Better Brotherhood override
-    WastelandNV's;
-  - with neither, its own first interior as the start cell, new ones first
-    (Gun Runners' Arsenal's vendor chest cell); a pack gets neither.
-  The test block is off for an add-on. Checked on the exports: Dead Money,
+  - the master worldspaces whose grid cells it changes, in those cells alone.
+    A worldspace's persistent cell (record flag 0x400) is not a grid cell:
+    Honest Hearts and Better Brotherhood override WastelandNV's.
+
+  With neither, the app names its own first interior as the start cell, new
+  ones first (Gun Runners' Arsenal's vendor chest cell; `addons.start_cell`),
+  once its Build starts (the runner takes a command or a function giving it);
+  a pack gets none. The test block and the region are off for an add-on. Checked on the exports: Dead Money,
   Honest Hearts, Gun Runners' Arsenal and the four packs come out as the
   command-line builds of 2026-11-09 were run.
 

@@ -263,11 +263,11 @@ class ConvertView(QWidget):
             self.status.setText(f"Already done, so skipped: {', '.join(done)}.")
 
     def _addon_scopes(self, addon: bool) -> None:
-        """Turn the test block off for a DLC or mod (it builds what it changes), choosing the whole scope."""
-        test = next(b for b in self.scopes.buttons() if b.property('scope') == 'test')
-        test.setEnabled(not addon)
-        if addon and test.isChecked():
-            next(b for b in self.scopes.buttons() if b.property('scope') == 'world').setChecked(True)
+        """Turn all but the whole scope off for a DLC or mod (it builds what it changes)."""
+        for radio in self.scopes.buttons():
+            whole = radio.property('scope') == 'world'
+            radio.setEnabled(whole or not addon)
+            radio.setChecked(whole if addon else radio.isChecked())
 
     def scope(self) -> stages.Scope:
         """The chosen scope."""

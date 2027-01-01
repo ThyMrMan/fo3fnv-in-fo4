@@ -37,11 +37,11 @@ def settings_for(settings: dict, item: Queued) -> dict:
 
 
 def queued_like(settings: dict, plugin: str, like: Queued) -> Queued:
-    """`plugin` queued with its own default stages and `like`'s scope; an add-on never builds the test block.
+    """`plugin` queued with its own default stages and `like`'s scope; an add-on is always built whole.
     See: docs/fork/fo4_gui.md#queue
     """
     chosen = stages.default_stages(retarget(settings, like.source, plugin), like.source)
-    scope = replace(like.scope, kind='world') if plugin and like.scope.kind == 'test' else like.scope
+    scope = replace(like.scope, kind='world') if plugin else like.scope
     return Queued(like.source, plugin, chosen, scope)
 
 

@@ -121,22 +121,28 @@ def reached_worlds(export_dir: Path, cells: list) -> set:
 
 
 def exteriors(args: argparse.Namespace) -> tuple:
-    """build()'s worlds: the first in scope_cells() and edited_cells(), the rest only in their edited_cells(),
-    whole without any.
+    """build()'s worlds: addon_worlds() of a source with masters, whatever --world says; else the first --world in
+    scope_cells() and the rest whole."""
+    if export_masters(str(args.export)):
+        return addon_worlds(args.export)
+    names = world_names(args.export, args.world)
+    return tuple((name, *(scope_cells(args) if name == names[0] else (None, None))) for name in names)
+
+
+def addon_worlds(export_dir: Path) -> tuple:
+    """build()'s worlds for a source with masters: its own worldspaces that have grid cells and a door or script
+    reaches, whole, and its masters' in the cells it edits alone (edited_grids); the largest of those first.
     See: docs/fork/fo4_plugin_layout.md#edited-cells
     """
-    names = world_names(args.export, args.world)
-    first = [(name, *scope_cells(args), edited_cells(args.export, name)) for name in names[:1]]
-    rest = [(name, edited_cells(args.export, name)) for name in names[1:]]
-    return tuple(first + [(name, min(cells), min(cells), cells) if cells else (name, None, None) for name, cells in rest])
-
-
-def edited_cells(export_dir: Path, world: str) -> frozenset:
-    """edited_grids() of master worldspace `world`; none for the plugin's own."""
-    wrld = next((w['FormID'] for w in export_records(export_dir, 'WRLD') if w.get('EditorID') == world), None)
-    if wrld is None or int(wrld, 16) >> 24 >= len(export_masters(str(export_dir))):
-        return frozenset()
-    return frozenset(edited_grids(export_dir).get(wrld, ()))
+    cells, own = export_records(export_dir, 'CELL'), len(export_masters(str(export_dir)))
+    size = collections.Counter(c.get('ParentWRLD') for c in cells if 'XCLC.X' in c)
+    names = {w['FormID']: w['EditorID'] for w in export_records(export_dir, 'WRLD') if w.get('EditorID')}
+    mine = {world for world in names if int(world, 16) >> 24 == own}
+    new = sorted(mine & reached_worlds(export_dir, cells) & size.keys(), key=list(names).index)
+    edited = {world: grids for world, grids in edited_grids(export_dir).items() if world in names.keys() - mine}
+    masters = [(names[world], min(edited[world]), min(edited[world]), frozenset(edited[world]))
+               for world in sorted(edited, key=lambda world: -size[world])]
+    return tuple(masters[:1] + [(names[world], None, None) for world in new] + masters[1:])
 
 
 def edited_grids(export_dir: Path) -> dict:

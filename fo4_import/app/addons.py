@@ -3,14 +3,12 @@
 
 Each source game keeps its add-ons in its settings block (`addons`: plugin, mod folder, output folder) and the one
 chosen (`target`, '' for the game). An add-on builds into its own output folder, its masters' built plugins found
-in theirs. Its build scope comes from its own export once exported (build_scope): the worldspaces it adds that a
-door or script reaches, whole; the master worldspaces whose grid cells it changes, the largest as a region around
-those cells and the others whole; with neither, its own first interior as the start cell.
+in theirs. The build works out its outdoor cells from its export (run.addon_worlds); with none, its own first
+interior is the start cell (start_cell).
 
 See: docs/fork/fo4_gui.md#addons
 """
 
-import collections
 import copy
 import struct
 from dataclasses import dataclass
@@ -20,8 +18,8 @@ from asset_convert.sources import mod_ingest, script_mods, source_registry
 from fo4_import.app import settings as S
 from fo4_import.base.install import masters_of
 from fo4_import.pipeline.build_steps import stamp_path
-from fo4_import.pipeline.export_index import export_masters, export_records, own_records
-from fo4_import.pipeline.run import edited_grids, reached_worlds
+from fo4_import.pipeline.export_index import export_masters, own_records
+from fo4_import.pipeline.run import addon_worlds
 
 #: Plugin file suffixes an add-on can have.
 PLUGIN_SUFFIXES = ('.esm', '.esp')
@@ -148,30 +146,13 @@ def source_file(settings: dict, source: str, chosen: Target, export_root: Path) 
     return game / 'Data' / chosen.plugin if game else None
 
 
-def build_scope(export_dir: Path, region: 'tuple | None' = None) -> list:
-    """fo4_import.pipeline.run's --world/--region/--whole and cell arguments for an add-on export (build scope in
-    the module notes); `region` (grid corners) replaces the derived one on the largest changed master worldspace.
+def start_cell(export_dir: Path) -> list:
+    """[the EditorID of an add-on's first own interior], its new ones first; [] with none or with outdoor cells.
     See: docs/fork/fo4_gui.md#addons
     """
-    folder, worlds = str(export_dir), export_records(str(export_dir), 'WRLD')
-    own = len(export_masters(folder))
-    cells = export_records(folder, 'CELL')
-    reached = reached_worlds(folder, cells)
-    size = collections.Counter(c.get('ParentWRLD') for c in cells if 'XCLC.X' in c)
-    new = [w for w in own_records(folder, 'WRLD') if int(w['FormID'], 16) >> 24 == own and w.get('EditorID')
-           and w['FormID'] in reached and size[w['FormID']]]
-    changed = {world: grids for world, grids in edited_grids(folder).items() if int(world, 16) >> 24 != own}
-    names = {w['FormID']: w['EditorID'] for w in worlds if w.get('EditorID')}
-    masters = sorted((w for w in changed if w in names), key=lambda w: -size[w])
-    if not masters:
-        return ['--world', *(names[w['FormID']] for w in new), '--whole'] if new else _start_cell(folder)
-    corners = region or (*min(changed[masters[0]]), *min(changed[masters[0]]))
-    rest = [w['EditorID'] for w in new] + [names[w] for w in masters[1:]]
-    return ['--world', names[masters[0]], *rest, '--region', *map(str, corners)]
-
-
-def _start_cell(folder: str) -> list:
-    """[the add-on's first own interior's EditorID], its new ones first; [] with none."""
+    folder = str(export_dir)
+    if addon_worlds(export_dir):
+        return []
     own = len(export_masters(folder))
     inside = [c for c in own_records(folder, 'CELL') if int(c.get('DATA.Flags', 0)) & INTERIOR and c.get('EditorID')]
     inside.sort(key=lambda c: int(c['FormID'], 16) >> 24 != own)
