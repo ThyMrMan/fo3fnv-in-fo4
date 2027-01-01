@@ -77,9 +77,12 @@ description, minimum level, playable and hidden flags, and its requirements
   the perks, when its conditions' form map exists. FalloutNV.esm's
   creatures carry 38 spells, all abilities: resistances (Rad, Poison and
   Fire Immunity at FNV's number, as Rad-X), Damage Resistance, crit
-  chance, water breathing, regeneration. Left out, as for perks: Damage
-  Threshold (17 spells) and crit chance, which FO4 has no actor value
-  for. A script-effect ability (the glow, `GlowingOneGlowSpell`) is
+  chance, water breathing, regeneration. Damage Threshold is FO4's DamageResist
+  ([why](fo4_pipeline.md#damage-threshold)), crit chance a helper actor value.
+  Every ability effect of both games converts (checked 2027-01-01) but the
+  instant deaths of the last Hardcore and radiation stages, two radio
+  broadcasts and the Pip-Boy light, which other parts of the build stand for.
+  A script-effect ability (the glow, `GlowingOneGlowSpell`) is
   `script_effects`' constant script effect (`Perks.ability` falls back to
   it). FNV's `GetRadiationLevel` condition asks whether the actor stands in
   radiation ([how](fo4_pipeline.md#radiation-level)), so the ghouls'
