@@ -275,11 +275,11 @@ def test_choose_passes_on_nothing_to_pick_when_a_way_already_ended(monkeypatch):
     assert keys == [] and talk.row_of(['Well - maybe.'], '-') == -1
 
 
-@pytest.mark.parametrize('empty_for, picked, words', [(25, True, 'Yes.'), (90, False, 'Yes.'),
+@pytest.mark.parametrize('empty_for, picked, words', [(150, True, 'Yes.'), (300, False, 'Yes.'),
                                                       (25, True, 'Yes. || -')])
 def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked, words):
-    """A menu empty for 25 s (a long greeting) still gets its 20 s once it lists; one empty past EMPTY_WAIT fails.
-    A `-` alternative waits as long: Three Dog's answer ran 20 s before "Rivet City? Where's that?" listed (FO3
+    """A menu empty for 150 s (Old World Blues' Think Tank) still gets its 20 s once it lists; one empty past
+    EMPTY_WAIT fails. A `-` alternative waits as long: Three Dog's answer ran 20 s before "Rivet City? Where's that?" listed (FO3
     MQ02, 2026-12-09), and the step had already given up.
     """
     clock = [0.0]

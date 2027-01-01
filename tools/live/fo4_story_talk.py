@@ -47,8 +47,8 @@ SPEAKER_CHECKS = 4
 PRESS_WAIT = 3
 #: Rounds of Enter and E `talk` presses on an open message box before it fails.
 BOX_TRIES = 3
-#: Seconds `choose` holds its countdown while the menu lists nothing (the NPC still speaking its greeting).
-EMPTY_WAIT = 60
+#: Seconds `choose` holds its countdown while the menu lists nothing (the Think Tank talks 150 s before a choice).
+EMPTY_WAIT = 240
 #: A `choose` alternative: nothing to pick is fine (another way of the talk already ended at an earlier pick).
 NOTHING = '-'
 #: What parts `steer`'s wanted prompts from the guides leading to them.
