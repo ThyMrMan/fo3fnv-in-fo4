@@ -22,8 +22,8 @@ SUNNY, SUNNY_REF = 0x50, 0x51
 
 def stub(**fields) -> SimpleNamespace:
     """A source model of `fields`, with SourceGame's `switch`."""
-    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, 'space_ids': {}, 'marked': Counter(),
-                                **fields})
+    source = SimpleNamespace(**{'parents': {}, 'places': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, 'space_ids': {},
+                                'marked': Counter(), **fields})
     source.switch = lambda ref: SourceGame.switch(source, ref)
     return source
 
@@ -224,6 +224,26 @@ def test_a_line_is_near_the_prompts_that_bring_back_the_topic_list(monkeypatch):
     route = R.Routes(source, 'export').line('00000003')
     assert (route['prompts'], route['near']) == (['Anything new?'], [['Anything new?'], ['Not an enemy.']])
     assert route['intros'] == ['Not an enemy.', 'Bye.']
+
+
+def test_a_line_is_near_the_prompt_that_adds_its_topic(monkeypatch):
+    """Festus greets with "Pleased to meetcha." alone, whose answer has "Star Info." in its Add Topics list: that
+    prompt leads to it. His card machine is not persistent, so a talk goes to its cell first.
+    See: docs/fork/fo4_test_layers_plan.md#added-topics
+    """
+    infos = {1: SourceInfo(1, GREET, 0, [is_sunny()], [ASK], []),
+             2: SourceInfo(2, ASK, 0, [is_sunny()], [], [], adds=(MORE,)),
+             3: SourceInfo(3, MORE, 0, [is_sunny()], [], [])}
+    source = stub(
+        infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0), MORE: ('More', 0, 0)},
+        external_topics={MORE}, disabled=set(), prompts={2: 'Pleased to meetcha.', 3: 'Star Info.'}, topic_names={},
+        display_names={}, placed={SUNNY: [SUNNY_REF]}, quest_fids={}, script_fids={}, variables={},
+        places={SUNNY_REF: (0, 0x81, 0.0, 0.0, False)}, space_ids={0x81: 'SSHQ'})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
+    route = R.Routes(source, 'export').line('00000003')
+    assert route['near'] == [['Star Info.'], ['Pleased to meetcha.']]
+    steps = S.route_steps('FalloutNV.esm', 'talk', {'info': '00000003', 'route': route})
+    assert steps[:4] == ['run coc FNV_SSHQ', 'wait 2', 'ready 120', 'run player.moveto {FalloutNV.esm:00000051}']
 
 
 def test_a_conditioned_prompt_also_offers_its_topics_other_lines(monkeypatch):

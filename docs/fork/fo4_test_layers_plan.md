@@ -989,7 +989,8 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   form"), so a route on one first goes there (`goto`): `coc <cell>` for an
   interior, else `cow <world> <x> <y>` (grid cell = position / 4,096), then
   `wait 2` and `ready 120`. The world and cell EditorIDs carry the build's
-  `FNV_` prefix.
+  `FNV_` prefix. A talk does the same for its speaker since 2027-01-01
+  (Morgan Blake, VES34Vault 10, was moved to and talked to without a form).
 - **A disabled carrier.** A step whose reference (or its enable parent,
   XESP) starts disabled gets `enable`, and the plan lists the sites that
   enable it (`enabled_by`), run first like an objective's.
@@ -1125,6 +1126,11 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (`Routes.near`). It picks the first one listed, each guide once, until a
   wanted one is picked, and talks to the NPC again (at most twice) when the
   talk ends before that.
+- <a id="added-topics"></a>**An added topic's way in (2027-01-01).** A topic
+  that is not top-level shows once a line with it in its Add Topics list was
+  said, so those lines offer it to `Routes.near` as a choice would. Festus
+  (VMS09) greets with "Pleased to meetcha." alone; that answer adds "Star
+  Info." and the rest, and the steer knew no guide to them.
 - <a id="presses"></a>**`talk` presses E properly (2026-12-12).** MS08's
   trial run lost three talks to living people this way. A message box opened
   on the press at Moira and paused the game; the test walked into her counter

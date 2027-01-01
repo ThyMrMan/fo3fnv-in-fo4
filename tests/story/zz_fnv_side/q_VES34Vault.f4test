@@ -9,6 +9,9 @@ unless GetQuestRunning FNV_VES34Vault == 1 | run startquest FNV_VES34Vault
 check until 10 GetQuestRunning FNV_VES34Vault == 1 | FNV_VES34Vault start
 check errors | FNV_VES34Vault start
 # stage 10 route talk: info 0015A209
+unless GetStageDone FNV_VES34Vault 10 == 1 | check run cow FNV_WastelandNV -2 20 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check wait 2 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
+unless GetStageDone FNV_VES34Vault 10 == 1 | check ready 120 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
 unless GetStageDone FNV_VES34Vault 10 == 1 | check run player.moveto {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
 unless GetStageDone FNV_VES34Vault 10 == 1 | check wait 5 | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
 unless GetStageDone FNV_VES34Vault 10 == 1 | check look {FalloutNV.esm:0015A246} | FNV_VES34Vault stage 10: talk 1 with Morgan Blake
