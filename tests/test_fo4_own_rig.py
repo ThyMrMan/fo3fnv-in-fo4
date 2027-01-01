@@ -364,7 +364,8 @@ def test_only_a_hit_reaction_is_blended_into_from_the_root(monkeypatch):
 
 def test_a_dynamic_idle_plays_on_a_tagging_generator_and_returns_to_idle():
     """dynamicAnim and dynamicAnimLooping enter states on a DynamicAnimationTaggingGenerator over a stand-in Idle
-    clip (the once one raising returnToDefault 0.2 s before its end); both go back to Idle (1); it writes and reads."""
+    clip (the once one raising returnToDefault 0.2 s before its end); both go back to Idle (1), telling the game the
+    idle has ended; it writes and reads."""
     maker = behavior.Builder(type('Rig', (), {'project': 'Test'})(), Path('.'), {}, None)
     g = maker.g
     states, wildcard = maker.dynamic(g.blend_effect('Fx', 0.2))
@@ -379,6 +380,8 @@ def test_a_dynamic_idle_plays_on_a_tagging_generator_and_returns_to_idle():
     back = g.get(once['transitions'])['transitions']
     assert {g.events[t['eventId']] for t in back} == {'returnToDefault', *behavior.TALK_END}
     assert {t['toStateId'] for t in back} == {1}
+    for state in states:
+        assert [g.events[e['id']] for e in g.get(g.get(state)['exitNotifyEvents'])['events']] == ['PickNewIdle']
     looped = g.get(g.get(g.get(states[1])['generator'])['pDefaultGenerator'])
     assert looped['mode'] == G.LOOPING and looped['triggers'] is None
     read = packfile.read(packfile_write.write(g.objects, once['generator']))

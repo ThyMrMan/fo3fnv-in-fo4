@@ -41,6 +41,8 @@ TALK_END = ('00NextClip', 'idleStop', 'InstantExitClip')
 DYNAMIC = (('dynamicAnim', 'DynamicAnim', 5, G.SINGLE), ('dynamicAnimLooping', 'DynamicAnimLooping', 6, G.LOOPING))
 #: The once clip raises DYNAMIC_DONE this long before its end (vanilla's creature shared core).
 DYNAMIC_DONE, DYNAMIC_LEAD = 'returnToDefault', -0.2
+#: The event that tells the game an idle has ended; a package waits for it before its next idle.
+PICK_NEW_IDLE = 'PickNewIdle'
 #: The engine's variables, registered first so their initial values stick.
 CONTRACT = [('bGraphDriven', G.BOOL, 1), ('bGraphDrivenTranslation', G.BOOL, 1), ('bGraphDrivenRotation', G.BOOL, 0),
             ('bAnimationDriven', G.BOOL, 0), ('bAllowRotation', G.BOOL, 0), ('bEquipOk', G.BOOL, 1),
@@ -148,7 +150,8 @@ class Builder:
     def dynamic(self, fx: str) -> tuple:
         """(states, wildcard transitions) of the dynamic idle states (DYNAMIC), as vanilla's creature shared core:
         a DynamicAnimationTaggingGenerator over a stand-in Idle clip, which the engine swaps for the IDLE's (GNAM);
-        the once state raises DYNAMIC_DONE before its end; both go back to Idle on it or TALK_END.
+        the once state raises DYNAMIC_DONE before its end; both go back to Idle on it or TALK_END, raising
+        PICK_NEW_IDLE as they are left.
         See: docs/fork/fo4_own_rig.md#idles
         """
         g, states = self.g, []
@@ -156,7 +159,8 @@ class Builder:
             done = [(DYNAMIC_LEAD, DYNAMIC_DONE, True)] if mode == G.SINGLE else []
             tagged = g.add('DynamicAnimationTaggingGenerator', name=f'{name}Gen', userData=1,
                            pDefaultGenerator=g.clip(name, 'Animations\\Idle.hkt', mode, done))
-            states.append(g.state(sid, name, tagged, to=[(end, 1) for end in (DYNAMIC_DONE, *TALK_END)], effect=fx))
+            states.append(g.state(sid, name, tagged, exit_=(PICK_NEW_IDLE,),
+                                  to=[(end, 1) for end in (DYNAMIC_DONE, *TALK_END)], effect=fx))
         return states, [(event, sid) for event, _, sid, _ in DYNAMIC]
 
     def talking(self, idle: str, fx: str) -> tuple:
