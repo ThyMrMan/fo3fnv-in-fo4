@@ -11,6 +11,7 @@ from fo4_import.spike import derived_stats as D
 from fo4_import.spike import healing_skills as HS
 from fo4_import.spike.perks import SPELL_TEMPLATE
 from fo4_import.spike.weapon_skills import scaled
+from fo4_import.spike import weapon_speeds as WS
 from record_convert.base.plugin_reader import subrecords
 from record_convert.base.writer import pack_subrecord
 
@@ -147,6 +148,20 @@ def test_rad_resistance_adds_two_per_endurance_point_above_one():
     D.SourceStats(builder, rads, 'falloutnv', 1).ability()
     record = builder.written[0][1]
     assert record.count(struct.pack('<fII', 5.0, 0, 0)) == 9 and record.count(struct.pack('<fII', 2.0, 0, 0)) == 9
+
+
+def test_agility_sets_reload_and_equip_speed_in_new_vegas_alone():
+    """1 + (Agility - 5) x 0.1 as what each value adds to 1: -0.4, then 0.1 at Agility 2 to 10; Fallout 3, whose exe
+    lacks the rule, adds nothing.
+    See: docs/fork/fo4_combat_feel.md#agility-speeds
+    """
+    rule, raised = {'fAgilityReloadBase': 5.0, 'fAgilityReloadModifier': 0.1}, []
+    perks = SimpleNamespace(raise_of=lambda value: raised.append(value) or 0xABC)
+    pairs = WS.agility_pairs(perks, WS.agility_speed(rule, 'falloutnv'))
+    adds = [round(struct.unpack_from('<f', pairs, i + 6)[0], 4) for i in range(len(pairs)) if pairs[i:i + 4] == b'EFIT']
+    assert raised == [0x2D3, 'EquipSpeedMult'] and adds == ([-0.4] + [0.1] * 9) * 2
+    assert pairs.count(struct.pack('<HxxI', C.FO4.index('GetValue'), actor_value_form('Agility', 1))) == 18
+    assert WS.agility_speed(rule, 'fallout3') == (1.0, 0.0) and not WS.agility_pairs(perks, (1.0, 0.0))
 
 
 def test_speed_follows_new_vegas_armor_gun_and_holster_terms_on_the_players_speed_mult():

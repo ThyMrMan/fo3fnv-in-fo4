@@ -735,6 +735,30 @@ After the play test:
     (fMoveWeightMax 150), a holstered one by weight-digit keywords on the
     derived stats ability (`WeightSpeed`;
     [ours against it](../reference/fallout_player_stats.md#speed-ours)).
+  - <a id="agility-speeds"></a>**Reload, draw and holster speed (FNV only**;
+    [#932](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/932),
+    not built or played). FalloutNV.exe plays every actor's reload (0x8c17c0)
+    and its draw and holster (0x8c1940) at 1 + (Agility −
+    `fAgilityReloadBase` 5) × `fAgilityReloadModifier` 0.1, times its perks of
+    entry 37 or 38. Both settings are the exe's own defaults; Fallout3.exe has
+    neither. Ours: `spike/weapon_speeds.py`, `equip_speed.cpp`.
+    - **Reload** is Fallout4.exe's own ReloadSpeedMult (0x2D3): −0.4 at
+      Agility 1 and +0.1 a point, on the ability above. Rapid Reload (×1.25)
+      adds 0.25 × the same speed, +0.15 at Agility 1 to +0.375 at 10, because
+      the value only adds.
+    - Fallout4.exe hands an actor's graphs (1 + ReloadSpeedMult) × the weapon's
+      reload speed when the value changes (0xcca5a0, anyone's) and when the
+      player equips a weapon (0xcad0a0), but not when anyone else does.
+      F3NV.dll hands it again to a converted actor who draws, so a second gun,
+      or a person met again, reloads at the right speed.
+    - **Draw and holster** have no value or entry point in Fallout 4. The draw
+      and holster clips of its 151 actor behavior graphs (`[WPN][Un]Equip[Fast]`)
+      all play at speed 1 with nothing bound to it. The helper plugin's
+      `TES4EquipSpeedMult` (0x849, 0 is speed 1) holds the sum, Quick Draw's
+      (×1.5) share included, and F3NV.dll's clip hook
+      ([moves](fo4_perks.md#unarmed-moves)) writes 1 + it into the clip
+      (hkbClipGenerator +0xb0) as it starts. The actor is the graph's owner
+      (BShkbAnimationGraph +0x380).
   - **Crippled legs (both games, built):** the player's
     fPlayerMobility…CrippledSpeedMult 0.85 / 0.75 (`CARRIED`).
   - **Not built:** FNV NPC speed (each actor has its own SpeedMult base);

@@ -114,6 +114,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     ReadBattleMusic();
     WatchPipboyLight(g_tasks);
     FindCarriedWeight();
+    FindEquipSpeed(g_tasks);
 }
 
 bool Register(VirtualMachine *vm) {

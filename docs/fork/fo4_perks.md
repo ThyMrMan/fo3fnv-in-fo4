@@ -376,13 +376,17 @@ value, under the effect's owner conditions (`STAT_ENTRIES` in
 
 | FNV entry point | FO4 actor value | Multiply Value m becomes |
 |---|---|---|
-| 37 reload speed (Rapid Reload ×1.25) | ReloadSpeedMult (0x2D3) | m − 1 (Quick Hands writes 0.35) |
+| 37 reload speed (Rapid Reload ×1.25) | ReloadSpeedMult (0x2D3) | (m − 1) × the speed Agility gives ([Agility](fo4_combat_feel.md#agility-speeds)); Quick Hands writes 0.35 |
+| 38 draw and holster speed (Quick Draw ×1.5) | the helper's `TES4EquipSpeedMult` (0x849), which F3NV.dll plays | as 37 |
 | 39 AP regeneration (Nerves of Steel ×1.2) | ActionPointRate (0x2D8) | (m − 1) × 6 |
 | 42 run speed (Travel Light) | SpeedMult | (m − 1) × 100 |
 | 44 radiation consumed (Lead Belly) | RadResistIngestion (0x2E9) | −(m − 1) × 100 |
 | 43 attack speed (Fast Shot, Slayer) | WeaponSpeedMult (0x312) | m - 1, on a base of 1 ([attack speed](#attack-speed)) |
 | 51 fast travel while over-encumbered (Long Haul) | FastTravelOverEncumbered (0x101CB8), as vanilla Strong Back 4 sets it | Set Value as is |
 | 56 defender Damage Threshold (Toughness, implants) | DamageResist (FNV DT) | Add Value as is |
+
+A weapon tab on 37, 38 or 43 is asked of the holder, about the weapon in
+hand: `GetIsID` of a weapon becomes `GetEquipped`.
 
 An Add Value keeps its value. The AP-rate units are inferred: Action Boy's
 +25% writes 1.5, so FO4's base rate is taken as 6. The effect is
@@ -658,8 +662,8 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 **No FO4 counterpart** when censused (29 effects). Since closed: attack
 speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,
 [spread](#move-spread)), Long Haul (51, [stat abilities](#stat-abilities)),
-weapon condition (68) and casings (57). Left: equip speed (38, Quick Draw);
-Jury Rigging (48); detection and spotting (69-71,
+weapon condition (68), casings (57) and equip speed (38, Quick Draw,
+[stat abilities](#stat-abilities)). Left: Jury Rigging (48); detection and spotting (69-71,
 companion perks); V.A.T.S. helper chance (67). The unarmed special attacks
 (61, 62, 64 to 66) are [moves](#unarmed-moves); 63 has no perk.
 

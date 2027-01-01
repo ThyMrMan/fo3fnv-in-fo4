@@ -478,6 +478,18 @@ void ResolveUnarmedMoves();
 // Record a blocked hit against the player for Scribe Counter's counter-attack window.
 void NotePlayerBlockHit();
 
+// ---- Draw, holster and reload speed (equip_speed.cpp; docs/fork/fo4_combat_feel.md#agility-speeds) ----
+
+// The file name at the end of `path`.
+const char *FileNameIn(const char *path);
+
+// Play `clip` (animation `path`), starting on the graph of `character`, at its actor's TES4EquipSpeedMult if it is a
+// draw or a holster.
+void SetEquipSpeed(UInt8 *clip, const char *path, const UInt8 *character);
+
+// Find TES4EquipSpeedMult; once data is loaded.
+void FindEquipSpeed(void *taskInterface);
+
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 
 // Skip PipboyStatsMenu::UpdateData (vtable slot 0x253DB18) while PipboyDataManager's statsData map is empty during

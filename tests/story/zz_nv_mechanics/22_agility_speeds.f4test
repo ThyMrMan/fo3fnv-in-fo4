@@ -1,0 +1,38 @@
+# Issue #932: in New Vegas, Agility sets how fast a gun is reloaded, drawn and put away: 1 + (Agility - 5) x 0.1, times
+# Rapid Reload (1377FD, x1.25) or Quick Draw (1377FE, x1.5); docs/fork/fo4_combat_feel.md#agility-speeds. The values are
+# what each adds to 1. TES4EquipSpeedMult is played by F3NV.dll, so how the draw looks is for the eye.
+case agility_speeds
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run player.setav Agility 5
+check until 10 player.GetAV WeapReloadSpeedMult > -0.01 | #932 Agility 5 reloads at the plain speed
+check expect player.GetAV WeapReloadSpeedMult < 0.01 | #932 Agility 5 adds nothing to the reload
+check until 10 player.GetAV TES4EquipSpeedMult > -0.01 | #932 Agility 5 draws at the plain speed
+check expect player.GetAV TES4EquipSpeedMult < 0.01 | #932 Agility 5 adds nothing to the draw
+run player.setav Agility 10
+check until 10 player.GetAV WeapReloadSpeedMult > 0.49 | #932 Agility 10 reloads half again as fast
+check until 10 player.GetAV TES4EquipSpeedMult > 0.49 | #932 Agility 10 draws half again as fast
+run player.addperk {FalloutNV.esm:1377FD}
+run player.addperk {FalloutNV.esm:1377FE}
+check until 10 player.GetAV WeapReloadSpeedMult > 0.87 | #932 Rapid Reload multiplies that (1.5 x 1.25 is 0.875 above 1)
+check until 10 player.GetAV TES4EquipSpeedMult > 1.24 | #932 Quick Draw multiplies that (1.5 x 1.5 is 1.25 above 1)
+run player.setav Agility 1
+check until 10 player.GetAV WeapReloadSpeedMult < -0.24 | #932 Agility 1 with Rapid Reload (0.6 x 1.25 is 0.25 below 1)
+check until 10 player.GetAV TES4EquipSpeedMult < -0.09 | #932 Agility 1 with Quick Draw (0.6 x 1.5 is 0.1 below 1)
+# The draw and the holster (R held) themselves, slow and fast: the weapon ends up out, then away.
+run player.additem {FalloutNV.esm:00434F} 1
+run player.equipitem {FalloutNV.esm:00434F}
+wait 1
+run player.cf "Actor.DrawWeapon"
+check until 10 player.IsWeaponOut == 1 | #932 the pistol is drawn at Agility 1
+run player.setav Agility 10
+wait 2
+press 1 r
+check until 10 player.IsWeaponOut == 0 | #932 the pistol is put away at Agility 10
+check errors | #932 agility speeds
+end

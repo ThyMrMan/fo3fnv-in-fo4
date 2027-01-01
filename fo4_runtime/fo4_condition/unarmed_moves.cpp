@@ -16,7 +16,8 @@
 // Hooking hkbClipGenerator::activate (vtable 0x263DD38 slot 7 = 0x263DD70, orig 0x14AE9E0) lets us temporarily swap
 // m_animationBindingIndex (+0xBC) to the target slot's engine-bound index when *g_player activates an unarmed attack
 // matching one of the four perks (and within 1200 ms of a blocked hit for Scribe Counter), restoring +0xBC before
-// returning. No vanilla .hkx behavior graph is edited. Without FalloutNV.esm or its perks (Fallout 3) every clip goes
+// returning. Every clip that starts is first handed to equip_speed.cpp, for anyone's draw and holster speed (issue
+// #932). No vanilla .hkx behavior graph is edited. Without FalloutNV.esm or its perks (Fallout 3) every clip goes
 // straight to the game's own function, as it does with one of Fallout 4's own fist weapons in hand.
 #include "condition.h"
 
@@ -92,10 +93,7 @@ std::atomic<UInt64> g_lastBlockHitMs{0};
 // Case-insensitive match of `path`'s filename stem (without extension) against `want`.
 bool StemIs(const char *path, const char *want) {
     if (!path || !*path) return false;
-    const char *base = path;
-    for (const char *p = path; *p; ++p) {
-        if (*p == '\\' || *p == '/') base = p + 1;
-    }
+    const char *base = FileNameIn(path);
     const char *dot = std::strrchr(base, '.');
     size_t len = dot ? static_cast<size_t>(dot - base) : std::strlen(base);
     return len == std::strlen(want) && _strnicmp(base, want, len) == 0;
@@ -231,25 +229,18 @@ const char *ChooseSlot(Actor *player, int view, const char *animName, bool &used
 }
 
 void HookedClipActivate(void *clip, void *ctx) {
-    if (!g_ready.load(std::memory_order_acquire) || !clip || !ctx) {
-        ClipActivateOrig(clip, ctx);
-        return;
-    }
-    auto *ch = *reinterpret_cast<const UInt8 *const *>(ctx);
+    auto *ch = clip && ctx ? *reinterpret_cast<const UInt8 *const *>(ctx) : nullptr;
     if (!ch) {
-        ClipActivateOrig(clip, ctx);
-        return;
-    }
-    int view = PlayerGraphView(ch);
-    if (view < 0) {
         ClipActivateOrig(clip, ctx);
         return;
     }
     auto *clipBytes = static_cast<UInt8 *>(clip);
     const char *animName = reinterpret_cast<const char *>(*reinterpret_cast<const UInt64 *>(clipBytes + CLIP_ANIM_NAME) & ~1ULL);
+    SetEquipSpeed(clipBytes, animName, ch);
     Actor *player = *g_player;
+    int view = g_ready.load(std::memory_order_acquire) ? PlayerGraphView(ch) : -1;
     bool usedCounter = false;
-    const char *slotStem = player ? ChooseSlot(player, view, animName, usedCounter) : nullptr;
+    const char *slotStem = view >= 0 ? ChooseSlot(player, view, animName, usedCounter) : nullptr;
     if (!slotStem || !IsUnarmed(player) || HoldsVanillaFist(player)) {
         ClipActivateOrig(clip, ctx);
         return;

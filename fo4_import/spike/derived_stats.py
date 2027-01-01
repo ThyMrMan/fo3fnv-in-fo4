@@ -7,6 +7,7 @@
 - Poison and radiation resistance: (Endurance + fAVD<Poison|Rad>ResistEnduranceOffset) x its Mult, Endurance 1 to
   10 (FalloutNV.exe 0x643e40); FO4 derives neither. An ability the combat rules perk lends every holder adds each a
   point of Endurance at a time.
+- Reload, draw and holster speed from Agility (New Vegas): weapon_speeds, on the same ability.
 - Speed (New Vegas): FalloutNV.exe (0x647d10) slows the body armor's class and a drawn two-handed gun's, and speeds a
   holstered weapon; FO4 slows by a drawn weapon's weight, which the perk turns off (Mod Drawn Weapon Weight Speed
   Effect, as Fallout4.esm's PowerArmorPerk). The player's ability carries FNV's rule (speed_pairs).
@@ -25,6 +26,7 @@ from fo4_import.spike.creature_speed import SPEED_MULT, forward_run
 from fo4_import.spike.perks import ABILITY, SPELL_TEMPLATE, pack_effect, pack_spell
 from fo4_import.spike.setting_edits import changed
 from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
+from fo4_import.spike.weapon_speeds import agility_pairs, agility_speed, special_pairs
 from fo4_import.spike.weapon_skills import EQUAL, OR_NEXT, av_param
 from record_convert.base.plugin_reader import subrecords, walk
 
@@ -34,8 +36,6 @@ WEAPON_DAMAGE, DAMAGE_TABS, WEAPON_TAB, WEIGHT_SPEED, OWNER_TABS = 35, 3, 1, 97,
 SET_VALUE, ADD_VALUE, ADD_AV, FLOAT_PARAM = 1, 2, 5, 1
 #: FNV weapon types its melee damage adds to (FalloutNV.exe 0x644ce0: 1, 2 and 13).
 MELEE_TYPES = ('Melee1Hand', 'Melee2Hand', 'Thrown')
-#: Endurance's range in FNV's derivation, and CTDA greater-or-equal.
-SPECIAL_RANGE, AT_LEAST = (1, 10), 0x60
 #: Resistances both exes derive from Endurance: (actor value, setting prefix); FO4 derives neither.
 RESISTS = (('PoisonResist', 'fAVDPoisonResistEndurance'), ('RadResist', 'fAVDRadResistEndurance'))
 #: The ability's derive_formid site and key (its EditorID).
@@ -80,7 +80,7 @@ def anim_keywords(builder, types) -> list:
 
 
 #: How the names of the settings SourceStats reads begin.
-READS = ('fAVD', 'fMove')
+READS = ('fAVD', 'fMove', 'fAgility')
 
 
 class SourceStats:
@@ -111,22 +111,18 @@ class SourceStats:
         mult = self.settings.get(f'{prefix}Mult', 0.0)
         if not mult:
             return b''
-        effect = self.builder.perks.raising(av)
-        endurance, get = actor_value_form('Endurance', self.helper_index), C.FO4.index('GetValue')
-        low, high = SPECIAL_RANGE
-        base = (low + self.settings.get(f'{prefix}Offset', 0.0)) * mult
-        pairs = effect_pair(effect, base, 0, 0) if base else b''
-        return pairs + b''.join(effect_pair(effect, mult, 0, 0) + R.pack_ctda(AT_LEAST, float(n), get, endurance)
-                                for n in range(low + 1, high + 1))
+        first = (1.0 + self.settings.get(f'{prefix}Offset', 0.0)) * mult
+        return special_pairs(self.builder.perks.raising(av), actor_value_form('Endurance', self.helper_index), first, mult)
 
     def edited(self) -> bool:
         """Whether a mod changes a READS setting from its masters' value."""
         return any(name.startswith(READS) for name in changed(self.builder, dict))
 
     def ability(self) -> 'int | None':
-        """Write the derived stats ability (resist_pairs per RESISTS, WeightSpeed.ability_pairs, and New Vegas
-        speed_pairs for the player and humanoid NPCs); its FormID, None when empty."""
+        """Write the derived stats ability (resist_pairs per RESISTS, WeightSpeed.ability_pairs, and New Vegas's
+        agility_pairs and speed_pairs for the player and humanoid NPCs); its FormID, None when empty."""
         pairs = b''.join(self.resist_pairs(*resist) for resist in RESISTS) + self.weight.ability_pairs()
+        pairs += agility_pairs(self.builder.perks, agility_speed(self.settings, self.game))
         speed = speed_effect(self.builder.perks)
         if speed and self.game == 'falloutnv':
             pairs += speed_pairs(self.builder, self.settings, speed, player_speed(self.builder.fo4, self.settings))
