@@ -1,0 +1,20 @@
+# Issue #959 (fo4_pipeline.md#engine-checks): Dog dying in the Cantina Madrid (001306, NVDLC01Restaurant) sets off three
+# explosions and kills the player only when an explosion killed him. Any other death gives 20 seconds to get away.
+case nv_cause_of_death
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc FNV_NVDLC01Restaurant
+wait 2
+ready 120
+run {DeadMoney.esm:001306}.enable
+run {DeadMoney.esm:001306}.moveto player 0 200 0
+wait 5
+check expect {DeadMoney.esm:001306}.GetDead == 0 | control: Dog is alive
+run {DeadMoney.esm:001306}.kill
+check until 10 {DeadMoney.esm:001306}.GetDead == 1 | control: Dog is dead
+wait 8
+check expect player.GetDead == 0 | the player has time to leave
+check expect GetStageDone FNV_NVDLC01MQ03 255 == 0 | and the quest goes on
+check errors | Dog's death
+end

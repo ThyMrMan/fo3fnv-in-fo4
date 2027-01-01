@@ -228,7 +228,6 @@ _EXTENDER = {
     'getfactioncombatreaction': Cmd('F3NV_Extender.GetFactionCombatReaction({p0}, {p1})',
                                     types={0: 'Faction', 1: 'Faction'}, max_args=2),
     'playidleex': Cmd('{ref}.PlayIdle({p0})', ACTOR, types={0: 'Idle'}, flags='actor_only', max_args=1),
-    'getcauseofdeath': Cmd('0', OBJREF, note='{f} - no Papyrus equivalent (read as 0)', flags='zero_arg'),
     'getmodindex': Cmd('F3NV_Extender.GetModIndex({a0})', max_args=1),
     'buildref': Cmd('F3NV_Extender.BuildRef({i0}, {i1})', max_args=2),
     'getmessageflags': Cmd('F3NV_Extender.GetMessageFlags({p0})', types={0: 'Message'}, max_args=1),
@@ -386,6 +385,8 @@ _CHECKS = {
                              flags='actor_only bare_bool cmp_bool', max_args=1),
     **{name.lower(): Cmd(f'TES4Polyfill.HitPart({{ref}}, "{name}")', OBJREF, flags='zero_arg')
        for name in ('GetHitLocation', 'GetKillingBlowLimb')},
+    'getcauseofdeath': Cmd('TES4Polyfill.EngineAnswer({ref}, "GetCauseofDeath", None, 0, -1.0)', OBJREF,
+                           flags='zero_arg'),
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck({{ref}}, "{name}")', OBJREF, flags='zero_arg')
        for name in ('GetFriendHit', 'GetRestrained', 'IsInWater', 'IsMoving')},
     **{name.lower(): Cmd(f'TES4Polyfill.EngineCheck(Game.GetPlayer(), "{name}")', flags='zero_arg')

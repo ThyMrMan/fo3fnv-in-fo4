@@ -9412,6 +9412,7 @@ name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is
 | `GetInCellParam` | `GetInCell` of the reference it names | *Trouble on the Homefront* moves companions out of the vault (30 lines) |
 | `IsCombatTarget` | `InCombatWith`, Papyrus alone | Vault 101's guards, Andale, Dead Money's holograms |
 | `GetKillingBlowLimb`, `GetHitLocation` | `HitPart`, by FO3/FNV's number | the four Fallout 3 targets Mister Crowley wants shot in the head, Big Sal |
+| `GetCauseOfDeath` | the game's own, -1 without the DLL | Dead Money's Dog, YUP's ED-E, The Living Desert's Aurelius |
 | `IsInCriticalStage` | `InCritStage` | Ghost People that melt stay dead, Cook-Cook, Violet and Nephi, Lonesome Road's marked men, Pacer's lines |
 | `GetShouldAttack`, `GetFriendHit` | the game's own | Ted Gunderson, Joe Cobb, the Omerta thugs |
 | `IsGoreDisabled`, `IsPC1stPerson`, `IsPlayerMovingIntoNewSpace`, `GetVATSMode`, `IsPleasant`, `IsMoving`, `IsInWater` | the game's own | the shock hammer's and Tesla effects (`IsGoreDisabled == 0`), Euclid's C-Finder, Master Build's vertibirds |
@@ -9438,7 +9439,15 @@ name and calls it with the condition's parameters. `TES4Polyfill.EngineCheck` is
   `F3NV_Extender.IdlePlaying` reads it. Who started the idle does not matter, as in FO3/FNV: Sarah Lyons's keypad
   idle is her package's. With a name before it the test used to be `If false`, so Legate Lanius's hits never knocked
   anyone down; bare it read 0, so Fallout 3's keypad and caged deathclaws did not wait for their idles.
-- `GetCauseOfDeath` stays 0 (one line, Dead Money's Dog): its numbers in Fallout 4 are unread.
+- `GetCauseOfDeath` ([#959](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/959)) was read as 0, and a term that is always 0 is dropped. 0 means "an explosion" and -1
+  "nothing recorded", so any death of Dog in the Cantina Madrid blew the player up, and with YUP "ED-E My Love"
+  failed as soon as the broken ED-E's script ran. Fallout 4 has the same numbers: 0 explosion, 1 projectile,
+  2 melee weapon, 3 bare hands, 4 object, 5 poison (0xCD2CA0; FNV 0x89A760, Fallout 3 0x71D1B5). Only its 6, a part
+  cut off by a powered melee weapon, is new.
+- **A cause and a killing limb are recorded only when a part is severed or blown apart,** in all three games: the
+  hit limb's condition has to be used up and the gore roll to succeed (FNV 0x8B43A0 and 0x8B4D10, Fallout 3 0x71C3F0
+  and 0x71BFE0, Fallout 4 0xC88E70). So Mister Crowley counts a head shot that takes the head off, as in the source.
+  FO3 and FNV also record a kill that no limb took, which Fallout 4 does not.
 
 Scripts that changed, helpers included: Fallout 3 22, Anchorage 25, Broken Steel 6, Point Lookout 2, Zeta 3, FalloutNV 25,
 Dead Money 3, Honest Hearts 2, Old World Blues 4, Lonesome Road 6, YUP 25, YUPDate 3, the Unofficial Fallout 3 Patch 32,
