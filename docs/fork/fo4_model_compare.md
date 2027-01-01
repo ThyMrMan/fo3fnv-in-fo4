@@ -16,6 +16,7 @@ divider between them, and keeps which one you pick. Nothing is built.
 - [Trials](#trials)
 - [Measures](#measures)
 - [Picks](#picks)
+- [The picks as a pack](#stage)
 - [Limits](#limits)
 
 ## <a id="run"></a>Running it
@@ -80,6 +81,25 @@ Both versions are pictured from four sides, about the first one's bounds.
 ## <a id="picks"></a>Picks
 
 `<out>/picks.json`: `{model: version name}`, written at each pick.
+
+## <a id="stage"></a>The picks as a pack
+
+```bash
+py -3.14 -m fo4_import.app.compare --out <folder> --stage <new folder>
+```
+
+**Code:** `fo4_import/app/compare/stage.py`. It gathers every pick that is a mod's
+into one folder of meshes and textures, and [the overlay](fo4_plugin_layout.md#asset-overlays)
+converts that like any pack (`--mods <new folder>`). The base pack's own overlay
+loads before it.
+
+- **A mod's textures get names of their own:** the first four characters of the
+  file name become a hash of the mod and the name, in the file and in the mesh.
+  So a picked plate changes that plate and nothing else that shares its texture.
+  Of the first 236 picks' 354 textures, 11 are also on objects picked from
+  elsewhere, placed about 430 times.
+- **What the mod leaves out comes from the base pack,** under its own name.
+- A pick without a mesh of its own is left out and counted.
 
 ## <a id="limits"></a>Limits
 

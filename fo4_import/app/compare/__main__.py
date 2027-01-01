@@ -2,8 +2,9 @@
 
     py -3.14 -m fo4_import.app.compare --mods <folder of mods> --base <NVTUP>
     py -3.14 -m fo4_import.app.compare --report [--only "clutter kitchen"] [--count 60] [--tsv F] [--png DIR]
+    py -3.14 -m fo4_import.app.compare --stage <new folder>
 
-With no --report it opens the window. --export, --mods and --base are remembered in --out.
+With no --report or --stage it opens the window. --export, --mods and --base are remembered in --out.
 
 See: docs/fork/fo4_model_compare.md#run
 """
@@ -17,7 +18,8 @@ from PySide6.QtWidgets import QApplication
 from fo4_import.app.compare import report
 from fo4_import.app.compare.bench import Bench
 from fo4_import.app.compare.library import Library
-from fo4_import.app.compare.window import CompareWindow
+from fo4_import.app.compare.stage import stage
+from fo4_import.app.compare.window import CompareWindow, read_picks
 from fo4_import.app.preview.viewer import surface_format
 
 
@@ -33,6 +35,7 @@ def arguments() -> argparse.Namespace:
     ap.add_argument('--count', type=int, default=20, help='With --report: how many, the most placed first')
     ap.add_argument('--tsv', type=Path, help='With --report: the table')
     ap.add_argument('--png', type=Path, help='With --report: a folder for a picture sheet per object')
+    ap.add_argument('--stage', type=Path, help='Gather the picks into this new folder as a pack for pipeline.overlay')
     ap.add_argument('--workers', type=int, default=4, help='Converting processes')
     return ap.parse_args()
 
@@ -79,6 +82,10 @@ def main() -> int:
              'base': args.base and [str(b.resolve()) for b in args.base]}
     folders = remembered(args.out, given)
     library = Library(Path(folders['export']), args.out, Path(folders['mods']), tuple(folders['base']))
+    if args.stage:
+        for name, n in stage(library, read_picks(args.out), args.stage).items():
+            print(f'{n:6d} {name}')
+        return 0
     bench = Bench(Path(folders['export']), args.out.resolve(), args.workers)
     return run_report(args, library, bench) if args.report else show(library, bench)
 
