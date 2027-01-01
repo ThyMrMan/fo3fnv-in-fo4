@@ -115,7 +115,8 @@ class OwnHair:
         None without one."""
         at = fnv_npc.frame(self.export_dir, npc['EditorID'], face_shape(sculpt.load_basis(female)[2])[0])
         parts, head = fnv_npc.facial_parts(self.export_dir, at), self._head(npc, female)
-        named = [(f'{form_id:08X}', (edid, model, hair.fnv_shape(fnv_npc.asset(self.export_dir, 'meshes', model))[3]))
+        named = [(f'{form_id:08X}', (edid, model, fnv_npc.part_texture(self.export_dir, form_id)
+                                     or hair.fnv_shape(fnv_npc.asset(self.export_dir, 'meshes', model))[3]))
                  for form_id, edid, model in parts]
         if not named:
             return None

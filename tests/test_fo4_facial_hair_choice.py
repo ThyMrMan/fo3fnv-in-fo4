@@ -30,7 +30,6 @@ def test_facial_hair_matches_every_facial_mesh_at_once(monkeypatch):
     monkeypatch.setattr(hp, 'digest', lambda data: 'baseline')
     monkeypatch.setattr(hp, 'surface', lambda points, tris: (np.zeros((1, 3)), None))
     monkeypatch.setattr(hp.fnv_npc, 'frame', lambda d, edid, face: at)
-    monkeypatch.setattr(hp.fnv_npc, 'mesh_texture', lambda d, mesh: mesh)
     monkeypatch.setattr(hp.hair, 'image', lambda path: hp.np.zeros(1))
     monkeypatch.setattr(hp.fnv_npc, 'hair_rgb', lambda path, npc: path)
     monkeypatch.setattr(hp, '_colour', lambda a, part, drawn: (part, drawn))
@@ -39,7 +38,7 @@ def test_facial_hair_matches_every_facial_mesh_at_once(monkeypatch):
     monkeypatch.setattr(hp.hair, 'height', lambda parts, skin: len(parts))
     monkeypatch.setattr(hp.hair, 'best_beard', lambda a, target, depths, skin: seen.append(target) or (7, 0.5))
     for order in (['mustache', 'goatee'], ['goatee', 'mustache']):
-        monkeypatch.setattr(hp.fnv_npc, 'sorted_parts', lambda d, at, o=order: (o, [], []))
+        monkeypatch.setattr(hp.fnv_npc, 'sorted_parts', lambda d, at, o=order: ([(m, m) for m in o], [], []))
         choice = hp.choose(None, 'Npc', assets, b'')
         assert choice.facial_hair == 7 and choice.colour == (7, order[0])
     assert seen == [((frozenset({'mustache', 'goatee'}), True), 2)] * 2

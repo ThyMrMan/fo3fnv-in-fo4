@@ -634,6 +634,14 @@ hair converted, and everyone else took FO4's nearest style.
   built from FNV's geometry straight away. A mostly transparent texture gets
   vanilla shaved hair's material (`hairshaved_lgrad_8bit`), any other vanilla
   short hair's (`hairshort_lgrad_1bit`).
+- **<a id="beard-textures"></a>Beard textures (2027-01-01, not built or played).** FNV makes its beards from
+  a dozen meshes and four textures: `BeardThin` (stubble), `BeardCircle`, `BeardFull`
+  and `BeardLincoln`, the last on most of the meshes. 24 of the 61 head parts of either game put
+  another on theirs with an alternate texture (`MODS`), which the export drops, so a
+  thin goatee or mustache came out as the thick Lincoln one. It is read now
+  (`fnv_npc.part_texture`) for our beards, the choice of FO4's nearest and the
+  face viewer: 265 people in FalloutNV and 114 in Fallout 3. Only their faces are
+  fitted again: the texture joins a fit's key where a part has one.
 - **Beards.** The first part is a facial hair head part, and the others are its
   extras, as vanilla's hairlines are of its beards. FNV has 79 sets of up to
   four parts on 567 people, FO3 70 sets on 244. That counts the mixed beards,
