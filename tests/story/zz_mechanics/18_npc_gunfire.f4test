@@ -5,10 +5,15 @@
 # Megaton's settlers join, but their shots and hits are not counted. FNV's rule: an automatic fires 1 s and pauses
 # 1 s; a semi-automatic fires again after its own delay; neither rolls a chance
 # (docs/reference/fallout_ranged_combat.md#measured). The save may carry the opening's controls layer still
-# disabled (D81), so the layer is enabled first. Lucas's own rifle comes from a leveled list in his base's
-# inventory, so the semi-automatic case takes it once the player has come to him (D32's case, the same fault).
+# disabled (D81), so the layer is enabled first. The DLC starts are stopped: their message boxes pause the fight.
+# Lucas's own rifle comes from a leveled list in his base's inventory, so the semi-automatic case takes it once the player has come to him (D32's case, the same fault).
 case npc_gunfire_automatic
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
@@ -28,6 +33,11 @@ end
 
 case npc_gunfire_semi
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
