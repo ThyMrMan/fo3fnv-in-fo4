@@ -457,9 +457,9 @@ class ScriptConverter:
     def _emit_cell_family_helpers(self) -> list:
         """Helper functions for the GetInCell prefix families used by a script: TES4 matches GetInCell on an
         EditorID prefix, so one call can mean "in any of these 86 cells". One If per cell (Papyrus has no line
-        continuation); `TES4_parentCell` because `parent` is taken in that scope.
+        continuation); `TES4_parentCell` because `parent` is taken in that scope. A reference with no cell is in none.
 
-        See: docs/fork/fo4_script_compile.md#digit-names
+        See: docs/commentary/script_convert.md#no-cell
         """
         if not self.sc.cell_families:
             return []
@@ -472,7 +472,8 @@ class ScriptConverter:
                       f'Bool Function TES4_IsIn{key}(ObjectReference akRef)',
                       '  Cell TES4_parentCell = akRef.GetParentCell()']
             for c in cells:
-                lines += [f'  If TES4_parentCell == {safe_property_name(c)}', '    Return true', '  EndIf']
+                lines += [f'  If TES4_parentCell && TES4_parentCell == {safe_property_name(c)}', '    Return true',
+                          '  EndIf']
             lines += _exterior_cell_tests(exterior) + ['  Return false', 'EndFunction', '']
         return lines
 

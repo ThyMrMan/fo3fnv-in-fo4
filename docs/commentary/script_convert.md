@@ -5240,6 +5240,25 @@ skipping the gate speech, the Blades hail and Martin's speech.
 spelling of the rename; `asset_convert/lod/terrain_lod.py` needs the same
 mapping to find LOD worldspaces in the converted ESM.
 
+### A reference with no cell is in no family
+<a id="no-cell"></a>
+
+Papyrus's `GetParentCell()` hands back the reference's own cell pointer
+(`0x11814C0` in Fallout4.exe), which is None while the outdoor cell it stands in
+is not loaded. Many families are named after an empty "Dummy cell for
+GetInCell" (`Megaton`, `Vault101`, `PPurity`, `GermPoliceHQ`, `FortC0`); our
+build leaves those out, so their property is None as well, and None equals None:
+everybody far away was in Megaton. The source answers 0 for a reference with no
+cell (`0x59ef60` in FalloutNV.exe), so every test first asks for the cell
+([#974](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/974)).
+
+The player and a running script's own reference always have a cell. What went
+wrong is the tests about others, all in Fallout 3: The Waters of Life (Dad,
+Doctor Li, Anna Holt and Garza are brought to the Memorial only when they are not
+there), stage 60 of The Power of the Atom (followers pulled to the gate, away
+residents killed), Trouble on the Homefront, Red and Shorty in Big Trouble in Big
+Town, Mister Crowley at Fort Constantine, and MacCready's Sammy.
+
 ### A bare ref command on a receiver parses as a MEMBER
 <a id="a-bare-ref-command-parses-as-member"></a>
 

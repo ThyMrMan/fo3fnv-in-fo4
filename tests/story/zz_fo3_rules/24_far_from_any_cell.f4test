@@ -1,0 +1,24 @@
+# Issue #974 (docs/commentary/script_convert.md#no-cell). Stage 250 of Big Trouble in Big Town takes Red and Shorty out
+# of the world only when they are still in the police station. Both are put outdoors in Big Town (BigtownCenterMARKER)
+# while the player stands in the Citadel's laboratory, so the game has no cell loaded for them; they must stay.
+case fo3_far_from_any_cell
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run coc FNV_CitadelLab
+wait 2
+ready 120
+run {Fallout3.esm:00025252}.enable
+run {Fallout3.esm:00028029}.enable
+run {Fallout3.esm:00025252}.moveto {Fallout3.esm:00028A72}
+run {Fallout3.esm:00028029}.moveto {Fallout3.esm:00028A72}
+wait 5
+check expect {Fallout3.esm:00025252}.GetDisabled == 0 | Red stands in Big Town
+check expect {Fallout3.esm:00028029}.GetDisabled == 0 | Shorty stands in Big Town
+run setstage FNV_MS01 250
+check until 20 GetStageDone FNV_MS01 250 == 1 | the stage ran
+wait 3
+check expect {Fallout3.esm:00025252}.GetDisabled == 0 | #974 Red is not taken for somebody in the police station
+check expect {Fallout3.esm:00028029}.GetDisabled == 0 | #974 nor is Shorty
+check errors | #974 far from any cell
+end

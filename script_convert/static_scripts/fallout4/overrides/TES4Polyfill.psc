@@ -425,7 +425,7 @@ EndFunction
 
 ; fallout4: new
 Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget, Form akVoice, Bool abInHead) Global
-  {SayWhenFree's ask, uncounted. Its waits are capped in real seconds (Utility.GetCurrentRealTime).}
+  {SayWhenFree's ask, uncounted. Its waits are capped in real seconds (Utility.GetCurrentRealTime). See docs/fork/fo4_pipeline.md#far-off-lines}
   Actor a = akSpeaker as Actor
   ActorValue claim = AV("Variable07")
   ActorValue deadline = AV("Variable08")
@@ -471,9 +471,13 @@ Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTar
   akSpeaker.SetLinkedRef(akTarget, sayTarget)
   akSpeaker.Say(akTopic, None, False, akTarget)
   If a
+    Float pause = 0.05
+    If !CanSayNow(akSpeaker)
+      pause = 0.5
+    EndIf
     stop = Utility.GetCurrentRealTime() + 2.0
     While a.GetValue(begun) == 0.0 && Utility.GetCurrentRealTime() < stop
-      Utility.Wait(0.05)
+      Utility.Wait(pause)
     EndWhile
     If a.GetValue(begun) == 0.0
       TraceSay(akSpeaker, akTopic, "not started")
