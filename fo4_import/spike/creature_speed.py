@@ -22,8 +22,7 @@ from asset_convert.havok.kf_decode import split_root_motion
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.kf_cache import decoded
-from fo4_import.pipeline.export_index import asset_root
-from fo4_import.spike.creature_attacks import clip_groups, group_name
+from fo4_import.spike.creature_attacks import folder_clips, group_name
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
@@ -61,7 +60,7 @@ def fnv_run_speed(export_dir: Path, folder: str, stats: dict, scale: float) -> '
 def run_clip_speeds(export_dir: Path, folder: str) -> tuple:
     """Root speeds (units/s) of skeleton folder `folder`'s FastForward clips, hurt variants left out."""
     out = []
-    for kf in clip_groups(Path(asset_root(export_dir, 'meshes', folder))).get(RUN_GROUP, ()):
+    for kf in folder_clips(export_dir, folder).get(RUN_GROUP, ()):
         for clip in decoded(str(kf)):
             motion = split_root_motion(clip) if group_name(clip.name) == RUN_GROUP else None
             if motion and motion['translations'] is not None and clip.duration > 0:

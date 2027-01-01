@@ -1,0 +1,27 @@
+# Issue #1034: a DLC's own files in a base game creature's folder hid that creature's animations, so the feral ghoul
+# reavers of Broken Steel and Point Lookout had no attack left on (docs/fork/fo4_pipeline.md#creature-clips).
+# QASmoke is Fallout 4's empty test cell. The player has 100,000 health.
+case reavers_attack
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.placeatme {BrokenSteel.esm:00103E} 1
+check until 60 player.GetAV Health < 99970 | #1034 Broken Steel's reaver hits the player
+run killall
+wait 3
+run player.restoreav health 100000
+wait 1
+run player.placeatme {PointLookout.esm:0106AD} 1
+check until 60 player.GetAV Health < 99970 | #1034 Point Lookout's reaver hits the player
+run killall
+check errors | #1034 reavers
+end
