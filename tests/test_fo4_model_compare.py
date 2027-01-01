@@ -11,10 +11,12 @@ import numpy as np
 import pytest
 
 from fo4_import.app.compare import library, window
-from fo4_import.app.compare.measure import Difference, apart
+from fo4_import.app.compare.measure import Difference, Studio, apart
 from fo4_import.app.compare.split import draw_split
 from fo4_import.app.compare.trial import texture_detail
+from fo4_import.app.preview.materials import Surface
 from fo4_import.app.preview.render import Camera
+from fo4_import.app.preview.scene import Part
 
 SWAPS = """; a comment|x
 [Forms]
@@ -91,6 +93,17 @@ def test_colors_apart():
     black, where = np.zeros((192, 192, 3), np.uint8), np.ones((192, 192), bool)
     assert apart(black, black + 255, where) == pytest.approx(100, abs=.1)
     assert apart(black, black + 255, ~where) == 0
+
+
+def test_glass_has_an_outline():
+    """A blended part covers what it is drawn on, like an opaque one."""
+    points = np.array([(0, 0, 0), (9, 0, 0), (0, 9, 0), (0, 0, 9)], np.float32)
+    part = Part('glass', points, points / 9, points[:, :2] / 9, np.array([(0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)], np.uint32))
+    studio = Studio()
+    one, other = (SimpleNamespace(parts=[part], surfaces=[Surface(None, None, None, -1, blend, True)]) for blend in (False, True))
+    found = studio.difference(one, other)
+    studio.ctx.release()
+    assert found.outline == 1
 
 
 def test_texture_detail():

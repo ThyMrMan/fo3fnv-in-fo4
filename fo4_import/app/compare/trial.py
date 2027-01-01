@@ -72,10 +72,10 @@ def convert(export: Path, out: Path, version: Version) -> str:
 
 
 def shown(out: Path, version: Version) -> Shown:
-    """`version` read from its trial folder, its effect parts (glows, beams) left out."""
+    """`version` read from its trial folder, its glows and beams left out."""
     files = Loose(folder_of(out, version))
     materials = Materials(files, LARGEST)
-    parts = [p for p in scene.load(mesh_of(out, version).read_bytes()) if not p.effect and len(p.triangles)]
+    parts = [p for p in scene.load(mesh_of(out, version).read_bytes()) if not p.glow and len(p.triangles)]
     sizes = [_size(files, materials, part) for part in parts]
     return Shown(parts, [materials.surface(p) for p in parts], sum(len(p.triangles) for p in parts),
                  texture_detail(parts, sizes))

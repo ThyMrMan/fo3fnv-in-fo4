@@ -54,6 +54,7 @@ class Studio:
         for yaw in TURNS:
             self.renderer.draw(self.fbo, Camera(yaw, PITCH, ZOOM, about=about))
             color = np.frombuffer(self.fbo.read(components=3, alignment=1), np.uint8).reshape(SIDE, SIDE, 3)
+            self.renderer.draw(self.fbo, Camera(yaw, PITCH, ZOOM, about=about), solid=True)
             depth = np.frombuffer(self.fbo.read(components=1, attachment=-1, dtype='f4'), np.float32)
             out.append((color, depth.reshape(SIDE, SIDE) < 1.0))
         return out
