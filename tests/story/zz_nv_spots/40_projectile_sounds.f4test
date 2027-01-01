@@ -1,0 +1,40 @@
+# Issue 1108 (docs/fork/fo4_pipeline.md#projectile-sounds): a projectile makes New Vegas's own sounds.
+# Judge by ear, in QASmoke, each throw at the player's feet:
+#   dynamite, then long fuse dynamite: the fuse hisses without a gap or a stutter until the blast (2.5 and 5 seconds).
+#   a throwing spear: no whizz in flight.
+case nv_projectile_sounds
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.restoreav health 100000
+run player.additem {FalloutNV.esm:0BA0F3} 1
+run player.additem {FalloutNV.esm:109A0C} 1
+run player.additem {FalloutNV.esm:14D2AC} 1
+run player.setangle x 70
+run player.equipitem {FalloutNV.esm:0BA0F3}
+wait 2
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:0BA0F3} == 0 | issue 1108 control: dynamite is thrown
+check until 6 player.GetValuePercent Health < 1 | issue 1108 control: it goes off
+wait 3
+run player.restoreav health 100000
+run player.equipitem {FalloutNV.esm:109A0C}
+wait 2
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:109A0C} == 0 | issue 1108 control: long fuse dynamite is thrown
+check until 9 player.GetValuePercent Health < 1 | issue 1108 control: it goes off
+wait 3
+run player.setangle x 0
+run player.equipitem {FalloutNV.esm:14D2AC}
+wait 2
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:14D2AC} == 0 | issue 1108 control: a spear is thrown
+wait 3
+check errors | issue 1108 projectile sounds
+end

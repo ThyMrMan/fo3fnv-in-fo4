@@ -6,19 +6,22 @@ nothing); its explosion, when FNV's projectile has one, a copy of the stand-in's
 without one) with FNV's damage, force and radius (FNV's one radius as the outer, the inner 0), leaving behind what
 FNV's leaves. A copy shows FNV's
 model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights and impact force; an explosion FNV's
-model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
-weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer; REMOTE_NEAR for one a detonator sets off: C-4)
+model, light, impacts and sounds. Its sounds in flight, while its timer runs and when disarmed are FNV's too; the
+muzzle flash model stays the stand-in's. A thrown weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer; REMOTE_NEAR for one a detonator sets off: C-4)
 when the stand-in has one; when FNV's projectile has no explosion (a spear: the thrown object itself), none, and its
 pick-up and pinning flags. A copy breaks when shot as FNV's does (its destruction data).
 FormIDs are hashed from FNV's (SITES).
 
 See: docs/fork/fo4_pipeline.md#projectile-copies
 See: docs/fork/fo4_pipeline.md#projectile-looks
+See: docs/fork/fo4_pipeline.md#projectile-sounds
 See: docs/fork/fo4_thrown_weapons.md#timers
 """
 
+import functools
 import struct
 
+from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.nif.scene_nodes import beam_ends
@@ -28,7 +31,7 @@ from fo4_import.spike.destruction import DEST_TAGS
 from fo4_import.spike.explosive_kills import ExplosiveKills
 from fo4_import.spike.impacts import Impacts
 from fo4_import.spike.radiation import hazards_of
-from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
 #: FO4 PROJ DNAM offsets: Flags (u16), Type (u16), Gravity, Speed, Range (floats), Explosion (FormID).
@@ -39,6 +42,12 @@ FUSE_AT = 24
 LIGHT_AT, FLASH_LIGHT_AT, IMPACT_AT = 16, 20, 48
 #: FO4 PROJ DNAM Default Weapon Source: the weapon a disarmed or picked-up projectile gives (xEdit's FO4 PROJ).
 SOURCE_AT = 60
+#: FO4 PROJ DNAM Sound (in flight), and Countdown Sound with Disable Sound after it (FormIDs).
+FLIGHT_SOUND_AT, TIMER_SOUNDS_AT = 36, 52
+#: The offset of the last two in FNV PROJ DATA.
+FNV_TIMER_SOUNDS_AT = 56
+#: The seconds FO4 leaves between two starts of a countdown sound, at most (fMinesBlinkSlow).
+TICK = 0.25
 #: PROJ flags Explosion and Alt. Trigger (the same bits in FNV and FO4); the types that fly (Missile, Lobber, Arrow).
 EXPLODES, ALT_TRIGGER, FLYING = 0x2, 0x4, (1, 2, 0x40)
 #: FNV's PROJ flag Detonates: lies still until DetonatePlacedExplosives (C-4); another meaning in FO4.
@@ -63,6 +72,14 @@ EXPL_FADE_AT, PERSISTS = 56, 0x200
 MODEL_TAGS = (b'MODT', b'MODC', b'MODS', b'MODF')
 #: derive_formid sites (key: FNV FormID).
 SITES = {'PROJ': 'FNV PROJ copy', 'EXPL': 'FNV EXPL copy'}
+
+
+@functools.cache
+def timer_sounds() -> dict:
+    """{PROJ FormID: (countdown, disable) SOUNs}; the export drops them."""
+    found = ((rec.form_id, first_sub(rec.body, b'DATA') or b'') for rec, _ in source_walk(b'PROJ'))
+    return {fid: struct.unpack_from('<II', data, FNV_TIMER_SOUNDS_AT) for fid, data in found
+            if len(data) >= FNV_TIMER_SOUNDS_AT + 8}
 
 
 def _float(rec: dict, key: str) -> float:
@@ -196,6 +213,18 @@ class ProjectileCopies:
         struct.pack_into('<II', dnam, LIGHT_AT, self._light(rec, 'DATA.Light'), self._light(rec, 'DATA.MuzzleFlashLight'))
         struct.pack_into('<f', dnam, IMPACT_AT, _float(rec, 'DATA.ImpactForce'))
 
+    def _sound(self, dnam: bytearray, rec: dict) -> None:
+        """Give PROJ DNAM `dnam` FNV PROJ `rec`'s sounds, none where it has none. FO4 starts the countdown sound anew
+        at each tick, so one that outlasts a TICK (a burning fuse) plays on in flight instead.
+        See: docs/fork/fo4_pipeline.md#projectile-sounds
+        """
+        sounds, flying = self.builder.sounds, int(rec.get('DATA.Sound') or '0', 16)
+        countdown, disable = timer_sounds().get(int(rec['FormID'], 16), (0, 0))
+        burns = not flying and sounds.lasts(countdown) > TICK
+        struct.pack_into('<I', dnam, FLIGHT_SOUND_AT, sounds.looped(countdown) if burns else sounds.descriptor(flying))
+        struct.pack_into('<II', dnam, TIMER_SOUNDS_AT, 0 if burns else sounds.descriptor(countdown),
+                         sounds.descriptor(disable))
+
     def copy(self, stand_in: int, rec: dict, is_thrown: bool = False, source: int = 0,
              speed_scale: float = 1.0) -> int:
         """The copy of `stand_in` flying FNV PROJ `rec` (a thrown weapon's when `is_thrown`: thrown(); weapon
@@ -216,6 +245,7 @@ class ProjectileCopies:
             form_key = f'{fnv:08X} x{speed_scale:g}' if scaled else fnv
             fid = self.made[cache_key] = self.builder.writer.derive_formid(SITES['PROJ'], form_key)
             self._flash(dnam, rec)
+            self._sound(dnam, rec)
             own = self.own_model(struct.unpack_from('<H', dnam, TYPE_AT)[0], rec)
             subs = breakable(self._modelled(subs, rec) if own else subs, self.builder.destruction.of(fnv))
             self.builder.counts['PROJ copies on ' + ("FNV's model" if own else "FO4's model")] += 1
