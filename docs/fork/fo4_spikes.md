@@ -1327,10 +1327,9 @@ and model:
   XNAM) has `DamageRadiationLevel`, else `WaterFountainCleanDrinking`.
   Purified water (`WaterHeal1Purified`) has none; average, good and
   terrible water do.
-- **Export gaps.** The shared export has no ACTI VNAM (activation sound, 100
-  activators), WNAM (water, 31), XATO (prompt, 59), RNAM (radio, 24) or INAM
-  (3), and no WATR XNAM; the spike reads WNAM and XNAM from FalloutNV.esm
-  (`install.FALLOUTNV_ESM`). Sounds were converted later
+- **Export gaps.** The shared export has no ACTI VNAM (use sound, 100 activators),
+  WNAM (water, 31), XATO (prompt, 59), RNAM (radio, 24) or INAM (3), and no
+  WATR XNAM; all but INAM are read from the source plugin. Sounds were converted later
   ([sounds](#spike-4-sounds), played 2026-10-10).
 
 ### <a id="spike-2-navmesh"></a>Navmesh (played 2026-10-06)

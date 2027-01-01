@@ -4,7 +4,7 @@ An activator keeps its name, model and converted script (attach.py). One
 without a model is a trigger volume: its references keep FNV's primitive. An
 activator FNV drinks water from (sink, toilet) takes vanilla's
 drinkFromFountainScript, casting FNV's own drinking spell (water_spells).
-The export lacks ACTI WNAM and WATR XNAM; they are read from FalloutNV.esm.
+The export lacks ACTI VNAM and WNAM and WATR XNAM; they are read from the source plugin.
 
 See: docs/fork/fo4_spikes.md#spike-2-activators
 """
@@ -61,6 +61,7 @@ class Activators:
         """Activators made through `builder`."""
         self.builder, self.drink, self.export_dir = builder, drink_template(builder.fo4), export_dir
         self.water, self.water_spell = fnv_links(None, b'ACTI', b'WNAM'), fnv_links(None, b'WATR', b'XNAM')
+        self.use_sounds = fnv_links(None, b'ACTI', b'VNAM')
 
     def record(self, fid: int, rec: dict, model: str, bounds: tuple, dest: bytes = b'') -> bytes:
         """The FO4 ACTI of FNV activator `rec` with converted `model` ('' for a trigger), `bounds` and destruction
@@ -71,10 +72,18 @@ class Activators:
             vmad = self._drink(self.water[fnv_fid])
         elif 'SCRI' in rec:
             vmad = self.builder.scripts.vmad(int(rec['SCRI'], 16))
+        receiver = self.builder.radio.receiver(fnv_fid)
         record = R.pack_acti(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds, vmad, prompt,
-                             self.builder.sounds.loop(rec, 'SNAM'), self.builder.radio.receiver(fnv_fid), dest)
+                             self.builder.sounds.loop(rec, 'SNAM'), receiver, dest, self._use_sound(fnv_fid, receiver))
         self.builder.radio.add_on(fnv_fid, record)
         return record
+
+    def _use_sound(self, fnv: int, receiver: bytes) -> int:
+        """FNV activator `fnv`'s use sound; 0 where FO4 has its own (water, a radio).
+        See: docs/fork/fo4_pipeline.md#use-sounds
+        """
+        silent = receiver or fnv in self.water or fnv not in self.use_sounds
+        return 0 if silent else self.builder.sounds.descriptor(self.use_sounds[fnv])
 
     def ambient(self, rec: dict, model: str) -> bool:
         """Whether FNV activator `rec` only plays its mesh's own loop: no script, name, water or station, and FNV
