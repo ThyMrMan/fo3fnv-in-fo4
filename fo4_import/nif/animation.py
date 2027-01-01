@@ -23,7 +23,8 @@ import numpy as np
 from fo4_import.nif.blocks import DESC_SKINNED, DESC_SKINNED_COLOR, NONE, SHADER_SKINNED
 from fo4_import.nif.file import NifFile, read_header
 from fo4_import.nif.fnv_file import parent_map
-from fo4_import.nif.particles import HIDDEN, drives_particles, particle_block
+from fo4_import.nif.mesh_light import drives_light
+from fo4_import.nif.particles import HIDDEN, carried_block, drives_particles
 from fo4_import.nif.shader_anim import channel, idle_blend, interpolator, key_group, shader_block, shapes_by_name, timing
 from fo4_import.nif.slide_strip import restack
 
@@ -47,12 +48,17 @@ def moves(cb) -> bool:
 
 
 def animatable(manager) -> bool:
-    """Whether a sequence moves a node, animates a shader or drives particles.
+    """Whether a sequence moves a node or drives a shader, particles or a light.
 
     See: docs/fork/fo4_pipeline.md#effect-animation
     """
-    return any(moves(cb) or channel(cb) or drives_particles(cb) or shows(cb)
+    return any(moves(cb) or channel(cb) or _carried(cb) or shows(cb)
                for seq in manager.controller_sequences for cb in seq.controlled_blocks)
+
+
+def _carried(cb) -> bool:
+    """Whether an FNV controlled block drives a particle or light controller."""
+    return drives_particles(cb) or drives_light(cb)
 
 
 def skin_bones(root) -> set:
@@ -103,15 +109,15 @@ def add_nodes(nif: NifFile, kept: list, root, flags: int) -> dict:
     return index
 
 
-def controllers(nif: NifFile, root, manager, nodes: dict, particles: dict, peaks: dict = None) -> int:
+def controllers(nif: NifFile, root, manager, nodes: dict, carried: dict, peaks: dict = None) -> int:
     """Append FNV `manager`'s blocks (sequences, interpolators, data, text keys, palette) for the kept `nodes`
-    and converted `particles` controllers ({id(FNV): FO4}), unlit shapes' texel `peaks` (convert_static.texel_peaks)
+    and the particle and light controllers `carried` ({id(FNV): FO4}), unlit shapes' texel `peaks` (texel_peaks)
     scaling their emittance, film strips restacked (slide_strip); the FO4 manager's index, set as the root's
     controller."""
     base = len(nif.blocks)
     multi = _multi_target(manager)
     at = {'manager': base, 'multi': base + 1, 'shapes': shapes_by_name(nif), 'made': {}, 'animated': {},
-          'particles': particles, 'peaks': peaks or {}, 'nodes': nodes, 'vis': {}}
+          'carried': carried, 'peaks': peaks or {}, 'nodes': nodes, 'vis': {}}
     nif.blocks += [('NiControllerManager', {}), ('NiMultiTargetTransformController', {})]
     seq_index = [_sequence(nif, seq, at, root) for seq in manager.controller_sequences]
     palette = len(nif.blocks)
@@ -170,8 +176,8 @@ def _sequence(nif: NifFile, seq, at: dict, root) -> int:
             block = _visibility(nif, cb, at)
             blocks += [block] if block else []
             continue
-        if drives_particles(cb):
-            block = particle_block(nif, cb, at['particles'])
+        if _carried(cb):
+            block = carried_block(nif, cb, at['carried'])
             if block:
                 at['animated'][cb.node_name.decode('cp1252')] = nif.blocks[block['controller']][1]['target']
                 blocks.append(block)

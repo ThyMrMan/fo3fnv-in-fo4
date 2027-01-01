@@ -2863,7 +2863,9 @@ Broken Steel 1, Lonesome Road 1)
 lights FO3 3, Zeta 2, FNV 4).
 
 Round 1's MQ11 and Zeta logs (2026-12-13) hold no klaxon binding error, but
-Zeta's `DLC05Asm` was not run and nobody has seen a klaxon turn on
+Zeta's `DLC05Asm` was not run and nobody has seen a klaxon turn on. None could
+have: the glow's mesh had lost its light and its flashing until
+[#1009](fo4_pipeline.md#mesh-lights) (not built, not played)
 
 **Mechanism and levers:** FO4's LIGH takes VMAD (xEdit `wbDefinitionsFO4.pas`);
 `pack_ligh` now writes the light's SCRI conversion (`cell.py` `_make`)

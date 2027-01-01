@@ -117,6 +117,22 @@ def pack_value_node(b: dict) -> bytes:
     return pack_node(b) + struct.pack('<IB', b['value'], b.get('value_flags', 0))
 
 
+#: NiPointLight's fields after NiAVObject and their floats (attenuation: constant, linear, quadratic).
+LIGHT_FIELDS = (('dimmer', 1), ('ambient', 3), ('diffuse', 3), ('specular', 3), ('attenuation', 3))
+
+
+def read_light(r: Reader) -> dict:
+    """NiPointLight: a NiAVObject, then LIGHT_FIELDS."""
+    out = {}
+    read_av(r, out)
+    return out | {name: r.take(f'{count}f') for name, count in LIGHT_FIELDS}
+
+
+def pack_light(b: dict) -> bytes:
+    """NiPointLight's bytes."""
+    return pack_av(b) + struct.pack('<13f', b['dimmer'], *(v for name, _ in LIGHT_FIELDS[1:] for v in b[name]))
+
+
 def read_range_node(r: Reader) -> dict:
     """BSRangeNode (blast, debris, damage stage): a NiNode, (min, max, current)."""
     out = read_node(r)
@@ -439,6 +455,7 @@ def _vertex_array(verts: list, attrs: int) -> 'bytes | None':
 BLOCKS = {
     'NiNode': (read_node, pack_node), 'BSFadeNode': (read_node, pack_node), 'BSLeafAnimNode': (read_node, pack_node),
     'BSValueNode': (read_value_node, pack_value_node), 'NiBillboardNode': (read_billboard, pack_billboard),
+    'NiPointLight': (read_light, pack_light),
     **dict.fromkeys(('BSRangeNode', 'BSBlastNode', 'BSDamageStage', 'BSDebrisNode'), (read_range_node, pack_range_node)),
     'BSXFlags': (read_bsx, pack_bsx), 'NiStringExtraData': (read_string_extra, pack_string_extra),
     'NiAlphaProperty': (read_alpha, pack_alpha),

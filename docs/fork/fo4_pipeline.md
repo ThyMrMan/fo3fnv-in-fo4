@@ -5735,7 +5735,8 @@ the texture's presence is what turns it on.
   - particle systems: 12 meshes, 69 references;
   - texture scroll (`NiTextureTransformController` `0-0-TT_TRANSLATE_U`):
     19 meshes, 56 references;
-  - visibility, refraction, morphs, light color: 8 meshes or fewer each.
+  - visibility, refraction, morphs, light color: 8 meshes or fewer each
+    (light color came later: [a light's mesh](#mesh-lights)).
 - The converter kept a mesh's animation only when every channel moved a
   node, so any effect channel dropped the whole animation.
 - It now keeps every node motion and every shader channel FO4 has
@@ -6030,6 +6031,33 @@ its light but no flame).
   motorcycle, electric box and fusion generator add-ons sat under
   damage stages.
 - The node is written as vanilla's: a NiNode, the index, a flags byte 0.
+
+<a id="mesh-lights"></a>**A light record's mesh (#1009, not built, not played).**
+A LIGH can name a mesh, which says where the light sits, moves it and changes
+it over time. Ours lost all of that: 862 placed lights in both games and their
+DLC have such a mesh.
+- *What both engines do* (FNV `0x50D810`, Fallout 4 1.11.240 `+0x454880`): find
+  the mesh's light node, take the first light under it (without the node, the
+  first under the root), or make one there. That light gets the record's color
+  (diffuse), radius (specular) and fade (dimmer). A controller then writes its
+  keys over those values.
+- *The node's name differs:* `AttachLight` in FNV, `P-AttachLight` in Fallout 4
+  (after `P-AttachLightOverride`). Flattened away or under the old name, the
+  light sat at the mesh's origin: 669 lights, 525 of them burning barrels, which
+  were lit from the foot and not 102 units up at the flames.
+- *The light* (`NiPointLight`) and its `NiLightColorController` and
+  `NiLightDimmerController` were left out, so 267 lights that change over time
+  were steady: alarm klaxons, Little Lamplight's lanterns, electric arcs, the
+  blinking vending machines, the Forbidden Zone. 50 emergency lights and Lonesome
+  Road's silo elevator lights should move and stood still.
+- `nif/mesh_light.py` now writes the light where FNV has it, and
+  `nif/scene_nodes.py` keeps and renames the node. The blocks are vanilla's own
+  (`AnimatedLightStages.nif`, `VaultUnderLightAnimatedFlicker.nif`): the same
+  layout, controller types and `Diffuse` channel name.
+- Only light records' meshes have the node, and three movable statics that
+  share one with a light. Vanilla also has lights inside statics, activators
+  and explosions, where nothing reads them.
+- Left out: ambient lights beside the point light (neither engine picks them).
 
 <a id="script-explosions"></a>**Explosions a script places (2026-11-19, not
 played).** A script property naming an FNV/FO3 explosion (`PlaceAtMe

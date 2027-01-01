@@ -54,8 +54,8 @@ def drives_particles(cb) -> bool:
     return cb.controller_type.decode('cp1252') in CONTROLLERS
 
 
-def particle_block(nif, cb, made: dict) -> 'dict | None':
-    """The FO4 controlled block of FNV particle channel `cb`, bound to its converted controller in `made`
+def carried_block(nif, cb, made: dict) -> 'dict | None':
+    """The FO4 controlled block of FNV particle or light channel `cb`, bound to its converted controller in `made`
     ({id(FNV controller): FO4 index}); None when that controller is not converted."""
     controller = made.get(id(cb.controller)) if cb.controller is not None else None
     if controller is None:
