@@ -102,15 +102,16 @@ def condition_effects(scripts, lines: list) -> dict:
 
 
 def condition_spells(builder, lines: list, known: dict) -> dict:
-    """{FNV spell: the FO4 spell in its place} made now (Scripts.spell_form, as a script naming it does) for `lines`'
-    SPELL_TESTs of spells `known` lacks.
+    """{FNV spell or aid item: the FO4 form in its place} made now (Scripts.spell_form, as a script naming it does;
+    Items.item) for `lines`' SPELL_TESTs of ones `known` lacks.
     See: docs/fork/fo4_pipeline.md#spell-tests
     """
     tested = {c['p1'] for c in _tests(lines) if c['func'] == SPELL_TEST} - {*known, PIPBOY_LIGHT}
     if not tested or not getattr(builder, 'scripts', None):
         return {}
     names = {int(r['FormID'], 16): r.get('EditorID', '') for r in export_records(builder.export_dir, 'SPEL')}
-    made = {spell: builder.scripts.spell_form(names[spell]) for spell in sorted(tested) if names.get(spell)}
+    made = {spell: builder.scripts.spell_form(names[spell]) if names.get(spell) else builder.items.item(spell)
+            for spell in sorted(tested)}
     return {k: v for k, v in made.items() if v}
 
 

@@ -1433,7 +1433,12 @@ fourth (2026-10-31):
   (`Scripts.spell_form`): a script effect's spell, a perk's ability or the
   addiction Fallout 4 has in its place. New Vegas has one such line,
   0015C795: a player with Endurance 9 whom Cass's whiskey left addicted
-  outlasts her ("I feel great, actually. Another?").
+  outlasts her ("I feel great, actually. Another?"). A tested aid item is made
+  the same way (2027-01-01, not played): in a DLC the drinks and chems are the
+  game's, which nothing had made yet, so Doctor Mobius's three answers on
+  whether the player is drunk, on chems or sober were left out of Old World
+  Blues. They are the only lines of the DLC that ask it; New Vegas's own one
+  (0015CDEB, Jet and Psycho) converted already.
 - <a id="pipboy-light"></a>*The Pip-Boy light (passed on the laptop 2026-12-29).* FO3
   and FNV light it with an ability, `PipBoyLight` (000147), which Old World
   Blues' stealth suit script and its 4 lines test, and Lonesome Road's
