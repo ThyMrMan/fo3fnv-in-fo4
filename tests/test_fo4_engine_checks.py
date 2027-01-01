@@ -57,6 +57,10 @@ def test_a_place_a_fight_and_a_critical_death_are_yes_or_no(check, line, want):
 @pytest.mark.parametrize(('line', 'want'), [
     ('if GetKillingBlowLimb == 1', 'If TES4Polyfill.HitPart(Self, "GetKillingBlowLimb") == 1'),
     ('set n to GetHitLocation', 'n = TES4Polyfill.HitPart(Self, "GetHitLocation")'),
+    ('if n == 2 && GetCauseOfDeath == 0',
+     'If n == 2 && TES4Polyfill.EngineAnswer(Self, "GetCauseofDeath", None, 0, -1.0) == 0'),
+    ('if GuardRef.GetCauseOfDeath != -1',
+     'If TES4Polyfill.EngineAnswer(GuardRef, "GetCauseofDeath", None, 0, -1.0) != -1'),
     ('if GetFriendHit > 3', 'If TES4Polyfill.EngineCheck(Self, "GetFriendHit") > 3'),
     ('if GuardRef.GetShouldAttack player > 0',
      'If TES4Polyfill.EngineCheck(GuardRef, "GetShouldAttack", Game.GetPlayer()) > 0'),
