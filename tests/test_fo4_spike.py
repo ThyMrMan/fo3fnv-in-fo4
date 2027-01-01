@@ -1838,6 +1838,8 @@ def test_a_follow_of_an_actor_not_placed_follows_one_found_and_a_seat_by_base_si
     assert packages._aimed(pet, 'FollowNPC', {}) == (PK.FIND_FOLLOW, struct.pack('<iIi', PK.NEAR_SELF, 0, 8192))
     assert packages._follow_found(pet, {}) == {1: struct.pack('<iIi', 1, 0x0203A000, 0)}
     assert packages._follow_found({**pet, 'PTDT.Type': '2', 'PTDT.Target': '14'}, {}) == {1: struct.pack('<iIi', 2, 25, 0)}
+    thug = {'PKDT.Type': '0', 'PTDT.Type': '2', 'PTDT.Target': '28', 'PLDT.Type': '2', 'PLDT.Radius': '2000'}
+    assert packages._found_actor(thug, {}) == (PK.FIND_FOLLOW, struct.pack('<iIi', 2, 0, 2000))
     assert AQ.follow_values(pet) == {AQ.MIN_RADIUS_SLOT: struct.pack('<f', 400.0),
                                      AQ.MAX_RADIUS_SLOT: struct.pack('<f', 600.0)}
     assert packages._aimed({**pet, 'PTDT.Target': '00001234'}, 'FollowNPC', {}) == 'target not built'

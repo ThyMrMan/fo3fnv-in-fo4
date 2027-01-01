@@ -3827,6 +3827,12 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     object list input), with `RR201LiamEscortsToZ114Package`'s distances
     (wait 728, follow 128 to 728). That Escort accepts an object list is not
     verified in game.
+  - <a id="any-actor"></a>*Any actor is type 29 in Fallout 3 and 28 in New
+    Vegas (2027-01-01, not played).* xEdit's two lists and New Vegas's engine
+    (`POTYPE_ACTOR`) agree; only 29 was known. The one package that uses it in
+    either game, their DLC and the converted mods is `VFSFreesideThugPackage`:
+    the thugs `VFSThugSpawningScript` places in Freeside look for anyone
+    within 2,000 units, and had no other package but one to flee.
   - Still left out: a Find or Escort of an actor by base or type
     (FFER05/15/73 FindDeadBrahmin, `JaniceKaplinskiFindNPC*`,
     `FFER55EscortSlaves`: 29 entries). FO3's Find goes to the actor and
