@@ -358,8 +358,8 @@ spell, so FNV's unarmed attack effect (the cazador's `CazadorPoison`, the
 nightstalker's `NightstalkerPoison`, the golden gecko's radiation) never
 landed. A rig creature with one now gets its own attack list, as a stand-in
 copy does: ATKR its race, the race's attacks at its combat style's
-power-attack share, each casting its spell (`Rigs.attacks`,
-`creature_attacks.with_spell`; [attack spells](fo4_pipeline.md#attack-spells)).
+power-attack share, [the one it names](fo4_pipeline.md#effect-attacks)
+casting its spell (`Rigs.attacks`, `effect_attacks.with_effect`).
 
 ## <a id="remaining"></a>The remaining creatures (built 2026-10-27; ants', centaurs' and spore plants' ranged attacks played 2026-10-28)
 

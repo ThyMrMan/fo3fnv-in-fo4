@@ -1,0 +1,29 @@
+# Issue 1115 (docs/fork/fo4_pipeline.md#effect-attacks): a creature's poison, burst or knockdown belongs to one of its
+# attacks. A nightstalker's poison (Endurance 2 lower) is on a power attack its New Vegas style never makes, so its
+# bites never poison; a golden gecko's radiation is on about one attack in six. QASmoke has no radiation of its own.
+case nv_effect_attacks
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run player.setav health 100000
+run player.setav endurance 5
+run player.setav rads 0
+run coc QASmoke
+wait 2
+ready 120
+check expect player.GetAV Rads == 0 | issue 1115 control: no rads before the fight
+run player.placeatme {FalloutNV.esm:119E50} 2 250
+check until 60 player.GetAV Health < 99950 | issue 1115 control: the nightstalkers bite
+wait 30
+check expect player.GetAV Endurance == 5 | issue 1115 a nightstalker's bites do not poison
+run killall
+wait 3
+run player.restoreav health 100000
+run player.placeatme {FalloutNV.esm:118D61} 3 250
+check until 60 player.GetAV Health < 99990 | issue 1115 control: the golden geckos bite
+check until 120 player.GetAV Rads > 0 | issue 1115 a golden gecko's power attack still irradiates
+run killall
+wait 3
+check errors | issue 1115 attack effects
+end

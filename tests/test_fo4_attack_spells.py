@@ -76,11 +76,11 @@ def test_each_effect_carries_its_conditions_and_one_whose_conditions_fail_is_lef
     assert spells.converts(ench) and not spells.converts(None)
 
 
-def test_every_attack_casts_fnvs_spell_not_the_stand_ins():
-    """Every attack casts the given spell in place of the stand-in's."""
+def test_a_stand_ins_own_spell_is_dropped():
+    """attack_list casts none of the stand-in's spells."""
     stand_in = CA.ATKD.pack(2.0, 1.0, 0x999, 0, 0.0, 35.0, 0.0, 0.0, 0.0, 1.0, 0)
-    subs, _ = CA.attack_list([(stand_in, b'sting\0', b'')], frozenset({'attackleft'}), {}, 0x1234)
-    assert [CA.ATKD.unpack(d)[2] for t, d in subrecords(subs) if t == b'ATKD'] == [0x1234]
+    subs, _ = CA.attack_list([(stand_in, b'sting\0', b'')], frozenset({'attackleft'}), {})
+    assert [CA.ATKD.unpack(d)[2] for t, d in subrecords(subs) if t == b'ATKD'] == [0]
 
 
 def test_a_self_spell_is_cast_on_the_attacker_by_a_touch_relay():
@@ -95,11 +95,3 @@ def test_a_self_spell_is_cast_on_the_attacker_by_a_touch_relay():
              'Effect[0].Type': 'Self', 'Effect[0].Magnitude': '0', 'Effect[0].ActorValue': '-1'}
     assert spells._spell(knock) == 0x800 and len(written) == 1
     assert relays == [('FNV_DeathClawKnockbackOnHit', ((AS.RELAY, {AS.RELAYED: 0x700}, {}),), 1)]
-
-
-def test_with_spell_sets_every_attacks_spell():
-    """An own rig's list (no stand-in list to filter) gets the spell on every ATKD, the rest untouched."""
-    atkd = CA.ATKD.pack(1.0, 1.0, 0, 0, 0.0, 35.0, 0.0, 0.0, 0.0, 1.0, 0)
-    subs = CA.with_spell(pack_subrecord('ATKD', atkd) + pack_subrecord('ATKE', b'bite\0'), 0x1234)
-    assert [CA.ATKD.unpack(d)[2] for t, d in subrecords(subs) if t == b'ATKD'] == [0x1234]
-    assert dict(subrecords(subs))[b'ATKE'] == b'bite\0'

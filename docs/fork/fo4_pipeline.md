@@ -4579,7 +4579,8 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       ([npc-health](fo4_opening_progression_plan.md#npc-health)).
   - <a id="attack-spells"></a>**Attack spells (built 2026-10-27; the deathclaw knockdown played).** FNV casts a
     creature's unarmed attack effect (CREA EITM, a SPEL; part of the Actor
-    Effect List template part) on every unarmed hit. The export never
+    Effect List template part) on the unarmed hits of [the attack it
+    names](#effect-attacks). The export never
     carried it (217 creatures: radscorpion poison 39, bark scorpions 11,
     cazadores 21, nightstalkers 28, the glowing ones' burst 27, deathclaw
     and bighorner knockdowns 19 and 19, Legion mongrel hamstring 20, golden
@@ -4588,7 +4589,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     stings carry `PoisonRadscorpion`, the mole rat's every bite
     `PoisonMolerat` (with the `MS19Infect` disease), so stand-in copies
     poisoned with FO4's numbers, and anything on a mole rat stand-in got its
-    infection. Every attack of a stand-in copy (`attack_list`) now casts
+    infection. A stand-in copy's attacks now cast
     FNV's spell, or none: on `PoisonRadscorpion`'s shape (fire and forget),
     delivered by FNV's range. Poisons and drains are FNV's Touch and land on
     the victim; every knockdown (deathclaw, bighorner, Rex, the mongrel
@@ -4628,8 +4629,42 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     cast none. Mantises kept the
     stingwing's body in `stats` mode; since 2026-10-27 they are an own rig
     (played, [fo4_own_rig.md](fo4_own_rig.md#mantis)). Own-rig races
-    (nightstalkers, geckos) write attacks with no spell and are not yet
-    given FNV's; template actors take their template's list.
+    write attacks with no spell; a creature with an effect on one gets its
+    own list ([own rigs](fo4_own_rig.md)). Template actors take their
+    template's list.
+  - <a id="effect-attacks"></a>**The attack an effect belongs to (#1115; not
+    played).** A creature's EAMT names the one attack animation its effect is
+    cast on (255: any). FalloutNV.exe compares it with the group playing when
+    the hit lands, and casts nothing on another (the hit's cast and, on a
+    miss, 0x899200). Most effects have one: the bark scorpion's poison and
+    the radscorpions' are on the forward power attack (93, the sting), the
+    glowing ones' burst on the backward one (94), the nightstalkers' poison
+    and the golden geckos' radiation on the plain one (92), the deathclaws'
+    knockdown on the forward or left one (93, 95), the Legion mongrels'
+    hamstring on the left bite (26). Cazadores, Rex and trogs have 255. We
+    cast every effect on every attack, so each claw poisoned, each
+    deathclaw swipe threw its victim and each glowing one's slap burst.
+    - `effect_attacks.effect_of` works out how often FNV plays that attack:
+      the power-attack chance times the direction's share (its CSTD chance
+      over those of the directions the creature has clips for, as 0x9ce870
+      rolls them; all alike when the style does not choose by chance), or for
+      a normal attack one in as many as the creature has.
+    - `with_effect` puts the spell on FO4 attacks of the same kind (any kind
+      when none is kept: the Brahmin body of bighorners has no power attack)
+      and weights them to that share. An own rig has FNV's clip, so its own
+      attack carries it; on a stand-in the attacks Fallout4.esm gives a spell
+      do (the radscorpion's two stings), else as many as the share.
+    - A style that never picks the direction never casts the effect.
+      `CSNVNightStalker` chooses by chance with 50 left and 50 right, and the
+      nightstalker has only a plain and a forward power attack: in
+      FalloutNV.esm it never power attacks, so it never poisons. YUP gives
+      the plain one 10. Our nightstalkers no longer power attack either
+      (`power_share` with the creature's groups).
+    - Some scripts switch the style: below half health a spore carrier goes
+      from `CSSporeCarrier` (backward 0) to `CSSporeCarrierSuicide` (backward
+      100), which is when it bursts. FO4 takes the attack list from the NPC,
+      not from its style, so the share is the mean over the creature's own
+      style and those its script names (`script_styles`).
   - <a id="template-actors"></a>**Template actors** (played 2026-10-27).
     A template actor is a clone of its creature's stand-in, so it kept the
     stand-in's ATKR, and FNV has no template flag for attack data, so TPTA
