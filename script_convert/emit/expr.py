@@ -474,6 +474,11 @@ def _inert_note(conv, mark: int, value: str):
     return ' '.join(conv._line_comments[mark:]).replace(';NE:', ';', 1)
 
 
+#: What each comparison of a yes/no answer with 0 or 1 asks for: yes True, no False. The others are plain numbers.
+_YES_NO_ASKED = {('==', '1'): True, ('!=', '0'): True, ('>', '0'): True, ('>=', '1'): True,
+                 ('==', '0'): False, ('!=', '1'): False, ('<', '1'): False, ('<=', '0'): False}
+
+
 def _bool_literal_cmp(conv, left, right, op: str, extends: str,
                       in_chain: bool = False) -> str:
     """`<expr> == <number>` -- TES4's bool test, its negation, and the rest.
@@ -495,11 +500,11 @@ def _bool_literal_cmp(conv, left, right, op: str, extends: str,
             return 'false'
         del conv._line_comments[mark:]
         return inert
-    if (not isinstance(right, N.Literal) or right.text.strip() not in ('0', '1')
-            or not is_bool_valued(conv, left)):
+    asked = _YES_NO_ASKED.get((op, right.text.strip())) if isinstance(right, N.Literal) else None
+    if asked is None or not is_bool_valued(conv, left):
         inner = _test_as_int(conv, left, inner) if op in _ORDERINGS else inner
         return f'{inner} {op} {emit(conv, right, extends)}'
-    if (op == '==') == (right.text.strip() == '1'):
+    if asked:
         return inner
     if inner.startswith('(') and L.unwrap_parens(inner) == inner[1:-1].strip():
         return f'!{inner}'

@@ -455,6 +455,26 @@ emit the `||` fallback — 29 in Oblivion (the Mephala faction pair plus 27
 `QF_*` quest scripts guarding on `GetCrimeKnown`) and 3 in Morroblivion;
 Nehrim has none.
 
+## Comparing a yes/no answer
+<a id="yes-no-comparisons"></a>
+
+**Code:** `_bool_literal_cmp` and `_YES_NO_ASKED` in `script_convert/emit/expr.py`
+
+The source's yes/no commands answer 1 or 0, Papyrus's answer a Bool, so a
+comparison with 0 or 1 becomes the call itself or its negation:
+
+| Source | Papyrus |
+|---|---|
+| `== 1`, `!= 0`, `> 0`, `>= 1` | `X` |
+| `== 0`, `!= 1`, `< 1`, `<= 0` | `!(X)` |
+| anything else (`> 1`, `>= 0`, `== 2`) | `(X as Int) > 1` |
+
+Until [#937](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/937) every
+operator but `==` was read as `!=`, which turned `>= 1` and `<= 0` round. In
+the official games that hit Yes Man's plan (two objectives in each of two
+answers), Cass's talk about Jackson and Dead Money's Dog; the other lines of
+this shape convert by another path.
+
 ## Block type mapping
 <a id="block-type-mapping"></a>
 

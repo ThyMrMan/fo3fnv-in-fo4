@@ -3461,6 +3461,19 @@ class TestZeroArgRefReceiver:
         out = conv_expr(converter, 'IsInCombat, Player == 1', 'ObjectReference')
         assert out == 'Game.GetPlayer().IsInCombat()'
 
+    @pytest.mark.parametrize('test,expected', [
+        ('== 1', 'Game.GetPlayer().IsInCombat()'), ('!= 0', 'Game.GetPlayer().IsInCombat()'),
+        ('> 0', 'Game.GetPlayer().IsInCombat()'), ('>= 1', 'Game.GetPlayer().IsInCombat()'),
+        ('== 0', '!(Game.GetPlayer().IsInCombat())'), ('!= 1', '!(Game.GetPlayer().IsInCombat())'),
+        ('< 1', '!(Game.GetPlayer().IsInCombat())'), ('<= 0', '!(Game.GetPlayer().IsInCombat())'),
+        ('> 1', '(Game.GetPlayer().IsInCombat() as Int) > 1'), ('>= 0', '(Game.GetPlayer().IsInCombat() as Int) >= 0')])
+    def test_a_yes_no_answer_keeps_the_sense_of_its_comparison(self, converter, test, expected):
+        """See: docs/commentary/script_convert.md#yes-no-comparisons"""
+        assert conv_expr(converter, f'Player.IsInCombat {test}') == expected
+        number, op = test.split()[1], test.split()[0]
+        mirrored = {'>': '<', '<': '>', '>=': '<=', '<=': '>='}.get(op, op)
+        assert conv_expr(converter, f'{number} {mirrored} Player.IsInCombat') == expected
+
     def test_getdeadcount_prefix_not_split(self, xref):
         """`GetDead` must not match the prefix of `GetDeadCount`."""
         xref.edid_to_formid['narel'] = '00099010'
