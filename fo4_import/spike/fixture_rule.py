@@ -33,10 +33,6 @@ LAMP_NAME, DARK_NAME = re.compile('light|lamp|sconce|chandelier|lantern|candle')
 ALONE_SHARE = 0.75
 #: The longest lit part one light stands for: a string of bulbs or a rack of lamps is longer.
 LONGEST = 256.0
-#: Light (1 - (distance / radius)^2) from which a spot counts as lit already.
-LIT = 0.5
-#: Lights reaching one spot, the added one included: the median at Fallout4.esm's interior lit fixtures.
-OVERLAP = 5
 #: Largest radius of an added light: the 75th percentile at Fallout4.esm's lit fixtures (median 163).
 RADIUS_MAX = 244.0
 #: FNV LIGH flags that rule a light out for a steady lamp: negative, flicker, off by default, slow flicker, pulses.
@@ -229,14 +225,13 @@ class FixtureLights:
         """Strengths of the lights reaching the middle of `lamp`, less its `own`."""
         return self.spaces[lamp.space].reaching(lamp.at(np.mean(lamp.box, 0), LONGEST), own)
 
-    def _reached(self, lamp: Lamp, spot: np.ndarray, partly: bool) -> str:
-        """How light reaches `lamp`, whose own would be at `spot`; '' when none does. Any light is enough for a
-        `partly` lit model's: its makers let one light serve several."""
+    def _reached(self, lamp: Lamp, spot: np.ndarray) -> str:
+        """How light reaches `lamp`, whose own would be at `spot`; '' when none does: one light serves several lamps.
+        See: docs/fork/fo4_look.md#fixture-lights-shared
+        """
         if self._own(lamp):
             return 'has a light beside it'
-        reaching = self.spaces[lamp.space].reaching(spot)
-        return 'stands in another light' if reaching.size and (partly or reaching.max() >= LIT) else \
-            'at the overlap limit' if reaching.size >= OVERLAP else ''
+        return 'stands in another light' if self.spaces[lamp.space].reaching(spot).size else ''
 
     def look(self, ref: dict) -> 'tuple | None':
         """(LIGH, emittance LIGH or '') of light reference `ref`; None when it can't be reused: unusable(), or lit
@@ -259,13 +254,13 @@ class FixtureLights:
 
     def added(self, wanted) -> list:
         """The lights to add at the fixture references `wanted`(ref) passes, in FormID order, partly lit models
-        last: none beside a light or where one already shines (LIT), nor past OVERLAP; `counts` says what became of each."""
+        last: none beside a light or where one already reaches; `counts` says what became of each."""
         out = []
         lamps = [lamp for model in self.givers for lamp in self.lamps[model] if wanted(lamp.ref)]
         for lamp in sorted(lamps, key=lambda lamp: (self.givers[lamp.model].partly, lamp.ref['FormID'])):
             giver, lights = self.givers[lamp.model], self.spaces[lamp.space]
             spot = lamp.at(giver.spot, giver.radius)
-            state = self._reached(lamp, spot, giver.partly) or self.refused(lamp) or 'added'
+            state = self._reached(lamp, spot) or self.refused(lamp) or 'added'
             self.counts[state] += 1
             if state == 'added':
                 lights.add(spot, giver.radius)

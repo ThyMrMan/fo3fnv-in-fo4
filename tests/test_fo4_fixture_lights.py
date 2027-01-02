@@ -180,6 +180,17 @@ def test_a_named_lamp_gets_lights_where_its_makers_light_the_ones_standing_alone
     assert [int(light.fixture, 16) - 0xC00 for light in made] == added
 
 
+@pytest.mark.parametrize('away, added', [(180.0, 0), (250.0, 1)])
+def test_a_lamp_a_neighbors_light_just_reaches_gets_none(tmp_path, monkeypatch, away, added):
+    """Beside ten lit lamps, whose lights reach 212: one light serves several lamps, however weakly."""
+    monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
+    export = _export(tmp_path / 'FalloutNV')
+    with open(export / 'REFR.txt', 'a', encoding='utf-8') as refs:
+        refs.write('\n' + _placed(0xF00, LAMP, CELLS['lit'], (-away, 0.0, 100.0)))
+    made = fixture_rule.FixtureLights(export).added(lambda ref: ref['FormID'] == '00000F00')
+    assert len(made) == added
+
+
 def test_a_second_build_is_the_same_file(made):
     """Same FormIDs, same bytes."""
     assert made.again()[1] == made.first[1]
