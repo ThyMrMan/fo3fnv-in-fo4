@@ -25,6 +25,8 @@ DESTINATION = 0x1E0
 TO_PALETTE = 0x10
 #: Shader flags2 Vertex_Colors, whose alpha the game multiplies in, and Tree_Anim, for which it is wind instead.
 VERTEX_COLORS, TREE_ANIM = 0x20, 0x20000000
+#: Shader flags1 Hair and flags2 Glow_Map: with both, the glow map says which way the strands run.
+HAIR, GLOW_MAP = 0x40000, 0x40
 #: Shader flags2 Double_Sided.
 DOUBLE_SIDED = 0x10
 
@@ -33,7 +35,8 @@ DOUBLE_SIDED = 0x10
 class Part:
     """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha; its shader's
     palette row (None: it uses no palette) and skin tint; whether it is drawn from behind too; whether it only mirrors (a blended environment map); each vertex's
-    opacity where its colors fade it; whether it is a glow, which only adds light."""
+    opacity where its colors fade it; whether its glow map is a hair's flow map; whether it is a glow, which only
+    adds light."""
     name: str
     positions: np.ndarray
     normals: np.ndarray
@@ -49,6 +52,7 @@ class Part:
     two_sided: bool = False
     mirror: bool = False
     opacity: 'np.ndarray | None' = None
+    flow: bool = False
     glow: bool = False
 
 
@@ -118,6 +122,7 @@ def _shader(nif, shape: dict, part: Part) -> None:
             part.textures = list(nif.blocks[shader['texture_set']][1].get('textures', ()))
             part.palette_row = shader['grayscale_scale'] if shader['flags1'] & TO_PALETTE else None
             part.tint = shader.get('skin_tint')
+            part.flow = bool(shader['flags1'] & HAIR and shader['flags2'] & GLOW_MAP)
             if shader['flags2'] & (VERTEX_COLORS | TREE_ANIM) == VERTEX_COLORS and 'color' in shape['vertices'][0]:
                 part.opacity = np.array([v['color'][3] for v in shape['vertices']], np.float32) / 255
     _, alpha = nif.blocks[shape['alpha_property']] if 0 <= shape['alpha_property'] < len(nif.blocks) else ('', None)

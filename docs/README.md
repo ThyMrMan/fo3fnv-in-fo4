@@ -186,6 +186,7 @@ build caches keyed by it rebuild. Move one only along with a code change there.
 - [fork/fo4_model_compare.md](fork/fo4_model_compare.md): the model compare tool, which shows two versions of a placed object (FNV's, an upscale pack's, a replacer mod's) on either side of a slider, as a build would convert them, without a build
 - [fork/fo4_swap_variety.md](fork/fo4_swap_variety.md): the variety add-on, which turns Base Object Swapper mods for New Vegas (a random look per placed crate, bedroll or barrel) into an optional add-on for a built game
 - [fork/fo4_face_viewer.md](fork/fo4_face_viewer.md): the face viewer, which shows any converted person's face, as built and in other shapes, beside FNV's own, without a build
+- [fork/fo4_hair_shading.md](fork/fo4_hair_shading.md): Fallout 4's hair highlight, read from its shaders, and why converted hair has no flow map
 - [fork/fo4_gun_hold_viewer.md](fork/fo4_gun_hold_viewer.md): the gun hold viewer, which shows and measures how a body holds any converted gun in third person, without a build
 - [fork/fo4_plan_aim_sway.md](fork/fo4_plan_aim_sway.md): FNV gun sway against the shot cone, and how aiming, crouching and skill can tighten it on Fallout 4
 - [fork/fo4_distant_detail_plan.md](fork/fo4_distant_detail_plan.md): distant trees, the object atlas, a grass tint and terrain shadow maps, each measured and judged

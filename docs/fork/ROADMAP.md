@@ -341,6 +341,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_regions.md](fo4_regions.md) | Region tests |
 | [fo4_scene_driving_plan.md](fo4_scene_driving_plan.md) | Scenes on Fallout 4's engine |
 | [fo4_facegen_plan.md](fo4_facegen_plan.md) | Our own FaceGen |
+| [fo4_hair_shading.md](fo4_hair_shading.md) | The hair highlight, read from the game: its formula, and why our hair has no flow map |
 | [fo4_outfit_rework_plan.md](fo4_outfit_rework_plan.md) | Outfit weights: collars, loose cloth, wrists, dismemberment |
 | [fo4_own_rig.md](fo4_own_rig.md) | Creatures on their own skeletons |
 | [fo4_creature_audit.md](fo4_creature_audit.md) | Every creature field and where it goes |

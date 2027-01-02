@@ -121,7 +121,8 @@ Money's and Honest Hearts' exports:
 ## <a id="limits"></a>Limits
 
 - The preview has one light and no skin shader; it does not show how the game
-  lights a face. Whether the game works a head's normals out again by itself
+  lights a face. Hair with a flow map is shaded by the game's own
+  [formula](fo4_hair_shading.md#formula). Whether the game works a head's normals out again by itself
   is not known.
 - Heads only: no body, clothes, hats or animation.
 - Overlays are left out: the eyes' wet layer and shadow, the mouth's shadow,
