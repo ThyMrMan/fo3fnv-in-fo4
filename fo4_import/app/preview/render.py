@@ -211,8 +211,8 @@ class Renderer:
         made.filter = (moderngl.LINEAR_MIPMAP_LINEAR if mipmaps else moderngl.LINEAR, moderngl.LINEAR)
         return made
 
-    def draw(self, fbo, camera: Camera) -> None:
-        """Clear `fbo` and draw every part as `camera` sees it."""
+    def draw(self, fbo, camera: Camera, solid: bool = False) -> None:
+        """Clear `fbo` and draw every part as `camera` sees it; `solid`: blended parts leave their depth too."""
         fbo.use()
         fbo.clear(*BACKGROUND)
         self.ctx.enable(moderngl.DEPTH_TEST)
@@ -221,7 +221,7 @@ class Renderer:
         self.program['mvp'].write(mvp.T.astype('f4').tobytes())
         self.program['eye'].value, self.program['light'].value = tuple(eye), tuple(light)
         for vao, _, maps, surface in self.draws:
-            fbo.depth_mask = not surface.blend
+            fbo.depth_mask = solid or not surface.blend
             self._draw_one(vao, maps, surface)
         self.ctx.disable(moderngl.BLEND)
         fbo.depth_mask = True
