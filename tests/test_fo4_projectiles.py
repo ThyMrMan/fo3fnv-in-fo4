@@ -271,7 +271,7 @@ def _sounds(monkeypatch, flying: str, timer: dict) -> tuple:
     """The flight, countdown and disable sounds of a copy of a stand-in with sounds of its own."""
     written = {}
     copies = _copies([], written)
-    monkeypatch.setattr(C, 'timer_sounds', lambda: timer)
+    monkeypatch.setattr(C, 'timer_sounds', lambda fid: timer.get(fid, (0, 0)))
     dnam = bytearray(copies.vanilla[0x10][2][1])
     struct.pack_into('<I', dnam, C.FLIGHT_SOUND_AT, 0x99)
     struct.pack_into('<II', dnam, C.TIMER_SOUNDS_AT, 0x98, 0x97)
@@ -296,10 +296,36 @@ def test_the_timer_sounds_are_read_from_the_source(monkeypatch):
     data = struct.pack('<14I', *range(14)) + struct.pack('<II', 0x84, 0x86)
     found = [(SimpleNamespace(form_id=fid, body=pack_subrecord('DATA', body)), None)
              for fid, body in ((1, data), (2, data[:56]))]
-    monkeypatch.setattr(C, 'source_walk', lambda *sigs: found)
-    C.timer_sounds.cache_clear()
-    assert C.timer_sounds() == {1: (0x84, 0x86)}
-    C.timer_sounds.cache_clear()
+    monkeypatch.setattr(C, 'source_data', lambda: {rec.form_id: first_sub(rec.body, b'DATA') for rec, _ in found})
+    assert C.timer_sounds(1) == (0x84, 0x86) and C.timer_sounds(2) == C.timer_sounds(3) == (0, 0)
+
+
+def _turn(monkeypatch, flags: int, kind: int, turn: tuple, own_type: int = 0x40) -> float:
+    """The cone spread of a copy, on a stand-in of `own_type`, of an FNV projectile with this turn."""
+    data = struct.pack('<HH', flags, kind) + bytes(64) + struct.pack('<4f', *turn, 1.0)
+    monkeypatch.setattr(C, 'source_data', lambda: {1: data})
+    dnam = bytearray(93)
+    struct.pack_into('<H', dnam, C.TYPE_AT, own_type)
+    C.turned(dnam, 1)
+    return struct.unpack_from('<f', dnam, C.CONE_AT)[0]
+
+
+def test_a_tumbling_missiles_turn_goes_to_the_dll(monkeypatch):
+    """The first axis with a turn, as a negative cone spread; none without the flag, for a lobber or on a beam.
+    See: docs/fork/fo4_thrown_weapons.md#tumble
+    """
+    assert _turn(monkeypatch, 0xB44, 1, (15.0, 0.0, 0.0)) == -15.0
+    assert _turn(monkeypatch, 0xA88, 1, (0.0, 2.0, 0.0), 1) == -1002.0
+    assert _turn(monkeypatch, 0x800, 1, (0.0, 0.0, 3.0)) == -2003.0
+    assert _turn(monkeypatch, 0x28B, 1, (0.0, 1500.0, 0.0)) == 0
+    assert _turn(monkeypatch, 0x806, 2, (3.0, 0.0, 1.0), 2) == _turn(monkeypatch, 0x800, 1, (9.0, 0.0, 0.0), 4) == 0
+
+
+def test_the_dll_reads_the_turn_the_build_writes():
+    """tumble.cpp is built, hooked, and splits axis and speed by TURN_AXIS."""
+    folder = Path(__file__).resolve().parents[1] / 'fo4_runtime/fo4_condition'
+    hook, plugin, build = ((folder / name).read_text(encoding='utf-8') for name in ('tumble.cpp', 'plugin.cpp', 'build.bat'))
+    assert f'TURN_AXIS = {C.TURN_AXIS}f;' in hook and 'HookTumble()' in plugin and ' tumble.cpp ' in build
 
 
 def test_a_beam_that_explodes_in_fnv_explodes_on_a_stand_in_without_a_blast():
