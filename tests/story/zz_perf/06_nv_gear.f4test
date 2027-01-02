@@ -7,6 +7,8 @@ case perf_nv_gear
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
+# leaving Goodsprings shows VCG04's box, which pauses the game and every later move
+run stopquest FNV_VCG04
 run tgm
 detection off
 run tcai
@@ -44,12 +46,14 @@ shot gear_heads_side
 run player.placeatme {FalloutNV.esm:0E2DD0} 1
 run player.placeatme {FalloutNV.esm:11F881} 1
 wait 3
+run player.setpos y -3370
 run player.setangle x 60
 wait 1
 shot gear_ground
 run cow FNV_WastelandNV 14 -3
 wait 1
 ready 180
+check until 30 player.GetPos x > 50000 | the move to FNV_WastelandNV 14 -3 happened
 run player.setangle x 5
 wait 8
 fps gear_forlorn_hope 16 pan
@@ -57,6 +61,7 @@ shot troops_forlorn_hope
 run cow FNV_WastelandNV -3 17
 wait 1
 ready 180
+check until 30 player.GetPos y > 60000 | the move to FNV_WastelandNV -3 17 happened
 run player.setangle x 5
 wait 8
 fps gear_mccarran 16 pan
@@ -64,6 +69,7 @@ shot troops_mccarran
 run cow FNV_TheFortWorld 0 0
 wait 1
 ready 180
+check until 30 player.GetInWorldspace FNV_TheFortWorld == 1 | the move to FNV_TheFortWorld 0 0 happened
 run player.setangle x 5
 wait 8
 fps gear_the_fort 16 pan
@@ -71,6 +77,7 @@ shot troops_the_fort
 run cow FNV_WastelandNV 15 -22
 wait 1
 ready 180
+check until 30 player.GetPos y < -80000 | the move to FNV_WastelandNV 15 -22 happened
 run player.setangle x 5
 wait 8
 fps gear_cottonwood_cove 16 pan
