@@ -1,15 +1,14 @@
 # Hair shading and flow maps
 
-**Code:** `face/hair_flow.py` (our flow maps), `spike/own_hair.py` (the
-materials), `app/preview/render.py` (the same shading in the
+**Code:** `app/preview/render.py` (the same shading in the
 [face viewer](fo4_face_viewer.md)). Issue #1096.
 
 ## Contents
 
 - [The game's formula](#formula)
 - [What vanilla's materials say](#materials)
-- [Our flow maps](#flow)
 - [In a finished head](#heads)
+- [Flow maps of our own: tried, not used](#flow)
 
 ## <a id="formula"></a>The game's formula
 
@@ -58,57 +57,39 @@ The viewer uses this formula in linear light, at the strength of its one light.
   direction all over, straight up the texture (green averages -1.00).
   `HairShort01_f` turns (green averages -0.49, spread 0.51).
 
-## <a id="flow"></a>Our flow maps
-
-Code: `face/hair_flow.py`. FO3 and FNV have none, but the strands are painted in
-their hair textures. Cut locks get a map (`<texture>_f.dds`) and the `hair` and
-`glowmap` switches; blended hairlines, shaved hair and stubble get neither, as
-in vanilla.
-
-- **The line** a strand runs along is read from the texture's light and dark.
-- **Which end is the root** comes from the meshes. Strands run to a point on top
-  of the head, and the one the painted strands point at best is taken, per mesh.
-  FNV paints many scalps as a whorl, so the crown; hair combed back, the
-  forehead. Neighboring texels then agree on an end, or the shine has a bright
-  seam where it flips.
-- **Every hair that wears a texture** counts: `HairRaider01` is worn by 11.
-- **A strip has one root end.** In a patch of texels whose strands all run alike,
-  the majority decides; a strip of `HairMessy01` had flipped halfway. (The box on
-  the back of that hair is one of FNV's own cards, there without a map too.)
-- **Strands tilt** out of the surface where painted lighter. FNV's hair is a few
-  big sheets, and with a flat flow the shine on them was one smooth line.
-  Vanilla's maps have a tilt too (spread 0.07 to 0.08, ours 0.1).
-- **Curly and cropped hair get none**, and keep the shading they had. The measure
-  is how alike strands within 24 texels (of 512) run, 0 to 1. Vanilla's hair with
-  a flow map has 0.97 and 1.0, its `HairCurly_d`, which has none, 0.25. A map is
-  made from 0.55 up. Below it in FNV's textures: `hairafricanamericanbase` 0.14,
-  `hairbase` 0.18, `hairwastlandm` 0.41, `hairmessy03` 0.52 and `hairchildmcurly`
-  0.53. With maps, those had glitter all over. The next are `hairchildf01` 0.60
-  and `hairwastelandf` 0.63. `hairghoul01`, patches on a bare scalp, gets none
-  either. Of each game's 67 hairs 49 get a map.
-
-Checked by making maps for vanilla's own hair and comparing them with
-Bethesda's:
-
-| Hair | Line off, median | Within 20° | Root end right |
-|---|---|---|---|
-| `hairshort01` | 4.6° | 88% | 93% |
-| `hair01` | 4.6° | 86% | 100% |
-| `boyhair01` | 4.2° | 89% | 97% |
-| `femalehair08` | 5.4° | 98% | 100% |
-| `femalehair05` | 5.8° | 98% | 26% |
-
-The long hair's line is an easy test, as its map is nearly one direction.
-`femalehair05` shows the limit: a wrong root end moves the shine along the
-strand, and doesn't turn it.
-
-**Weakest:** wavy hair (`HairWavy`, 0.67), whose shine has some short broken
-lines. Not seen in game yet.
-
-### <a id="heads"></a>In a finished head
+## <a id="heads"></a>In a finished head
 
 A FaceGen head names no material file, so it carries the switches itself. In 120
 of Fallout 4's own heads every `HairLong01_f` and `HairShort01_f` lock (82) has
 shader type 2, flags1 `0x80440213`, flags2 `0xF0` and the flow map in texture
-slot 2. Ours have the same type, flags1 and slot, and flags2 `0xE1`: written to
-depth (`0x01`), and not double-sided (`0x10`) where FNV's isn't.
+slot 2.
+
+## <a id="flow"></a>Flow maps of our own: tried, not used
+
+Converted hair has no flow map. It keeps its normal and specular maps and FNV's
+soft shine. Maps were made from the strands painted in FNV's textures, and their
+root end from the meshes. On vanilla's own hair they were right (the line off by
+4.2 to 5.8 degrees in the middle, 86 to 98% within 20), and on FNV's the shine
+still was flat gray patches, blocks and outlines.
+
+- **The cause is FNV's meshes, not the maps.** The white light is a band about 12
+  degrees wide, with nothing of the surface's own normal in it. Fallout 4's hair is
+  80 to 276 overlapping strips, each turned a little differently, so the band falls
+  apart into strands. FNV's is a few smooth sheets, where it is one line, or a
+  whole flat sheet at once.
+- **No better map helps.** One with the line of the strands, one with nothing but
+  the meshes' smooth way to the root, and none with any lean out of the surface all
+  had the outlines (`HairBun`, `HairPompadour`, `HairDrLi`).
+- **Strands that each lean their own way** (spread 0.3, 0.5 and 0.8, against
+  vanilla's 0.08) break the patches up. What is left is gray streaks all over the
+  hair, like graying, and sparkle from afar, where a texel holds many strands.
+- **Hair of many cards is no exception:** `HairMessy01` had the cards' square ends
+  in the shine, `HairWasteF` patches.
+
+Seen in the face viewer on seven styles (`HairBun`, `HairPompadour`, `HairDA`,
+`HairDrLi`, `FemaleB`, `HairWasteF`, `HairMessy01`), from the front, side and back
+with the light 25 degrees to the side. None was better
+with a map than without. Fallout 4's own Cait, Piper and Desdemona have soft shine
+there. Maps make sense again only on hair of strips (#1104).
+
+The code is in the history of #1099 (`face/hair_flow.py`).

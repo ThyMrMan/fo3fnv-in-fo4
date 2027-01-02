@@ -330,7 +330,7 @@ def test_blended_hair_alone_takes_the_new_alpha(monkeypatch, tmp_path, alpha, wa
     own, _ = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
     written = {}
     own.heads.write_texture = lambda stem, rgba: written.update({stem: int(rgba[0, 0, 3])})
-    own.rows, own._flow = lambda assets: SimpleNamespace(palette=lambda full: b'DDS'), lambda *_: None
+    own.rows = lambda assets: SimpleNamespace(palette=lambda full: b'DDS')
     monkeypatch.setattr(OW, 'translucent', lambda source: alpha < 255)
     monkeypatch.setattr(OW.fnv_npc, 'drawn_hair', lambda source, hclr: np.full((4, 4, 4), float(alpha)))
     monkeypatch.setattr(OW.fnv_file, 'read', lambda mesh: SimpleNamespace(blocks=[]))
@@ -398,29 +398,24 @@ def test_a_hairs_blended_half_is_an_extra_part_of_the_cut_one(monkeypatch, tmp_p
     assert [p.name for p in (tmp_path / 'shaved/materials').iterdir()] == ['True.bgsm']
 
 
-@pytest.mark.parametrize('partial, soft, flow, want', [
-    (False, False, True, ('LOCKS', 90, False, 'a_d.dds', 'a_f.dds', '.bgsm')),
-    (False, False, False, ('LOCKS', 90, False, 'a_d.dds', '', '.bgsm')),
-    (False, True, True, ('LOCKS', 90, True, 'a_h.dds', '', '_hairline.bgsm')),
-    (True, True, True, ('PAINTED', 90, None, 'a_d.dds', '', '.bgsm')),
-    (True, False, True, ('LOCKS', 127, False, 'a_d.dds', 'a_f.dds', '_locks.bgsm'))])
-def test_each_half_of_a_hair_wears_vanillas_material_for_it(monkeypatch, tmp_path, partial, soft, flow, want):
+@pytest.mark.parametrize('partial, soft, want', [
+    (False, False, ('LOCKS', 90, False, 'a_d.dds', '.bgsm')), (False, True, ('LOCKS', 90, True, 'a_h.dds', '_hairline.bgsm')),
+    (True, True, ('PAINTED', 90, None, 'a_d.dds', '.bgsm')), (True, False, ('LOCKS', 127, False, 'a_d.dds', '_locks.bgsm'))])
+def test_each_half_of_a_hair_wears_vanillas_material_for_it(monkeypatch, tmp_path, partial, soft, want):
     """Locks cut, or blended as a hairline on a diffuse of its own; a partly clear texture blended as vanilla's shaved
-    hair, or cut where its changed alpha is the locks' 90. Cut locks with a flow map alone are shaded as hair."""
+    hair, or cut where its changed alpha is the locks' 90."""
     own, _ = _own(monkeypatch, tmp_path, 'characters\\head\\headhuman.nif')
     del own._material
     monkeypatch.setattr(OW.hair_mesh, 'two_sided', lambda path: False)
     monkeypatch.setattr(OW, 'translucent', lambda source: partial)
-    monkeypatch.setattr(OW.bgsm, 'read', lambda raw: {'of': raw, 'alpha_test_ref': 90, 'textures': {'glow': 'vanilla'},
-                                                     **dict.fromkeys(('hair', 'glowmap'), raw == 'LOCKS')})
-    own._maps = lambda *_: {'diffuse': 'a_d', 'normal': 'a_n'} | ({'glow': 'a_f'} if flow else {})
+    monkeypatch.setattr(OW.bgsm, 'read', lambda raw: {'of': raw, 'alpha_test_ref': 90, 'textures': {}})
+    own._maps = lambda *_: {'diffuse': 'a_d', 'normal': 'a_n'}
     monkeypatch.setattr(own, 'folder', lambda: 'a')
     monkeypatch.setattr(OW, 'texture_source', lambda name: 'textures\\.dds')
     archives = SimpleNamespace(read=lambda path: 'PAINTED' if path == OW.PAINTED else 'LOCKS')
     path, mat = own._material(tmp_path, 'hair.dds', SimpleNamespace(archives=archives), soft)
     assert (mat['of'], mat['alpha_test_ref'], mat.get('alpha_blend', None if mat['of'] == 'PAINTED' else False),
-            mat['textures']['diffuse'], mat['textures']['glow'], path.removeprefix('materials\\a')) == want
-    assert mat['hair'] == mat['glowmap'] == bool(want[4])
+            mat['textures']['diffuse'], path.removeprefix('materials\\a')) == want
 
 
 def test_a_hair_that_draws_nothing_leaves_the_person_bald(monkeypatch, tmp_path):

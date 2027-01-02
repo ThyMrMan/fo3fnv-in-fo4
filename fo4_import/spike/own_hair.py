@@ -13,8 +13,7 @@
   mostly partly transparent. Its diffuse is the texture in grey (a hairline's
   its own, SOFT: blended hair's alpha is made for FO4's blending) and its
   palette every hair colour of the plugin's people on that texture
-  (face.hair_palette). Cut locks have a flow map (face.hair_flow), which puts
-  them in FO4's hair shading, as vanilla's do and its blended hair doesn't.
+  (face.hair_palette).
 - Colour: a hair colour form per HCLR, naming its row of the palettes.
 - A person's second beard part and on are extra parts of the first.
 
@@ -30,25 +29,25 @@ import numpy as np
 
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.face import hair, hair_flow, hair_palette, sculpt
+from fo4_import.face import hair, hair_palette, sculpt
 from fo4_import.face.bake import face_shape
 from fo4_import.nif import bgsm, fnv_file, hair_mesh
 from fo4_import.nif.convert_static import GLOSSINESS, smoothness, spec_image, texture_source, translucent
 from fo4_import.nif.headgear import FNV_HEADS
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.export_index import export_records
-from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike import fnv_npc
 from record_convert.base.writer import pack_subrecord
 
 #: Vanilla's materials of hair locks and of hair painted on the skin, whose settings ours take.
 LOCKS = 'materials/actors/character/humanhair/hairshort_lgrad_1bit.bgsm'
 PAINTED = 'materials/actors/character/humanhair/hairshaved_lgrad_8bit.bgsm'
-#: What a hairline's material has instead of its locks', as vanilla's: blended over the skin, not cut, no flow map.
-NO_FLOW = {'glowmap': False, 'hair': False}
-BLENDED = {'alpha_blend': True, 'alpha_test': False, 'decal': True, 'cast_shadows': False, **NO_FLOW}
-#: What a diffuse's name ends in, a hairline's and a flow map's; what the key of a part's blended half adds to the part's.
-DIFFUSE, SOFT, FLOW, LINE = '_d', '_h', '_f', ' hairline'
+#: What ours leave out or add: no flow map (FNV has none), and depth written, as FNV draws hair.
+OURS = {'glowmap': False, 'hair': False, 'zbuffer_write': True}
+#: What a hairline's material has instead of its locks', as vanilla's: blended over the skin, not cut.
+BLENDED = {'alpha_blend': True, 'alpha_test': False, 'decal': True, 'cast_shadows': False}
+#: What a diffuse's name ends in, and a hairline's; what the key of the blended half of a part adds to the part's.
+DIFFUSE, SOFT, LINE = '_d', '_h', ' hairline'
 #: The slot of vanilla beards' triangles; the CLFM FNAM bit saying its CNAM is a palette row.
 BEARD_SLOT, REMAPPING_INDEX = 48, 2
 #: FNV's folder of heads, left out of the names of parts made for one; what of a path no name has.
@@ -68,7 +67,7 @@ class OwnHair:
     def __init__(self, heads):
         """Made through own_heads.OwnHeads `heads`."""
         self.heads, self.builder, self.export_dir = heads, heads.builder, heads.export_dir
-        self.held, self.worn, self.materials, self.maps = None, None, {}, {}
+        self.held, self.materials, self.maps = None, {}, {}
 
     def rows(self, assets) -> hair_palette.Rows:
         """The palette rows of the hair colours of every person the plugin or its masters have."""
@@ -193,31 +192,15 @@ class OwnHair:
             elif painted and not soft:
                 mat['alpha_test_ref'] = round(255 * float(hair_palette.linear_alpha(mat['alpha_test_ref'] / 255)))
                 kind = '_locks'
-            if 'glow' not in maps or not mat['glowmap']:
-                mat.update(NO_FLOW)
-                maps = {**maps, 'glow': ''}
-            mat['textures'].update({k: v and f'{v}.dds'.replace('\\', '/') for k, v in maps.items()})
-            mat.update(two_sided=key[1], zbuffer_write=True)
+            mat['textures'].update(glow='', **{k: f'{v}.dds'.replace('\\', '/') for k, v in maps.items()})
+            mat.update(OURS, two_sided=key[1])
             self.materials[key] = f'materials\\{stem}{"_2s" if key[1] else ""}{kind}.bgsm', mat
         return self.materials[key]
 
-    def _flow(self, source: Path, mesh: Path, grey: np.ndarray) -> 'np.ndarray | None':
-        """The flow map of FNV hair texture `source`, in grey `grey`, on `mesh` and every hair wearing it, kept between
-        builds; None for one that gets none (hair_flow.flow)."""
-        if self.worn is None:
-            self.worn = {}
-            for rec in export_records(self.export_dir, 'HAIR'):
-                if rec.get('ICON') and rec.get('Model.MODL'):
-                    model = fnv_npc.asset(self.export_dir, 'meshes', rec['Model.MODL'])
-                    self.worn.setdefault(self._texture(rec['ICON']), set()).add(model)
-        wearing = [p for p in sorted({mesh, *self.worn.get(source, ())}) if p.is_file()]
-        return cached('hair_flow', __name__, (grey.tobytes(), grey.shape, *(p.read_bytes() for p in wearing)),
-                      lambda: hair_flow.flow(grey, [hair_mesh.one_shape(s)[0] for s in map(hair_mesh.fnv_hair, wearing) if s]))
-
     def _maps(self, source: Path, mesh: Path, stem: str, assets) -> dict:
         """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its grey (its
-        hairline's beside it), its palette, its flow map, and its normal map (else `mesh`'s own)
-        with the shine that holds, at `mesh`'s glossiness."""
+        hairline's beside it), its palette, and its normal map (else `mesh`'s own) with the shine that holds, at
+        `mesh`'s glossiness."""
         grey, full = hair_palette.grey_texture(fnv_npc.drawn_hair(source, PLAIN))
         soft = hair_palette.blended(grey)
         self.heads.write_texture(stem + DIFFUSE, soft if translucent(source) else grey)
@@ -225,10 +208,6 @@ class OwnHair:
             self.heads.write_texture(stem + SOFT, soft)
         write_new(self.builder.data_dir / 'Textures' / f'{stem}_p.dds', self.rows(assets).palette(full))
         maps, blocks = {'diffuse': stem + DIFFUSE, 'greyscale': f'{stem}_p'}, fnv_file.read(mesh).blocks
-        flow = self._flow(source, mesh, grey)
-        if flow is not None:
-            self.heads.write_texture(stem + FLOW, flow)
-            maps['glow'] = stem + FLOW
         named = next((b.textures[1].decode() for b in blocks if type(b).__name__ == 'BSShaderTextureSet'), '')
         normal = source.with_name(source.stem + '_n.dds')
         normal = normal if normal.is_file() or not named else self._texture(named)

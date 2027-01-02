@@ -92,7 +92,6 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Hair and eyes | Works | Long-hair stretch fix not checked | [hair](fo4_spikes.md#hair-styles) |
 | Our own FaceGen | Built, not played | FNV's own hair and beards on everyone (#350); an NPC it fails on has no FaceGen (no Creation Kit fallback since 2026-11-24) | [own stage](fo4_facegen_plan.md#own-stage) |
 | DLC and mod faces | Built, not played | | [DLC and mods](fo4_facegen_plan.md#addon-faces) |
-| Hair shine along the strands | Built, not played | Flow maps made from the painted strands; curly and cropped hair get none (#1096) | [flow maps](fo4_hair_shading.md#flow) |
 | Outfits | Partial | Full helmets and ground models from FNV's meshes built, not played; 11 armors with no worn mesh keep Fallout 4's ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
 | Race looks (raider grime, tribal paint, burns) | Partial | FNV's raiders work; the other look races not played | [plan](fo4_look_races_plan.md#body) |
@@ -342,7 +341,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_regions.md](fo4_regions.md) | Region tests |
 | [fo4_scene_driving_plan.md](fo4_scene_driving_plan.md) | Scenes on Fallout 4's engine |
 | [fo4_facegen_plan.md](fo4_facegen_plan.md) | Our own FaceGen |
-| [fo4_hair_shading.md](fo4_hair_shading.md) | The hair highlight, read from the game: its formula, and our flow maps |
+| [fo4_hair_shading.md](fo4_hair_shading.md) | The hair highlight, read from the game: its formula, and why our hair has no flow map |
 | [fo4_outfit_rework_plan.md](fo4_outfit_rework_plan.md) | Outfit weights: collars, loose cloth, wrists, dismemberment |
 | [fo4_own_rig.md](fo4_own_rig.md) | Creatures on their own skeletons |
 | [fo4_creature_audit.md](fo4_creature_audit.md) | Every creature field and where it goes |
