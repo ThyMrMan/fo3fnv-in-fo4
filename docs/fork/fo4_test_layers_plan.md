@@ -1126,6 +1126,15 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (`Routes.near`). It picks the first one listed, each guide once, until a
   wanted one is picked, and talks to the NPC again (at most twice) when the
   talk ends before that.
+- <a id="asks-on"></a>**`steer` asks on by itself (2027-01-02).** In three
+  runs 205 steered talks failed. In 122 of them only rows no guide names were
+  left: 86 lists of statements and rows already asked, 36 with a question
+  nobody had asked. Most were right, the quest not being that far. Others
+  stopped one row short: Colonel Moore's sub-list with "Let's talk about
+  something else.", Mortimer's "Do you have any work that needs to be done?".
+  So with no wanted prompt and no guide listed, it now picks the row that leads
+  back to the main list, else a question not asked yet, until the step has
+  made `ASKED_MOST` picks. A step that also accepts `-` doesn't.
 - <a id="added-topics"></a>**An added topic's way in (2027-01-01).** A topic
   that is not top-level shows once a line with it in its Add Topics list was
   said, so those lines offer it to `Routes.near` as a choice would. Festus

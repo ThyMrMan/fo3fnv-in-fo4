@@ -68,9 +68,17 @@ def test_a_mesh_that_lost_its_collision_is_an_error(tmp_path):
 
 def test_a_material_no_shader_uses_is_not_missing():
     """Issue #390; bytes that are no NIF still give every name in them."""
-    assert asset_fo4.materials_in(nif(-1, 2)) == {'materials\\fnv\\a.bgsm'}
-    assert asset_fo4.materials_in(nif(-1, -1)) == set()
-    assert asset_fo4.materials_in(b'\0\0materials\\fnv\\x.bgsm\0') == {'materials\\fnv\\x.bgsm'}
+    textures = {'textures\\a_d.dds', 'textures\\effects\\glow.dds'}
+    assert asset_fo4.named_in(nif(-1, 2)) == ({'materials\\fnv\\a.bgsm'}, textures)
+    assert asset_fo4.named_in(nif(-1, -1)) == (set(), textures)
+    raw = b'\0\0materials\\fnv\\x.bgsm\0textures\\x.dds\0'
+    assert asset_fo4.named_in(raw) == ({'materials\\fnv\\x.bgsm'}, {'textures\\x.dds'})
+
+
+def test_collision_bytes_that_spell_a_texture_are_none():
+    """McCarran's terminal: index bytes of its collision read ").s.DDS"."""
+    data = write(NifFile(strings=['Root'], blocks=[('bhkPhysicsSystem', b'rq2tcgigcti))s.DDS\0')]))
+    assert asset_fo4.named_in(data) == (set(), set())
 
 
 def built(stamp: str, records: dict, contents: dict) -> dict:
