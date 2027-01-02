@@ -57,7 +57,7 @@ GUIDES = ' >> '
 TALK_AGAIN = 2
 #: Seconds without a dialogue menu before `steer` takes the talk as over (one line's menu closes as the next opens).
 ENDED_SECONDS = 3
-#: Menus an E that missed the speaker opens (a container in reach), which keep the next E from talking.
+#: Menus an E that missed the speaker (a container in reach) or a trade option opens, which hold the talk up.
 STRAY = ('ContainerMenu',)
 #: What keeps a speaker from answering at all, and the console query telling it.
 ABSENT = (('dead', 'GetDead'), ('disabled', 'GetDisabled'))
@@ -255,12 +255,13 @@ def wheel_up(menus: list) -> bool:
 
 
 def close_stray(bridge: Bridge) -> None:
-    """Closes each STRAY menu open (an earlier E's), so the next E reaches the speaker.
+    """Closes each STRAY menu open (an earlier E's, a companion's trade window), so the talk goes on.
     See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    See: docs/fork/fo4_story_tests.md#trade-in-talk
     """
     for menu in STRAY:
         if menu in bridge.status()['menus']:
-            print('    closing %s an earlier E opened' % menu, flush=True)
+            print('    closing %s' % menu, flush=True)
             bridge.request('close', text=menu)
 
 
@@ -421,6 +422,8 @@ def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
             start = now
         if row >= 0 or not rows and now < start + EMPTY_WAIT:
             deadline = now + seconds
+        if not rows:
+            close_stray(bridge)
         listed = rows or listed
         if now - seen >= ENDED_SECONDS:
             if optional or not talks:
@@ -454,6 +457,7 @@ def bye(bridge: Bridge, rest: str, front) -> None:
         if time.time() > deadline:
             raise CaseFailed('the dialogue menu stayed open')
         time.sleep(PRESS_WAIT)
+        close_stray(bridge)
         accept_boxes(bridge, front)
 
 

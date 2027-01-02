@@ -401,6 +401,12 @@ open talk (`wait_closed`) and `bye` accept a box first (`accept_boxes`), as a
 player does. Game side, D47's hold (in code, not in 0.28) holds that GameMode
 body in a talk, as FO3's menu mode did.
 
+<a id="trade-in-talk"></a>**A trade window in a talk is closed (2027-01-02).** In Honest Hearts' *MS03*
+(`dlg_0103/hh_dlg`) `steer` picked Follows-Chalk's "Let's trade equipment.", a guide of its route. The line opens the
+companion's trade window (`OpenInventory`), which pauses the game and the talk under it; `heard` and `bye` then waited
+20 minutes and three steps failed with "the dialogue menu stayed open". `steer` and `bye` close a `ContainerMenu` now
+(`close_stray`). 16 cases name that option.
+
 <a id="level-up-in-route"></a>**A level-up before a talk is left (2026-12-10).**
 In batch 8's FNV story run (`temp/test_queue/2026-12-10_140834/nv_story`),
 VMQ01's last stage paid 1,000 XP (level 1 to 4). Our level-up menu waited out

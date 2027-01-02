@@ -112,6 +112,19 @@ def test_a_container_an_earlier_e_opened_is_closed_before_the_next(monkeypatch):
     assert sent == [('close', 'ContainerMenu')]
 
 
+def test_bye_closes_a_trade_window_over_the_talk(monkeypatch):
+    """Follows-Chalk's "Let's trade equipment." opened one: the talk under it never ended (Honest Hearts MS03).
+    See: docs/fork/fo4_story_tests.md#trade-in-talk
+    """
+    menus = ['DialogueMenu', 'ContainerMenu']
+    bridge = SimpleNamespace(status=lambda: {'menus': list(menus)}, request=lambda cmd, text: menus.remove(text))
+    monkeypatch.setattr(talk.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(talk, 'listing', lambda b: 'ContainerMenu' not in menus)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda *a, **k: menus.remove('DialogueMenu'))
+    talk.bye(bridge, '6', lambda: None)
+    assert menus == []
+
+
 def test_in_dialogue_reads_the_consoles_text_answer(monkeypatch):
     """FO4's console answers IsInDialogueWithPlayer in words, not `>> 1`."""
     said = iter(['Actor  is in dialogue state with player.', 'Actor  is not in dialogue state with player.'])
@@ -305,6 +318,7 @@ class Talks:
         monkeypatch.setattr(talk, 'rows_now', lambda bridge: (lists[self.now] or [], lists[self.now] is not None))
         monkeypatch.setattr(talk, 'read', lambda bridge, path: 0)
         monkeypatch.setattr(talk, 'pick', self.pick)
+        monkeypatch.setattr(talk, 'close_stray', lambda bridge: None)
         monkeypatch.setattr(talk.time, 'time', lambda: self.clock)
         monkeypatch.setattr(talk.time, 'sleep', self.sleep)
 
