@@ -1169,8 +1169,10 @@ it is the [Texture packs screen](fo4_gui.md#texture-packs), one folder per game
   `<plugin>.files.txt` and Textures archive record): textures copied to
   their FO4 path, a replaced normal map's specular maps derived again, and
   meshes shipped under their plain or load-door name converted with their
-  materials and collision. Meshes shipped only as another variant (a posed
-  weapon, a prop, a terminal, a creature part) stay as built.
+  materials and collision, and clothes and headgear
+  [fitted to the body](#worn-replacers). Meshes shipped only as another variant
+  (a posed weapon, a prop, a terminal, a creature part, clothes lying on the
+  ground as `_ground`) stay as built.
 - Ground whose new normal map has no shine mask (DXT1) gets the same dim, even
   shine map a build gives it (`exterior.ground_specs`, #323).
 - A pack's height map (`x_p.dds`) goes into the shine map of the texture beside
@@ -1189,6 +1191,30 @@ it is the [Texture packs screen](fo4_gui.md#texture-packs), one folder per game
   archive, or a game's list of shipped files changed. One whose pack folder is
   gone cannot be rebuilt, so the plan leaves it out and says so, and the games'
   own rebuild goes on.
+
+#### <a id="worn-replacers"></a>Worn clothes and headgear
+
+**Code:** `fo4_import/pipeline/overlay_worn.py`.
+
+A build writes a worn model fitted to FO4's body or head, not as converted:
+
+| Shipped as | What it is |
+|---|---|
+| `<model>_worn_<slots>[_female\|_child].nif` | Headgear on that head |
+| `<model>[_whole][_female]_1stperson.nif` | An outfit in first person |
+| the same name without `_1stperson` | That outfit in third person; a man's is at the model's own path |
+
+- A pack's model is fitted by the build's own code (`ItemMeshes`) at each of
+  those paths the plugin ships. Before #980 an overlay put the plain converted
+  mesh, with no FO4 bones, at the outfit's own path.
+- The women's body is the one the plugin was built for: its stamp's
+  `--mod-sources` settings (`player_body.choose`).
+- A model that cannot be worn as shipped is left out whole and printed: an
+  outfit with no bones, headgear off the head, or rigid headgear with no `.egm`
+  (whether FNV hangs that one from the head bone is in the records, which an
+  overlay does not read).
+- Stays as built: a hat baked into an NPC's own head (`own_heads`), and a
+  material swap whose material the pack's model does not have.
 
 #### <a id="pack-archives"></a>A pack's archives
 

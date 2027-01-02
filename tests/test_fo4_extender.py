@@ -116,7 +116,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                  'RegisterCellRefs(vm)', 'RegisterCompass(vm)', 'RegisterActivation(vm)', 'RegisterMessageBox(vm)',
                  'HookActivation(', 'ResetActivations()', 'RegisterInput(vm)', 'ListenForKeys(', 'ResetLoops()', 'HookButtons()',
                  'RegisterNames(vm)', 'RegisterWater(vm)', 'RegisterQuestRestart(vm)', 'HookQuestRestart()', 'RegisterChecks(vm)',
-                 'RegisterBarter(vm)', 'RegisterPlaces(vm)', 'RegisterWait(vm)', 'RegisterSneak(vm)',
+                 'RegisterBarter(vm)', 'RegisterPlaces(vm)', 'RegisterWait(vm, g_tasks)', 'RegisterSneak(vm)',
                  'RegisterMines(vm)'):
         assert call in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
@@ -125,7 +125,7 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
                             + QUEST_ITEMS_CPP + QUEST_FAIL_CPP + QUEST_RESTART_CPP + INPUT_CPP + CROSSHAIR_CPP + CELL_REFS_CPP
                             + COMPASS_CPP + ACTIVATION_CPP + MESSAGE_BOX_CPP + NAMES_CPP + WATER_CPP + SOUNDS_CPP + CHECKS_CPP
                             + BARTER_CPP + PLACES_CPP + WAIT_CPP + SNEAK_CPP + MINES_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 188
+    assert sorted(declared) == sorted(registered) and len(declared) == 189
 
 
 def test_the_detonator_sets_off_the_charges_its_user_placed(fo4_convert):

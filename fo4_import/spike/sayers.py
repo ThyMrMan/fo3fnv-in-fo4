@@ -98,7 +98,6 @@ def shared_lines(say, scope, quests: list) -> dict:
     See: docs/fork/fo4_pipeline.md#shared-said
     """
     runs = {q['FormID'].upper() for q in quests} | {quest for quest in say.theirs if say.in_master(quest)}
-    rank = {q['FormID'].upper(): int(q.get('DATA.Priority', 0) or 0) for q in export_records(say.export_dir, 'QUST')}
     out = {}
     for dial, rec in say.dials.items():
         name = rec.get('EditorID') or ''
@@ -112,5 +111,5 @@ def shared_lines(say, scope, quests: list) -> dict:
             bases = scope.heirs(bases)
             lines = [line for line in lines if scope.says(line, bases)]
         if lines:
-            out[name] = sorted(lines, key=lambda line: (-rank.get(quest_of(line), 0), say.position(line)))
+            out[name] = sorted(lines, key=say.order.rank)
     return out

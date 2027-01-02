@@ -31,6 +31,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike.records import pack_ctda, pack_u32
+from fo4_import.spike.stereo_files import seconds
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_subrecord
 
@@ -263,6 +264,20 @@ class Sounds:
         rec = self.records.get(fnv)
         files = self.files(rec) if rec else []
         return self._write(fnv, rec, files, layer=(key, edid, conditions)) if files else 0
+
+    def lasts(self, fnv: int) -> float:
+        """How long SOUN `fnv`'s longest file plays, in seconds; 0 without one."""
+        files = self.files(self.records[fnv]) if fnv in self.records else []
+        return max((seconds(export_file(self.export_dir, 'sound', name)) for name in files), default=0.0)
+
+    def looped(self, fnv: int) -> int:
+        """SOUN `fnv`'s descriptor when it loops, else a looping copy; 0 if it has no file."""
+        rec = self.records.get(fnv)
+        files = self.files(rec) if rec and not self.loops(fnv) else []
+        if not files:
+            return self.descriptor(fnv)
+        layer = f'loop {fnv:08X}', f'FNV_{rec["EditorID"]}Loop', b''
+        return self._write(fnv, rec, files, self.playback(rec, self.templates[LOOP_TEMPLATE]), layer)
 
     def around(self, fnv: int, key: str, edid: str, conditions: bytes, kind: str = LOOP_TEMPLATE) -> int:
         """SOUN `fnv` as `edid` under `conditions`, of template `kind` and in both ears whatever its flags (BED_MODEL);

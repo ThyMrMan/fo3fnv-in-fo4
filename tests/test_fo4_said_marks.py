@@ -30,6 +30,8 @@ def _said(monkeypatch, rec: dict, marked: bool = True):
         line=lambda line: (), holds=lambda line: False, gestures=lambda line: False, switch=lambda line, topic: (0, 0)),
                                   creatures=SimpleNamespace(talking=SimpleNamespace(line=lambda line: [])))
     say.script_vars, say.by_topic, say.export_dir, say.once, say.daily = {}, {}, 'X', SayOnce(), SD.SayDaily(WRITER)
+    say.dials = {}
+    monkeypatch.setattr('fo4_import.spike.say_topics.line_sounds', lambda builder, dials, rec: ())
     monkeypatch.setattr('fo4_import.spike.speech_checks.outcomes', lambda export_dir: ('[FAILED]', '[SUCCESS]'))
     return say.converted({'FormID': LINE, 'ParentDIAL': 'D', 'ResponseCount': '1', 'Response[0].ResponseText': 'Hi.',
                           'DATA.Flags': '0', **rec}, {}, marked)

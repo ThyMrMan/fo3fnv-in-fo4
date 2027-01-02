@@ -246,7 +246,7 @@ class Merge:
         before, after = (self.say.converted(rec, self.form_map, True) for rec in plain)
         notes = next((data.rstrip(b'\0').decode('utf-8') for tag, data in subs if tag == b'NAM2'), '')
         texts = [[s for s in subrecords(R.pack_info(0, 0, said.lines, notes=notes, idles=said.idles,
-                                                     faces=said.faces)[24:])
+                                                     faces=said.faces, sounds=said.sounds)[24:])
                   if s[0] in RESPONSES] for said in (before, after)]
         if texts[0] != texts[1]:
             subs = _block(subs, RESPONSES, texts[1])

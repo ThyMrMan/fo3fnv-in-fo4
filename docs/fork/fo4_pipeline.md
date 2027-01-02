@@ -1560,6 +1560,39 @@ pad now carries its prompt's conditions.
   menu for them are in
   [tools_preflight.md](../commentary/tools_preflight.md#xdi-menus).
 
+<a id="line-order"></a>**Topics are listed, and lines read, in New Vegas's order (#1106, 2027-01-01).**
+Two orders went wrong:
+
+- **The topic list.** FO3/FNV keep the topics a person can be asked about
+  sorted by the topic's own priority (DIAL `PNAM`, default 50; `0x61A450`,
+  `0x83F110`), highest first. The export drops `PNAM`, and we listed topics as
+  their first lines stood in the file. 570 of New Vegas's 1,723 listed topics
+  and 217 of Fallout 3's 763 have a priority of their own, and 133 of 262 and
+  170 of 260 people with two or more listed topics showed them out of order
+  (Little Buster asked about Cook-Cook fourth, where New Vegas puts it
+  first). Equal topics keep the file's order, as a new game has them: the
+  games' own sort, run on New Vegas's 2,283 listed topics, leaves 99% of equal
+  pairs so. Loading a save turns equal ones around, which we do not copy. A
+  Choices menu keeps its authored order (`BuildMenuTopics`, no sort).
+- **An add-on's lines in a game topic.** Both engines load a line after the
+  one its `PNAM` names, first for 0, and last without the field (FNV
+  `0x619820`; FO4's `TESTopic` the same, and every line of FO4's own DLC
+  carries it). We wrote none, so whatever a DLC or a mod added to one of the
+  game's topics went last: its topics under `[Leave]`, its answers after the
+  game's for the same question, its greetings after all of the game's.
+  2,141 of New Vegas's 5,300 GREETING lines name no person (227 of Fallout
+  3's 2,542), so a mod's NCR trooper with a game voice said a crowd line
+  instead of their own. An add-on's goodbye lines stood behind the silent line
+  that always passes, and were never said.
+
+`line_order.LineOrder.rank` is the source's order: quest priority, then each
+quest's lines as its plugins place them, then the shared infos it borrows.
+`joined` puts each new line before the first of the master's built lines that
+ranks after it and names the line in front (`PNAM`); a built line we cannot
+rank (the silent ones, `[Leave]`) stays at the end. Barks, `SayTo` topics and
+the copies scripts say (`SayTopics.build`, `said_copies`) go the same way.
+Lines and options keep their ids.
+
 <a id="greeting-scene"></a>**The greeting opens by script (2026-11-01, after play: every NPC's
 talk showed only "dialogueentry" on the 00:24 and 13:25 builds).** Every
 NPC's talk runs the one shared GREETING scene. The silent starter line in the
@@ -4546,7 +4579,8 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       ([npc-health](fo4_opening_progression_plan.md#npc-health)).
   - <a id="attack-spells"></a>**Attack spells (built 2026-10-27; the deathclaw knockdown played).** FNV casts a
     creature's unarmed attack effect (CREA EITM, a SPEL; part of the Actor
-    Effect List template part) on every unarmed hit. The export never
+    Effect List template part) on the unarmed hits of [the attack it
+    names](#effect-attacks). The export never
     carried it (217 creatures: radscorpion poison 39, bark scorpions 11,
     cazadores 21, nightstalkers 28, the glowing ones' burst 27, deathclaw
     and bighorner knockdowns 19 and 19, Legion mongrel hamstring 20, golden
@@ -4555,7 +4589,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     stings carry `PoisonRadscorpion`, the mole rat's every bite
     `PoisonMolerat` (with the `MS19Infect` disease), so stand-in copies
     poisoned with FO4's numbers, and anything on a mole rat stand-in got its
-    infection. Every attack of a stand-in copy (`attack_list`) now casts
+    infection. A stand-in copy's attacks now cast
     FNV's spell, or none: on `PoisonRadscorpion`'s shape (fire and forget),
     delivered by FNV's range. Poisons and drains are FNV's Touch and land on
     the victim; every knockdown (deathclaw, bighorner, Rex, the mongrel
@@ -4595,8 +4629,42 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     cast none. Mantises kept the
     stingwing's body in `stats` mode; since 2026-10-27 they are an own rig
     (played, [fo4_own_rig.md](fo4_own_rig.md#mantis)). Own-rig races
-    (nightstalkers, geckos) write attacks with no spell and are not yet
-    given FNV's; template actors take their template's list.
+    write attacks with no spell; a creature with an effect on one gets its
+    own list ([own rigs](fo4_own_rig.md)). Template actors take their
+    template's list.
+  - <a id="effect-attacks"></a>**The attack an effect belongs to (#1115; not
+    played).** A creature's EAMT names the one attack animation its effect is
+    cast on (255: any). FalloutNV.exe compares it with the group playing when
+    the hit lands, and casts nothing on another (the hit's cast and, on a
+    miss, 0x899200). Most effects have one: the bark scorpion's poison and
+    the radscorpions' are on the forward power attack (93, the sting), the
+    glowing ones' burst on the backward one (94), the nightstalkers' poison
+    and the golden geckos' radiation on the plain one (92), the deathclaws'
+    knockdown on the forward or left one (93, 95), the Legion mongrels'
+    hamstring on the left bite (26). Cazadores, Rex and trogs have 255. We
+    cast every effect on every attack, so each claw poisoned, each
+    deathclaw swipe threw its victim and each glowing one's slap burst.
+    - `effect_attacks.effect_of` works out how often FNV plays that attack:
+      the power-attack chance times the direction's share (its CSTD chance
+      over those of the directions the creature has clips for, as 0x9ce870
+      rolls them; all alike when the style does not choose by chance), or for
+      a normal attack one in as many as the creature has.
+    - `with_effect` puts the spell on FO4 attacks of the same kind (any kind
+      when none is kept: the Brahmin body of bighorners has no power attack)
+      and weights them to that share. An own rig has FNV's clip, so its own
+      attack carries it; on a stand-in the attacks Fallout4.esm gives a spell
+      do (the radscorpion's two stings), else as many as the share.
+    - A style that never picks the direction never casts the effect.
+      `CSNVNightStalker` chooses by chance with 50 left and 50 right, and the
+      nightstalker has only a plain and a forward power attack: in
+      FalloutNV.esm it never power attacks, so it never poisons. YUP gives
+      the plain one 10. Our nightstalkers no longer power attack either
+      (`power_share` with the creature's groups).
+    - Some scripts switch the style: below half health a spore carrier goes
+      from `CSSporeCarrier` (backward 0) to `CSSporeCarrierSuicide` (backward
+      100), which is when it bursts. FO4 takes the attack list from the NPC,
+      not from its style, so the share is the mean over the creature's own
+      style and those its script names (`script_styles`).
   - <a id="template-actors"></a>**Template actors** (played 2026-10-27).
     A template actor is a clone of its creature's stand-in, so it kept the
     stand-in's ATKR, and FNV has no template flag for attack data, so TPTA
@@ -8024,6 +8092,62 @@ named guards (1.02 to 1.05), the Followers' guards 1.05, the Fort's greeter
 Dead Money's Christine is 0.92. Weight (NAM7) only shows in the original's face
 menu and is not carried.
 
+## <a id="response-sounds"></a>Lines that are a sound (#1111, not played)
+
+Dogmeat, ED-E and a few others have no recordings. Each of their responses
+names a sound record instead (TRDT +16; the export drops it): `<bark!>` plays
+`VOCDogmeatTactics00096B771`, `{Happy Beep}` a file of `fx\npc\ed_e\happy`.
+Until now ours wrote none, so all of these showed their text in silence.
+
+Fallout 4 has the same field (TRDA, a sound descriptor) and uses it alike: 151
+responses of Fallout4.esm (Dogmeat's bark, brahmin, robots' pain), 50 in the
+DLC. Its engine plays the sound in place of the recording, and the line lasts as
+long as the sound (Fallout4.exe's decompile, `Actor` speaking a response).
+
+Lines outside the radio that name a sound, with no recording or a stub of
+silence:
+
+| Who | Lines | What |
+|---|---|---|
+| Dogmeat | Fallout 3, Broken Steel | barks, whines, growls, pants |
+| ED-E | New Vegas, Lonesome Road | beeps, his battle tune, his laugh |
+| Liberty Prime | Fallout 3, Broken Steel | combat and door lines, mixed to carry far |
+| Creatures and robots hit or dying | both | cries, `Bzzt.` |
+| Snuffles of Sloan, Cheyenne | New Vegas | snuffles, a sniff |
+| The Pitt's arena crowd, Point Lookout's ghost child | DLC | cheers, giggles |
+
+A Behemoth's eight roars stay out: nothing is recorded in its voice type, so it
+keeps the one of the Fallout 4 body it stands on, with that body's roars.
+
+The radio's topics are left out: their sounds are songs, which the station's
+playlist plays ([radio](fo4_radio.md)). `response_sounds.py` reads the field
+for both.
+
+## <a id="imod-sounds"></a>A screen effect's own sound (#1113, not played)
+
+An FNV imagespace modifier can name a sound (IMAD `RDSD`), and the engine plays
+it, all around the player, each time a script applies the modifier
+(`ImageSpaceModifierInstanceForm::Trigger`, 0x5299A0). A second one (`RDSI`) plays
+when it is removed. Fallout 4's IMAD has no field for either.
+
+The exporter dumps both, and `imod`/`ApplyImageSpaceModifier` of a modifier with
+a first sound converts to the modifier's `Apply` and the sound's `Play`. Who has
+one and is applied by a script:
+
+| Plugin | Modifier | Sound |
+|---|---|---|
+| FalloutNV | `BarkScorpionPoisonISFX` (nightstalkers', geckos' and datura's poison too) | a sting |
+| | `NVCaveEnteringISFX`, `NVCaveExitISFX` | cave wind |
+| | `CGCameraFlashISFX` (the thermite in Ring-a-Ding-Ding) | a blast |
+| Honest Hearts | `NVDLC02SacredDaturaPoisonIS`, `NVDLC02SacredDaturaPoisonISFX` | the same sting |
+| Old World Blues | `NVDLC03RadarConcussionISFX`, `NVDLC03PlayerRezInISFX` (the Big MT fence) | its shock and the way back |
+| | `NVDLC03StealthSuitONISFX`, `NVDLC03StealthSuitOFFISFX` | the radio's found and lost beeps |
+| | `NVDLC03RedMistISFX` (Battle Brew), `NVDLC03X8ExperimentFX` | a heartbeat, a robot forge |
+
+Six more in FalloutNV.esm belong to weathers, which the engine blends in without
+that call, so their sounds are never heard. None of the sounds loops. Only Battle Brew's other modifier has
+a second sound, and no script applies that one. Fallout 3 has none.
+
 ## <a id="faces-shown"></a>The faces people show (2027-01-01, not built or played)
 
 Every response of an FNV line names an emotion (TRDT: neutral, anger, disgust,
@@ -10377,6 +10501,26 @@ object (0x1181020). Counted over every converted plugin: the three steps of
 Broken Steel, and 47 scripts of Master Build that turn and fire from one object;
 Liberty Prime and Point Lookout's muck launcher never fire with a turn to make.
 
+<a id="projectile-sounds"></a>**A projectile's own sounds (#1108, not played).** A
+projectile names three: the one it makes in flight, the one its timer makes and
+the one of disarming it. Ours kept the stand-in's, so a thrown spear, a 40 mm
+grenade and a gauss round whizzed as FO4's bullets do (FNV's make no sound), a
+Mesmetron's or plasma rifle's bolt did not hum, and lit dynamite made no sound
+at all. A copy now takes FNV's three, and none where FNV has none (the export
+drops the last two, so `projectile_copies.timer_sounds` reads the source).
+
+- **In flight.** Both engines move the sound along with a flying projectile.
+  For a bullet, the GECK's Supersonic flag plays it at the point of the path
+  closest to the listener; FO4 does that for every hitscan projectile, the
+  player's own aside (`Projectile::ProcessTargetPick`), and reads no such flag.
+- **Timer.** FNV starts the countdown sound again only once the last one has
+  ended (FalloutNV.exe 0x9C4EC0). FO4 starts it anew at every tick
+  (`CheckExplosion`), at most `fMinesBlinkSlow` = 0.25 s apart. `WPNMineTick`
+  lasts 0.09 s, the same either way; `WPNDynamiteFuse` (both dynamites, Honest
+  Hearts' firebomb) lasts 3.1 s and would pile up twelve deep. A countdown
+  sound longer than a tick therefore plays as the flight sound, on a looping
+  copy of its descriptor: FO4 stops it when the projectile goes.
+
 <a id="projectile-looks"></a>**Projectile and explosion looks (built
 2026-11-30, not played).** Until then models, lights, sounds and impacts
 stayed the stand-in's. A copy now takes FNV's:
@@ -10386,7 +10530,7 @@ stayed the stand-in's. A copy now takes FNV's:
   FO4 but missiles in FNV, keep FO4's tracer; flamers keep FO4's stream
   (FNV's is a `BSStripParticleSystem`, which the converter does not write).
   FNV's light, muzzle flash light and impact force go in too. FO4's muzzle
-  flash model and flight sounds stay.
+  flash model stays; the [sounds](#projectile-sounds) are FNV's.
 - **Beams.** Fallout4.exe (RVA 0xE1FFB0, 1.11.240) finds the node named
   exactly `BeamEnd` and scales the beam along Y by distance over that node's
   Y; a beam without one is not stretched. Vanilla's plain mesh beams

@@ -1,0 +1,31 @@
+# Issue 1111 (docs/fork/fo4_pipeline.md#response-sounds): lines that are a sound. Dogmeat has no recordings; each of
+# his lines names a bark, a whine or a growl. Until then he answered in silence.
+# Judge by ear, at Dogmeat in the scrapyard:
+#   the greeting: a whimper.
+#   "What's the matter, boy?": two barks.
+# The same for ED-E's beeps in Lonesome Road: zz_fnv_lonesomeroad/q_02_NVDLC04MQ01.
+case fo3_dogmeat_barks
+load f3nvtest_cg04_exit_male
+settle 15
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {Fallout3.esm:06A775}
+wait 3
+ready 240
+run {Fallout3.esm:06A775}.enable
+wait 5
+check until 10 {Fallout3.esm:06A775}.GetDisabled == 0 | issue 1111 control: Dogmeat is there
+look {Fallout3.esm:06A775}
+check talk 30 {Fallout3.esm:06A775} Dogmeat | issue 1111 the talk with Dogmeat opens
+check heard 20 Dogmeat 00096E61 | issue 1111 he whimpers
+check choose 20 What's the matter, boy | issue 1111 the first answer
+check heard 20 Dogmeat 0009D25C | issue 1111 he barks twice
+check bye | issue 1111 the talk closes
+check errors | issue 1111 Dogmeat's lines
+end

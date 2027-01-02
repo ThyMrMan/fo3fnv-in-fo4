@@ -1,15 +1,14 @@
 # Hair shading and flow maps
 
-**Code:** `face/hair_flow.py` (our flow maps), `spike/own_hair.py` (the
-materials), `app/preview/render.py` (the same shading in the
-[face viewer](fo4_face_viewer.md)). Issue #1096.
+**Code:** `face/hair_strands.py` (finer strands), `app/preview/render.py` (the same shading in the
+[face viewer](fo4_face_viewer.md)). Issues #1096, #1102.
 
 ## Contents
 
 - [The game's formula](#formula)
 - [What vanilla's materials say](#materials)
-- [Our flow maps](#flow)
 - [In a finished head](#heads)
+- [Flow maps of our own: tried, not used](#flow)
 - [Finer strands](#strands)
 - [Strips: a trial](#strips)
 
@@ -60,60 +59,42 @@ The viewer uses this formula in linear light, at the strength of its one light.
   direction all over, straight up the texture (green averages -1.00).
   `HairShort01_f` turns (green averages -0.49, spread 0.51).
 
-## <a id="flow"></a>Our flow maps
-
-Code: `face/hair_flow.py`. FO3 and FNV have none, but the strands are painted in
-their hair textures. Cut locks get a map (`<texture>_f.dds`) and the `hair` and
-`glowmap` switches; blended hairlines, shaved hair and stubble get neither, as
-in vanilla.
-
-- **The line** a strand runs along is read from the texture's light and dark.
-- **Which end is the root** comes from the meshes. Strands run to a point on top
-  of the head, and the one the painted strands point at best is taken, per mesh.
-  FNV paints many scalps as a whorl, so the crown; hair combed back, the
-  forehead. Neighboring texels then agree on an end, or the shine has a bright
-  seam where it flips.
-- **Every hair that wears a texture** counts: `HairRaider01` is worn by 11.
-- **A strip has one root end.** In a patch of texels whose strands all run alike,
-  the majority decides; a strip of `HairMessy01` had flipped halfway. (The box on
-  the back of that hair is one of FNV's own cards, there without a map too.)
-- **Strands tilt** out of the surface where painted lighter. FNV's hair is a few
-  big sheets, and with a flat flow the shine on them was one smooth line.
-  Vanilla's maps have a tilt too (spread 0.07 to 0.08, ours 0.1).
-- **Curly and cropped hair get none**, and keep the shading they had. The measure
-  is how alike strands within 24 texels (of 512) run, 0 to 1. Vanilla's hair with
-  a flow map has 0.97 and 1.0, its `HairCurly_d`, which has none, 0.25. A map is
-  made from 0.55 up. Below it in FNV's textures: `hairafricanamericanbase` 0.14,
-  `hairbase` 0.18, `hairwastlandm` 0.41, `hairmessy03` 0.52 and `hairchildmcurly`
-  0.53. With maps, those had glitter all over. The next are `hairchildf01` 0.60
-  and `hairwastelandf` 0.63. `hairghoul01`, patches on a bare scalp, gets none
-  either. Of each game's 67 hairs 49 get a map.
-
-Checked by making maps for vanilla's own hair and comparing them with
-Bethesda's:
-
-| Hair | Line off, median | Within 20° | Root end right |
-|---|---|---|---|
-| `hairshort01` | 4.6° | 88% | 93% |
-| `hair01` | 4.6° | 86% | 100% |
-| `boyhair01` | 4.2° | 89% | 97% |
-| `femalehair08` | 5.4° | 98% | 100% |
-| `femalehair05` | 5.8° | 98% | 26% |
-
-The long hair's line is an easy test, as its map is nearly one direction.
-`femalehair05` shows the limit: a wrong root end moves the shine along the
-strand, and doesn't turn it.
-
-**Weakest:** wavy hair (`HairWavy`, 0.67), whose shine has some short broken
-lines. Not seen in game yet.
-
-### <a id="heads"></a>In a finished head
+## <a id="heads"></a>In a finished head
 
 A FaceGen head names no material file, so it carries the switches itself. In 120
 of Fallout 4's own heads every `HairLong01_f` and `HairShort01_f` lock (82) has
 shader type 2, flags1 `0x80440213`, flags2 `0xF0` and the flow map in texture
-slot 2. Ours have the same type, flags1 and slot, and flags2 `0xE1`: written to
-depth (`0x01`), and not double-sided (`0x10`) where FNV's isn't.
+slot 2.
+
+## <a id="flow"></a>Flow maps of our own: tried, not used
+
+Converted hair has no flow map. It keeps its normal and specular maps and FNV's
+soft shine. Maps were made from the strands painted in FNV's textures, and their
+root end from the meshes. On vanilla's own hair they were right (the line off by
+4.2 to 5.8 degrees in the middle, 86 to 98% within 20), and on FNV's the shine
+still was flat gray patches, blocks and outlines.
+
+- **The cause is FNV's meshes, not the maps.** The white light is a band about 12
+  degrees wide, with nothing of the surface's own normal in it. Fallout 4's hair is
+  80 to 276 overlapping strips, each turned a little differently, so the band falls
+  apart into strands. FNV's is a few smooth sheets, where it is one line, or a
+  whole flat sheet at once.
+- **No better map helps.** One with the line of the strands, one with nothing but
+  the meshes' smooth way to the root, and none with any lean out of the surface all
+  had the outlines (`HairBun`, `HairPompadour`, `HairDrLi`).
+- **Strands that each lean their own way** (spread 0.3, 0.5 and 0.8, against
+  vanilla's 0.08) break the patches up. What is left is gray streaks all over the
+  hair, like graying, and sparkle from afar, where a texel holds many strands.
+- **Hair of many cards is no exception:** `HairMessy01` had the cards' square ends
+  in the shine, `HairWasteF` patches.
+
+Seen in the face viewer on seven styles (`HairBun`, `HairPompadour`, `HairDA`,
+`HairDrLi`, `FemaleB`, `HairWasteF`, `HairMessy01`), from the front, side and back
+with the light 25 degrees to the side. None was better with a map
+than without. Fallout 4's own Cait, Piper and Desdemona have soft shine there. Maps
+make sense again only on hair of [strips](#strips) (#1104).
+
+The code is in the history of #1099 (`face/hair_flow.py`).
 
 ## <a id="strands"></a>Finer strands
 
@@ -124,8 +105,8 @@ hairline's texture is half that. No model and nobody else's texture is used (the
 [upscaler](fo4_texture_upscale_plan.md#trial) stays closed).
 
 1. Its strands are [calmed](#calm) to Fallout 4's contrast.
-2. The painting is enlarged, and evened out along its strands, by the same lines
-   the [flow map](#flow) is made from. The steps of its texels and DXT blocks go.
+2. The painting is enlarged, and evened out along its strands, whose
+   lines are read from its light and dark. The steps of its texels and DXT blocks go.
 3. It is sharpened across the strands.
 4. Strands 1 to 3 texels wide are drawn on along the lines, as dark to light as
    the painting is there. They fray its alpha where that has an edge.
@@ -139,7 +120,6 @@ hairline's texture is half that. No model and nobody else's texture is used (the
   `HairRaider01` into wood grain until only edges counted.
 - **A hard edge is not hair.** Contrast past the 90th percentile of the texture's
   counts as that, or a hair tie (`HairDrLi`) has echoes beside it.
-- **The flow map is as large**, and leans by the finer strands.
 
 Checked on Fallout 4's own hair, shrunk 4 times and drawn again. Detail by its size
 in texels, as a share of the real texture's:
@@ -175,9 +155,9 @@ drawn, which add about 0.02. That changes 17 of the 26 hairs (`HairMessy01`, fro
 In all 30 the mean grey stays within 0.9 of 255 and the share of texels over the
 alpha test within 0.002.
 
-**Cost:** about 3.5 s to draw one and 1.5 s for its flow map, once per texture and
-kept between builds and plugins. A diffuse is 5.3 MB instead of 0.3, a hairline
-1.3, a flow map 2.7, before the archive packs them.
+**Cost:** about 3.5 s to draw one, once per texture and kept between builds and
+plugins. A diffuse is 5.3 MB instead of 0.3 and a hairline 1.3, before the archive
+packs them.
 
 Not seen in game yet.
 
@@ -194,7 +174,7 @@ Fallout 4's own strand texture, in FNV's color, and kept FNV's sheets under them
 
 `hairshort01` has 5,766 triangles. Each took about 5 s to lay.
 
-- **The root end comes from the head, not the flow map.** One lock of
+- **The root end comes from the head, not a [flow map](#flow).** One lock of
   `HairMessy01`'s texture hangs on the mesh both ways up, so one map can't be right
   for both. Finding the point the strands run from, and having neighbors agree,
   set `HairMessy01` right. It is wrong for the bun's scalp, whose roots are at the

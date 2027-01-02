@@ -11,10 +11,10 @@ See: docs/fork/fo4_hair_shading.md#strands
 """
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, zoom
+from scipy.ndimage import gaussian_filter, sobel, zoom
 
-from fo4_import.face.hair_flow import SEEN, strands
-
+#: The alpha of a seen texel; over what share of the width a strand's line is read.
+SEEN, READ = 90, 4 / 512
 #: How much strands differ at most, as a share of the mean grey, and the share of the side a wider shade has.
 CALM, SHADE = 0.15, 1 / 40
 #: How many times the texels each way, and the most a side has.
@@ -60,6 +60,15 @@ def finer(texture: np.ndarray) -> np.ndarray:
     alpha += FRAYED * drawn * 4 * part * (1 - part) * _contrast(paint[..., 1], np.ones_like(seen), by)
     grey, alpha = _held(grey, paint[..., 0], by), _held(alpha, paint[..., 1], by)
     return np.dstack([grey, grey, grey, alpha])
+
+
+def strands(texture: np.ndarray) -> np.ndarray:
+    """Per texel of RGBA hair `texture`, the line of its strands: (cos, sin) of twice its angle from U to V, as long
+    (0 to 1) as it is plain."""
+    grey = texture[..., :3].astype(float).mean(-1) * (texture[..., 3] / 255)
+    across, down = sobel(grey, 1), sobel(grey, 0)
+    xx, yy, xy = (_soft(v, READ * texture.shape[1]) for v in (across * across, down * down, across * down))
+    return np.dstack([yy - xx, -2 * xy]) / np.maximum(xx + yy, 1e-6)[..., None]
 
 
 def calmer(texture: np.ndarray) -> np.ndarray:

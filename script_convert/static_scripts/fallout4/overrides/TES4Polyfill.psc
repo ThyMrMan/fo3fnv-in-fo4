@@ -960,8 +960,7 @@ Function SleepHours(Int aiHours) Global
   {FO3/FNV SetPCSleepHours: the player sleeps aiHours where they stand. Time, AI and effects run on for them, then a bed's healing, which Survival switches off. 0, which cuts a rest short in the source, does nothing.
   See: docs/fork/script_markers.md#setpcsleephours}
   If aiHours > 0
-    Game.PassTime(aiHours)
-    Game.GetPlayer().ResetHealthAndLimbs()
+    F3NV_Extender.PassHours(aiHours)
   EndIf
 EndFunction
 

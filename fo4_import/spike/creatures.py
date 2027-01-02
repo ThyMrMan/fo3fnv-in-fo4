@@ -50,7 +50,8 @@ from fo4_import.spike.creature_tint import tinted, tinted_materials
 from fo4_import.spike.npc_skills import level_combat_ability, merged_prps, with_creature_skills
 from fo4_import.spike.level_health import level_health
 from fo4_import.spike.attack_spells import AttackSpells
-from fo4_import.spike.creature_attacks import attack_list, fnv_groups, race_attacks, with_attacks
+from fo4_import.spike.creature_attacks import ATKD, attack_list, fnv_groups, race_attacks, with_attacks
+from fo4_import.spike.effect_attacks import effect_of, script_styles, with_effect
 from fo4_import.rig.build import Rigs, with_body
 from fo4_import.rig.records import ALLOW_PC_DIALOGUE, CANT_OPEN_DOORS, NO_COMBAT_IN_WATER, SWIMS
 from fo4_import.rig.gun_mods import GunMods
@@ -416,7 +417,7 @@ class Creatures:
         style = self.builder.combat_styles.record(self.source(rec, USE_TRAITS))
         flags = rig_race_flags(self.records, self.by_model.get(rig.folder, members), members)
         race = self.rigs.race(rig, rec, style, self.sounds.rig(rig, members), flags)
-        spell = self.attack_spells.of(self.source(rec, USE_SPELLS))
+        effect = self._effect(rec, rig.folder)
         skin = self.rigs.skin(rig, rec)
         npc = self.npcs[entry.edid.lower()]
         stats = stats or self.source(rec, USE_STATS)
@@ -427,7 +428,7 @@ class Creatures:
                         self._combat_style(rec), *self.own_parts(rec), with_speed_mult(speed),
                         with_height(height, height), self.inventory(rec, npc, False, bool(rig.guns)),
                         self.gun_mods.edit(self._guns(self.source(rec, USE_INVENTORY))) if rig.guns else None,
-                        self.rigs.attacks(rig, race, style, spell) if spell else None)
+                        self.rigs.attacks(rig, race, style, effect) if effect else None)
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, npc.body, npc.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), STAND_IN_TIES,
             edit=checked(self.builder.counts, npc.body, rec['EditorID'], lambda subs: _on_race(edit(subs), race, skin))))
@@ -465,11 +466,23 @@ class Creatures:
         if not attacks:
             return None
         style = self.builder.combat_styles.record(self.source(rec, USE_TRAITS))
-        groups = fnv_groups(self.export_dir, skeleton_folder(rec.get('Model.MODL', '')))
-        subs, count = attack_list(attacks, groups, style, self.attack_spells.of(self.source(rec, USE_SPELLS)))
+        folder = skeleton_folder(rec.get('Model.MODL', ''))
+        subs, count = attack_list(attacks, fnv_groups(self.export_dir, folder), style)
+        subs = with_effect(subs, self._effect(rec, folder), [ATKD.unpack_from(a)[2] for a, _, _ in attacks])
         self.builder.counts['creature attacks kept'] += count
         self.builder.counts['creature attacks disabled'] += len(attacks) - count
         return with_attacks(race, subs)
+
+    def _effect(self, rec: dict, folder: str):
+        """The attack Effect of creature `rec` on skeleton folder `folder` (effect_of its own combat style and those
+        its script names); None without one.
+        See: docs/fork/fo4_pipeline.md#effect-attacks
+        """
+        spell, group = self.attack_spells.of(self.source(rec, USE_SPELLS))
+        named = script_styles(self.export_dir).get(script_of(self.source(rec, USE_SCRIPT)), ())
+        styles = self.builder.combat_styles
+        return effect_of(spell, group, fnv_groups(self.export_dir, folder),
+                         [styles.record(self.source(rec, USE_TRAITS)), *(styles.records[fnv] for fnv in named)])
 
     def _base_scale(self, rec: dict, stats: dict = None) -> float:
         """`rec`'s base scale: BNAM of `stats`, else its Stats chain's; 1 if none."""

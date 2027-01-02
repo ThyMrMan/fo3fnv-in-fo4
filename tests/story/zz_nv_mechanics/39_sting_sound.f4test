@@ -1,0 +1,20 @@
+# Issue 1113 (docs/fork/fo4_pipeline.md#imod-sounds): the sound a screen effect starts with. A bark scorpion's poison
+# tints the screen and plays a sting, once per poisoning. Judge by ear, in QASmoke, as the scorpion hits.
+case nv_sting_sound
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.restoreav health 100000
+run player.placeatme {FalloutNV.esm:16AEFA} 1 250
+wait 1
+check until 40 player.GetValuePercent Health < 1 | issue 1113 control: the scorpion hits
+wait 15
+run killall
+wait 3
+check errors | issue 1113 the poison's script
+end

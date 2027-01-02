@@ -344,6 +344,10 @@ class CellBuilder:
         """The FormID new_id(owner) gives first, not taken."""
         return self.writer.derive_formid(MADE_SITE, owner)
 
+    def master_id(self, key: str) -> 'int | None':
+        """The FormID a master gave the generated record keyed `key`; None: no master's."""
+        return self.writer.from_master(MADE_SITE, key)
+
     def owner_ids(self) -> dict:
         """{FNV FormID: FO4} of owners: built factions, NPCs, master_owners."""
         return {**self.master_owners, **self.factions, **self.npc_ids}

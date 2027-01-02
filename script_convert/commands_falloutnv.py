@@ -347,6 +347,19 @@ def sound_at(ctx, call):
     return '\n  '.join([f'If {loaded_3d(source.group(1))}', f'  {play}', 'EndIf'])
 
 
+def apply_imod(ctx, call):
+    """FNV imod/ApplyImageSpaceModifier of a modifier with a sound of its own, on Fallout 4, whose modifiers have
+    none: applied, then the sound played; declines for any other.
+    See: docs/fork/fo4_pipeline.md#imod-sounds
+    """
+    found = ctx.xref.imod_sounds.get(call.source(0, '').strip().lower()) if ctx.xref and is_fallout4() else None
+    sound = ctx.xref.formid_to_edid.get(found) if found else None
+    if not sound:
+        return None
+    applied = emit_row(ctx, COMMAND_ROWS['imod'], call.ref, call.raw_name, call.src, call.extends)
+    return f'{applied}\n{record_property(ctx, sound)}.Play(Game.GetPlayer())'
+
+
 def loaded_3d(obj: str) -> str:
     """Fallout 4: `obj` has 3D, waiting out a load under way (EnableNoWait)."""
     return f'TES4Polyfill.Has3D({obj})'
@@ -748,6 +761,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'setsecuritronexpression': securitron_expression,
                     'setcellownership': cell_ownership,
                     'playsound3d': sound_at,
+                    **dict.fromkeys(('imod', 'applyimagespacemodifier'), apply_imod),
                     'enable': enable_child,
                     'disable': enable_child,
                     **{name: quest_call for name in _QUEST_CALLS},

@@ -21,6 +21,7 @@ from fo4_import.spike.say_once import SayOnce
 from fo4_import.spike import speech_checks as SC
 from fo4_import.spike.cell import quest_talks
 from fo4_import.spike.skill_tags import KNAM, Tags
+from tests.test_fo4_line_order import flat_order
 
 #: FNV NPCs and their FO4 copies; FNV's caps (an engine form, kept as it is).
 JASON, DOC, ADA, NASH, CAPS = 0x1428ED, 0x104C0C, 0x0CE88C, 0x0DA729, 0x0F
@@ -54,7 +55,7 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     ids = {}
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
                               scripts=SimpleNamespace(speech_chance=lambda name: name), writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
-    say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges=challenges or {}, order=flat_order(), infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
                           silent=[], ways_on=[], links=[], checks=[], answers={}, moved=frozenset(), builder=builder, tags=TAGS,
                           engine=SAY.ENGINE_TOPICS)
 
@@ -105,16 +106,20 @@ def _records(blob: bytes) -> list:
     return out
 
 
-def test_topic_index_keeps_hub_order_and_greetings_sort_by_priority():
-    """by_topic lists a topic's lines (any case) in Hub order; greetings come highest quest priority first, ties in
-    Hub order."""
+def _index(shared) -> dict:
+    """{topic: its lines' keys} of Hub `shared`, in order."""
+    return {dial: [key for _, key in lines] for dial, lines in shared.by_topic.items()}
+
+
+def test_a_topics_lines_come_by_quest_priority():
+    """by_topic lists a topic's lines (any case), greetings too, highest quest priority first, ties in file order."""
     infos = {'Q1': [_line('A1', GREETING, 'Q1'), _line('A2', '00000001', 'Q1')],
              'Q2': [_line('B1', GREETING, 'Q2'), _line('B2', GREETING.lower(), 'Q2')]}
-    say = SimpleNamespace(challenges={}, infos=infos, dials={})
+    say = SimpleNamespace(challenges={}, order=flat_order(Q1=10, Q2=50), infos=infos, dials={})
     quests = [{'FormID': 'Q1', 'EditorID': 'One', 'DATA.Priority': '10'},
               {'FormID': 'Q2', 'EditorID': 'Two', 'DATA.Priority': '50'}]
     shared = hub(say, quests, {'One': 1, 'Two': 2}, set())
-    assert shared.by_topic == {GREETING: [(0, 'A1'), (2, 'B1'), (3, 'B2')], '00000001': [(1, 'A2')]}
+    assert _index(shared) == {GREETING: ['B1', 'B2', 'A1'], '00000001': ['A2']}
     assert Conversations(say, quests[0], 1, {}, shared)._greetings() == ['B1', 'B2', 'A1']
 
 
@@ -127,13 +132,13 @@ def test_a_shared_info_answers_the_player_topic_borrowing_it():
     dials = {'T1': {'DATA.Type': '0', 'DATA.Flags': '2', **borrow},
              GREETING: {'DATA.Type': '0', 'SharedInfoCount': '1', 'SharedInfo[0].Quest': 'Q1',
                         'SharedInfo[0].Info': 'A2'}}
-    shared = hub(SimpleNamespace(challenges={}, infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
-    assert shared.by_topic['T1'] == [(2, 'A2 via T1')] and shared.topics == ('T1',)
-    assert shared.lines['A2 via T1']['ParentDIAL'] == 'T1' and shared.by_topic[GREETING] == [(0, 'A1')]
+    shared = hub(SimpleNamespace(challenges={}, order=flat_order(), infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
+    assert _index(shared)['T1'] == ['A2 via T1'] and shared.topics == ('T1',)
+    assert shared.lines['A2 via T1']['ParentDIAL'] == 'T1' and _index(shared)[GREETING] == ['A1']
     assert hub_key(shared.lines['A2 via T1']) == 'A2 via T1' and hub_key(infos['Q1'][1]) == 'A2'
 
 
-def test_a_shared_copy_takes_its_own_formid_owner():
+def test_a_shared_copy_takes_its_own_formid_owner(monkeypatch):
     """A shared info's copy is keyed 'INFO <line> 1 via <topic>', so its count never meets the line's own copies."""
     keys = []
     say = SAY.SayTopics.__new__(SAY.SayTopics)
@@ -144,7 +149,8 @@ def test_a_shared_copy_takes_its_own_formid_owner():
                                                         switch=lambda rec, topic: (0, 0)),
                                   creatures=SimpleNamespace(talking=SimpleNamespace(line=lambda rec: [])),
                                   scripts=SimpleNamespace(dir=None, used=[]))
-    say.script_vars, say.voiced, say.once, say.by_topic = {}, [], SayOnce(), {}
+    say.script_vars, say.voiced, say.once, say.by_topic, say.dials = {}, [], SayOnce(), {}, {}
+    monkeypatch.setattr('fo4_import.spike.say_topics.line_sounds', lambda builder, dials, rec: ())
     say.info({**_line('00000A02', 'T1', 'Q1'), SAY.SHARED: 'T1'}, {}, place='P')
     assert keys == [('INFO 00000A02 1 via T1', 'INFO 00000A02 1 via T1 at P')]
 
@@ -167,7 +173,7 @@ def test_the_greeting_starts_for_a_talker_in_a_speakers_talking_as_list():
     (GetIsID) or a talker in her talking-as list (IsInList), so her intercom greeting plays."""
     tabitha, flst = 0x0E60F1, 0x0A000099
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', tabitha)}
-    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -183,7 +189,7 @@ def test_a_force_greet_waits_for_its_actors_scene():
     with force greets, the starter also needs the player's activation or the speaker in no scene (IsInScene 0);
     without, no such test."""
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', DOC)}
-    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -197,7 +203,7 @@ def test_the_greeting_line_opens_its_scene_by_script_not_tsce():
     """A GREETING scene left playing (a talk cut off, a save made mid-talk) made every later TSCE start fail, so
     menus showed nothing; the starter line carries F3NV_Greeting, which stops it and starts it again."""
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', DOC)}
-    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -213,7 +219,7 @@ def _willow_greeting(skip: frozenset) -> tuple:
     """(opener, conversation) of a mod's greeting for Willow, whose quest tests GetIsID; the game's opener names
     `skip`."""
     willow = 0x01000ADD
-    say = SimpleNamespace(challenges={}, infos={'Q1': [SAY.with_quest(_line('W1', GREETING, 'Q1'), [_test('GetIsID', willow)])]},
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos={'Q1': [SAY.with_quest(_line('W1', GREETING, 'Q1'), [_test('GetIsID', willow)])]},
                           dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(), silent=[],
                           builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: hash(owner) & 0xFFFF,
                                                   scripts=SimpleNamespace(used=[]), writer=WRITER))
@@ -249,7 +255,7 @@ def test_a_step_two_lines_lead_to_starts_its_own_scene():
     follow = lambda fid, nxt: {**_line(fid, '00000001', 'Q1'), 'FollowUpCount': '1', 'FollowUp[0]': nxt}
     infos = {'Q1': [follow('A', 'B'), follow('B', 'C'), _line('C', '00000001', 'Q1')], 'Q2': [follow('D', 'C')]}
     ids = {}
-    say = SimpleNamespace(challenges={}, infos=infos, dials={}, script_vars={}, once=SayOnce(), silent=[],
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos=infos, dials={}, script_vars={}, once=SayOnce(), silent=[],
                           ways_on=[], builder=SimpleNamespace(counts=Counter(),
                                                               new_id=lambda owner, key=None: ids.setdefault(key or owner, len(ids) + 1)))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -503,7 +509,7 @@ def test_a_chat_of_the_plugins_own_quest_leaves_the_masters_lines_out():
         talk = _quest(say)
         talk.quest = {'FormID': quest, 'EditorID': 'One'}
         talk.hub.outside['00003138'] = theirs = _said('00003138', SAY.GOODBYE_TOPIC, '')
-        talk.hub.outside_topics[SAY.GOODBYE_TOPIC] = [(1, theirs['FormID'])]
+        talk.hub.outside_topics[SAY.GOODBYE_TOPIC] = [((9,), theirs['FormID'])]
         talk.hub.masters = SimpleNamespace(place=lambda key: (1, 'Phase0', 0) if played else None)
         return [rec['FormID'] for rec in talk._members(step, talk._whole(step))]
     assert said('010011AB', ('chat', 0, menu)) == ['0100275A']
@@ -549,7 +555,7 @@ def test_a_masters_line_that_ends_the_talk_takes_the_leave_off_a_mods_menu():
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     found = {}
     for outside in (masters, []):
-        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside,
+        say = SimpleNamespace(challenges={}, order=flat_order(), infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside,
                               lines={}, quest_conditions={})
         shared = hub(say, [quest], {'One': 1}, set())
         shared.outside, shared.outside_topics = outside_lines(say, shared.lines)
@@ -588,7 +594,7 @@ def test_a_mods_topics_join_the_masters_list_though_no_line_leads_back_to_it():
     for theirs, built in (((0x01000900, 'Phase0', 0), 1), (None, 0)):
         say = _say([_said('L1', 'D1', 'Ask you something?', **{'DATA.Flags': '1'})],
                    {'D1': {'DATA.Type': '0', 'DATA.Flags': '2', 'EditorID': 'Hire'}})
-        say.position, say.builder.writer = lambda rec: 0, SimpleNamespace(own_index=0x0A)
+        say.builder.writer = SimpleNamespace(own_index=0x0A)
         talk = _quest(say)
         talk.hub.masters = theirs and SimpleNamespace(
             place=lambda key, place=theirs: place if key == 'menu hub' else None, quest=lambda scene: 7,
@@ -618,8 +624,8 @@ def test_a_topic_sharing_its_own_line_takes_no_second_copy():
     shares = {'SharedInfoCount': '2', 'SharedInfo[0].Quest': 'Q1', 'SharedInfo[0].Info': 'A1',
               'SharedInfo[1].Quest': 'Q1', 'SharedInfo[1].Info': 'B1'}
     dials = {'T1': {'DATA.Type': '0', 'DATA.Flags': '2', **shares}}
-    shared = hub(SimpleNamespace(challenges={}, infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
-    assert shared.by_topic['T1'] == [(0, 'A1'), (2, 'B1 via T1')]
+    shared = hub(SimpleNamespace(challenges={}, order=flat_order(), infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
+    assert _index(shared)['T1'] == ['A1', 'B1 via T1']
 
 
 def test_a_choice_fnv_never_answers_is_counted_and_others_name_their_cause():
@@ -628,7 +634,7 @@ def test_a_choice_fnv_never_answers_is_counted_and_others_name_their_cause():
     entries = []
     infos = {'Q1': [_line('A1', 'D1', 'Q1')], 'Q2': [_line('B1', 'D2', 'Q2')]}
     dials = {d: {'EditorID': f'Topic{d}', 'DATA.Type': '0'} for d in ('D1', 'D2', 'D3')}
-    say = SimpleNamespace(challenges={}, infos=infos, dials=dials, builder=SimpleNamespace(
+    say = SimpleNamespace(challenges={}, order=flat_order(), infos=infos, dials=dials, builder=SimpleNamespace(
         counts=Counter(), readiness=SimpleNamespace(add=lambda kind, owner, detail: entries.append(detail))))
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     talk = Conversations(say, quest, 1, FORMS, hub(say, [quest], {'One': 1}, set()))

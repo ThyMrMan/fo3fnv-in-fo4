@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 from scipy.ndimage import gaussian_filter
 
-from fo4_import.face import hair_flow as HF
 from fo4_import.face import hair_strands as HS
 
 #: A painting's side.
@@ -71,8 +70,8 @@ def test_cropped_hair_gets_no_strands():
     dots = np.random.default_rng(1).integers(100, 160, (512, 512, 1)).repeat(4, 2).astype(np.uint8)
     dots[..., 3] = 255
     paint = _painting()
-    assert not HS._clear(HF.strands(dots), dots[..., 3] > 0).any()
-    assert HS._clear(HF.strands(paint), paint[..., 3] > 0).all()
+    assert not HS._clear(HS.strands(dots), dots[..., 3] > 0).any()
+    assert HS._clear(HS.strands(paint), paint[..., 3] > 0).all()
 
 
 def test_a_half_clear_scalp_is_not_frayed():
@@ -85,14 +84,3 @@ def test_a_half_clear_scalp_is_not_frayed():
 def test_no_hair_is_drawn_larger_than_fo4s(side, by):
     """A mod's own large texture is left as it is."""
     assert HS.times((side, side, 4)) == by
-
-
-def test_a_flow_map_is_as_large_as_the_finer_hair():
-    """The same ways, larger, each texel keeping its root end."""
-    paint = _painting()
-    sheet = np.array([(-1, 0, 9), (1, 0, 9), (1, 0, 0), (-1, 0, 0)], float), np.array([(0, 0), (1, 0), (1, 1), (0, 1)], float)
-    worn = [(*sheet, None, np.array([[0, 1, 2], [0, 2, 3]]))]
-    plain, large = HF.flow(paint, worn), HF.flow(paint, worn, HS.finer(paint))
-    assert large.shape == (4 * SIZE, 4 * SIZE, 4)
-    ways = (_back(large, 4)[..., :2] / 127.5 - 1) * (plain[..., :2] / 127.5 - 1)
-    assert (ways[8:-8, 8:-8].sum(-1) > 0.8).all()

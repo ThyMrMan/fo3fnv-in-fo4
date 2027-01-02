@@ -92,7 +92,6 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Hair and eyes | Works | Long-hair stretch fix not checked | [hair](fo4_spikes.md#hair-styles) |
 | Our own FaceGen | Built, not played | FNV's own hair and beards on everyone (#350); an NPC it fails on has no FaceGen (no Creation Kit fallback since 2026-11-24) | [own stage](fo4_facegen_plan.md#own-stage) |
 | DLC and mod faces | Built, not played | | [DLC and mods](fo4_facegen_plan.md#addon-faces) |
-| Hair shine along the strands | Built, not played | Flow maps made from the painted strands; curly and cropped hair get none (#1096) | [flow maps](fo4_hair_shading.md#flow) |
 | Hair and beard textures with finer strands | Built, not played | Drawn four times larger along the painted strands, no stronger than Fallout 4's (#1102) | [finer strands](fo4_hair_shading.md#strands) |
 | Outfits | Partial | Full helmets and ground models from FNV's meshes built, not played; 11 armors with no worn mesh keep Fallout 4's ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
@@ -200,7 +199,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
 | Melee and unarmed | Built, not played | `1hm`, `2hm` and `h2h` (plus bare hands and gauntlet/power-fist variants) converted in both views (`havok/melee_clips.py`, [#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109); [D1 plan](fo4_d1_kendall_plan.md#order)); holds verified in the viewer (`WeapThermicLance` 12 → 2 flagged, 1HM and fists 0 flagged); all four FNV unarmed special moves (Legion Assault, Ranger Takedown, Khan Trick 65/66, Scribe Counter) wired in both views via `F3NV.dll` (`unarmed_moves.cpp`; needs the new F3NV.dll) | [melee](fo4_spikes.md#spike-4-melee), [clips](fo4_combat_feel.md#attack-clips) |
-| Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
+| Projectiles, combat styles | Built, not played | Bullet and flamer looks and muzzle flashes are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |
 | Allies join a scripted fight | Built, not played | | [allies](fo4_pipeline.md#allies-join) |
@@ -343,7 +342,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_regions.md](fo4_regions.md) | Region tests |
 | [fo4_scene_driving_plan.md](fo4_scene_driving_plan.md) | Scenes on Fallout 4's engine |
 | [fo4_facegen_plan.md](fo4_facegen_plan.md) | Our own FaceGen |
-| [fo4_hair_shading.md](fo4_hair_shading.md) | The hair highlight, read from the game: its formula, and our flow maps |
+| [fo4_hair_shading.md](fo4_hair_shading.md) | The hair highlight, read from the game: its formula, and why our hair has no flow map |
 | [fo4_outfit_rework_plan.md](fo4_outfit_rework_plan.md) | Outfit weights: collars, loose cloth, wrists, dismemberment |
 | [fo4_own_rig.md](fo4_own_rig.md) | Creatures on their own skeletons |
 | [fo4_creature_audit.md](fo4_creature_audit.md) | Every creature field and where it goes |
@@ -368,6 +367,8 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_furniture_viewer.md](fo4_furniture_viewer.md) | The furniture and idle viewer: where a converted NPC lands on each FNV furniture and in each idle, beside FNV's own, without a build |
 | [fo4_creature_viewer.md](fo4_creature_viewer.md) | The creature viewer: any own-rig creature posed beside FNV's original and checked clip by clip, without a build |
 | [fo4_face_viewer.md](fo4_face_viewer.md) | The face viewer: any converted person's face, as built and in other shapes, beside FNV's own, without a build |
+| [fo4_model_compare.md](fo4_model_compare.md) | The model compare tool: any two versions of a placed object (the game's, an upscale pack's, each replacer mod's) on either side of a slider, without a build |
+| [fo4_swap_variety.md](fo4_swap_variety.md) | The variety add-on: New Vegas Base Object Swapper mods (a random look per placed crate, bedroll or barrel) as an optional add-on; not played |
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |
