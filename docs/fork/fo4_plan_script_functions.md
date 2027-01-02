@@ -238,7 +238,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetAllVisible, SetAllReachable, SetSceneIsComplex | 3, 2, 2 | 4 | Console and PS3 scene helpers |
 | SetMinimalUse, SetLastExtDoorActivated | 1, 3 | Done | `F3NV.dll` ([place commands](fo4_pipeline.md#place-commands)) |
 | SetNoAvoidance | 3 | 4 | No Papyrus counterpart; the AI's own choice |
-| SetPCSleepHours | 3 | Done | [`Game.PassTime` and a bed's healing](script_markers.md#setpcsleephours) |
+| SetPCSleepHours | 3 | Done | [`F3NV.dll` passes the hours, then a bed's healing](script_markers.md#setpcsleephours) |
 | WakeUpPC | 3 | 4 | No Papyrus sleep control; its one script, `WaitWhackScript`, is on nothing |
 | AgeRace | 2 | 4 | Character creation is the [character system](character.md)'s |
 | AddTagSkills | 1 | 4 | The Tag! perk: our tag page for the skills tagged now and one more ([tags](fo4_level_up_plan.md#tags)) |

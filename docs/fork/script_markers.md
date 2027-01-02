@@ -358,10 +358,13 @@ FO3/FNV's command sets the player's hours to sleep and marks them as sleeping (F
 then runs an hour at a time (FNV 0x0094DF80): the clock, all AI, effects and healing, and after the last hour the
 player's health and limbs are restored, except in Hardcore.
 
-`TES4Polyfill.SleepHours` does the same with two natives. `Game.PassTime` is the wait menu's loop without the menu
-(0xD54EE0, the `PassTime` console command's function too; no autosave). `Actor.ResetHealthAndLimbs` is the
-function a Fallout 4 bed heals with (0xC63870), off where Survival's rules forbid it. Base game scripts carry
-`Game.PassTime` only commented out, so a play case has to show it works. Until [#955](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/955) the command was dropped:
+`TES4Polyfill.SleepHours` does the same through `F3NV_Extender.PassHours`, which on the game's own thread calls two
+engine functions: the wait menu's loop without the menu (0xD54EE0, what the `PassTime` console command calls; no
+autosave), then the one a Fallout 4 bed heals with (0xC63870), off where Survival's rules forbid it.
+
+**Papyrus's own `Game.PassTime` can't be used:** it passes 100 hours whatever it is given. The native queues the number,
+and the code that takes it off the queue calls the loop with a fixed 0x64 (0xC4FB46). In game, `Game.PassTime(3)` at
+10:00 gave 14:00, 100 hours on. Base game scripts carry it only commented out. Until [#955](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/955) the command was dropped:
 the barge to the Fort and back took no time (3 hours each way), nor did the night before Kimball's speech (1) or,
 with YUP, the one with Benny (8).
 

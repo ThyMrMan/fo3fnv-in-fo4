@@ -403,12 +403,21 @@ namespace
     // as its 32 raw bits (a float's bits, an int) or a form pointer (read at 0x14059cbc0 GetStageDone,
     // 0x1405addd0 IsPlayerListening). See: docs/fork/fo4_story_tests.md#cases
 
+    // The form a whole word of hex digits or else an EditorID names, or null. Half a word is no FormID:
+    // "FNV_Quest" read as 0xF is a bottle cap, and a condition function handed that for a quest crashes.
+    RE::TESForm* FormNamed(const std::string& word)
+    {
+        char* end = nullptr;
+        const auto id = static_cast<std::uint32_t>(std::strtoul(word.c_str(), &end, 16));
+        return end != word.c_str() && !*end ? RE::TESForm::GetFormByID(id) : RE::TESForm::GetFormByEditorID(word);
+    }
+
     // A reference named "player" or by FormID hex, or null.
     RE::TESObjectREFR* RefNamed(const std::string& name)
     {
         if (_stricmp(name.c_str(), "player") == 0)
             return RE::PlayerCharacter::GetSingleton();
-        auto* form = RE::TESForm::GetFormByID(static_cast<std::uint32_t>(std::strtoul(name.c_str(), nullptr, 16)));
+        auto* form = FormNamed(name);
         return form ? form->As<RE::TESObjectREFR>() : nullptr;
     }
 
@@ -425,7 +434,8 @@ namespace
         }
         if (_stricmp(word.c_str(), "player") == 0)
             return RE::PlayerCharacter::GetSingleton();
-        return RE::TESForm::GetFormByID(static_cast<std::uint32_t>(std::strtoul(word.c_str(), nullptr, 16)));
+        auto* form = FormNamed(word);
+        return type == RE::SCRIPT_PARAM_TYPE::kQuest && form ? form->As<RE::TESQuest>() : form;
     }
 
     // `condition` text "[<subject>.]<Function> [<param> [<param>]]" (subject "player" or FormID hex; a form
