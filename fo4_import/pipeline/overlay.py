@@ -28,7 +28,7 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, height
 from fo4_import.nif.convert_static import (HEIGHT_SUFFIX, MASK_SUFFIX, PREFIX, height_file, height_map_path,
                                            texture_source)
-from fo4_import.pipeline import build_inputs
+from fo4_import.pipeline import build_inputs, overlay_worn
 from fo4_import.pipeline.build_steps import write_stamp
 from fo4_import.pipeline.elric_cache import finish, write_new
 from fo4_import.pipeline.export_index import OVERLAY_ENV, asset_chain, export_file, source_game
@@ -71,10 +71,11 @@ def derived(ships: set) -> dict:
 
 def replaceable(ships: set) -> set:
     """The source files (texture_packs.Pack.files) that would change one `ships` holds: its textures, what its
-    specular maps are made from, the height maps beside its normal maps, and its meshes (VARIANTS)."""
+    specular maps are made from, the height maps beside its normal maps, and its meshes (VARIANTS, worn_pieces)."""
     out = {f'textures/{rel}' for rel in derived(ships)}
     out |= {height.beside(path.replace('/fnv/', '/', 1)) for path in ships if path.startswith('textures/fnv/')} - {''}
     out |= {path.replace('/fnv/', '/', 1) for path in ships if path.startswith(('textures/fnv/', 'meshes/fnv/'))}
+    out |= {f'meshes/{rel}' for rel in overlay_worn.worn_pieces(ships)}
     return out | {f'{path[:-len(suffix) - 4]}.nif' for path in out for suffix in VARIANTS
                   if suffix and path.endswith(f'{suffix}.nif')}
 
@@ -174,14 +175,24 @@ def search(packs: list) -> None:
     os.environ[OVERLAY_ENV] = os.pathsep.join(str(layer) for pack in reversed(packs) for layer in pack.layers)
 
 
-def meshes(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: int) -> list:
-    """Convert each of mesh paths `rels` that `ships` holds under a VARIANTS name, with its materials and
-    textures; the written meshes' paths. One with a source fault is left out, counted."""
-    todo = [(rel, how) for rel in sorted(rels) for suffix, how in VARIANTS.items()
-            if f'meshes/fnv/{rel[:-4]}{suffix}.nif' in ships]
-    warm(sorted({export_file(export_dir, 'meshes', rel) for rel, _ in todo}), export_dir, workers)
+def meshes(export_dir: Path, data_dir: Path, plugin: Path, ships: set, rels: set, workers: int) -> tuple:
+    """Convert each of mesh paths `rels` that `ships` of built `plugin` holds under a VARIANTS name or worn, with its
+    materials and textures: (the VARIANTS meshes' paths, how many worn ones). One with a source fault is left out,
+    counted; one that cannot be worn as it ships, printed.
+    See: docs/fork/fo4_plugin_layout.md#worn-replacers
+    """
+    worn = {rel: made for rel, made in overlay_worn.worn_pieces(ships).items() if rel in rels}
+    fitter = overlay_worn.fitter(export_dir, plugin) if worn else None
+    worn, left = overlay_worn.split(fitter, worn)
+    plain = ships - {f'meshes/{piece.name}' for made in worn.values() for piece in made}
+    todo = [(rel, how) for rel in sorted(rels - left) for suffix, how in VARIANTS.items()
+            if f'meshes/fnv/{rel[:-4]}{suffix}.nif' in plain]
+    warm(sorted({export_file(export_dir, 'meshes', rel) for rel in {*worn, *(rel for rel, _ in todo)}}), export_dir,
+         workers)
     made = (without_fault(write_assets, export_dir, rel, data_dir, **how) for rel, how in todo)
-    return [data_dir / 'Meshes' / files[0] for files in made if files]
+    statics = [data_dir / 'Meshes' / files[0] for files in made if files]
+    return statics, sum(without_fault(overlay_worn.write_worn, fitter, data_dir, rel, pieces) or 0
+                        for rel, pieces in worn.items())
 
 
 def overlay(args: argparse.Namespace, unpacked: Path) -> dict:
@@ -197,8 +208,8 @@ def overlay(args: argparse.Namespace, unpacked: Path) -> dict:
     for plugin, held in ships.items():
         for key, n in pack_textures_in(args, packs, plugin, held).items():
             counts[f'{key} ({plugin.name})'] = n
-        built = meshes(args.export_root / plugin.name, args.out, held, meshes_in, args.workers)
-        counts[f'meshes converted ({plugin.name})'] = len(built)
+        built, worn = meshes(args.export_root / plugin.name, args.out, plugin, held, meshes_in, args.workers)
+        counts |= {f'meshes converted ({plugin.name})': len(built), f'worn meshes fitted ({plugin.name})': worn}
         made += built
     counts['meshes left without collision'] = len(finish(made))
     counts['source faults'] = len(FAULTS)
