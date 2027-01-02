@@ -92,6 +92,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Hair and eyes | Works | Long-hair stretch fix not checked | [hair](fo4_spikes.md#hair-styles) |
 | Our own FaceGen | Built, not played | FNV's own hair and beards on everyone (#350); an NPC it fails on has no FaceGen (no Creation Kit fallback since 2026-11-24) | [own stage](fo4_facegen_plan.md#own-stage) |
 | DLC and mod faces | Built, not played | | [DLC and mods](fo4_facegen_plan.md#addon-faces) |
+| Hair and beard textures with finer strands | Built, not played | Drawn four times larger along the painted strands, no stronger than Fallout 4's (#1102) | [finer strands](fo4_hair_shading.md#strands) |
 | Outfits | Partial | Full helmets and ground models from FNV's meshes built, not played; 11 armors with no worn mesh keep Fallout 4's ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
 | Race looks (raider grime, tribal paint, burns) | Partial | FNV's raiders work; the other look races not played | [plan](fo4_look_races_plan.md#body) |

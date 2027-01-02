@@ -10,8 +10,9 @@
   skin whole (shaved, stubble) is the blended half alone (nif.hair_mesh.Edge).
 - Material: one per FNV texture and half, vanilla hair's own: LOCKS cut, LOCKS
   as its hairlines are (BLENDED), or PAINTED for the blended half of a texture
-  mostly partly transparent. Its diffuse is the texture in grey (a hairline's
-  its own, SOFT: blended hair's alpha is made for FO4's blending) and its
+  mostly partly transparent. Its diffuse is the texture in grey, its strands
+  drawn finer (face.hair_strands; a hairline's its own, SOFT, half the size:
+  blended hair's alpha is made for FO4's blending) and its
   palette every hair colour of the plugin's people on that texture
   (face.hair_palette).
 - Colour: a hair colour form per HCLR, naming its row of the palettes.
@@ -26,16 +27,18 @@ import struct
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.face import hair, hair_palette, sculpt
+from fo4_import.face import hair, hair_palette, hair_strands, sculpt
 from fo4_import.face.bake import face_shape
 from fo4_import.nif import bgsm, fnv_file, hair_mesh
 from fo4_import.nif.convert_static import GLOSSINESS, smoothness, spec_image, texture_source, translucent
 from fo4_import.nif.headgear import FNV_HEADS
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike import fnv_npc
 from record_convert.base.writer import pack_subrecord
 
@@ -199,14 +202,15 @@ class OwnHair:
         return self.materials[key]
 
     def _maps(self, source: Path, mesh: Path, stem: str, assets) -> dict:
-        """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its grey (its
+        """{BGSM texture: path} of FNV hair texture `source`'s maps, written as `stem` and a suffix: its finer grey (its
         hairline's beside it), its palette, and its normal map (else `mesh`'s own) with the shine that holds, at
         `mesh`'s glossiness."""
         grey, full = hair_palette.grey_texture(fnv_npc.drawn_hair(source, PLAIN))
-        soft = hair_palette.blended(grey)
-        self.heads.write_texture(stem + DIFFUSE, soft if translucent(source) else grey)
+        fine = cached('hair_strands', __name__, (grey.tobytes(), grey.shape), lambda: hair_strands.finer(grey))
+        soft = hair_palette.blended(fine)
+        self.heads.write_texture(stem + DIFFUSE, soft if translucent(source) else fine)
         if not translucent(source):
-            self.heads.write_texture(stem + SOFT, soft)
+            self.heads.write_texture(stem + SOFT, np.asarray(Image.fromarray(soft, 'RGBA').reduce(2)))
         write_new(self.builder.data_dir / 'Textures' / f'{stem}_p.dds', self.rows(assets).palette(full))
         maps, blocks = {'diffuse': stem + DIFFUSE, 'greyscale': f'{stem}_p'}, fnv_file.read(mesh).blocks
         named = next((b.textures[1].decode() for b in blocks if type(b).__name__ == 'BSShaderTextureSet'), '')
