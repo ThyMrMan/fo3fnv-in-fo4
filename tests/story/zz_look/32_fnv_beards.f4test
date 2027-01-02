@@ -1,0 +1,46 @@
+# Beards wear their own texture: thin, circle or full. The Gun Runner guard and the recruit have a small thin goatee,
+# not a black block under the chin; the mercenary's mustache and goatee are thin. By eye, with --size 1920x1080.
+case fnv_beards
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run coc QASmoke
+wait 5
+ready 240
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run player.setangle x 0
+run tai
+run tm
+run fov 45 45
+wait 2
+run player.placeatme {FalloutNV.esm:16299D} 1 90 0
+wait 4
+shot nv_beard_gun_runner
+run killall
+run player.setpos x -2200
+run player.setangle z 0
+wait 2
+run player.placeatme {FalloutNV.esm:16506D} 1 90 0
+wait 4
+shot nv_beard_mercenary
+run killall
+run player.setpos x -1900
+run player.setangle z 0
+wait 2
+run player.placeatme {FalloutNV.esm:1607D4} 1 90 0
+wait 4
+shot nv_beard_recruit
+run killall
+run tai
+run tm
+check errors | beards
+end

@@ -21,19 +21,19 @@ needs_export = pytest.mark.skipif(not (EXPORT / 'NPC_.txt').exists(), reason='ne
 def test_a_part_not_drawn_as_hair_is_unmapped_wherever_it_sits(monkeypatch):
     """Above, below and between the eyes: a hair-layer part is a brow, facial hair, unmapped; any other unmapped."""
     heights = {'brow': 5.0, 'beard': -3.0, 'mid': 2.5, 'patch': 4.0, 'chin_patch': -3.0}
-    monkeypatch.setattr(fnv_npc, 'head_parts', lambda d, fid: [(name, name) for name in heights])
+    monkeypatch.setattr(fnv_npc, 'head_parts', lambda d, fid: [(name, name, 'swapped.dds') for name in heights])
     monkeypatch.setattr(fnv_npc, 'asset', lambda d, folder, rel: rel)
     monkeypatch.setattr(fnv_npc, 'hair_drawn', lambda mesh: 'patch' not in mesh)
     monkeypatch.setattr(fnv_npc.hair, 'fnv_shape', lambda mesh: (np.array([[0.0, 0.0, heights[mesh]]]),))
     at = SimpleNamespace(npc={'FormID': '00000001'}, to_fo4=lambda p: p, eyes=(2.0, 3.0))
-    assert fnv_npc.sorted_parts(None, at) == (['beard'], ['brow'], ['mid', 'patch', 'chin_patch'])
+    assert fnv_npc.sorted_parts(None, at) == ([('beard', 'swapped.dds')], [('brow', 'swapped.dds')], ['mid', 'patch', 'chin_patch'])
 
 
 @needs_export
 def test_only_the_eyepatch_of_the_game_head_parts_is_not_drawn_as_hair():
     """Of FalloutNV.esm's head part meshes, every beard and brow names a hair layer; the eyepatch alone does not."""
     _, parts = fnv_npc._head_chain(str(EXPORT))
-    meshes = {model.lower(): edid for edid, model, _ in parts.values() if model}
+    meshes = {model.lower(): edid for edid, model, *_ in parts.values() if model}
     plain = sorted(edid for model, edid in meshes.items()
                    if not fnv_npc.hair_drawn(fnv_npc.asset(EXPORT, 'meshes', model)))
     assert plain == ['Eyepatch'] and len(meshes) > 15
@@ -46,7 +46,7 @@ def test_tommy_torinis_eyepatch_is_not_a_brow():
         pytest.skip('needs the male sculpt basis')
     at = fnv_npc.frame(EXPORT, 'VMSTopsTommyTorini', face_shape(sculpt.load_basis(False)[2])[0])
     facial, brows, unmapped = fnv_npc.sorted_parts(EXPORT, at)
-    assert [p.name for p in facial] == ['beardmustache.nif'] and brows == [] and unmapped == ['Eyepatch']
+    assert [mesh.name for mesh, _ in facial] == ['beardmustache.nif'] and brows == [] and unmapped == ['Eyepatch']
 
 
 @needs_export

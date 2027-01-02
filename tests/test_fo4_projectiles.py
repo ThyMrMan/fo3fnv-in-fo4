@@ -238,7 +238,9 @@ def _copies(made_mesh: list, written: 'dict | None' = None, dest: bytes = b'') -
                                      mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None),
                                      named_base=lambda fid: fid and 0x1000 | fid,
                                      hazards=SimpleNamespace(blast=lambda fnv: 0x4000 if fnv == 0x41 else 0),
-                                     sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
+                                     sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid,
+                                                            looped=lambda fid: fid and 0x5000 | fid,
+                                                            lasts=lambda fid: {0x85: 3.1}.get(fid, 0.09)))
     copies.made, copies.enchantments, copies.spells = {}, {}, None
     copies.kills = SimpleNamespace(marked=lambda *a: None)
     copies.impacts = SimpleNamespace(data_set=lambda fid: fid and 0x3000 | fid)
@@ -263,6 +265,67 @@ def test_a_flying_copy_shows_fnvs_model_lights_and_impact_force():
     assert made[-1] == 'GrenadeFrag.nif' and proj[b'MODL'] == b'FNV\\GrenadeFrag.nif\0'
     assert struct.unpack_from('<II', proj[b'DNAM'], C.LIGHT_AT) == (0x1071, 0)
     assert struct.unpack_from('<f', proj[b'DNAM'], C.IMPACT_AT) == (2.0,)
+
+
+def _sounds(monkeypatch, flying: str, timer: dict) -> tuple:
+    """The flight, countdown and disable sounds of a copy of a stand-in with sounds of its own."""
+    written = {}
+    copies = _copies([], written)
+    monkeypatch.setattr(C, 'timer_sounds', lambda fid: timer.get(fid, (0, 0)))
+    dnam = bytearray(copies.vanilla[0x10][2][1])
+    struct.pack_into('<I', dnam, C.FLIGHT_SOUND_AT, 0x99)
+    struct.pack_into('<II', dnam, C.TIMER_SOUNDS_AT, 0x98, 0x97)
+    copies.vanilla[0x10][2] = (b'DNAM', bytes(dnam))
+    copies.copy(0x10, {'FormID': '00000002', 'EditorID': 'F', 'DATA.Sound': flying})
+    own = written['PROJ'][b'DNAM']
+    return struct.unpack_from('<I', own, C.FLIGHT_SOUND_AT) + struct.unpack_from('<II', own, C.TIMER_SOUNDS_AT)
+
+
+def test_a_copy_sounds_as_fnvs_projectile_does(monkeypatch):
+    """Its flight, countdown and disable sounds; none where FNV has none; a fuse longer than a tick burns in flight.
+    See: docs/fork/fo4_pipeline.md#projectile-sounds
+    """
+    assert _sounds(monkeypatch, '00000083', {}) == (0x2083, 0, 0)
+    assert _sounds(monkeypatch, '', {2: (0x84, 0x86)}) == (0, 0x2084, 0x2086)
+    assert _sounds(monkeypatch, '', {2: (0x85, 0)}) == (0x5085, 0, 0)
+    assert _sounds(monkeypatch, '00000083', {2: (0x85, 0)}) == (0x2083, 0x2085, 0)
+
+
+def test_the_timer_sounds_are_read_from_the_source(monkeypatch):
+    """PROJ DATA's two last FormIDs of sounds; a record of the short form has none."""
+    data = struct.pack('<14I', *range(14)) + struct.pack('<II', 0x84, 0x86)
+    found = [(SimpleNamespace(form_id=fid, body=pack_subrecord('DATA', body)), None)
+             for fid, body in ((1, data), (2, data[:56]))]
+    monkeypatch.setattr(C, 'source_data', lambda: {rec.form_id: first_sub(rec.body, b'DATA') for rec, _ in found})
+    assert C.timer_sounds(1) == (0x84, 0x86) and C.timer_sounds(2) == C.timer_sounds(3) == (0, 0)
+
+
+def _turn(monkeypatch, flags: int, kind: int, turn: tuple, own_type: int = 0x40) -> float:
+    """The cone spread of a copy, on a stand-in of `own_type`, of an FNV projectile with this turn."""
+    data = struct.pack('<HH', flags, kind) + bytes(64) + struct.pack('<4f', *turn, 1.0)
+    monkeypatch.setattr(C, 'source_data', lambda: {1: data})
+    dnam = bytearray(93)
+    struct.pack_into('<H', dnam, C.TYPE_AT, own_type)
+    C.turned(dnam, 1)
+    return struct.unpack_from('<f', dnam, C.CONE_AT)[0]
+
+
+def test_a_tumbling_missiles_turn_goes_to_the_dll(monkeypatch):
+    """The first axis with a turn, as a negative cone spread; none without the flag, for a lobber or on a beam.
+    See: docs/fork/fo4_thrown_weapons.md#tumble
+    """
+    assert _turn(monkeypatch, 0xB44, 1, (15.0, 0.0, 0.0)) == -15.0
+    assert _turn(monkeypatch, 0xA88, 1, (0.0, 2.0, 0.0), 1) == -1002.0
+    assert _turn(monkeypatch, 0x800, 1, (0.0, 0.0, 3.0)) == -2003.0
+    assert _turn(monkeypatch, 0x28B, 1, (0.0, 1500.0, 0.0)) == 0
+    assert _turn(monkeypatch, 0x806, 2, (3.0, 0.0, 1.0), 2) == _turn(monkeypatch, 0x800, 1, (9.0, 0.0, 0.0), 4) == 0
+
+
+def test_the_dll_reads_the_turn_the_build_writes():
+    """tumble.cpp is built, hooked, and splits axis and speed by TURN_AXIS."""
+    folder = Path(__file__).resolve().parents[1] / 'fo4_runtime/fo4_condition'
+    hook, plugin, build = ((folder / name).read_text(encoding='utf-8') for name in ('tumble.cpp', 'plugin.cpp', 'build.bat'))
+    assert f'TURN_AXIS = {C.TURN_AXIS}f;' in hook and 'HookTumble()' in plugin and ' tumble.cpp ' in build
 
 
 def test_a_beam_that_explodes_in_fnv_explodes_on_a_stand_in_without_a_blast():

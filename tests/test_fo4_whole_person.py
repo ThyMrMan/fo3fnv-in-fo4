@@ -25,13 +25,15 @@ def test_an_outfit_covers_the_head_slots_fnv_gives_it_and_hands_only_with_the_he
     assert H.outfit_slots(flags) == slots
 
 
-def _outfit(flags: int, foley: int = 0) -> tuple:
+def _outfit(flags: int, foley: int = 0, hands: tuple = (), head: tuple = (), taken_bits: int = 0) -> tuple:
     """(armor subrecords, the addon's BOD2, own_hands asked of the mesh) of an outfit of FNV `flags` whose addon of
-    movement sounds is `foley`."""
+    movement sounds is `foley` and whose pieces hide `hands`, cover `head` and take the biped bits `taken_bits`."""
     eq, taken = E.Equipment.__new__(E.Equipment), {}
     eq.meshes = SimpleNamespace(outfit=lambda rec: (None, dict.fromkeys(E.SEXES, 'suit.nif')),
                                 for_child=lambda rec: False)
     eq.foley = SimpleNamespace(addon=lambda fnv: foley)
+    eq.pieces = SimpleNamespace(addons=lambda fnv: [8], hidden_hands=lambda fnv: hands, head_slots=lambda fnv: head,
+                                taken=lambda fnv: taken_bits)
     eq._body_worn = lambda model, sex, own: taken.update(own=own) or ('third.nif', 'first.nif')
     eq._worn_swaps = lambda fnv, rec, models: [None, None]
     eq.addons = {9: [(b'BOD2', CLOTHES)]}
@@ -60,6 +62,13 @@ def test_an_outfit_heard_moving_leaves_a_slot_to_its_sounds():
     out, addon, _ = _outfit(0x4, foley=5)
     assert out[E.FOLEY_ADDON] == 5 and b'BOD2' not in out
     assert addon == E._bod2((33, 37, 38, 39, 40))
+
+
+def test_an_outfit_leaves_its_pieces_their_slots():
+    """The armor covers hands and head; its addon keeps what no piece takes."""
+    out, addon, own = _outfit(0x4, hands=(34, 35), head=(30,), taken_bits=1 << 4 | 1 << 9)
+    assert out[b'BOD2'] == E._bod2((30, 33, 34, 35)) and out[E.PART_ADDONS] == [8] and not own
+    assert addon == E._bod2((33, 35, 36, 37, 38, 40))
 
 
 def test_only_an_outfit_with_its_own_hands_has_another_cache_key(tmp_path):

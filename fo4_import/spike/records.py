@@ -165,20 +165,21 @@ def shown(text: str) -> str:
 def pack_info(fid: int, flags: int = 0, lines: tuple = (), conditions: bytes = b'',
               prompt: str = '', scene: int = 0, phase: str = '', phase_index: int = 0,
               stages: tuple = (NO_STAGE, NO_STAGE), notes: str = '', forced_alias: int = None,
-              vmad: bytes = b'', idles: tuple = (), speaker: int = 0, faces: tuple = ()) -> bytes:
+              vmad: bytes = b'', idles: tuple = (), speaker: int = 0, faces: tuple = (), sounds: tuple = ()) -> bytes:
     """An INFO in vanilla's field order (DialogueDiamondCity 00199516).
 
     lines: response texts (none: padding), shown() as the prompt is;
-    stages are the quest stages set on begin and on end (TIQS); scene/phase start a scene,
-    at phase_index (INTV, which the engine reads, not the NAM0 name);
+    stages: quest stages set on begin and end (TIQS); scene/phase start a scene,
+    at phase_index (INTV, which the engine reads, not NAM0);
     forced_alias (ALFA) puts the speaker into that alias; vmad is its fragments;
-    per response: idles (speaker, listener: SNAM, LNAM), faces (keyword);
+    per response: idles (speaker, listener), faces (keyword), sounds (SNDR, no recording);
     speaker (ANAM) is the NPC whose voice speaks it.
     """
     subs = (pack_subrecord('VMAD', vmad) if vmad else b'') + pack_subrecord('ENAM', struct.pack('<I', flags))
     for number, text in enumerate(lines, 1):
         face = faces[number - 1] if number <= len(faces) else OWN_FACE
-        subs += pack_subrecord('TRDA', struct.pack('<IBIBHii', face, number, 0, 1, 0, -1, -1))
+        sound = sounds[number - 1] if number <= len(sounds) else 0
+        subs += pack_subrecord('TRDA', struct.pack('<IBIBHii', face, number, sound, 1, 0, -1, -1))
         subs += _zstr('NAM1', shown(text)) + _zstr('NAM2', notes) + _zstr('NAM3', '') + _zstr('NAM4', '')
         said, heard = idles[number - 1] if number <= len(idles) else (0, 0)
         subs += (pack_u32('SNAM', said) if said else b'') + (pack_u32('LNAM', heard) if heard else b'')

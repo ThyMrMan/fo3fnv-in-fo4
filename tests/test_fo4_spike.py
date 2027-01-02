@@ -472,6 +472,24 @@ def test_a_drawn_guns_hum_is_held_on_its_own_file(tmp_path, monkeypatch, flags, 
     assert sounds.held(0x123, ['hum.wav']) is held and not sounds.held(0x124, ['hum.wav'])
 
 
+def test_a_sound_is_repeated_on_a_looping_copy_of_its_descriptor(monkeypatch):
+    """One that loops itself, or has no file, gives its own; lasts() is its longest file's length.
+    See: docs/fork/fo4_pipeline.md#projectile-sounds
+    """
+    sounds, written = object.__new__(SO.Sounds), []
+    sounds.records = {1: {'EditorID': 'Fuse'}, 2: {'SNDD.Flags': str(SO.LOOP)}, 3: {}}
+    sounds.export_dir, sounds.templates = None, {SO.LOOP_TEMPLATE: 'loop'}
+    monkeypatch.setattr(sounds, 'files', lambda rec: ['a', 'bcd'] if rec else [])
+    monkeypatch.setattr(sounds, 'descriptor', lambda fnv: 0x10 + fnv)
+    monkeypatch.setattr(sounds, 'playback', lambda rec, template: template)
+    monkeypatch.setattr(sounds, '_write', lambda *args: written.append(args) or 0x99)
+    monkeypatch.setattr(SO, 'export_file', lambda folder, kind, name: name)
+    monkeypatch.setattr(SO, 'seconds', len)
+    assert [sounds.looped(fnv) for fnv in (1, 2, 3, 4)] == [0x99, 0x12, 0x13, 0x14]
+    assert written == [(1, sounds.records[1], ['a', 'bcd'], 'loop', ('loop 00000001', 'FNV_FuseLoop', b''))]
+    assert [sounds.lasts(fnv) for fnv in (1, 3, 4)] == [3, 0, 0]
+
+
 @pytest.mark.parametrize('flags, reach, model', [(SO.FLAT, 4, 0xE), (SO.FLAT, 0, 0xE), (SO.FLAT_RADIUS, 4, 0xD),
                                                  (SO.FLAT | SO.FLAT_RADIUS, 4, 0xD), (SO.LOOP, 4, 0xB)])
 def test_a_2d_sound_plays_in_both_ears_and_fades_only_with_a_radius(flags, reach, model):
@@ -2429,7 +2447,7 @@ def test_a_silent_radio_line_is_kept_for_its_result_script_or_the_topic_it_leads
     program.speakers = SimpleNamespace(station_voice=7, of=lambda voice: 0x0500)
     program.builder = SimpleNamespace(scripts=SimpleNamespace(dir=tmp_path), counts=collections.Counter(),
                                       say=SimpleNamespace(info=lambda *a, **k: b'INFO'))
-    monkeypatch.setattr(RP, 'song_sounds', lambda skip=0: {})
+    monkeypatch.setattr(RP, 'response_sounds', lambda skip=0: {})
     program.topics = {RP.RADIO_HELLO: [], '00058CC3': []}
     bye = {'FormID': '00087288', 'ParentDIAL': '00058CC3', 'DATA.Flags': '1'}
     assert program._line(bye, {}) == b'INFO'

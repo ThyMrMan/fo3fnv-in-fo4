@@ -1,8 +1,9 @@
 """FNV creatures' unarmed attack effects (CREA EITM) as FO4 attack spells.
 
-FNV casts a creature's unarmed attack effect on every unarmed hit; it is part
-of the Actor Effect List template part (xEdit hides it under Use Actor
-Effect List). FO4 casts an attack's spell (ATKD) on that attack's hit, as
+FNV casts a creature's unarmed attack effect on the unarmed hits of one attack
+animation (EAMT), or of any; both are part of the Actor Effect List template
+part (xEdit hides them under Use Actor Effect List). effect_attacks says which
+FO4 attacks cast it. FO4 casts an attack's spell (ATKD) on that attack's hit, as
 Fallout4.esm's radscorpion stings carry PoisonRadscorpion. Each FNV spell
 becomes one on PoisonRadscorpion's shape (fire and forget, its equip type),
 magnitudes, areas and durations FNV's. FO4 casts an attack's spell on the
@@ -36,6 +37,7 @@ from record_convert.base.writer import pack_subrecord
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike.consumable_effects import AV_AT, PARALYZE, effect_pair
+from fo4_import.spike.effect_attacks import EFFECT_GROUPS
 from fo4_import.spike.perks import ATTACK_TEMPLATES, DETRIMENTAL, RECOVER, pack_spell
 from fo4_import.spike.script_effects import DELIVERY, FIRE_AND_FORGET
 from record_convert.base.plugin_reader import first_sub
@@ -69,9 +71,10 @@ def pack_explosion_ench(fid: int, edid: str, pairs: bytes, enit: bytes = ENIT_EX
 
 
 def unarmed_effects(plugin: bytes) -> dict:
-    """{FNV creature FormID: its EITM spell FormID} of `plugin`'s creatures."""
-    return {rec.form_id: struct.unpack('<I', data)[0] for rec, _ in plugin_walk(plugin, b'CREA')
-            if (data := first_sub(rec.body, b'EITM'))}
+    """{creature FormID: (EITM spell FormID, EAMT's group, '' any)} of `plugin`."""
+    return {rec.form_id: (struct.unpack('<I', data)[0],
+                          EFFECT_GROUPS.get(struct.unpack('<H', first_sub(rec.body, b'EAMT') or b'\xff\0')[0], ''))
+            for rec, _ in plugin_walk(plugin, b'CREA') if (data := first_sub(rec.body, b'EITM'))}
 
 
 class AttackSpells:
@@ -82,9 +85,10 @@ class AttackSpells:
         self.builder, self.made = builder, {}
         self.unarmed = unarmed_effects(None)
 
-    def of(self, rec: dict) -> int:
-        """attack() of creature `rec`'s unarmed attack effect."""
-        return self.attack(self.unarmed.get(int(rec['FormID'], 16)))
+    def of(self, rec: dict) -> tuple:
+        """(attack() of creature `rec`'s unarmed effect, its attack group, '' any)."""
+        spell, group = self.unarmed.get(int(rec['FormID'], 16), (0, ''))
+        return self.attack(spell), group
 
     def attack(self, fnv: 'int | None') -> int:
         """FNV spell `fnv` as an FO4 attack spell; 0: none, or none converts."""

@@ -7,6 +7,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.spike import radio as RA
+from fo4_import.spike.line_order import LineOrder
 from fo4_import.spike import records as R
 from fo4_import.spike import say_topics as SAY
 from fo4_import.spike.quest_scope import QuestScope
@@ -14,6 +15,7 @@ from fo4_import.spike.sayers import SELF, Sayers, said_greetings, shared_lines
 from fo4_import.spike.script import PACKAGE, prefix, record_name
 from fo4_import.spike.script_facts import facts
 from script_convert.constants import papyrus_script_name
+from tests.test_fo4_line_order import flat_order
 
 #: Every record type the tests' plugin may hold; an empty file for one it does not.
 KINDS = ('REFR', 'ACHR', 'ACRE', 'SCPT', 'PACK', 'NPC_', 'CREA', 'LVLN', 'LVLC', 'QUST', 'DIAL', 'INFO', 'FLST')
@@ -95,7 +97,8 @@ def _shared(folder, call: str, lines: list) -> dict:
                 *([f'Condition[0].Raw={raw}'] if raw else [])] for fid, quest, raw in lines])
     infos, script = list(SAY.export_records(folder, 'INFO')), says(call)
     say = object.__new__(SAY.SayTopics)
-    say.export_dir, say.outside, say.theirs, say.places, say.quest_conditions = folder, [], {}, None, {}
+    say.export_dir, say.outside, say.theirs, say.quest_conditions = folder, [], {}, {}
+    say.order = LineOrder(None, folder)
     say.dials = {r['FormID']: r for r in SAY.export_records(folder, 'DIAL')}
     say.lines, say.by_topic = {r['FormID']: r for r in infos}, {'00000D01': infos}
     say.sayers = Sayers(folder, [script])
@@ -125,7 +128,7 @@ def test_a_said_copy_plays_only_while_its_quest_runs(monkeypatch):
     say.dials = {'00000D01': {'EditorID': 'Alarm'}, '00000D02': {'EditorID': 'Held'}, '00000D03': {'EditorID': 'Quiet'}}
     say.outside = [{'FormID': f'00000C0{n}', 'ParentDIAL': f'00000D0{n}', 'QSTI.Quest': '00000E01'} for n in (1, 2, 3)]
     say.quest_conditions, say.greeting_said = {'00000E01': [is_id(0xB00)]}, []
-    say.sayers = SimpleNamespace(calls={'alarm': {}, 'held': {}})
+    say.sayers, say.order = SimpleNamespace(calls={'alarm': {}, 'held': {}}), flat_order()
     mine = [{'FormID': f'0000010{n}', 'ParentDIAL': '00000D09', 'QSTI.Quest': f'01000E0{n}'} for n in (1, 2)]
     say.lines, say.say_target = {r['FormID']: r for r in mine}, 0
     say.builder = SimpleNamespace(first_id=lambda key: key, new_id=len, counts=Counter(), in_masters={9},

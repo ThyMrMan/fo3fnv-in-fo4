@@ -106,14 +106,25 @@ def fnv_groups(export_dir: Path, folder: str) -> frozenset:
     return frozenset(folder_clips(export_dir, folder))
 
 
-def power_directions(groups: frozenset, style: dict) -> frozenset:
-    """The power-attack directions FNV can play: a group it has, weighted above 0 when its style chooses by chance;
-    none when the style's power-attack chance is 0."""
+def direction_chances(groups: frozenset, style: dict) -> dict:
+    """{power-attack direction FNV can play: its weight}: a group it has, by its chance (above 0) when the style
+    chooses by chance, else all alike; none when the style's power-attack chance is 0."""
     if int(style.get('CSTD.PowerAttackChance', 0) or 0) <= 0:
-        return frozenset()
+        return {}
     by_chance = int(style.get('CSTD.FalloutFlags', 0) or 0) & CHOOSE_BY_CHANCE
-    return frozenset(d for g, d in POWER_GROUPS.items()
-                     if g in groups and (not by_chance or int(style.get(f'CSTD.PowerAttack{d}', 0) or 0) > 0))
+    found = {d: int(style.get(f'CSTD.PowerAttack{d}', 0) or 0) if by_chance else 1
+             for g, d in POWER_GROUPS.items() if g in groups}
+    return {d: chance for d, chance in found.items() if chance > 0}
+
+
+def power_directions(groups: frozenset, style: dict) -> frozenset:
+    """The power-attack directions FNV can play (direction_chances)."""
+    return frozenset(direction_chances(groups, style))
+
+
+def kind_of(flags: int) -> str:
+    """The kind of an FO4 attack with ATKD flags `flags`: charge, power or normal."""
+    return 'charge' if flags & CHARGE else 'power' if flags & POWER else 'normal'
 
 
 def kept(values: tuple, groups: frozenset, powers: frozenset, style: dict) -> bool:
@@ -146,8 +157,11 @@ def race_attacks(fo4: bytes) -> dict:
     return {rec.form_id: found for rec, _ in walk(fo4, b'RACE') if (found := attacks_of(rec.body))}
 
 
-def power_share(style: dict) -> float:
-    """FNV's chance an attack is a power attack, at full fatigue: rand() % 100 <= PA% + fatigue base (0x644810)."""
+def power_share(style: dict, groups: 'frozenset | None' = None) -> float:
+    """FNV's chance an attack is a power attack, at full fatigue: rand() % 100 <= PA% + fatigue base (0x644810); 0
+    for a creature with `groups` and no direction to play (direction_chances)."""
+    if groups is not None and not direction_chances(groups, style):
+        return 0.0
     chance = int(style.get('CSTD.PowerAttackChance', 0) or 0)
     if chance <= 0 or chance >= 100:
         return float(chance >= 100)
@@ -165,20 +179,19 @@ def weights(normal: int, power: int, share: float) -> tuple:
     return (1.0 / ratio, 1.0) if ratio < 1.0 else (1.0, ratio)
 
 
-def attack_list(attacks: list, groups: frozenset, style: dict, spell: int = 0) -> tuple:
+def attack_list(attacks: list, groups: frozenset, style: dict) -> tuple:
     """(subrecords of `attacks` as FNV's creature uses them, kept count). A kept attack (one FNV's creature could
     make, not disabled by vanilla) has damage mult 1 and its group's weight (weights); charge attacks keep 1;
-    the rest have chance 0. Every attack casts `spell` (attack_spells; 0: none), not the stand-in's, and has no
-    recovery (paced)."""
+    the rest have chance 0. None casts a spell (effect_attacks.with_effect), and none has a recovery (paced)."""
     powers, decoded = power_directions(groups, style), [list(ATKD.unpack_from(a)) for a, _, _ in attacks]
     on = [v[1] > 0 and kept(tuple(v), groups, powers, style) for v in decoded]
-    kinds = ['charge' if v[3] & CHARGE else 'power' if v[3] & POWER else 'normal' for v in decoded]
+    kinds = [kind_of(v[3]) for v in decoded]
     count = {k: sum(o and t == k for o, t in zip(on, kinds)) for k in ('normal', 'power')}
     normal, power = weights(count['normal'], count['power'], power_share(style))
     out = b''
     for (atkd, atke, rest), values, use, kind in zip(attacks, decoded, on, kinds):
         values[0], values[1] = (1.0, {'normal': normal, 'power': power, 'charge': 1.0}[kind]) if use else (values[0], 0.0)
-        values[2] = spell
+        values[2] = 0
         out += pack_subrecord('ATKD', paced(ATKD.pack(*values) + atkd[ATKD.size:])) + pack_subrecord('ATKE', atke)
         out += rest
     return out, sum(on)
@@ -191,18 +204,6 @@ def paced(atkd: bytes) -> bytes:
     values = list(ATKD.unpack_from(atkd))
     values[RECOVERY], values[STAGGER_OFFSET] = 0.0, NO_STAGGER
     return ATKD.pack(*values) + atkd[ATKD.size:]
-
-
-def with_spell(subs: bytes, spell: int) -> bytes:
-    """Attack subrecords `subs` with every attack casting `spell`."""
-    out = b''
-    for tag, data in subrecords(subs):
-        if tag == b'ATKD':
-            values = list(ATKD.unpack_from(data))
-            values[2] = spell
-            data = ATKD.pack(*values) + data[ATKD.size:]
-        out += pack_subrecord(tag.decode(), data)
-    return out
 
 
 def with_attacks(race: int, subs: bytes):

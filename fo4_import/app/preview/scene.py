@@ -19,6 +19,8 @@ from fo4_import.nif.blocks import SHADER_ENVMAP, Reader, read_tri_shape
 SHAPES = ('BSTriShape', 'BSSubIndexTriShape', 'BSMeshLODTriShape')
 #: NiAlphaProperty flags: blending on, alpha testing on.
 ALPHA_BLEND, ALPHA_TEST = 0x1, 0x200
+#: NiAlphaProperty flags: the destination mode; 0 (one) adds light to what is behind.
+DESTINATION = 0x1E0
 #: Shader flags1 Greyscale_To_PaletteColor: the diffuse's green picks a color of the palette map.
 TO_PALETTE = 0x10
 #: Shader flags2 Vertex_Colors, whose alpha the game multiplies in, and Tree_Anim, for which it is wind instead.
@@ -33,7 +35,8 @@ DOUBLE_SIDED = 0x10
 class Part:
     """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha; its shader's
     palette row (None: it uses no palette) and skin tint; whether it is drawn from behind too; whether it only mirrors (a blended environment map); each vertex's
-    opacity where its colors fade it; whether its glow map is a hair's flow map."""
+    opacity where its colors fade it; whether its glow map is a hair's flow map; whether it is a glow, which only
+    adds light."""
     name: str
     positions: np.ndarray
     normals: np.ndarray
@@ -50,6 +53,7 @@ class Part:
     mirror: bool = False
     opacity: 'np.ndarray | None' = None
     flow: bool = False
+    glow: bool = False
 
 
 def load(data: bytes) -> list:
@@ -124,6 +128,7 @@ def _shader(nif, shape: dict, part: Part) -> None:
     _, alpha = nif.blocks[shape['alpha_property']] if 0 <= shape['alpha_property'] < len(nif.blocks) else ('', None)
     if isinstance(alpha, dict):
         part.blend = bool(alpha['alpha_flags'] & ALPHA_BLEND)
+        part.glow = part.effect and part.blend and not alpha['alpha_flags'] & DESTINATION
         part.mirror = part.blend and isinstance(shader, dict) and shader.get('shader_type') == SHADER_ENVMAP
         part.alpha_test = alpha['threshold'] if alpha['alpha_flags'] & ALPHA_TEST else -1
 

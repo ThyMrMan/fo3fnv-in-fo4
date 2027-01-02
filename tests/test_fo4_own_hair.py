@@ -438,10 +438,14 @@ def test_a_beard_and_mustache_are_one_facial_hair_with_an_extra(monkeypatch, tmp
     monkeypatch.setattr(OW.sculpt, 'load_basis', lambda female: (None, None, None))
     monkeypatch.setattr(OW.fnv_npc, 'frame', lambda *_: None)
     monkeypatch.setattr(OW.fnv_npc, 'facial_parts', lambda e, at: parts)
+    monkeypatch.setattr(OW.fnv_npc, 'part_texture', lambda e, part: {0x20: 'thin.dds'}.get(part, ''))
+    drawn = []
+    own._material = lambda m, texture, a, soft: drawn.append(texture) or ('materials\\a.bgsm', 'a')
     monkeypatch.setattr(OW.hair, 'fnv_shape', lambda mesh: (None, None, None, 'beard.dds'))
     assert own.beard({'EditorID': 'Man'}, False, None) == 0x802
     assert [a[0] for a in asked] == ['BEARD 00000020 male extra', 'BEARD 00000010+00000020 male']
     assert asked[0][3] == {'moves': True, 'own': True, 'extra': True}
+    assert set(drawn) == {"thin.dds", "beard.dds"}
     assert asked[1][3] == {'moves': True, 'own': True, 'kind': hair.FACIAL_HAIR, 'extras': (0x801,)}
     parts.clear()
     assert own.beard({'EditorID': 'Man'}, False, None) is None
@@ -454,6 +458,7 @@ def test_a_beard_lists_the_blended_half_of_every_part(monkeypatch, tmp_path):
     monkeypatch.setattr(OW.sculpt, 'load_basis', lambda female: (None, None, None))
     monkeypatch.setattr(OW.fnv_npc, 'frame', lambda *_: None)
     monkeypatch.setattr(OW.fnv_npc, 'facial_parts', lambda e, at: [(0x10, 'Goatee', 'g.nif'), (0x20, 'Mustache', 'm.nif')])
+    monkeypatch.setattr(OW.fnv_npc, 'part_texture', lambda e, part: '')
     monkeypatch.setattr(OW.hair, 'fnv_shape', lambda mesh: (None, None, None, 'beard.dds'))
     lead = own.beard({'EditorID': 'Man'}, False, None)
     made = own.heads.made

@@ -25,6 +25,8 @@
 #include "f4se/GameReferences.h"
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
+#include "f4se/PluginAPI.h"
+#include "f4se/GameThreads.h"
 #include "f4se_common/BranchTrampoline.h"
 
 #include <mutex>
@@ -37,6 +39,8 @@ namespace condition {
 namespace {
 
 using WaitEvalFn = void (*)(void *);
+using PassHoursFn = void (*)(Actor *, SInt32, bool);
+using HealFn = void (*)(Actor *);
 using MoveToPkgFn = void (*)(Actor *, UInt8, void *);
 using ClearPkgFn = void (*)(void *, Actor *);
 using SetPkgFn = void (*)(void *, TESForm *, Actor *);
@@ -65,6 +69,9 @@ RelocAddr<FastTravelFn> FastTravel(0xD58330);
 RelocAddr<AVSingletonFn> GetAVSingleton(0x263440);
 RelocAddr<OpenSleepWaitFn> OpenSleepWaitMenu(0x107CC60);
 RelocAddr<DispatchQueueFn> DispatchInputQueue(0x1673AE0);
+// The wait menu's loop without the menu (third argument: autosave), and what a bed heals the player with.
+RelocAddr<PassHoursFn> PassGameHours(0xD54EE0);
+RelocAddr<HealFn> ResetHealthAndLimbs(0xC63870);
 RelocPtr<void *> g_calendar(0x30E8B28);
 RelocPtr<UInt32> g_invalidRefHandle(0x30E5280);
 RelocAddr<uintptr_t> WAIT_EVAL_CALL(0xD54D81);
@@ -310,6 +317,29 @@ void OnPlayerInputDispatch(void *queue, void *receiver) {
     if (openWait) ShowSleepWaitMenu(nullptr, false);
 }
 
+F4SETaskInterface *g_waitTasks = nullptr;
+
+// The player's rest, on the game's thread. Papyrus's Game.PassTime passes 100 hours whatever it is given (0xC4FB46).
+class PassHoursTask : public ITaskDelegate {
+public:
+    explicit PassHoursTask(SInt32 hours) : hours_(hours) {}
+
+    void Run() override {
+        Actor *player = *g_player;
+        if (!player) return;
+        PassGameHours(player, hours_, false);
+        ResetHealthAndLimbs(player);
+        _MESSAGE("the player rested %d hours", hours_);
+    }
+
+private:
+    SInt32 hours_;
+};
+
+void PassHours(StaticFunctionTag *, UInt32 hours) {
+    if (SInt32(hours) > 0 && g_waitTasks) g_waitTasks->AddTask(new PassHoursTask(SInt32(hours)));
+}
+
 }  // namespace
 
 void ResetWaitPackages() {
@@ -317,7 +347,10 @@ void ResetWaitPackages() {
     g_lastScheduled.clear();
 }
 
-void RegisterWait(VirtualMachine *vm) {
+void RegisterWait(VirtualMachine *vm, void *tasks) {
+    g_waitTasks = static_cast<F4SETaskInterface *>(tasks);
+    vm->RegisterFunction(
+        new NativeFunction1<StaticFunctionTag, void, UInt32>("PassHours", EXTENDER_SCRIPT, PassHours, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, void, bool>(
         "ShowSleepWaitMenu", EXTENDER_SCRIPT, ShowSleepWaitMenu, vm));
 }

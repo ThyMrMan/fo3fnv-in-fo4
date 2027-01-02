@@ -564,6 +564,10 @@ Function ShowSleepWaitMenu(Bool abSleep) Global Native
 {Opens the game's sleep or wait menu without a bed or chair, where it may.
 See: docs/fork/fo4_pipeline.md#place-commands}
 
+Function PassHours(Int aiHours) Global Native
+{The player rests aiHours where they stand: time, AI and effects, then a bed's healing. Game.PassTime always passes 100.
+See: docs/fork/script_markers.md#setpcsleephours}
+
 Function SetMerchantChest(Actor akVendor, ObjectReference akChest) Global Native
 {Makes akChest the merchant chest of akVendor's vendor faction, kept in the save.
 See: docs/fork/fo4_pipeline.md#merchant-chests}

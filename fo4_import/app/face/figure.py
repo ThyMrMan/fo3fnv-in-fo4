@@ -149,9 +149,10 @@ class Theirs:
             self.hairs.add(worn['EditorID'])
             for cut, blend in ((SOLID, False), (-1, True)):
                 self.add(worn['EditorID'], mesh, Surface(*maps, cut, blend, both), smooth=False)
-        for _, edid, model in fnv_npc.owned_parts(self.export, int(npc['FormID'], 16)):
+        for part, edid, model in fnv_npc.owned_parts(self.export, int(npc['FormID'], 16)):
             mesh = read(self.export, model, npc)
-            path, drawn = fnv_npc.asset(self.export, '', mesh.base), fnv_npc.hair_drawn(fnv_npc.asset(self.export, 'meshes', model))
+            path = fnv_npc.asset(self.export, '', fnv_npc.part_texture(self.export, part) or mesh.base)
+            drawn = fnv_npc.hair_drawn(fnv_npc.asset(self.export, 'meshes', model))
             shown = picture(fnv_npc.hair_rgb(path, npc)) if drawn else loaded(path)
             self.hairs |= {edid} if drawn else set()
             self.add(edid, mesh, Surface(shown, bumps(path), None, -1, drawn, self._two_sided(model)), smooth=not drawn)

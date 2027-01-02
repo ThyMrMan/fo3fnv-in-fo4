@@ -26,7 +26,8 @@ from fo4_import.nif.convert_static import smoothness, spec_image
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records, plugin_sources
 from fo4_import.pipeline.master_plugin import renumbered
 from fo4_import.pipeline.master_space import identity
-from record_convert.base.plugin_reader import subrecords, walk
+from fo4_import.spike.alternates import look
+from record_convert.base.plugin_reader import subrecords, walk, zstr
 
 #: FNV race head part index of the left eye mesh.
 FNV_EYE_PART = 6
@@ -204,26 +205,36 @@ def _forms(subs: list, tag: bytes) -> list:
 
 @cache
 def _esm_records(esm_path: Path, mapping: tuple, game: str) -> tuple:
-    """({NPC: [PNAM head parts]}, {HDPT: (EditorID, model, [HNAM extra parts])}) of an FNV plugin, FormIDs through
-    `mapping`."""
-    npcs, parts, raw = {}, {}, Path(esm_path).read_bytes()
-    for rec, _ in walk(renumbered(raw, mapping, game) if mapping and not identity(mapping) else raw, b'NPC_', b'HDPT'):
+    """({NPC: [PNAM head parts]}, {HDPT: (EditorID, model, [HNAM extra parts], its alternate textures)}, {TXST: base
+    texture}) of an FNV plugin, FormIDs through `mapping`."""
+    npcs, parts, sets, raw = {}, {}, {}, Path(esm_path).read_bytes()
+    for rec, _ in walk(renumbered(raw, mapping, game) if mapping and not identity(mapping) else raw,
+                       b'NPC_', b'HDPT', b'TXST'):
         subs = list(subrecords(rec.body))
+        fields = dict(subs)
         if rec.sig == b'NPC_':
             npcs[rec.form_id] = _forms(subs, b'PNAM')
+        elif rec.sig == b'TXST':
+            sets[rec.form_id] = zstr(fields.get(b'TX00', b'\0'))
         else:
-            fields = dict(subs)
-            parts[rec.form_id] = (fields[b'EDID'].rstrip(b'\0').decode(),
-                                  fields[b'MODL'].rstrip(b'\0').decode() if b'MODL' in fields else '',
-                                  _forms(subs, b'HNAM'))
-    return npcs, parts
+            parts[rec.form_id] = (zstr(fields[b'EDID']), zstr(fields.get(b'MODL', b'\0')), _forms(subs, b'HNAM'),
+                                  fields.get(b'MODS', bytes(4)))
+    return npcs, parts, sets
 
 
 def head_parts(export_dir: Path, form_id: int) -> list:
-    """Sorted [(EditorID, model)] of the NPC's owned_parts: PNAM order changes no fit.
+    """Sorted [(EditorID, model[, part_texture])] of the NPC's owned_parts.
     See: docs/fork/fo4_pipeline.md#face-fit-head-parts
     """
-    return sorted((edid, model) for _, edid, model in owned_parts(export_dir, form_id))
+    return sorted((edid, model, *filter(None, [part_texture(export_dir, part)]))
+                  for part, edid, model in owned_parts(export_dir, form_id))
+
+
+def part_texture(export_dir: Path, part: int) -> str:
+    """The base texture FNV head part `part` puts on its mesh; '' for none.
+    See: docs/fork/fo4_facegen_plan.md#beard-textures
+    """
+    return _head_chain(str(export_dir))[1][part][3]
 
 
 def worn_parts(export_dir: Path, form_id: int) -> list:
@@ -252,14 +263,16 @@ def owned_parts(export_dir: Path, form_id: int) -> list:
 @cache
 def _head_chain(export_dir: str) -> tuple:
     """([{NPC: [PNAM head parts]}] of `export_dir`'s master chain, newest first; {HDPT: (EditorID, model, [extra
-    parts])} of the chain, the newest plugin's winning), once per process.
+    parts], part_texture())} of the chain, the newest plugin's winning), once per process.
     See: docs/fork/fo4_build_speed.md#staged-first
     """
     chain = [_esm_records(*source) for source in plugin_sources(export_dir)]
-    parts = {}
-    for _, held in chain:
-        parts = {**held, **parts}
-    return [npcs for npcs, _ in chain], parts
+    parts, sets = {}, {}
+    for _, held, textures in chain:
+        parts, sets = {**held, **parts}, {**textures, **sets}
+    shown = {part: dict(look(mods, sets)).get(0) for part, (*_, mods) in parts.items()}
+    return [npcs for npcs, *_ in chain], {part: (*held[:3], f'textures\\{shown[part]}' if shown[part] else '')
+                                          for part, held in parts.items()}
 
 
 def eye_mesh(export_dir: Path, race: dict, part: str) -> Path:
@@ -284,15 +297,16 @@ def hair_drawn(mesh: Path) -> bool:
 
 
 def sorted_parts(export_dir: Path, at: Frame) -> tuple:
-    """([facial hair mesh paths], [brow mesh paths], [unmapped EditorIDs]) of the NPC's head parts; a part not
-    drawn as hair (hair_drawn) is unmapped wherever it sits.
+    """([facial hair (mesh, base texture) paths], [brows' likewise], [unmapped EditorIDs]) of the NPC's head parts; a
+    part not drawn as hair (hair_drawn) is unmapped wherever it sits.
     See: docs/fork/fo4_spikes.md#spike-2-hair
     """
     facial, brows, unmapped = [], [], []
-    for edid, model in head_parts(export_dir, int(at.npc['FormID'], 16)):
+    for edid, model, *swapped in head_parts(export_dir, int(at.npc['FormID'], 16)):
         path = asset(export_dir, 'meshes', model)
         side = beside_eyes(path, at)
-        (facial if side < 0 else brows if side else unmapped).append(path if side else edid)
+        (facial if side < 0 else brows if side else unmapped).append(
+            (path, asset(export_dir, '', *swapped or [hair.fnv_shape(path)[3]])) if side else edid)
     return facial, brows, unmapped
 
 
@@ -318,8 +332,3 @@ def drawn_hair(texture_path: Path, hclr: tuple) -> np.ndarray:
     layer = texture_path.with_name(texture_path.stem + '_hl.dds')
     texture = hair.image(texture_path) if texture_path.is_file() else NO_TEXTURE
     return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture, hclr)
-
-
-def mesh_texture(export_dir: Path, mesh: Path) -> Path:
-    """An FNV head part mesh's own base texture."""
-    return asset(export_dir, '', hair.fnv_shape(mesh)[3])

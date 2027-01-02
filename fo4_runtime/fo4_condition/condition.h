@@ -239,6 +239,11 @@ bool HookMineXP();
 // Register F3NV_Extender's natives DetonatePlaced (mine_xp.cpp; docs/fork/fo4_thrown_weapons.md#timers) and DisarmMines.
 void RegisterMines(VirtualMachine *vm);
 
+// ---- Turning missiles (tumble.cpp; docs/fork/fo4_thrown_weapons.md#tumble) ----
+
+// Turn a converted missile's model in flight as FO3/FNV does, through g_branchTrampoline (set up); false when not.
+bool HookTumble();
+
 // ---- A crippled head's Perception (head.cpp; docs/reference/fallout_injury.md#head-perception) ----
 
 // Keep FO4 from taking all of an actor's Perception as the head is crippled; false when its code is not found.
@@ -435,8 +440,8 @@ bool HookHitBarks();
 // through g_branchTrampoline (set up); false when not all hooked.
 bool HookWaitTravel();
 
-// Register F3NV_Extender's native ShowSleepWaitMenu.
-void RegisterWait(VirtualMachine *vm);
+// Register F3NV_Extender's natives ShowSleepWaitMenu and PassHours, which runs through F4SE's `tasks`.
+void RegisterWait(VirtualMachine *vm, void *tasks);
 
 // Clear tracked last-scheduled packages on a save load or new game.
 void ResetWaitPackages();

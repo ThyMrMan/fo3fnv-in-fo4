@@ -70,9 +70,11 @@ from fo4_import.nif.retarget import Rig, bone_moves, bone_targets, own_dense, re
 from fo4_import.pipeline.export_index import asset_root, export_file
 
 #: The work cache site of worn outfits and its hand-bumped version: raise it whenever worn() makes other bytes.
-WORN_SITE, OUTFIT_VERSION = 'versioned_outfit_worn', 15
+WORN_SITE, OUTFIT_VERSION = 'versioned_outfit_worn', 16
 #: FNV's hand and finger bone name prefixes; an outfit's bare skin on them is left to FO4's own hands.
-FNV_HAND_BONES = ('Bip01 L Hand', 'Bip01 R Hand', 'Bip01 L Finger', 'Bip01 R Finger')
+FNV_HAND_BONES = tuple(f'Bip01 {_side} {_part}' for _side in 'LR' for _part in ('Hand', 'Finger', 'Thumb'))
+#: FNV's fingers, by their first joint's name (the next two add 1 and 2), in the order of FO4's (Finger11, 21...).
+FNV_FINGERS = ('Thumb1', 'Finger1', 'Finger2', 'Finger3', 'Finger4')
 #: How far (game units) gear is kept outside FO4 skin drawn beneath it, and the passes that settle it.
 PUSH_MARGIN, PUSH_PASSES = 0.5, 3
 #: Per sex: FO4's body (in Fallout 4 - Meshes.ba2) and FNV's body (under the export's meshes).
@@ -101,11 +103,17 @@ ENDS = {'Bip01 Spine': 'Bip01 Spine1', 'Bip01 Spine1': 'Bip01 Spine2', 'Bip01 Sp
         'Bip01 Neck1': 'Bip01 Head'}
 #: FNV bone -> the bone whose move it takes.
 FOLLOW = {'Bip01 Neck': 'Bip01 Neck1', 'Bip01 Head': 'Bip01 Neck1'}
-for _fnv, _ in SIDES:
+for _fnv, _fo4 in SIDES:
     ENDS.update({f'Bip01 {_fnv} Thigh': f'Bip01 {_fnv} Calf', f'Bip01 {_fnv} Calf': f'Bip01 {_fnv} Foot',
                  f'Bip01 {_fnv} Foot': f'Bip01 {_fnv} Toe0', f'Bip01 {_fnv} Clavicle': f'Bip01 {_fnv} UpperArm',
                  f'Bip01 {_fnv} UpperArm': f'Bip01 {_fnv} Forearm', f'Bip01 {_fnv} Forearm': f'Bip01 {_fnv} Hand'})
-    FOLLOW.update({f'Bip01 {_fnv} Hand': f'Bip01 {_fnv} Forearm', f'Bip01 {_fnv} Toe0': f'Bip01 {_fnv} Foot',
+    ENDS[f'Bip01 {_fnv} Hand'] = f'Bip01 {_fnv} Finger2'
+    for _n, _finger in enumerate(FNV_FINGERS, 1):
+        _joints = [f'Bip01 {_fnv} {_finger}{_end}' for _end in ('', '1', '2')]
+        BONES.update({_joint: f'{_fo4}Arm_Finger{_n}{_k}' for _k, _joint in enumerate(_joints, 1)})
+        ENDS.update(zip(_joints, _joints[1:]))
+        FOLLOW[_joints[2]] = _joints[1]
+    FOLLOW.update({f'Bip01 {_fnv} Toe0': f'Bip01 {_fnv} Foot',
                    f'Bip01 {_fnv}UpArmTwistBone': f'Bip01 {_fnv} UpperArm',
                    f'Bip01 {_fnv} ForeTwist': f'Bip01 {_fnv} Forearm'})
 ROOT_BONE = 'Bip01 Pelvis'

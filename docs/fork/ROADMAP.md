@@ -198,7 +198,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
 | Melee and unarmed | Built, not played | `1hm`, `2hm` and `h2h` (plus bare hands and gauntlet/power-fist variants) converted in both views (`havok/melee_clips.py`, [#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109); [D1 plan](fo4_d1_kendall_plan.md#order)); holds verified in the viewer (`WeapThermicLance` 12 → 2 flagged, 1HM and fists 0 flagged); all four FNV unarmed special moves (Legion Assault, Ranger Takedown, Khan Trick 65/66, Scribe Counter) wired in both views via `F3NV.dll` (`unarmed_moves.cpp`; needs the new F3NV.dll) | [melee](fo4_spikes.md#spike-4-melee), [clips](fo4_combat_feel.md#attack-clips) |
-| Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
+| Projectiles, combat styles | Built, not played | Bullet and flamer looks and muzzle flashes are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |
 | Allies join a scripted fight | Built, not played | | [allies](fo4_pipeline.md#allies-join) |
@@ -366,6 +366,8 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_furniture_viewer.md](fo4_furniture_viewer.md) | The furniture and idle viewer: where a converted NPC lands on each FNV furniture and in each idle, beside FNV's own, without a build |
 | [fo4_creature_viewer.md](fo4_creature_viewer.md) | The creature viewer: any own-rig creature posed beside FNV's original and checked clip by clip, without a build |
 | [fo4_face_viewer.md](fo4_face_viewer.md) | The face viewer: any converted person's face, as built and in other shapes, beside FNV's own, without a build |
+| [fo4_model_compare.md](fo4_model_compare.md) | The model compare tool: any two versions of a placed object (the game's, an upscale pack's, each replacer mod's) on either side of a slider, without a build |
+| [fo4_swap_variety.md](fo4_swap_variety.md) | The variety add-on: New Vegas Base Object Swapper mods (a random look per placed crate, bedroll or barrel) as an optional add-on; not played |
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |

@@ -217,6 +217,17 @@ in full ([as built](#built), step 5 and Part 4):
 The interim step (thrown melee on `fragGrenade` with no explosion copy)
 became the built design: `fnv`-mode entries on `fragGrenade`.
 
+<a id="tumble"></a>**They tumble ([#1110](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/1110), not played).** PROJ flag
+0x800 and the rotation at DATA +68 (radians per second about X, else Y, else Z) turn a missile's model in FNV each frame
+of its flight (0x9B8030): the throwing knife 15, the hatchet, tomahawk and both proton axes 10, end over end. Ours flew
+stiffly, point first: Fallout 4's PROJ has no such field, and its update, the same code otherwise, no turn.
+
+`tumble.cpp` adds it after the call that lines the model up with its path (0xE3C7AB), so a stuck blade stands still. The
+turn travels in the copy's cone spread (`projectile_copies.turned`), negative so no real one is taken for it: only cone
+and flame projectiles read that field, and one vanilla missile has it (5). Lobbers (dynamite, time bombs) turn by physics
+in both games and carry none. No other missile of either game or its DLC has the flag. Weapons of the New Millenia's two
+thrown knives and its gyrojets (a roll), and 11 of The Frontier's, do.
+
 ## <a id="drift"></a>Drift
 
 - FO4 throws grenades and places mines from the grenade slot while the gun

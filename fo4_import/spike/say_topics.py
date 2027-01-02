@@ -28,10 +28,12 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.cell_families import in_families
 from fo4_import.spike.expressions import line_faces
+from fo4_import.spike.line_order import PREVIOUS, SHARED, LineOrder
 from fo4_import.spike import records as R
 from fo4_import.helpers_plugin import actor_value_form, form_id
 from fo4_import.spike.readiness import LINE, LINE_LEFT_OUT
 from fo4_import.spike.region_watch import REGION_KEY
+from fo4_import.spike.response_sounds import line_sounds
 from fo4_import.spike.sayers import COMPARE, SCRIPTED_BASES, Sayers, quest_of, said_greetings
 from fo4_import.spike.say_daily import SCRIPT as SAY_DAILY_SCRIPT, SayDaily, says_daily
 from fo4_import.spike.say_once import SCRIPT as SAY_ONCE_SCRIPT, SayOnce
@@ -71,8 +73,6 @@ ANIM_ACTION, BLOCK, DIFFERS = 'GetAnimAction', 7.0, 0x20
 UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: A test that never passes: the player is not the player's base (FO4 Player 0x7).
 NEVER_SHOWN = R.pack_ctda(0, 0.0, C.FO4.index('GetIsID'), 0x7, run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
-#: FNV INFO key of the line before it in its topic: a DLC inserting lines rewrites it on the master's.
-ORDER = 'PNAM.PrevInfo'
 #: The script a line whose speaker idle loops forever carries: the loop stops when the speaker's package changes.
 LOOP_SCRIPT = 'F3NV_LoopIdle'
 #: The script a line carries whose speaker idle replaces a held one (Idles.switch), its idle and bridge properties.
@@ -85,8 +85,6 @@ MACHINE_SCRIPT = 'F3NV_MachineIdle'
 MANAGED = frozenset({SAY_ONCE_SCRIPT, SAY_DAILY_SCRIPT, LOOP_SCRIPT, SWITCH_SCRIPT, GESTURE_SCRIPT, MACHINE_SCRIPT})
 #: Keys of a split line's part (conversation.part): its number and the line's count of parts.
 PART, PARTS = '_part', '_parts'
-#: Key of a shared info's copy naming the topic that borrows it (conversation.shared_lines).
-SHARED = '_shared'
 #: CTDA operator bit: OR with the next.
 OR = 0x01
 #: The FNV command opening a vendor's barter menu (lower case).
@@ -166,8 +164,8 @@ def moved_lines(export_dir, lines: dict) -> frozenset:
 
 
 def _unordered(rec: dict) -> dict:
-    """FNV INFO `rec` without its place in the topic (ORDER)."""
-    return {k: v for k, v in rec.items() if k != ORDER}
+    """FNV INFO `rec` without its place in the topic (PREVIOUS)."""
+    return {k: v for k, v in rec.items() if k != PREVIOUS}
 
 
 def script_said(dials: dict, said: set) -> set:
@@ -196,7 +194,7 @@ def borrowed_lines(dials: dict, said: set, lines: dict) -> dict:
 
 @dataclass(frozen=True)
 class Said:
-    """What one FNV line is as an FO4 INFO, whatever scene it sits in: its response texts, idles and faces, its own
+    """What one FNV line is as an FO4 INFO, whatever scene it sits in: its responses (text to sounds), its own
     `conditions` (CTDAs), those closing them (`tail`: unsaid, rested, a speech challenge), its helper scripts, flags."""
 
     lines: tuple
@@ -206,6 +204,7 @@ class Said:
     scripts: tuple
     flags: int
     faces: tuple
+    sounds: tuple
 
 
 class SayTopics:
@@ -220,7 +219,7 @@ class SayTopics:
         through `builder` (its script_vars() names). `links` [(option INFO, answer topic)] and `checks` [(answer
         INFO, FO4 actor value, number needed)] are the menus' links file rows, `answers` {answer topic: its FNV topic}
         those of its dim wordings (fo4_import.dialogue_menu)."""
-        self.builder, self.export_dir, self.voiced = builder, export_dir, []
+        self.builder, self.export_dir, self.voiced, self.order = builder, export_dir, [], LineOrder(builder, export_dir)
         self.once, self.daily = SayOnce(builder.writer, builder.built), SayDaily(builder.writer)
         self.silent, self.ways_on, self.outside, self.links, self.checks = [], [], [], [], []
         self.left, self.answers, self.theirs, self.dials = set(), {}, {}, {
@@ -236,7 +235,7 @@ class SayTopics:
             by_id[rec['FormID'].upper()] = line = with_quest(rec, quests.get(quest, []))
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
-        self.lines, self.places, self.moved = by_id, None, moved_lines(export_dir, by_id)
+        self.lines, self.moved = by_id, moved_lines(export_dir, by_id)
         self.once.reserve(fid for fid, rec in by_id.items() if says_once(rec))
         self.tags = Tags.of_export(export_dir)
         self.challenges = {rec['FormID'].upper(): found for rec, found in failure_plan(list(by_id.values()))}
@@ -254,7 +253,7 @@ class SayTopics:
         greetings = said_greetings(every, [
             by_id[r['FormID'].upper()] for r in self.by_topic.get(GREETING, ()) if r['FormID'].upper() in by_id])
         theirs = said_greetings(self.sayers, self._outside(GREETING))
-        self.greeting_said = sorted(greetings + theirs, key=self.position) if theirs else greetings
+        self.greeting_said = sorted(greetings + theirs, key=self.order.rank)
         self.copied = []
 
     def topics(self, quest: dict) -> list:
@@ -339,8 +338,12 @@ class SayTopics:
             lines = self._lines(quest, dial)
             linked = None if dial in self.engine else self.say_target
             lead = UNSNEAKED if dial.upper() == HELLO else b''
-            infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=f'{quest["FormID"]} topic {dial}',
-                                           linked=linked, lead=lead) for rec in lines) if i]
+            place = f'{quest["FormID"]} topic {dial}'
+            rank = lambda rec, topic=dial.upper(): (rec['ParentDIAL'].upper() != topic, *self.order.rank(rec))
+            infos = self.order.joined(
+                fid, [(rank(rec), self.info(rec, form_map, owner=quest_fid, place=place, linked=linked, lead=lead))
+                      for rec in lines],
+                ((f'{line_key(rec)} at {place}', rank(rec)) for rec in self.theirs.get(quest['FormID'].upper(), ())))
             kind = self.engine.get(dial, R.TOPIC_CUSTOM)
             record = R.pack_dial(fid, f'FNV_{self.dials[dial]["EditorID"]}', quest_fid, kind, len(infos),
                                  0 if dial in self.engine else branch)
@@ -356,8 +359,9 @@ class SayTopics:
         branches, topics = [], []
         for key, edid, lines in self.copied:
             fid, branch = (self.builder.new_id(f'{sig} {key}') for sig in ('DIAL', 'DLBR'))
-            infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=key, linked=self.say_target,
-                                           extra=self._running(rec, form_map)) for rec in lines) if i]
+            infos = self.order.joined(fid, [
+                (self.order.rank(rec), self.info(rec, form_map, owner=quest_fid, place=key, linked=self.say_target,
+                                                 extra=self._running(rec, form_map))) for rec in lines], ())
             topics.append(pack_topic(R.pack_dial(fid, edid, quest_fid, R.TOPIC_CUSTOM, len(infos), branch), fid, infos))
             branches.append(R.pack_dlbr(branch, f'{edid}Branch', quest_fid, fid))
         return branches, topics
@@ -433,7 +437,7 @@ class SayTopics:
         if said is None:
             return self.left_out(rec, form_map)
         self.builder.readiness.add(LINE, rec.get('QSTI.Quest', ''), rec['FormID'].upper())
-        line = f'INFO {rec["FormID"]} {rec.get(PART, 1)}' + (f' via {rec[SHARED]}' if rec.get(SHARED) else '')
+        line = line_key(rec)
         fid = self.builder.new_id(line, key=f'{line} at {place}' if place else None)
         vmad = self.vmad(rec, [*said.scripts, *(helpers if rec.get(PART, 1) == 1 else ())])
         self.voiced.append((fid, rec))
@@ -441,7 +445,7 @@ class SayTopics:
         return R.pack_info(fid, flags | said.flags, said.lines, lead + said.conditions + extra + said.tail, scene=scene[0],
                            phase=scene[1], phase_index=scene[2] if len(scene) > 2 else 0,
                            stages=(stage, R.NO_STAGE), notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=said.idles,
-                           speaker=speaker, prompt=prompt, forced_alias=forced, faces=said.faces)
+                           speaker=speaker, prompt=prompt, forced_alias=forced, faces=said.faces, sounds=said.sounds)
 
     def converted(self, rec: dict, form_map: dict, marked: bool, **where) -> 'Said | None':
         """FNV line `rec` as Said, its Target tests run as `where` says (conditions_of's target and linked); `marked`:
@@ -458,7 +462,7 @@ class SayTopics:
         flags = R.INFO_END_SCENE if opens_barter(rec, first, last) else 0
         flags |= int(rec.get('DATA.Flags', 0) or 0) & (R.INFO_SAY_ONCE | R.INFO_RANDOM) if first else 0
         return Said(tuple(lines) or (R.SILENT_LINE,), idles, conditions, tail, tuple(scripts + held), flags,
-                    line_faces(rec))
+                    line_faces(rec), line_sounds(self.builder, self.dials, rec))
 
     def _marks(self, rec: dict) -> tuple:
         """(CTDAs, scripts) keeping FNV line `rec` said once, or once a day by its speaker; a failure copy keeps its
@@ -476,12 +480,10 @@ class SayTopics:
             scripts.append(self.daily.script(*rests))
         return tail, scripts
 
-    def position(self, rec: dict) -> int:
-        """Where FNV line `rec` stands among every plugin's lines, the oldest plugin's first (oldest_first)."""
-        if self.places is None:
-            every = oldest_first(self.export_dir, 'INFO', list(export_records(self.export_dir, 'INFO')))
-            self.places = {r['FormID'].upper(): i for i, r in enumerate(every)}
-        return self.places[rec['FormID'].upper()]
+
+def line_key(rec: dict) -> str:
+    """The id owner of FNV line `rec`: its FormID, part, and a shared copy's topic."""
+    return f'INFO {rec["FormID"]} {rec.get(PART, 1)}' + (f' via {rec[SHARED]}' if rec.get(SHARED) else '')
 
 
 def _ends(rec: dict) -> tuple:

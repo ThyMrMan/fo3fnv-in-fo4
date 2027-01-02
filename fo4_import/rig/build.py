@@ -17,7 +17,8 @@ from fo4_import.pipeline.master_copies import master_dirs
 from fo4_import.pipeline.mesh_cache import mesh_files
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.rig import assets, behavior, limbs, reactions, records
-from fo4_import.spike.creature_attacks import power_share, with_attacks, with_spell
+from fo4_import.spike.creature_attacks import fnv_groups, folder_clips, power_share, with_attacks
+from fo4_import.spike.effect_attacks import with_effect
 from fo4_import.spike.statics import stage_files
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records, setting
 from fo4_import.rig.table import rigs
@@ -64,12 +65,18 @@ class Rigs:
     def out(self, rig, *parts: str) -> Path:
         return self.data_dir / 'Meshes' / rig.actor_dir / Path(*parts)
 
-    def attacks(self, rig, race: int, style: dict, spell: int):
-        """An NPC edit: `race`'s attacks at `style`'s power share, each casting `spell`.
-        See: docs/fork/fo4_pipeline.md#attack-spells
+    def attacks(self, rig, race: int, style: dict, effect):
+        """An NPC edit: `race`'s attacks at `style`'s power share, those playing `effect`'s own group casting it.
+        See: docs/fork/fo4_pipeline.md#effect-attacks
         """
-        subs = records.attack_subs(rig, records.normal_attack(rig, self.templates), power_share(style))
-        return with_attacks(race, with_spell(subs, spell))
+        subs = records.attack_subs(rig, records.normal_attack(rig, self.templates), self._power_share(rig, style))
+        named = {Path(str(kf).lower()).name for kf in folder_clips(self.export_dir, rig.folder).get(effect.group, ())}
+        marks = [Path(rig.clips[role]).name in named for role in rig.attacks]
+        return with_attacks(race, with_effect(subs, effect, marks))
+
+    def _power_share(self, rig, style: dict) -> float:
+        """power_share of a creature on `rig` with combat style `style`."""
+        return power_share(style, fnv_groups(self.export_dir, rig.folder))
 
     def race(self, rig, rec: dict, style: dict, sounds, flags: tuple) -> int:
         """The creature race of `rig`, written with all its files on first use; `rec` (the first FNV creature on
@@ -91,7 +98,7 @@ class Rigs:
         self.builder.counts["own-rig files left to the master's folder" if shipped else 'own-rig files written'] += 1
         body = body_name(rec)
         made = {'name': rec.get('FULL', '') or rig.project, 'body': body, 'screen': self.write_body(rig, body),
-                'share': power_share(style),
+                'share': self._power_share(rig, style),
                 'footsteps': not sounds.feet, 'flags': flags, 'kind': int(rec.get('DATA.CreatureType', 0) or 0),
                 'parents': {b.name: bones[b.parent].name for b in bones if b.parent >= 0},
                 'strings': self.builder.equipment.strings, **self.gore(rig, body),

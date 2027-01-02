@@ -42,10 +42,10 @@ def brow_overlay(export_dir: Path, edid: str, face: tuple, size: int = tint.WORK
     """[size, size, 4] RGBA of FNV NPC `edid`'s brows as FNV draws them, on the FO4 face's texels."""
     at = fnv_npc.frame(export_dir, edid, face[0])
     out = np.zeros((size, size, 4))
-    for mesh in fnv_npc.sorted_parts(export_dir, at)[1]:
+    for mesh, texture in fnv_npc.sorted_parts(export_dir, at)[1]:
         points, tris, uv, _ = hair.fnv_shape(mesh)
         spread, spread_uv = hair.samples(at.to_fo4(points), tris, uv)
-        drawn = hair.texels(fnv_npc.hair_rgb(fnv_npc.mesh_texture(export_dir, mesh), at.npc), spread_uv)
+        drawn = hair.texels(fnv_npc.hair_rgb(texture, at.npc), spread_uv)
         layer = hair.onto_face(face, size, spread, drawn)
         out = np.where(layer[..., 3:] > out[..., 3:], layer, out)
     return out
