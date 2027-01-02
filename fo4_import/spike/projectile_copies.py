@@ -44,8 +44,12 @@ LIGHT_AT, FLASH_LIGHT_AT, IMPACT_AT = 16, 20, 48
 SOURCE_AT = 60
 #: FO4 PROJ DNAM Sound (in flight), and Countdown Sound with Disable Sound after it (FormIDs).
 FLIGHT_SOUND_AT, TIMER_SOUNDS_AT = 36, 52
-#: The offset of the last two in FNV PROJ DATA.
-FNV_TIMER_SOUNDS_AT = 56
+#: The offset of the last two in FNV PROJ DATA, and of its rotation (X, Y, Z: radians per second).
+FNV_TIMER_SOUNDS_AT, FNV_TURN_AT = 56, 68
+#: FO4 PROJ DNAM Cone Spread (float), and the types that turn: Missile and Arrow.
+CONE_AT, TURNING = 64, (1, 0x40)
+#: FNV's PROJ flag Rotation; what an axis counts for in a turn written as a cone spread (tumble.cpp).
+ROTATION, TURN_AXIS = 0x800, 1000.0
 #: The seconds FO4 leaves between two starts of a countdown sound, at most (fMinesBlinkSlow).
 TICK = 0.25
 #: PROJ flags Explosion and Alt. Trigger (the same bits in FNV and FO4); the types that fly (Missile, Lobber, Arrow).
@@ -75,12 +79,29 @@ SITES = {'PROJ': 'FNV PROJ copy', 'EXPL': 'FNV EXPL copy'}
 
 
 @functools.cache
-def timer_sounds() -> dict:
-    """{PROJ FormID: (countdown, disable) SOUNs}; the export drops them."""
-    found = ((rec.form_id, first_sub(rec.body, b'DATA') or b'') for rec, _ in source_walk(b'PROJ'))
-    return {fid: struct.unpack_from('<II', data, FNV_TIMER_SOUNDS_AT) for fid, data in found
-            if len(data) >= FNV_TIMER_SOUNDS_AT + 8}
+def source_data() -> dict:
+    """{PROJ FormID: its DATA}, for the fields the export drops."""
+    return {rec.form_id: first_sub(rec.body, b'DATA') or b'' for rec, _ in source_walk(b'PROJ')}
 
+
+def timer_sounds(fid: int) -> tuple:
+    """PROJ `fid`'s countdown and disable SOUNs (0: none)."""
+    data = source_data().get(fid, b'')
+    return struct.unpack_from('<II', data, FNV_TIMER_SOUNDS_AT) if len(data) >= FNV_TIMER_SOUNDS_AT + 8 else (0, 0)
+
+
+def turned(dnam: bytearray, fid: int) -> None:
+    """Give PROJ DNAM `dnam` the turn of FNV missile `fid`'s model about its first axis with one, for F3NV.dll.
+    See: docs/fork/fo4_thrown_weapons.md#tumble
+    """
+    data = source_data().get(fid, b'')
+    flags, kind = struct.unpack_from('<HH', data) if data else (0, 0)
+    if kind != 1 or not flags & ROTATION or struct.unpack_from('<H', dnam, TYPE_AT)[0] not in TURNING:
+        return
+    turns = struct.unpack_from('<3f', data, FNV_TURN_AT) if len(data) >= FNV_TURN_AT + 12 else ()
+    axis = next((i for i, speed in enumerate(turns) if speed > 0), None)
+    if axis is not None:
+        struct.pack_into('<f', dnam, CONE_AT, -(axis * TURN_AXIS + turns[axis]))
 
 def _float(rec: dict, key: str) -> float:
     """An export float field; 0 when blank."""
@@ -219,7 +240,7 @@ class ProjectileCopies:
         See: docs/fork/fo4_pipeline.md#projectile-sounds
         """
         sounds, flying = self.builder.sounds, int(rec.get('DATA.Sound') or '0', 16)
-        countdown, disable = timer_sounds().get(int(rec['FormID'], 16), (0, 0))
+        countdown, disable = timer_sounds(int(rec['FormID'], 16))
         burns = not flying and sounds.lasts(countdown) > TICK
         struct.pack_into('<I', dnam, FLIGHT_SOUND_AT, sounds.looped(countdown) if burns else sounds.descriptor(flying))
         struct.pack_into('<II', dnam, TIMER_SOUNDS_AT, 0 if burns else sounds.descriptor(countdown),
@@ -246,6 +267,7 @@ class ProjectileCopies:
             fid = self.made[cache_key] = self.builder.writer.derive_formid(SITES['PROJ'], form_key)
             self._flash(dnam, rec)
             self._sound(dnam, rec)
+            turned(dnam, fnv)
             own = self.own_model(struct.unpack_from('<H', dnam, TYPE_AT)[0], rec)
             subs = breakable(self._modelled(subs, rec) if own else subs, self.builder.destruction.of(fnv))
             self.builder.counts['PROJ copies on ' + ("FNV's model" if own else "FO4's model")] += 1

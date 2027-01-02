@@ -1,0 +1,45 @@
+# Issue 1110 (docs/fork/fo4_thrown_weapons.md#tumble): a thrown hatchet tumbles end over end, a spear flies straight.
+# Judge by the pictures, in QASmoke at a tenth of the speed: the hatchet stands at another angle in each, about a sixth
+# of a turn a second, its head going forward and down; the spear points the same way in all.
+case nv_tumbling_blades
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run player.setpos x -2500
+run player.setpos y -3300
+run player.setpos z 8
+run player.setangle z 0
+run player.setangle x -10
+run player.additem {FalloutNV.esm:14DE1D} 1
+run player.additem {FalloutNV.esm:14D2AC} 1
+run player.equipitem {FalloutNV.esm:14DE1D}
+wait 2
+press 1 Alt
+wait 0.5
+run sgtm 0.1
+shot tumble_hatchet_1
+wait 1
+shot tumble_hatchet_2
+wait 1
+shot tumble_hatchet_3
+run sgtm 1
+check until 5 player.GetItemCount {FalloutNV.esm:14DE1D} == 0 | issue 1110 control: the hatchet is thrown
+wait 3
+run player.equipitem {FalloutNV.esm:14D2AC}
+wait 2
+press 1 Alt
+wait 0.5
+run sgtm 0.1
+shot tumble_spear_1
+wait 1
+shot tumble_spear_2
+run sgtm 1
+check until 5 player.GetItemCount {FalloutNV.esm:14D2AC} == 0 | issue 1110 control: the spear is thrown
+wait 2
+check errors | issue 1110 thrown blades
+end
