@@ -153,7 +153,7 @@ bool Register(VirtualMachine *vm) {
     RegisterMines(vm);
     RegisterBarter(vm);
     RegisterPlaces(vm);
-    RegisterWait(vm);
+    RegisterWait(vm, g_tasks);
     RegisterSounds(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
