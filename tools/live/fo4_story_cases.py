@@ -836,11 +836,11 @@ def fps_record(bridge: Bridge, rest: str) -> dict:
     if frames <= 0:
         raise CaseFailed('fps %s recorded 0 frames' % label)
     print('    fps %s: avg %.1f | 1%% low %.1f | med %.1f ms | p99 %.1f ms | >33ms %d | >50ms %d | >100ms %d (N=%d)'
-          ' | vram %d of %d MB | ram %d MB' % (
+          ' | work %.1f ms | card %.1f ms | vram %d of %d MB | ram %d MB' % (
               label, stats.get('avg_fps', 0.0), stats.get('low_1pct_fps', 0.0), stats.get('median_ms', 0.0),
               stats.get('p99_ms', 0.0), int(stats.get('over_33ms', 0)), int(stats.get('over_50ms', 0)),
-              int(stats.get('over_100ms', 0)), frames, int(stats.get('vram_mb', 0)), int(stats.get('vram_budget_mb', 0)),
-              int(stats.get('ram_mb', 0))), flush=True)
+              int(stats.get('over_100ms', 0)), frames, stats.get('work_avg_ms', 0.0), stats.get('gpu_avg_ms', 0.0),
+              int(stats.get('vram_mb', 0)), int(stats.get('vram_budget_mb', 0)), int(stats.get('ram_mb', 0))), flush=True)
     return stats
 
 
