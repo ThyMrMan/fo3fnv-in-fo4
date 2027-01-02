@@ -69,7 +69,8 @@ def test_fps_record_pan_and_errors(monkeypatch, capsys):
             if text.startswith('start '):
                 return {'status': 'recording', 'hooked': self.hooked}
             return {'frames': self.frames, 'avg_fps': 52.4, 'low_1pct_fps': 31.2,
-                    'median_ms': 18.8, 'p99_ms': 32.5, 'over_33ms': 4, 'over_50ms': 1, 'over_100ms': 0}
+                    'median_ms': 18.8, 'p99_ms': 32.5, 'over_33ms': 4, 'over_50ms': 1, 'over_100ms': 0,
+                    'work_avg_ms': 9.1, 'gpu_avg_ms': 14.2}
 
         def console(self, line):
             """Records pan angle commands."""
@@ -87,7 +88,8 @@ def test_fps_record_pan_and_errors(monkeypatch, capsys):
         ('console', 'player.setangle z 270'),
         ('fps', 'stop'),
     ]
-    assert 'fps nv_freeside_south: avg 52.4 | 1% low 31.2' in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert 'fps nv_freeside_south: avg 52.4 | 1% low 31.2' in printed and 'work 9.1 ms | card 14.2 ms' in printed
     with pytest.raises(SC.CaseFailed, match='Present hook'):
         SC.fps_record(FakeBridge(hooked=False), 'spot 4')
     with pytest.raises(SC.CaseFailed, match='0 frames'):

@@ -10,6 +10,8 @@
 //   the `telemetry` pipe command.
 #include "telemetry.h"
 
+#include "gpu_timer.h"
+
 #include <dxgi1_4.h>
 #include <psapi.h>
 #include <shlobj.h>
@@ -249,7 +251,12 @@ namespace telemetry
         std::string g_segLabel;
         std::int64_t g_segStartQpc = 0;
         std::vector<float> g_segFramesMs;
+        std::vector<float> g_segWorkMs;  // each frame without its time inside Present, where it waits for the screen
+        std::vector<float> g_segGpuMs;
         std::vector<JValue> g_completedSegments;
+        GpuTimer g_gpuTimer;
+        std::atomic<std::uint32_t> g_syncPassed{ 0xFF };  // what the game last gave Present, and the swap chain's make
+        ::DXGI_SWAP_CHAIN_DESC g_swapChain{};
 
         bool IsReadablePtr(const void* ptr, std::size_t bytes) noexcept
         {
@@ -273,8 +280,13 @@ namespace telemetry
 
         HRESULT STDMETHODCALLTYPE HookedPresent(void* self, UINT syncInterval, UINT flags)
         {
+            g_gpuTimer.EndFrame();
+            const std::int64_t asked = QpcNow();
             const HRESULT hr = g_origPresent(self, syncInterval, flags);
             const std::int64_t now = QpcNow();
+            auto* rd = RE::BSGraphics::GetRendererData();
+            const float gpuMs = g_gpuTimer.BeginFrame(rd ? reinterpret_cast<::ID3D11Device*>(rd->device) : nullptr);
+            g_syncPassed.store(syncInterval, std::memory_order_relaxed);
             const std::int64_t prev = g_lastPresentQpc;
             g_lastPresentQpc = now;
             if (prev != 0) {
@@ -284,8 +296,12 @@ namespace telemetry
                     std::lock_guard lock(g_frameLock);
                     if (g_runFramesMs.size() < kMaxRunFrames)
                         g_runFramesMs.push_back(sample);
-                    if (g_segActive && g_segFramesMs.size() < kMaxSegFrames)
+                    if (g_segActive && g_segFramesMs.size() < kMaxSegFrames) {
                         g_segFramesMs.push_back(sample);
+                        g_segWorkMs.push_back(static_cast<float>(QpcToMs(asked - prev)));
+                        if (gpuMs > 0.0f)
+                            g_segGpuMs.push_back(gpuMs);
+                    }
                 }
             }
             return hr;
@@ -322,6 +338,7 @@ namespace telemetry
             g_displayHeight = win.windowHeight;
             g_displayVsync = rd->vsync;
             g_presentInterval = rd->presentInterval;
+            reinterpret_cast<::IDXGISwapChain*>(swapChain)->GetDesc(&g_swapChain);
             g_presentHooked.store(true, std::memory_order_release);
             REX::INFO("telemetry: hooked IDXGISwapChain::Present ({}x{}, vsync={}, presentInterval={})",
                       g_displayWidth, g_displayHeight, g_displayVsync, g_presentInterval);
@@ -402,6 +419,20 @@ namespace telemetry
             obj.set("over_50ms", JValue(static_cast<double>(over50)));
             obj.set("over_100ms", JValue(static_cast<double>(over100)));
             return obj;
+        }
+
+        // Adds the mean and the middle of `samples` as `<name>_avg_ms` and `<name>_median_ms`; nothing when there are none.
+        void SetTimes(JValue& obj, const std::string& name, std::vector<float> samples)
+        {
+            if (samples.empty())
+                return;
+            double sum = 0.0;
+            for (float v : samples)
+                sum += static_cast<double>(v);
+            const auto middle = samples.begin() + static_cast<std::ptrdiff_t>(samples.size() / 2);
+            std::nth_element(samples.begin(), middle, samples.end());
+            obj.set(name + "_avg_ms", JValue(sum / static_cast<double>(samples.size())));
+            obj.set(name + "_median_ms", JValue(static_cast<double>(*middle)));
         }
 
         void AttachProfilerLocked()
@@ -605,6 +636,11 @@ namespace telemetry
             dispObj.set("height", JValue(static_cast<double>(g_displayHeight)));
             dispObj.set("vsync", JValue(g_displayVsync));
             dispObj.set("present_interval", JValue(static_cast<double>(g_presentInterval)));
+            dispObj.set("sync_passed", JValue(static_cast<double>(g_syncPassed.load(std::memory_order_relaxed))));
+            dispObj.set("windowed", JValue(g_swapChain.Windowed != FALSE));
+            dispObj.set("swap_effect", JValue(static_cast<double>(g_swapChain.SwapEffect)));
+            dispObj.set("swap_flags", JValue(static_cast<double>(g_swapChain.Flags)));
+            dispObj.set("buffers", JValue(static_cast<double>(g_swapChain.BufferCount)));
             out.set("display", std::move(dispObj));
 
             std::vector<float> runFrames;
@@ -716,6 +752,8 @@ namespace telemetry
             {
                 std::lock_guard lock(g_frameLock);
                 g_segFramesMs.clear();
+                g_segWorkMs.clear();
+                g_segGpuMs.clear();
                 g_segLabel = label;
                 g_segStartQpc = QpcNow();
                 g_segActive = true;
@@ -732,6 +770,8 @@ namespace telemetry
         if (verb == "stop") {
             std::string label;
             std::vector<float> frames;
+            std::vector<float> work;
+            std::vector<float> gpu;
             double wallS = 0.0;
             bool wasActive = false;
             {
@@ -740,6 +780,8 @@ namespace telemetry
                 g_segActive = false;
                 label = g_segLabel;
                 frames.swap(g_segFramesMs);
+                work.swap(g_segWorkMs);
+                gpu.swap(g_segGpuMs);
                 if (g_segStartQpc != 0)
                     wallS = QpcToMs(QpcNow() - g_segStartQpc) / 1000.0;
             }
@@ -749,6 +791,8 @@ namespace telemetry
                 return err;
             }
             JValue stats = BuildFrameStats(frames, wallS);
+            SetTimes(stats, "work", std::move(work));
+            SetTimes(stats, "gpu", std::move(gpu));
             SetMemory(stats);
             stats.set("label", JValue(label));
             stats.set("width", JValue(static_cast<double>(g_displayWidth)));
