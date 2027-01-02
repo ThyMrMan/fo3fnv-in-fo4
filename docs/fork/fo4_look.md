@@ -398,13 +398,13 @@ within 128 units:
 
 | | Interior | with a light | Exterior | with a light | Added |
 |---|---|---|---|---|---|
-| FalloutNV.esm | 11,226 | 5,266 (47%) | 378 | 110 | 188 |
-| Fallout3.esm | 10,972 | 5,696 (52%) | 624 | 3 | 196 |
-| Zeta.esm | 7,035 | 1,399 (20%) | 0 | 0 | 11 |
+| FalloutNV.esm | 11,226 | 5,266 (47%) | 378 | 110 | 93 |
+| Fallout3.esm | 10,972 | 5,696 (52%) | 624 | 3 | 143 |
+| Zeta.esm | 7,035 | 1,399 (20%) | 0 | 0 | 9 |
 | Fallout4.esm (bases with a lit material and glow map) | 4,174 | 3,389 (81%) | 3,202 | 937 (29%) | |
 
-The other DLC gain 3 to 44: ThePitt 44, BrokenSteel 22, OldWorldBlues 12,
-Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
+The other DLC gain 2 to 31: ThePitt 31, OldWorldBlues 18, BrokenSteel 14,
+Anchorage 12, PointLookout 6, DeadMoney 4, LonesomeRoad 3, HonestHearts 2.
 
 **The rule** (`spike/fixture_rule.py`), from the lights the makers placed:
 
@@ -416,10 +416,35 @@ Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
   Fallout3, 77% and 69% of whose interior placements have a light. On
   Fallout4.esm the same test picks 51 models, all lit lamps and signs, none of
   their Off or Broken copies.
-- **No light is added** when one is within 128 units of the lamp's lit part,
-  when the spot already gets half or more of another light's strength, or when 5
-  lights reach it (the median at Fallout4.esm's interior lamps). In FalloutNV
-  829 lamps without their own light stand in another one, in Fallout3 1,400.
+- <a id="fixture-lights-named"></a>**A lamp its makers lit only sometimes** counts
+  when they nearly always lit it where it stands alone. Most lamps without their
+  own light are reached by another one (in FalloutNV 67 to 100% for most models,
+  against 17 to 50% of the lit ones): one light serves several lamps. So only
+  the placements no other light reaches say what the makers meant, and three
+  quarters of them (5 or more) must have their own light. The model's file must be
+  named a light, lamp, sconce, chandelier, lantern or candle, not off, broken, dim
+  or a switch, with a lit part no longer than 256 (a string of bulbs is). Such a
+  lamp gets a light only where none reaches it at all.
+  - The lamps the first rule picks score 76 to 100% on this too, most over 95%
+    (`dlc05light01`, with three such placements, 67%).
+  - In FalloutNV `vlightr02` (99%), `dlc04lightwall01on` (89%), `hospitallight`
+    (88%) and `dlcanchtentlight01on` (79%) pass and add 22 lights. Left dark:
+    `lightceilingvault01` (60%), `spherelight` (42%), `lampgenericr01` (39%),
+    `hdobsdeckintrecessedlighting` (38%), `sslamp02` (38%), `nvvlightr01` (2%).
+  - It goes by game: Fallout3's makers lit `lightceilingvault01` in 87% of such
+    places (Vault 101), New Vegas's did not (Vault 3).
+  - <a id="fixture-lights-vault3"></a>An earlier form, a third of the placements
+    reached by any light, added 348 lights in FalloutNV, 68 of them in Vault 3,
+    which cost 17% of the frame rate there. Of those 68 lamps 30 stand in a light
+    the makers placed and 9 beside a lit lamp; for 29 nothing says either way.
+    The makers hung 49 of `Vault3a`'s 65 lights right under this lamp and left 43
+    of the 93 without, and of its pairs within 300 units 10 are both lit where
+    chance gives 30: they lit some and skipped their neighbors.
+- <a id="fixture-lights-shared"></a>**No light is added** when one is within 128 units of the lamp's lit part, or
+  when another one, placed or added, reaches the spot at all, however weakly: the
+  makers let one light serve several lamps. The first rule's lamps are served
+  first. Until 2027-01-02 a spot had to get half of another light's strength; that
+  added 118 more in FalloutNV and 93 more in Fallout3.
 - **State.** The light copies the lamp's enable parent, so both go out together.
   A lamp placed disabled, with a script, linked by another reference or named in
   a script gets none, nor does one lit by a region's daylight.
@@ -434,11 +459,25 @@ Anchorage 11, HonestHearts 8, PointLookout 5, DeadMoney 4, LonesomeRoad 3.
   light moves out only while it still reaches the lamp, else it stays at the
   lamp's own distance.
 
-**Where.** FalloutNV: 147 inside, 41 outside, 60 cells. The largest groups are
-cave fungus stalks (57), the casino sign `nv_casding03_cleanb_on` (15) and office and metro
-lamps; `Lucky38positionb` and `SLCavernFireRootINT` gain 20 each. Fallout3: 168
-inside, 28 outside, 77 cells; office lamps (53) and emergency lights (18);
-`MetroCenter01` gains 16.
+**Where.** FalloutNV: 68 inside, 25 outside, at most 11 in one interior
+(`SLCavernFireRootINT`), none in Vault 3, 12 in Hoover Dam. 22 are at lamps lit
+only sometimes, at most 5 in one interior (`Gomorrah01`). Fallout3, by its export (4 of its 147 lamps
+are not in the build): 122 inside, 25 outside, at most 20 in one (`Vault112a`); 44 at lamps lit only sometimes. Not seen in game.
+
+**<a id="fixture-lights-dark"></a>Street lights and hotel lamps stay dark.** The
+Lumen mod lights them, but FNV and FO3 made them switched off: `streetlight01` to
+`03`, `lamppost01` and `02` and `hotellamp` have no glowing surface, and not one
+of the 228 street ones placed in FalloutNV or the 552 in Fallout3 has a light beside it.
+Lumen swaps in meshes of its own with a lit bulb. A light on ours would come from
+a dead bulb.
+
+**<a id="shadow-lights"></a>Is there a limit on lights that cast shadows?** Not one
+like Skyrim's four. Fallout 4 draws each shadow light's map and then that light,
+one after another, with no count in the loop, and has no setting for one.
+Fallout4.esm's interiors hold up to 34 (`DunwichBorers01`); 78 of its 440 lit ones
+hold more than 4, and up to 9 reach one spot (`HubrisComics01`). Ours hold at
+most 6, with at most 3 reaching one spot. The cost is speed: each one draws its
+surroundings again. Added lamp lights cast none.
 
 **<a id="fixture-lights-plugin"></a>Why its own plugin.** It is made from a
 finished build and can be ticked on or off. Its masters are the built plugin's
@@ -465,7 +504,7 @@ source FormID and kept in its ledger, so making it again keeps them.
 - **Not looked at:** lamps inside static collections (SCOL).
 
 **<a id="fixture-lights-seen"></a>Seen in game** (`zz_look/12_fixture_lamps` and
-`13_fo3_fixture_lamps`, each spot with the plugin off and on). The emergency
+`13_fo3_fixture_lamps`, each spot with the plugin off and on), with the 188 and 192 lights of the first form. The emergency
 light of Springvale's school lights its wall and ceiling (picture 10% to 23%
 brighter), the ceiling lamps of Vault-Tec's headquarters their own housings and
 the ceiling, the Ultra-Luxe bath house's lamp the ceiling and a post; the

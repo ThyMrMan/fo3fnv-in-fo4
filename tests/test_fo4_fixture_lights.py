@@ -152,6 +152,45 @@ def test_an_enlarged_lamp_keeps_its_light_within_reach(scale, below):
     assert lamp.at(np.array([0.0, 0.0, -50.0]), 212.0) == pytest.approx((0.0, 0.0, 100.0 - below))
 
 
+@pytest.mark.parametrize('model, longest, named', [
+    ('clutter\\lampgeneric01.nif', 32, True), ('office\\lights\\offrmlight02b.nif', 241, True),
+    ('office\\lights\\offrmlightoff02b.nif', 207, False), ('urban\\emergencylightoff.nif', 24, False),
+    ('lamplight\\xmaslightslng01.nif', 906, False), ('dungeons\\lights\\console01.nif', 90, False)])
+def test_a_lamp_goes_by_its_file_name_and_size(model, longest, named):
+    """A lit lamp's own name, not its folder's; no dark copy and no string of bulbs."""
+    assert fixture_rule.named_lamp(model, (np.zeros(3), np.array([1.0, 2.0, longest]))) == named
+
+
+@pytest.mark.parametrize('model, lit, added', [
+    ('lamp.nif', 6, [6, 7]), ('lamp.nif', 5, []), ('console.nif', 6, []), ('lampoff.nif', 6, [])])
+def test_a_named_lamp_gets_lights_where_its_makers_light_the_ones_standing_alone(tmp_path, monkeypatch, model, lit, added):
+    """Eight alone in an interior, `lit` of them by lights at no common spot: six make the dark two exceptions; the
+    ninth, which the first one's light just reaches, stays."""
+    monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
+    export = _export(tmp_path / 'FalloutNV')
+    (export / 'meshes' / model).write_bytes(b'')
+    (export / 'STAT.txt').write_text(_text('STAT', LAMP, Model__MODL=model), encoding='utf-8')
+    around = [(100, 0, 0), (-100, 0, 0), (0, 100, 0), (0, -100, 0), (0, 0, 100), (0, 0, -100)][:lit]
+    refs = [_placed(0xC00 + i, LAMP, CELLS['dark'], (i * 2000.0, 0.0, 100.0)) for i in range(8)]
+    refs += [_placed(0xC08, LAMP, CELLS['dark'], (300.0, 0.0, 100.0))]
+    refs += [_placed(0xD00 + i, LIGHT, CELLS['dark'], (i * 2000.0 + x, float(y), 100.0 + z), XRDS__Radius=-300.0)
+             for i, (x, y, z) in enumerate(around)]
+    (export / 'REFR.txt').write_text('\n'.join(refs), encoding='utf-8')
+    made = fixture_rule.FixtureLights(export).added(lambda ref: True)
+    assert [int(light.fixture, 16) - 0xC00 for light in made] == added
+
+
+@pytest.mark.parametrize('away, added', [(180.0, 0), (250.0, 1)])
+def test_a_lamp_a_neighbors_light_just_reaches_gets_none(tmp_path, monkeypatch, away, added):
+    """Beside ten lit lamps, whose lights reach 212: one light serves several lamps, however weakly."""
+    monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
+    export = _export(tmp_path / 'FalloutNV')
+    with open(export / 'REFR.txt', 'a', encoding='utf-8') as refs:
+        refs.write('\n' + _placed(0xF00, LAMP, CELLS['lit'], (-away, 0.0, 100.0)))
+    made = fixture_rule.FixtureLights(export).added(lambda ref: ref['FormID'] == '00000F00')
+    assert len(made) == added
+
+
 def test_a_second_build_is_the_same_file(made):
     """Same FormIDs, same bytes."""
     assert made.again()[1] == made.first[1]
