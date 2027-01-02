@@ -12,7 +12,7 @@
 
 #include "gpu_timer.h"
 
-#include <dxgi1_4.h>
+#include <dxgi1_5.h>
 #include <psapi.h>
 #include <shlobj.h>
 #include <windows.h>
@@ -278,11 +278,16 @@ namespace telemetry
             return (addr - base) + bytes <= mbi.RegionSize;
         }
 
+        // Times a frame. With iPresentInterval 0 it also presents without waiting for the screen: the game still passes 1.
+        // See: docs/fork/fo4_story_tests.md#fps
         HRESULT STDMETHODCALLTYPE HookedPresent(void* self, UINT syncInterval, UINT flags)
         {
+            const bool free = g_presentHooked.load(std::memory_order_acquire) && g_presentInterval == 0;
+            if (free && g_swapChain.Windowed && (g_swapChain.Flags & ::DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING))
+                flags |= DXGI_PRESENT_ALLOW_TEARING;
             g_gpuTimer.EndFrame();
             const std::int64_t asked = QpcNow();
-            const HRESULT hr = g_origPresent(self, syncInterval, flags);
+            const HRESULT hr = g_origPresent(self, free ? 0 : syncInterval, flags);
             const std::int64_t now = QpcNow();
             auto* rd = RE::BSGraphics::GetRendererData();
             const float gpuMs = g_gpuTimer.BeginFrame(rd ? reinterpret_cast<::ID3D11Device*>(rd->device) : nullptr);
