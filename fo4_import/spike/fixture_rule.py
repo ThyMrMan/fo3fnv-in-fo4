@@ -2,10 +2,10 @@
 
 FO3 and FNV place a lamp and its light as two references. A model is a light giver when most of its interior
 placements have a light at one spot in the lamp's own space (LightGiver), which a lamp has and a lit wall, a
-screen or a switched-off lamp has not; so is a glowing model named a lamp that light reaches in a good share of
-them, wherever its makers hung it (named_lamp). A placement of such a model that no light reaches gets the light
-its nearest lit twin in the cell has, else the model's commonest one, at that spot. The first rule on
-Fallout4.esm picks its lit lamps and signs and none of their Off or Broken copies.
+screen or a switched-off lamp has not; so is a glowing model named a lamp (named_lamp) that its makers nearly always
+gave a light where no other one reaches it. A placement of such a model that no light reaches gets the light its
+nearest lit twin in the cell has, else the model's commonest one, at that spot. The first rule on Fallout4.esm
+picks its lit lamps and signs and none of their Off or Broken copies.
 
 See: docs/fork/fo4_look.md#fixture-lights
 """
@@ -27,9 +27,10 @@ SPOT, BESIDE = 64.0, 128.0
 #: A light giver: this many interior placements have the light and this share of them; with fewer, a larger share.
 SURE, SHARE = 10, 0.5
 FEW, FEW_SHARE = 5, 0.75
-#: A model file named for a lamp, and one named for a dark lamp; the share of its interior placements light reaches.
+#: A model file named for a lamp, and one named for a dark lamp.
 LAMP_NAME, DARK_NAME = re.compile('light|lamp|sconce|chandelier|lantern|candle'), re.compile('off(?!rm|ice)|broken|dim|switch')
-NAMED_SHARE = 1 / 3
+#: A named lamp's share of interior placements with their own light, of the ones no other light reaches.
+ALONE_SHARE = 0.75
 #: The longest lit part one light stands for: a string of bulbs or a rack of lamps is longer.
 LONGEST = 256.0
 #: Light (1 - (distance / radius)^2) from which a spot counts as lit already.
@@ -105,10 +106,11 @@ class Lights:
         """Indexes of the source's lights within `reach` of `point`."""
         return self.tree.query_ball_point(point, reach) if self.tree else []
 
-    def reaching(self, point: np.ndarray) -> np.ndarray:
-        """Each reaching light's strength at `point`, 1 - (d / r)^2; added ones too."""
+    def reaching(self, point: np.ndarray, but: tuple = ()) -> np.ndarray:
+        """Each reaching light's strength at `point`, 1 - (d / r)^2, less the ones at indexes `but`; added ones too."""
         with np.errstate(divide='ignore', invalid='ignore'):
             strength = 1 - (np.linalg.norm(self.points - point, axis=1) / self.radii) ** 2
+        strength[list(but)] = 0
         return strength[(self.radii > 0) & (strength > 0)]
 
     def add(self, point: np.ndarray, reach: float) -> None:
@@ -213,16 +215,27 @@ class FixtureLights:
         return LightGiver(spot, min(looks, key=lambda k: (-looks[k], k)), min(float(np.median(radii)), RADIUS_MAX), by_space, partly)
 
     def _partly_lit(self, inside: list) -> bool:
-        """Whether light reaches NAMED_SHARE of `inside`, a named_lamp()'s interior lamps."""
-        reached = sum(bool(self._reached(lamp, lamp.at(np.mean(lamp.box, 0), LONGEST))) for lamp in inside)
-        return named_lamp(inside[0].model, inside[0].box) and reached >= NAMED_SHARE * len(inside)
+        """Whether named_lamp()s `inside` have their own light where no other reaches.
+        See: docs/fork/fo4_look.md#fixture-lights-named
+        """
+        alone = [bool(own) for lamp in inside if not self._reaching(lamp, own := self._own(lamp)).size]
+        return named_lamp(inside[0].model, inside[0].box) and sum(alone) >= max(FEW, ALONE_SHARE * len(alone))
 
-    def _reached(self, lamp: Lamp, spot: np.ndarray) -> str:
-        """How light reaches `lamp`, whose own would be at `spot`; '' when none does."""
-        if any(lamp.gap(at) <= BESIDE for at in self.beside(lamp).values()):
+    def _own(self, lamp: Lamp) -> list:
+        """Indexes of the lights within BESIDE of `lamp`."""
+        return [i for i, at in self.beside(lamp).items() if lamp.gap(at) <= BESIDE]
+
+    def _reaching(self, lamp: Lamp, own: list) -> np.ndarray:
+        """Strengths of the lights reaching the middle of `lamp`, less its `own`."""
+        return self.spaces[lamp.space].reaching(lamp.at(np.mean(lamp.box, 0), LONGEST), own)
+
+    def _reached(self, lamp: Lamp, spot: np.ndarray, partly: bool) -> str:
+        """How light reaches `lamp`, whose own would be at `spot`; '' when none does. Any light is enough for a
+        `partly` lit model's: its makers let one light serve several."""
+        if self._own(lamp):
             return 'has a light beside it'
         reaching = self.spaces[lamp.space].reaching(spot)
-        return 'stands in another light' if reaching.size and reaching.max() >= LIT else \
+        return 'stands in another light' if reaching.size and (partly or reaching.max() >= LIT) else \
             'at the overlap limit' if reaching.size >= OVERLAP else ''
 
     def look(self, ref: dict) -> 'tuple | None':
@@ -252,7 +265,7 @@ class FixtureLights:
         for lamp in sorted(lamps, key=lambda lamp: (self.givers[lamp.model].partly, lamp.ref['FormID'])):
             giver, lights = self.givers[lamp.model], self.spaces[lamp.space]
             spot = lamp.at(giver.spot, giver.radius)
-            state = self._reached(lamp, spot) or self.refused(lamp) or 'added'
+            state = self._reached(lamp, spot, giver.partly) or self.refused(lamp) or 'added'
             self.counts[state] += 1
             if state == 'added':
                 lights.add(spot, giver.radius)

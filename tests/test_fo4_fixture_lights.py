@@ -162,19 +162,22 @@ def test_a_lamp_goes_by_its_file_name_and_size(model, longest, named):
 
 
 @pytest.mark.parametrize('model, lit, added', [
-    ('lamp.nif', 2, 4), ('lamp.nif', 1, 0), ('console.nif', 2, 0), ('lampoff.nif', 2, 0)])
-def test_a_named_lamp_lit_in_a_third_of_its_places_gets_lights(tmp_path, monkeypatch, model, lit, added):
-    """Six in an interior, `lit` of them by lights at no common spot: the other four, each in its own middle."""
+    ('lamp.nif', 6, [6, 7]), ('lamp.nif', 5, []), ('console.nif', 6, []), ('lampoff.nif', 6, [])])
+def test_a_named_lamp_gets_lights_where_its_makers_light_the_ones_standing_alone(tmp_path, monkeypatch, model, lit, added):
+    """Eight alone in an interior, `lit` of them by lights at no common spot: six make the dark two exceptions; the
+    ninth, which the first one's light just reaches, stays."""
     monkeypatch.setattr(fixture_rule, 'lit_box', lambda path: (np.full(3, -10.0), np.full(3, 10.0)))
     export = _export(tmp_path / 'FalloutNV')
     (export / 'meshes' / model).write_bytes(b'')
     (export / 'STAT.txt').write_text(_text('STAT', LAMP, Model__MODL=model), encoding='utf-8')
-    near = [(100.0, 0.0, 100.0), (2000.0, -100.0, 100.0)][:lit]
-    refs = [_placed(0xC00 + i, LAMP, CELLS['dark'], (i * 2000.0, 0.0, 100.0)) for i in range(6)]
-    refs += [_placed(0xD00 + i, LIGHT, CELLS['dark'], at, XRDS__Radius=-300.0) for i, at in enumerate(near)]
+    around = [(100, 0, 0), (-100, 0, 0), (0, 100, 0), (0, -100, 0), (0, 0, 100), (0, 0, -100)][:lit]
+    refs = [_placed(0xC00 + i, LAMP, CELLS['dark'], (i * 2000.0, 0.0, 100.0)) for i in range(8)]
+    refs += [_placed(0xC08, LAMP, CELLS['dark'], (300.0, 0.0, 100.0))]
+    refs += [_placed(0xD00 + i, LIGHT, CELLS['dark'], (i * 2000.0 + x, float(y), 100.0 + z), XRDS__Radius=-300.0)
+             for i, (x, y, z) in enumerate(around)]
     (export / 'REFR.txt').write_text('\n'.join(refs), encoding='utf-8')
     made = fixture_rule.FixtureLights(export).added(lambda ref: True)
-    assert [light.pos for light in made] == [(i * 2000.0, 0.0, 100.0) for i in range(6 - added, 6)][:added]
+    assert [int(light.fixture, 16) - 0xC00 for light in made] == added
 
 
 def test_a_second_build_is_the_same_file(made):
