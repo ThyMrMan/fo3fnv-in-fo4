@@ -234,6 +234,12 @@ the loop endless).
   `output/fo4_cache/compile_stamps/<output folder>/salvaged`, where scripts that use it find it.
   It goes when the script is compiled again or has no source any more, so an old copy never
   hides the corrected script.
+- Such a script is compiled again on every run (`needs_compile`), so the line comes back as soon
+  as what it names is there. Before, it counted as compiled and waited for its own text to change.
+  Party Banter 2 was built on 2026-12-29 before New Vegas's helpers had `ActorDetected`, and its
+  check for being noticed stayed without that test through the next round, which had it: every
+  such talk could play with nobody near (laptop, 2026-12-30). It was the only such script of
+  56,747 in 43 built mods.
 - Every dropped line is printed with its error, and the script keeps its errors in
   `compile_state.json` (`own`, and the lines in `dropped`), so the compile baseline still
   counts them. A dropped line is a lead: check that it is the mod's mistake, not ours.

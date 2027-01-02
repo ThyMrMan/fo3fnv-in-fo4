@@ -191,12 +191,13 @@ def test_capricas_source_error_is_kept_and_not_sent_to_fo4s_compiler(tmp_path, m
 
 
 def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_error(tmp_path, monkeypatch):
-    """The next run compiles nothing; when the changed source is gone, the script again."""
-    error = "Unresolved identifier 'nGone'!"
+    """The next run tries that script alone again; once what it named is there, it compiles whole."""
+    error, runs = "Unresolved identifier 'nGone'!", []
 
     def caprica(files, out_dir, imports, workers, reached):
-        """Shared has a source error; the others compile."""
-        done = {f.stem.lower() for f in files} - {'shared'}
+        """Shared has a source error for two runs; the others compile."""
+        runs.append({f.stem.lower() for f in files})
+        done = runs[-1] - ({'shared'} if len(runs) < 3 else set())
         for name in done:
             (out_dir / f'{name}.pex').write_bytes(b'pex')
         return done, {'shared': [error]} if len(done) < len(files) else {}, 1
@@ -213,10 +214,12 @@ def test_a_script_compiled_without_a_statement_counts_as_compiled_and_keeps_its_
     for _ in range(2):
         compiled, own, _names = CP.compile_fallout4(args)
         assert compiled == {'alone', 'shared', 'user'} and own == {'Shared': [error]} and batches == []
-    state = CP.saved_state(tmp_path / 'out', f"{(tmp_path / 'src').resolve()};{tmp_path / 'head'}")[0]
-    assert state['shared']['dropped'] == ['nGone.Say()'] and CP.missing_pex(state, tmp_path / 'out') == set()
-    next(CP._STAMPS_CACHE.rglob('Shared.psc')).unlink()
-    assert CP.missing_pex(state, tmp_path / 'out') == {'shared'}
+    imports = f"{(tmp_path / 'src').resolve()};{tmp_path / 'head'}"
+    assert CP.saved_state(tmp_path / 'out', imports)[0]['shared']['dropped'] == ['nGone.Say()']
+    assert CP.compile_fallout4(args)[:2] == ({'alone', 'shared', 'user'}, {})
+    assert runs == [{'alone', 'shared', 'user'}, {'shared'}, {'shared'}]
+    assert CP.saved_state(tmp_path / 'out', imports)[0]['shared']['dropped'] == []
+    assert not list(CP._STAMPS_CACHE.rglob('Shared.psc')) and CP.compile_fallout4(args)[0] and len(runs) == 3
 
 
 def test_a_kept_copy_goes_when_its_script_changes_or_has_no_source(tmp_path, monkeypatch):

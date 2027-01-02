@@ -166,9 +166,11 @@ def users_of(users: dict, seeds: set) -> set:
 
 def needs_compile(hashes: dict, apis: dict, state: dict, users: dict, words: dict, headers: tuple = ({}, {})) -> set:
     """Changed names; users of one that lost or changed a declaration (those naming a lost member, for a member);
-    failing users of one that added one; and every script that failed with no error of its own (through a
-    script it uses, or a compiler that died, e.g. out of memory), so a failure of the run is never kept.
-    `headers`: the reached() scripts of the import folders at the last run, and now."""
+    failing users of one that added one; every script compiled without a statement (_salvage); and every script
+    that failed with no error of its own (through a script it uses, or a compiler that died, e.g. out of memory).
+    `headers`: the reached() scripts of the import folders at the last run, and now.
+    See: docs/fork/fo4_script_compile.md#dropped-statements
+    """
     old, new = headers
     changed = {n for n, sha in hashes.items() if state.get(n, {}).get('sha') != sha}
     redeclared = {n for n in changed if state.get(n, {}).get('api') != apis[n]}
@@ -180,10 +182,11 @@ def needs_compile(hashes: dict, apis: dict, state: dict, users: dict, words: dic
     gone = set().union(*lost.values())
     named = {u for u in users_of(users, {n for n, members in lost.items() if members}) if words.get(u, set()) & gone}
     failing = {n for n, s in state.items() if not s.get('ok') and n in hashes}
-    unexplained = {n for n in failing if not state[n].get('own')}
+    again = {n for n in state.keys() & hashes.keys() if state[n].get('dropped')}
+    again |= {n for n in failing if not state[n].get('own')}
     added = redeclared | {n for n in new if new[n] != old.get(n)}
     used = users_of(users, whole) | named | (users_of(users, added) & failing)
-    return changed | (used & hashes.keys()) | unexplained
+    return changed | (used & hashes.keys()) | again
 
 
 def _declared(path: Path) -> list:
@@ -263,12 +266,11 @@ def _write_state(out_dir: Path, imports: str, headers: dict, scripts: dict) -> N
 
 
 def missing_pex(state: dict, out_dir: Path) -> set:
-    """Scripts saved as compiled whose .pex, or changed source (_salvage), is gone; old chunk folders are removed.
+    """Scripts saved as compiled whose .pex is gone; old chunk folders are removed.
     See: docs/fork/fo4_pipeline.md#missing-pex"""
     shutil.rmtree(out_dir / '_chunks', ignore_errors=True)
     present = {p.stem.lower() for p in out_dir.glob('*.pex')}
-    kept = {p.stem.lower() for p in _stamps_memo(out_dir, _SALVAGED).glob('*.psc')}
-    return {n for n, s in state.items() if s.get('ok') and (n not in present or s.get('dropped') and n not in kept)}
+    return {n for n, s in state.items() if s.get('ok') and n not in present}
 
 
 def remove_orphans(out_dir: Path, sources: set, listed: set) -> int:
