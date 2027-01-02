@@ -26,7 +26,7 @@ unless GetStageDone FNV_VMS09 30 == 1 | check look {FalloutNV.esm:00104893} | FN
 unless GetStageDone FNV_VMS09 30 == 1 | check talk 30 {FalloutNV.esm:00104893} Festus | FNV_VMS09 stage 30: talk 1 with Festus
 unless GetStageDone FNV_VMS09 30 == 1 | check look {FalloutNV.esm:00104893} | FNV_VMS09 stage 30: talk 1 with Festus
 unless GetStageDone FNV_VMS09 30 == 1 | check steer 20 {FalloutNV.esm:00104893} <Deposit your Sunset Sarsaparilla Stars in the slot.> >> Pleased to meetcha. | FNV_VMS09 stage 30: talk 1 with Festus
-unless GetStageDone FNV_VMS09 30 == 1 | check heard 60 Festus 0010595A | FNV_VMS09 stage 30: talk 1 with Festus
+unless GetStageDone FNV_VMS09 30 == 1 | check heard 240 Festus 0010595A | FNV_VMS09 stage 30: talk 1 with Festus
 check bye | FNV_VMS09 stage 30: talk 1 with Festus
 unless GetStageDone FNV_VMS09 30 == 1 | check until 10 GetStageDone FNV_VMS09 30 == 1 | FNV_VMS09 stage 30: the route
 unless GetStageDone FNV_VMS09 30 == 1 | run setstage FNV_VMS09 30
