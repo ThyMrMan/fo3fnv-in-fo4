@@ -55,6 +55,10 @@ NOTHING = '-'
 GUIDES = ' >> '
 #: Times `steer` opens the talk again after it ended before a wanted prompt was picked.
 TALK_AGAIN = 2
+#: A row (plain) that leads back from a sub-list to the speaker's main one, and one that asks something.
+BACK, ASKS = re.compile(r'something else|other questions'), re.compile(r'\?$|\bquestions\b|^tell me')
+#: Picks a `steer` has made when it stops asking on by itself, and times it takes the same way back.
+ASKED_MOST, BACK_MOST = 12, 3
 #: Seconds without a dialogue menu before `steer` takes the talk as over (one line's menu closes as the next opens).
 ENDED_SECONDS = 3
 #: Menus an E that missed the speaker (a container in reach) or a trade option opens, which hold the talk up.
@@ -380,10 +384,28 @@ def every_row(bridge: Bridge) -> list:
     return rows
 
 
-def next_pick(listed: list, goals: list, guides: list) -> tuple:
-    """(row, words) of the first listed of `goals`, then `guides`; else (-1, '')."""
+def ask_on(listed: list, asked: list) -> tuple:
+    """(row, words) a player without a guide would pick: the way back to the main list, else a question not in
+    `asked` (the plain rows picked so far); (-1, '') for none, or after ASKED_MOST picks.
+    See: docs/fork/fo4_test_layers_plan.md#asks-on
+    """
+    texts = list(map(plain, listed)) if len(asked) < ASKED_MOST else []
+    back = [i for i, text in enumerate(texts) if BACK.search(text) and asked.count(text) < BACK_MOST]
+    new = [i for i, text in enumerate(texts) if ASKS.search(text) and text not in asked]
+    return next(((i, texts[i]) for i in back + new), (-1, ''))
+
+
+def next_pick(listed: list, goals: list, guides: list, asked: list) -> tuple:
+    """(row, words) of the first listed of `goals`, then `guides`, else ask_on's."""
     return next(((row, words) for words in goals + guides
-                 for row in [matching(listed, plain(words))] if row >= 0), (-1, ''))
+                 for row in [matching(listed, plain(words))] if row >= 0), None) or ask_on(listed, asked)
+
+
+def steer_parts(text: str) -> tuple:
+    """(ref, [wanted prompts], [guides]) of a `steer` step without its seconds."""
+    target, _, text = text.partition(' ')
+    goals, guides = ([p for p in part.split(' || ') if p] for part in (text + GUIDES).split(GUIDES)[:2])
+    return target, goals, guides
 
 
 def rows_now(bridge: Bridge) -> tuple:
@@ -398,27 +420,26 @@ def rows_now(bridge: Bridge) -> tuple:
 
 def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
     """`[seconds] <ref> <wanted || ...> >> <guides || ...>`: picks a wanted prompt once one is listed, else the first
-    listed guide (nearest first), each once a talk unless it is the only row, until a wanted one is picked; a talk
-    that ends before that is opened again (`again(ref)`, TALK_AGAIN times), the guide picked last now tried last. The
-    seconds count, as `choose`'s, from each list shown. With NOTHING wanted too, an ended talk or a list offering
-    none is fine.
+    listed guide (nearest first), each once a talk unless it is the only row, else asks on (ask_on). A talk that ends
+    first is opened again (`again(ref)`, TALK_AGAIN times), the guide picked last now tried last. The seconds count,
+    as `choose`'s, from each list shown. With NOTHING wanted too, an ended talk or a list offering none is fine.
     See: docs/fork/fo4_test_layers_plan.md#steer
     """
     seconds, text = timed(rest)
-    target, _, text = text.partition(' ')
-    goals, guides = ([p for p in part.split(' || ') if p] for part in (text + GUIDES).split(GUIDES)[:2])
+    target, goals, guides = steer_parts(text)
     optional, goals, every, last = NOTHING in goals, [p for p in goals if p != NOTHING], guides, ''
     start = seen = time.time()
-    deadline, listed, talks = start + seconds, [], TALK_AGAIN
+    deadline, listed, talks, asked = start + seconds, [], TALK_AGAIN, [NOTHING] * ASKED_MOST if optional else []
     while time.time() <= deadline:
         each()
         now, (rows, is_open) = time.time(), rows_now(bridge)
         seen = now if is_open else seen
-        row, words = next_pick(rows, goals, every if len(rows) == 1 else guides)
+        row, words = next_pick(rows, goals, every if len(rows) == 1 else guides, asked)
         if row >= 0 and pick(bridge, row - int(read(bridge, ROWS + '.top')), rows):
             if words in goals:
                 return
             guides, last = [p for p in guides if plain(p) != plain(words)], words
+            asked.append(plain(rows[row]))
             start = now
         if row >= 0 or not rows and now < start + EMPTY_WAIT:
             deadline = now + seconds

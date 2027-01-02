@@ -79,7 +79,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Projector slides and shading overlays | Built, not played | | [slides](fo4_pipeline.md#slide-strips) |
 | Color tone | Built, not played | | [FO4 route](fo4_look.md#fo4-route) |
 | Modern lighting and Classic Look | Built, not played | | [lights](fo4_look.md#route-lights) |
-| Lights at lamps left dark | In code, not played | An optional plugin, made by a command; 93 lights in FalloutNV and 143 in Fallout3; an earlier, larger set seen on the laptop, this one not [#316](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/316) | [fixture lights](fo4_look.md#fixture-lights) |
+| Lights at lamps left dark | In code, not played | An optional plugin, made by a command; 93 lights in FalloutNV and 143 in Fallout3; seen on the laptop in five New Vegas places (no frame rate cost), Fallout 3 not [#316](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/316) | [fixture lights](fo4_look.md#fixture-lights) |
 | Precombines and previs | Not built | Precombines researched; previs needs the Creation Kit | [research](research/fo4_precombines_previs.md#own-precombines) |
 | Frame rate | Partial | Freeside, the Strip and Novac not measured | [measured](fo4_pipeline.md#region-measured) |
 | Intro movie | Works | | [play test](bink_movies.md#play-test) |

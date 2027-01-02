@@ -47,16 +47,18 @@ def material_textures(path: str, data: bytes):
         return None
 
 
-def materials_in(data: bytes) -> set:
-    """The material paths a NIF's shaders name; a name left in its string table that no shader uses is none.
+def named_in(data: bytes) -> tuple:
+    """({material paths}, {texture paths}) a NIF's shaders name, not those left unused in its string table or spelled
+    by chance in its other bytes; of a NIF that cannot be read block by block, every path in its bytes.
 
     See: docs/fork/fo4_preflight.md#materials
     """
     try:
-        names = [name for _kind, name in asset_nif.shader_parts(data)[0]]
+        shaders, textures = asset_nif.shader_parts(data)
     except (ValueError, struct.error, UnicodeDecodeError, IndexError):
-        names = [match.decode('latin-1') for match in _MATERIAL.findall(data)]
-    return {norm(name, 'materials') for name in names if name.lower().endswith(asset_nif.MATERIALS)}
+        return {norm(m.decode('latin-1'), 'materials') for m in _MATERIAL.findall(data)}, textures_in(data)
+    return ({norm(name, 'materials') for _kind, name in shaders if name.lower().endswith(asset_nif.MATERIALS)},
+            {norm(t, 'textures') for t in textures if t.lower().endswith('.dds')})
 
 
 def _named_by(kind: str, names: set) -> tuple:
@@ -75,9 +77,10 @@ def mesh_findings(game: str, users: dict, files: Files, source_dir: Path) -> tup
                                f'{path} is not in the build, its masters or Fallout 4 ({where}): a red error marker',
                                users_detail(users[path])))
             continue
-        for name in materials_in(data):
+        named, drawn = named_in(data)
+        for name in named:
             materials[name].add(path)
-        for tex in textures_in(data):
+        for tex in drawn:
             textures[tex].add(path)
     return out, materials, textures
 

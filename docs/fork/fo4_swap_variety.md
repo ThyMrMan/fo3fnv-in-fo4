@@ -58,16 +58,23 @@ the game loads.
 
 ## <a id="needs"></a>What a player needs
 
-Base Object Swapper 2.2.1, which asks for F4SE, the Address Library and Baka
-Framework. Its library declares every game version from 1.11.137 on; Baka
-Framework 5.0.0 is for 1.11.240. Without the swapper the add-on does nothing.
+Base Object Swapper 2.2.1, F4SE and the Address Library. Its library declares
+every game version from 1.11.137 on. Without the swapper the add-on does nothing.
+
+Leave Baka Framework out, though the swapper's page asks for it: with Baka
+Framework 5.0.0 our game didn't start, and without it the swapper read our list
+(6 form swaps, no conflicts) and swapped. The list names objects by form id, so
+nothing in it needs EditorIDs.
 
 Its page advises against swapping statics, because Fallout 4 bakes them into
 combined meshes. A converted world has none, so that does not apply.
 
 ## <a id="limits"></a>Limits
 
-- **Not played.**
+- **Seen on the laptop** (New Vegas, 1.11.240): barrels in two places and a
+  bedroll had new looks, the same ones after a restart. Frame rates stayed
+  within 0.6 fps of those without the add-on. Milk crates weren't in a picture
+  yet, nor were the DLC or Fallout 3.
 - Distant objects (LOD) keep the normal look.
 - An object that only changes a model's textures in its record is left out, as
   are places and conditions in a list (`[Forms|cell]` lines are read as plain

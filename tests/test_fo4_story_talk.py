@@ -384,6 +384,31 @@ def test_steer_picks_a_guide_again_in_the_next_talk(monkeypatch):
     assert talks.picked == ['THE TRIBALS?', 'YOUR STORY?', 'THE TRIBALS?', 'NO WAY.']
 
 
+def test_steer_asks_on_when_no_guide_is_listed(monkeypatch):
+    """Colonel Moore's sub-list leads back with "something else"; Mortimer's work question is asked though no guide
+    names it. Each question once; statements never; a step that also accepts `-` asks nothing."""
+    main = ['ANY WORK?', "LET'S TALK ABOUT YOU.", 'DIE.', '[LEAVE]']
+    lists = {'': ['THE NCR?', "LET'S TALK ABOUT SOMETHING ELSE."], "LET'S TALK ABOUT SOMETHING ELSE.": main,
+             'ANY WORK?': ['I WILL DO IT.']}
+    talks = Talks(monkeypatch, dict(lists))
+    talks.steer('20 0A1 I will do it. >> Nothing listed.')
+    assert talks.picked == ["LET'S TALK ABOUT SOMETHING ELSE.", 'ANY WORK?', 'I WILL DO IT.']
+    talks = Talks(monkeypatch, lists | {'ANY WORK?': main})
+    with pytest.raises(talk.CaseFailed):
+        talks.steer('20 0A1 I will do it.')
+    assert talks.picked == ["LET'S TALK ABOUT SOMETHING ELSE.", 'ANY WORK?']
+    talks = Talks(monkeypatch, dict(lists))
+    talks.steer('20 0A1 I will do it. || -')
+    assert not talks.picked
+
+
+def test_steer_stops_asking_on(monkeypatch):
+    """One way back is taken BACK_MOST times; asking stops at ASKED_MOST."""
+    assert talk.ask_on(['SOMETHING ELSE.'], ['something else.'] * talk.BACK_MOST) == (-1, '')
+    assert talk.ask_on(['WHY?'], ['a', 'b']) == (0, 'why?')
+    assert talk.ask_on(['WHY?'], ['a'] * talk.ASKED_MOST) == (-1, '')
+
+
 def test_steer_gives_up_naming_the_last_list(monkeypatch):
     """Nothing near the wanted prompt listed: fails with the rows; a talk that keeps ending, after TALK_AGAIN more;
     with `-` wanted too, an ended talk is fine."""
