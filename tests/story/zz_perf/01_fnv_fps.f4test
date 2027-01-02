@@ -9,6 +9,8 @@ case perf_fnv_fps
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
+# leaving Goodsprings shows VCG04's box, which pauses the game and every later move
+run stopquest FNV_VCG04
 run tgm
 detection off
 run set timescale to 0
@@ -52,6 +54,7 @@ fps nv_goodsprings 16 pan
 # 4. FNV dense spot (#110): Novac motel courtyard.
 run cow FNV_WastelandNV 5 -8
 ready 120
+check until 30 player.GetPos x > 10000 | the move to FNV_WastelandNV 5 -8 happened
 run fw {FalloutNV.esm:0FFC88} 1
 run player.setpos x 22205
 run player.setpos y -32624
@@ -88,6 +91,7 @@ fps nv_freeside_north 16 pan
 # 7. FNV dense spot (#110): The Strip (Lucky 38 / Gomorrah / The Tops plaza).
 run cow FNV_TheStripWorldNew 0 1
 ready 120
+check until 30 player.GetInWorldspace FNV_TheStripWorldNew == 1 | the move to FNV_TheStripWorldNew 0 1 happened
 run fw {FalloutNV.esm:173564} 1
 run player.setpos x 242
 run player.setpos y 7467
